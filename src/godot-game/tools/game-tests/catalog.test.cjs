@@ -696,6 +696,80 @@ test('CampCatalog_Groups_DeclareRenderedGroups', () => {
   assert.equal(catalog.cases.filter(row => row.runGroup === 'camp.lan.four-player').length, 3);
 });
 
+// Phase 8 headless rows (08-34 to 08-37): owner 8 and the tag campaign. The tag camp belongs to the Phase 7 rows.
+const campaignProcedure = '.planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md';
+const campaignDrivers = {'campaign.headless': ['src/godot-game/tests/scenarios/campaign-headless.cjs', ['solo']]};
+const campaign = catalog => catalog.cases.filter(row => row.tags.includes('campaign'));
+
+test('CampaignCatalog_HeadlessRows_MatchDriversAndContract', () => {
+  const catalog = loadCatalog(root);
+  assert(catalog.cases.some(row => row.runGroup === 'campaign.headless'));
+  const owned = [...catalog.requirementOwners].filter(([, owner]) => owner === 8).map(([id]) => id);
+  for (const [runGroup, [driver, roles]] of Object.entries(campaignDrivers)) {
+    const rows = select(catalog, {mode: 'group', value: 'campaign.headless'}).selected
+      .filter(row => row.runGroup === runGroup);
+    assert.deepEqual(ids(rows), Object.keys(require(path.join(root, driver)).cases), runGroup);
+    for (const row of rows) {
+      assert.deepEqual([row.owner, row.status, row.adapter, row.group, row.tier, row.needsGameWindow, row.importance,
+        row.phaseEnd], [8, 'required', 'scenario', 'campaign.headless', 2, false, 'High', true], row.id);
+      assert.deepEqual(row.tags, ['campaign', 'headless'], row.id);
+      assert.deepEqual([row.procedure, row.driver, row.roles], [campaignProcedure, driver, roles], row.id);
+      assert(typeof row.rationale === 'string' && row.rationale.length > 20, row.id);
+      assert(row.requirements.length > 0 && row.requirements.every(id => owned.includes(id)), row.id);
+      assert(row.sourceIds.length > 0 && row.sourceIds.every(id => /^A-\d\d$/.test(id) && catalog.sources.has(id)),
+        row.id);
+      const page = fs.readFileSync(path.join(root, campaignProcedure), 'utf8');
+      assert(page.includes('`' + row.id + '`'), row.id + ' stands on the scenario page');
+    }
+  }
+});
+
+test('CampaignCatalog_Impact_SelectsCampaignRows', () => {
+  const catalog = loadCatalog(root);
+  for (const row of campaign(catalog)) delete row.phaseEnd;
+  const stored = ids(campaign(catalog).filter(row => row.status === 'required'));
+  assert(stored.length > 0);
+  for (const file of [campaignProcedure, 'src/godot-game/core/campaign/RunCampaign.cs',
+    'src/godot-game/game/foundation/campaign/CampaignSounds.cs', 'src/godot-game/game/content/config/zombies.json',
+    'src/godot-game/game/content/text/en.json', 'src/godot-game/game/content/world/map.json',
+    'src/godot-game/game/content/packs/text-data.json', 'src/godot-game/tests/scenarios/campaign-headless.cjs',
+    'src/godot-game/tools/lan-checks/network.cjs', 'src/godot-game/game/assets/ui/camp/last-camp.svg',
+    'src/godot-game/tools/interface-art/generate.cjs']) {
+    const chosen = select(catalog, {mode: 'phase-end', value: 9, changes: [file]}).selected
+      .filter(row => row.tags.includes('campaign'));
+    assert.deepEqual(ids(chosen), stored, file);
+    assert(chosen.every(row => row.reason === 'declared input changed'
+      || row.reason.startsWith('affected by ') && row.reason.includes('campaign')), file);
+  }
+  const other = select(catalog, {mode: 'phase-end', value: 9, changes: [campProcedure]}).selected;
+  assert(!other.some(row => row.tags.includes('campaign')));
+});
+
+// U-11: a changed table, schema or specification runs the six checks of the data.
+test('CampaignCatalog_AssetData_ConfigSchemaAndSpecificationSelectSixCases', () => {
+  const catalog = loadCatalog(root);
+  const six = ids(catalog.cases.filter(row => row.tags.includes('asset-data')));
+  assert.deepEqual(six, ['foundation', 'items-combat', 'economy', 'world', 'zombies', 'remaining']
+    .map(name => 'asset-pipeline.data.' + name));
+  const pick = file => ids(select(catalog, {mode: 'phase-end', value: 9, changes: [file]}).selected);
+  for (const file of ['src/godot-game/game/content/config/zombie-loot.json',
+    'src/godot-game/game/content/schema/fields-foundation.json', 'specs/0.1/initial-spec.md']) {
+    const chosen = pick(file);
+    assert(six.every(id => chosen.includes(id)), file);
+  }
+  const code = pick('src/godot-game/core/campaign/RunCampaign.cs');
+  assert(six.every(id => !code.includes(id)), 'code selects no data case');
+});
+
+test('CampaignCatalog_ReleaseRows_StayPlanned', () => {
+  const catalog = loadCatalog(root);
+  const release = ['A-01', 'A-02', 'A-07', 'A-08', 'A-09', 'A-14', 'A-16', 'A-17', 'A-26', 'A-31', 'A-32', 'A-33',
+    'A-36', 'A-37'];
+  assert.deepEqual(ids(catalog.cases.filter(row => /^A-\d\d$/.test(row.id) && row.owner === 8)), release);
+  assert(catalog.cases.filter(row => release.includes(row.id)).every(row => row.status === 'planned'));
+  assert(campaign(catalog).every(row => !/A-\d\d/.test(row.id)));
+});
+
 // Phase 7 rendered rows (07-28): owner 7, tier 3, no phaseEnd (OQ5), one driver per run group, A-IDs only as
 // sourceIds, a host and one guest on the development PC (06-CONTEXT D-49).
 const renderedDrivers = {

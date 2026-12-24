@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "groups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.packaged", "nightly.certification", "release.environments", "camp.headless", "camp.solo", "camp.lan"],
-  "runGroups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.lan.four-player", "survivors.packaged", "nightly.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "camp.headless", "camp.headless.lan", "camp.solo", "camp.lan", "camp.lan.four-player"],
+  "groups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.packaged", "nightly.certification", "release.environments", "camp.headless", "camp.solo", "camp.lan", "campaign.headless"],
+  "runGroups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.lan.four-player", "survivors.packaged", "nightly.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "camp.headless", "camp.headless.lan", "camp.solo", "camp.lan", "camp.lan.four-player", "campaign.headless"],
   "cases": [
     {
       "id": "survivors.solo.world",
@@ -1688,6 +1688,48 @@
       "phaseEnd": true
     },
     {
+      "id": "campaign.headless.defenders",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 3,
+      "owner": 8,
+      "tier": 2,
+      "title": "Call silent defenders with real damage only",
+      "requirements": [
+        "ZOMB-05",
+        "ZOMB-03"
+      ],
+      "sourceIds": [
+        "A-34"
+      ],
+      "importance": "High",
+      "rationale": "Defenders that come for a walker, without damage or with a warning, make every scouting trip a fight or tell the player what should be a surprise.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start the camp mode with ordinary Start; the survivor walks to 24 u before the first right portal.",
+      "actions": [
+        "Stand near the portal for 5 s, then send a hit of 0 damage and a hit of 10.",
+        "Walk home, hit the portal again below and above 30 s after the first hit, then hit the second and third left portal."
+      ],
+      "expected": "Nearness and a hit without damage call nobody. Real damage calls six defenders after 2 s without a cue, a notice or a warning. A hit below 30 s calls no second wave, a later one does. The farther portals call 10 and 14 defenders of their own stages while a nearer one lives.",
+      "reset": "Leave the run through resetRun in the same solo process and start another run.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
       "id": "camp.solo.window",
       "adapter": "scenario",
       "group": "camp.solo",
@@ -2402,6 +2444,8 @@
   "impact": {
     "survivors": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/assets/characters/rig/", "src/godot-game/tools/character-rig/", "src/godot-game/game/assets/ui/camp/", "src/godot-game/tools/interface-art/", "src/godot-game/game/assets/audio/", "src/godot-game/game/content/audio/", "src/godot-game/tools/character-audio/", "src/godot-game/game/content/config/", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", "src/godot-game/game/export_presets.cfg", "src/godot-game/tools/asset-pipeline/export.cjs", "src/godot-game/tools/asset-pipeline/layout.cjs", "src/godot-game/tools/asset-pipeline/handoff.json", ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md"],
     "camp": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/assets/ui/camp/", "src/godot-game/tools/interface-art/", "src/godot-game/game/content/config/", "src/godot-game/game/content/text/", "src/godot-game/game/content/packs/text-data.json", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md"],
+    "campaign": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/assets/ui/camp/", "src/godot-game/tools/interface-art/", "src/godot-game/game/content/config/", "src/godot-game/game/content/text/", "src/godot-game/game/content/world/", "src/godot-game/game/content/packs/text-data.json", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md"],
+    "asset-data": ["src/godot-game/game/content/config/", "src/godot-game/game/content/schema/", "specs/0.1/initial-spec.md"],
     "pure": ["src/godot-game/core/", "src/godot-game/tests/verification/", "src/godot-game/multiplayer-abstractions/"],
     "foundation": ["src/godot-game/game/foundation/", "src/godot-game/game/assets/characters/rig/", "src/godot-game/tools/character-rig/", "src/godot-game/game/assets/ui/camp/", "src/godot-game/tools/interface-art/", "src/godot-game/game/assets/audio/", "src/godot-game/game/content/audio/", "src/godot-game/tools/character-audio/", "src/godot-game/game/project.godot", "src/godot-game/game/KingdomZombies.csproj", "src/godot-game/game/export_presets.cfg", "src/godot-game/game/.editorconfig", "src/godot-game/game/GeneratedReportAdapter.cs"],
     "solo-proof": ["src/godot-game/tools/gameplay-checks/", "src/godot-game/tools/godot-engine.cjs"],

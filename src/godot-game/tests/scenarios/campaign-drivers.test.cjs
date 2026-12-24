@@ -10,6 +10,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const inspection = require('./campaign-inspection.cjs');
+const headless = require('./campaign-headless.cjs');
 const survivors = require('./survivors-inspection.cjs');
 const handoff = require('../../tools/asset-pipeline/handoff.json')['8'];
 const {loadCatalog, select} = require('../../tools/game-tests/catalog.cjs');
@@ -417,4 +418,265 @@ test('CampaignInspection_Budget_SumsSelectedCaseAllowances', () => {
     assert.throws(() => inspection.budgetMs(['asset-pipeline.' + id]), /INSPECTION_BUDGET_CASE/);
   }
   assert.throws(() => inspection.budgetMs([]), /INSPECTION_BUDGET_SELECTION/);
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The solo headless driver of the campaign.
+
+const {reading, quietSpan, auditRows, audit, waitAudit, campaignEdges, resetRun, closeCampaign, walk} = headless.helpers;
+const waitLimitMs = 60;
+
+// A game process that only has a folder. `write` adds frame records, `record` audit rows.
+function gamePeer(t, role = 'solo') {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-campaign-headless-'));
+  t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
+  const peer = {role, directory, pid: 4100, sequence: 0, output: '', exit: null, error: null};
+  fs.writeFileSync(path.join(directory, 'launch.json'), JSON.stringify({role, pid: peer.pid}));
+  let frame = 0;
+  peer.write = (...rows) => fs.appendFileSync(path.join(directory, 'frames.ndjson'), rows.map(row =>
+    JSON.stringify({pid: peer.pid, nonce: 'n', provenance: 'read-only-state-observation', frame: ++frame,
+      nowMilliseconds: frame * 20, direction: 0, ready: true, ...row}) + '\n').join(''));
+  peer.record = (...rows) => fs.appendFileSync(path.join(directory, 'campaign-audit.ndjson'),
+    rows.map(row => JSON.stringify(row) + '\n').join(''));
+  return peer;
+}
+
+const frameAt = (elapsed, complete = true, more = {}) => ({...more, survivors: {
+  Brief: {Elapsed: elapsed, Survivor: {Id: 'survivor-01', X: more.x ?? 0}},
+  World: complete ? {Elapsed: elapsed, Actors: []} : null}});
+
+const auditRow = more => ({Elapsed: 0, NextTrigger: 1, Waves: [], Zombies: [], Portals: [],
+  Outcome: {DefeatAt: null, MainDestroyed: false, NoSurvivors: false}, ...more});
+
+test('CampaignReading_ShortRecords_GiveNewestTimeAndLastWorld', t => {
+  const peer = gamePeer(t);
+  assert.throws(() => reading(peer), /CAMPAIGN_NO_WORLD solo/);
+  peer.write(frameAt(100, false));
+  assert.throws(() => reading(peer), /CAMPAIGN_NO_WORLD solo/);
+  peer.write(frameAt(120), frameAt(140), frameAt(160), ...[180, 200, 220, 240, 260].map(at => frameAt(at, false)));
+  const view = reading(peer);
+  assert.deepEqual([view.now, view.world.Elapsed, view.behind, view.row.frame], [260, 160, 100, 4]);
+  assert.deepEqual([reading.of(frameAt(180, false)).now, reading.of(frameAt(180, false)).world], [180, null]);
+  peer.write({ready: false, survivors: null});
+  assert.throws(() => reading(peer), /CAMPAIGN_NO_WORLD solo/, 'the menu has no world, also after a run');
+});
+
+test('CampaignReading_QuietSpan_KeepsShortRecords', t => {
+  const peer = gamePeer(t);
+  peer.write(frameAt(100));
+  const before = {frame: 1};
+  const state = {};
+  const pull = quietSpan(state, peer, before);
+  peer.write(frameAt(120, false, {campCues: ['120:Campaign:outcome.victory'], sounds: {Piece: 'music.day'},
+    campClock: {Text: 'Day 1', Warning: true}, spectator: {TransferNotice: 'You are now B', FollowNotice: ''},
+    campWindow: {Feedback: null}, campaign: {Rally: {Message: 'campaign.rally.sent'}}}), frameAt(140));
+  assert.deepEqual(pull(), [{Elapsed: 120, cues: ['120:Campaign:outcome.victory'], music: 'music.day',
+    notices: ['You are now B', 'campaign.rally.sent'], hud: ['Day 1', 'warning']},
+  {Elapsed: 140, cues: [], music: '', notices: [], hud: []}]);
+  assert.equal(state.streams.size, 1, 'the shared waits keep reading the span');
+  pull.stop();
+  assert.equal(state.streams.size, 0);
+  fs.appendFileSync(path.join(peer.directory, 'frames.ndjson'), JSON.stringify({frame: 9, ...frameAt(200)}) + '\n');
+  assert.throws(() => pull(), /FRAME_SPAN_GAP/);
+});
+
+// The code of a driver without comments and without the strings that a rule does not look at.
+const campaignDrivers = () => fs.readdirSync(__dirname).filter(name => /^campaign-.*(?<!\.test)\.cjs$/.test(name));
+const codeOf = name => fs.readFileSync(path.join(__dirname, name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+
+test('CampaignDrivers_World_OnlyInReading', () => {
+  const reader = /function reading\(peer\) \{[\s\S]*?\n\}\n|reading\.of = [\s\S]*?;\n/g;
+  const opens = text => /survivors\??\.\s*World\b|\bcurrent\(|\bcurrent\b[^=\n]*\} = .*helpers/.test(text);
+  assert(campaignDrivers().includes('campaign-headless.cjs'));
+  assert.equal(codeOf('campaign-headless.cjs').match(reader).length, 2);
+  for (const name of campaignDrivers()) assert(!opens(codeOf(name).replace(reader, '')), name);
+  assert(opens('const {world} = row.survivors.World;') && opens('current(peer).frame'), 'the check finds both');
+});
+
+const surfaces = {
+  menu: {ready: false, survivors: null},
+  play: {ready: true, survivors: {}},
+  panel: {ready: true, survivors: {}, inventoryOpen: true},
+  'run menu': {ready: true, survivors: {}, runMenu: {Open: true}},
+  map: {ready: true, survivors: {}, campaign: {Map: {Open: true}, Outcome: {}}},
+  card: {ready: true, survivors: {}, campaign: {Map: {Open: false}, Outcome: {Card: true}}},
+  screen: {ready: true, survivors: {}, campaign: {Map: {Open: false}, Outcome: {Screen: true}}},
+};
+
+// Ways out that only change the name of the shown surface, with a log of the calls.
+function fakeIo(shown, rules = {}) {
+  const calls = [];
+  const act = (name, next) => async peer => {
+    calls.push(peer.role + ' ' + name);
+    shown[peer.role] = await (rules[name] ?? next)(shown[peer.role]);
+  };
+  return {calls, waitMs: waitLimitMs, row: peer => surfaces[shown[peer.role]], mainMenu: act('mainMenu', () => 'menu'),
+    escape: act('escape', () => 'play'), leave: act('leave', () => 'menu')};
+}
+const roles = names => names.map(role => ({role, exit: null, error: null}));
+
+test('CampaignReset_EachSurface_ReachesTheMenu', async () => {
+  const ways = {menu: [], play: ['leave'], panel: ['leave'], 'run menu': ['leave'], map: ['escape', 'leave'],
+    card: ['leave'], screen: ['mainMenu']};
+  for (const [surface, expected] of Object.entries(ways)) {
+    const shown = {solo: surface};
+    const io = fakeIo(shown);
+    let stopped = 0;
+    const pull = () => {};
+    pull.stop = () => { stopped++; state.streams.delete(pull); };
+    const state = {peers: roles(['solo']), streams: new Set([pull]), interleaved: [1], steps: [1]};
+    await resetRun(state, state.peers, io);
+    assert.deepEqual([shown.solo, io.calls], ['menu', expected.map(name => 'solo ' + name)], surface);
+    assert.deepEqual([stopped, state.interleaved, state.steps], [1, [], []], surface);
+  }
+  const state = {peers: roles(['host', 'guest-1', 'guest-2', 'guest-3'])};
+  state.peers[2].exit = {code: 0};
+  const io = fakeIo(Object.fromEntries(state.peers.map(peer => [peer.role, 'play'])));
+  await resetRun(state, state.peers, io);
+  assert.deepEqual(io.calls, ['guest-3 leave', 'guest-1 leave', 'host leave'], 'guests first, the ended one is skipped');
+});
+
+test('CampaignReset_DefeatWhileLeaving_UsesTheButton', async () => {
+  const shown = {solo: 'play'};
+  let presses = 0;
+  const io = fakeIo(shown, {leave: () => { shown.solo = 'screen'; throw new Error('SUBJECT_TIMEOUT in-run menu'); },
+    mainMenu: () => ++presses < 2 ? 'screen' : 'menu'});
+  await resetRun({peers: roles(['solo'])}, roles(['solo']), io);
+  assert.deepEqual(io.calls, ['solo leave', 'solo mainMenu', 'solo mainMenu'], 'an early press is repeated');
+});
+
+test('CampaignReset_StuckSurface_NamesIt', async () => {
+  for (const [surface, action] of [['map', 'escape'], ['screen', 'mainMenu'], ['card', 'leave'], ['panel', 'leave'],
+    ['run menu', 'leave'], ['play', 'leave']]) {
+    const io = fakeIo({solo: surface}, {[action]: same => same});
+    await assert.rejects(resetRun({peers: roles(['solo'])}, roles(['solo']), io),
+      new RegExp('^Error: CAMPAIGN_RESET solo stayed in ' + surface));
+    assert.equal(io.calls.length, 8, surface);
+  }
+  const lost = {role: 'solo', exit: null, error: null};
+  const io = fakeIo({solo: 'play'}, {leave: () => { lost.exit = {code: 1}; throw new Error('CHILD_EXIT solo'); }});
+  await assert.rejects(resetRun({peers: [lost]}, [lost], io), /CHILD_EXIT solo/);
+});
+
+test('CampaignClose_LastRowOnMapOrScreen_ResetsFirst', async () => {
+  for (const surface of ['map', 'screen']) {
+    const shown = {solo: surface};
+    const seen = [];
+    await closeCampaign({peers: roles(['solo'])}, fakeIo(shown), async () => { seen.push(shown.solo); });
+    assert.deepEqual(seen, ['menu'], surface);
+  }
+  const closed = [];
+  const stuck = fakeIo({solo: 'map'}, {escape: same => same});
+  await assert.rejects(closeCampaign({peers: roles(['solo'])}, stuck, async () => {
+    closed.push(true);
+    throw new Error('second');
+  }), /CAMPAIGN_RESET solo stayed in map/);
+  assert.deepEqual(closed, [true], 'the game is closed also after a failed reset');
+  assert.match(headless.close.toString(), /closeCampaign/);
+  assert.match(headless.reset.toString(), /resetRun/);
+});
+
+// Answers each input request of a driver and lets the survivor walk while a key is held.
+function answering(t, peer, x) {
+  const requests = [];
+  let held = 0, elapsed = 0;
+  const file = path.join(peer.directory, 'input.request');
+  peer.write(frameAt(elapsed, true, {x}));
+  const timer = setInterval(() => {
+    if (fs.existsSync(file)) {
+      const request = JSON.parse(fs.readFileSync(file, 'utf8'));
+      fs.rmSync(file);
+      requests.push(request);
+      if (request.action === 'key') held = request.pressed ? {65: -1, 68: 1}[request.key] : 0;
+      if (request.action === 'fixture-step') { elapsed += request.Elapsed; x += held * request.Elapsed * 3; }
+      fs.writeFileSync(path.join(peer.directory, 'input.ack'), request.sequence + '\n');
+    }
+    elapsed += 50;
+    x += held * 150;
+    peer.write(frameAt(elapsed, true, {x, direction: held}));
+  }, 2);
+  t.after(() => clearInterval(timer));
+  return requests;
+}
+
+test('CampaignWalk_BothSides_PointsWhereItWalks', async t => {
+  for (const [x, pointer, code] of [[20_000, 1279, 68], [-20_000, 0, 65]]) {
+    const peer = gamePeer(t);
+    const requests = answering(t, peer, 0);
+    const end = await walk({peers: [peer], nonce: 'n'}, peer, x, 'a walk');
+    assert(Math.abs(end.brief.Survivor.X - x) <= 2500, 'stops near the place: ' + end.brief.Survivor.X);
+    assert.deepEqual([requests[0].action, requests[0].x, requests[0].y], ['point-world', pointer, 360]);
+    assert.deepEqual(requests.filter(request => request.action === 'key').map(({key, pressed}) => [key, pressed]),
+      [[code, true], [code, false]]);
+    assert(requests.some(request => request.action === 'fixture-step'), 'a long way goes on in steps');
+    assert(requests.every(request => request.action !== 'fixture-step' || request.Elapsed <= 1000));
+  }
+  const peer = gamePeer(t);
+  const requests = answering(t, peer, 0);
+  const end = await walk({peers: [peer], nonce: 'n'}, peer, 90_000, 'half a walk',
+    view => view.brief.Survivor.X >= 3000, {near: 100});
+  assert(end.brief.Survivor.X < 10_000, 'done ends the walk');
+  assert.deepEqual([requests.at(-1).action, requests.at(-1).pressed], ['key', false]);
+});
+
+test('CampaignAudit_TornLastLine_Ignored', t => {
+  const peer = gamePeer(t);
+  assert.throws(() => audit(peer), /CAMPAIGN_AUDIT_MISSING solo/);
+  const file = path.join(peer.directory, 'campaign-audit.ndjson');
+  peer.record({Elapsed: 1}, {Elapsed: 2});
+  const torn = Buffer.from(JSON.stringify({Elapsed: 3, Name: 'Zoë'}) + '\n');
+  fs.appendFileSync(file, torn.subarray(0, torn.length - 4));
+  assert.deepEqual(auditRows(peer).map(row => row.Elapsed), [1, 2]);
+  fs.appendFileSync(file, torn.subarray(torn.length - 4));
+  assert.deepEqual(audit(peer), {Elapsed: 3, Name: 'Zoë'});
+  peer.auditFrom = 3;
+  assert.equal(audit(peer), null, 'the rows of an earlier run do not count');
+  peer.record({Elapsed: 4});
+  assert.deepEqual(auditRows(peer).map(row => row.Elapsed), [4]);
+  const other = gamePeer(t);
+  other.record({Elapsed: 1});
+  other.pid = 7;
+  assert.throws(() => audit(other), /the audit belongs to another process/);
+});
+
+test('CampaignWait_Limit_NamesWhatItWaitedFor', async t => {
+  const peer = gamePeer(t);
+  answering(t, peer, 0);
+  peer.record(auditRow({NextTrigger: 7, Waves: [{Id: 'wave.regular.2.left.portal.1', StartedAt: 5, Released: 2}]}));
+  const state = {peers: [peer], nonce: 'n'};
+  await assert.rejects(waitAudit(state, peer, () => false, 'a wave that never comes', {limitMs: 1500}), error => {
+    assert.match(error.message, /^CAMPAIGN_WAIT a wave that never comes after \d+ ms of host time /);
+    assert.match(error.message, /"NextTrigger":7/);
+    assert.match(error.message, /wave\.regular\.2\.left\.portal\.1 5 2/);
+    assert.match(error.message, /"Living":0/);
+    return true;
+  });
+  const row = await waitAudit(state, peer, entry => entry.NextTrigger === 7, 'the newest row counts');
+  assert.equal(row.NextTrigger, 7);
+  peer.record(auditRow({Outcome: {DefeatAt: 1234, MainDestroyed: true, NoSurvivors: false}}));
+  await assert.rejects(waitAudit(state, peer, () => false, 'in a lost run'),
+    /^Error: CAMPAIGN_RUN_ENDED MainDestroyed at 1234$/);
+});
+
+test('CampaignEdges_OpenWaves_AddTheirTimes', () => {
+  const wave = {ReadyAt: 12_000, StartedAt: null, Inputs: {WindowMs: 10_000}};
+  const portal = {LastDefenseAt: 10_000};
+  const row = auditRow({Elapsed: 10_500, Waves: [wave, {...wave, ReadyAt: 3000, StartedAt: 4000}],
+    Portals: [portal, {LastDefenseAt: null}]});
+  assert.deepEqual(campaignEdges(row, [600_000, 12_000]), [3000, 4000, 12_000, 14_000, 20_000, 40_000, 600_000]);
+  assert.deepEqual(campaignEdges(auditRow({Elapsed: 20_000})), [40_000]);
+  const {campaignContent, clockEdges} = headless.helpers;
+  const content = campaignContent(repository);
+  assert.deepEqual(clockEdges(content, 1_000_000), [570_000, 600_000, 900_000, 1_470_000, 1_500_000, 1_800_000]);
+  assert.deepEqual([content.zombies.id, content.loot.id, content.progression.id, content.portals.id, content.time.id],
+    ['DT-12', 'DT-13', 'DT-14', 'DT-15', 'DT-02']);
+});
+
+test('CampaignHeadless_Cases_FollowCatalogOrder', () => {
+  const catalog = loadCatalog(repository);
+  const rows = select(catalog, {mode: 'group', value: 'campaign.headless'}).selected
+    .filter(row => row.runGroup === 'campaign.headless');
+  assert.deepEqual(rows.map(row => row.id), Object.keys(headless.cases));
+  assert.deepEqual(Object.keys(headless.caseAllowanceMs), Object.keys(headless.cases));
 });
