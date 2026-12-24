@@ -18,8 +18,8 @@
     {
       "id": "file.913d8941c01c0b9691a7",
       "path": "docs/content/fields.md",
-      "bytes": 2840344,
-      "sha256": "2cec7d0ecfe45584457d9ef7e819276210a518124d2631da8bbed7a7ff248d65",
+      "bytes": 2840303,
+      "sha256": "ec9afeed21e68e118f7d13ef6f093ddb4e68f2b30b2eecff66d32fd7b1bec438",
       "version": 1,
       "role": "source-support"
     },
@@ -755,7 +755,7 @@
       "id": "file.b06c3bcbf43bbc4a501b",
       "path": "src/godot-game/content/packs/compatibility.json",
       "bytes": 1123,
-      "sha256": "43bd78e51cd1cf7a1d8ceec90bf7288db826e25cff82d0c460c9b45e00bbcc77",
+      "sha256": "621b86afe04bf7028e74172356febbf1bcec348226b6e68369e87e72b6d9f738",
       "version": 1,
       "role": "runtime"
     },
@@ -779,7 +779,7 @@
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
       "bytes": 86738,
-      "sha256": "6ab8a47ece7026108131ed561c2e44e6f77df181c8bd9a54f6762f1d057af87d",
+      "sha256": "d0c862bfec38e7c5d5e12406872caa42d0a483d5273c5d8defaa68ab768765b2",
       "version": 1,
       "role": "runtime"
     },
@@ -850,8 +850,8 @@
     {
       "id": "file.439290d849049e1308b4",
       "path": "src/godot-game/content/packs/text-data.json",
-      "bytes": 248036,
-      "sha256": "92eb7566f27d10e75e617ed41c88035d55ec972f980ebcdf727de3637e79d947",
+      "bytes": 248024,
+      "sha256": "9137f706cd08e7dc026c844c65953dd08a6ad051681559cac96d466c373c403e",
       "version": 1,
       "role": "runtime"
     },
@@ -867,7 +867,7 @@
       "id": "file.0af63ae8483f5520c338",
       "path": "src/godot-game/content/packs/ui-camp.json",
       "bytes": 2212,
-      "sha256": "177b4fc2d16beff0a43240040d3cab5f3c2f66bfe1e0f0ae9ab36bb01e8cbe09",
+      "sha256": "065e6f410dc108131596267e504649716822216bd4987c7e292fbfcec27ded72",
       "version": 1,
       "role": "runtime"
     },
@@ -986,24 +986,24 @@
     {
       "id": "file.7c253f7b2100e01272d9",
       "path": "src/godot-game/content/text/en.json",
-      "bytes": 680136,
-      "sha256": "b9bcd5fcb32b76dd86c0fd869bd71257988b0ca6af0a08bfcf19674096111ef0",
+      "bytes": 680978,
+      "sha256": "3bafd5f63ba95b26f2f36dce2c99a7d0895bd56bc9572315d1c6c4ea8281d8b8",
       "version": 1,
       "role": "runtime"
     },
     {
       "id": "file.de1afe83caa6895d4f03",
       "path": "src/godot-game/content/text/expanded.json",
-      "bytes": 730707,
-      "sha256": "21846a5e8cb577d5c7d8f96f192b429e08fe41961270e69d2480a6c87e528cdc",
+      "bytes": 731639,
+      "sha256": "0718588b1725e409e13d66a2fca9ef7039a4b69544e6f1e81e94e2c6fe6e5066",
       "version": 1,
       "role": "runtime"
     },
     {
       "id": "file.ba60dc134f747b437e1c",
       "path": "src/godot-game/content/ui/camp-panels.json",
-      "bytes": 48298,
-      "sha256": "dba40ee5780d5e5fba3b99de8ebc8959631dda65b60327c32ec60bfb63f24028",
+      "bytes": 48012,
+      "sha256": "740bce6cd0cc8001822f1727d830b4996a69b845d894eacb80a2dc6af4e0628b",
       "version": 1,
       "role": "runtime"
     },
@@ -1131,7 +1131,7 @@
       "id": "file.8ad5f271f27a8b5b02f4",
       "path": "tools/phase4/required-cases.json",
       "bytes": 582588,
-      "sha256": "7f4b9b7aa5dda27b312f52c84f84f600056906d2daec2127e2f85286cf97eaf1",
+      "sha256": "41a05283bbe85c66ca31c684c616fdd37f76b0dc5abfe680a91f50bc3d96cd74",
       "version": 1,
       "role": "source-support"
     }
