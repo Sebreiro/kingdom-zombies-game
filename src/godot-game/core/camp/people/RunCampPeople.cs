@@ -163,7 +163,8 @@ internal static class RunCampPeople
         int tier = CompletedMainTier(root: root);
         int limit = tier < 1 ? 0 : root.Definitions.Camp.Jobs.Recruitment.Places(completedMainTier: tier);
         return new CampPeopleLimits(fireside: fireside, firesideLimit: limit, population: ordinary.Length,
-                populationCap: root.Definitions.Camp.Opening.PopulationCap);
+                populationCap: Math.Min(val1: CampBuildingSites.Places(root: root),
+                        val2: root.Definitions.Camp.Opening.PopulationCap));
     }
 
     /// <summary>

@@ -2,7 +2,9 @@ using System;
 using System.Collections.Immutable;
 using System.IO;
 using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Camp.Sites;
@@ -99,6 +101,27 @@ internal static class CampBuildingSites
 
         return buildings.Capacities.TryGetValue(key: level.Id, value: out BuildingCapacity? capacity)
                 ? capacity : null;
+    }
+
+    /// <summary>
+    /// Gets the places of the camp (specification 17.9, Places): the places of the completed main building level
+    /// plus the places of every completed, living building level. A site that is unbuilt, a frame or destroyed
+    /// gives none. A level in upgrade keeps the places of the old level. A camp without such a record gives none
+    /// for it.
+    /// </summary>
+    internal static int Places(RunPublication root)
+    {
+        ArgumentNullException.ThrowIfNull(argument: root);
+        int tier = RunCampPeople.CompletedMainTier(root: root);
+        int places = tier < 1 ? 0 : root.Definitions.Camp.Jobs.Recruitment.Places(completedMainTier: tier);
+        foreach (CampStructure structure in root.Camp.Sites.Structures)
+        {
+            BuildingCapacity? capacity = Capacity(world: root.World, definitions: root.Definitions,
+                    structure: structure);
+            places = checked(places + (capacity?.Places ?? 0));
+        }
+
+        return places;
     }
 
     /// <summary>

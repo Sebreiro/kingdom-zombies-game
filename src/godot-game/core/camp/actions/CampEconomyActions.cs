@@ -116,16 +116,15 @@ internal static class CampEconomyActions
                 ? CampActionStatus.StaleQuote : Admission(root: current);
     }
 
-    /// <summary>Applies the total cap first, because neither an upgrade nor a job change frees that place.</summary>
+    /// <summary>
+    /// Refuses a recruit when the people have reached the limit by places (specification 17.9). Nobody is removed
+    /// when the people are above the limit.
+    /// </summary>
     private static CampActionStatus Admission(RunPublication root)
     {
         CampPeopleLimits counts = RunCampPeople.Counts(root: root);
-        if (counts.Population >= counts.PopulationCap)
-        {
-            return CampActionStatus.PopulationLimit;
-        }
-
-        return counts.Fireside >= counts.FiresideLimit ? CampActionStatus.FiresideFull : CampActionStatus.Accepted;
+        return counts.Population >= counts.PopulationCap
+                ? CampActionStatus.PopulationLimit : CampActionStatus.Accepted;
     }
 
     /// <summary>
