@@ -1345,7 +1345,8 @@ function chronicle(state, peer, before) {
     }
     return undefined;
   });
-  return {events: () => { pull(); return [...events.values()]; }, harm: () => { pull(); return harm; },
+  return {events: () => { pull(); return [...events.values()]; }, dead: () => { pull(); return [...dead]; },
+    harm: () => { pull(); return harm; },
     guards: () => { pull(); return guards; },
     contacts: () => { pull(); return contacts; }, stop: pull.stop};
 }
@@ -1672,6 +1673,18 @@ function firstStage(content) {
 // first about 40 s.
 const CrowdLeadMs = 70_000;
 
+// The zombies of the row before a dawn that left through a living portal before the row after it. Such a zombie was
+// near enough to reach the portal in this time, and it left no body.
+function wentHome(content, before, after, dead) {
+  const speeds = Object.fromEntries(content.zombies.archetypes.map(entry => [entry.archetypeId,
+    entry.walkSpeedUnitsPerSecond]));
+  const reach = zombie => speeds[zombie.Archetype] * (after.Elapsed - before.Elapsed) + PlaceSlack;
+  return before.Zombies.filter(zombie => !dead.includes(zombie.Id)
+    && !after.Zombies.some(entry => entry.Id === zombie.Id)
+    && after.Portals.some(portal => portal.DestroyedAt === null && Math.abs(portal.X - zombie.X) <= reach(zombie)))
+    .map(zombie => zombie.Id);
+}
+
 async function nights(state) {
   const {peer, first: opening} = await enterCampaign(state, 'solo', 'camp-siege');
   const content = campaignContent(state.root);
@@ -1751,9 +1764,13 @@ async function nights(state) {
   if (!before.Zombies.length) throw new Error('CAMPAIGN_NO_LIVING_ZOMBIE at ' + before.Elapsed);
   const living = row => row.Zombies.map(({Id, Archetype, Maximum, Health, Items}) => ({Id, Archetype, Maximum, Health,
     Items}));
+  // A runner that came just before the dawn stands beside its portal, so it can be home before the next row.
+  const home = wentHome(content, before, after, told.dead());
+  const stayed = {...before, Zombies: before.Zombies.filter(zombie => !home.includes(zombie.Id))};
+  if (!stayed.Zombies.length) throw new Error('CAMPAIGN_NO_LIVING_ZOMBIE at ' + before.Elapsed);
   const change = {runs: [{players: 1, seed: after.Seed, waves: wavesOf(rows).map(({Id, Inputs}) => ({Id, Count:
     Inputs.Count, Stage: Inputs.Stage, Weights: Inputs.Weights, Quality: Inputs.Quality}))}],
-  stage: {from: 0, to: 1, before: living(before), after: living(after), damage: {}}};
+  stage: {from: 0, to: 1, before: living(stayed), after: living(after), damage: {}}};
   requireRule('difficulty', rules.difficulty(change));
   const events = told.events();
   told.stop();
@@ -1761,7 +1778,8 @@ async function nights(state) {
     days: [2, 3, 4].map(day => ({Day: day, At: dawnOf(day)}))}));
   const end = requireTime(reading(peer).now, dawn, dawn + 20_000, 'the end');
   return campaignEvidence(state, 'campaign.headless.nights', peer, {first: opening.frame, camped, looks, second, walks,
-    defense: released, spawns: called, compared: {before: before.Elapsed, after: after.Elapsed}, change, events, end});
+    defense: released, spawns: called, compared: {before: before.Elapsed, after: after.Elapsed, home}, change,
+    events, end});
 }
 
 async function sources(state) {
@@ -2058,12 +2076,36 @@ function siegeFacts(content, rows, told, {walked, outpost, player}) {
     .filter(entry => entry.Type === 'Spit').map(entry => entry.TargetId)}, records: count};
 }
 
+// The living zombies, if none of them has moved for a while. A spitter hits a wall from 16 u, and a warrior goes only
+// for a zombie within 12 u, so both can stand there for minutes.
+const StandMs = 15_000;
+function standing(rows, now) {
+  const [then, last] = [rows.findLast(row => row.Elapsed <= now - StandMs), rows.at(-1)];
+  if (!then || !last.Zombies.length || last.Waves.length) return [];
+  return last.Zombies.every(({Id, X}) => then.Zombies.some(zombie => zombie.Id === Id && zombie.X === X))
+    ? last.Zombies : [];
+}
+
+// The player goes into the range of his bow, farther away than a spit flies, and shoots once.
+const BowPost = 22_000;
+async function finishOff(state, peer, target) {
+  const post = target.X - Math.sign(target.X) * BowPost;
+  if (Math.abs(reading(peer).brief.Survivor.X - post) > 1000) {
+    await walk(state, peer, post, 'bow post', null, {near: 300, watch: true});
+  }
+  const shot = await shootAt(state, peer, target.X);
+  await pass(state, peer, NearStepMs, 'the arrow flies');
+  return {...shot, Id: target.Id};
+}
+
 // In daylight the idle warriors of both sides go out together to carry the belongings of the dead home. For up to a
 // minute nobody guards the walls then, and a camp with a small main building falls. So the walls and the main building
 // get their highest tier. The second tier of the outpost keeps it standing until the slow zombies come, whatever a
 // runner with a bow does to it.
 async function stronghold(state, peer, content, outpost) {
   await withdraw(state, peer, 3);
+  await equip(state, peer, bow, 'left-hand');
+  await equip(state, peer, arrows, 'right-hand');
   for (let index = 0; index < 6; index++) await recruitOne(state, peer, content);
   const Until = 280_000;
   const works = [await orderMain(state, peer, content, 2)];
@@ -2116,6 +2158,7 @@ async function archetypes(state) {
   };
   let calls = 0;
   let next = left;
+  const shots = [];
   const walked = new Map();
   for (;;) {
     const row = await freshAudit(state, peer);
@@ -2154,6 +2197,12 @@ async function archetypes(state) {
         continue;
       }
     }
+    const [idle] = standing(auditRows(peer), now)
+      .toSorted((a, b) => Math.abs(a.X - me()) - Math.abs(b.X - me()));
+    if (idle) {
+      shots.push(await finishOff(state, peer, idle));
+      continue;
+    }
     const post = postBetween(row);
     if (Math.abs(me() - post) > 2000) {
       await walk(state, peer, post, 'behind the warriors', null, near);
@@ -2167,7 +2216,7 @@ async function archetypes(state) {
   told.stop();
   const end = requireTime(reading(peer).now, T, End, 'the end');
   return campaignEvidence(state, 'campaign.headless.archetypes', peer, {first: opening.frame, camped, works, T, calls,
-    crowds, ...facts, end});
+    crowds, shots, ...facts, end});
 }
 
 async function belongings(state) {
@@ -2725,9 +2774,9 @@ module.exports = {
   helpers: {reading, quietRow, quietSpan, auditRows, audit, freshAudit, seen, campaignContent, requireRunning, pass,
     passTo, watchTo, waitAudit, requireTime, clockEdges, campaignEdges, enterCampaign, surfaceOf, headlessIo,
     resetRun, closeCampaign, walk, portalHit, armed, moreDefenders, equip, orderSite, orderMain, waitWorks, shootAt,
-    portalOf, waveOf, wavesOf, spawnsOf, endsOf, fallenSpan, chronicle, remains, livesOf, combatSpan, mostAttackers,
-    speedsAt, healedBy, acidSample, siegeFacts, boxOf, clearWay, postBehind, postBetween, boldWay, fightTo, trailsOf,
-    walkOf, nightOf, silence, requireRule, lacks, campaignEvidence},
+    portalOf, waveOf, wavesOf, spawnsOf, endsOf, wentHome, standing, finishOff, fallenSpan, chronicle, remains,
+    livesOf, combatSpan, mostAttackers, speedsAt, healedBy, acidSample, siegeFacts, boxOf, clearWay, postBehind,
+    postBetween, boldWay, fightTo, trailsOf, walkOf, nightOf, silence, requireRule, lacks, campaignEvidence},
   rules, judges, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
   stashKept, contactLimits, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, atDawn,
   retreatSet, retreatTarget, wayOut, exitClean, noJump, holdTime, duskChange, behindBarrier, aimHeight,

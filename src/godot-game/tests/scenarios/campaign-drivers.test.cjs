@@ -1104,6 +1104,29 @@ test('EndsOf_ExitDeathOrReturn_AreToldApart', () => {
   assert.throws(() => end(home), /item 7 of zombie-1 is still there/);
 });
 
+test('WentHome_NearThePortalWithoutBody_IsNoLoss', () => {
+  const {wentHome, campaignContent} = headless.helpers;
+  const content = campaignContent(repository);
+  const home = (X, dead = [], DestroyedAt = null) => wentHome(content, {Elapsed: 0, Zombies: [{Id: 'zombie-1',
+    Archetype: 'runner', X}]}, {Elapsed: 900, Zombies: [], Portals: [{Id: 'left.portal.1', X: -100_000,
+    DestroyedAt}]}, dead);
+  assert.deepEqual(home(-101_700), ['zombie-1']);
+  assert.deepEqual(home(-90_000), [], 'too far away to be home');
+  assert.deepEqual(home(-101_700, ['zombie-1']), [], 'it died');
+  assert.deepEqual(home(-101_700, [], 5), [], 'a destroyed portal');
+});
+
+test('Standing_OneZombieMoved_IsNoStandstill', () => {
+  const {standing} = headless.helpers;
+  const rowsOf = (first, last, Waves = []) => [{Elapsed: 1000, Waves: [], Zombies: [{Id: 'zombie-1', X: -43_000},
+    {Id: 'zombie-2', X: first}]}, {Elapsed: 9000, Waves, Zombies: [{Id: 'zombie-1', X: -43_000},
+    {Id: 'zombie-2', X: last}]}];
+  assert.equal(standing(rowsOf(39_000, 39_000), 16_000).length, 2);
+  assert.equal(standing(rowsOf(39_000, 39_000), 15_000).length, 0, 'not long enough');
+  assert.equal(standing(rowsOf(39_000, 38_000), 16_000).length, 0, 'one walks');
+  assert.equal(standing(rowsOf(39_000, 39_000, [{Id: 'wave-1'}]), 16_000).length, 0, 'more will come');
+});
+
 test('NoJump_Teleport_Violates', () => {
   const {noJump} = headless;
   refuses(noJump, sample => { sample.series[1].X = 53_000; }, /moved 3000 in 1000 ms/);
