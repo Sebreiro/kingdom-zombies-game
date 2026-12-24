@@ -17,23 +17,24 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// Paid-work dispatch (owner 07-22, spec R14, DT-07 <c>work</c>): every unleased, unmarked survivor with the
 /// worker job (DT-07 <c>work.workerRole</c>) chooses, in 07-10's people slot, the best permitted paid task, walks
 /// to the accrual reach of its target and leaves progress to the sites and territory ticks. Nobody else is given
-/// paid work; the test does not look at the tool in the hand. Ranks follow DT-07
-/// <c>unassignedPriority</c>: paid main repair, paid outer-wall repair (the border wall of its side), other paid
-/// repair, paid construction and upgrade (rebuild included), then paid clearing; corpse hauling is 07-19's later
-/// hook and fireside idle is the return home, also for a survivor without a job. Within a rank the nearest task
-/// wins, then the ordinal target ID. A task holds at most the configured maximum workers; an incumbent counts
-/// only holders with a smaller ordinal ID, so it keeps its claim against a newcomer. Reaches: 3 u walls and
-/// towers, 4 u main (<see cref="RunCampSites.ReachSubunits"/>), the 6 u DT-09 clearing extent
-/// (<see cref="RunCampTerritory.ReachSubunits"/>). The duty never builds or edits an order, structure, clearing,
-/// Defense row, payment or camp event, and nothing here publishes.
+/// paid work, and a worker without a usable hammer gets none until it has one again: it goes home, where the role
+/// duty and the equipment rule find one for it. Ranks follow DT-07 <c>unassignedPriority</c>: paid main repair, paid
+/// outer-wall repair (the border wall of its side), other paid repair, paid construction and upgrade (rebuild
+/// included), then paid clearing; corpse hauling is 07-19's later hook and fireside idle is the return home, also for a
+/// survivor without a job. Within a rank the nearest task wins, then the ordinal target ID. A task holds at most the
+/// configured maximum workers; an incumbent counts only holders with a smaller ordinal ID, so it keeps its claim
+/// against a newcomer. Reaches: 3 u walls and towers, 4 u main (<see cref="RunCampSites.ReachSubunits"/>), the 6 u
+/// DT-09 clearing extent (<see cref="RunCampTerritory.ReachSubunits"/>). The duty never builds or edits an order,
+/// structure, clearing, Defense row, payment or camp event, and nothing here publishes.
 /// </summary>
 internal static class BuildDuty
 {
     /// <summary>
     /// Decides the paid work of a survivor with the worker job (DT-07 <c>work.workerRole</c>); null keeps its
     /// current activity. Only Idle, Returning, Hauling, Building, Repairing and Clearing records of unmarked
-    /// holders of that job are decided: the best permitted task with a
-    /// free claim gives its work record (Stage 1 within reach), otherwise the fireside return.
+    /// holders of that job are decided: the best permitted task with a free claim gives its work record (Stage 1
+    /// within reach), otherwise the fireside return. A holder without the tool of the job gets no task, also in the
+    /// middle of one: the order keeps its progress.
     /// </summary>
     internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunSurvivor survivor,
             CampActivity activity)
@@ -51,7 +52,9 @@ internal static class BuildDuty
         }
 
         decimal x = RunCampSafety.ContactX(world: bundle.World, survivor: survivor);
-        PaidWork? choice = Choose(candidate: bundle, definitions: definitions, survivor: survivor, x: x);
+        PaidWork? choice = RoleEssentials.Equipped(inventory: bundle.Inventory, definitions: definitions,
+                survivor: survivor)
+                ? Choose(candidate: bundle, definitions: definitions, survivor: survivor, x: x) : null;
         if (choice is null)
         {
             return activity.Kind is CampActivityKind.Idle or CampActivityKind.Hauling ? null
@@ -89,52 +92,6 @@ internal static class BuildDuty
                 || RunCampPeople.Changing(state: bundle.Camp.People, survivorId: survivor.Id)
                 ? null : Home(candidate: bundle, survivor: survivor, activity: activity,
                         x: RunCampSafety.ContactX(world: bundle.World, survivor: survivor));
-    }
-
-    /// <summary>
-    /// Clears stale records in the post-tick action phase on an authored territory, so that the duty of the
-    /// survivor's job decides it next. An unleased survivor that holds a Building, Repairing or Clearing record
-    /// but does not have the worker job (after a job change) becomes Idle with its cargo kept and its camp intent
-    /// removed. So does an unleased survivor that holds a Returning record that nobody ends: its job is not the
-    /// worker job (<see cref="Decide"/> owns that walk) and has no <c>idle-hauling</c> work
-    /// (<see cref="Fireside"/>), and no job change is marked (RoleDuty). The game writes no such record; it comes
-    /// from a saved run, and without this rule the survivor would walk on with the stored intent and never work.
-    /// A leased survivor keeps its record for resumption. The same instances come back when nothing changes.
-    /// </summary>
-    internal static CampBundle Act(RunPublication root, CampInterval interval)
-    {
-        ArgumentNullException.ThrowIfNull(argument: root);
-        ArgumentNullException.ThrowIfNull(argument: interval);
-        CampBundle bundle = RunCampPolicy.Of(root: root);
-        if (!RunCampTerritory.Authored(state: root.Camp.Territory))
-        {
-            return bundle;
-        }
-
-        CampPeopleState people = root.Camp.People;
-        foreach (RunSurvivor survivor in root.Population.Ordinary())
-        {
-            if (root.Population.Leased(survivorId: survivor.Id)
-                    || people.ActivityOf(survivorId: survivor.Id) is not { } stale)
-            {
-                continue;
-            }
-
-            bool worker = Worker(definitions: root.Definitions, survivor: survivor);
-            bool owned = Work(kind: stale.Kind) ? worker : stale.Kind != CampActivityKind.Returning || worker
-                    || Idles(definitions: root.Definitions, survivor: survivor)
-                    || RunCampPeople.Changing(state: people, survivorId: survivor.Id);
-            if (owned)
-            {
-                continue;
-            }
-
-            people = people.WithActivity(activity: Rest(activity: stale, kind: CampActivityKind.Idle))
-                    .WithIntent(survivorId: survivor.Id, direction: 0);
-        }
-
-        return ReferenceEquals(objA: people, objB: root.Camp.People) ? bundle
-                : bundle.WithCamp(camp: root.Camp.WithPeople(people: people));
     }
 
     /// <summary>

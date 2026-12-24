@@ -6,10 +6,12 @@ namespace KingdomZombies.Core.Camp.People;
 /// survivor that goes to sleep, AlarmDuty calls it when the bell calls a survivor from its work, and the return
 /// pass of the bell calls it when a borrower starts to bring its weapon back.
 /// <para>
-/// Work that ends: gathering, hunting, hauling, building, repairing, clearing, sawing, crafting, foraging,
-/// guarding, waiting for equipment, collecting equipment and restocking arrows. Every kind that is not named here
-/// is kept. An idle survivor has no work. A survivor that walks to the stash with goods or old gear,
-/// or puts them down there, is on the right way already. A survivor that eats or fetches food is served by upkeep,
+/// Work that ends: gathering, hunting, delivering, hauling, building, repairing, clearing, sawing, crafting,
+/// foraging, guarding, waiting for equipment, collecting equipment and restocking arrows. Every kind that is not
+/// named here is kept. An idle survivor has no work. A survivor that walks to the stash with old gear, or puts it
+/// down there, is on the right way already. The delivery of a gatherer, a hunter or a lumberjack belongs to that
+/// job, so it ends with the rest: the goods go to the stash all the same, and no lumberjack seems to carry wood
+/// while it carries the food of its old job. A survivor that eats or fetches food is served by upkeep,
 /// and one that defends by the safety rules, whatever its job is.
 /// </para>
 /// <para>
@@ -88,6 +90,7 @@ internal static class CampWorkStop
         {
             CampActivityKind.Gathering
                     or CampActivityKind.Hunting
+                    or CampActivityKind.Delivering
                     or CampActivityKind.Hauling
                     or CampActivityKind.Building
                     or CampActivityKind.Repairing

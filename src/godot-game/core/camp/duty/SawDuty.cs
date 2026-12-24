@@ -27,8 +27,9 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// this duty writes one, and only for wood of the store, so a player can tell it from a loot haul.
 /// </para>
 /// <para>
-/// It decides Idle and Sawing records, and the Delivering records of a job that saws. It also owns a Sawing record of
-/// a survivor whose job does not saw, and makes it Idle. It never writes <see cref="RunSurvivor.InsideId"/>:
+/// It decides the Idle, Sawing and Delivering records of a job that saws. A lumberjack whose axe is gone, because a
+/// player took it, leaves the sawmill and gets another one by the tool rule of every job
+/// (<see cref="RoleDuty"/>). It never writes <see cref="RunSurvivor.InsideId"/>:
 /// <see cref="CampShelter.Settle"/> follows the record at the publication. It never edits the record of another
 /// survivor.
 /// </para>
@@ -45,30 +46,29 @@ internal static class SawDuty
         ArgumentNullException.ThrowIfNull(argument: survivor);
         ArgumentNullException.ThrowIfNull(argument: activity);
         if (activity.Kind is not (CampActivityKind.Idle or CampActivityKind.Sawing or CampActivityKind.Delivering)
-                || context.Interval.Now <= context.Interval.Previous)
+                || context.Interval.Now <= context.Interval.Previous
+                || !Saws(definitions: context.Interval.Definitions, survivor: survivor))
         {
             return null;
         }
 
-        bool sawing = activity.Kind == CampActivityKind.Sawing;
-        var shift = new Shift(context: context, survivor: survivor);
-        if (!Saws(definitions: context.Interval.Definitions, survivor: survivor))
+        if (activity.Kind == CampActivityKind.Delivering)
         {
-            return sawing ? shift.Idle(activity: activity) : null;
+            return StoreCarry.Carry(context: context, survivor: survivor, activity: activity);
         }
 
-        return activity.Kind == CampActivityKind.Delivering
-                ? StoreCarry.Carry(context: context, survivor: survivor, activity: activity)
-                : sawing ? shift.Continue(activity: activity) : shift.Start(activity: activity);
+        var shift = new Shift(context: context, survivor: survivor);
+        return activity.Kind == CampActivityKind.Sawing ? shift.Continue(activity: activity)
+                : shift.Start(activity: activity);
     }
 
     /// <summary>
     /// Is true when a lumberjack inside its sawmill stays inside for this step: it is day and not evening, no alarm
     /// is active, its job saws, its record is a Sawing record at stage 1 without goods, and it is inside the sawmill
     /// that the record names. <see cref="ShelterDuty.Early"/> asks it, and this is the one place that decides it. It
-    /// asks for no place and for no standing sawmill: the inside rule asked for both at the last publication, and
-    /// only a survivor that has them is inside. It does not ask the store: a full store stops the saw, and the
-    /// lumberjacks wait inside for the evening.
+    /// asks for no place, for no standing sawmill and for no axe: the inside rule asked for them at the last
+    /// publication, and only a survivor that has them is inside. It does not ask the store: a full store stops the saw,
+    /// and the lumberjacks wait inside for the evening.
     /// </summary>
     internal static bool Holds(CampPolicyContext context, RunSurvivor survivor, CampActivity activity)
     {
@@ -101,13 +101,13 @@ internal static class SawDuty
         }
 
         /// <summary>
-        /// Continues a Sawing record. It ends at night and when the sawmill does not stand. In the evening the
-        /// lumberjack loads wood or walks to the sawmill for it, and ends when there is none to fetch. By day it goes
-        /// in or stays, and ends with goods on it or without a free place.
+        /// Continues a Sawing record. It ends at night, without a usable axe and when the sawmill does not stand. In
+        /// the evening the lumberjack loads wood or walks to the sawmill for it, and ends when there is none to
+        /// fetch. By day it goes in or stays, and ends with goods on it or without a free place.
         /// </summary>
         internal CampPolicyOutcome Continue(CampActivity activity)
         {
-            if (_context.Night || Standing(id: activity.TargetId) is not { } sawmill)
+            if (_context.Night || !Equipped() || Standing(id: activity.TargetId) is not { } sawmill)
             {
                 return Idle(activity: activity);
             }
@@ -128,8 +128,7 @@ internal static class SawDuty
         /// </summary>
         internal CampPolicyOutcome? Start(CampActivity activity)
         {
-            if (_context.Night || !activity.Cargo.IsEmpty || !RoleEssentials.Missing(
-                    inventory: _bundle.Inventory, definitions: _definitions, survivor: _survivor).IsEmpty)
+            if (_context.Night || !activity.Cargo.IsEmpty || !Equipped())
             {
                 return null;
             }
@@ -138,8 +137,14 @@ internal static class SawDuty
                     .FirstOrDefault(predicate: outcome => outcome is not null);
         }
 
+        private readonly CampPolicyContext _context;
+        private readonly RunSurvivor _survivor;
+        private readonly RunDefinitions _definitions;
+        private readonly CampBundle _bundle;
+        private readonly decimal _x;
+
         /// <summary>Gives the Idle record with the goods of the old one, no walk and no reservation.</summary>
-        internal CampPolicyOutcome Idle(CampActivity activity)
+        private CampPolicyOutcome Idle(CampActivity activity)
         {
             CampPeopleState people = _bundle.Camp.People.Release(survivorId: _survivor.Id);
             RunCamp camp = _bundle.Camp.WithPeople(people: people);
@@ -148,11 +153,12 @@ internal static class SawDuty
                             targetId: null, stage: 0, cargo: activity.Cargo), targetX: null, reachSubunits: 0);
         }
 
-        private readonly CampPolicyContext _context;
-        private readonly RunSurvivor _survivor;
-        private readonly RunDefinitions _definitions;
-        private readonly CampBundle _bundle;
-        private readonly decimal _x;
+        /// <summary>Is true when the lumberjack carries a usable axe.</summary>
+        private bool Equipped()
+        {
+            return RoleEssentials.Equipped(inventory: _bundle.Inventory, definitions: _definitions,
+                    survivor: _survivor);
+        }
 
         private bool Evening()
         {

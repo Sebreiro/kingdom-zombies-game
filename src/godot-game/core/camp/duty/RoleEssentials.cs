@@ -70,6 +70,15 @@ internal static class RoleEssentials
     }
 
     /// <summary>
+    /// Is true when the survivor carries a usable item of every essential group of its job, so that it can do the
+    /// work of the job. A job without essentials always can.
+    /// </summary>
+    internal static bool Equipped(RunInventory inventory, RunDefinitions definitions, RunSurvivor survivor)
+    {
+        return Missing(inventory: inventory, definitions: definitions, survivor: survivor).IsEmpty;
+    }
+
+    /// <summary>
     /// Is true when every missing group has a usable item in a direct stash cell (07-05's stash-stock rule), so
     /// 07-15's Equipment hook can acquire it; Roles then yields the decision.
     /// </summary>

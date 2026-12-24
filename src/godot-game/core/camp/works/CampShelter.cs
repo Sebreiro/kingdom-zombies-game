@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
@@ -20,8 +22,9 @@ namespace KingdomZombies.Core.Camp.Works;
 /// A survivor is inside the building that its record names when all of this holds: it lives, it is not hostile, its
 /// job is no guard job, no player controls it, the record admits the building (a Sheltering record at stage 1 with
 /// the main building or a barracks, and only at night; a Sawing record at stage 1 with a sawmill, and only by day),
-/// the building stands (completed and living), the survivor stands in reach of it, and the building has a place for
-/// it. In every other case the survivor is outside. A lumberjack inside a sawmill is inside like a sleeper.
+/// the building stands (completed and living), the survivor stands in reach of it, a lumberjack carries a usable axe,
+/// and the building has a place for it. In every other case the survivor is outside. A lumberjack inside a sawmill is
+/// inside like a sleeper.
 /// </para>
 /// <para>
 /// The place rule: a barracks never holds more people inside than it has places, and a sawmill never more than the
@@ -41,12 +44,12 @@ internal static class CampShelter
     /// Both publications call it after the camp is reconciled. The same instance comes back when nothing differs.
     /// It never throws for a missing record, structure or Defense row.
     /// </summary>
-    internal static RunPopulation Settle(RunPopulation population, RunCamp camp, RunWorld world,
-            RunDefinitions definitions)
+    internal static RunPopulation Settle(RunPopulation population, RunCamp camp, RunInventory inventory,
+            RunWorld world, RunDefinitions definitions)
     {
         RunPopulation settled = population;
-        foreach ((RunSurvivor survivor, string? inside) in Rule(population: population, camp: camp, world: world,
-                definitions: definitions))
+        foreach ((RunSurvivor survivor, string? inside) in Rule(population: population, camp: camp,
+                inventory: inventory, world: world, definitions: definitions))
         {
             if (!StringComparer.Ordinal.Equals(x: survivor.InsideId, y: inside))
             {
@@ -113,10 +116,10 @@ internal static class CampShelter
     /// admit it, or the building does not stand (<see cref="Admitted"/>).
     /// <para>
     /// The places, the workers and the reach of a building are numbers of today, so they are not asked here
-    /// (specification 11.2). <see cref="Settle"/> brings such a run into line at the next publication: a building
-    /// with fewer places keeps the first survivors in ordinal id order, and the others stand outside, unharmed, and
-    /// look for another place. A survivor that is outside is always accepted: with more places or a longer reach the
-    /// same rule lets it in.
+    /// (specification 11.2), and neither is the axe. <see cref="Settle"/> brings such a run into line at the next
+    /// publication: a building with fewer places keeps the first survivors in ordinal id order, and the others stand
+    /// outside, unharmed, and look for another place. A survivor that is outside is always accepted: with more places
+    /// or a longer reach the same rule lets it in.
     /// </para>
     /// </summary>
     internal static void Validate(RunPublication root)
@@ -138,10 +141,10 @@ internal static class CampShelter
     /// that no other record of the building holds. The main building is not counted.
     /// </summary>
     private static ImmutableArray<(RunSurvivor survivor, string? inside)> Rule(RunPopulation population,
-            RunCamp camp, RunWorld world, RunDefinitions definitions)
+            RunCamp camp, RunInventory inventory, RunWorld world, RunDefinitions definitions)
     {
         ImmutableArray<(RunSurvivor survivor, CampStructure? door)> doors = Doors(population: population,
-                camp: camp, world: world, definitions: definitions);
+                camp: camp, inventory: inventory, world: world, definitions: definitions);
         var seated = new Dictionary<string, int>(comparer: StringComparer.Ordinal);
         var inside = new HashSet<string>(comparer: StringComparer.Ordinal);
         foreach ((RunSurvivor survivor, CampStructure? door) in doors)
@@ -178,9 +181,10 @@ internal static class CampShelter
     /// <summary>
     /// Lists every survivor in ordinal id order with the building whose door it stands at, or null. The records
     /// are read once: only a record at stage 1 can admit, and a survivor that a player controls stands at no door.
+    /// Neither does a lumberjack without a usable axe, so no wood is sawn without one, not even for one step.
     /// </summary>
     private static ImmutableArray<(RunSurvivor survivor, CampStructure? door)> Doors(RunPopulation population,
-            RunCamp camp, RunWorld world, RunDefinitions definitions)
+            RunCamp camp, RunInventory inventory, RunWorld world, RunDefinitions definitions)
     {
         var records = new Dictionary<string, CampActivity>(comparer: StringComparer.Ordinal);
         foreach (CampActivity row in camp.People.Activities)
@@ -197,6 +201,8 @@ internal static class CampShelter
                 .OrderBy(keySelector: survivor => survivor.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: survivor => (survivor, records.TryGetValue(key: survivor.Id,
                         value: out CampActivity? activity) && !leased.Contains(item: survivor.Id)
+                        && (activity.Kind != CampActivityKind.Sawing || RoleEssentials.Equipped(inventory: inventory,
+                                definitions: definitions, survivor: survivor))
                         ? Door(survivor: survivor, activity: activity, camp: camp, world: world,
                                 definitions: definitions) : null))];
     }

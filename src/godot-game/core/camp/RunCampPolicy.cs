@@ -21,7 +21,8 @@ namespace KingdomZombies.Core.Camp;
 /// never publishes, never edits sites, territory, resources or orders, and commits each civilian interruption once.
 /// A survivor that sleeps inside a building is left as it is, before the overrides. While the alarm of the bell is
 /// active, the bell duty decides next, in place of the overrides and the duties, for every survivor it owns. At
-/// night the shelter duty decides after the overrides and before the duties of the jobs.
+/// night the shelter duty decides after the overrides and before the duties of the jobs. A record that the job of its
+/// survivor does not own ends before these duties (<see cref="RecordOwner"/>).
 /// </summary>
 internal static class RunCampPolicy
 {
@@ -227,6 +228,8 @@ internal static class RunCampPolicy
                     context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
         }
 
+        turn = turn.Done ? turn : Hook(context: context, survivor: survivor, turn: turn, outcome: RecordOwner.Decide(
+                context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
         return Duties(context: context, survivor: survivor, turn: turn).Candidate;
     }
 

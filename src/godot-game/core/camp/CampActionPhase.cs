@@ -44,7 +44,6 @@ internal static class CampActionPhase
         frame = Frame(root: frame, bundle: GatherDuty.Act(root: frame, interval: interval));
         frame = Frame(root: frame, bundle: HuntDuty.Act(root: frame, interval: interval));
         frame = Frame(root: frame, bundle: HaulDuty.Act(root: frame, interval: interval));
-        frame = Frame(root: frame, bundle: BuildDuty.Act(root: frame, interval: interval));
         return Of(root: frame);
     }
 
