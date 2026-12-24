@@ -3914,6 +3914,7 @@ async function continueRun(state, peer) {
   return row.campaignContinue;
 }
 
+const WaitingPlace = -30_000;
 async function victoryRun(state) {
   const {peer, first: opening} = await enterCampaign(state, 'solo', 'camp-last-portal');
   const content = campaignContent(state.root);
@@ -3967,8 +3968,9 @@ async function victoryRun(state) {
   assert.deepEqual([again.closed, again.sequence > closed.sequence, {...same, Elapsed: 0}], [false, true,
     {...after, Elapsed: 0}], 'a second Continue changes nothing');
 
-  // The zombies need more than 30 s to the main building. The player waits on the other side of it.
-  await walk(state, peer, -15_000, 'away from the zombies');
+  // The zombies need more than 30 s to the main building. The player waits so far on the other side of it that nobody
+  // who fights there sees him.
+  await walk(state, peer, WaitingPlace, 'away from the zombies');
   await watchTo(state, peer, Dawn - 2000);
   await watchTo(state, peer, Dawn + 2000, {near: 300});
   const morning = auditRows(peer).find(row => row.Elapsed >= Dawn);
