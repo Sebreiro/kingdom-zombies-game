@@ -222,16 +222,17 @@ internal sealed class CampArtReader
         foreach (JsonElement plant in ArtField(parent: root, name: "plants").EnumerateArray())
         {
             int capacity = ArtInteger(value: ArtField(parent: plant, name: "capacity"), detail: "capacity");
-            Plants[ArtText(parent: plant, name: "id")] = (ArtField(parent: plant, name: "stockLayers")
+            string id = ArtText(parent: plant, name: "id");
+            Plants[id] = (ArtField(parent: plant, name: "stockLayers")
                     .GetArrayLength(), capacity > 0 ? capacity : throw Fail(code: ArtCode, detail: "capacity"),
-                    (long)(ArtNumber(parent: plant, name: "interactionRadius") * 1000));
+                    ArtReach(parent: plant, name: "interactionRadius", owner: id));
         }
 
         foreach (JsonElement site in ArtField(parent: root, name: "walls").EnumerateArray()
                 .Concat(second: ArtField(parent: root, name: "towers").EnumerateArray()))
         {
-            StructureReaches[ArtText(parent: site, name: "id")] = (long)(ArtNumber(parent: site,
-                    name: "interactionRadius") * 1000);
+            string id = ArtText(parent: site, name: "id");
+            StructureReaches[id] = ArtReach(parent: site, name: "interactionRadius", owner: id);
         }
 
         foreach (JsonElement row in ArtField(parent: root, name: "clearings").EnumerateArray())
@@ -395,8 +396,8 @@ internal sealed class CampArtReader
     private void ReadInventory(JsonElement root)
     {
         JsonElement ranges = ArtField(parent: root, name: "ranges");
-        _model.MainReach = (long)(ArtNumber(parent: ranges, name: "mainBuildingUnits") * 1000);
-        _model.LocalReach = (long)(ArtNumber(parent: ranges, name: "npcUnits") * 1000);
+        _model.MainReach = ArtReach(parent: ranges, name: "mainBuildingUnits", owner: "ranges");
+        _model.LocalReach = ArtReach(parent: ranges, name: "npcUnits", owner: "ranges");
     }
 
     private void ReadPortalClips(JsonElement root)

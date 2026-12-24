@@ -57,7 +57,7 @@ internal static class CampBuildingReader
         {
             if (model.StructureReaches.ContainsKey(key: id))
             {
-                throw Wrong(field: id);
+                throw Wrong(field: "sites." + id);
             }
         }
 
@@ -86,8 +86,6 @@ internal static class CampBuildingReader
 
     private const int MaximumBytes = 2_097_152;
     private const int MaximumExtent = 16384;
-    private const int MaximumRadiusUnits = 1000;
-    private const long SubunitsPerUnit = 1000;
     private const string ResourcePrefix = "res://";
     private const string Named = CampArtCatalog.ArtCode + " " + CampBuildingArt.Pack + " ";
     private static readonly ImmutableArray<string> _states = ["intact", "damage-light", "damage-heavy", "destroyed"];
@@ -126,17 +124,19 @@ internal static class CampBuildingReader
     /// <summary>
     /// Reads the work reach of each site of buildings.json in subunits, by site ID: the interactionRadius, a whole
     /// number of units from 1 to 1000 as the host reads it. The host counts a worker within this distance of the
-    /// site (RunCampSites.ReachSubunits). A site listed twice is refused.
+    /// site (RunCampSites.ReachSubunits). A site listed twice is refused. A refusal names the site, like
+    /// <c>sites.right.sawmill.1.interactionRadius</c>; only buildings.json has sites, the pack has none.
     /// </summary>
     private static Dictionary<string, long> Reaches(JsonElement root)
     {
         var reaches = new Dictionary<string, long>(comparer: StringComparer.Ordinal);
         foreach (JsonElement site in List(parent: root, name: "sites"))
         {
-            if (!reaches.TryAdd(key: ArtText(parent: site, name: "id"), value: Whole(parent: site,
-                    name: "interactionRadius", lowest: 1, highest: MaximumRadiusUnits) * SubunitsPerUnit))
+            string id = ArtText(parent: site, name: "id");
+            string owner = "sites." + id;
+            if (!reaches.TryAdd(key: id, value: ArtReach(parent: site, name: "interactionRadius", owner: owner)))
             {
-                throw Wrong(field: "sites");
+                throw Wrong(field: owner);
             }
         }
 

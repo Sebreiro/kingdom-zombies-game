@@ -142,17 +142,17 @@ internal sealed class CampArtCatalog
     /// Gets the host's work reach of a structure in subunits (RunCampSites.ReachSubunits): the inventory.json
     /// mainBuildingUnits stash range for the main building, a wall's or tower's map.json interactionRadius, a
     /// building site's buildings.json interactionRadius, and the local range (inventory.json npcUnits) for a
-    /// structure that no parsed document authors.
+    /// structure that no parsed document authors. A catalog that was parsed without inventory.json has no value for
+    /// the first and the last case and throws CAMP_CUE_ART, so a wrong pose cannot hide a missing document.
     /// </summary>
     internal long StructureReach(string? id, bool main)
     {
-        if (main)
+        if (!main && id is not null && StructureReaches.TryGetValue(key: id, value: out long reach))
         {
-            return MainReach;
+            return reach;
         }
 
-        return id is not null && StructureReaches.TryGetValue(key: id, value: out long reach) ? reach
-                : Model.LocalReach;
+        return (main ? Model.MainReach : Model.LocalReach) ?? throw Fail(code: ArtCode, detail: "inventory");
     }
 
     /// <summary>Gets a plant's interaction radius in subunits (map.json, default 3 u).</summary>
@@ -399,7 +399,6 @@ internal sealed class CampArtCatalog
     private Dictionary<string, (int X, int Y)> Pivots => Model.Pivots;
     private string? PortalRuin => Model.PortalRuin;
     private double FrameDamagedBelow => Model.FrameDamagedBelow;
-    private long MainReach => Model.MainReach;
     private Dictionary<string, (decimal X, long? Moved)> Animals => _memory.Animals;
 
     private long Interval(int tier, string slot)

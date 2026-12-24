@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Combat;
@@ -159,11 +160,14 @@ internal static class CampJobsReader
     private static ImmutableArray<JobRole> ReadRoles(JsonElement rows,
             ImmutableDictionary<string, ItemDefinition> items, EquipmentPolicy equipment)
     {
-        ImmutableArray<JobRole> roles = [.. rows.EnumerateArray().Select(selector: row => ReadRole(row: row,
-                items: items))];
-        Require(condition: roles.Select(selector: role => role.Id).Order(comparer: StringComparer.Ordinal)
-                .SequenceEqual(second: RoleIds.Order(comparer: StringComparer.Ordinal),
-                        comparer: StringComparer.Ordinal), field: "roleId");
+        ImmutableArray<JobRole> roles = [.. rows.EnumerateArray().Select(selector: (row, index) => ReadRole(row: row,
+                index: index, items: items))];
+        foreach (string id in RoleIds)
+        {
+            Require(condition: roles.Count(predicate: role => StringComparer.Ordinal.Equals(x: role.Id, y: id)) == 1,
+                    field: "roles." + id + ".roleId");
+        }
+
         ImmutableArray<string> ranged = [equipment.BowPreference[0], "IT-02"];
         foreach (JobRole role in roles)
         {
@@ -184,16 +188,37 @@ internal static class CampJobsReader
         return roles;
     }
 
-    private static JobRole ReadRole(JsonElement row, ImmutableDictionary<string, ItemDefinition> items)
+    /// <summary>
+    /// Reads one job. Every refusal names the job and the key, like <c>roles.worker.price</c>, also when the key is
+    /// missing or has a wrong type. A row without a known job id is named by its place in the list, like
+    /// <c>roles[2].roleId</c>.
+    /// </summary>
+    private static JobRole ReadRole(JsonElement row, int index, ImmutableDictionary<string, ItemDefinition> items)
     {
-        ImmutableArray<string> required = ReadOutfit(parent: row, field: "requiredItems");
+        string place = "roles[" + index.ToString(provider: CultureInfo.InvariantCulture) + "].";
+        string id = ReadText(value: RoleField(row: row, key: place, field: "roleId"), field: place + "roleId");
+        Require(condition: RoleIds.Contains(value: id, comparer: StringComparer.Ordinal), field: place + "roleId");
+        string key = "roles." + id + ".";
+        ImmutableArray<string> required = RoleWords(row: row, key: key, field: "requiredItems");
         Require(condition: required.All(predicate: items.ContainsKey) && required.Distinct(
-                comparer: StringComparer.Ordinal).Count() == required.Length, field: "requiredItems");
-        ImmutableArray<string> work = ReadOutfit(parent: row, field: "work");
-        Require(condition: work.Length > 0, field: "work");
-        return new JobRole(id: Text(parent: row, field: "roleId"),
-                price: Integer(parent: row, field: "price", minimum: 0, maximum: 10000), requiredItems: required,
-                work: work);
+                comparer: StringComparer.Ordinal).Count() == required.Length, field: key + "requiredItems");
+        ImmutableArray<string> work = RoleWords(row: row, key: key, field: "work");
+        Require(condition: work.Length > 0, field: key + "work");
+        return new JobRole(id: id, price: ReadInteger(value: RoleField(row: row, key: key, field: "price"),
+                field: key + "price", minimum: 0, maximum: 10000), requiredItems: required, work: work);
+    }
+
+    private static ImmutableArray<string> RoleWords(JsonElement row, string key, string field)
+    {
+        JsonElement words = RoleField(row: row, key: key, field: field);
+        Require(condition: words.ValueKind is JsonValueKind.Array, field: key + field);
+        return [.. words.EnumerateArray().Select(selector: word => ReadText(value: word, field: key + field))];
+    }
+
+    private static JsonElement RoleField(JsonElement row, string key, string field)
+    {
+        return row.ValueKind is JsonValueKind.Object && row.TryGetProperty(propertyName: field,
+                value: out JsonElement value) ? value : throw Invalid(field: key + field);
     }
 
     /// <summary>
