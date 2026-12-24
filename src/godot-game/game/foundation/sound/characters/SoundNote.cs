@@ -18,4 +18,8 @@ internal sealed record SoundNote
     internal required double Gain { get; init; }
     internal required double Skip { get; init; }
     internal string? Tag { get; init; }
+
+    /// <summary>Gets the number of a work sound in its work, which chooses the variant (<see cref="SoundTurn"/>); null
+    /// chooses it by chance.</summary>
+    internal long? Turn { get; init; }
 }

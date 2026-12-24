@@ -92,6 +92,22 @@ internal sealed class SoundBank : IDisposable
         return stream;
     }
 
+    /// <summary>Reads a packaged file as plain bytes, up to a number of bytes.</summary>
+    internal static byte[] Read(MainThreadGateway gateway, string path, int maximum)
+    {
+        gateway.RequireThread();
+        using var file = Godot.FileAccess.Open(path: "res://" + path, flags: Godot.FileAccess.ModeFlags.Read);
+        ulong length = file?.GetLength() ?? 0;
+        if (file is null || length is 0 || length > (ulong)maximum)
+        {
+            throw new InvalidDataException(message: "SOUND_FILE " + path);
+        }
+
+        byte[] bytes = file.GetBuffer(length: checked((long)length));
+        return (ulong)bytes.Length == length && file.GetError() is Error.Ok or Error.FileEof ? bytes
+                : throw new InvalidDataException(message: "SOUND_FILE " + path);
+    }
+
     private readonly MainThreadGateway _gateway;
     private readonly byte[] _bytes;
     private readonly Dictionary<string, AudioStreamWav> _loops;
@@ -111,21 +127,6 @@ internal sealed class SoundBank : IDisposable
         byte[] bytes = Read(gateway: gateway, path: file.Path, maximum: file.Bytes);
         SoundCatalogReader.Verify(file: file, bytes: bytes);
         return bytes;
-    }
-
-    private static byte[] Read(MainThreadGateway gateway, string path, int maximum)
-    {
-        gateway.RequireThread();
-        using var file = Godot.FileAccess.Open(path: "res://" + path, flags: Godot.FileAccess.ModeFlags.Read);
-        ulong length = file?.GetLength() ?? 0;
-        if (file is null || length is 0 || length > (ulong)maximum)
-        {
-            throw new InvalidDataException(message: "SOUND_FILE " + path);
-        }
-
-        byte[] bytes = file.GetBuffer(length: checked((long)length));
-        return (ulong)bytes.Length == length && file.GetError() is Error.Ok or Error.FileEof ? bytes
-                : throw new InvalidDataException(message: "SOUND_FILE " + path);
     }
 
     private static AudioStreamWav Stream(MainThreadGateway gateway, SoundFile file, byte[] bytes, int offset,

@@ -73,8 +73,11 @@ internal sealed class SoundSheet
         });
     }
 
-    /// <summary>Plays a sound at a place, whatever becomes of its source.</summary>
-    internal void Put(string source, (double x, double y) at, string cue, double delay = 0, double gain = 1)
+    /// <summary>
+    /// Plays a sound at a place, whatever becomes of its source. The turn of a work sound chooses its variant.
+    /// </summary>
+    internal void Put(string source, (double x, double y) at, string cue, double delay = 0, double gain = 1,
+            long? turn = null)
     {
         Add(note: new SoundNote
         {
@@ -86,6 +89,7 @@ internal sealed class SoundSheet
             Due = Scene.Now + delay,
             Gain = gain,
             Skip = 0,
+            Turn = turn,
         });
     }
 
@@ -178,7 +182,8 @@ internal sealed class SoundSheet
             return;
         }
 
-        variant = Random.Pick(count: cue.Samples.Length, previous: variant);
+        variant = note.Turn is { } turn ? SoundTurn.Variant(turn: turn, count: cue.Samples.Length)
+                : Random.Pick(count: cue.Samples.Length, previous: variant);
         _heard[note.Cue] = (variant, Scene.Now, loudness);
         _plays.Add(item: new SoundPlay
         {

@@ -4,7 +4,8 @@ namespace KingdomZombies.Foundation.Sound.Characters;
 
 /// <summary>
 /// Which sounds matter when there are more than the game may play at once: damage and shots before attacks, attacks
-/// before steps, steps before cloth, and each of them near the listener before far away.
+/// before steps, steps before cloth and before the work of the camp, and each of them near the listener before far
+/// away. The alarm bell comes before everything.
 /// </summary>
 internal static class SoundRank
 {
@@ -14,7 +15,22 @@ internal static class SoundRank
     /// <summary>The distance in subunits inside which a sound counts one above the same sound further away.</summary>
     internal const double Close = 10_000;
 
-    /// <summary>Gets the importance of a cue from 0 (cloth) to 4 (damage).</summary>
+    /// <summary>
+    /// The importance of the alarm bell. It is above every other sound, also above a wound of the local survivor (4 and
+    /// <see cref="Own"/>), so the limit of the voices never takes the bell away.
+    /// </summary>
+    internal const int Alarm = 8;
+
+    /// <summary>
+    /// How many hearing distances the alarm bell covers. They are more than the whole map: every player hears the bell
+    /// at the camp, quieter far away.
+    /// </summary>
+    internal const double AlarmReach = 32;
+
+    /// <summary>
+    /// Gets the importance of a cue from 0 (cloth, and the work of the camp, which repeats all day) to 4 (damage), and
+    /// above all of them the alarm bell.
+    /// </summary>
     internal static int Of(string cue)
     {
         return Family(cue: cue) switch
@@ -31,28 +47,37 @@ internal static class SoundRank
             "bow" => cue is "bow.draw" or "bow.letdown" ? 2 : 4,
             "swing" or "effort" => 3,
             "cloth" or "gear" => 0,
+            "camp" => Alarm,
+            "saw" or "workshop" or "forage" => 0,
             _ => 1,
         };
     }
 
-    /// <summary>Gets the share of the hearing distance a cue covers: small sounds do not carry.</summary>
+    /// <summary>
+    /// Gets the share of the hearing distance a cue covers: small sounds do not carry, and the alarm bell covers many
+    /// hearing distances.
+    /// </summary>
     internal static double Reach(string cue)
     {
         return Family(cue: cue) switch
         {
             "cloth" or "gear" or "breath" or "pocket" or "eat" => 0.35,
-            "bag" or "hand" or "equip" or "turn" => 0.5,
-            "step" => 0.7,
+            "bag" or "hand" or "equip" or "turn" or "forage" => 0.5,
+            "step" or "saw" or "workshop" => 0.7,
+            "camp" => AlarmReach,
             _ => 1,
         };
     }
 
-    /// <summary>Gets how many instances of a cue may sound at once: four at most (section 13.4).</summary>
+    /// <summary>
+    /// Gets how many instances of a cue may sound at once: four at most (section 13.4). The work of the camp gets two,
+    /// so that several buildings or foragers never add up to a wall of noise.
+    /// </summary>
     internal static int Overlap(string cue)
     {
         return Family(cue: cue) switch
         {
-            "cloth" or "gear" or "breath" => 2,
+            "cloth" or "gear" or "breath" or "saw" or "workshop" or "forage" => 2,
             _ => cue is "zombie.moan" ? 3 : MaximumOverlap,
         };
     }
