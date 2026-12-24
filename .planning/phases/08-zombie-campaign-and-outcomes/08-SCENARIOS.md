@@ -68,6 +68,7 @@ One solo process runs the rows in their order. Every row starts a fresh run from
 | `campaign.headless.returns`, 10 | `camp-siege`, `short`, ends before 590,000 | AC-41 to AC-43, AC-56 | 24 warriors, twelve on each side. Walk to -76.5 u and back. Send a squad and call it back at once. Send another one and call it back with the key E 13 s later. Ask for a second recall, and for a new squad when eight others are ready. When the squad is home, send a third one and destroy `left.portal.1` 15 s later. Leave the run with the open inventory | The second squad and the third one turn back once, for the recall and for the destroyed portal. All members walk home at 3 u/s at most and nobody passes the ruin. While they walk the side is `Returning`, shows their number, and answers `SquadReturning` to both requests. When the last one is inside the border, the side is free. The first order is over in the moment of its recall and never returns. Each send costs 25, and nothing is given back. No squad gets a new member |
 | `campaign.headless.defeat`, 11 | Two runs: `camp` and `camp-breach`, `short`, each ends before 300,000 | AC-08, AC-44, AC-45, AC-56 | First run: stand behind the main building and let the bow stand-in shoot it down with 28 arrows. Second run: walk to the club stand-in, die by six blows of 18, take the next survivor with Respawn, and repeat it until all eight are dead. After each end ask for a job and for a squad while the player has a survivor, and press E, I, M and Escape. Leave both runs from the defeat screen | The first run ends with `MainDestroyed` alone while eight people live, the second one with `NoSurvivors` alone while the main building has its 600 health. Each end is on day 1 and has one cue. In more than 20 records after the end nobody moves, no health and no money changes, and host time stands still. The orders are not accepted, and no key opens a window, the map or the menu. While somebody lives, the second run goes on |
 | `campaign.headless.victory`, 12 | Two runs: `camp-last-portal`, `full`, ends before 1,100,000, and the same mode for a moment | AC-08, AC-46 to AC-48, AC-56 | First run: wait until 840,000, hit `right.portal.1` with 1 damage, wait for three zombies and destroy it. Walk, open the camp window and close it with one Escape. Continue twice. Go to -15 u and play over the dawn of day 2. Let zombies and stand-in arrows destroy the main building. Leave from the defeat screen. Second run: destroy the portal at once and leave from the open card | Five destroyed portals are no victory for 840,000 ms. The sixth one brings it on day 1 with one cue. The other three zombies of the wave never come, nobody retaliates, no notice names the destruction, and the living zombies keep their items. Host time runs on around the card. Continue closes it and changes nothing that the player owns. The second Continue is answered too and changes nothing. At the dawn all three zombies still attack, without a second cue. The defeat comes on day 2 and names the victory of day 1 |
+| `campaign.headless.exploration`, 13 | `camp`, `short`, ends before 400,000 | AC-26, AC-50, AC-51, AC-56 | Buy one hunter job and stay in the camp until the hunter stands still at 20 u or farther. Walk to 75 u and to 77 u. Walk back to -10 u, die by the arrows of the bow stand-in and watch for 10,000 ms. Respawn. Destroy the known `right.portal.1` and then the unknown `left.portal.3`, play 10,000 ms and open the map with M. Leave the run from the map | The explored ground ends 24 u behind the hunter, at 44 u or farther and more than 3 u farther than anybody else could explain. At 75 u no portal is known, at 77 u the row and the marker of `right.portal.1` are there. While the player is dead the ground follows only living survivors. The destroyed known portal is a ruin on the map. The unknown one falls without a cue or a notice. In no record does a marker, a portal row, a zombie or any text name a place outside the ground that was known in that moment, and at the end zombies of the retaliation live out there |
 
 **Steps.** A quiet day goes in far steps. While a zombie lives or a wave is open the steps are near ones, so the fights are those of a real run. In `nights` a step is at most 150 ms while a zombie is within 45 u of the main building, because a warrior meets and kills a zombie within one longer step.
 
@@ -265,6 +266,19 @@ The audit writes a row only when a fact changes. A zombie that strikes a wall ch
 | First zombie at the main building | At about 900,500 |
 | Defeat | At about 915,000, with about eight stand-in arrows |
 
+**`campaign.headless.exploration`.**
+
+| What | Host time |
+| --- | --- |
+| Hunter stands before an animal | At about 15,500, at about 28 u |
+| Player at 77 u | At about 43,000 |
+| Death of the player | At about 80,500, after five or six arrows |
+| Known portal destroyed | At about 91,000 |
+| Unknown portal destroyed | About 2,300 ms later |
+| End | At about 104,000 |
+
+The spectator view of a solo player stays where he died, because it follows only other players. All texts of a record are searched for the names and IDs of the portals, not a chosen part of them.
+
 **The four ways out.** `resetRun` meets every surface once in a running game: the open inventory at the end of `returns`, the defeat screen at the end of `defeat` and of the first run of `victory`, the victory card at the end of the second run of `victory`, and the map at the end of `exploration`. Each row first checks that this surface is shown, and then that the main menu is there.
 
 ### Measured seconds
@@ -285,8 +299,9 @@ Real time of one row on the development machine, without the start of the proces
 | `campaign.headless.returns` | 33.4 s | 60 s |
 | `campaign.headless.defeat` | 28.1 s | 60 s |
 | `campaign.headless.victory` | 22.5 s | 60 s |
+| `campaign.headless.exploration` | 13.2 s | 60 s |
 
-The whole group has 60 s for the session, 20 s for each reset and these allowances, so 1,900 s. The runner allows at most 60 minutes.
+The whole group has 60 s for the session, 20 s for each reset and these allowances, so 1,980 s. The runner allows at most 60 minutes.
 
 ### What only a pure test proves
 
@@ -306,3 +321,4 @@ The whole group has 60 s for the session, 20 s for each reset and these allowanc
 - A member that is drawn after the death of a player (AC-41): `AssaultReturnTests`. The draw is random, so a row cannot ask for it.
 - Both causes of a defeat in one moment, and a defeat before a victory in one moment (AC-08, AC-45): `OutcomePrecedenceTests`. A driver cannot place two hits in one moment.
 - A Respawn request after the end (AC-44): `AfterDefeat_WaitingRespawn_GetsNobody` in `CampDefeatTests`. The defeat screen has no button for it, so a row can only see that Respawn is not offered.
+- The exact edge of the view, 23.999, 24.000 and 24.001 u (AC-26, AC-50): `ExplorationTests`.

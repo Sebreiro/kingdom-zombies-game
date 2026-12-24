@@ -34,6 +34,7 @@ const caseAllowanceMs = {
   'campaign.headless.returns': 60_000,
   'campaign.headless.defeat': 60_000,
   'campaign.headless.victory': 60_000,
+  'campaign.headless.exploration': 60_000,
 };
 
 const SubunitsPerUnit = 1000;
@@ -4091,6 +4092,208 @@ async function victory(state) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Exploration.
+
+const RevealUnits = 24_000;
+const spanShape = () => ['number'];
+const contains = (spans, x) => spans.some((from, index) => index % 2 === 0 && x >= from && x <= spans[index + 1]);
+const pairsOf = spans => spans.flatMap((from, index) => index % 2 === 0 ? [[from, spans[index + 1]]] : []);
+
+// The last row is one in which everybody stands: the ground then ends 24 u behind the farthest place that somebody
+// has visited, or at the edge of the map. Known ground is never lost.
+const revealed = judge({edges: ['number'], rows: [{Elapsed: 'number', Spans: spanShape(),
+  People: [{Id: 'text', X: 'number'}]}]}, ({edges, rows}) => {
+  const lost = first(rows, ({Elapsed, Spans}, index) => {
+    if (Spans.length % 2) return 'an open span at ' + Elapsed;
+    const gone = index && pairsOf(rows[index - 1].Spans).find(([from, to]) => !pairsOf(Spans)
+      .some(([low, high]) => low <= from && high >= to));
+    return gone ? 'the ground ' + gone.join(' to ') + ' shrank at ' + Elapsed : null;
+  });
+  if (lost) return lost;
+  const places = rows.flatMap(row => row.People.map(person => person.X));
+  const ends = [Math.max(edges[0], Math.ceil(places.reduce((low, x) => Math.min(low, x)) - RevealUnits)),
+    Math.min(edges[1], Math.floor(places.reduce((high, x) => Math.max(high, x)) + RevealUnits))];
+  const {Spans} = rows.at(-1);
+  return Spans[0] !== ends[0] || Spans.at(-1) !== ends[1]
+    ? 'the ground goes from ' + Spans[0] + ' to ' + Spans.at(-1) + ', not from ' + ends.join(' to ') : null;
+});
+
+const portalName = Id => {
+  const [side, , number] = Id.split('.');
+  return 'Portal ' + number + ' (' + side + ')';
+};
+const HiddenFrames = 200;
+// Nothing that a player gets names a place outside the ground that was explored in the moment of the record.
+rules.hiddenPlace = judge({portals: [{Id: 'text', X: 'number'}],
+  frames: [{role: 'text', explored: spanShape(), markers: [{Kind: 'text', Id: 'text', X: 'number'}],
+    portals: maybeEmpty({Id: 'text', X: 'number'}), hostiles: maybeEmpty('number'), texts: ['text']}]}, ({portals, frames}) => {
+  if (frames.length <= HiddenFrames) return frames.length + ' records are not enough';
+  if (frames.every(({explored}) => portals.every(({X}) => contains(explored, X)))) return 'every portal is known';
+  return first(frames, ({role, explored, markers, portals: rows, hostiles, texts}, index) => {
+    const seenAt = x => contains(explored, x);
+    const where = role + ' record ' + (index + 1);
+    const marker = markers.find(entry => !seenAt(entry.X));
+    if (marker) return where + ' marks ' + marker.Kind + ' ' + marker.Id + ' at ' + marker.X;
+    const row = rows.find(entry => !seenAt(entry.X));
+    if (row) return where + ' has a row for ' + row.Id;
+    const hostile = hostiles.find(x => !seenAt(x));
+    if (hostile !== undefined) return where + ' has a zombie at ' + hostile;
+    const named = portals.find(({Id, X}) => !seenAt(X) && texts.some(text => text.includes(Id)
+      || text.toLowerCase().includes(portalName(Id).toLowerCase())));
+    return named ? where + ' names ' + named.Id : null;
+  });
+});
+
+const groundSample = (Elapsed, X, to) => ({Elapsed, Spans: [-32_000, to], People: [{Id: 'survivor-01', X: -8000},
+  {Id: 'survivor-02', X}]});
+Object.assign(judges, {
+  revealed: {judge: revealed, mayBeEmpty: [], good: {edges: [-300_000, 300_000], rows: [
+    groundSample(1000, -8000, 16_000), groundSample(2000, 23_000, 47_000), groundSample(3000, 20_000, 47_000)]}},
+  hiddenPlace: {judge: rules.hiddenPlace, mayBeEmpty: ['frames.portals', 'frames.hostiles'], good: {
+    portals: [{Id: 'right.portal.1', X: 100_000}, {Id: 'left.portal.3', X: -280_000}],
+    frames: Array.from({length: HiddenFrames + 1}, () => ({role: 'solo', explored: [-32_000, 101_000],
+      markers: [{Kind: 'portal', Id: 'right.portal.1', X: 100_000}], portals: [{Id: 'right.portal.1', X: 100_000}],
+      hostiles: [90_000], texts: ['right.portal.1', 'Next: Portal 1 (right)']}))}},
+});
+
+// Every text of a record with its place in it. The whole record is searched, not a chosen part of it.
+function textsOf(value) {
+  if (typeof value === 'string') return value ? [value] : [];
+  return value && typeof value === 'object' ? Object.values(value).flatMap(textsOf) : [];
+}
+const aboutPortals = row => [...new Set(textsOf(row).filter(text => /portal/i.test(text)))];
+
+// What a player gets about places in each complete record. One reader serves a role of any driver.
+function placeSpan(state, peer, before) {
+  const rows = [];
+  const pull = camp.helpers.stream(state, peer, before, row => {
+    const {world, now} = reading.of(row);
+    if (now === rows.at(-1)?.Elapsed) rows.pop();
+    rows.push({Elapsed: now, role: peer.role, explored: world.Explored.flatMap(chunk => chunk.Spans),
+      People: ownPeople(world).map(({Id, X}) => ({Id, X})), markers: row.campaign.Map.Markers,
+      portals: world.Portals.map(({Id, X}) => ({Id, X})), hostiles: world.Hostiles.flatMap(chunk =>
+        chunk.X.map(X => X * 10)), texts: ['record', ...aboutPortals(row)]});
+    return undefined;
+  });
+  return {rows: () => { pull(); return rows; }, stop: pull.stop};
+}
+
+const hunterRole = 'hunter';
+async function exploration(state) {
+  const {peer, first: opening} = await enterCampaign(state, 'solo', 'camp');
+  const content = campaignContent(state.root);
+  const [near, far] = ['right.portal.1', 'left.portal.3'];
+  const portals = auditRows(peer)[0].Portals.map(({Id, X}) => ({Id, X}));
+  const edges = content.map.edges.map(edge => edge * SubunitsPerUnit);
+  const span = placeSpan(state, peer, {frame: opening.frame - 1});
+  const ground = () => ({edges, rows: span.rows().map(({Elapsed, explored, People}) =>
+    ({Elapsed, Spans: explored, People}))});
+  const known = () => reading(peer).world.Portals.map(portal => portal.Id);
+  const markersOf = kind => newest(peer).campaign.Map.Markers.filter(marker => marker.Kind === kind)
+    .map(marker => marker.Id);
+  assert.deepEqual([known(), markersOf('portal')], [[], []], 'no portal is known at the start');
+  await gather(state, peer);
+  await toMain(state, peer);
+  await withdraw(state, peer, 1);
+  const owner = reading(peer).brief.Survivor.Id;
+  const hunter = ownPeople(reading(peer).world).map(({Id}) => Id).filter(id => id !== owner).sort()[0];
+  await campAction(state, peer, 'camp-role', {Survivor: hunter, Role: hunterRole,
+    Price: rolePrice(content, hunterRole)}, 'Accepted');
+
+  // The hunter goes ahead alone.
+  const placeOf = id => ownPeople(reading(peer).world).find(person => person.Id === id)?.X;
+  const started = reading(peer).now;
+  let still = 0;
+  while (still < 2) {
+    const before = placeOf(hunter);
+    await pass(state, peer, before > 8000 ? 250 : NearStepMs, 'the hunter goes to the animals');
+    still = placeOf(hunter) >= 20_000 && placeOf(hunter) === before ? still + 1 : 0;
+    if (reading(peer).now - started > 120_000) {
+      throw new Error('CAMPAIGN_HUNTER_REVEAL ' + placeOf(hunter) + ' ' + ground().rows.at(-1).Spans.at(-1));
+    }
+  }
+  await freshAudit(state, peer);
+  requireRule('revealed', revealed(ground()));
+  const edge = ground().rows.at(-1).Spans.at(-1);
+  const others = Math.max(...ground().rows.flatMap(row => row.People).filter(({Id}) => Id !== hunter).map(({X}) => X));
+  if (!(edge >= 44_000 && edge > others + RevealUnits + 3000)) {
+    throw new Error('CAMPAIGN_HUNTER_REVEAL ' + placeOf(hunter) + ' ' + edge);
+  }
+  assert.deepEqual(known(), [], 'the hunter sees no portal');
+  const byHunter = {hunter, at: reading(peer).now, X: placeOf(hunter), edge, others,
+    player: reading(peer).brief.Survivor.X};
+
+  // The player sees as far as the hunter.
+  const stops = [];
+  for (const [X, seenPortals] of [[75_000, []], [77_000, [near]]]) {
+    await walk(state, peer, X, 'to ' + X);
+    await freshAudit(state, peer);
+    requireRule('revealed', revealed(ground()));
+    assert.deepEqual([known(), markersOf('portal')], [seenPortals, seenPortals], 'the known portals at ' + X);
+    stops.push({X: placeOf(owner), edge: ground().rows.at(-1).Spans.at(-1), known: known()});
+  }
+
+  // A dead player adds nothing.
+  const west = () => ownPeople(reading(peer).world).filter(({Id}) => Id !== owner).map(({X}) => X)
+    .reduce((low, x) => Math.min(low, x));
+  await walk(state, peer, -10_000, 'west of the main building');
+  if (west() < placeOf(owner) + 300) await walk(state, peer, Math.max(-20_000, west() - 1000), 'past the others');
+  let shots = 0;
+  while (placeOf(owner) !== undefined) {
+    if (shots >= 8) throw new Error('CAMPAIGN_ARROWS ' + owner + ' lives after ' + shots);
+    assert(west() > placeOf(owner), 'nobody stands before the player');
+    await camp.helpers.shoot(state, peer, owner);
+    shots++;
+    for (const size of [NearStepMs, 300]) await pass(state, peer, size, 'the arrow flies');
+  }
+  const watching = await seen(state, peer, row => row.spectator?.Visible, 'the player watches');
+  const deadAt = reading(peer).now;
+  const followed = new Set();
+  while (reading(peer).now < deadAt + 10_000) {
+    await pass(state, peer, NearStepMs, 'the player watches');
+    followed.add(newest(peer).spectator.Followed ?? 'nobody');
+  }
+  await freshAudit(state, peer);
+  requireRule('revealed', revealed(ground()));
+  const watched = {shots, deadAt, until: reading(peer).now, camera: watching.spectator.Camera, followed: [...followed]};
+  await seen(state, peer, row => row.spectator?.CanRespawn, 'Respawn is offered');
+  await camp.helpers.activate(state, peer, 'SpectatorCard/Respawn');
+  await seen(state, peer, row => reading.of(row).brief?.Survivor && !row.spectator?.Visible, 'the successor');
+
+  // A known portal becomes a ruin. An unknown one falls in silence.
+  await portalHit(state, peer, near, lethal);
+  await seen(state, peer, row => row.campaign.Map.Markers.some(marker => marker.Kind === 'ruin' && marker.Id === near),
+    'the ruin on the map');
+  assert.deepEqual([known(), markersOf('portal')], [[near], []], 'one ruin and no portal');
+  await pass(state, peer, 2000, 'the sound of the ruin ends');
+  const quiet = silence(state, peer);
+  const blow = await portalHit(state, peer, far, lethal);
+  assert(portalOf(blow.audit, far).DestroyedAt !== null, 'the far portal is destroyed');
+  await watchTo(state, peer, reading(peer).now + 10_000);
+  const heard = quiet.span();
+  quiet.span.stop();
+  const told = heard.flatMap(row => [...newTexts(quiet.before, row, 'cues', cueName).filter(cue =>
+    cue.startsWith('Campaign:')), ...newTexts(quiet.before, row, 'notices')]);
+  assert.deepEqual([...new Set(told)], [], 'nobody hears of the far portal');
+  assert.deepEqual([known(), markersOf('portal'), markersOf('ruin')], [[near], [], [near]], 'nothing new on the map');
+  requireRule('revealed', revealed(ground()));
+  const last = await freshAudit(state, peer);
+  const rows = span.rows();
+  // The retaliation for the two portals walks towards the camp outside the known ground.
+  const beyond = last.Zombies.filter(({X}) => !contains(rows.at(-1).explored, X)).map(({Id, X}) => ({Id, X}));
+  assert(beyond.length > 0, 'zombies live outside the known ground');
+  assert.deepEqual(rows.at(-1).explored, last.Explored.flatMap(({From, To}) => [From, To]),
+    'the shown ground is the real one');
+  requireRule('hiddenPlace', rules.hiddenPlace({portals, frames: rows}));
+  span.stop();
+  await camp.helpers.tap(state, peer, MapKey);
+  const left = await leaveFrom(state, peer, 'map');
+  return campaignEvidence(state, 'campaign.headless.exploration', peer, {opening: opening.frame, byHunter, stops,
+    watched, ground: rows.at(-1).explored, beyond, records: rows.length, left,
+    end: requireTime(last.Elapsed, 0, 400_000, 'the end')});
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Group lifecycle.
 
 const cases = tracked({
@@ -4106,6 +4309,7 @@ const cases = tracked({
   'campaign.headless.returns': returns,
   'campaign.headless.defeat': defeat,
   'campaign.headless.victory': victory,
+  'campaign.headless.exploration': exploration,
 });
 
 function budgetMs(ids) {
@@ -4129,10 +4333,10 @@ module.exports = {
     postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, nightOf, silence, requireRule, lacks,
     campaignEvidence, reachWith, armySpan, marksOf, keptOf, threatRows, portalBox, nextRoles, readySide, purseOf,
     rallyCommand, pressRally, depositMoney, atRally, strikeSite, fallbackRows, guardTrails, returnRows, settle,
-    leaveFrom, clearForMain, endRows},
+    leaveFrom, clearForMain, endRows, textsOf, placeSpan},
   rules, judges, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
   stashKept, contactLimits, warriorsHold, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, atDawn,
   retreatSet, retreatTarget, wayOut, exitClean, noJump, holdTime, duskChange, behindBarrier, aimHeight,
   sidesBalanced, squadKept, squadDestroys, threatsFirst, firstThreat, throughDusk, rallyPlace,
-  squadMakeup, borderFallback, engageRange, returnOnce, outcomeOnce, frozen, onlyDismissed,
+  squadMakeup, borderFallback, engageRange, returnOnce, outcomeOnce, frozen, onlyDismissed, revealed,
 };

@@ -709,6 +709,7 @@ const campaignContract = {
   returns: [10, ['ARMY-03'], ['A-37']],
   defeat: [11, ['RUN-05'], ['A-07']],
   victory: [12, ['RUN-06', 'RUN-07'], ['A-08', 'A-09']],
+  exploration: [13, ['WORLD-01'], ['A-17', 'A-33']],
 };
 const campaign = catalog => catalog.cases.filter(row => row.tags.includes('campaign'));
 

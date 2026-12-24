@@ -1388,6 +1388,34 @@ test('ClearForMain_Places_FollowTheFlight', () => {
   assert.equal(clear(-20_000), true);
 });
 
+test('Revealed_WrongReachOrShrunkGround_Violates', () => {
+  const {revealed} = headless;
+  refuses(revealed, ({rows}) => { rows[1].Spans[1] = rows[2].Spans[1] = 48_000; },
+    /to 48000, not from -32000 to 47000/);
+  refuses(revealed, ({rows}) => { rows[2].Spans[1] = 44_000; }, /^the ground -32000 to 47000 shrank at 3000/);
+  refuses(revealed, ({rows}) => { rows[0].Spans[0] = -33_000; }, /shrank at 2000/);
+  refuses(revealed, ({rows}) => { rows[1].People[1].X = 24_000; }, /not from -32000 to 48000/);
+  refuses(revealed, ({rows}) => { rows[1].Spans.push(60_000); }, /^an open span at 2000/);
+  assert.equal(judged(revealed, sample => { sample.edges[1] = 46_000; sample.rows[1].Spans[1] = 46_000;
+    sample.rows[2].Spans[1] = 46_000; }), null, 'the map ends the ground');
+});
+
+test('HiddenPlace_UnknownPlace_Violates', () => {
+  const {hiddenPlace} = headless.rules;
+  const one = change => ({frames}) => change(frames[7]);
+  refuses(hiddenPlace, one(({markers}) => markers.push({Kind: 'portal', Id: 'left.portal.3', X: -280_000})),
+    /^solo record 8 marks portal left.portal.3 at -280000/);
+  refuses(hiddenPlace, one(({portals}) => portals.push({Id: 'left.portal.3', X: -280_000})),
+    /has a row for left.portal.3/);
+  refuses(hiddenPlace, one(({hostiles}) => hostiles.push(101_001)), /has a zombie at 101001/);
+  refuses(hiddenPlace, one(({texts}) => texts.push('7:Campaign:left.portal.3')), /names left.portal.3/);
+  refuses(hiddenPlace, one(({texts}) => texts.push('Next: Portal 3 (left)')), /names left.portal.3/);
+  refuses(hiddenPlace, one(frame => { frame.explored = [-32_000, 99_000]; }), /marks portal right.portal.1/);
+  refuses(hiddenPlace, ({frames}) => frames.pop(), /^200 records are not enough/);
+  refuses(hiddenPlace, ({frames}) => frames.forEach(frame => { frame.explored = [-320_000, 320_000]; }),
+    /^every portal is known/);
+});
+
 test('NextRoles_NewWarriors_EvenOutEachSide', () => {
   const [melee, archer] = ['melee-warrior', 'warrior-archer'];
   const roles = [['a', 'Left', melee], ['b', 'Left', melee], ['c', 'Left', archer], ['d', 'Right', melee],

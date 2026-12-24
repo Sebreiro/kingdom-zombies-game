@@ -2215,6 +2215,50 @@
       "phaseEnd": true
     },
     {
+      "id": "campaign.headless.exploration",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 13,
+      "owner": 8,
+      "tier": 2,
+      "title": "See the map grow with every living survivor and hide everything else",
+      "requirements": [
+        "WORLD-01"
+      ],
+      "sourceIds": [
+        "A-17",
+        "A-33"
+      ],
+      "importance": "High",
+      "rationale": "A place that shows up before somebody has been near it takes the discovery away, and ground that only the player can explore would make hunters and squads blind.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp with ordinary Start. No portal is known.",
+      "actions": [
+        "Give a hunter job and stay in the camp until the hunter stands in the right hunting ground.",
+        "Walk to 75 units and then to 77 units from the camp.",
+        "Walk back to the west side of the main building, die by stand-in arrows, watch for 10,000 ms and respawn.",
+        "Destroy the known right portal and the unknown third left portal, wait 10,000 ms and open the map."
+      ],
+      "expected": "The explored ground reaches 24 units further than the hunter while the player stands in the camp, and later 24 units further than the player. The right portal appears at 77 units and not at 75. A dead player who watches adds nothing. The known portal becomes a ruin on the map. Nobody hears or reads anything of the unknown one. In no record does a marker, a row, a zombie or a text name a place outside the explored ground.",
+      "reset": "Leave the run from the open map through resetRun in the same solo process.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
       "id": "camp.solo.window",
       "adapter": "scenario",
       "group": "camp.solo",
