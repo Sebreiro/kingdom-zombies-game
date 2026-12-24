@@ -73,3 +73,19 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** change the lines by hand, add a committed tool, or use a helper script that only recomputes checksums and byte counts.
 - **Chosen:** A helper script outside the repository recomputes them, and a proof script fails when anything but a checksum or a byte count differs from `dev`. Both stay in the worktree's temporary folder for the later rows and the merge with Phase 8, and are deleted at the end. A committed tool is not added, because it is outside this task. The bound phrase "24-item" in the metadata of `data-foundation.cjs` stays as it is (a stale word, like U-04), because changing it needs two more hand edits and the chain closes without it.
 - **Follow-up:** none.
+
+## U-10: A worker's hammer is checked when the worker is idle, not during a task
+- **Step:** plan 08
+- **Kind:** design
+- **Question or problem:** The rules say a worker needs a usable hammer and waits without one. The existing tool check runs when a survivor is idle. So a worker whose hammer broke in a fight would finish the task already begun before fetching a new hammer.
+- **Options:** add a hammer test to every building step, or keep the one check at idle as for the other jobs.
+- **Chosen:** Keep the one check. A hammer loses condition only in a fight, never by building, and workers fight only after the bell; when the alarm ends they pass through idle, where the check runs. A worker with full hands swaps a hand item for the hammer (a broken item first), so that it never stands at the stash for ever.
+- **Follow-up:** none.
+
+## U-11: A worker who clears a tree is shown with the drawn chop axe
+- **Step:** plan 08
+- **Kind:** design
+- **Question or problem:** A worker carries one tool, the hammer. The tree clearing animation shows an axe in the hand, while the held hammer is put away.
+- **Options:** make the worker fetch a real axe for clearing, or keep the drawn axe.
+- **Chosen:** Keep the drawn axe. The rules give a worker one tool, and the chop axe of the clearing animation was a drawn prop before this task too.
+- **Follow-up:** none.
