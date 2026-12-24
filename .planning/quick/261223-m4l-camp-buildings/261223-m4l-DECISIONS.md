@@ -97,3 +97,19 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** the normal hearing distance, or a bell that every player hears.
 - **Chosen:** Every player hears the bell wherever the player is: from the main building inside the normal distance, and quieter beyond it. The planner of row 17 chose how.
 - **Follow-up:** none.
+
+## U-13: The three buildings are drawn in the pixel style of the other structures
+- **Step:** plan 16
+- **Kind:** design
+- **Question or problem:** The master plan expected smooth vector pictures for barracks, sawmill and workshop. The main building, the walls and the towers beside them are pixel pictures.
+- **Options:** smooth vector pictures, or pixel pictures like the neighbours.
+- **Chosen:** Pixel pictures: whole-pixel rectangles at 16 pixels per unit, drawn with the same filter as the main building, walls and towers, so that the camp has one look. The plan of row 16 names the three edits that would switch to smooth pictures.
+- **Follow-up:** none.
+
+## U-14: A job change to a guard job also ends fleeing and retreating
+- **Step:** plan 10
+- **Kind:** design
+- **Question or problem:** The master plan listed fleeing and retreating as states a job change does not end. No rule owns such a state for a guard, so a retreating gatherer who is made a warrior at dusk would walk home for ever.
+- **Options:** keep the list word for word, or end these two states when the new job is a guard job.
+- **Chosen:** End them when the new job is a guard job. For every other new job they stay, as the master plan says.
+- **Follow-up:** none.
