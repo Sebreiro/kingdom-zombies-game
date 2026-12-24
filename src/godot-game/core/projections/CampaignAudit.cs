@@ -38,6 +38,7 @@ internal static class CampaignAudit
             campaign.LastMark,
             Waves = Waves(campaign: campaign),
             Zombies = Zombies(root: root),
+            People = People(root: root),
             Portals = Portals(root: root),
             PortalHits = PortalHits(root: root),
             Explored = campaign.Explored.Select(selector: span => new { span.From, span.To }),
@@ -105,14 +106,26 @@ internal static class CampaignAudit
             X = RunCombat.Contact(world: root.World, survivor: body).x,
             body.Health,
             Maximum = ActorProfile.Of(definitions: root.Definitions, survivor: body).MaximumHealth,
-            Items = root.Inventory.CarriedBy(survivorId: body.Id).Select(selector: item => new
-            {
-                item.Id,
-                Definition = item.DefinitionId,
-                item.Quantity,
-                Durability = item.Condition,
-            }),
+            Items = Items(root: root, survivorId: body.Id),
         };
+    }
+
+    /// <summary>Gives the living people, whose health and gear no public row holds.</summary>
+    private static IEnumerable<object> People(RunPublication root)
+    {
+        return root.Population.Survivors.Where(predicate: row => !row.Hostile && row.Health > 0)
+                .Select(selector: row => new { row.Id, row.Health, Items = Items(root: root, survivorId: row.Id) });
+    }
+
+    private static IEnumerable<object> Items(RunPublication root, string survivorId)
+    {
+        return root.Inventory.CarriedBy(survivorId: survivorId).Select(selector: item => new
+        {
+            item.Id,
+            Definition = item.DefinitionId,
+            item.Quantity,
+            Durability = item.Condition,
+        });
     }
 
     private static IEnumerable<object> Portals(RunPublication root)

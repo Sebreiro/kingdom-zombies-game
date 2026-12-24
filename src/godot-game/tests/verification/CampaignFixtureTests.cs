@@ -471,7 +471,7 @@ public sealed class CampaignFixtureTests
         RunPublication root = Root(session: session);
         JsonElement audit = Audit(session: session);
         Names(row: audit).ShouldBe(expected: "Elapsed Day Seed RuntimeContract NextTrigger LastZombie LastOrder"
-                + " LastMark Waves Zombies Portals PortalHits Explored Warriors Orders Outcome");
+                + " LastMark Waves Zombies People Portals PortalHits Explored Warriors Orders Outcome");
         (audit.GetProperty(propertyName: "Elapsed").GetInt64(), audit.GetProperty(propertyName: "Day").GetInt32(),
                 audit.GetProperty(propertyName: "Seed").GetInt32(), Text(row: audit, name: "RuntimeContract"),
                 audit.GetProperty(propertyName: "NextTrigger").GetInt64(), audit.GetProperty(propertyName: "LastZombie")
@@ -508,6 +508,7 @@ public sealed class CampaignFixtureTests
                 ]);
         CheckZombie(root: root, row: audit.GetProperty(propertyName: "Zombies").EnumerateArray()
                 .ShouldHaveSingleItem());
+        CheckPeople(root: root, rows: audit.GetProperty(propertyName: "People"));
     }
 
     /// <summary>At dawn a zombie turns back. Its row is gone when it has left, and that is no death.</summary>
@@ -760,8 +761,28 @@ public sealed class CampaignFixtureTests
         (row.GetProperty(propertyName: "X").GetDecimal(), row.GetProperty(propertyName: "Health").GetDecimal(),
                 row.GetProperty(propertyName: "Maximum").GetDecimal()).ShouldBe(expected: (root.World.Origin.X
                         + body.PositionSubunitsExact, body.Health, full));
-        InventoryItem[] carried = [.. root.Inventory.CarriedBy(survivorId: body.Id)];
-        carried.ShouldContain(elementPredicate: item => item.Location is ContainerCell);
+        root.Inventory.CarriedBy(survivorId: body.Id).ShouldContain(elementPredicate: item =>
+                item.Location is ContainerCell);
+        CheckItems(root: root, row: row, id: body.Id);
+    }
+
+    /// <summary>The living people are listed with their health and gear, and no zombie is among them.</summary>
+    private static void CheckPeople(RunPublication root, JsonElement rows)
+    {
+        RunSurvivor[] people = [.. root.Population.Survivors.Where(predicate: row => !row.Hostile && row.Health > 0)];
+        rows.EnumerateArray().Select(selector: row => (Names(row: row), Text(row: row, name: "Id"),
+                row.GetProperty(propertyName: "Health").GetDecimal())).ShouldBe(expected: people.Select(
+                        selector: person => ("Id Health Items", (string?)person.Id, person.Health)));
+        foreach (JsonElement row in rows.EnumerateArray())
+        {
+            CheckItems(root: root, row: row, id: Text(row: row, name: "Id").ShouldNotBeNull());
+        }
+    }
+
+    private static void CheckItems(RunPublication root, JsonElement row, string id)
+    {
+        InventoryItem[] carried = [.. root.Inventory.CarriedBy(survivorId: id)];
+        carried.ShouldNotBeEmpty();
         row.GetProperty(propertyName: "Items").EnumerateArray().Select(selector: item => (Names(row: item),
                 item.GetProperty(propertyName: "Id").GetInt64(), Text(row: item, name: "Definition"),
                 item.GetProperty(propertyName: "Quantity").GetInt32(), item.GetProperty(propertyName: "Durability")

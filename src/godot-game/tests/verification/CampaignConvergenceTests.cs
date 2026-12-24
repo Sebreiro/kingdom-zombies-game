@@ -197,7 +197,7 @@ public sealed class CampaignConvergenceTests
             run.ReadCampaignAudit().ShouldBeNull();
         }
 
-        names.ShouldNotBeNull().Length.ShouldBe(expected: 16);
+        names.ShouldNotBeNull().Length.ShouldBe(expected: 17);
     }
 
     /// <summary>
