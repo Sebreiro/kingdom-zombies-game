@@ -112,6 +112,16 @@ internal sealed class HudRunScene : IDisposable
         }
     }
 
+    /// <summary>
+    /// Builds the HUD if it is not there yet and gives its theme, for a part that also shows while the HUD is hidden.
+    /// </summary>
+    internal Theme? Prepare()
+    {
+        _gateway.RequireThread();
+        Build();
+        return _art?.Theme;
+    }
+
     internal string SprintNotice(HudState state)
     {
         if (!StringComparer.Ordinal.Equals(x: _previousSprint, y: state.SprintBlock))
@@ -232,7 +242,8 @@ internal sealed class HudRunScene : IDisposable
             Name = "RunHud",
             Theme = _art.Theme,
             MouseFilter = Control.MouseFilterEnum.Ignore,
-            ZIndex = HudPaneCover.HudLayer
+            ZIndex = HudPaneCover.HudLayer,
+            Visible = false
         };
         _root.AddChild(node: _panel);
         _panel.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);

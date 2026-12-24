@@ -62,6 +62,9 @@ internal sealed record InventoryScreenFrames
     internal InventoryModelRect BottomRow => new(x: Left, y: BottomTop, width: BlockWidth, height: QuickSize);
     internal InventoryModelRect QuickLabel => new(x: Left, y: BottomTop, width: 44, height: QuickSize);
     internal InventoryModelRect KeyHints => new(x: Left + 294, y: BottomTop + 12, width: 632, height: 22);
+
+    /// <summary>Gets the place below the key hints for the sign of the camp alarm, which has its own width.</summary>
+    internal InventoryModelRect AlarmSign => new(x: Left + 294, y: BottomTop + 38, width: 632, height: 22);
     internal InventoryModelRect Clock => new(x: Left + 942, y: BottomTop + 10, width: 290, height: 24);
 
     /// <summary>Gets the area that bag windows and the item menu stay inside: all panels together.</summary>

@@ -15,12 +15,14 @@ internal sealed class FoundationHud : IDisposable
 {
     public void Dispose()
     {
+        _alarm.Remove();
         _scene.Dispose();
     }
 
     internal FoundationHud(Control root, MainThreadGateway gateway, FoundationCampCopy copy, Action open)
     {
         _scene = new HudRunScene(root: root, gateway: gateway, copy: copy, open: open);
+        _alarm = new HudPaneAlarm(owner: _scene, gateway: gateway, root: root, text: copy.Text(id: "camp.bell.on"));
     }
 
     internal FoundationHudState? Current => _scene.Current;
@@ -29,19 +31,22 @@ internal sealed class FoundationHud : IDisposable
     internal HudStateClockView? Clock => _scene.Clock;
 
     /// <summary>
-    /// Projects the committed HUD state. While a panel captures input, <paramref name="capture"/> names why Open
-    /// inventory is disabled (UIC-12); without one the delivered tooltip stays.
+    /// Projects the committed HUD state, then the sign of the camp alarm, which a player without a survivor sees too.
+    /// While a panel captures input, <paramref name="capture"/> names why Open inventory is disabled (UIC-12); without
+    /// one the delivered tooltip stays.
     /// </summary>
     internal void Observe(FoundationRunReadback? readback, FoundationCoordinator coordinator, bool browsing,
             long now, bool visible, string? capture = null)
     {
         _scene.Observe(readback: readback, coordinator: coordinator, browsing: browsing, now: now, visible: visible,
                 capture: capture);
+        _alarm.Observe(world: coordinator.WaitingForHost ? null : readback?.World);
     }
 
     internal void Hide()
     {
         _scene.Hide();
+        _alarm.Hide();
     }
 
     internal static void Project(Control root, FoundationSnapshot snapshot, string bindingId, bool hosting,
@@ -75,4 +80,5 @@ internal sealed class FoundationHud : IDisposable
     }
 
     private readonly HudRunScene _scene;
+    private readonly HudPaneAlarm _alarm;
 }
