@@ -125,8 +125,9 @@ internal static class RoleDuty
     /// job change that is Depositing within stash reach deposits its cargo through
     /// <see cref="RunCampPolicy.Deposit"/> and then its obsolete role gear through <see cref="RunStash.Deposit"/>,
     /// both in ascending item ID; a change that owes nothing more is cleared. Then every unleased Defending
-    /// warrior gets its approach intent toward the nearest local hostile. The same instances come back when
-    /// nothing changes.
+    /// warrior gets its approach intent toward the nearest local hostile, and while the alarm of the bell is active
+    /// every unleased Defending survivor does, whatever its job is. The same instances come back when nothing
+    /// changes.
     /// </summary>
     internal static CampBundle Act(RunPublication root, CampInterval interval)
     {
@@ -144,7 +145,8 @@ internal static class RoleDuty
         foreach (RunSurvivor survivor in bundle.Population.Ordinary())
         {
             if (!bundle.Population.Leased(survivorId: survivor.Id)
-                    && !RunCampSafety.IsCivilian(definitions: root.Definitions, role: survivor.Role)
+                    && (bundle.Camp.Works.Alarm is not null
+                            || !RunCampSafety.IsCivilian(definitions: root.Definitions, role: survivor.Role))
                     && bundle.Camp.People.ActivityOf(survivorId: survivor.Id)?.Kind
                             == CampActivityKind.Defending)
             {
@@ -245,8 +247,9 @@ internal static class RoleDuty
     /// <summary>
     /// Writes each unleased Defending warrior's approach after 07-10's strike loop: toward the nearest living
     /// Hostile survivor (contact distance, then ordinal ID) while outside its strike reach and on a passable
-    /// route; an archer (null reach) and every civilian stand. Wildlife, portals and structures are never
-    /// survivors and so never targets (Pitfall 9).
+    /// route; an archer (null reach) stands, and so does every civilian, unless the alarm of the bell is active:
+    /// then a defending civilian closes in like a guard. Wildlife, portals and structures are never survivors and
+    /// so never targets (Pitfall 9).
     /// </summary>
     private static CampBundle Engage(CampBundle bundle, RunDefinitions definitions,
             RunSurvivor survivor)

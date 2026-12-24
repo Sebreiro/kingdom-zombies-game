@@ -1,9 +1,10 @@
 namespace KingdomZombies.Core.Camp.People;
 
 /// <summary>
-/// The one place that ends the running work of a survivor (specification 17.9, Job change anywhere). It has two
-/// callers: a job change calls it in the commit that sets the new job, and the shelter duty calls it at night for a
-/// survivor that goes to sleep.
+/// The one place that ends the running work of a survivor (specification 17.9, Job change anywhere). It has four
+/// callers: a job change calls it in the commit that sets the new job, the shelter duty calls it at night for a
+/// survivor that goes to sleep, AlarmDuty calls it when the bell calls a survivor from its work, and the return
+/// pass of the bell calls it when a borrower starts to bring its weapon back.
 /// <para>
 /// Work that ends: gathering, hunting, hauling, building, repairing, clearing, guarding, waiting for equipment,
 /// collecting equipment and restocking arrows. Every kind that is not named here is kept. An idle survivor has no
@@ -28,6 +29,11 @@ namespace KingdomZombies.Core.Camp.People;
 /// here. The shelter duty owns a Sheltering record: a sleeper with a new job that is no guard job sleeps on, and a
 /// sleeper with a new guard job is no longer held and gets an Idle record at the next step. The inside rule of the
 /// buildings then puts it outside at the publication of that step.
+/// </para>
+/// <para>
+/// The bell: a Mustering record is a kept kind that belongs to AlarmDuty, like a Defending record to the safety
+/// rules. A job change to any job, a guard job too, never ends it: the survivor defends until the alarm ends, and
+/// the end of the alarm makes every Mustering record Idle.
 /// </para>
 /// </summary>
 internal static class CampWorkStop

@@ -26,10 +26,17 @@ internal static class ShelterDuty
     /// record is a Sheltering record at stage 1 and the survivor is inside the building that the record names. Then
     /// no override and no duty runs for it, so it ignores danger and hunger until dawn. This is the one place that
     /// decides whether a survivor inside stays inside. A survivor whose record says "inside" while it is outside
-    /// (its building fell, a player had it, no place was left) is not held: the duty decides again for it.
+    /// (its building fell, a player had it, no place was left) is not held: the duty decides again for it. While
+    /// the alarm of the bell is active nobody stays inside: the bell duty gives the survivor its next record in the
+    /// same step, and the inside rule puts it outside at the publication of that step.
     /// </summary>
     internal static bool Early(CampPolicyContext context, RunSurvivor survivor, CampActivity activity)
     {
+        if (context.Candidate.Camp.Works.Alarm is not null)
+        {
+            return false;
+        }
+
         return context.Night && activity.Kind == CampActivityKind.Sheltering && activity.Stage == 1
                 && survivor.InsideId is not null
                 && StringComparer.Ordinal.Equals(x: survivor.InsideId, y: activity.TargetId)
