@@ -905,7 +905,7 @@ public sealed class CampaignCostTests
     /// Opens a camp with both inner walls and towers of each side and the siege around it: 500 dead and 294 living
     /// zombies of the spawner in the mix and quality of the last stage. The six portals let the last six of 300 out in
     /// the first step. The morning scenes go on over the dawn until 1 s after it. There a defense wave starts just
-    /// before the timed steps.
+    /// before the timed steps, and its portal has counted it.
     /// </summary>
     private static FoundationSession Siege(Scene scene)
     {
@@ -940,8 +940,12 @@ public sealed class CampaignCostTests
                 state: root.Loot, hits: hits);
         RunInventoryRules.IsValid(inventory: frame.Inventory, definitions: root.Definitions,
                 population: frame.Population).ShouldBeTrue();
-        RunCampaign campaign = spawned.Campaign.WithWaves(waves: scene.Name is SiegeNight ? [.. waves]
-                : [Defense(stage: stage)]).WithIssued(nextTrigger: waves.Length + 2,
+        CampaignWave defense = Defense(stage: stage);
+        RunCampaign counted = scene.Name is SiegeNight ? spawned.Campaign : spawned.Campaign.WithPortals(portals:
+                [.. spawned.Campaign.Portals.Select(selector: portal => Same(left: portal.Id, right: defense.SourceId)
+                        ? portal with { Defenses = 1 } : portal)]);
+        RunCampaign campaign = counted.WithWaves(waves: scene.Name is SiegeNight ? [.. waves]
+                : [defense]).WithIssued(nextTrigger: waves.Length + 2,
                         lastZombie: spawned.Campaign.LastZombie, lastOrder: 2);
         session.Revisions.TryPublish(participants: root.Snapshot.Participants, world: frame.World,
                 population: frame.Population, inventory: frame.Inventory, combat: root.Combat.WithHits(hits: hits),
