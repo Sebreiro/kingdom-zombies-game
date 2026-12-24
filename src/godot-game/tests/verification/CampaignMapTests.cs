@@ -60,7 +60,7 @@ public sealed class CampaignMapTests
     [Theory]
     [InlineData("left", -1)]
     [InlineData("right", 1)]
-    public void Phase08_E001_OpenSide_EndsAtTheMapEdge(string side, int sign)
+    public void OpenSide_EndsAtTheMapEdge(string side, int sign)
     {
         string[] destroyed = [side + ".portal.1", side + ".portal.2", side + ".portal.3"];
         long edge = sign * 320_000L;
@@ -121,7 +121,7 @@ public sealed class CampaignMapTests
     /// stock as they were.
     /// </summary>
     [Fact]
-    public void Phase08_E002_ClearedTrees_LeaveTheBerries()
+    public void ClearedTrees_LeaveTheBerries()
     {
         FoundationSession session = CampRolesTests.Camp();
         (long x, int stock) berry = Berry(session: session);

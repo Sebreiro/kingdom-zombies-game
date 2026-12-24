@@ -231,7 +231,7 @@ public sealed class OutcomeCardTests
     /// panel, the drag and the message of the rally stay as they are.
     /// </summary>
     [Fact]
-    public void Phase08_E151_VictoryDuringADrag_ChangesNothingElse()
+    public void VictoryDuringADrag_ChangesNothingElse()
     {
         (_, FoundationInventoryInteraction inventory) = Dragging();
         InventoryModelPreview drag = inventory.Drag.ShouldNotBeNull();

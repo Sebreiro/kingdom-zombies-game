@@ -220,7 +220,7 @@ public sealed class AssaultReturnTests
 
     /// <summary>E113: the same recall sent again replays Accepted, and nothing changes a second time.</summary>
     [Fact]
-    public void Phase08_E113_RepeatedSequence_ReplaysAccepted()
+    public void RepeatedSequence_ReplaysAccepted()
     {
         FoundationSession session = RallyOrderTests.Marching(fighters: Squad(x: -40_000));
         Call(session: session);
@@ -272,7 +272,7 @@ public sealed class AssaultReturnTests
 
     /// <summary>E114: two players recall at the same time. One starts the return and the other one is late.</summary>
     [Fact]
-    public async Task Phase08_E114_TwoRecalls_GiveOneReturn()
+    public async Task TwoRecalls_GiveOneReturn()
     {
         FoundationSession session = RallyOrderTests.Marching(fighters: Squad(x: -40_000, first: 3));
         ItemActionController guest = Guest(session: session, x: -9000);
@@ -451,7 +451,7 @@ public sealed class AssaultReturnTests
     /// ends in the step in which the fight is over.
     /// </summary>
     [Fact]
-    public void Phase08_E109_FightInsideTheBorder_IsNotBack()
+    public void FightInsideTheBorder_IsNotBack()
     {
         string[] squad = RallyOrderTests.Ids(first: 2, count: 8);
         FoundationSession session = RallyOrderTests.Marching(fighters: RallyOrderTests.Mixed(first: 2, melee: 8,
@@ -508,7 +508,7 @@ public sealed class AssaultReturnTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Phase08_E110_LastMemberTakenOver_ClosesAtOnce(bool returning)
+    public void LastMemberTakenOver_ClosesAtOnce(bool returning)
     {
         FoundationSession session = RallyOrderTests.Fallen(last: true);
         if (returning)
@@ -610,7 +610,7 @@ public sealed class AssaultReturnTests
     [InlineData(-12_001, false)]
     [InlineData(-6000, true)]
     [InlineData(-5999, false)]
-    public void Phase08_E112_Reach_IsInclusive(long x, bool reaches)
+    public void Reach_IsInclusive(long x, bool reaches)
     {
         FoundationSession session = RallyOrderTests.Marching(fighters: Squad(x: -40_000));
         CampRecruitTests.Place(session: session, id: Player, position: x);
