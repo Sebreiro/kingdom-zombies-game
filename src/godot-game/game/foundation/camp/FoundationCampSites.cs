@@ -41,6 +41,8 @@ internal sealed class FoundationCampSites
         "camp.orders.none", "camp.wait.worker", "camp.wait.danger", "camp.wait.night", "camp.wait.route",
         "camp.order.build", "camp.order.upgrade", "camp.order.repair", "camp.order.rebuild", "camp.order.clear",
         "camp.explain.upgrade", "camp.explain.repair", "camp.explain.rebuild", "camp.explain.clearing",
+        "camp.explain.rebuild.building", "camp.money.need.stash", "camp.wait.alarm", "camp.wait.hammer",
+        "camp.wait.busy",
         "camp.blocked.main-tier", "camp.blocked.trees", "camp.blocked.portal", "camp.blocked.order",
         "camp.blocked.full-health", "camp.blocked.highest-tier", "camp.blocked.destroyed", "camp.money.need",
         "camp.pending.order", "camp.pending.opening", "camp.success.order", "camp.success.tier",
@@ -74,6 +76,12 @@ internal sealed class FoundationCampSites
 
     /// <summary>Gets the state line of the bell, two lines high; it ends above the paid work, column-local.</summary>
     internal static Rect MainBellState { get; } = new(x: 0, y: 268, width: 584, height: 44);
+
+    /// <summary>
+    /// Gets or sets the building facts that word the levels of the three buildings. The presenter sets them once; null
+    /// gives the lines without them.
+    /// </summary>
+    internal CampBuildingFacts? Facts { get; set; }
 
     /// <summary>Reads the public Sites rows, failing closed on a wrong type, unknown name or duplicate ID.</summary>
     internal static ImmutableArray<CampOrderSite> Sites(JsonElement? world)
@@ -269,7 +277,8 @@ internal sealed class FoundationCampSites
     /// <summary>
     /// Builds one site's view from the latest committed state: title, status lines, health, benefits, the paid-work
     /// block, the priced blocks in the fixed kind order and the feedback line. A missing world, site, camp scope or
-    /// shown carried money throws CAMP_SITE_SCOPE or CAMP_SITE_ROW (UIC-09).
+    /// shown carried money throws CAMP_SITE_SCOPE or CAMP_SITE_ROW (UIC-09). A kind of building with one tier shows no
+    /// block for a next tier.
     /// </summary>
     internal CampOrderView Build(FoundationCampCopy copy, FoundationRunReadback readback, long epoch, string survivor,
             long generation, string site, CampWindowOutcome? result, CampWindowSubmission? inFlight, long now)
@@ -289,10 +298,12 @@ internal sealed class FoundationCampSites
 
         var context = new CampOrderContext(copy: copy, readback: readback, world: world, site: row, survivor: survivor,
                 generation: generation, inFlight: inFlight)
-        { Works = CampBuildingLines.Works(world: world) };
-        CampBuildingView? building = CampBuildingLines.Build(context: context);
+        { Works = CampBuildingLines.Works(world: world, facts: Facts) };
+        CampBuildingView? building = CampBuildingLines.Build(context: context, facts: Facts);
         ImmutableArray<CampOrderBlock> blocks = Lines.Blocks(context: context, offers: offers);
         bool empty = Lines.Empty(site: row, blocks: blocks);
+        ImmutableArray<CampOrderBlock> shown = empty ? [] : Facts?.Top(kind: row.Kind) is 1
+                ? blocks.RemoveAll(match: block => block.Status is "HighestTier") : blocks;
         (string? feedback, string? feedbackId) = Feedback(context: context, result: result, now: now);
         return new CampOrderView
         {
@@ -307,8 +318,9 @@ internal sealed class FoundationCampSites
             HealthFraction = Lines.Fraction(part: row.Health, whole: row.Maximum),
             Benefits = [.. building?.Benefits ?? [], .. Lines.Benefits(context: context)],
             Work = Lines.Progress(context: context),
-            Orders = empty ? [] : blocks,
-            Empty = empty ? copy.Text(id: "camp.orders.none") : null,
+            HideWork = row.Order is null && CampBuildingLines.Owns(kind: row.Kind),
+            Orders = shown,
+            Empty = EmptyLine(copy: copy, site: row, empty: empty, shown: shown),
             Feedback = feedback,
             FeedbackId = feedbackId,
         };
@@ -325,6 +337,17 @@ internal sealed class FoundationCampSites
         return epoch > 0 && readback is not null && readback.Views.TryGetValue(key: Interaction.CampScope,
                 value: out FoundationRunView? view) && view.Epoch == epoch
                 && view.Header.ValueKind is JsonValueKind.Object ? view : null;
+    }
+
+    /// <summary>
+    /// Gets the line under the Orders heading when no button stands there: the empty-state sentence, or for a site of
+    /// any kind that its paid order still runs.
+    /// </summary>
+    private static string? EmptyLine(FoundationCampCopy copy, CampOrderSite site, bool empty,
+            ImmutableArray<CampOrderBlock> shown)
+    {
+        return empty ? copy.Text(id: "camp.orders.none")
+                : site.Order is not null && shown.IsEmpty ? copy.Text(id: "camp.blocked.order") : null;
     }
 
     /// <summary>

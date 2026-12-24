@@ -710,6 +710,75 @@
       ]
     },
     {
+      "id": "camp.barracks.about",
+      "text": "People sleep inside at night. Each place lets the camp hold one more person.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.barracks.alarm",
+      "text": "Alarm. The people are out to defend the camp.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.barracks.day",
+      "text": "Empty by day. People sleep here at night.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.barracks.gives",
+      "text": "Tier {tier} gives {places} places.",
+      "placeholders": {
+        "places": "integer",
+        "tier": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.barracks.night",
+      "text": "Night. People sleep inside until morning.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.barracks.night-empty",
+      "text": "Night. Nobody sleeps here now.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.bell.active",
       "text": "Alarm. Everyone who is not a guard defends the camp.",
       "placeholders": {},
@@ -732,8 +801,41 @@
       ]
     },
     {
+      "id": "camp.bell.on",
+      "text": "Alarm is on",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.bell.ring",
       "text": "Ring the bell",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.bell.state.alarm",
+      "text": "Alarm. Everyone who is not a guard defends the camp. It ends by itself when no zombie is near.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.bell.state.calm",
+      "text": "Calls everyone who is not a guard to defend the camp.",
       "placeholders": {},
       "sources": [
         {
@@ -1013,6 +1115,19 @@
       ]
     },
     {
+      "id": "camp.explain.rebuild.building",
+      "text": "Rebuilds directly at tier {tier}. It gives nothing until it is finished.",
+      "placeholders": {
+        "tier": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.explain.repair",
       "text": "Fixed fee, paid once. Workers repair to full health, including new damage, at no extra charge.",
       "placeholders": {},
@@ -1091,12 +1206,16 @@
     },
     {
       "id": "camp.food.empty.body",
-      "text": "Deposit berries, fruit or meat in the stash, then sell them here.",
+      "text": "Deposit berries, fruit, meat or potatoes in the stash, then sell them here.",
       "placeholders": {},
       "sources": [
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -1446,6 +1565,20 @@
       ]
     },
     {
+      "id": "camp.money.need.stash",
+      "text": "Need {price} carried money; you carry {money}. Withdraw money from the stash first.",
+      "placeholders": {
+        "money": "integer",
+        "price": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.order.build",
       "text": "Build {structure} · {price} money",
       "placeholders": {
@@ -1536,6 +1669,28 @@
       ]
     },
     {
+      "id": "camp.pending.bell",
+      "text": "Ringing…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.pending.craft",
+      "text": "Adding…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.pending.job",
       "text": "Changing job…",
       "placeholders": {},
@@ -1587,6 +1742,17 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.pending.uncraft",
+      "text": "Taking back…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -2389,6 +2555,120 @@
       ]
     },
     {
+      "id": "camp.sawmill.about",
+      "text": "Lumberjacks with an axe saw wood here by day and carry it to the stash in the evening.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.sawmill.alarm",
+      "text": "Alarm. The lumberjacks defend the camp.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.sawmill.away",
+      "text": "No lumberjack is inside. They are on their way or carry wood to the stash.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.sawmill.full",
+      "text": "The store is full. The wood goes to the stash in the evening.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.sawmill.gives",
+      "text": "Tier {tier} gives work for {workers} lumberjacks and a store for {limit} wood.",
+      "placeholders": {
+        "limit": "integer",
+        "tier": "integer",
+        "workers": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.sawmill.lost",
+      "text": "The wood in its store was lost.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.sawmill.night",
+      "text": "Night. The saw starts again in the morning.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.sawmill.no-axe",
+      "text": "A lumberjack waits for an axe. Put one in the stash; the workshop makes axes.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.sawmill.none",
+      "text": "No lumberjack. Give a survivor this job in the People tab.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.sawmill.working",
+      "text": "Sawing wood.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.side.left",
       "text": "left",
       "placeholders": {},
@@ -2474,6 +2754,17 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.site.frame.building",
+      "text": "Under construction. It gives nothing until it is finished.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -2578,6 +2869,20 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.site.status.building",
+      "text": "{structure} · Tier {tier}",
+      "placeholders": {
+        "structure": "text",
+        "tier": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -2836,6 +3141,28 @@
       ]
     },
     {
+      "id": "camp.wait.alarm",
+      "text": "Paused by the alarm. Work goes on when it is over.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.wait.busy",
+      "text": "The workers are on their way or busy elsewhere.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.wait.danger",
       "text": "Paused: danger nearby.",
       "placeholders": {},
@@ -2843,6 +3170,17 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.wait.hammer",
+      "text": "The workers wait for a hammer. Put one in the stash; the workshop makes hammers.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -2870,7 +3208,7 @@
     },
     {
       "id": "camp.wait.worker",
-      "text": "Waiting for a worker.",
+      "text": "Waiting for a worker. Give a survivor the Worker job in the People tab.",
       "placeholders": {},
       "sources": [
         {
@@ -2978,6 +3316,17 @@
       ]
     },
     {
+      "id": "camp.workshop.about",
+      "text": "The workshop master makes tools and weapons from wood. You choose what to make.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.workshop.add",
       "text": "Make {count} × {name} · {wood} wood",
       "placeholders": {
@@ -2998,6 +3347,159 @@
       }
     },
     {
+      "id": "camp.workshop.add.fact",
+      "text": "Make {count} × {name} · {wood} wood · {fact}",
+      "placeholders": {
+        "count": "integer",
+        "fact": "text",
+        "name": "text",
+        "wood": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ],
+      "plural": {
+        "zero": "Make {count} × {name} · {wood} wood · {fact}",
+        "one": "Make {count} × {name} · {wood} wood · {fact}",
+        "other": "Make {count} × {name} · {wood} wood · {fact}"
+      }
+    },
+    {
+      "id": "camp.workshop.added",
+      "text": "{count} × {name} added to the queue.",
+      "placeholders": {
+        "count": "integer",
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ],
+      "plural": {
+        "zero": "{count} × {name} added to the queue.",
+        "one": "{count} × {name} added to the queue.",
+        "other": "{count} × {name} added to the queue."
+      }
+    },
+    {
+      "id": "camp.workshop.alarm",
+      "text": "Alarm. The workshop master defends the camp.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.away",
+      "text": "The workshop master is on the way.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.blocked.product",
+      "text": "This product cannot be made here.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.empty",
+      "text": "Nothing to make. Choose a product below.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.gives",
+      "text": "It gives work for {workers} workshop master and a queue for {limit} products.",
+      "placeholders": {
+        "limit": "integer",
+        "workers": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.hint",
+      "text": "Add a product, or take a queued one back.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.label.ready",
+      "text": "Ready",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.lost",
+      "text": "Its wood, its queue and its finished products were lost.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.moved",
+      "text": "The queue changed. Nothing was taken back.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.night",
+      "text": "Night. Work goes on in the morning.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.workshop.no-master",
       "text": "No workshop master. Give a survivor this job in the People tab.",
       "placeholders": {},
@@ -3010,7 +3512,7 @@
     },
     {
       "id": "camp.workshop.no-wood",
-      "text": "Waiting for wood from the stash.",
+      "text": "Waiting for wood. The master fetches it as soon as the stash has some.",
       "placeholders": {},
       "sources": [
         {
@@ -3059,7 +3561,152 @@
     },
     {
       "id": "camp.workshop.queue-full",
-      "text": "The queue is full.",
+      "text": "The queue is full. Take a product back or wait.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.queue.full",
+      "text": "Queue {count} / {limit} · Full",
+      "placeholders": {
+        "count": "integer",
+        "limit": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ],
+      "plural": {
+        "zero": "Queue {count} / {limit} · Full",
+        "one": "Queue {count} / {limit} · Full",
+        "other": "Queue {count} / {limit} · Full"
+      }
+    },
+    {
+      "id": "camp.workshop.ready-note",
+      "text": "Finished products go to the stash in the evening, or sooner when the store is full.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.removed",
+      "text": "{count} × {name} taken out of the queue. Its wood stays on the bench.",
+      "placeholders": {
+        "count": "integer",
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ],
+      "plural": {
+        "zero": "{count} × {name} taken out of the queue. Its wood stays on the bench.",
+        "one": "{count} × {name} taken out of the queue. Its wood stays on the bench.",
+        "other": "{count} × {name} taken out of the queue. Its wood stays on the bench."
+      }
+    },
+    {
+      "id": "camp.workshop.shelf.count",
+      "text": "× {count}",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ],
+      "plural": {
+        "zero": "× {count}",
+        "one": "× {count}",
+        "other": "× {count}"
+      }
+    },
+    {
+      "id": "camp.workshop.slot.empty",
+      "text": "Free place in the queue.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.slot.percent",
+      "text": "{percent} %",
+      "placeholders": {
+        "percent": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.store-full",
+      "text": "The product store is full. The master carries the products to the stash.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.take",
+      "text": "Take {count} × {name} out of the queue",
+      "placeholders": {
+        "count": "integer",
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ],
+      "plural": {
+        "zero": "Take {count} × {name} out of the queue",
+        "one": "Take {count} × {name} out of the queue",
+        "other": "Take {count} × {name} out of the queue"
+      }
+    },
+    {
+      "id": "camp.workshop.tile.wood",
+      "text": "{wood} wood",
+      "placeholders": {
+        "wood": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.working",
+      "text": "The workshop master is at work.",
       "placeholders": {},
       "sources": [
         {

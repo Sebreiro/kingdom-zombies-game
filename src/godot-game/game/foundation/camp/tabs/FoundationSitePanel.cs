@@ -210,8 +210,9 @@ internal sealed class FoundationSitePanel : IDisposable
 
     /// <summary>
     /// Lists the body controls in order: status lines and the health bar, benefits, the paid-work block (with no
-    /// order only the no-order line follows its title, UIC-03), then the Orders heading with one priced button and its
-    /// note per block, or the empty-state body at the first block's position.
+    /// order only the no-order line follows its title, UIC-03; a camp building without an order has no such block),
+    /// then the Orders heading with one priced button and its note per block, or the empty-state body at the first
+    /// block's position.
     /// </summary>
     private List<Control> Body(Controls controls, CampOrderView view)
     {
@@ -237,22 +238,9 @@ internal sealed class FoundationSitePanel : IDisposable
                     size: 16, quiet: true));
         }
 
-        order.Add(item: Line(controls: controls, name: "WorkHeading", text: _copy.Text(id: "camp.work.heading"),
-                size: 20));
-        order.Add(item: Line(controls: controls, name: "WorkLine", text: view.Work.Line, size: 16));
-        if (view.Work.Fraction is { } work)
+        if (!view.HideWork)
         {
-            order.Add(item: Bar(controls: controls, name: "WorkBar", fraction: work,
-                    repair: view.Work.Repair));
-        }
-
-        foreach ((string name, string? text) in new[] { ("WorkWorkers", view.Work.Workers),
-            ("WorkWaiting", view.Work.Waiting) })
-        {
-            if (text is not null)
-            {
-                order.Add(item: Line(controls: controls, name: name, text: text, size: 16));
-            }
+            Work(controls: controls, view: view, order: order);
         }
 
         order.Add(item: Line(controls: controls, name: "OrdersHeading", text: _copy.Text(id: "camp.orders.heading"),
@@ -273,6 +261,29 @@ internal sealed class FoundationSitePanel : IDisposable
         }
 
         return order;
+    }
+
+    /// <summary>Adds the paid-work block: its heading, the order line, the bar, the workers and the reason.</summary>
+    private void Work(Controls controls, CampOrderView view, List<Control> order)
+    {
+        _gateway.RequireThread();
+        order.Add(item: Line(controls: controls, name: "WorkHeading", text: _copy.Text(id: "camp.work.heading"),
+                size: 20));
+        order.Add(item: Line(controls: controls, name: "WorkLine", text: view.Work.Line, size: 16));
+        if (view.Work.Fraction is { } work)
+        {
+            order.Add(item: Bar(controls: controls, name: "WorkBar", fraction: work,
+                    repair: view.Work.Repair));
+        }
+
+        foreach ((string name, string? text) in new[] { ("WorkWorkers", view.Work.Workers),
+            ("WorkWaiting", view.Work.Waiting) })
+        {
+            if (text is not null)
+            {
+                order.Add(item: Line(controls: controls, name: name, text: text, size: 16));
+            }
+        }
     }
 
     /// <summary>

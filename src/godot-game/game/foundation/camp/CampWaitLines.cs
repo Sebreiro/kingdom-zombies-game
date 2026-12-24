@@ -1,0 +1,54 @@
+using System;
+using System.Collections.Immutable;
+using System.Linq;
+using System.Text.Json;
+using Reader = KingdomZombies.Foundation.Camp.CampOrderReader;
+
+namespace KingdomZombies.Foundation.Camp;
+
+/// <summary>
+/// Says why a paid order waits, so that the player knows what to do. The host sends one word for each reason. During
+/// an alarm the workers defend the camp, whatever that word is. The word Worker means only that nobody works there
+/// now, so the People rows tell whether nobody has the job, the workers wait for a hammer, or they are busy.
+/// </summary>
+internal static class CampWaitLines
+{
+    /// <summary>Gets the line of a waiting order, or null when the site waits for nothing.</summary>
+    internal static string? Line(CampOrderContext context)
+    {
+        if (context.Site.Waiting is not { } reason)
+        {
+            return null;
+        }
+
+        string id = context.Alarm ? "camp.wait.alarm" : Reader.Same(left: reason, right: "Worker")
+                ? Worker(world: context.World) : "camp.wait." + reason.ToLowerInvariant();
+        return context.Copy.Text(id: id);
+    }
+
+    /// <summary>Gets the people that hold one of the jobs and that no player controls.</summary>
+    internal static ImmutableArray<CampRosterPerson> Holders(JsonElement world, Func<CampRosterRole, bool> job)
+    {
+        var roles = FoundationCampRoster.Roles.Where(predicate: job).Select(selector: role => role.Id)
+                .ToImmutableHashSet(equalityComparer: StringComparer.Ordinal);
+        return [.. CampRosterReader.People(world: world).Where(predicate: person => person.ControllerSlot is null
+                && roles.Contains(item: person.Role))];
+    }
+
+    /// <summary>Gets whether the person waits at the stash for the tool of its job.</summary>
+    internal static bool Unequipped(CampRosterPerson person)
+    {
+        return Reader.Same(left: person.Activity, right: "WaitingForEquipment");
+    }
+
+    /// <summary>The job that does paid work, as jobs.json names it.</summary>
+    private const string WorkerRole = "worker";
+
+    private static string Worker(JsonElement world)
+    {
+        ImmutableArray<CampRosterPerson> workers = Holders(world: world,
+                job: role => Reader.Same(left: role.Id, right: WorkerRole));
+        return workers.IsEmpty ? "camp.wait.worker" : workers.All(predicate: Unequipped) ? "camp.wait.hammer"
+                : "camp.wait.busy";
+    }
+}

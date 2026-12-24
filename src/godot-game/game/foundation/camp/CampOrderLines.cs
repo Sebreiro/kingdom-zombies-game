@@ -101,8 +101,7 @@ internal static class CampOrderLines
 
         string workers = copy.Format(id: "camp.site.workers", arguments: [CampCopyArgument.Integer(name: "workers",
                 value: site.Workers), CampCopyArgument.Integer(name: "maxWorkers", value: Sites.MaximumWorkers)]);
-        string? waiting = site.Waiting is { } reason ? copy.Text(id: "camp.wait." + reason.ToLowerInvariant())
-                : null;
+        string? waiting = CampWaitLines.Line(context: context);
         if (Reader.Same(left: order, right: "Repair"))
         {
             double current = site.Health ?? throw Reader.Fail(code: Reader.RowCode, detail: site.Id);
@@ -218,6 +217,10 @@ internal static class CampOrderLines
         };
     }
 
+    /// <summary>
+    /// Builds one block from its row. The note of a block that is off for money also says where money comes from: a new
+    /// camp has all its money in the stash. The refusal line keeps the short sentence of <see cref="Reason"/>.
+    /// </summary>
     private static CampOrderBlock Priced(CampOrderContext context, CampOrderOffer offer)
     {
         FoundationCampCopy copy = context.Copy;
@@ -228,10 +231,14 @@ internal static class CampOrderLines
         }
 
         bool accepted = Reader.Same(left: offer.Status, right: "Accepted");
+        string? note = accepted ? Explain(context: context, kind: offer.Kind)
+                : Reader.Same(left: offer.Status, right: "InsufficientMoney")
+                        ? copy.Format(id: "camp.money.need.stash", arguments: [
+                            CampCopyArgument.Integer(name: "price", value: price),
+                            CampCopyArgument.Integer(name: "money", value: Money(context: context))])
+                        : Reason(context: context, kind: offer.Kind, status: offer.Status, price: price);
         return new CampOrderBlock(kind: offer.Kind, text: OrderText(context: context, kind: offer.Kind, price: price),
-                enabled: accepted, note: accepted ? Explain(context: context, kind: offer.Kind)
-                        : Reason(context: context, kind: offer.Kind, status: offer.Status, price: price),
-                price: price, status: offer.Status);
+                enabled: accepted, note: note, price: price, status: offer.Status);
     }
 
     private static CampOrderBlock Pending(CampOrderContext context, CampOrderBlock block)
@@ -274,8 +281,9 @@ internal static class CampOrderLines
             UpgradeKind => copy.Format(id: "camp.explain.upgrade", arguments: [CampCopyArgument.Integer(name: "old",
                     value: tier)]),
             RepairKind => copy.Text(id: "camp.explain.repair"),
-            RebuildKind => copy.Format(id: "camp.explain.rebuild", arguments: [CampCopyArgument.Integer(name: "tier",
-                    value: tier)]),
+            RebuildKind => copy.Format(id: CampBuildingLines.Owns(kind: context.Site.Kind)
+                    ? "camp.explain.rebuild.building" : "camp.explain.rebuild",
+                    arguments: [CampCopyArgument.Integer(name: "tier", value: tier)]),
             ClearKind => copy.Text(id: "camp.explain.clearing"),
             _ => null,
         };

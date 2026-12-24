@@ -29,6 +29,7 @@ internal sealed class CampSiteFlow : IDisposable
             CampNotice notice)
     {
         _owner = owner;
+        _gateway = gateway;
         _coordinator = coordinator;
         _copy = copy;
         _model = model;
@@ -43,9 +44,9 @@ internal sealed class CampSiteFlow : IDisposable
     /// <summary>
     /// Applies the site panel's access rules (AC-41) from the in-reach list of the local control's camp scope: an
     /// epoch change, a disconnect, spectating or a cleared clearing closes it silently, and the open site leaving the
-    /// list (an open Wall or Tower stays while within 3 u) closes it with camp.access.site and its remembered label.
-    /// While it stays open, a guest request resolves and the panel updates. A malformed scope closes it with the
-    /// recoverable-failure line (UIC-09).
+    /// list (an open Wall, Tower or camp building stays while within 3 u) closes it with camp.access.site and its
+    /// remembered label. While it stays open, a guest request resolves and the panel updates. A malformed scope closes
+    /// it with the recoverable-failure line (UIC-09).
     /// </summary>
     internal void ObserveSite(long epoch, bool connected)
     {
@@ -129,7 +130,8 @@ internal sealed class CampSiteFlow : IDisposable
 
     /// <summary>
     /// Builds the open site's view from the latest readback and applies it to the panel, with the in-reach sites as
-    /// selector choices. Without the scope, the survivor or the world, the panel shows its opening line (UIC-04).
+    /// selector choices. The first update reads the building facts. Without the scope, the survivor or the world, the
+    /// panel shows its opening line (UIC-04).
     /// </summary>
     internal void UpdateSite()
     {
@@ -140,6 +142,7 @@ internal sealed class CampSiteFlow : IDisposable
 
         try
         {
+            _sites.Facts ??= CampBuildingLoader.Load(gateway: _gateway);
             _sites.Open(watermark: CampRosterReader.LastEvent(world: Readback?.World));
             CampOrderView? view = !_model.SitePending && Readback is { World: { } world } readback
                     && _coordinator()?.LocalRunControl?.survivorId is { } survivor ? _sites.Build(copy: _copy,
@@ -176,6 +179,7 @@ internal sealed class CampSiteFlow : IDisposable
     }
 
     private readonly FoundationCampWindow _owner;
+    private readonly MainThreadGateway _gateway;
     private readonly Func<FoundationCoordinator?> _coordinator;
     private readonly FoundationCampCopy _copy;
     private readonly Model _model;
