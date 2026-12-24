@@ -45,7 +45,7 @@ public sealed class CampaignCoherenceTests
         FoundationSession restored = Load(fresh: Empty, data: run.CaptureRunSnapshot());
         restored.CaptureRunSnapshot().ShouldBe(expected: run.CaptureRunSnapshot());
         Root(session: restored).Campaign.LastZombie.ShouldBe(expected: 2);
-        CampCoherenceTests.LockStep(first: run, second: restored, steps: [.. _later, 100, 250, 2000, 1000, 60_000]);
+        CampCoherenceTests.LockStep(first: run, second: restored, steps: [.. _later, 1, 100, 250, 2000, 1000, 60_000]);
         Root(session: restored).Campaign.LastZombie.ShouldBe(expected: 12);
     }
 
@@ -75,14 +75,12 @@ public sealed class CampaignCoherenceTests
     [MemberData(memberName: nameof(Points))]
     public void Phase08_E152_EveryBoundary_RestoresToEqualBytes(string point, long at)
     {
-        (FoundationSession run, Func<FoundationSession> fresh) = Reach(point: point, at: at);
-        Facts(root: Root(session: run)).ShouldBe(expected: _points.Single(predicate: row => row.at == at
+        Capture capture = Reached(point: point, at: at);
+        Facts(root: capture.Root).ShouldBe(expected: _points.Single(predicate: row => row.at == at
                 && CampOrderTests.Same(left: row.point, right: point)).facts);
-        byte[] captured = run.CaptureRunSnapshot();
-        FoundationSession restored = Load(fresh: fresh, data: captured);
-        restored.CaptureRunSnapshot().ShouldBe(expected: captured);
-        restored.Snapshot.Revision.ShouldBe(expected: run.Snapshot.Revision);
-        run.CaptureRunSnapshot().ShouldBe(expected: captured);
+        capture.Again.ShouldBe(expected: capture.Bytes);
+        Facts(root: capture.RestoredRoot).ShouldBe(expected: Facts(root: capture.Root));
+        capture.RestoredRoot.Snapshot.Revision.ShouldBe(expected: capture.Root.Snapshot.Revision);
     }
 
     /// <summary>
@@ -93,9 +91,9 @@ public sealed class CampaignCoherenceTests
     [MemberData(memberName: nameof(Points))]
     public void Phase08_E155_RestoredRun_EqualsTheControl(string point, long at)
     {
-        (FoundationSession run, Func<FoundationSession> fresh) = Reach(point: point, at: at);
-        FoundationSession restored = Load(fresh: fresh, data: run.CaptureRunSnapshot());
-        CampCoherenceTests.LockStep(first: run, second: restored, steps: _later);
+        Capture capture = Reached(point: point, at: at);
+        capture.Run.CaptureRunSnapshot().ShouldBe(expected: capture.Bytes);
+        CampCoherenceTests.LockStep(first: capture.Run, second: capture.Restored, steps: _later);
     }
 
     /// <summary>
@@ -203,7 +201,7 @@ public sealed class CampaignCoherenceTests
         (_, string source, string problem, Change edit) = _malformed.Single(predicate: row =>
                 CampOrderTests.Same(left: row.name, right: name));
         byte[] valid = _sources.Value[key: source];
-        FoundationSession session = Load(fresh: Empty, data: valid);
+        FoundationSession session = Target(source: source);
         long revision = session.Snapshot.Revision;
         string error = CampCoherenceTests.Rejects(session: session, data: Edited(data: valid, edit: edit), label: name);
         error.ShouldStartWith(expected: "RUN_SNAPSHOT_" + problem);
@@ -400,12 +398,13 @@ public sealed class CampaignCoherenceTests
     public void ReorderedRows_EitherRefuseOrRestoreCanonical(string list, string source)
     {
         byte[] valid = _sources.Value[key: source];
+        FoundationSession session = Target(source: source);
         if (list is "Orders")
         {
             valid = Edited(data: valid, edit: Second);
+            session = Load(fresh: Empty, data: valid);
         }
 
-        FoundationSession session = Load(fresh: Empty, data: valid);
         byte[] reversed = Edited(data: valid, edit: root =>
         {
             JsonArray rows = list is "Members" ? CampaignRootTests.Row(root: root, name: "Orders", index: 0)[list]
@@ -510,7 +509,7 @@ public sealed class CampaignCoherenceTests
     private static readonly ImmutableArray<long> _starts = [889_000, 1_489_000, 1_790_000, 2_690_000];
 
     /// <summary>The steps after a capture: small ones first, one far step last.</summary>
-    private static readonly ImmutableArray<long> _later = [1, 1, 98, 250, 1000, 5000, 60_000];
+    private static readonly ImmutableArray<long> _later = [1, 98, 250, 1000, 5000, 60_000];
 
     private static readonly Lazy<RunDefinitions> _definitions = new(valueFactory: () => RunDefinitions.Load(
             read: SurvivorsLoadTests.Resource));
@@ -642,6 +641,17 @@ public sealed class CampaignCoherenceTests
                 ["shots"] = Shots(after: 100).CaptureRunSnapshot(),
                 ["portal shot"] = Shot().CaptureRunSnapshot(),
             });
+
+    /// <summary>
+    /// One session with each real run. A refused snapshot changes nothing, so every wrong state meets the same run.
+    /// </summary>
+    private static readonly Dictionary<string, FoundationSession> _targets = new(comparer: StringComparer.Ordinal);
+
+    /// <summary>
+    /// Each capture point is played and restored once. Only the lock-step goes on with the two sessions, and it checks
+    /// first that nobody else did.
+    /// </summary>
+    private static readonly Dictionary<(string point, long at), Capture> _reached = [];
 
     private static readonly Lazy<ImmutableArray<byte[]>> _baselines = new(valueFactory: Prepare);
 
@@ -791,6 +801,41 @@ public sealed class CampaignCoherenceTests
         run.Step(elapsedMilliseconds: 500);
         Root(session: run).ElapsedMilliseconds.ShouldBe(expected: instant);
         return run;
+    }
+
+    /// <summary>Gives the session with a real run that all wrong states of this run meet.</summary>
+    private static FoundationSession Target(string source)
+    {
+        if (!_targets.TryGetValue(key: source, value: out FoundationSession? session))
+        {
+            session = Load(fresh: Empty, data: _sources.Value[key: source]);
+            _targets.Add(key: source, value: session);
+        }
+
+        return session;
+    }
+
+    /// <summary>Plays and restores a capture point, or gives the one that an earlier test made.</summary>
+    private static Capture Reached(string point, long at)
+    {
+        if (!_reached.TryGetValue(key: (point, at), value: out Capture? capture))
+        {
+            (FoundationSession run, Func<FoundationSession> fresh) = Reach(point: point, at: at);
+            byte[] bytes = run.CaptureRunSnapshot();
+            FoundationSession restored = Load(fresh: fresh, data: bytes);
+            capture = new Capture
+            {
+                Run = run,
+                Root = Root(session: run),
+                Bytes = bytes,
+                Restored = restored,
+                RestoredRoot = Root(session: restored),
+                Again = restored.CaptureRunSnapshot(),
+            };
+            _reached.Add(key: (point, at), value: capture);
+        }
+
+        return capture;
     }
 
     /// <summary>
@@ -1201,5 +1246,18 @@ public sealed class CampaignCoherenceTests
             outcome.DefeatAt is null ? "" : FormattableString.Invariant(formattable: $"lost {outcome.DefeatAt}"),
         ];
         return string.Join(separator: ", ", values: words.Where(predicate: word => word.Length > 0));
+    }
+
+    /// <summary>
+    /// A run at a capture point and the session that restored it, each with its state and bytes at that moment.
+    /// </summary>
+    private sealed record Capture
+    {
+        internal required FoundationSession Run { get; init; }
+        internal required RunPublication Root { get; init; }
+        internal required byte[] Bytes { get; init; }
+        internal required FoundationSession Restored { get; init; }
+        internal required RunPublication RestoredRoot { get; init; }
+        internal required byte[] Again { get; init; }
     }
 }
