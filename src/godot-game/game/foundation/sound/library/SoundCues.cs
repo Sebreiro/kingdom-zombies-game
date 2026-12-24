@@ -37,5 +37,6 @@ internal static class SoundCues
         "equip.cloth", "equip.armor", "equip.weapon", "eat.bite", "eat.chew", "eat.swallow",
         "zombie.step", "zombie.moan", "zombie.attack", "zombie.claw", "zombie.hurt", "zombie.death", "zombie.burst",
         "spit.gather", "spit.release", "spit.hit",
+        "camp.bell", "saw.stroke", "workshop.work", "forage.dig",
     ];
 }

@@ -5,7 +5,7 @@
 const {random} = require('../math.cjs');
 const {finish} = require('../synth.cjs');
 
-const cues = ['steps', 'body', 'melee', 'bow', 'hands', 'undead'].flatMap((name) => require('./' + name + '.cjs').cues);
+const cues = ['steps', 'body', 'melee', 'bow', 'hands', 'undead', 'camp'].flatMap((name) => require('./' + name + '.cjs').cues);
 
 // The finished variants of a cue. The name of a variant is its seed, so one sound never changes another.
 const variants = (cue) => Array.from({length: cue.count}, (_, index) => {

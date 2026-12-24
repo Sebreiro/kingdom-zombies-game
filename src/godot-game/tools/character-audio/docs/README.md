@@ -67,6 +67,7 @@ The game relies on these moments inside the samples. Change them together with t
 | `swing.*` | Loudest 0.08 to 0.16 s after the start | `SoundStrikes` meets the drawn contact with it |
 | `death.fall` | The body lands about 0.2 s after the start | `SoundStrikes` meets the drawn fall with it |
 | `arrow.pass` | Loudest in the middle, at about 0.19 s | `SoundBows` starts it before the arrow is nearest |
+| `saw.stroke` | The saw cuts for the first 0.4 s, turns, and comes back lighter; it is over before 0.77 s | The saw picture of the sawmill: one cycle of 0.8 s (`sawCycleMilliseconds` in `buildings.json`), the saw at the top at the start and deepest at the half |
 
 ## Sound design
 
@@ -76,6 +77,7 @@ An effect is a small physical model, not a filtered noise burst. A footstep is a
 - **Bow.** `bow.draw` reaches full draw after 0.8 s and may be stopped at any moment with a fade of about 30 ms.
 - **Timing.** Most sounds begin with the contact. These do not: a backward step (`step.*.back`) drags for about 0.12 s before the contact, a `zombie.step` for about 0.23 s; the hand closes in `equip.weapon` after about 0.17 s; `arrow.pass` is loudest in the middle.
 - **Loudness.** All variants of a cue have the same loudness, measured over their loudest tenth of a second. The level between cues comes from `gain`.
+- **Camp.** `camp.bell` is one cast bell in every variant: the tones of a bell (hum, prime, minor third, fifth, octave), three blows, and a ring of three seconds. `saw.stroke` and `workshop.work` repeat for as long as the work lasts, so they are quiet, hold little hiss, and swell and end softly. `forage.dig` is a hand in soil: it has no knock.
 
 The three pieces share the notes of D minor and F major, so a cross-fade between them never clashes. `music.day` and `music.night` are sparse felt piano, plucked strings and slow string chords. `music.tension` holds a low D under half-step tensions, with a soft heartbeat drum.
 
@@ -91,7 +93,7 @@ The two outdoor beds are quieter than the music. By day the wind swells and the 
 | [lib/math.cjs](../lib/math.cjs), [lib/filters.cjs](../lib/filters.cjs) | Repeatable math, named random series, filters |
 | [lib/synth.cjs](../lib/synth.cjs) | Building blocks of the effects: ringing bodies, grit, creaks, bubbles, rushing air, thumps, the final level |
 | [lib/throat.cjs](../lib/throat.cjs) | Breath and voice |
-| [lib/effects](../lib/effects/index.cjs) | The cues: `steps`, `body`, `melee`, `bow`, `hands`, `undead` |
+| [lib/effects](../lib/effects/index.cjs) | The cues: `steps`, `body`, `melee`, `bow`, `hands`, `undead`, `camp` |
 | [lib/music/score.cjs](../lib/music/score.cjs) | The pieces, note by note |
 | [lib/music/instruments.cjs](../lib/music/instruments.cjs), [room.cjs](../lib/music/room.cjs), [render.cjs](../lib/music/render.cjs) | Instruments, the hall, and the performance with its balance |
 | [lib/ambience.cjs](../lib/ambience.cjs) | The outdoor beds: wind, leaves and insects |
