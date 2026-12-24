@@ -28,7 +28,7 @@ internal sealed class CampTabLayer : IDisposable
 
     internal CampTabLayer(FoundationCampWindow owner, Control root, MainThreadGateway gateway,
             Func<FoundationCoordinator?> coordinator, FoundationCampLayout layout, FoundationCampCopy copy,
-            Model model)
+            Model model, InventoryPaneHold hold)
     {
         _owner = owner;
         _root = root;
@@ -36,6 +36,7 @@ internal sealed class CampTabLayer : IDisposable
         _layout = layout;
         _copy = copy;
         _model = model;
+        _hold = hold;
         _mainTab = new CampMainTab(owner: owner, gateway: gateway, coordinator: coordinator, layout: layout,
                 copy: copy, model: model);
         _peopleTab = new CampPeopleTab(owner: owner, gateway: gateway, coordinator: coordinator, layout: layout,
@@ -52,14 +53,20 @@ internal sealed class CampTabLayer : IDisposable
     /// <summary>Gets the Main building tab, whose view the window observation reads.</summary>
     internal CampMainTab MainTab => _mainTab;
 
-    /// <summary>Gets whether a non-Stash tab has built the capture layer, which the window rebuilds if not.</summary>
-    internal bool HasLayer => _layer is not null;
-
     /// <summary>Gets whether the layer stands for another window size, so the window has to build it again.</summary>
     internal bool Resized => _frames is not null && _frames != Measure();
 
     /// <summary>Gets or sets the active tab button of the last header, which Escape refocuses.</summary>
     internal Button? ActiveTabButton { get; set; }
+
+    /// <summary>
+    /// Gets whether the window has to build the open tab in this frame: without a layer at once, and after the camp
+    /// scope came or went as soon as the player holds no control. Until then the tab only shows its opening line.
+    /// </summary>
+    internal bool NeedsDraw()
+    {
+        return _layer is null || _drawnPending != _model.Pending && !_hold.Waits(dragging: false);
+    }
 
     internal void Project()
     {
@@ -131,6 +138,7 @@ internal sealed class CampTabLayer : IDisposable
     private readonly FoundationCampLayout _layout;
     private readonly FoundationCampCopy _copy;
     private readonly Model _model;
+    private readonly InventoryPaneHold _hold;
     private readonly CampFoodTab _foodTab;
     private readonly CampPeopleTab _peopleTab;
     private readonly CampMainTab _mainTab;
@@ -138,6 +146,7 @@ internal sealed class CampTabLayer : IDisposable
     private Control? _panels;
     private StyleDecor? _decor;
     private InventoryScreenFrames? _frames;
+    private bool _drawnPending;
 
     private InventoryScreenFrames Measure()
     {
@@ -193,6 +202,8 @@ internal sealed class CampTabLayer : IDisposable
             return;
         }
 
+        _hold.End();
+        _drawnPending = _model.Pending;
         _layout.Retire(node: _panels);
         _panels = _decor.AddScreen(parent: _layer, name: "CampPanels");
         Button active = _owner.DrawHeader(parent: _panels, frames: _frames);

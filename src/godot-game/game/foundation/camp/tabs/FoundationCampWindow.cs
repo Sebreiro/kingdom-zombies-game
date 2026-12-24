@@ -90,7 +90,7 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
         _siteFlow = new CampSiteFlow(owner: this, root: root, gateway: gateway, coordinator: coordinator,
                 layout: _layout, copy: copy, model: _model, notice: _hudNotice);
         _tabLayer = new CampTabLayer(owner: this, root: root, gateway: gateway, coordinator: coordinator,
-                layout: _layout, copy: copy, model: _model);
+                layout: _layout, copy: copy, model: _model, hold: inventory.PaneHold);
     }
 
     /// <summary>
@@ -173,6 +173,7 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
             return handled;
         }
 
+        _inventory.PaneHold.Notice(input: input);
         if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
         {
             StepEscape();
@@ -193,7 +194,6 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
         _now = now;
         _readback = readback;
         _epoch = epoch;
-        bool pending = _model.Pending;
         CampWindowClosing closing = _model.Observe(signal: Model.Read(readback: readback, epoch: epoch,
                 survivor: _coordinator()?.LocalRunControl?.survivorId), epoch: epoch, connected: connected);
         if (connected && _model.NeedsRequest(epoch: epoch, now: now)
@@ -218,8 +218,7 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
                 _tabLayer.RemoveLayer();
             }
 
-            if (_model.Open && _model.Active is not CampWindowTab.Stash
-                    && (pending != _model.Pending || !_tabLayer.HasLayer))
+            if (_model.Open && _model.Active is not CampWindowTab.Stash && _tabLayer.NeedsDraw())
             {
                 _tabLayer.Project();
             }

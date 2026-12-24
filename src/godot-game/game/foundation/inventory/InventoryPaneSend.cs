@@ -56,6 +56,7 @@ internal sealed class InventoryPaneSend
         _owner.PaneExternal.Deposit = command.Kind is "quick"
                 && command.Request.GetProperty(propertyName: "Deposit").GetBoolean()
                 && _owner.PaneExternal.Selected is { } stash ? (receipt.sequence, stash) : null;
+        _owner.PaneHold.End();
         _owner.Dirty = true;
         if (receipt.status is "Pending")
         {

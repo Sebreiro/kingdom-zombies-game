@@ -63,6 +63,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         _root = root;
         _gateway = gateway;
         _coordinator = coordinator;
+        PaneHold = new InventoryPaneHold(gateway: gateway);
         PaneLayout = new InventoryPaneLayout(owner: this, gateway: gateway);
         PaneScreen = new InventoryPaneScreen(owner: this, gateway: gateway, root: root, coordinator: coordinator,
                 layout: PaneLayout);
@@ -95,6 +96,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     internal FoundationInventoryArt? Art => _art;
     internal Control? Layer => _layer;
     internal Control? Content => _content;
+    internal InventoryPaneHold PaneHold { get; }
     internal InventoryPaneLayout PaneLayout { get; }
     internal InventoryPaneScreen PaneScreen { get; }
     internal InventoryPaneScroll PaneScroll { get; }
@@ -151,7 +153,8 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
             _dirty = true;
         }
 
-        if (_dirty || _model.Stale(version: InventoryReadback.Version(readback: _readback)))
+        bool waits = PaneHold.Waits(dragging: _model.Drag is not null || PaneBags.Moving.HasValue);
+        if (!waits && (_dirty || _model.Stale(version: InventoryReadback.Version(readback: _readback))))
         {
             Project();
         }
@@ -215,6 +218,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     internal void LoseFocus()
     {
         _gateway.RequireThread();
+        PaneHold.End();
         _grid?.HideFocusDetails();
         PanePointer.CancelPreview();
         PaneMenu.RemovePopup();
@@ -229,6 +233,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
             return false;
         }
 
+        PaneHold.Notice(input: input);
         PaneScroll.Prepare(input: input);
         if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
         {
@@ -340,6 +345,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         Control? control = _root.GetViewport().GuiGetFocusOwner();
         using NodePath? focused = _content is not null && control is not null && _content.IsAncestorOf(node: control)
                 ? _content.GetPathTo(node: control) : null;
+        PaneHold.End();
         _grid?.HideFocusDetails();
         PaneScroll.Remember();
         PaneLayout.Retire(node: _content);
@@ -406,6 +412,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
             return false;
         }
 
+        PaneHold.End();
         if (_model.Drag is not null || PaneBags.Moving.HasValue)
         {
             PanePointer.CancelPreview();
