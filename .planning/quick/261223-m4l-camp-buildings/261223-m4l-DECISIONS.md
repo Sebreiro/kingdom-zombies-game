@@ -57,3 +57,19 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** fix it in this task, or file it.
 - **Chosen:** Filed, not fixed. It is outside this task, and the fix changes pictures that exist today.
 - **Follow-up:** issue #45.
+
+## U-08: Wording of the new texts
+- **Step:** plan 06
+- **Kind:** design
+- **Question or problem:** The task needs 46 new text rows (names and descriptions of the five items, names of the three jobs, building names and the rows the Contracts fix) and rewords 6 old rows (for example the population line, now "People {population} / {places} places"). Nobody chose the words.
+- **Options:** ask the creator for every row, or let the planner write them in the style of the old rows.
+- **Chosen:** The planner of row 06 wrote them; the table of all rows is in `261223-m4l-06-PLAN.md`. The creator reads them in the game and can change any of them later in `tools/game-tests` text data (`text-data.cjs`).
+- **Follow-up:** none.
+
+## U-09: Checksums that no tool writes are recomputed by a helper script that is not part of the repository
+- **Step:** plan 06
+- **Kind:** design
+- **Question or problem:** Three interface packs (`ui-camp`, `ui-inventory`, `ui-legacy-stash`), the fixture rows of `required-cases.json` and two rows of `delivery.json` hold checksums of files this task changes. No repository tool writes them; the last task that needed it changed the lines by hand.
+- **Options:** change the lines by hand, add a committed tool, or use a helper script that only recomputes checksums and byte counts.
+- **Chosen:** A helper script outside the repository recomputes them, and a proof script fails when anything but a checksum or a byte count differs from `dev`. Both stay in the worktree's temporary folder for the later rows and the merge with Phase 8, and are deleted at the end. A committed tool is not added, because it is outside this task. The bound phrase "24-item" in the metadata of `data-foundation.cjs` stays as it is (a stale word, like U-04), because changing it needs two more hand edits and the chain closes without it.
+- **Follow-up:** none.
