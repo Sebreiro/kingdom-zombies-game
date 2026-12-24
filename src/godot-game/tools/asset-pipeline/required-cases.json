@@ -7538,23 +7538,23 @@
       "resources": [
         {
           "path": "src/godot-game/content/packs/bodies-a.json",
-          "bytes": 26017,
-          "sha256": "551d84ac374fd46d12bfc40f548ec1efd7aa74b29250cf156b98a9cab804ca47"
+          "bytes": 27979,
+          "sha256": "0cd1dcf46260592002f4b0efc24a8f7f633799d5ac80f3df7c9022206f887462"
         },
         {
           "path": "src/godot-game/content/packs/bodies-b.json",
-          "bytes": 26025,
-          "sha256": "08aa2fd1c1e966a7533c357506677e5a9e1da1bbcfe4a73cafb7812ac7608dbb"
+          "bytes": 27987,
+          "sha256": "aecfab114c0f75a928937330bc9087f1783cb9fef7c2ab169453eaa598cb7f10"
         },
         {
           "path": "src/godot-game/content/packs/bodies-c.json",
-          "bytes": 17499,
-          "sha256": "d63f2ddf483dc4ed4340972e36b3b7f902d13ccc375c8afea48b40f7f0110317"
+          "bytes": 18807,
+          "sha256": "e06dd8b09a97db9439e21ddd00ff183d3b6490e9b1cb67e8a39fe22ecdad33e4"
         },
         {
           "path": "src/godot-game/content/animation/fits-a.json",
-          "bytes": 8821,
-          "sha256": "f349279f3b4d4bce1996586c13ae872549d8a37fe10ea365fd8f2168775f819f"
+          "bytes": 9999,
+          "sha256": "7eef91aa19d20514b2e865edacd61a65c87126bcc8c8bb169e329203bad4e9bf"
         }
       ],
       "sourceCases": [
@@ -7572,13 +7572,13 @@
       "resources": [
         {
           "path": "src/godot-game/content/animation/locomotion-melee.json",
-          "bytes": 8719,
-          "sha256": "9472177fa6a7b30f4c823ddc72543d2c55cc6929cb5038f2ba34d746a3343efa"
+          "bytes": 8763,
+          "sha256": "ff0f8c7c1dc67c26666c8d7dd2d273623dd6ecb10d736b1d8443f72a8bc6de3c"
         },
         {
           "path": "src/godot-game/content/animation/bow.json",
           "bytes": 2736,
-          "sha256": "f9a8127a74d242d5802c35f28c4a4248a3878894f283f5a891cadff0f642335d"
+          "sha256": "ca803a98ece5f5de03ef1acebbc5dc41daf0273b1a264204cde27729f7110e4f"
         },
         {
           "path": "src/godot-game/content/animation/work-special.json",
