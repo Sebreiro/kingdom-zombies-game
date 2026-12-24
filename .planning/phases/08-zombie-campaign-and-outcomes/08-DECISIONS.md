@@ -505,3 +505,19 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** file an issue and leave it; change the driver so that it waits; repair the game
 - **Chosen:** Repair the game now, with a test that fails before. The end of the phase needs this case to pass every time, a driver that waits would only hide the fault from the tests, and the scenarios of 08-34 to 08-39 use the same window. No issue, unless the repair turns out to be large.
 - **Follow-up:** own commits before 08-33
+
+## U-64: Which changed saves of a campaign are refused (answer to U-32)
+- **Step:** execute (08-33)
+- **Kind:** design
+- **Question or problem:** U-32 left open which campaign states a restore refuses although they are well formed, because the rules were not finished then.
+- **Options:** refuse every state that no rule can make; refuse only those that do harm; accept them all
+- **Chosen:** Refuse the ones that can break a run or stand for damaged data: explored spans that touch, a defense wave above the counter of its portal, a portal counter that the run cannot have reached, two started waves of one source, squad members out of order, and counters above 1,000,000,000. Three harmless states stay accepted: a night wave of a later day, a retaliation for a living portal, and `LastNightDay` of today in daylight. They can cost the run one wave and never make one twice.
+- **Follow-up:** four older test setups of this phase that put a defense wave in by hand now count it too (U-43); no check in them changed
+
+## U-65: One test method for each edge case of the specification
+- **Step:** execute (after 08-33)
+- **Kind:** verification
+- **Question or problem:** Eight edge cases (E001, E002, E109, E110, E112, E113, E114, E151) had two test methods with the prefix `Phase08_E...`. The census tool allows one for each edge, so it stopped.
+- **Options:** join the two methods; give the second one a plain name; let the tool accept several
+- **Chosen:** The second method of each pair has a plain name now and tests exactly the same. Its comment still names the edge. The tool stays as strict as it was for the phases 6 and 7.
+- **Follow-up:** none
