@@ -31,23 +31,23 @@ namespace KingdomZombies.Core.Camp.Works;
 internal static class ForageSearch
 {
     /// <summary>
-    /// Refuses a restored forage state that the game never writes. Problem FORAGE_RANDOM: a counter below 0. Problem
-    /// FORAGE_TRIP: trips that do not ascend strictly by the ordinal survivor id, so also two trips of one survivor,
-    /// a survivor that is unknown or hostile, a place outside the world, and a time outside 0 to below the longest
-    /// search that a configuration may give.
+    /// Refuses a restored forage state that the game never writes. Problem FORAGE_RANDOM: a counter outside 0 to
+    /// <see cref="ForageRandom.LastCounter"/>. Problem FORAGE_TRIP: trips that do not ascend strictly by the ordinal
+    /// survivor id, so also two trips of one survivor, a survivor that is unknown, dead or hostile, a place outside
+    /// the range of a saved place, and a time outside 0 to below the longest search that a configuration may give.
     /// </summary>
     internal static void Validate(RunPublication root, CampWorksState state)
     {
         ArgumentNullException.ThrowIfNull(argument: root);
         ArgumentNullException.ThrowIfNull(argument: state);
-        RunCamp.Require(valid: state.ForageDraws >= 0, problem: "FORAGE_RANDOM");
+        RunCamp.Require(valid: state.ForageDraws is >= 0 and <= ForageRandom.LastCounter, problem: "FORAGE_RANDOM");
         string? previous = null;
         foreach (ForageTrip trip in state.Trips)
         {
             RunCamp.Require(valid: RunCamp.ValidId(id: trip.SurvivorId)
                     && (previous is null || string.CompareOrdinal(strA: previous, strB: trip.SurvivorId) < 0)
                     && root.Population.Survivors.Any(predicate: survivor => !survivor.Hostile
-                            && StringComparer.Ordinal.Equals(x: survivor.Id, y: trip.SurvivorId))
+                            && survivor.Health > 0 && StringComparer.Ordinal.Equals(x: survivor.Id, y: trip.SurvivorId))
                     && RunCamp.ValidX(x: trip.X)
                     && trip.WorkMilliseconds >= 0 && trip.WorkMilliseconds < MaximumSearchMilliseconds,
                     problem: "FORAGE_TRIP");
@@ -181,7 +181,7 @@ internal static class ForageSearch
         {
             (string itemId, int quantity)? found = ForageRandom.Find(settings: _settings,
                     seed: _candidate.Camp.Works.ForageSeed, counter: _draws);
-            _draws = checked(_draws + 1);
+            _draws = ForageRandom.Next(counter: _draws);
             if (found is not { } find)
             {
                 return;

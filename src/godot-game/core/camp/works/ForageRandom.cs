@@ -11,11 +11,18 @@ namespace KingdomZombies.Core.Camp.Works;
 /// One draw event is the pair of the saved seed and the saved counter of the works section. Each event has its own
 /// short random stream that starts at its first value, so an old run costs no more than a new one. The counter grows
 /// by one for each started trip and by one for each finished search, so no two events share a stream. A trip that
-/// does not start uses no event. The animals have a stream of their own, and this type never reads it.
+/// does not start uses no event. After <see cref="LastCounter"/> the counter starts again at 0; no real run gets
+/// there. The animals have a stream of their own, and this type never reads it.
 /// </para>
 /// </summary>
 internal static class ForageRandom
 {
+    /// <summary>
+    /// The highest value of the draw counter. It lies far above every run that can be played and far below the
+    /// highest number, so that no saved value can make a step fail.
+    /// </summary>
+    internal const long LastCounter = 1_000_000_000_000;
+
     /// <summary>Makes the seed of a run from its session key. The works section saves it.</summary>
     internal static int Seed(string sessionKey)
     {
@@ -26,6 +33,12 @@ internal static class ForageRandom
         }
 
         return unchecked((int)hash);
+    }
+
+    /// <summary>Gives the counter of the next event. It never throws.</summary>
+    internal static long Next(long counter)
+    {
+        return counter is >= 0 and < LastCounter ? counter + 1 : 0;
     }
 
     /// <summary>

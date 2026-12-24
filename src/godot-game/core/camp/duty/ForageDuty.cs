@@ -81,7 +81,7 @@ internal static class ForageDuty
             ImmutableArray<ForageTrip> trips = [.. works.Trips.Where(predicate: row => !Mine(trip: row)).Append(
                     element: trip).OrderBy(keySelector: row => row.SurvivorId, comparer: StringComparer.Ordinal)];
             RunCamp camp = _bundle.Camp.WithWorks(works: works.WithForage(trips: trips,
-                    forageDraws: checked(works.ForageDraws + 1)));
+                    forageDraws: ForageRandom.Next(counter: works.ForageDraws)));
             return Foraging(bundle: _bundle.WithCamp(camp: camp), activity: activity, spot: spot);
         }
 
