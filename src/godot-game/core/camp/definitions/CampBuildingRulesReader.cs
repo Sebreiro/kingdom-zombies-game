@@ -13,7 +13,8 @@ namespace KingdomZombies.Core.Camp.Definitions;
 /// <summary>
 /// Reads the rule blocks of buildings.json: sawmill, workshop with its recipes, alarm, foraging with its finds,
 /// and presentation. Each block is read strictly and each value is checked against its bounds, the known items
-/// and the weapon table. A refusal names the block, the row and the key.
+/// and the weapon table. A recipe may cost no more wood than the first level of the workshop can store, because
+/// nobody could ever make it. A refusal names the block, the row and the key.
 /// </summary>
 internal static class CampBuildingRulesReader
 {
@@ -27,14 +28,15 @@ internal static class CampBuildingRulesReader
     }
 
     internal static (int QueueLimit, int WoodPerTrip, ImmutableArray<WorkshopRecipe> Recipes) ReadWorkshop(
-            JsonElement root, ImmutableDictionary<string, ItemDefinition> items)
+            JsonElement root, ImmutableDictionary<string, ItemDefinition> items, int woodStore)
     {
         JsonElement block = Field(parent: root, field: "workshop");
         RequireMembers(value: block, field: "workshop", allowed: _workshopMembers);
         return Scoped(scope: "workshop", read: () => (
                 Integer(parent: block, field: "queueLimit", minimum: 1, maximum: MaximumRows),
                 Integer(parent: block, field: "woodPerTrip", minimum: 1, maximum: MaximumAmount),
-                ReadRecipes(rows: JsonFields.Array(parent: block, field: "recipes"), items: items)));
+                ReadRecipes(rows: JsonFields.Array(parent: block, field: "recipes"), items: items,
+                        woodStore: woodStore)));
     }
 
     internal static AlarmSettings ReadAlarm(JsonElement root, RunCombatDefinitions combat)
@@ -84,15 +86,16 @@ internal static class CampBuildingRulesReader
     ];
 
     private static ImmutableArray<WorkshopRecipe> ReadRecipes(JsonElement rows,
-            ImmutableDictionary<string, ItemDefinition> items)
+            ImmutableDictionary<string, ItemDefinition> items, int woodStore)
     {
         Require(condition: rows.GetArrayLength() is >= 1 and <= MaximumRows, field: "recipes");
         var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
-        return [.. rows.EnumerateArray().Select(selector: row => ReadRecipe(row: row, items: items, seen: seen))];
+        return [.. rows.EnumerateArray().Select(selector: row => ReadRecipe(row: row, items: items, seen: seen,
+                woodStore: woodStore))];
     }
 
     private static WorkshopRecipe ReadRecipe(JsonElement row, ImmutableDictionary<string, ItemDefinition> items,
-            HashSet<string> seen)
+            HashSet<string> seen, int woodStore)
     {
         string id = Scoped(scope: "recipes", read: () => Text(parent: row, field: "product"));
         string scope = "recipes." + id;
@@ -100,7 +103,8 @@ internal static class CampBuildingRulesReader
         Require(condition: items.ContainsKey(key: id) && seen.Add(item: id), field: scope + ".product");
         return Scoped(scope: scope, read: () => new WorkshopRecipe(productId: id,
                 quantity: Integer(parent: row, field: "quantity", minimum: 1, maximum: MaximumAmount),
-                wood: Integer(parent: row, field: "wood", minimum: 1, maximum: MaximumAmount),
+                wood: Integer(parent: row, field: "wood", minimum: 1,
+                        maximum: Math.Min(val1: MaximumAmount, val2: woodStore)),
                 milliseconds: Milliseconds(root: row, name: "seconds", minimum: 0.001m)));
     }
 

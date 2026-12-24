@@ -15,8 +15,8 @@ namespace KingdomZombies.Core.Camp.Definitions;
 /// <summary>
 /// Reads buildings.json: the sites and levels of the barracks, the sawmill and the workshop. The read is strict:
 /// an unknown member is refused in every object, and each value is checked against its bounds, the first walls
-/// and the repair rule of structures.json. CampBuildingRulesReader reads the rule blocks. A refusal names the
-/// block, the row and the key.
+/// and the repair rule of structures.json. CampBuildingRulesReader reads the rule blocks; it gets the wood store of
+/// the first workshop level, which no recipe may exceed. A refusal names the block, the row and the key.
 /// </summary>
 internal static class CampBuildingsReader
 {
@@ -42,7 +42,8 @@ internal static class CampBuildingsReader
                 read: () => ReadTiers(rows: tierRows, structures: structures, capacities: capacities));
         (decimal sawMilliseconds, int sawCarry) = CampBuildingRulesReader.ReadSawmill(root: root);
         (int queueLimit, int woodPerTrip, ImmutableArray<WorkshopRecipe> recipes) =
-                CampBuildingRulesReader.ReadWorkshop(root: root, items: items);
+                CampBuildingRulesReader.ReadWorkshop(root: root, items: items,
+                        woodStore: capacities["workshop-1"].WoodStore);
         return new BuildingSettings(sites: placed, siteKinds: siteKinds.ToImmutable(), tiers: tiers,
                 capacities: capacities.ToImmutable(), sawMillisecondsPerWood: sawMilliseconds,
                 sawCarryPerTrip: sawCarry, queueLimit: queueLimit, workshopWoodPerTrip: woodPerTrip,

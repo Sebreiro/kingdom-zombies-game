@@ -1,7 +1,11 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
+using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Camp.Works;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -11,8 +15,9 @@ namespace KingdomZombies.Core.Camp.Duty;
 
 /// <summary>
 /// The carry from the store of a building to the stash: it turns goods of a store into real carried items and brings
-/// a carry to the stash. It knows no store and no building. The caller lowers its store by the amount that was
-/// placed, in the same bundle that gets the new items, so goods are never in two places and never lost.
+/// a carry to the stash. The store always shrinks in the same bundle that gets the new items, so goods are never in
+/// two places and never lost. <see cref="Products"/> does that for the bench of a workshop. <see cref="Place"/>
+/// knows no store: there the caller lowers its store by the amount that was placed.
 /// </summary>
 internal static class StoreCarry
 {
@@ -48,6 +53,44 @@ internal static class StoreCarry
 
         return (inventory, [.. cargo, .. inventory.Items.Select(selector: item => item.Id)
                 .Where(predicate: id => id >= bundle.Inventory.NextItemId).Order()], placed);
+    }
+
+    /// <summary>
+    /// Loads the finished recipes of the workshop, the oldest first, and gives the way to the stash with them; null
+    /// when there is none or nothing fits. One finished recipe becomes items as a whole or stays on the bench, and
+    /// the bench loses it only in the bundle that holds the items. A single product that does not fit the pack
+    /// travels in a free hand. What does not fit is passed over, so a smaller product behind it still goes. Every
+    /// item has full condition, because <see cref="RunStash"/> makes it, and nothing is drawn by chance. The caller
+    /// checks the reach and the permission of the spot, and that the record has no cargo.
+    /// </summary>
+    internal static CampPolicyOutcome? Products(CampPolicyContext context, RunSurvivor survivor,
+            CampActivity activity, CampStructure workshop)
+    {
+        ArgumentNullException.ThrowIfNull(argument: context);
+        ArgumentNullException.ThrowIfNull(argument: survivor);
+        ArgumentNullException.ThrowIfNull(argument: workshop);
+        CampBundle bundle = context.Candidate;
+        RunDefinitions definitions = context.Interval.Definitions;
+        var bench = WorkshopBench.Of(state: bundle.Camp.Works, siteId: workshop.Id);
+        ImmutableArray<long> cargo = [];
+        int index = 0;
+        while (index < bench.Products.Length)
+        {
+            if (BenchWork.Recipe(definitions: definitions, productId: bench.Products[index]) is { } recipe
+                    && Loaded(bundle: bundle, definitions: definitions, survivorId: survivor.Id, recipe: recipe,
+                            cargo: cargo) is { } load)
+            {
+                (bundle, cargo) = (bundle.WithInventory(inventory: load.inventory), load.cargo);
+                bench = bench.Taken(index: index);
+            }
+            else
+            {
+                index++;
+            }
+        }
+
+        return cargo.IsEmpty ? null : Deliver(bundle: bundle.WithCamp(camp: bundle.Camp.WithWorks(
+                works: WorkshopBench.Put(state: bundle.Camp.Works, bench: bench))), activity: activity, cargo: cargo);
     }
 
     /// <summary>
@@ -93,6 +136,30 @@ internal static class StoreCarry
         return new CampPolicyOutcome(candidate: bundle, activity: new CampActivity(survivorId: left.SurvivorId,
                 kind: CampActivityKind.Idle, targetId: null, stage: 0, reason: null, cargo: left.Cargo,
                 decidedAt: left.DecidedAt), targetX: null, reachSubunits: 0);
+    }
+
+    /// <summary>
+    /// Makes one finished recipe real: its whole quantity in the pack, else a single item in a free hand, the first
+    /// free one of <see cref="RunCombatRefill.Hands"/>. Gives the inventory and the cargo with the new ids; null when
+    /// it does not fit as a whole.
+    /// </summary>
+    private static (RunInventory inventory, ImmutableArray<long> cargo)? Loaded(CampBundle bundle,
+            RunDefinitions definitions, string survivorId, WorkshopRecipe recipe, ImmutableArray<long> cargo)
+    {
+        (RunInventory packed, ImmutableArray<long> listed, int placed) = Place(bundle: bundle,
+                definitions: definitions, survivorId: survivorId, definitionId: recipe.ProductId,
+                quantity: recipe.Quantity, cargo: cargo);
+        if (placed == recipe.Quantity)
+        {
+            return (packed, listed);
+        }
+
+        RunInventory? held = recipe.Quantity != 1 ? null : RunCombatRefill.Hands
+                .Select(selector: hand => RunStash.EquipNew(inventory: bundle.Inventory, definitions: definitions,
+                        population: bundle.Population, survivorId: survivorId, slot: hand,
+                        definitionId: recipe.ProductId))
+                .FirstOrDefault(predicate: equipped => equipped is not null);
+        return held is null ? null : (held, cargo.Add(item: bundle.Inventory.NextItemId));
     }
 
     /// <summary>

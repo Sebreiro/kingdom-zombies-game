@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
+using KingdomZombies.Core.Camp.Clock;
 using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
@@ -14,13 +15,15 @@ namespace KingdomZombies.Core.Camp.Duty;
 
 /// <summary>
 /// The duty of the workshop master (specification 17.9, Workshop). By day the master belongs to its workshop while
-/// one stands: it fetches wood from the stash when the next product lacks it, and else it stands at the bench. Its
+/// one stands: it brings finished products to the stash in the evening and as soon as the product store is full, it
+/// fetches wood from the stash when the next product lacks it, and else it stands at the bench. Its
 /// Crafting record names the workshop: stage 0 is the walk to the stash, stage 1 the way back with the wood, stage 2
 /// the place at the bench. <see cref="BenchWork"/> counts the work of a master at stage 2.
 /// <para>
 /// The wood travels as real items in the cargo of the record. It leaves the inventory in the same bundle that puts
 /// it on the bench, and a bench changes only through <see cref="WorkshopBench.Put"/>. Wood that finds no room on the
-/// bench stays cargo of an Idle record, and <see cref="HaulDuty"/> brings it back to the stash.
+/// bench stays cargo of an Idle record, and <see cref="HaulDuty"/> brings it back to the stash. The products travel
+/// with the haul return record of <see cref="StoreCarry.Products"/>, which is no record of this duty.
 /// </para>
 /// <para>
 /// It decides Idle and Crafting records on every step anew. Without a standing workshop it gives null for an Idle
@@ -140,13 +143,31 @@ internal static class CraftDuty
         }
 
         /// <summary>
-        /// Decides a master with empty hands: the way for wood when the first product of the queue lacks it and wood
-        /// can be had, else the place at the bench, where the master works or waits.
+        /// Decides a master without goods: first the finished products, when they are due and at least one of them
+        /// fits, then the way for wood when the first product of the queue lacks it and wood can be had, else the
+        /// place at the bench, where the master works or waits. The products are due in the evening and as soon as
+        /// the product store is full, so that the work never waits for the evening. The load is tried before the walk
+        /// to the bench, so nobody walks for products that it cannot carry; when none fits, the master asks for room
+        /// (<see cref="Unburdened"/>) and goes on.
         /// </summary>
         private CampPolicyOutcome Serve(CampBundle bundle, CampActivity activity, CampStructure workshop,
                 BuildingCapacity level)
         {
             var bench = WorkshopBench.Of(state: bundle.Camp.Works, siteId: workshop.Id);
+            if (!bench.Products.IsEmpty && (bench.Products.Length >= level.ProductStore
+                    || RunCampClock.Evening(state: bundle.Camp.Clock, definitions: _definitions,
+                            now: _context.Interval.Now)))
+            {
+                if (StoreCarry.Products(context: _context with { Candidate = bundle }, survivor: _survivor,
+                        activity: activity, workshop: workshop) is { } carry)
+                {
+                    return AtBench(workshop: workshop) ? carry : Bench(bundle: bundle, activity: activity,
+                            workshop: workshop, stage: 2, cargo: []);
+                }
+
+                bundle = Unburdened(bundle: bundle, activity: activity);
+            }
+
             return (BenchWork.Workable(definitions: _definitions, bench: bench, capacity: level) ? null
                     : Fetch(bundle: bundle, activity: activity, workshop: workshop, bench: bench, level: level))
                     ?? Bench(bundle: bundle, activity: activity, workshop: workshop, stage: 2, cargo: []);
