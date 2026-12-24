@@ -238,6 +238,12 @@ internal static class CampPeopleFixture
         });
     }
 
+    /// <summary>Gets the shown name of a survivor by its number.</summary>
+    internal static string Name(long ordinal)
+    {
+        return English.SurvivorName(ordinal: ordinal);
+    }
+
     /// <summary>Gives the answer of the host to a request, made by the request tracker of the window.</summary>
     internal static CampWindowOutcome Answer(CampWindowTerms terms, string status, long now = 0)
     {

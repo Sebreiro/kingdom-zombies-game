@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Camp;
@@ -10,6 +12,7 @@ using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 using Fixture = KingdomZombies.Verification.Tests.CampPeopleFixture;
+using Host = KingdomZombies.Verification.Tests.CampPeopleHost;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Reader = KingdomZombies.Foundation.Camp.CampRosterReader;
 using Roster = KingdomZombies.Foundation.Camp.FoundationCampRoster;
@@ -39,7 +42,7 @@ public sealed class CampPeopleTabTests
         _ = CampRecruitTests.Fund(session: session, amount: price);
         solo.Update(elapsedMilliseconds: 0);
         var roster = new Roster();
-        CampRosterView view = Live(roster: roster, solo: solo, epoch: epoch);
+        CampRosterView view = Host.Live(roster: roster, solo: solo, epoch: epoch);
         string[] jobs = [.. Roster.Roles.Select(selector: role => role.Id).Where(predicate: id =>
                 !Reader.Same(left: id, right: Roster.Unemployed))];
         view.Board.Rows.Select(selector: row => row.Id).ShouldBe(expected: ["unassigned", .. jobs, "controlled"]);
@@ -60,7 +63,7 @@ public sealed class CampPeopleTabTests
         (give.Kind, give.Request.GetRawText()).ShouldBe(expected: ("camp-role",
                 Request(from: "unassigned", role: "gatherer", price: 8)));
         CampRosterView after = Press(solo: solo, epoch: epoch, roster: roster, terms: give, now: 10);
-        string answer = Fixture.Line(id: "camp.success.job", arguments: [("name", Name(ordinal: 2)),
+        string answer = Fixture.Line(id: "camp.success.job", arguments: [("name", Fixture.Name(ordinal: 2)),
             ("role", Fixture.RowName(id: "gatherer"))]);
         (after.Board.Result, after.Board.ResultId, after.FeedbackId).ShouldBe(expected: (answer, "camp.success.job",
                 "camp.success.job"));
@@ -84,15 +87,19 @@ public sealed class CampPeopleTabTests
     [Fact]
     public void PeopleFixture_HandMadeRows_MatchTheHost()
     {
-        (FoundationRunReadback real, long epoch) = Packaged(money: 11, gatherer: "survivor-03");
+        (FoundationRunReadback real, long epoch) = Host.Packaged(money: 11, gatherer: "survivor-03");
         JsonElement world = real.World.ShouldNotBeNull();
         FoundationRunView scope = real.Views[Model.CampScope];
-        JsonElement made = Copied(world: world);
-        Raw(rows: Rows(world: made, name: "People")).ShouldBe(expected: Raw(rows: Rows(world: world, name: "People")));
-        Raw(rows: Rows(world: made, name: "Works")).ShouldBe(expected: Raw(rows: Rows(world: world, name: "Works")));
-        Rows(world: made, name: "Works").Length.ShouldBeGreaterThanOrEqualTo(expected: 4);
-        Members(row: Rows(world: made, name: "Sites")[0]).ShouldBe(expected: Members(row: Rows(world: world,
-                name: "Sites")[0]));
+        JsonElement made = Host.Copied(world: world);
+        foreach (string name in new[] { "People", "Works" })
+        {
+            Raw(rows: Reader.Collection(world: made, name: name)).ShouldBe(expected: Raw(rows: Reader.Collection(
+                    world: world, name: name)), customMessage: name);
+        }
+
+        Reader.Collection(world: made, name: "Works").Length.ShouldBeGreaterThanOrEqualTo(expected: 4);
+        Members(row: Reader.Collection(world: made, name: "Sites")[0]).ShouldBe(expected: Members(
+                row: Reader.Collection(world: world, name: "Sites")[0]));
         ImmutableArray<JsonElement> roles = Fixture.HostRows(world: made, money: 11,
                 full: ["lumberjack", "workshop-master"]);
         Raw(rows: roles).ShouldBe(expected: Raw(rows: Offers(view: scope, kind: "camp-role")));
@@ -125,6 +132,221 @@ public sealed class CampPeopleTabTests
         Standing();
     }
 
+    /// <summary>
+    /// A real recruit at the visible carried-money price: the header shows price, people, places and money, then
+    /// names the recruit and says that the camp is full. The recruit is highlighted in the list of the unemployed
+    /// for 2 s from when it is first seen, and nobody gets selected. With one money short the button is dead and the
+    /// header names the price and the money.
+    /// </summary>
+    [Fact]
+    public void PeopleRecruit_VisiblePrice_RecruitsAndNamesSurvivor()
+    {
+        (FoundationCoordinator solo, FoundationSession _, long epoch) = Host.Roomy(money: Fixture.RecruitPrice);
+        var roster = new Roster();
+        CampRosterView view = Host.Live(roster: roster, solo: solo, epoch: epoch);
+        CampRosterHeader header = view.Header;
+        (header.Recruit, header.RecruitEnabled, header.Population, header.Money).ShouldBe(expected: (
+                Fixture.Line(id: "camp.people.recruit", arguments: ("price", 12)), true,
+                Fixture.Line(id: "camp.people.population", arguments: [("population", 7), ("places", 8)]),
+                Fixture.Line(id: "camp.people.money", arguments: ("money", 12))));
+        (header.Reason, header.ReasonId).ShouldBe(expected: (Fixture.Line(id: "camp.people.recruit-note"),
+                "camp.people.recruit-note"));
+        CampWindowTerms terms = Roster.Recruit(view: view).ShouldNotBeNull();
+        (terms.Kind, terms.Request.GetRawText()).ShouldBe(expected: ("camp-recruit",
+                JsonSerializer.Serialize(value: new { Price = 12 })));
+        CampRosterView recruited = Press(solo: solo, epoch: epoch, roster: roster, terms: terms, now: 100);
+        recruited.Header.Reason.ShouldBe(expected: Fixture.Line(id: "camp.success.recruit",
+                arguments: ("name", Fixture.Name(ordinal: 8))) + "\n" + Fixture.Line(
+                        id: "camp.people.recruit-blocked.population", arguments: [("population", 8), ("places", 8)]));
+        (recruited.Header.RecruitEnabled, recruited.FeedbackId, roster.Selected).ShouldBe(expected: (false,
+                "camp.success.recruit", null));
+        Roster.Recruit(view: recruited).ShouldBeNull();
+        recruited.Board.People.Where(predicate: person => person.Highlighted).Select(selector: person => person.Id)
+                .ShouldBe(expected: ["survivor-08"]);
+        foreach ((long now, bool lit) in new[] { (2099L, true), (2100L, false) })
+        {
+            Host.Live(roster: roster, solo: solo, epoch: epoch, now: now).Board.People.Single(predicate: person =>
+                    Reader.Same(left: person.Id, right: "survivor-08")).Highlighted.ShouldBe(expected: lit);
+        }
+
+        (FoundationCoordinator poor, FoundationSession _, long poorEpoch) = Host.Roomy(money: 11);
+        CampRosterView shy = Host.Live(roster: new Roster(), solo: poor, epoch: poorEpoch);
+        (shy.Header.RecruitEnabled, shy.Header.Reason, shy.Header.ReasonId).ShouldBe(expected: (false,
+                Fixture.Line(id: "camp.people.recruit-blocked.money", arguments: [("price", 12), ("money", 11)]),
+                "camp.people.recruit-blocked.money"));
+        Roster.Recruit(view: shy).ShouldBeNull();
+    }
+
+    /// <summary>
+    /// C1 and U-14 on the real host: a job change does not ask where the survivor is. The first listed unemployed
+    /// survivor stands far from the main building, the list stays the same and still picks that survivor, and the
+    /// host accepts the change. The owner is a gatherer that a player controls: the row of the players names its job
+    /// and its player, and no row picks it for plus or minus.
+    /// </summary>
+    [Fact]
+    public void PeoplePick_AwayOrControlled_PicksByListNotByPlace()
+    {
+        (FoundationCoordinator solo, FoundationSession session, long epoch) = CampTabTests.OpenSolo();
+        CampRecruitTests.Assign(session: session, role: "gatherer", ids: Owner);
+        _ = CampRecruitTests.Fund(session: session, amount: 50);
+        solo.Update(elapsedMilliseconds: 0);
+        var roster = new Roster();
+        CampRosterView home = Host.Live(roster: roster, solo: solo, epoch: epoch);
+        home.Board.Rows.ShouldAllBe(elementPredicate: row => !Reader.Same(left: row.Plus, right: Owner)
+                && !Reader.Same(left: row.Minus, right: Owner));
+        CampJobRow gatherer = Fixture.Row(view: home, id: "gatherer");
+        (gatherer.PlusEnabled, gatherer.Plus, gatherer.MinusEnabled).ShouldBe(expected: (true, "survivor-02", false));
+        roster.SelectRow(id: "controlled");
+        CampRosterRow player = Host.Live(roster: roster, solo: solo, epoch: epoch).Board.People.Single();
+        (player.Id, player.Activity).ShouldBe(expected: (Owner, Fixture.Line(id: "camp.people.person-controlled",
+                arguments: [("role", Fixture.RowName(id: "gatherer")), ("slot", 1)])));
+        roster.SelectRow(id: "unassigned");
+        long position = SurvivorsMeleeTests.Survivor(session: session, id: "survivor-02").PositionSubunits;
+        CampRecruitTests.Place(session: session, id: "survivor-02", position: position + 6000);
+        solo.Update(elapsedMilliseconds: 0);
+        Reader.People(world: solo.ReadRunRender().ShouldNotBeNull().World).Where(predicate: person =>
+                !person.AtMainBuilding).Select(selector: person => person.Id).ShouldBe(expected: ["survivor-02"]);
+        CampRosterView away = Host.Live(roster: roster, solo: solo, epoch: epoch);
+        away.Board.Rows.ShouldBe(expected: home.Board.Rows);
+        away.Board.People.ShouldBe(expected: home.Board.People);
+        CampWindowTerms terms = Roster.Job(view: away, row: "gatherer", plus: true).ShouldNotBeNull();
+        terms.Request.GetRawText().ShouldBe(expected: Request(from: "unassigned", role: "gatherer", price: 8));
+        _ = Press(solo: solo, epoch: epoch, roster: roster, terms: terms, now: 10);
+        CampRosterView hired = Host.Live(roster: roster, solo: solo, epoch: epoch);
+        Fixture.Row(view: hired, id: "gatherer").Minus.ShouldBe(expected: "survivor-02");
+        CampRecruitTests.Place(session: session, id: "survivor-02", position: position);
+        solo.Update(elapsedMilliseconds: 0);
+        Host.Live(roster: roster, solo: solo, epoch: epoch).Board.Rows.ShouldBe(expected: hired.Board.Rows);
+    }
+
+    /// <summary>
+    /// The header words the status of the recruit row and turns the button off for every status but Accepted; a full
+    /// camp closes only the recruit button and never a job. A request in flight says so. No host sends OutOfReach
+    /// here, so that case is hand-made only. A scope without the recruit row or without people or places fails
+    /// closed.
+    /// </summary>
+    [Fact]
+    public void PeopleHeader_Status_ShowsBlockingReason()
+    {
+        CampRosterView Head(string? status, JsonElement? header = null, CampWindowSubmission? inFlight = null)
+        {
+            JsonElement world = Fixture.World(people: [Fixture.Person(id: "survivor-02", ordinal: 2)]);
+            return Fixture.View(roster: new Roster(), readback: Fixture.Readback(world: world, money: 9,
+                    recruit: status, header: header ?? Fixture.Header(population: 7, places: 6)), inFlight: inFlight);
+        }
+
+        (string status, bool enabled, string id, string reason)[] cases =
+        [
+            ("Accepted", true, "camp.people.recruit-note", Fixture.Line(id: "camp.people.recruit-note")),
+            ("PopulationLimit", false, "camp.people.recruit-blocked.population", Fixture.Line(
+                    id: "camp.people.recruit-blocked.population", arguments: [("population", 7), ("places", 6)])),
+            ("InsufficientMoney", false, "camp.people.recruit-blocked.money", Fixture.Line(
+                    id: "camp.people.recruit-blocked.money", arguments: [("price", 12), ("money", 9)])),
+            ("OutOfReach", false, "camp.access.main", Fixture.Line(id: "camp.access.main")),
+            ("Rejected", false, "camp.error.unavailable", Fixture.Line(id: "camp.error.unavailable")),
+        ];
+        foreach ((string status, bool enabled, string id, string reason) in cases)
+        {
+            CampRosterView view = Head(status: status);
+            (view.Header.RecruitEnabled, view.Header.ReasonId, view.Header.Reason).ShouldBe(expected: (enabled, id,
+                    reason), customMessage: status);
+            (Roster.Recruit(view: view) is not null).ShouldBe(expected: enabled, customMessage: status);
+            view.Header.Population.ShouldBe(expected: Fixture.Line(id: "camp.people.population",
+                    arguments: [("population", 7), ("places", 6)]));
+            Fixture.Row(view: view, id: "gatherer").PlusEnabled.ShouldBeTrue(customMessage: status);
+        }
+
+        CampRosterHeader waiting = Head(status: "Accepted", inFlight: Fixture.Sent(terms: Roster.Recruit(
+                view: Head(status: "Accepted")).ShouldNotBeNull())).Header;
+        (waiting.Recruit, waiting.RecruitEnabled).ShouldBe(expected: (Fixture.Line(id: "camp.pending.recruiting"),
+                false));
+        Closed(build: () => Head(status: null), member: "camp-recruit");
+        Closed(build: () => Head(status: "Accepted", header: Scope(member: "Population", json: null)),
+                member: "Population");
+        Closed(build: () => Head(status: "Accepted", header: Scope(member: "PopulationCap", json: null)),
+                member: "PopulationCap");
+    }
+
+    /// <summary>
+    /// The header member Tools (T-m4l-191): a missing member, another shape, a bad stock, a job named twice and more
+    /// than 32 rows fail closed. Null means that the stock is not known: the price line is then the plain price. A
+    /// row for a job that the client does not know changes nothing.
+    /// </summary>
+    [Fact]
+    public void PeopleScope_Tools_RefusesMalformedRows()
+    {
+        CampRosterView Build(string? tools)
+        {
+            JsonElement world = Fixture.World(people: [Fixture.Person(id: "survivor-02", ordinal: 2)]);
+            return Fixture.View(roster: new Roster(), readback: Fixture.Readback(world: world,
+                    header: Scope(member: "Tools", json: tools)));
+        }
+
+        string Many(int count)
+        {
+            return JsonSerializer.Serialize(value: Enumerable.Range(start: 1, count: count).Select(
+                    selector: index => new { Role = "other-" + index, Stock = index }));
+        }
+
+        string?[] malformed =
+        [
+            null, "{}", "7", "[5]", "[{'Stock':1}]", "[{'Role':'','Stock':1}]", "[{'Role':3,'Stock':1}]",
+            "[{'Role':'hunter'}]", "[{'Role':'hunter','Stock':-1}]", "[{'Role':'hunter','Stock':'1'}]",
+            "[{'Role':'hunter','Stock':1.5}]", "[{'Role':'hunter','Stock':1},{'Role':'hunter','Stock':1}]",
+            Many(count: 33),
+        ];
+        foreach (string? tools in malformed)
+        {
+            Closed(build: () => Build(tools: tools), member: "Tools");
+        }
+
+        string plain = Fixture.Line(id: "camp.people.job-note", arguments: ("price", 15));
+        Fixture.Row(view: Build(tools: "null"), id: "hunter").Terms.ShouldBe(expected: plain);
+        Fixture.Row(view: Build(tools: Many(count: 32)), id: "hunter").Terms.ShouldBe(expected: plain);
+        CampRosterView known = Build(tools: "[{'Role':'other','Stock':3},{'Role':'hunter','Stock':5}]");
+        Fixture.Row(view: known, id: "hunter").Terms.ShouldBe(expected: Fixture.Line(id: "camp.people.job-note.tool",
+                arguments: [("price", 15), ("requirement", Fixture.Line(id: "camp.people.requirement-item.bow")),
+                    ("stock", 5)]));
+        Fixture.Row(view: known, id: "melee-warrior").Terms.ShouldBe(expected: plain);
+    }
+
+    /// <summary>
+    /// UA-12: a refused recruit and a refused job change name the action and the reason with one full stop, and the
+    /// line says that no money was spent. A status without words reads as unavailable. The refusal stays until the
+    /// next interaction dismisses it.
+    /// </summary>
+    [Fact]
+    public void PeopleRejection_Status_StatesNoMoneySpent()
+    {
+        JsonElement world = Fixture.World(people: [Fixture.Person(id: "survivor-02", ordinal: 2)]);
+        var roster = new Roster();
+        CampRosterView open = Fixture.View(roster: roster, readback: Fixture.Readback(world: world));
+        FoundationRunReadback full = Fixture.Readback(world: world, recruit: "PopulationLimit",
+                header: Fixture.Header(population: 9, places: 8));
+        Model model = CampTabTests.OpenModel(epoch: Fixture.Epoch, tab: CampWindowTab.People);
+        CampWindowOutcome recruit = model.Requests.Track(tab: CampWindowTab.People,
+                terms: Roster.Recruit(view: open).ShouldNotBeNull(), receipt: (1, "PopulationLimit"), watermark: 0,
+                now: 0).ShouldNotBeNull();
+        CampRosterView refused = Fixture.View(roster: roster, readback: full, result: recruit);
+        string blocked = Fixture.Line(id: "camp.people.recruit-blocked.population",
+                arguments: [("population", 9), ("places", 8)]);
+        refused.Header.Reason.ShouldBe(expected: Refused(action: "camp.action.recruit", reason: blocked) + "\n"
+                + blocked);
+        refused.Header.Reason.ShouldNotContain(expected: "..");
+        (refused.FeedbackId, refused.Board.Result).ShouldBe(expected: ("camp.error.not-completed", null));
+        model.Requests.Result(tab: CampWindowTab.People, now: 600_000).ShouldBe(expected: recruit);
+        model.Requests.Dismiss(tab: CampWindowTab.People);
+        model.Requests.Result(tab: CampWindowTab.People, now: 600_000).ShouldBeNull();
+        CampWindowOutcome job = Fixture.Answer(terms: Roster.Job(view: open, row: "gatherer", plus: true)
+                .ShouldNotBeNull(), status: "Rejected");
+        CampRosterView view = Fixture.View(roster: roster, readback: full, result: job);
+        string line = Refused(action: "camp.action.job", reason: Fixture.Line(id: "camp.error.unavailable"));
+        (view.Board.Result, view.Board.ResultId, view.FeedbackId).ShouldBe(expected: (line,
+                "camp.error.not-completed", "camp.error.not-completed"));
+        view.Header.Reason.ShouldBe(expected: line + "\n" + blocked);
+        Fixture.Row(view: view, id: "gatherer").PlusEnabled.ShouldBeTrue();
+    }
+
     private const string Owner = CampPeopleFixture.Owner;
 
     /// <summary>
@@ -134,7 +356,7 @@ public sealed class CampPeopleTabTests
     private static void TakeBack(FoundationCoordinator solo, long epoch, Roster roster)
     {
         roster.SelectRow(id: "gatherer");
-        CampRosterView view = Live(roster: roster, solo: solo, epoch: epoch);
+        CampRosterView view = Host.Live(roster: roster, solo: solo, epoch: epoch);
         Ids(view: view).ShouldBe(expected: ["survivor-02"]);
         CampJobRow held = Fixture.Row(view: view, id: "gatherer");
         (held.MinusEnabled, held.MinusHint, held.Minus, held.MinusPrice).ShouldBe(expected: (true,
@@ -144,20 +366,12 @@ public sealed class CampPeopleTabTests
                 Request(from: "gatherer", role: "unassigned", price: 0)));
         CampRosterView back = Press(solo: solo, epoch: epoch, roster: roster, terms: take, now: 20);
         back.Board.Result.ShouldBe(expected: Fixture.Line(id: "camp.success.job", arguments:
-                [("name", Name(ordinal: 2)), ("role", Fixture.RowName(id: "unassigned"))]));
+                [("name", Fixture.Name(ordinal: 2)), ("role", Fixture.RowName(id: "unassigned"))]));
         (Fixture.Row(view: back, id: "gatherer").Count, roster.Row, roster.Selected).ShouldBe(expected: (0,
                 "gatherer", null));
         roster.SelectRow(id: "unassigned");
-        Ids(view: Live(roster: roster, solo: solo, epoch: epoch)).ShouldBe(expected: ["survivor-02", "survivor-03",
+        Ids(view: Host.Live(roster: roster, solo: solo, epoch: epoch)).ShouldBe(expected: ["survivor-02", "survivor-03",
             "survivor-04", "survivor-05", "survivor-06"]);
-    }
-
-    /// <summary>Builds the view of the real host's present readback.</summary>
-    private static CampRosterView Live(Roster roster, FoundationCoordinator solo, long epoch,
-            CampWindowOutcome? result = null, long now = 0)
-    {
-        return roster.Build(copy: Fixture.English, readback: solo.ReadRunRender().ShouldNotBeNull(), epoch: epoch,
-                survivor: Owner, result: result, inFlight: null, now: now);
     }
 
     /// <summary>
@@ -174,51 +388,8 @@ public sealed class CampPeopleTabTests
                 now: now).ShouldNotBeNull();
         answer.Status.ShouldBe(expected: "Accepted");
         solo.Update(elapsedMilliseconds: 0);
-        return Live(roster: roster, solo: solo, epoch: epoch, result: model.Requests.Result(tab: CampWindowTab.People,
-                now: now), now: now);
-    }
-
-    /// <summary>
-    /// Opens a real solo host on the packaged content: its camp has the records of the main building, the barracks,
-    /// the sawmill and the workshop. The owner carries the money and one survivor is a gatherer.
-    /// </summary>
-    private static (FoundationRunReadback real, long epoch) Packaged(int money, string gatherer)
-    {
-        var solo = new FoundationCoordinator(playerId: "p1", label: "Host");
-        solo.Start(host: false, read: SurvivorsLoadTests.Resource);
-        solo.Update(elapsedMilliseconds: 0);
-        FoundationSession session = SurvivorsPublicationTests.Session(coordinator: solo);
-        CampRecruitTests.AtCamp(session: session);
-        CampRecruitTests.Assign(session: session, role: "gatherer", ids: gatherer);
-        _ = CampRecruitTests.Fund(session: session, amount: money);
-        solo.RequestRunCamp(open: true).ShouldBeTrue();
-        solo.Update(elapsedMilliseconds: 0);
-        return (solo.ReadRunRender().ShouldNotBeNull(), solo.LocalRunControl.ShouldNotBeNull().generation);
-    }
-
-    /// <summary>
-    /// Makes the People, Sites and Works rows of a real world again with the fixture, from the ids, the kinds and the
-    /// few values that the fixture takes. The plants are the real ones.
-    /// </summary>
-    private static JsonElement Copied(JsonElement world)
-    {
-        ImmutableArray<JsonElement> sites = Rows(world: world, name: "Sites");
-        var kinds = sites.ToDictionary(keySelector: row => Reader.Text(row: row, name: "Id"),
-                elementSelector: row => Reader.Text(row: row, name: "Kind"), comparer: StringComparer.Ordinal);
-        IEnumerable<JsonElement> people = Rows(world: world, name: "People").Select(selector: row => Fixture.Person(
-                id: Reader.Text(row: row, name: "Id"), ordinal: row.GetProperty(propertyName: "Ordinal").GetInt64(),
-                role: Reader.Text(row: row, name: "Role"), activity: Reader.Text(row: row, name: "Activity"),
-                target: row.GetProperty(propertyName: "TargetId").GetString(),
-                slot: Number(row: row, name: "ControllerSlot"),
-                atMainBuilding: row.GetProperty(propertyName: "AtMainBuilding").GetBoolean()));
-        IEnumerable<JsonElement> places = sites.Select(selector: row => Fixture.Site(
-                id: Reader.Text(row: row, name: "Id"), kind: Reader.Text(row: row, name: "Kind"),
-                side: Reader.Text(row: row, name: "Side"), x: row.GetProperty(propertyName: "X").GetInt64(),
-                standing: Reader.Text(row: row, name: "State") is "Completed"));
-        IEnumerable<JsonElement> works = Rows(world: world, name: "Works").Select(selector: row => Fixture.Works(
-                id: Reader.Text(row: row, name: "Id"), kind: kinds[Reader.Text(row: row, name: "Id")],
-                places: Number(row: row, name: "Places") ?? 0, stashWood: Number(row: row, name: "StashWood") ?? 0));
-        return Fixture.World(people: people, sites: places, works: works, plants: Rows(world: world, name: "Plants"));
+        return Host.Live(roster: roster, solo: solo, epoch: epoch, result: model.Requests.Result(
+                tab: CampWindowTab.People, now: now), now: now);
     }
 
     /// <summary>Runs the wire checks of a guest over the hand-made rows and the hand-made scope.</summary>
@@ -226,7 +397,7 @@ public sealed class CampPeopleTabTests
     {
         foreach (string collection in new[] { "People", "Sites", "Works" })
         {
-            foreach (JsonElement row in Rows(world: world, name: collection))
+            foreach (JsonElement row in Reader.Collection(world: world, name: collection))
             {
                 Should.NotThrow(action: () => FoundationCampProtocol.ValidateRow(collection: collection, row: row));
             }
@@ -253,15 +424,41 @@ public sealed class CampPeopleTabTests
                     ("main", null, null, 8, true), ("sawmill.1", 1, 3, null, null),
                     ("workshop.1", 0, 2, null, null),
                 ]);
-        foreach (JsonElement row in Rows(world: world, name: "Works"))
+        foreach (JsonElement row in Reader.Collection(world: world, name: "Works"))
         {
             Should.NotThrow(action: () => FoundationCampProtocol.ValidateRow(collection: "Works", row: row));
         }
     }
 
-    private static ImmutableArray<JsonElement> Rows(JsonElement world, string name)
+    /// <summary>Words a refused action: the reason stands inside the sentence without its own full stop.</summary>
+    private static string Refused(string action, string reason)
     {
-        return [.. world.GetProperty(propertyName: name).EnumerateArray()];
+        reason.ShouldEndWith(expected: ".");
+        return Fixture.Line(id: "camp.error.not-completed", arguments: [("action", Fixture.Line(id: action)),
+            ("reason", reason[..^1])]);
+    }
+
+    /// <summary>
+    /// Makes a scope header with one member replaced by a JSON text, or without the member for null. The text may
+    /// use single quotes.
+    /// </summary>
+    private static JsonElement Scope(string member, string? json)
+    {
+        JsonObject header = JsonNode.Parse(json: Fixture.Header().GetRawText()).ShouldNotBeNull().AsObject();
+        header.Remove(propertyName: member).ShouldBeTrue();
+        if (json is not null)
+        {
+            header[member] = JsonNode.Parse(json: json.Replace(oldChar: '\'', newChar: '"'));
+        }
+
+        return JsonSerializer.SerializeToElement(value: header);
+    }
+
+    /// <summary>Expects that a scope fails closed and that the error names the member.</summary>
+    private static void Closed(Func<CampRosterView> build, string member)
+    {
+        Should.Throw<InvalidDataException>(actual: () => build()).Message.ShouldBe(expected: "CAMP_ROSTER_SCOPE "
+                + member);
     }
 
     private static IEnumerable<JsonElement> Offers(FoundationRunView view, string kind)
@@ -279,12 +476,6 @@ public sealed class CampPeopleTabTests
         return [.. row.EnumerateObject().Select(selector: member => member.Name)];
     }
 
-    private static int? Number(JsonElement row, string name)
-    {
-        JsonElement value = row.GetProperty(propertyName: name);
-        return value.ValueKind is JsonValueKind.Null ? null : value.GetInt32();
-    }
-
     /// <summary>Writes the camp-role request for the second survivor as it goes over the wire.</summary>
     private static string Request(string from, string role, int price)
     {
@@ -300,10 +491,5 @@ public sealed class CampPeopleTabTests
     private static string[] Ids(CampRosterView view)
     {
         return [.. view.Board.People.Select(selector: person => person.Id)];
-    }
-
-    private static string Name(long ordinal)
-    {
-        return Fixture.English.SurvivorName(ordinal: ordinal);
     }
 }
