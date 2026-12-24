@@ -68,7 +68,7 @@ KingdomZombies is a side-view 2D survival and camp-management game inspired by K
 
 ### 2.1 Starting a run
 
-**Confirmed defaults:** eight recruited survivors total, ten-minute days, five-minute nights, one opening night without scheduled waves, and escalation every three days.
+**Confirmed defaults:** six recruited survivors total, ten-minute days, five-minute nights, one opening night without scheduled waves, and escalation every three days.
 
 A new run starts at dawn on day 1 with the tier-1 main building, an empty construction landscape at the marked sites, and six living portals. Each starting player takes a different survivor; the rest are unassigned. Starting players do not add survivors or duplicate supplies. Every starting survivor has the same basic outfit described below; further starting supplies are in the shared stash.
 
@@ -432,7 +432,7 @@ The fireside limit counts **unassigned NPC survivors**, not the entire camp. An 
 | Setting | Proposed baseline |
 | --- | ---: |
 | Recruitment price | 12 money |
-| Unassigned capacity at main tier 1 / 2 / 3 | 8 / 12 / 16 |
+| Places at main tier 1 / 2 / 3 | 6 / 8 / 10 |
 | Total recruited-survivor cap | 100, including player-controlled characters |
 | New-recruit creation | Immediately after the successful purchase |
 
@@ -1110,3 +1110,23 @@ Requested by the creator. It changes how the screens inside a run look and where
 - **Names of nearby inventories.** The stash is always "Camp stash". A survivor has the number of the People tab, for example "Survivor 7". Corpses and loot piles are numbered in the order the player first sees their names, for example "Corpse 1" and "Loot pile 2"; two players can have different numbers for the same pile. A name stays the same while the list changes, two inventories never share one, and no name shows an internal id.
 - **Unchanged.** Item rules, transfers, controls, all other wording, keyboard focus order, saves and network data. The stash filter of section 13.1 is still later work.
 - **Open.** At an interface scale of 150% in a 1280×720 window the three panels do not fit. The game has no interface scale setting yet; Phase 9 adds it and solves this case.
+
+### 17.9 Camp buildings, jobs and places (2026-12-23, quick 261223-m4l)
+
+Requested by the creator. It adds three camp buildings (barracks, sawmill, workshop), three jobs (worker, lumberjack, workshop master), wood and four more items, night shelter, an alarm bell and foraging. The places of the camp become the only limit on people. The numbers 17.7 and 17.8 belong to the zombie campaign amendments of phase 8; they stand before this section. The tables in sections 2.1, 3.2, 4.3, 5.3, 6.2, 6.4 and 7.1 have the current values.
+
+- **Places.** The camp never has more people than places. The main building gives 6 / 8 / 10 places at levels 1 / 2 / 3. Each barracks level gives 10 / 20 / 30 places. Only a completed, standing level counts. Every survivor counts, of every job, guards too. Each survivor that a player controls takes one place. Recruiting is refused without a charge when the people have reached the places. The total cap of 100 in section 6.4 stays as an upper bound. Nobody is removed when players join or when a building with places is destroyed: recruiting is blocked until a place is free. The separate limit for survivors without a job is gone. The fire stays the place where idle survivors wait. In the table of section 6.4 the row "Unassigned capacity at main tier 1 / 2 / 3" (8 / 12 / 16) gave way to the row "Places at main tier 1 / 2 / 3". This replaces "The fireside limit counts **unassigned NPC survivors**, not the entire camp." in section 6.4: the limit counts the whole camp. This replaces "An unassigned builder or hauler still counts while away working." in section 6.4: every survivor counts, wherever it is. This replaces "Assigning a role frees a place even if the assigned NPC is waiting for equipment." in section 6.4: giving a job frees no place. This replaces "Player-controlled survivors do not occupy NPC fireside places." in section 6.4: a survivor that a player controls takes one place. This replaces "Only a completed main-building upgrade increases fireside capacity." in section 6.4: a completed main building level or a completed barracks level adds places. This replaces "voluntarily changing an NPC to unassigned is blocked if it would exceed fireside capacity." in the supporting rules of section 6.4: no limit refuses that change. This replaces "An involuntary return to NPC control may temporarily exceed the unassigned limit; the survivor and belongings remain, and additional purchases/unassignments stay blocked until space exists." in the supporting rules of section 6.4: the survivor and the belongings remain, and only purchases stay blocked while the people have reached the places. This replaces "Each main upgrade also raises fireside capacity." in section 8.1: each completed main building level raises the places.
+
+Sites. Each building has one fixed site. The x value is the place of the site in u from the main building; a negative x is left of it.
+
+| Site | Kind | Side | x in u | Interaction radius in u |
+| --- | --- | --- | ---: | ---: |
+| `left.barracks.1` | barracks | left | -6.7 | 3 |
+
+Levels. The price of a level is paid to build level 1, or to upgrade from the level before. Work is counted in worker-seconds. A dash marks a value that the kind of building does not have.
+
+| Level | Kind | Level number | Places | Workers | Wood store | Product store | Maximum health | Price | Work | Rebuild price / work | Full valuation | Repair fee | Completed main level needed | Previous level |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | --- |
+| `barracks-1` | barracks | 1 | 10 | — | — | — | 300 | 60 | 40 | 60 / 40 | 60 | 30 | 1 | none |
+| `barracks-2` | barracks | 2 | 20 | — | — | — | 450 | 120 | 60 | 120 / 60 | 120 | 60 | 2 | `barracks-1` |
+| `barracks-3` | barracks | 3 | 30 | — | — | — | 600 | 200 | 80 | 200 / 80 | 200 | 100 | 3 | `barracks-2` |
