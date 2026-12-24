@@ -15,12 +15,14 @@ const camp = require('./camp-headless.cjs');
 
 const {key, wait, inject, receipt, framesAfter, endRun} = native.helpers;
 const {NearStepMs, FarStepMs} = camp;
-const {step, advance, sample, enter, campAction, withdraw, hold, toMain, header, money, rolePrice, recruitPrice,
-  unassigned, tracked} = camp.helpers;
+const {nextStep, step, advance, sample, enter, campAction, withdraw, hold, toMain, header, money, rolePrice,
+  recruitPrice, unassigned, tracked} = camp.helpers;
 
 const sessionAllowanceMs = 60_000;
 const resetAllowanceMs = 20_000;
 const caseAllowanceMs = {
+  'campaign.headless.nights': 900_000,
+  'campaign.headless.sources': 900_000,
   'campaign.headless.defenders': 240_000,
   'campaign.headless.retaliation': 240_000,
 };
@@ -357,7 +359,38 @@ const rules = {
         return later ? itemsChanged(zombie, later) : zombie.Id + ' is gone and did not die';
       });
   }),
+
+  // Runs with one seed have the same waves for every number of players, and a new stage changes no living zombie.
+  difficulty: judge({runs: [{players: 'number', seed: 'number', waves: [waveInputs()]}], stage: {from: 'number',
+    to: 'number', before: [zombieShape()], after: [zombieShape()], damage: {}}}, ({runs, stage}) => {
+    if (stage.to <= stage.from) return 'the stage went from ' + stage.from + ' to ' + stage.to;
+    const unequal = first(runs, (run, index) => {
+      const other = runs.slice(0, index).find(entry => entry.seed === run.seed);
+      return other && JSON.stringify(plainWaves(other)) !== JSON.stringify(plainWaves(run))
+        ? run.players + ' players have other waves than ' + other.players + ' with seed ' + run.seed : null;
+    });
+    return unequal ?? first(stage.before, zombie => {
+      const later = stage.after.find(entry => entry.Id === zombie.Id);
+      if (!later) return zombie.Id + ' is gone after the stage change';
+      if (later.Archetype !== zombie.Archetype) return zombie.Id + ' became ' + later.Archetype;
+      if (later.Maximum !== zombie.Maximum) return zombie.Id + ' has maximum health ' + later.Maximum;
+      const expected = zombie.Health - (stage.damage[zombie.Id] ?? 0);
+      return later.Health === expected ? itemsChanged(zombie, later)
+        : zombie.Id + ' has health ' + later.Health + ', not ' + expected;
+    });
+  }),
 };
+
+function waveInputs() {
+  return {Id: 'text', Count: 'number', Stage: 'number', Weights: ['number'], Quality: 'text'};
+}
+
+function zombieShape() {
+  return {Id: 'text', Archetype: 'text', Maximum: 'number', Health: 'number', Items: [itemShape()]};
+}
+
+const plainWaves = run => run.waves.map(({Id, Count, Stage, Weights, Quality}) => [Id, Count, Stage, Weights, Quality])
+  .sort((a, b) => a[0] < b[0] ? -1 : 1);
 
 function itemShape() {
   return {Id: 'number', Definition: 'text', Quantity: 'number', Durability: nullable('number')};
@@ -419,9 +452,82 @@ const waveOrder = judge([{Id: 'text', Kind: 'text', SourceId: 'text', Trigger: '
   return proven ? null : 'no priority case';
 });
 
+// A night: one Regular wave at the nearest living portal of each side, of the size that the stage of the day says, and
+// none before the first scheduled night. The audit rows must reach over the nightfall, or nothing was observed.
+const nightWaves = judge({day: 'number', firstNight: 'number', nightfall: 'number', from: 'number', to: 'number',
+  expected: {Count: 'number', Stage: 'number', WindowMs: 'number'},
+  portals: [{Id: 'text', X: 'number', DestroyedAt: nullable('number')}],
+  waves: maybeEmpty({Id: 'text', Kind: 'text', SourceId: 'text', TriggeredAt: 'number',
+    Inputs: {Count: 'number', Stage: 'number', WindowMs: 'number'}})},
+({day, firstNight, nightfall, from, to, expected, portals, waves}) => {
+  if (from >= nightfall || to <= nightfall) return 'seen from ' + from + ' to ' + to + ', without night ' + day;
+  const living = portals.filter(portal => portal.DestroyedAt === null || portal.DestroyedAt > nightfall);
+  const nearest = side => living.filter(portal => Math.sign(portal.X) === side)
+    .sort((a, b) => Math.abs(a.X) - Math.abs(b.X))[0]?.Id;
+  const sources = day < firstNight ? [] : [nearest(-1), nearest(1)].filter(Boolean);
+  const regular = waves.filter(wave => wave.Kind === 'Regular' && wave.TriggeredAt >= from && wave.TriggeredAt <= to);
+  const wrong = regular.find(wave => !sources.includes(wave.SourceId));
+  if (wrong) return 'night ' + day + ' has ' + wrong.Id;
+  return first(sources, source => {
+    const own = regular.filter(wave => wave.SourceId === source);
+    if (own.length !== 1) return 'night ' + day + ' has ' + own.length + ' waves at ' + source;
+    const [wave] = own;
+    if (wave.Id !== 'wave.regular.' + day + '.' + source) return wave.Id + ' came in night ' + day;
+    if (wave.TriggeredAt !== nightfall) return wave.Id + ' was triggered at ' + wave.TriggeredAt;
+    const other = Object.keys(expected).find(name => wave.Inputs[name] !== expected[name]);
+    return other ? wave.Id + ' has ' + other + ' ' + wave.Inputs[other] + ', not ' + expected[other] : null;
+  });
+});
+
+// One Dawn event for each later dawn, none for the opening one, and none again in the 10 s after the last.
+const dawnOnce = judge({until: 'number', events: [{Id: 'number', Kind: 'text', Subject: 'text', At: 'number'}],
+  days: [{Day: 'number', At: 'number'}]}, ({until, events, days}) => {
+  const dawns = events.filter(event => event.Kind === 'Dawn');
+  if (until < Math.max(...days.map(day => day.At)) + 10_000) return 'seen only until ' + until;
+  const wrong = dawns.find(event => !days.some(day => event.Subject === 'dawn.' + day.Day && event.At === day.At));
+  if (wrong) return wrong.Subject + ' came at ' + wrong.At;
+  return first(days, day => {
+    const count = dawns.filter(event => event.At === day.At).length;
+    return count === 1 ? null : 'day ' + day.Day + ' has ' + count + ' Dawn events';
+  });
+});
+
+const AtTargetSubunits = 2000;
+const HarmWithinMs = 20_000;
+// The places of an audit row and its time are of one moment, so only rounding is left.
+const PlaceSlack = 100;
+
+// The zombies of a wave come out of its portal, walk at their own speed at most, reach the wall or a defender, and then
+// something loses health or one of them dies. `Guard` is the place of the nearest defender at that time.
+const waveWalks = judge({wave: 'text', spawnX: 'number', faceX: 'number', speeds: {}, zombies: [{Id: 'text',
+  Archetype: 'text', trail: [{Elapsed: 'number', X: 'number', Health: 'number', Guard: nullable('number')}]}],
+harm: [{Subject: 'text', At: 'number'}]}, ({wave, spawnX, faceX, speeds, zombies, harm}) => {
+  const moved = first(zombies, ({Id, Archetype, trail}) => {
+    const speed = speeds[Archetype];
+    if (!Number.isFinite(speed)) return Id + ' has no speed for ' + Archetype;
+    if (Math.abs(trail[0].X - spawnX) > speed * SeenWithinMs + PlaceSlack) return Id + ' began at ' + trail[0].X;
+    return first(trail.slice(1), (point, index) => {
+      const last = trail[index];
+      return Math.abs(point.X - last.X) > speed * (point.Elapsed - last.Elapsed) + PlaceSlack
+        ? Id + ' moved from ' + last.X + ' to ' + point.X + ' in ' + (point.Elapsed - last.Elapsed) + ' ms' : null;
+    });
+  });
+  if (moved) return moved;
+  const there = point => Math.abs(point.X) <= Math.abs(faceX) + AtTargetSubunits
+    || point.Guard !== null && Math.abs(point.X - point.Guard) <= AtTargetSubunits;
+  const arrivals = zombies.flatMap(zombie => zombie.trail.filter(there).slice(0, 1).map(point => point.Elapsed));
+  if (!arrivals.length) return wave + ' never arrived';
+  const arrival = Math.min(...arrivals);
+  return harm.some(entry => entry.At >= arrival && entry.At <= arrival + HarmWithinMs) ? null
+    : wave + ' arrived at ' + arrival + ' and harmed nobody until ' + (arrival + HarmWithinMs);
+});
+
 const quietSample = (Elapsed, more = {}) => ({Elapsed, cues: ['7:Dawn:day'], music: 'music.day',
   notices: ['Work ends'], hud: ['Day 1'], ...more});
 const itemSample = (Id, more = {}) => ({Id, Definition: 'IT-01', Quantity: 2, Durability: 100, ...more});
+
+const zombieSample = (Id, more = {}) => ({Id, Archetype: 'shambler', Maximum: 65, Health: 65,
+  Items: [itemSample(1)], ...more});
 
 // Every judge with a good sample. `mayBeEmpty` names the lists that are rightly empty in some runs. The self-test
 // empties every other list and removes every field of the sample, and each time the judge must find a violation.
@@ -449,6 +555,25 @@ const judges = {
       {Id: 'defense', Kind: 'Defense', Trigger: 3, ReadyAt: 40, StartedAt: 90, WindowMs: 10},
       {Id: 'retaliation', Kind: 'Retaliation', Trigger: 2, ReadyAt: 20, StartedAt: 100, WindowMs: 60}]
       .map(wave => ({...wave, SourceId: 'portal'}))},
+  difficulty: {judge: rules.difficulty, mayBeEmpty: [],
+    good: {runs: [1, 4].map(players => ({players, seed: 7, waves: [{Id: 'wave.a', Count: 6, Stage: 0,
+      Weights: [75, 25], Quality: 'Q0'}]})),
+    stage: {from: 0, to: 1, damage: {'zombie-2': 5}, before: [zombieSample('zombie-1'), zombieSample('zombie-2')],
+      after: [zombieSample('zombie-1'), zombieSample('zombie-2', {Health: 60})]}}},
+  nightWaves: {judge: nightWaves, mayBeEmpty: [],
+    good: {day: 2, firstNight: 2, nightfall: 5000, from: 4000, to: 9000, expected: {Count: 6, Stage: 0, WindowMs: 90},
+      portals: [-190, -100, 100, 190].map((X, index) => ({Id: 'portal.' + index, X,
+        DestroyedAt: index === 1 ? 10 : null})),
+      waves: ['portal.0', 'portal.2'].map(SourceId => ({Id: 'wave.regular.2.' + SourceId, Kind: 'Regular', SourceId,
+        TriggeredAt: 5000, Inputs: {Count: 6, Stage: 0, WindowMs: 90}}))}},
+  dawnOnce: {judge: dawnOnce, mayBeEmpty: [],
+    good: {until: 30_000, events: [{Id: 1, Kind: 'Dawn', Subject: 'dawn.2', At: 9000},
+      {Id: 2, Kind: 'Dawn', Subject: 'dawn.3', At: 18_000}],
+    days: [{Day: 2, At: 9000}, {Day: 3, At: 18_000}]}},
+  waveWalks: {judge: waveWalks, mayBeEmpty: [],
+    good: {wave: 'wave.a', spawnX: 102_000, faceX: 28_000, speeds: {shambler: 1.5}, zombies: [{Id: 'zombie-1',
+      Archetype: 'shambler', trail: [[1000, 101_000], [26_000, 63_500], [50_000, 29_500]]
+        .map(([Elapsed, X]) => ({Elapsed, X, Health: 65, Guard: null}))}], harm: [{Subject: 'zombie-1', At: 55_000}]}},
 };
 
 // Fails a row with the violation of its judge.
@@ -611,7 +736,10 @@ function armed(view, id, content) {
 }
 
 // Buys recruits and warrior jobs at the main fire until the camp has `count` living warriors and each has its weapon.
-async function moreDefenders(state, peer, count) {
+// Two of each role in turn: new warriors go to the two sides in turn, so one side would else get only archers. A row in
+// which zombies must reach the camp passes `roles` without archers, because a few of them kill a small wave outside.
+const mixedRoles = [meleeRole, meleeRole, archerRole, archerRole];
+async function moreDefenders(state, peer, count, roles = mixedRoles) {
   const content = campaignContent(state.root);
   const LimitMs = 180_000;
   const started = reading(peer).now;
@@ -629,7 +757,7 @@ async function moreDefenders(state, peer, count) {
   for (let index = 0; index < missing; index++) {
     const waiting = unassigned(reading(peer).row).find(person => person.AtMainBuilding && person.Activity === 'Idle');
     const id = waiting?.Id ?? await recruitOne(state, peer, content);
-    const role = index % 2 === 0 ? meleeRole : archerRole;
+    const role = roles[index % roles.length];
     await campAction(state, peer, 'camp-role', {Survivor: id, Role: role, Price: rolePrice(content, role)}, 'Accepted');
   }
   for (;;) {
@@ -689,6 +817,118 @@ function fallenSpan(state, peer, before) {
   return {ids: () => { pull(); return [...fallen]; }, stop: pull.stop};
 }
 
+const nearestTo = (places, x) => places.length
+  ? places.reduce((best, place) => Math.abs(place - x) < Math.abs(best - x) ? place : best) : null;
+
+// What the complete records of a run tell: the camp events, the first moment at which each zombie stood beside a
+// person, the structures that lost health and the zombies that died.
+function chronicle(state, peer, before) {
+  const events = new Map();
+  const harm = [];
+  const guards = [];
+  const health = new Map();
+  const dead = new Set();
+  const contacts = new Map();
+  const pull = camp.helpers.stream(state, peer, before, row => {
+    const {world, now} = reading.of(row);
+    for (const {Id, Kind, Subject, At} of world.CampEvents) events.set(Id, {Id, Kind, Subject, At});
+    for (const site of world.Sites) {
+      if (site.Health === null) continue;
+      if (site.Health < (health.get(site.Id) ?? site.Health)) harm.push({Subject: site.Id, At: now});
+      health.set(site.Id, site.Health);
+    }
+    for (const chunk of world.Bodies) {
+      chunk.Ids.forEach((id, index) => {
+        if (!dead.has(id)) harm.push({Subject: id, At: chunk.Died[index]});
+        dead.add(id);
+      });
+    }
+    const places = world.Actors.filter(actor => !actor.Hostile).map(actor => actor.X);
+    if (places.length && now !== guards.at(-1)?.at) guards.push({at: now, places});
+    for (const chunk of world.Hostiles) {
+      chunk.Ids.forEach((id, index) => {
+        const X = chunk.X[index] * 10;
+        const Guard = nearestTo(places, X);
+        if (Guard === null || contacts.has(id) || Math.abs(Guard - X) > AtTargetSubunits) return;
+        contacts.set(id, {Elapsed: now, X, Guard});
+      });
+    }
+    return undefined;
+  });
+  return {events: () => { pull(); return [...events.values()]; }, harm: () => { pull(); return harm; },
+    guards: () => { pull(); return guards; },
+    contacts: () => { pull(); return contacts; }, stop: pull.stop};
+}
+
+// Host time up to a target. While a zombie lives, a wave is open or an edge is near, the time goes in near steps, so
+// people and zombies choose and strike as in a real run. A quiet day goes in far steps. `close` is the size of a step
+// while a zombie is near the walls: a warrior meets and kills a zombie within one longer step, and no record shows it.
+const CloseX = 45_000;
+
+async function fightTo(state, host, target, edges = [], options = {}) {
+  const {near = NearStepMs, close = near} = options;
+  for (;;) {
+    const row = await freshAudit(state, host);
+    const now = reading(host).now;
+    if (now >= target) return row;
+    const busy = row.Zombies.length > 0 || row.Waves.some(wave => wave.ReadyAt <= now + FarStepMs);
+    const most = row.Zombies.some(zombie => Math.abs(zombie.X) < CloseX) ? close : near;
+    const size = nextStep(now, target, campaignEdges(row, edges).filter(edge => edges.includes(edge) || busy),
+      {near: most, far: busy ? most : FarStepMs});
+    await pass(state, host, size, busy ? 'fight' : 'quiet');
+  }
+}
+
+// The judged trail of each zombie of a wave: its places from the audit with the nearest defender at that time, and the
+// moment from the public records at which it first stood beside a person. The audit is too coarse for that moment.
+function trailsOf(rows, wave, guards, contacts) {
+  const zombies = new Map();
+  let index = 0;
+  for (const row of rows) {
+    while (index + 1 < guards.length && guards[index + 1].at <= row.Elapsed) index++;
+    for (const {Id, Archetype, WaveId, X, Health} of row.Zombies) {
+      if (WaveId !== wave) continue;
+      const Guard = nearestTo(guards[index].places, X);
+      if (!zombies.has(Id)) zombies.set(Id, {Id, Archetype, trail: []});
+      zombies.get(Id).trail.push({Elapsed: row.Elapsed, X, Health, Guard});
+    }
+  }
+  for (const [id, zombie] of zombies) {
+    const met = contacts.get(id);
+    if (!met) continue;
+    const at = zombie.trail.findLastIndex(point => point.Elapsed <= met.Elapsed);
+    if (at >= 0) zombie.trail.splice(at + 1, 0, {...met, Health: zombie.trail[at].Health});
+  }
+  return [...zombies.values()];
+}
+
+const SpawnBehind = 2000;
+const WallFace = 28_000;
+
+// One wave on its way to the camp, ready for `waveWalks`. Harm counts at the main building, on the side of the wave
+// and to its own zombies.
+function walkOf(content, rows, wave, told) {
+  const zombies = trailsOf(rows, wave.Id, told.guards(), told.contacts());
+  const own = new Set(zombies.map(zombie => zombie.Id));
+  const {X} = portalOf(rows.at(-1), wave.SourceId);
+  const side = Math.sign(X);
+  const speeds = Object.fromEntries(content.zombies.archetypes.map(entry => [entry.archetypeId,
+    entry.walkSpeedUnitsPerSecond]));
+  return {wave: wave.Id, spawnX: X + side * SpawnBehind, faceX: side * WallFace, speeds, zombies,
+    harm: told.harm().filter(({Subject}) => own.has(Subject) || Subject === 'main'
+      || Subject.startsWith(side < 0 ? 'left.' : 'right.'))};
+}
+
+// The night of a day as `nightWaves` reads it, from the audit rows of the run.
+function nightOf(content, rows, day, expected) {
+  const cycle = (content.time.daylightSeconds + content.time.nightSeconds) * 1000;
+  const nightfall = (day - 1) * cycle + content.time.daylightSeconds * 1000;
+  const near = rows.filter(row => row.Elapsed >= nightfall - 60_000 && row.Elapsed <= nightfall + 300_000);
+  return {day, firstNight: content.time.firstScheduledNight, nightfall, from: near[0]?.Elapsed,
+    to: near.at(-1)?.Elapsed, expected, waves: wavesOf(near),
+    portals: near[0]?.Portals.map(({Id, X}) => ({Id, X, DestroyedAt: portalOf(rows.at(-1), Id).DestroyedAt}))};
+}
+
 // The newest record as the state before an event, with an open span of everything after it.
 function silence(state, peer) {
   const row = newest(peer);
@@ -701,6 +941,173 @@ function silence(state, peer) {
 // The evidence of a row: its observations, the logs of the process and the audit file.
 const campaignEvidence = (state, id, peer, observations) => [...native.helpers.evidence(state, id, [peer],
   {...observations, steps: state.steps}), path.join(peer.directory, auditFile)];
+
+// Six zombies of the first stage within 90 s from each source.
+function firstStage(content) {
+  const [stage] = content.progression.stages;
+  return {Count: stage.regularPerPortal, Stage: stage.stageId,
+    WindowMs: content.progression.regular.releaseSeconds * 1000};
+}
+
+// A shambler of the second portal needs about 100 s to the place where the warriors meet it, one of the first about 40 s.
+const CrowdLeadMs = 70_000;
+
+async function nights(state) {
+  const {peer, first: opening} = await enterCampaign(state, 'solo', 'camp-siege');
+  const content = campaignContent(state.root);
+  const [Day, Night] = [content.time.daylightSeconds * 1000, content.time.nightSeconds * 1000];
+  const dawnOf = day => (day - 1) * (Day + Night);
+  const expected = firstStage(content);
+  const told = chronicle(state, peer, newest(peer));
+  const edges = clockEdges(content, dawnOf(4));
+  // The clock line, the sky and the public clock say the same.
+  const shown = async (day, night, stage, label) => {
+    const row = await sample(state, peer,
+      entry => entry.campClock?.Day === day && entry.campClock.Night === night, label);
+    assert.deepEqual([row.campClock.Stage, row.campaign.Sky.Body, reading.of(row).world.Clock.Stage],
+      [stage, night ? 'moon' : 'sun', stage], label);
+    return {at: reading.of(row).now, text: row.campClock.Text};
+  };
+  const camped = await moreDefenders(state, peer, 16, [meleeRole]);
+
+  await fightTo(state, peer, Day + 1000, edges);
+  const looks = [await shown(1, true, 0, 'night 1')];
+  await fightTo(state, peer, dawnOf(2) - 1000, edges);
+  const wild = reading(peer).world.Wildlife.map(entry => entry.Id);
+  await fightTo(state, peer, dawnOf(2) + 10_500, edges);
+  looks.push(await shown(2, false, 0, 'dawn of day 2'));
+  requireRule('nightWaves', nightWaves(nightOf(content, auditRows(peer), 1, expected)));
+  requireRule('dawnOnce', dawnOnce({until: reading(peer).now, events: told.events(), days: [{Day: 2, At: dawnOf(2)}]}));
+  const morning = reading(peer).world;
+  assert.deepEqual(morning.Plants.map(plant => [plant.Id, plant.Stock]), content.map.plants
+    .map(plant => [plant.id, plant.dawnStock]), 'the dawn refills the plants');
+  assert(morning.Wildlife.some(entry => !wild.includes(entry.Id)), 'the dawn brings wildlife');
+  assert(morning.Wildlife.length <= content.run.livingWildlifeCap, 'wildlife stays below its limit');
+
+  // One zombie each 15 s dies by arrows before it meets anybody. So the defenders of the second portals come at the same
+  // time as the first zombies of the night, and the archers have more than one target.
+  const N = dawnOf(2) + Day;
+  await fightTo(state, peer, N - CrowdLeadMs, [...edges, N - CrowdLeadMs]);
+  for (const id of ['left.portal.2', 'right.portal.2']) {
+    const {audit: row} = await portalHit(state, peer, id, 1);
+    requireTime(waveOf(row, 'wave.defense.' + id + '.1')?.TriggeredAt ?? null, N - CrowdLeadMs, N - CrowdLeadMs + 3000,
+      'the hit on ' + id);
+  }
+  await fightTo(state, peer, N + 92_000, edges, {near: 500, close: 150});
+  looks.push(await shown(2, true, 0, 'night 2'));
+  const evening = auditRows(peer);
+  const second = nightOf(content, evening, 2, expected);
+  requireRule('nightWaves', nightWaves(second));
+  const regular = second.waves.filter(wave => wave.Kind === 'Regular');
+  const spawns = spawnsOf(evening);
+  for (const wave of regular) requireRule('releaseSpan', releaseSpan({wave, spawns}));
+  const walks = regular.map(wave => walkOf(content, evening, wave, told));
+  for (const walked of walks) requireRule('waveWalks', waveWalks(walked));
+
+  const dawn = dawnOf(4);
+  const hitAt = dawn - 6000;
+  await fightTo(state, peer, dawn - Night + 92_000, edges);
+  requireRule('nightWaves', nightWaves(nightOf(content, auditRows(peer), 3, expected)));
+  // Reading the audit takes host time too, so the last step ends just before the hit and nothing is read between them.
+  await fightTo(state, peer, hitAt - 2000, [...edges, hitAt]);
+  await pass(state, peer, hitAt - 100 - reading(peer).now, 'until the hit');
+  const provoked = await portalHit(state, peer, 'left.portal.1', 1);
+  const defense = waveOf(provoked.audit, 'wave.defense.left.portal.1.1');
+  requireTime(defense?.TriggeredAt ?? null, hitAt - 300, hitAt + 300, 'the hit before the dawn');
+  assert.deepEqual([defense.Inputs.Count, defense.Inputs.Stage, defense.ReadyAt], [6, 0, defense.TriggeredAt + 2000],
+    'the defense of the old stage');
+  await fightTo(state, peer, dawn + 15_000, [...edges, dawn + 1], {near: 300});
+  looks.push(await shown(4, false, 1, 'dawn of day 4'));
+
+  const rows = auditRows(peer);
+  const called = spawnsOf(rows).filter(spawn => spawn.WaveId === defense.Id);
+  const released = wavesOf(rows).find(wave => wave.Id === defense.Id);
+  assert.deepEqual(released.Inputs, defense.Inputs, 'the waiting wave keeps its stage and quality');
+  requireRule('releaseSpan', releaseSpan({wave: released, spawns: called}));
+  const [old, young] = [called.filter(spawn => spawn.At < dawn), called.filter(spawn => spawn.At >= dawn)];
+  assert(old.length >= 2 && young.length >= 2,
+    'spawns on both sides of the dawn: ' + old.length + ' and ' + young.length);
+  const [before, after] = [rows.findLast(row => row.Elapsed < dawn), rows.find(row => row.Elapsed >= dawn)];
+  if (!before.Zombies.length) throw new Error('CAMPAIGN_NO_LIVING_ZOMBIE at ' + before.Elapsed);
+  const living = row => row.Zombies.map(({Id, Archetype, Maximum, Health, Items}) => ({Id, Archetype, Maximum, Health,
+    Items}));
+  const change = {runs: [{players: 1, seed: after.Seed, waves: wavesOf(rows).map(({Id, Inputs}) => ({Id, Count:
+    Inputs.Count, Stage: Inputs.Stage, Weights: Inputs.Weights, Quality: Inputs.Quality}))}],
+  stage: {from: 0, to: 1, before: living(before), after: living(after), damage: {}}};
+  requireRule('difficulty', rules.difficulty(change));
+  const events = told.events();
+  told.stop();
+  requireRule('dawnOnce', dawnOnce({until: reading(peer).now, events,
+    days: [2, 3, 4].map(day => ({Day: day, At: dawnOf(day)}))}));
+  const end = requireTime(reading(peer).now, dawn, dawn + 20_000, 'the end');
+  return campaignEvidence(state, 'campaign.headless.nights', peer, {first: opening.frame, camped, looks, second, walks,
+    defense: released, spawns: called, compared: {before: before.Elapsed, after: after.Elapsed}, change, events, end});
+}
+
+async function sources(state) {
+  const {peer, first: opening} = await enterCampaign(state, 'solo', 'camp-siege');
+  const content = campaignContent(state.root);
+  const [Day, Night] = [content.time.daylightSeconds * 1000, content.time.nightSeconds * 1000];
+  const N = 2 * Day + Night;
+  const dawn = N + Night;
+  const edges = clockEdges(content, dawn);
+  const [one, two, three, right] = ['left.portal.1', 'left.portal.2', 'left.portal.3', 'right.portal.1'];
+  const retaliation = (destroyed, source) => 'wave.retaliation.' + destroyed + '.' + source;
+  const defense = number => 'wave.defense.' + right + '.' + number;
+  const camped = await moreDefenders(state, peer, 16);
+
+  await fightTo(state, peer, N - 100_000, [...edges, N - 100_000]);
+  const blow = await portalHit(state, peer, one, lethal);
+  requireTime(portalOf(blow.audit, one).DestroyedAt, N - 100_000, N - 95_000, 'the first destruction');
+  assert.deepEqual(blow.audit.Waves.map(wave => wave.Id), [retaliation(one, two), retaliation(one, right)]);
+
+  await fightTo(state, peer, N + 20_000, edges);
+  const midnight = await portalHit(state, peer, two, lethal);
+  const T = requireTime(portalOf(midnight.audit, two).DestroyedAt, N + 20_000, N + 25_000, 'the second destruction');
+  const cut = 'wave.regular.2.' + two;
+  const last = auditRows(peer).findLast(row => waveOf(row, cut));
+  assert(waveOf(last, cut).Released >= 1 && waveOf(last, cut).Released < 6, 'the portal falls while it releases');
+  assert.equal(waveOf(midnight.audit, cut), null, 'the rest of the destroyed source is cancelled');
+  assert.deepEqual([three, right].map(source => waveOf(midnight.audit, retaliation(two, source))?.StartedAt),
+    [T, null], 'the busy portal lets its retaliation wait');
+  const survivors = row => row.Zombies.filter(zombie => zombie.WaveId === cut).map(({Id, Items}) => ({Id, Items}));
+  assert(survivors(last).length > 0, 'a zombie of the destroyed source lives');
+  assert.deepEqual(survivors(midnight.audit), survivors(last), 'the living zombies stay as they are');
+
+  await fightTo(state, peer, N + 40_000, edges);
+  const provoked = await portalHit(state, peer, right, 1);
+  const waiting = waveOf(provoked.audit, defense(1));
+  requireTime(waiting?.TriggeredAt ?? null, N + 40_000, N + 45_000, 'the hit on the busy portal');
+  assert.equal(waiting.StartedAt, null, 'the busy portal lets its defense wait');
+  await fightTo(state, peer, N + 101_000, edges);
+  const waves = wavesOf(auditRows(peer));
+  requireRule('waveOrder', waveOrder(waves.filter(wave => wave.SourceId === right)));
+  assert.deepEqual([defense(1), retaliation(two, right)].map(id => waves.find(wave => wave.Id === id).StartedAt),
+    [N + 90_000, N + 100_000], 'the free moments');
+
+  await fightTo(state, peer, dawn - 5000, [...edges, dawn - 5000]);
+  const late = await portalHit(state, peer, right, 1);
+  requireTime(waveOf(late.audit, defense(2))?.TriggeredAt ?? null, dawn - 5000, dawn - 4000, 'the hit before the dawn');
+  await fightTo(state, peer, dawn + 15_000, edges, {near: 500});
+
+  const rows = auditRows(peer);
+  const night = nightOf(content, rows, 2, firstStage(content));
+  requireRule('nightWaves', nightWaves(night));
+  const all = wavesOf(rows);
+  const spawns = spawnsOf(rows);
+  assert.equal(spawns.filter(spawn => spawn.WaveId === cut).length, waveOf(last, cut).Released, 'the rest never came');
+  for (const id of ['wave.regular.2.' + right, defense(1), retaliation(two, right), defense(2)]) {
+    requireRule('releaseSpan', releaseSpan({wave: all.find(wave => wave.Id === id), spawns}));
+  }
+  const morning = rows.find(row => row.Elapsed >= dawn);
+  assert.deepEqual(morning.Waves.map(wave => wave.Id), [defense(2)], 'only the defense goes on after the dawn');
+  const ofMorning = spawns.filter(spawn => spawn.WaveId === defense(2) && spawn.At >= dawn);
+  assert(ofMorning.length >= 2, 'it spawns after the dawn');
+  const end = requireTime(reading(peer).now, dawn, dawn + 20_000, 'the end');
+  return campaignEvidence(state, 'campaign.headless.sources', peer, {first: opening.frame, camped, night,
+    destroyed: rows.at(-1).Portals.filter(portal => portal.DestroyedAt !== null), cut: survivors(last), waves: all,
+    spawns, end});
+}
 
 async function defenders(state) {
   const {peer, first: opening} = await enterCampaign(state, 'solo', 'camp');
@@ -836,6 +1243,8 @@ async function retaliation(state) {
 // Group lifecycle.
 
 const cases = tracked({
+  'campaign.headless.nights': nights,
+  'campaign.headless.sources': sources,
   'campaign.headless.defenders': defenders,
   'campaign.headless.retaliation': retaliation,
 });
@@ -856,6 +1265,6 @@ module.exports = {
   helpers: {reading, quietRow, quietSpan, auditRows, audit, freshAudit, seen, campaignContent, requireRunning, pass,
     passTo, watchTo, waitAudit, requireTime, clockEdges, campaignEdges, enterCampaign, surfaceOf, headlessIo,
     resetRun, closeCampaign, walk, portalHit, armed, moreDefenders, portalOf, waveOf, wavesOf, spawnsOf, fallenSpan,
-    silence, requireRule, lacks, campaignEvidence},
-  rules, judges,
+    chronicle, fightTo, trailsOf, walkOf, nightOf, silence, requireRule, lacks, campaignEvidence},
+  rules, judges, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks,
 };

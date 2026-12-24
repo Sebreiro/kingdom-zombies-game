@@ -1688,6 +1688,95 @@
       "phaseEnd": true
     },
     {
+      "id": "campaign.headless.nights",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 1,
+      "owner": 8,
+      "tier": 2,
+      "title": "Cross night 1, night 2 and the dawn of day 4 on the default clock",
+      "requirements": [
+        "WORLD-03",
+        "ZOMB-03",
+        "ZOMB-04",
+        "ZOMB-08"
+      ],
+      "sourceIds": [
+        "A-02"
+      ],
+      "importance": "High",
+      "rationale": "A night without its wave, with a wave of the wrong size or with one wave too many breaks every plan the players make for the day. A stage change that alters living zombies breaks a fight that already runs.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-siege with ordinary Start and buy ten melee warriors at the main fire, so the camp has 16 warriors.",
+      "actions": [
+        "Advance host time to 2 715 000 ms with fixture-step, in near steps around each clock edge and while the waves of night 2 walk.",
+        "Hit both second portals with damage 1 at 1 430 000 ms, so their defenders reach the camp together with the zombies of night 2.",
+        "Hit the first left portal with damage 1 at 2 694 000 ms, so its defenders come before and after the dawn of day 4."
+      ],
+      "expected": "Night 1 has no regular wave. Night 2 sends six zombies from the nearest portal of each side within 90 s and none from the other four. Zombies of both sides walk to the camp at no more than their speed and do harm or die there. Each dawn happens once. The stage change of day 4 leaves living zombies and the waiting wave as they are.",
+      "reset": "Leave the run through resetRun in the same solo process and start another run.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.sources",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 2,
+      "owner": 8,
+      "tier": 2,
+      "title": "Take the next living portal as source and drop only what a destroyed one still owed",
+      "requirements": [
+        "ZOMB-04",
+        "ZOMB-06",
+        "ZOMB-07"
+      ],
+      "sourceIds": [
+        "A-02",
+        "A-35"
+      ],
+      "importance": "High",
+      "rationale": "A destroyed portal that still sends zombies, or a wave that moves to another portal, takes the point out of an assault.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-siege with ordinary Start and buy warriors at the main fire until the camp has 16.",
+      "actions": [
+        "Destroy the first left portal 100 s before the night of day 2 and the second one 20 s after it, in the middle of its release.",
+        "Hit the first right portal during its regular release, and again 5 s before the dawn."
+      ],
+      "expected": "The night uses the second left and the first right portal. The rest of the destroyed source never comes and its living zombies keep their items. At the busy portal the defense starts before the retaliation that was ready earlier, both after the regular release. The defense that is ready before the dawn goes on after it.",
+      "reset": "Leave the run through resetRun in the same solo process and start another run.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
       "id": "campaign.headless.defenders",
       "adapter": "scenario",
       "group": "campaign.headless",

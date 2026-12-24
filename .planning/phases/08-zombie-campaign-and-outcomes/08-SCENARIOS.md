@@ -56,12 +56,43 @@ One solo process runs the rows in their order. Every row starts a fresh run from
 
 | ID and order | Mode and clock | Checks | Actions | Expected result |
 | --- | --- | --- | --- | --- |
+| `campaign.headless.nights`, 1 | `camp-siege`, `full`, ends at about 2,715,000 | AC-06, AC-07, AC-19, AC-20, AC-56 | 16 warriors, the ten new ones without bows. Three nights and three dawns pass. 70 s before night 2 hit `left.portal.2` and `right.portal.2` with 1 damage. Hit `left.portal.1` with 1 damage 6 s before the dawn of day 4 | Night 1 has no Regular wave. Nights 2 and 3 have one of six zombies at `left.portal.1` and one at `right.portal.1`, and none elsewhere. The zombies of night 2 walk to the camp of both sides at no more than their speed, meet a warrior, and then something loses health or a zombie dies. Each dawn has one Dawn event, refills the plants and brings wildlife. HUD, sky and clock agree. The defense that waits over the dawn keeps stage 0, and the zombies that live over it keep their kind, health and items |
+| `campaign.headless.sources`, 2 | `camp-siege`, `full`, ends at about 1,815,000 | AC-21, AC-22, AC-27, AC-29, AC-56 | 16 warriors. Destroy `left.portal.1` 100 s before the night of day 2 and `left.portal.2` 20 s after nightfall. Hit `right.portal.1` with 1 damage 40 s after nightfall and 5 s before the dawn | The night uses `left.portal.2` and `right.portal.1` only. The rest of the destroyed source never comes, its living zombies keep their items, and no other source replaces it. At `right.portal.1` the defense starts before the retaliation that was ready earlier, both after the regular release. The defense that is ready 3 s before the dawn goes on after it, and no other wave is open then |
 | `campaign.headless.defenders`, 3 | `camp`, `short`, ends before 120,000 | AC-19, AC-23, AC-24, AC-56 | Walk to +76 u, stay 5,000 ms, hit `right.portal.1` with 0 and with 10 damage. Walk home. Hit it again below and above 30 s after the first hit. Hit `left.portal.2` and `left.portal.3` with 1 damage | Nearness and the refused hit call nobody. The hit with 10 damage calls six defenders of stage 0, ready after 2,000 ms, without a cue, a notice, a warning or danger music before the first one. The hit below 30 s calls nobody, the later one calls wave 2. The farther portals call 10 defenders of stage 1 and 14 of stage 2 while `left.portal.1` lives |
 | `campaign.headless.retaliation`, 4 | `camp-siege`, `short`, ends before 400,000 | AC-25 to AC-28, AC-56 | 16 warriors. Destroy `left.portal.1`, 10 s later `left.portal.2`. Hit `right.portal.1` with 1 damage. Send the lethal hit on `left.portal.1` again | Each destruction commits one wave at the nearest living portal of each side, ready at once and silent. The rest of the destroyed source is cancelled. At `right.portal.1` the defense starts before the retaliation that was ready earlier, both after the running release. The repeated hit is refused and changes nothing. The second release has the same times as the first one, although many zombies live |
+
+**Steps.** A quiet day goes in far steps. While a zombie lives or a wave is open the steps are near ones, so the fights are those of a real run. In `nights` a step is at most 150 ms while a zombie is within 45 u of the main building, because a warrior meets and kills a zombie within one longer step.
+
+**Crowd in `nights`.** A Regular wave of the first stage sends one zombie each 15 s. Two archers often kill it 5 u before a warrior reaches it, so with the Regular wave alone the arrival is a matter of chance. That is right for the game but proves no arrival. The defenders of the second portals give the archers more targets. Only the zombies of the Regular waves are judged.
 
 **Evidence kept.** Every row keeps the judged samples, the waves with `ReadyAt` and `StartedAt`, each spawn with the host time at which the audit first showed it, and the steps of host time.
 
 ### Times
+
+**`campaign.headless.nights`.** The dawn of day 4 is D = 2,700,000.
+
+| What | Host time |
+| --- | --- |
+| Night 1 | 600,000. The look at the HUD and the sky is at 601,000 |
+| Dawn of day 2 | 900,000. The row waits until 910,500 for a second Dawn event |
+| Hits on the second portals | 1,430,000 to 1,433,000. Their ten defenders each come to the camp together with the first zombies of night 2 |
+| Night 2 | 1,500,000. The last spawn is at 1,575,000, the source is free at 1,590,000, and the judges run at 1,592,000 |
+| Arrival in night 2 | A runner needs about 27 s and a shambler about 50 s to the wall. The warriors go out to meet them about 10 u before it |
+| Night 3 | 2,400,000, judged at 2,492,000 |
+| Hit before the dawn | D − 6,000, at most 300 ms earlier or later |
+| Six spawns | D − 4,000 to D + 4,333, three on each side of the dawn |
+| Last check | D + 15,000 |
+
+**`campaign.headless.sources`.** N = 1,500,000 is the nightfall of day 2.
+
+| What | Host time |
+| --- | --- |
+| First destruction | N − 100,000 to N − 95,000. Its two releases end about N − 40,000 |
+| Second destruction | N + 20,000 to N + 25,000, after two of six spawns |
+| Hit on the busy `right.portal.1` | N + 40,000 to N + 45,000. Its defense is ready 2,000 ms later |
+| Free moments of `right.portal.1` | N + 90,000 for the defense, N + 100,000 for the retaliation |
+| Hit before the dawn | N + 295,000 to N + 296,000. The six spawns come from N + 297,000 to about N + 305,500 |
+| Last check | N + 315,000 |
 
 **`campaign.headless.defenders`.** T is the hit with 10 damage. This mode has no warriors, so the row ends before the zombies are at the camp.
 
@@ -87,4 +118,5 @@ One solo process runs the rows in their order. Every row starts a fresh run from
 
 - A real hit that takes no health: `PortalDefenseTests`. The fixture refuses a damage of 0, so the row shows only that a refused hit changes nothing.
 - Two destructions in exactly one moment: `RetaliationTests`. Each request of a driver is a moment of its own.
+- A Regular wave that still waits at the dawn: `ReleaseQueueTests`. It needs more than 300 s of other work at one portal.
 - The exact edges at 2,000 and 30,000 ms: `PortalDefenseTests`.

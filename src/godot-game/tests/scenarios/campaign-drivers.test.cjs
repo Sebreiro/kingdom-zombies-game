@@ -805,3 +805,57 @@ test('WaveOrder_FirstInQueueOrNoPriorityCase_Violates', () => {
   },
     /^b .* started before defense/, 'the lower trigger number goes first');
 });
+
+test('NightWaves_SourceCountOrTime_Violates', () => {
+  const {judge} = judges.nightWaves;
+  assert.equal(judged(judge, night => { night.portals[0].DestroyedAt = night.portals[1].DestroyedAt = 10;
+    night.waves.shift(); }), null, 'a side without a living portal sends nothing');
+  assert.equal(judged(judge, night => { night.day = 1; night.waves = []; }), null, 'the first night is quiet');
+  refuses(judge, night => { night.day = 1; }, /^night 1 has wave\.regular\.2\.portal\.0$/);
+  refuses(judge, night => night.waves.push({...night.waves[0], Id: 'wave.x', SourceId: 'portal.3'}),
+    /^night 2 has wave\.x$/);
+  refuses(judge, night => night.waves.push({...night.waves[0]}), /^night 2 has 2 waves at portal\.0$/);
+  refuses(judge, night => { night.waves = []; }, /^night 2 has 0 waves at portal\.0$/);
+  refuses(judge, night => { night.portals[1].DestroyedAt = null; }, /^night 2 has wave\.regular\.2\.portal\.0$/);
+  refuses(judge, night => { night.waves[0].Inputs.Count = 7; }, /has Count 7, not 6$/);
+  refuses(judge, night => { night.waves[1].TriggeredAt = 5100; }, /was triggered at 5100$/);
+  refuses(judge, night => { night.to = 5000; }, /without night 2$/);
+});
+
+test('DawnOnce_RepeatedOrOpeningDawn_Violates', () => {
+  const {judge} = judges.dawnOnce;
+  refuses(judge, sample => sample.events.push({Id: 3, Kind: 'Dawn', Subject: 'dawn.3', At: 18_000}),
+    /^day 3 has 2 Dawn/);
+  refuses(judge, sample => sample.events.push({Id: 3, Kind: 'Dawn', Subject: 'dawn.1', At: 0}), /^dawn\.1 came at 0$/);
+  refuses(judge, sample => sample.events.pop(), /^day 3 has 0 Dawn events$/);
+  refuses(judge, sample => { sample.until = 20_000; }, /^seen only until 20000$/);
+  assert.equal(judged(judge, sample => sample.events.push({Id: 3, Kind: 'Nightfall', Subject: 'night.1', At: 1})),
+    null, 'other events are no dawn');
+});
+
+test('WaveWalks_StandingJumpingOrHarmless_Violates', () => {
+  const {judge} = judges.waveWalks;
+  const trail = edit => sample => edit(sample.zombies[0].trail);
+  refuses(judge, trail(points => points.splice(1)), /^wave\.a never arrived$/);
+  refuses(judge, trail(points => { points[1].X = 60_000; }), /^zombie-1 moved from 101000 to 60000 in 25000 ms$/);
+  refuses(judge, trail(points => { points[0].X = 90_000; }), /^zombie-1 began at 90000$/);
+  refuses(judge, sample => { sample.harm[0].At = 71_000; }, /^wave\.a arrived at 50000 and harmed nobody until 70000$/);
+  refuses(judge, sample => { sample.harm[0].At = 49_000; }, /harmed nobody/, 'harm before the arrival proves nothing');
+  refuses(judge, sample => { sample.zombies[0].Archetype = 'runner'; }, /has no speed for runner$/);
+  assert.equal(judged(judge, sample => {
+    sample.zombies[0].trail.pop();
+    sample.zombies[0].trail[1].Guard = 62_000;
+    sample.harm[0].At = 30_000;
+  }), null, 'a defender before the wall counts too');
+});
+
+test('Difficulty_PlayersOrLivingZombies_Violates', () => {
+  assert.equal(judged(rules.difficulty, sample => { sample.runs.pop(); }), null, 'one run is enough here');
+  refuses(rules.difficulty, sample => { sample.runs[1].waves[0].Count = 12; }, /^4 players have other waves than 1/);
+  refuses(rules.difficulty, sample => { sample.stage.after[0].Maximum = 80; }, /^zombie-1 has maximum health 80$/);
+  refuses(rules.difficulty, sample => { sample.stage.after[1].Health = 65; }, /^zombie-2 has health 65, not 60$/);
+  refuses(rules.difficulty, sample => { sample.stage.after[0].Archetype = 'brute'; }, /^zombie-1 became brute$/);
+  refuses(rules.difficulty, sample => { sample.stage.after[0].Items[0].Id = 4; }, /^zombie-1 has other items/);
+  refuses(rules.difficulty, sample => { sample.stage.after.shift(); }, /^zombie-1 is gone after the stage change$/);
+  refuses(rules.difficulty, sample => { sample.stage.to = 0; }, /^the stage went from 0 to 0$/);
+});
