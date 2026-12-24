@@ -185,3 +185,11 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** leave the numbers, or lower them.
 - **Chosen:** The request says "in small amount". The forage numbers in the config are lowered so that one gatherer foraging a whole day brings about 3 wood, 6 potatoes, 4 arrows and 3 metal scraps. The numbers are in the config.
 - **Follow-up:** none.
+
+## U-24: Two older faults of the saved run are filed, not fixed here
+- **Step:** execution 15b
+- **Kind:** game bug outside the task
+- **Question or problem:** The fix row 15b made the new parts of a saved run survive a change of the balance numbers and forged numbers. While reading, it found the same two faults in older code: a saved run is refused when a survivor has more health or stamina than a lowered maximum (section 11.2 says clamp), and an event sequence at its highest number makes the first camp event fail.
+- **Options:** fix them in this task, or file them.
+- **Chosen:** Both are older than the task, and Phase 8 changes the same file. They are filed as issues #46 and #47 with the `bug` label.
+- **Follow-up:** issues #46 and #47.
