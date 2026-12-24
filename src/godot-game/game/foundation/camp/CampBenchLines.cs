@@ -277,7 +277,8 @@ internal static class CampBenchLines
 
         /// <summary>
         /// Gets the answer to the last press at this bench: the pending label, a success for two seconds, or a refusal
-        /// until the next press. Nothing here costs money, so no line speaks of money.
+        /// until the next press. The refusal of a full queue goes as soon as a place is free. Nothing here costs money,
+        /// so no line speaks of money.
         /// </summary>
         private (string? Text, string? Id) Feedback(CampWindowOutcome? result, long now)
         {
@@ -288,7 +289,8 @@ internal static class CampBenchLines
             }
 
             if (result is not { } outcome || !Own(submission: outcome.Submission)
-                    || outcome.Accepted && now >= outcome.At + Interaction.NoticeMilliseconds)
+                    || outcome.Accepted && now >= outcome.At + Interaction.NoticeMilliseconds
+                    || outcome.Status is "QueueFull" && !_full)
             {
                 return (null, null);
             }
