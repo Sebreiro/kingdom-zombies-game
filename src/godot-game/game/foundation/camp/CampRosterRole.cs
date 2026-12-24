@@ -3,24 +3,20 @@ using Reader = KingdomZombies.Foundation.Camp.CampRosterReader;
 namespace KingdomZombies.Foundation.Camp;
 
 /// <summary>
-/// Holds one configured job: its ID and its group, requirement and requirement-item copy rows. <see cref="Site"/>
-/// is the site kind whose Works rows give the limit of the job. <see cref="Carry"/> is the copy row of the activity
+/// Holds one configured job: its ID and the copy row of its tool, or null without one. <see cref="Site"/> is the site
+/// kind whose Works rows give the limit of the job. <see cref="Carry"/> is the copy row of the activity
 /// line while a holder brings the goods of the job itself to the stash and <see cref="CarryActivity"/> is the
 /// activity of that record on the wire. Both are null for a job without goods of its own.
 /// </summary>
 internal sealed record CampRosterRole
 {
-    internal CampRosterRole(string id, string group, string requirement, string? item)
+    internal CampRosterRole(string id, string? item)
     {
         Id = id;
-        Group = group;
-        Requirement = requirement;
         Item = item;
     }
 
     internal string Id { get; init; }
-    internal string Group { get; init; }
-    internal string Requirement { get; init; }
     internal string? Item { get; init; }
     internal string? Site { get; init; }
     internal string? Carry { get; init; }

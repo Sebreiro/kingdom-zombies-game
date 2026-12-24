@@ -233,7 +233,7 @@ public sealed class CampPeopleRowsTests
             string[] work = Strings(row: config, name: "work");
             bool saws = work.Contains(value: "saw-wood", comparer: StringComparer.Ordinal);
             bool crafts = work.Contains(value: "craft", comparer: StringComparer.Ordinal);
-            (role.Requirement, role.Item, role.Site, role.Carry).ShouldBe(expected: (
+            (CampOldRequirement.Row, role.Item, role.Site, role.Carry).ShouldBe(expected: (
                     "camp.people.requirement." + tool, tool is "none" ? null : "camp.people.requirement-item." + tool,
                     saws ? "Sawmill" : crafts ? "Workshop" : null, saws ? "camp.activity.carrying-wood" : null),
                     customMessage: role.Id);
