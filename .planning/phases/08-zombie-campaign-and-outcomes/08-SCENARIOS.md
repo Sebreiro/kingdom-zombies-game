@@ -60,6 +60,7 @@ One solo process runs the rows in their order. Every row starts a fresh run from
 | `campaign.headless.sources`, 2 | `camp-siege`, `full`, ends at about 1,815,000 | AC-21, AC-22, AC-27, AC-29, AC-56 | 16 warriors. Destroy `left.portal.1` 100 s before the night of day 2 and `left.portal.2` 20 s after nightfall. Hit `right.portal.1` with 1 damage 40 s after nightfall and 5 s before the dawn | The night uses `left.portal.2` and `right.portal.1` only. The rest of the destroyed source never comes, its living zombies keep their items, and no other source replaces it. At `right.portal.1` the defense starts before the retaliation that was ready earlier, both after the regular release. The defense that is ready 3 s before the dawn goes on after it, and no other wave is open then |
 | `campaign.headless.defenders`, 3 | `camp`, `short`, ends before 120,000 | AC-19, AC-23, AC-24, AC-56 | Walk to +76 u, stay 5,000 ms, hit `right.portal.1` with 0 and with 10 damage. Walk home. Hit it again below and above 30 s after the first hit. Hit `left.portal.2` and `left.portal.3` with 1 damage | Nearness and the refused hit call nobody. The hit with 10 damage calls six defenders of stage 0, ready after 2,000 ms, without a cue, a notice, a warning or danger music before the first one. The hit below 30 s calls nobody, the later one calls wave 2. The farther portals call 10 defenders of stage 1 and 14 of stage 2 while `left.portal.1` lives |
 | `campaign.headless.retaliation`, 4 | `camp-siege`, `short`, ends before 400,000 | AC-25 to AC-28, AC-56 | 16 warriors. Destroy `left.portal.1`, 10 s later `left.portal.2`. Hit `right.portal.1` with 1 damage. Send the lethal hit on `left.portal.1` again | Each destruction commits one wave at the nearest living portal of each side, ready at once and silent. The rest of the destroyed source is cancelled. At `right.portal.1` the defense starts before the retaliation that was ready earlier, both after the running release. The repeated hit is refused and changes nothing. The second release has the same times as the first one, although many zombies live |
+| `campaign.headless.belongings`, 6 | `camp-siege`, `short`, ends before 590,000 | AC-11, AC-13, AC-14, AC-56 | 16 warriors. Read the whole stash. Hit `right.portal.1` and `right.portal.3` with 1 damage. As long as no archer that has shot was judged, hit `right.portal.3` again, at most five times, 30,500 ms apart, the last time before 330,000. Wait behind the warriors, walk to each corpse in reach before a helper takes anything, select it and open its containers. Read the stash again at the end | Every zombie has money, trousers and the promise of its type from its first row on. A corpse has the same items with the same IDs and counts, and none is new, repaired or filled up. Each shot of an archer costs one arrow, whatever it aimed at, and the total never rises. No zombie holds an item of the stash or gets one. What is new in the stash was on a zombie or a person, and what left it is with a person. At least three corpses are judged, one of them of an archer that has shot. Fewer fail with `CAMPAIGN_CORPSES`, no archer with `CAMPAIGN_NO_ARCHER` |
 
 **Steps.** A quiet day goes in far steps. While a zombie lives or a wave is open the steps are near ones, so the fights are those of a real run. In `nights` a step is at most 150 ms while a zombie is within 45 u of the main building, because a warrior meets and kills a zombie within one longer step.
 
@@ -114,6 +115,16 @@ One solo process runs the rows in their order. Every row starts a fresh run from
 | Free moments of `right.portal.1` | T0 + 60,000 for the defense, T0 + 70,000 for the retaliation |
 | Last check | T0 + 130,500, after the last spawn at T0 + 120,000 |
 
+**`campaign.headless.belongings`.** T is the first hit, at about 9,000. The clock starts at 0 in daylight, and helpers haul only in daylight.
+
+| What | Host time |
+| --- | --- |
+| Six zombies of `right.portal.1` | At the warriors from T + 30,000 on, dead at about T + 50,000. The first corpses are judged then |
+| Fourteen zombies of `right.portal.3` | A runner needs 94 s, an archer 180 s, a bloater or a brute 254 s to the wall |
+| Corpse of an archer | At about T + 225,000, when no living zombie is within 14 u of the way |
+| Last further hit | Before 330,000, so its archer arrives before 520,000 |
+| End | Before 590,000 |
+
 ### Measured seconds
 
 Real time of one row on the development machine, without the start of the process. An allowance is at least 1.4 times the slowest pass, rounded up to 10 s, and never below 60 s. The driver checks its limits against this table.
@@ -124,6 +135,7 @@ Real time of one row on the development machine, without the start of the proces
 | `campaign.headless.sources` | 86.0 s | 130 s |
 | `campaign.headless.defenders` | 15.1 s | 60 s |
 | `campaign.headless.retaliation` | 24.8 s | 60 s |
+| `campaign.headless.belongings` | 115.8 s | 300 s |
 
 The whole group has 60 s for the session, 20 s for each reset and these allowances, so 560 s. The runner allows at most 60 minutes.
 
@@ -133,3 +145,6 @@ The whole group has 60 s for the session, 20 s for each reset and these allowanc
 - Two destructions in exactly one moment: `RetaliationTests`. Each request of a driver is a moment of its own.
 - A Regular wave that still waits at the dawn: `ReleaseQueueTests`. It needs more than 300 s of other work at one portal.
 - The exact edges at 2,000 and 30,000 ms: `PortalDefenseTests`.
+- The bounds of each draw and the same draw for the same seed (AC-12): `ZombieLoadoutTests`. A mode has one seed, so a row sees one draw of each wave.
+- Exhausted reserves, a broken weapon and what happens without room (AC-13): `ZombieAmmunitionTests` and `ZombieLoadoutTests`. An archer dies long before it has shot 24 arrows.
+- Which visit of a camp survivor moved which item of the stash: the camp events name no such visit. The row checks where each item was instead.

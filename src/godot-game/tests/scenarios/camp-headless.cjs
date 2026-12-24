@@ -1148,26 +1148,40 @@ async function stashIds(state, peer) {
   }
 }
 
-// The rows plus every item up to three container levels below them, read through workspace windows of `scope`.
+// The rows plus every item up to three container levels below them, read through workspace windows of `scope`. The
+// game opens at most `MaximumWindows` at once, so many containers are read in parts, each with the way that leads to it.
+const MaximumWindows = 16;
 async function nestedIds(state, peer, scope, top) {
   const rows = [...top];
-  let opened = [];
+  const paths = new Map(top.map(entry => [entry.Id, []]));
+  const opened = new Set();
+  const own = scope === 'own';
   for (let depth = 0; depth < 3; depth++) {
-    const containers = rows.filter(entry => entry.StorageWidth > 0).map(entry => entry.Id)
-      .filter(id => !opened.includes(id));
-    if (!containers.length) break;
-    opened = [...opened, ...containers];
-    const own = scope === 'own';
-    await inject(state, peer, {action: 'survivors-workspace', own: own ? opened : [], external: own ? [] : opened});
-    const windows = await sample(state, peer, row => opened.every(id => Object.entries(row.survivors.Views)
-      .some(([name, view]) => name.startsWith(scope + '.') && view.Header.ContainerId === id)), 'nested ' + scope);
-    for (const [name, view] of Object.entries(windows.survivors.Views)) {
-      if (!name.startsWith(scope + '.')) continue;
-      for (const entry of view.Rows) if (!rows.some(known => known.Id === entry.Id)) rows.push(entry);
+    const waiting = rows.filter(entry => entry.StorageWidth > 0 && !opened.has(entry.Id)).map(entry => entry.Id);
+    if (!waiting.length) break;
+    while (waiting.length) {
+      const batch = new Set();
+      while (waiting.length && new Set([...batch, ...paths.get(waiting[0]), waiting[0]]).size <= MaximumWindows) {
+        const id = waiting.shift();
+        for (const step of [...paths.get(id), id]) batch.add(step);
+        opened.add(id);
+      }
+      const ids = [...batch];
+      await inject(state, peer, {action: 'survivors-workspace', own: own ? ids : [], external: own ? [] : ids});
+      const windows = await sample(state, peer, row => ids.every(id => Object.entries(row.survivors.Views)
+        .some(([name, view]) => name.startsWith(scope + '.') && view.Header.ContainerId === id)), 'nested ' + scope);
+      for (const [name, view] of Object.entries(windows.survivors.Views)) {
+        if (!name.startsWith(scope + '.')) continue;
+        for (const entry of view.Rows) {
+          if (paths.has(entry.Id)) continue;
+          rows.push(entry);
+          paths.set(entry.Id, [...paths.get(view.Header.ContainerId) ?? [], view.Header.ContainerId]);
+        }
+      }
     }
   }
   await inject(state, peer, {action: 'survivors-workspace', own: [], external: []});
-  return rows.map(({Id, DefinitionId, Quantity}) => ({Id, DefinitionId, Quantity}));
+  return rows.map(({Id, DefinitionId, Quantity, Condition}) => ({Id, DefinitionId, Quantity, Condition}));
 }
 
 async function hauling(state) {
@@ -2042,5 +2056,5 @@ module.exports = {
     tap, hold, move, camp, person, site, money, campView, stream, sample, step, content, world, tracked, stash,
     elapsedOf, summary, toMain, openCamp, campTab, closeCamp, press, standAt, openSite, closeSite, siteOrder, volley,
     shoot, header, eligibility, foodStock, siteX, tierOf, bowDamage, allWest, eventsOf, campContent, orderControl,
-    rolePrice, recruitPrice, unassigned, settled, depositsBeforeWork},
+    rolePrice, recruitPrice, unassigned, settled, depositsBeforeWork, inventoryIds, stashIds},
 };

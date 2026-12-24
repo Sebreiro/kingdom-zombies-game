@@ -26,6 +26,7 @@ const caseAllowanceMs = {
   'campaign.headless.sources': 130_000,
   'campaign.headless.defenders': 60_000,
   'campaign.headless.retaliation': 60_000,
+  'campaign.headless.belongings': 300_000,
 };
 
 const SubunitsPerUnit = 1000;
@@ -33,6 +34,8 @@ const auditFile = 'campaign-audit.ndjson';
 // The game reads the hidden facts at most once per this time of its process (CampaignAuditFile).
 const AuditReadMs = 100;
 const attackKind = 'fixture-portal-attack';
+const bow = 'IT-07';
+const arrows = 'IT-02';
 const newest = peer => lines(path.join(peer.directory, 'frames.ndjson')).at(-1) ?? null;
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -380,7 +383,81 @@ const rules = {
         : zombie.Id + ' has health ' + later.Health + ', not ' + expected;
     });
   }),
+
+  // A corpse holds what the zombie carried in its last living moment. Only its own shots used arrows up, so an empty
+  // stack of arrows may be gone. A fight can wear an item out, and nothing is added, filled up or repaired.
+  deathLoot: judge({living: {Id: 'text', Items: [itemShape()]}, corpse: {Id: 'text', Items: [itemShape()]},
+    arrows: {start: 'number', shot: 'number'}}, ({living, corpse, arrows: {start, shot}}) => {
+    if (corpse.Id !== living.Id) return 'the corpse is of ' + corpse.Id + ', not of ' + living.Id;
+    const left = arrowsIn(corpse.Items);
+    return first(corpse.Items, item => {
+      const old = living.Items.find(entry => entry.Id === item.Id);
+      const what = living.Id + ' item ' + item.Id + ' ' + item.Definition;
+      if (!old) return what + ' is new';
+      if (old.Definition !== item.Definition) return what + ' was ' + old.Definition;
+      if (item.Quantity > old.Quantity) return what + ' grew from ' + old.Quantity + ' to ' + item.Quantity;
+      if (item.Quantity < old.Quantity && item.Definition !== arrows) return what + ' lost '
+        + (old.Quantity - item.Quantity);
+      return (item.Durability === null) !== (old.Durability === null) || item.Durability > old.Durability
+        ? what + ' has condition ' + item.Durability + ', not ' + old.Durability : null;
+    }) ?? first(living.Items, item => item.Definition === arrows || corpse.Items.some(entry => entry.Id === item.Id)
+      ? null : living.Id + ' item ' + item.Id + ' ' + item.Definition + ' is missing')
+      ?? (new Set(corpse.Items.map(item => item.Id)).size < corpse.Items.length ? living.Id + ' has an item twice' : null)
+      ?? (start - shot === left ? null
+        : living.Id + ' has ' + left + ' arrows left after ' + shot + ' shots with ' + start);
+  }),
 };
+
+const arrowsIn = items => items.filter(item => item.Definition === arrows)
+  .reduce((total, item) => total + item.Quantity, 0);
+
+// The arrows of a living archer: one less for each shot, whatever it aimed at, and never one more. Each row holds the
+// arrows at its time. A strike begins with the shot, so a shot at the time of a row is already paid in it.
+const arrowsFall = judge({Id: 'text', start: 'number', shots: [{At: 'number', Target: 'text'}],
+  rows: [{Elapsed: 'number', Arrows: 'number'}]}, ({Id, start, shots, rows}) => {
+  if (rows.at(-1).Elapsed < shots[0].At) return Id + ' was not seen after its first shot';
+  return first(rows, (row, index) => {
+    if (index && row.Arrows > rows[index - 1].Arrows) return Id + ' got arrows at ' + row.Elapsed;
+    const fired = shots.filter(shot => shot.At <= row.Elapsed);
+    return start - row.Arrows === fired.length ? null : Id + ' used ' + (start - row.Arrows) + ' arrows for '
+      + fired.length + ' shots until ' + row.Elapsed + ', the last one at ' + (fired.at(-1)?.Target ?? 'nothing');
+  });
+});
+
+// What every zombie carries from its first moment on: money and trousers, and the promise of its type.
+const spawnLoot = judge({zombie: {Id: 'text', Archetype: 'text', Items: [itemShape()]}, loot: {
+  generation: {moneyItemRef: 'text', clothingItemRef: 'text', minimumMoney: 'number'},
+  guarantees: {archer: {weaponItemRef: 'text', arrowsItemRef: 'text', arrows: ['number']},
+    armored: {armorItemRefs: ['text']}}}}, ({zombie, loot: {generation, guarantees: {archer, armored}}}) => {
+  const usable = ids => zombie.Items.some(item => ids.includes(item.Definition) && item.Durability !== 0);
+  const total = id => zombie.Items.filter(item => item.Definition === id).reduce((sum, item) => sum + item.Quantity, 0);
+  const lacking = what => zombie.Id + ', ' + zombie.Archetype + ', has no ' + what;
+  if (total(generation.moneyItemRef) < generation.minimumMoney) return lacking('money');
+  if (!usable([generation.clothingItemRef])) return lacking('trousers');
+  if (zombie.Archetype === 'armored' && !usable(armored.armorItemRefs)) return lacking('usable body armor');
+  if (zombie.Archetype !== 'archer') return null;
+  if (!usable([archer.weaponItemRef])) return lacking('usable bow');
+  const [least, most] = archer.arrows;
+  // An archer may find some more arrows by chance, so only the smaller number is a promise about the total.
+  return total(archer.arrowsItemRef) >= least && most >= least ? null
+    : lacking(least + ' arrows but ' + total(archer.arrowsItemRef));
+});
+
+// No zombie takes anything from the stash: its items never have an ID of the stash and never become more, and what is
+// new in the stash was on a zombie or a person before. What left the stash is with a person of the camp.
+const stashKept = judge({before: ['number'], after: ['number'], people: ['number'],
+  zombies: [{Id: 'text', first: [itemShape()], last: maybeEmpty(itemShape())}]}, ({before, after, people, zombies}) => {
+  const worn = new Set(zombies.flatMap(zombie => zombie.first.map(item => item.Id)));
+  const held = new Set(people);
+  return first(zombies, zombie => first(zombie.last, item => {
+    const old = zombie.first.find(entry => entry.Id === item.Id);
+    if (before.includes(item.Id)) return zombie.Id + ' holds item ' + item.Id + ' of the stash';
+    return old && item.Quantity <= old.Quantity ? null : zombie.Id + ' got item ' + item.Id;
+  })) ?? first([...worn], id => before.includes(id) ? 'item ' + id + ' of the stash came with a zombie' : null)
+    ?? first(after, id => before.includes(id) || worn.has(id) || held.has(id) ? null
+      : 'item ' + id + ' came into the stash from nowhere')
+    ?? first(before, id => after.includes(id) || held.has(id) ? null : 'item ' + id + ' left the stash to nobody');
+});
 
 function waveInputs() {
   return {Id: 'text', Count: 'number', Stage: 'number', Weights: ['number'], Quality: 'text'};
@@ -577,6 +654,24 @@ const judges = {
         .map(([Elapsed, X]) => ({Elapsed, X, Health: 65, Guard: null}))}], harm: [{Subject: 'zombie-1', At: 55_000}]}},
 };
 
+Object.assign(judges, {
+  deathLoot: {judge: rules.deathLoot, mayBeEmpty: [],
+    good: {living: {Id: 'zombie-1', Items: [itemSample(1), itemSample(2, {Definition: arrows, Quantity: 30})]},
+      corpse: {Id: 'zombie-1', Items: [itemSample(1), itemSample(2, {Definition: arrows, Quantity: 30})]},
+      arrows: {start: 32, shot: 2}}},
+  arrowsFall: {judge: arrowsFall, mayBeEmpty: [],
+    good: {Id: 'zombie-1', start: 30, shots: [{At: 2000, Target: 'right.wall.1'}, {At: 3000, Target: 'survivor-01'}],
+      rows: [{Elapsed: 1000, Arrows: 30}, {Elapsed: 2000, Arrows: 29}, {Elapsed: 3300, Arrows: 28}]}},
+  spawnLoot: {judge: spawnLoot, mayBeEmpty: [],
+    good: {zombie: {Id: 'zombie-1', Archetype: 'archer', Items: [itemSample(1), itemSample(2, {Definition: 'IT-12'}),
+      itemSample(3, {Definition: bow}), itemSample(4, {Definition: arrows, Quantity: 30})]},
+    loot: {generation: {moneyItemRef: 'IT-01', clothingItemRef: 'IT-12', minimumMoney: 1}, guarantees: {
+      archer: {weaponItemRef: bow, arrowsItemRef: arrows, arrows: [24, 48]}, armored: {armorItemRefs: ['IT-19']}}}}},
+  stashKept: {judge: stashKept, mayBeEmpty: ['zombies.last'],
+    good: {before: [1, 2], after: [1, 11], people: [2, 11], zombies: [{Id: 'zombie-1', first: [itemSample(11)],
+      last: [itemSample(11, {Quantity: 1})]}, {Id: 'zombie-2', first: [itemSample(12)], last: []}]}},
+});
+
 // Fails a row with the violation of its judge.
 function requireRule(name, violation) {
   if (violation !== null) throw new Error('CAMPAIGN_RULE ' + name + ': ' + violation);
@@ -724,8 +819,6 @@ async function portalHit(state, host, target, damage, expected = 'Accepted') {
 
 const meleeRole = 'melee-warrior';
 const archerRole = 'warrior-archer';
-const bow = 'IT-07';
-const arrows = 'IT-02';
 
 // Whether a survivor of a complete record carries what its warrior role needs.
 function armed(view, id, content) {
@@ -859,6 +952,44 @@ function chronicle(state, peer, before) {
   return {events: () => { pull(); return [...events.values()]; }, harm: () => { pull(); return harm; },
     guards: () => { pull(); return guards; },
     contacts: () => { pull(); return contacts; }, stop: pull.stop};
+}
+
+// What the complete records tell about the dead zombies and the shots: the corpse of each zombie with its place and
+// time, the first moment at which a helper was beside a corpse or left it with items, and the start of every shot of a
+// zombie. A strike with an aim is a shot or a spit. `count` is the number of complete records.
+const HelperReach = 3000;
+function remains(state, peer, before) {
+  const bodies = new Map();
+  const shots = new Map();
+  const touched = new Map();
+  const helpers = new Map();
+  let count = 0;
+  const pull = camp.helpers.stream(state, peer, before, row => {
+    const {world, now} = reading.of(row);
+    count++;
+    for (const {Ids, Targets, X, Died} of world.Bodies) {
+      Ids.forEach((id, index) => bodies.has(id) || bodies.set(id, {Id: id, Corpse: Targets[index],
+        X: X[index] * 10, Died: Died[index]}));
+    }
+    for (const {Id, Activity, TargetId} of world.People) {
+      const goal = Activity === 'Hauling' ? TargetId : null;
+      const last = helpers.get(Id) ?? null;
+      helpers.set(Id, goal);
+      if (goal !== null && last !== null && goal !== last && !touched.has(last)) touched.set(last, now);
+      const body = [...bodies.values()].find(entry => entry.Corpse === goal);
+      const helper = body && world.Actors.find(actor => actor.Id === Id);
+      if (helper && !touched.has(goal) && Math.abs(helper.X - body.X) <= HelperReach) touched.set(goal, now);
+    }
+    for (const {Ids, Strikes} of world.Hostiles) {
+      for (const [index, since, , aim] of Strikes) {
+        if (aim === null) continue;
+        if (!shots.has(Ids[index])) shots.set(Ids[index], new Set());
+        shots.get(Ids[index]).add(since);
+      }
+    }
+    return undefined;
+  });
+  return {read: () => { pull(); return {bodies, shots, touched, count}; }, stop: pull.stop};
 }
 
 // Host time up to a target. While a zombie lives, a wave is open or an edge is near, the time goes in near steps, so
@@ -1241,6 +1372,135 @@ async function retaliation(state) {
     silence: noticeSubject, waves, freeAt: T0 + 60_000, repeated: repeated.status, spawns, living, end});
 }
 
+// A zombie farther away than this does not turn to a person on the way to a corpse.
+const QuietSubunits = 14_000;
+
+// The life of each zombie in the audit rows: its first and its last row, and what its shots cost.
+function livesOf(rows, shots) {
+  const lives = new Map();
+  for (const row of rows) {
+    for (const zombie of row.Zombies) {
+      const Arrows = arrowsIn(zombie.Items);
+      if (!lives.has(zombie.Id)) lives.set(zombie.Id, {first: zombie, start: Arrows, rows: [], targets: []});
+      const life = lives.get(zombie.Id);
+      life.last = zombie;
+      life.rows.push({Elapsed: row.Elapsed, Arrows});
+      life.targets.push(zombie.TargetId ?? 'nothing');
+    }
+  }
+  for (const [id, life] of lives) {
+    life.shots = life.start === 0 ? [] : [...shots.get(id) ?? []].sort((a, b) => a - b).map(At => ({At,
+      Target: life.targets[Math.max(0, life.rows.findLastIndex(row => row.Elapsed <= At))]}));
+  }
+  return lives;
+}
+
+async function belongings(state) {
+  const {peer, first: opening} = await enterCampaign(state, 'solo', 'camp-siege');
+  const content = campaignContent(state.root);
+  const [one, three] = ['right.portal.1', 'right.portal.3'];
+  const [Needed, LastCall, Calls, End] = [3, 330_000, 6, 590_000];
+  const camped = await moreDefenders(state, peer, 16);
+  await toMain(state, peer);
+  const before = (await camp.helpers.stashIds(state, peer)).map(item => item.Id);
+  const told = remains(state, peer, newest(peer));
+  await portalHit(state, peer, one, 1);
+  let called = (await portalHit(state, peer, three, 1)).at;
+  let calls = 1;
+  const judged = [];
+  const skipped = new Map();
+  const isArcher = zombie => zombie.Archetype === 'archer';
+  const shooter = () => judged.some(entry => isArcher(entry) && entry.shots > 0);
+  const me = () => reading(peer).brief.Survivor.X;
+  const near = {near: 300, watch: true};
+  // No living zombie stands within reach of the way between two places.
+  const clear = (row, x) => {
+    const [low, high] = [Math.min(me(), x), Math.max(me(), x)];
+    return row.Zombies.every(zombie => zombie.X < low - QuietSubunits || zombie.X > high + QuietSubunits);
+  };
+  const open = (id, corpse) => !judged.some(entry => entry.Id === id) && !skipped.has(id)
+    && !told.read().touched.has(corpse);
+
+  const loot = async body => {
+    const beside = body.X - Math.sign(body.X - me()) * SubunitsPerUnit;
+    await walk(state, peer, beside, 'corpse of ' + body.Id, () => !open(body.Id, body.Corpse)
+      || !clear(audit(peer), body.X), near);
+    if (Math.abs(me() - body.X) > 1500 || !open(body.Id, body.Corpse)) return;
+    const items = await camp.helpers.inventoryIds(state, peer, {TargetKind: 'Corpse', TargetId: body.Corpse});
+    const readAt = reading(peer).now;
+    const {touched, shots} = told.read();
+    if (touched.has(body.Corpse)) {
+      skipped.set(body.Id, 'a helper came at ' + touched.get(body.Corpse));
+      return;
+    }
+    const life = livesOf(auditRows(peer), shots).get(body.Id);
+    const living = {Id: body.Id, Items: life.last.Items};
+    const corpse = {Id: body.Id, Items: items.map(({Id, DefinitionId, Quantity, Condition}) => ({Id,
+      Definition: DefinitionId, Quantity, Durability: Condition}))};
+    const subject = {living, corpse, arrows: {start: life.start, shot: life.shots.length}};
+    requireRule('deathLoot', rules.deathLoot(subject));
+    judged.push({Id: body.Id, Archetype: life.last.Archetype, WaveId: life.last.WaveId, X: body.X, died: body.Died,
+      readAt, shots: life.shots.length, subject});
+  };
+
+  for (;;) {
+    const row = await freshAudit(state, peer);
+    const now = reading(peer).now;
+    if (judged.length >= Needed && shooter()) break;
+    if (now >= End) {
+      throw new Error(shooter() ? 'CAMPAIGN_CORPSES ' + judged.length + ' of ' + Needed : 'CAMPAIGN_NO_ARCHER ' + calls);
+    }
+    const coming = row.Zombies.some(isArcher) || row.Waves.some(wave => wave.SourceId === three);
+    if (!shooter() && !coming && calls < Calls && now >= called + 30_500 && now <= LastCall) {
+      called = (await portalHit(state, peer, three, 1)).at;
+      calls++;
+      continue;
+    }
+    // An archer that has shot comes first, as long as none was judged, and then the nearest corpse.
+    const {bodies, shots} = told.read();
+    const wanted = id => !shooter() && shots.has(id) && spawnsOf(auditRows(peer)).some(entry => entry.Id === id
+      && isArcher(entry));
+    const body = [...bodies.values()].filter(entry => open(entry.Id, entry.Corpse) && clear(row, entry.X))
+      .sort((a, b) => wanted(b.Id) - wanted(a.Id) || Math.abs(a.X - me()) - Math.abs(b.X - me()))[0];
+    if (body) {
+      await loot(body);
+      continue;
+    }
+    // The player stays behind the warriors and out of reach, and goes along when the fight goes away.
+    const front = Math.min(...row.Zombies.map(zombie => zombie.X), 100_000);
+    const post = Math.max(4000, Math.min(22_000, front - QuietSubunits - 3000));
+    if (Math.abs(me() - post) > 2000) await walk(state, peer, post, 'behind the warriors', null, near);
+    else await fightTo(state, peer, Math.min(End, now + 1000), [], {near: 1000, close: 300});
+  }
+
+  await walk(state, peer, 500, 'home', null, near);
+  await toMain(state, peer);
+  const after = (await camp.helpers.stashIds(state, peer)).map(item => item.Id);
+  await freshAudit(state, peer);
+  const rows = auditRows(peer);
+  const {shots, count} = told.read();
+  told.stop();
+  const lives = [...livesOf(rows, shots).values()];
+  for (const life of lives) requireRule('spawnLoot', spawnLoot({zombie: life.first, loot: content.loot}));
+  const archers = lives.filter(life => isArcher(life.first)).map(life => ({Id: life.first.Id, start: life.start,
+    shots: life.shots, rows: life.rows}));
+  const shooters = archers.filter(archer => archer.shots.length);
+  assert(shooters.length > 0, 'an archer has shot');
+  for (const archer of shooters) requireRule('arrowsFall', arrowsFall(archer));
+  for (const archer of archers.filter(entry => !entry.shots.length)) {
+    assert(archer.rows.every(row => row.Arrows === archer.start), archer.Id + ' lost arrows without a shot');
+  }
+  const people = [...new Set(rows.flatMap(row => row.People.flatMap(person => person.Items.map(item => item.Id))))];
+  requireRule('stashKept', stashKept({before, after, people, zombies: lives.map(({first: born, last}) => ({Id: born.Id,
+    first: born.Items, last: last.Items}))}));
+  const end = requireTime(reading(peer).now, 0, End, 'the end');
+  return campaignEvidence(state, 'campaign.headless.belongings', peer, {first: opening.frame, camped, calls, judged,
+    skipped: [...skipped], archers: shooters.map(({Id, start, shots: fired}) => ({Id, start, shots: fired})),
+    zombies: lives.map(life => [life.first.Id, life.first.WaveId, life.first.Archetype]), records: count,
+    stash: {before: before.length, after: after.length, gained: after.filter(id => !before.includes(id)),
+      gone: before.filter(id => !after.includes(id))}, end});
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Group lifecycle.
 
@@ -1249,6 +1509,7 @@ const cases = tracked({
   'campaign.headless.sources': sources,
   'campaign.headless.defenders': defenders,
   'campaign.headless.retaliation': retaliation,
+  'campaign.headless.belongings': belongings,
 });
 
 function budgetMs(ids) {
@@ -1267,6 +1528,7 @@ module.exports = {
   helpers: {reading, quietRow, quietSpan, auditRows, audit, freshAudit, seen, campaignContent, requireRunning, pass,
     passTo, watchTo, waitAudit, requireTime, clockEdges, campaignEdges, enterCampaign, surfaceOf, headlessIo,
     resetRun, closeCampaign, walk, portalHit, armed, moreDefenders, portalOf, waveOf, wavesOf, spawnsOf, fallenSpan,
-    chronicle, fightTo, trailsOf, walkOf, nightOf, silence, requireRule, lacks, campaignEvidence},
-  rules, judges, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks,
+    chronicle, remains, livesOf, fightTo, trailsOf, walkOf, nightOf, silence, requireRule, lacks, campaignEvidence},
+  rules, judges, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
+  stashKept,
 };

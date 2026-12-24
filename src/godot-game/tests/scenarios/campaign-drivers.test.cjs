@@ -860,6 +860,54 @@ test('Difficulty_PlayersOrLivingZombies_Violates', () => {
   refuses(rules.difficulty, sample => { sample.stage.to = 0; }, /^the stage went from 0 to 0$/);
 });
 
+test('DeathLoot_AnythingNewMoreOrMissing_Violates', () => {
+  assert.equal(rules.deathLoot(judges.deathLoot.good), null, 'the same items, two shots');
+  const own = (sample, place) => sample[place].Items;
+  assert.equal(judged(rules.deathLoot, sample => { own(sample, 'living')[1].Quantity = 31;
+    sample.arrows.shot = 2; }), null, 'a last shot after the last look');
+  assert.equal(judged(rules.deathLoot, sample => { own(sample, 'corpse')[0].Durability = 40; }), null, 'worn out');
+  assert.equal(judged(rules.deathLoot, sample => { own(sample, 'corpse').splice(1); sample.arrows.shot = 32; }), null,
+    'all arrows shot');
+  refuses(rules.deathLoot, sample => own(sample, 'corpse').push({...own(sample, 'corpse')[0], Id: 9}), /9 IT-01 is new/);
+  refuses(rules.deathLoot, sample => { own(sample, 'corpse')[0].Quantity = 3; }, /grew from 2 to 3/);
+  refuses(rules.deathLoot, sample => { own(sample, 'corpse')[0].Quantity = 1; }, /lost 1/);
+  refuses(rules.deathLoot, sample => { own(sample, 'corpse')[0].Durability = 101; }, /condition 101, not 100/);
+  refuses(rules.deathLoot, sample => { own(sample, 'corpse')[0].Durability = null; }, /condition null/);
+  refuses(rules.deathLoot, sample => own(sample, 'corpse').splice(0, 1), /1 IT-01 is missing/);
+  refuses(rules.deathLoot, sample => { sample.arrows.shot = 3; }, /30 arrows left after 3 shots with 32/);
+  refuses(rules.deathLoot, sample => own(sample, 'corpse').splice(1), /0 arrows left/);
+  refuses(rules.deathLoot, sample => { sample.corpse.Id = 'zombie-2'; }, /the corpse is of zombie-2/);
+});
+
+test('ArrowsFall_RiseOrFreeShot_Violates', () => {
+  const {arrowsFall} = headless;
+  refuses(arrowsFall, sample => { sample.rows[2].Arrows = 30; }, /got arrows at 3300/);
+  refuses(arrowsFall, sample => { sample.rows[1].Arrows = 30; }, /used 0 arrows for 1 shots until 2000.*right\.wall\.1/);
+  refuses(arrowsFall, sample => { sample.rows[2].Arrows = 27; }, /used 3 arrows for 2 shots/);
+  refuses(arrowsFall, sample => sample.rows.splice(1), /not seen after its first shot/);
+});
+
+test('SpawnLoot_MissingPromise_Violates', () => {
+  const {spawnLoot} = headless;
+  const items = sample => sample.zombie.Items;
+  assert.equal(judged(spawnLoot, sample => { sample.zombie.Archetype = 'runner'; items(sample).splice(2); }), null);
+  refuses(spawnLoot, sample => items(sample).splice(0, 1), /no money/);
+  refuses(spawnLoot, sample => items(sample).splice(1, 1), /no trousers/);
+  refuses(spawnLoot, sample => { items(sample)[2].Durability = 0; }, /no usable bow/);
+  refuses(spawnLoot, sample => { items(sample)[3].Quantity = 23; }, /no 24 arrows but 23/);
+  refuses(spawnLoot, sample => { sample.zombie.Archetype = 'armored'; }, /no usable body armor/);
+});
+
+test('StashKept_ItemsMovedByAZombie_Violates', () => {
+  const {stashKept} = headless;
+  refuses(stashKept, sample => { sample.zombies[0].last[0].Id = 1; }, /holds item 1 of the stash/);
+  refuses(stashKept, sample => { sample.zombies[0].last[0].Id = 7; }, /got item 7/);
+  refuses(stashKept, sample => { sample.zombies[0].last[0].Quantity = 5; }, /got item 11/);
+  refuses(stashKept, sample => { sample.zombies[1].first[0].Id = 2; }, /came with a zombie/);
+  refuses(stashKept, sample => sample.after.push(99), /99 came into the stash from nowhere/);
+  refuses(stashKept, sample => sample.after.shift(), /1 left the stash to nobody/);
+});
+
 test('CampaignHeadless_Budget_SumsSelectedCaseAllowances', () => {
   const {maximumBudgetMs} = require('../../tools/game-tests/scenario-group.cjs');
   const {budgetMs, caseAllowanceMs: allowances, sessionAllowanceMs, resetAllowanceMs} = headless;

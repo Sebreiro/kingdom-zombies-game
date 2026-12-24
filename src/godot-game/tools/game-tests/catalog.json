@@ -1862,6 +1862,51 @@
       "phaseEnd": true
     },
     {
+      "id": "campaign.headless.belongings",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 6,
+      "owner": 8,
+      "tier": 2,
+      "title": "Follow the belongings of a zombie from its spawn to its corpse",
+      "requirements": [
+        "ZOMB-02",
+        "COMBAT-04"
+      ],
+      "sourceIds": [
+        "A-14",
+        "A-26",
+        "A-32"
+      ],
+      "importance": "High",
+      "rationale": "Belongings that change at the death, arrows that never run out or a zombie that uses the stash would make loot and a siege unfair, and only a real fight joins these rules.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-siege with ordinary Start, buy warriors at the main fire until the camp has 16 and read the whole stash.",
+      "actions": [
+        "Hit the first and the third right portal once each. Hit the third one again, at most five times, as long as no archer that has shot was judged.",
+        "Wait behind the warriors, walk to each corpse in reach before a helper gets there, select it and open its containers.",
+        "Go home and read the whole stash again."
+      ],
+      "expected": "Every zombie carries money, trousers and the promise of its type from its first moment on. A corpse holds the same items with the same IDs and counts, and none is new, repaired or filled up. Each shot of an archer costs one arrow that it carried, whatever it shot at. No zombie ever holds an item of the stash. At least three corpses are judged, one of them of an archer that has shot.",
+      "reset": "Leave the run through resetRun in the same solo process and start another run.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
       "id": "camp.solo.window",
       "adapter": "scenario",
       "group": "camp.solo",
