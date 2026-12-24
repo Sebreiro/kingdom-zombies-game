@@ -28,7 +28,8 @@ internal static class ShelterDuty
     /// decides whether a survivor inside stays inside. A survivor whose record says "inside" while it is outside
     /// (its building fell, a player had it, no place was left) is not held: the duty decides again for it. While
     /// the alarm of the bell is active nobody stays inside: the bell duty gives the survivor its next record in the
-    /// same step, and the inside rule puts it outside at the publication of that step.
+    /// same step, and the inside rule puts it outside at the publication of that step. By day a lumberjack inside its
+    /// sawmill is held until the evening (<see cref="SawDuty.Holds"/>).
     /// </summary>
     internal static bool Early(CampPolicyContext context, RunSurvivor survivor, CampActivity activity)
     {
@@ -40,7 +41,8 @@ internal static class ShelterDuty
         return context.Night && activity.Kind == CampActivityKind.Sheltering && activity.Stage == 1
                 && survivor.InsideId is not null
                 && StringComparer.Ordinal.Equals(x: survivor.InsideId, y: activity.TargetId)
-                && RunCampSafety.IsCivilian(definitions: context.Interval.Definitions, role: survivor.Role);
+                && RunCampSafety.IsCivilian(definitions: context.Interval.Definitions, role: survivor.Role)
+                || SawDuty.Holds(context: context, survivor: survivor, activity: activity);
     }
 
     /// <summary>

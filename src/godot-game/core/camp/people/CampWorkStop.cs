@@ -6,17 +6,22 @@ namespace KingdomZombies.Core.Camp.People;
 /// survivor that goes to sleep, AlarmDuty calls it when the bell calls a survivor from its work, and the return
 /// pass of the bell calls it when a borrower starts to bring its weapon back.
 /// <para>
-/// Work that ends: gathering, hunting, hauling, building, repairing, clearing, guarding, waiting for equipment,
-/// collecting equipment and restocking arrows. Every kind that is not named here is kept. An idle survivor has no
-/// work. A survivor that walks to the stash with goods or old gear, or puts them down there, is on the right way
-/// already. A survivor that eats or fetches food is served by upkeep, and one that defends by the safety rules,
-/// whatever its job is.
+/// Work that ends: gathering, hunting, hauling, building, repairing, clearing, sawing, guarding, waiting for
+/// equipment, collecting equipment and restocking arrows. Every kind that is not named here is kept. An idle
+/// survivor has no work. A survivor that walks to the stash with goods or old gear, or puts them down there, is on
+/// the right way already. A survivor that eats or fetches food is served by upkeep, and one that defends by the
+/// safety rules, whatever its job is.
 /// </para>
 /// <para>
 /// Nothing is lost when work ends. The cargo stays on the record, so the goods go to the stash on foot through the
 /// job change flow of the role duty. Every reservation of the survivor is released and its walking intent is
 /// removed, so no pile, corpse or item stays claimed by nobody. The order, the plant, the animal, the pile and the
 /// store keep their progress, and another survivor can take the target in the next step. No item is moved here.
+/// </para>
+/// <para>
+/// The sawmill: a lumberjack holds no reservation. Its place in the sawmill is its Sawing record, so the end of the
+/// record frees the place. The store of the sawmill is in the works section and is not touched here. Wood that the
+/// lumberjack carries stays as cargo and goes to the stash first, then the axe.
 /// </para>
 /// <para>
 /// A flight from danger and a retreat at nightfall end only when the job the survivor has from now on is no
@@ -76,6 +81,7 @@ internal static class CampWorkStop
                     or CampActivityKind.Building
                     or CampActivityKind.Repairing
                     or CampActivityKind.Clearing
+                    or CampActivityKind.Sawing
                     or CampActivityKind.Guarding
                     or CampActivityKind.WaitingForEquipment
                     or CampActivityKind.CollectingEquipment

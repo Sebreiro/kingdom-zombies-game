@@ -284,6 +284,9 @@ internal static class RunCampPolicy
                     context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
         }
 
+        turn = turn.Done ? turn : Hook(context: context, survivor: survivor, turn: turn, outcome: SawDuty.Decide(
+                context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
+
         if (!turn.Done)
         {
             turn = Hook(context: context, survivor: survivor, turn: turn, outcome: HaulDuty.Decide(

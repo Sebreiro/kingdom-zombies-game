@@ -7,4 +7,5 @@ internal enum CampActivityKind
     Retreating,
     Sheltering,
     Mustering,
+    Sawing,
 }
