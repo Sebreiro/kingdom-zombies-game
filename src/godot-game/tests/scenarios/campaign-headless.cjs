@@ -2050,20 +2050,27 @@ function siegeFacts(content, rows, told, {walked, outpost, player}) {
     .filter(entry => entry.Type === 'Spit').map(entry => entry.TargetId)}, records: count};
 }
 
+// The place from which the player shoots at a zombie: in the range of his bow, farther away than a spit flies.
+const BowPost = 22_000;
+const bowPost = ({X}) => X - Math.sign(X) * BowPost;
+
 // The living zombies, if none of them has moved for a while. A spitter hits a wall from 16 u, and a warrior goes only
-// for a zombie within 12 u, so both can stand there for minutes.
+// for a zombie within 12 u, so both can stand there for minutes. While others still walk, only the standing ones who
+// shoot, if nobody who walks comes near the player's way to his place.
 const StandMs = 15_000;
-function standing(rows, now) {
+function standing(rows, now, me) {
   const [then, last] = [rows.findLast(row => row.Elapsed <= now - StandMs), rows.at(-1)];
   if (!then || !last.Zombies.length || last.Waves.length) return [];
-  return last.Zombies.every(({Id, X}) => then.Zombies.some(zombie => zombie.Id === Id && zombie.X === X))
-    ? last.Zombies : [];
+  const stands = ({Id, X}) => then.Zombies.some(zombie => zombie.Id === Id && zombie.X === X);
+  const still = last.Zombies.filter(stands);
+  if (still.length === last.Zombies.length) return still;
+  const others = {Zombies: last.Zombies.filter(zombie => !stands(zombie))};
+  return still.filter(zombie => shoots(zombie) && clearWay(others, me, bowPost(zombie), QuietSubunits + 3000));
 }
 
-// The player goes into the range of his bow, farther away than a spit flies, and shoots once.
-const BowPost = 22_000;
+// The player goes to that place and shoots once.
 async function finishOff(state, peer, target) {
-  const post = target.X - Math.sign(target.X) * BowPost;
+  const post = bowPost(target);
   if (Math.abs(reading(peer).brief.Survivor.X - post) > 1000) {
     await walk(state, peer, post, 'bow post', null, {near: 300, watch: true});
   }
@@ -2171,7 +2178,7 @@ async function archetypes(state) {
         continue;
       }
     }
-    const [idle] = standing(auditRows(peer), now)
+    const [idle] = standing(auditRows(peer), now, me())
       .toSorted((a, b) => Math.abs(a.X - me()) - Math.abs(b.X - me()));
     if (idle) {
       shots.push(await finishOff(state, peer, idle));

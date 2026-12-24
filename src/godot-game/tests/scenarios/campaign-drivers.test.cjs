@@ -1166,13 +1166,20 @@ test('WentHome_NearThePortalWithoutBody_IsNoLoss', () => {
 
 test('Standing_OneZombieMoved_IsNoStandstill', () => {
   const {standing} = headless.helpers;
-  const rowsOf = (first, last, Waves = []) => [{Elapsed: 1000, Waves: [], Zombies: [{Id: 'zombie-1', X: -43_000},
-    {Id: 'zombie-2', X: first}]}, {Elapsed: 9000, Waves, Zombies: [{Id: 'zombie-1', X: -43_000},
-    {Id: 'zombie-2', X: last}]}];
-  assert.equal(standing(rowsOf(39_000, 39_000), 16_000).length, 2);
-  assert.equal(standing(rowsOf(39_000, 39_000), 15_000).length, 0, 'not long enough');
-  assert.equal(standing(rowsOf(39_000, 38_000), 16_000).length, 0, 'one walks');
-  assert.equal(standing(rowsOf(39_000, 39_000, [{Id: 'wave-1'}]), 16_000).length, 0, 'more will come');
+  const rowsOf = (first, last, Waves = [], Archetype = 'shambler') => {
+    const zombies = X => [{Id: 'zombie-1', X: 43_000, Archetype, Items: []}, {Id: 'zombie-2', X, Archetype: 'shambler',
+      Items: []}];
+    return [{Elapsed: 1000, Waves: [], Zombies: zombies(first)}, {Elapsed: 9000, Waves, Zombies: zombies(last)}];
+  };
+  assert.equal(standing(rowsOf(39_000, 39_000), 16_000, 15_000).length, 2);
+  assert.equal(standing(rowsOf(39_000, 39_000), 15_000, 15_000).length, 0, 'not long enough');
+  assert.equal(standing(rowsOf(39_000, 38_000), 16_000, 15_000).length, 0, 'one walks');
+  assert.equal(standing(rowsOf(39_000, 39_000, [{Id: 'wave-1'}]), 16_000, 15_000).length, 0, 'more will come');
+  const spat = (first, last, me = 15_000) => standing(rowsOf(first, last, [], 'spitter'), 16_000, me).map(({Id}) => Id);
+  assert.deepEqual(spat(61_000, 60_000), ['zombie-1'], 'the spitter does not wait for the one who walks far away');
+  assert.deepEqual(spat(-61_000, -60_000), ['zombie-1'], 'nor for the other side');
+  assert.deepEqual(spat(37_000, 36_000), [], 'too close to the place of the shot');
+  assert.deepEqual(spat(-31_000, -30_000, -15_000), [], 'too close to the way to it');
 });
 
 test('FlownSpits_ShotCloseBy_ShowsTheFlight', () => {
