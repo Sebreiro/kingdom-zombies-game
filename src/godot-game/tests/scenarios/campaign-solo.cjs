@@ -460,7 +460,8 @@ async function portalCase(state) {
   // The file of the process also holds the rows before this one, so the span begins at the newest record.
   const rows = stream(state, peer, run.last(peer).input, row => ({...base.quietRow(row),
     stage: row.campaign?.Portal?.find(({Id}) => Id === target)?.Stage ?? 'none'}));
-  await after(peer, () => true, 'a draw before the lethal hit');
+  const watched = reading(peer).now;
+  await after(peer, row => reading.of(row).now >= watched + 200, 'the portal before the lethal hit');
   const lethal = await portalHit(state, peer, target, portal().Health);
   const destroyedAt = portal().DestroyedAt;
   const clip = await followClip(state, peer, destroyedAt);
