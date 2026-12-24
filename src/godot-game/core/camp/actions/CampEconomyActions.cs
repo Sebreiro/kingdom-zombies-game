@@ -294,7 +294,9 @@ internal static class CampEconomyActions
 
     /// <summary>
     /// Lists one camp-role row per ordinary survivor and configured role, in survivor ID then authored role order,
-    /// with the destination price (0 for the current role) and the status the handler returns (D-08).
+    /// with the price of the role and the status the handler returns (D-08). The row of the survivor's current
+    /// role carries the price of that role too, so a client knows the price of a job that every survivor holds.
+    /// Nothing is charged for it: the handler never accepts a change to the current role.
     /// </summary>
     private static ImmutableArray<CampActionEligibility> RoleEligibility(RunPublication root,
             RunSurvivor actor)
@@ -313,16 +315,15 @@ internal static class CampEconomyActions
     private static CampActionEligibility RoleRow(RunPublication root, RunSurvivor target,
             JobRole role, (bool near, long money) terms)
     {
-        int price = StringComparer.Ordinal.Equals(x: target.Role, y: role.Id) ? 0 : role.Price;
         CampActionStatus status = terms.near ? TargetStatus(root: root, target: target, role: role)
                 : CampActionStatus.OutOfReach;
-        if (status == CampActionStatus.Accepted && terms.money < price)
+        if (status == CampActionStatus.Accepted && terms.money < role.Price)
         {
             status = CampActionStatus.InsufficientMoney;
         }
 
         return new CampActionEligibility(kind: "camp-role",
-                targetId: RoleTarget(survivorId: target.Id, roleId: role.Id), price: price, status: status);
+                targetId: RoleTarget(survivorId: target.Id, roleId: role.Id), price: role.Price, status: status);
     }
 
     /// <summary>Lists one camp-sell row per sale food in ordinal order; reach is checked before stock.</summary>
