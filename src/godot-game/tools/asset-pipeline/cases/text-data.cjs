@@ -42,10 +42,10 @@ const COPY={
  'category.characters':'Characters','category.items':'Items','category.world':'Buildings/world','category.ui':'UI','category.data':'Data/text','category.audio':'Audio'
 };
 // Quick task 261223-m4l: the text of the camp buildings, the three new jobs and the job list of the People tab.
-// The nine rows that the task rewords stay in CAMP_COPY below and are edited there; BUILDINGS_REWORDED names them.
+// The ten rows that the task rewords stay in CAMP_COPY below and are edited there; BUILDINGS_REWORDED names them.
 const BUILDINGS_SOURCE={file:'.planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md',path:'Implementation Decisions'};
 const BUILDINGS_TYPES={wood:'integer',stock:'integer',percent:'integer',fact:'text'};
-const BUILDINGS_REWORDED=['camp.people.population','camp.people.recruit-blocked.population','camp.people.recruit-note','camp.wait.worker','camp.success.order','camp.explain.clearing','camp.food.empty.body','camp.activity.delivering','camp.role.unassigned'];
+const BUILDINGS_REWORDED=['camp.people.population','camp.people.recruit-blocked.population','camp.people.recruit-note','camp.wait.worker','camp.success.order','camp.explain.clearing','camp.food.empty.body','camp.activity.delivering','camp.activity.building','camp.activity.repairing'];
 const BUILDINGS_COPY={
  'camp.role.worker':'Worker','camp.role.lumberjack':'Lumberjack','camp.role.workshop-master':'Workshop master',
  'camp.people.requirement-item.hammer':'a usable hammer','camp.people.requirement-item.axe':'a usable axe','camp.activity.sleeping':'Sheltering for the night',
@@ -142,15 +142,14 @@ const CAMP_COPY={
  'camp.people.recruit-blocked.money':'Need {price} carried money; you carry {money}. Withdraw money from the stash first.',
  'camp.people.job-blocked.controlled':'Controlled by P{slot}. Player-controlled survivors cannot change jobs.',
  'camp.money.need':'Need {price} carried money; you carry {money}.',
- 'camp.people.controlled':'Controlled by P{slot}',
  'camp.people.requirement-item.bow':'a usable bow and arrows','camp.people.requirement-item.melee':'a usable one-handed melee weapon',
  'camp.people.name-suffix':'{name} · {suffix}',
  'camp.survivor.name':'Survivor {ordinal}',
- 'camp.role.unassigned':'Unemployed','camp.role.gatherer':'Gatherer','camp.role.hunter':'Hunter','camp.role.melee-warrior':'Melee warrior','camp.role.warrior-archer':'Warrior archer',
+ 'camp.role.gatherer':'Gatherer','camp.role.hunter':'Hunter','camp.role.melee-warrior':'Melee warrior','camp.role.warrior-archer':'Warrior archer',
  'camp.activity.idle':'Idle at the fireside','camp.activity.returning':'Returning to the main building','camp.activity.depositing':'Depositing cargo',
  'camp.activity.waiting-equipment':'Waiting for equipment','camp.activity.collecting-equipment':'Collecting equipment','camp.activity.restocking-food':'Restocking food',
  'camp.activity.restocking-arrows':'Restocking arrows','camp.activity.eating':'Eating','camp.activity.gathering':'Gathering {food}','camp.activity.hunting':'Hunting',
- 'camp.activity.delivering':'Carrying goods to the stash','camp.activity.hauling':'Hauling loot','camp.activity.building':'Building {site}','camp.activity.repairing':'Repairing {site}',
+ 'camp.activity.delivering':'Carrying goods to the stash','camp.activity.hauling':'Hauling loot','camp.activity.building':'Construction: {site}','camp.activity.repairing':'Repair: {site}',
  'camp.activity.clearing':'Clearing trees','camp.activity.guarding':'Guarding {post}','camp.guard.refuge':'the main refuge','camp.activity.fleeing':'Fleeing danger',
  'camp.activity.defending':'Defending: escape blocked','camp.activity.retreating':'Retreating for the night',
  'camp.food.heading':'Shared stash food','camp.food.stash-money':'Stash money {money}','camp.food.row':'{count} in stash · {price} money each','camp.food.sell-heading':'Sell {food}',

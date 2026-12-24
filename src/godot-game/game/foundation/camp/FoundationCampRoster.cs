@@ -54,8 +54,8 @@ internal sealed class FoundationCampRoster
         "camp.people.recruit-blocked.population", "camp.people.recruit-blocked.money",
         "camp.people.job-blocked.controlled", "camp.people.plus-blocked.full", "camp.money.need",
         "camp.people.requirement-item.bow", "camp.people.requirement-item.melee",
-        "camp.people.requirement-item.hammer", "camp.people.requirement-item.axe", "camp.people.controlled",
-        "camp.people.name-suffix", "camp.role.unassigned", "camp.role.gatherer", "camp.role.hunter",
+        "camp.people.requirement-item.hammer", "camp.people.requirement-item.axe",
+        "camp.people.name-suffix", "camp.role.gatherer", "camp.role.hunter",
         "camp.role.melee-warrior", "camp.role.warrior-archer", "camp.role.worker", "camp.role.lumberjack",
         "camp.role.workshop-master", "camp.activity.sleeping", "camp.activity.alarm", "camp.activity.sawing",
         "camp.activity.crafting", "camp.activity.foraging", "camp.activity.carrying-wood", "camp.activity.idle",
@@ -254,7 +254,7 @@ internal sealed class FoundationCampRoster
     /// <summary>
     /// Builds the fixed D-09 header: the recruit button with its row price (or the pending label), people and places,
     /// carried money and the reason line: the recruit result or the answer to the last job change first, then the
-    /// blocking rule or the eligible note.
+    /// blocking rule or the eligible note, but only when the answer does not say the same already.
     /// </summary>
     private CampRosterHeader Head(CampRosterContext context, CampJobBoard board, string survivor, long now)
     {
@@ -262,6 +262,9 @@ internal sealed class FoundationCampRoster
         CampRosterScope scope = context.Scope;
         (string? result, string? resultId) = RecruitResult(context: context, survivor: survivor, now: now);
         (string status, string statusId) = Wording.RecruitStatus(context: context, status: scope.Recruit.status);
+        string? answer = Wording.Join(result, board.Result);
+        bool said = answer?.Contains(value: Wording.Clause(reason: status),
+                comparisonType: StringComparison.Ordinal) ?? false;
         bool pending = context.InFlight is { Terms.Kind: RecruitKind };
         return new CampRosterHeader
         {
@@ -274,7 +277,7 @@ internal sealed class FoundationCampRoster
                         CampCopyArgument.Integer(name: "places", value: scope.PopulationCap)]),
             Money = copy.Format(id: "camp.people.money", arguments: [CampCopyArgument.Integer(name: "money",
                     value: scope.Money)]),
-            Reason = Wording.Join(result, board.Result, status) ?? status,
+            Reason = Wording.Join(answer, said ? null : status) ?? status,
             ReasonId = resultId ?? board.ResultId ?? statusId,
             ResultId = resultId ?? board.ResultId,
         };

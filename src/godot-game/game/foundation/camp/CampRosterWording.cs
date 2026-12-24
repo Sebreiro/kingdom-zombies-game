@@ -50,21 +50,15 @@ internal static class CampRosterWording
     }
 
     /// <summary>
-    /// Gets a survivor's current activity text: the controller for a player-controlled survivor, the carry line of
-    /// its job (<see cref="CampRosterRole.Carry"/> for goods of the job itself) while its record brings goods to the
-    /// stash, the line of <see cref="CampWaitLines.Stuck"/> while it stands at its work and cannot go on, otherwise
-    /// the camp.activity row of its committed kind with its food, site or post. An unresolvable target fails closed
+    /// Gets the current activity text of a survivor that no player controls: the carry line of its job
+    /// (<see cref="CampRosterRole.Carry"/> for goods of the job itself) while its record brings goods to the stash,
+    /// the line of <see cref="CampWaitLines.Stuck"/> while it stands at its work and cannot go on, otherwise the
+    /// camp.activity row of its committed kind with its food, site or post. An unresolvable target fails closed
     /// (CAMP_ROSTER_TARGET). Fleeing, Defending and Retreating keep the committed interruption visible (D-17). During
     /// the alarm of the bell a Defending survivor defends the camp, like the ones that muster.
     /// </summary>
     internal static string Activity(FoundationCampCopy copy, CampRosterPerson person, JsonElement world)
     {
-        if (person.ControllerSlot is { } slot)
-        {
-            return copy.Format(id: "camp.people.controlled",
-                    arguments: [CampCopyArgument.Integer(name: "slot", value: slot)]);
-        }
-
         CampRosterRole? job = FoundationCampRoster.Roles.FirstOrDefault(predicate: role =>
                 Reader.Same(left: role.Id, right: person.Role));
         if (job?.CarryLine(activity: person.Activity, target: person.TargetId) is { } carry)
@@ -142,6 +136,7 @@ internal static class CampRosterWording
         });
     }
 
+    /// <summary>Names a job. A survivor without a job has the name of its row (<see cref="RowName"/>).</summary>
     internal static string RoleName(FoundationCampCopy copy, string role)
     {
         return copy.Text(id: "camp.role." + role);
@@ -252,6 +247,12 @@ internal static class CampRosterWording
                 value: copy.Text(id: action)), CampCopyArgument.Label(name: "reason", value: Clause(reason: reason))]);
     }
 
+    /// <summary>Drops one trailing ASCII full stop, so a reason inside a sentence keeps a single one (UA-12).</summary>
+    internal static string Clause(string reason)
+    {
+        return reason.EndsWith(value: '.') ? reason[..^1] : reason;
+    }
+
     internal static string? Join(params ReadOnlySpan<string?> lines)
     {
         var present = new List<string>();
@@ -354,11 +355,5 @@ internal static class CampRosterWording
         }
 
         return SiteLabel(copy: copy, world: world, siteId: target);
-    }
-
-    /// <summary>Drops one trailing ASCII full stop, so a reason inside a sentence keeps a single one (UA-12).</summary>
-    private static string Clause(string reason)
-    {
-        return reason.EndsWith(value: '.') ? reason[..^1] : reason;
     }
 }

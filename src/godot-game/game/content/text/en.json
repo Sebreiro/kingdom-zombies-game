@@ -439,7 +439,7 @@
     },
     {
       "id": "camp.activity.building",
-      "text": "Building {site}",
+      "text": "Construction: {site}",
       "placeholders": {
         "site": "text"
       },
@@ -447,6 +447,10 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -647,7 +651,7 @@
     },
     {
       "id": "camp.activity.repairing",
-      "text": "Repairing {site}",
+      "text": "Repair: {site}",
       "placeholders": {
         "site": "text"
       },
@@ -655,6 +659,10 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -1783,19 +1791,6 @@
       ]
     },
     {
-      "id": "camp.people.controlled",
-      "text": "Controlled by P{slot}",
-      "placeholders": {
-        "slot": "integer"
-      },
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
       "id": "camp.people.job-blocked.controlled",
       "text": "Controlled by P{slot}. Player-controlled survivors cannot change jobs.",
       "placeholders": {
@@ -2335,21 +2330,6 @@
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
           "path": "/definitions/roles/3/label"
-        }
-      ]
-    },
-    {
-      "id": "camp.role.unassigned",
-      "text": "Unemployed",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        },
-        {
-          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
-          "path": "Implementation Decisions"
         }
       ]
     },

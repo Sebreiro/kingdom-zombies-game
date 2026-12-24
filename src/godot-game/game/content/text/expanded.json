@@ -440,7 +440,7 @@
     },
     {
       "id": "camp.activity.building",
-      "text": "Building {site} — Extended inspection label: Building {site}",
+      "text": "Construction: {site} — Extended inspection label: Construction: {site}",
       "placeholders": {
         "site": "text"
       },
@@ -448,6 +448,10 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -648,7 +652,7 @@
     },
     {
       "id": "camp.activity.repairing",
-      "text": "Repairing {site} — Extended inspection label: Repairing {site}",
+      "text": "Repair: {site} — Extended inspection label: Repair: {site}",
       "placeholders": {
         "site": "text"
       },
@@ -656,6 +660,10 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -1784,19 +1792,6 @@
       ]
     },
     {
-      "id": "camp.people.controlled",
-      "text": "Controlled by P{slot} — Extended inspection label: Controlled by P{slot}",
-      "placeholders": {
-        "slot": "integer"
-      },
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
       "id": "camp.people.job-blocked.controlled",
       "text": "Controlled by P{slot}. Player-controlled survivors cannot change jobs. — Extended inspection label: Controlled by P{slot}. Player-controlled survivors cannot change jobs.",
       "placeholders": {
@@ -2336,21 +2331,6 @@
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
           "path": "/definitions/roles/3/label"
-        }
-      ]
-    },
-    {
-      "id": "camp.role.unassigned",
-      "text": "Unemployed — Extended inspection label: Unemployed",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        },
-        {
-          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
-          "path": "Implementation Decisions"
         }
       ]
     },
