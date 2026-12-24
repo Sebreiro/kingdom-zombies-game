@@ -25,3 +25,11 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** stop and ask the creator; raise the places or add a second barracks place without being asked; write the numbers as given and name the difference as open.
 - **Chosen:** The numbers stay as the creator gave them. Section 17.9 gets an "Open" line that names the difference, and the cap of 100 stays as the technical limit. The places are configuration values, and a second barracks place can be added later without changing the rules.
 - **Follow-up:** the creator decides at review whether the camp should grow beyond 40 (more places per level, or a second barracks place).
+
+## U-04: Two stale words in the configuration stay
+- **Step:** plan 02
+- **Kind:** design
+- **Question or problem:** After this task the building work belongs to the worker job, but `structures.json` keeps the word `eligible-unassigned-safe` under `repair.workers`, and `jobs.json` keeps the key `work.unassignedPriority`.
+- **Options:** rename both now (readers, field tables, data cases, specification text and tests follow), or leave them.
+- **Chosen:** They stay. `work.workerRole` beside the key says which job does the work, no rule reads the words differently, and every rename in these pinned files adds a conflict with the Phase 8 branch, which pins the same files.
+- **Follow-up:** the creator may ask for the rename after Phase 8 is merged; it is named in the pull request.
