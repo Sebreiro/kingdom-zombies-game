@@ -39,7 +39,7 @@ public sealed class CampConvergenceTests
     /// B-18 (one guest, D-27): over a populated authored camp the guest's world (Clock and every camp collection) is
     /// JSON-equal to the host's public world at the same revision, assembled from more than one part; before it asks,
     /// the guest receives no camp frame and no stash field; after it asks, its camp scope equals the host's
-    /// projection for its identity; away from the main building it reads no stash money or foods.
+    /// projection for its identity; away from the main building it reads no stash money, foods or tools.
     /// </summary>
     [Fact]
     public void Convergence_OneGuest_MatchesHostProjection()
@@ -65,15 +65,16 @@ public sealed class CampConvergenceTests
         header.GetProperty(propertyName: "AtMainBuilding").GetBoolean().ShouldBeFalse();
         header.GetProperty(propertyName: "StashMoney").ValueKind.ShouldBe(expected: JsonValueKind.Null);
         header.GetProperty(propertyName: "Foods").ValueKind.ShouldBe(expected: JsonValueKind.Null);
+        header.GetProperty(propertyName: "Tools").ValueKind.ShouldBe(expected: JsonValueKind.Null);
         SameWorld(guest: guest, host: host);
     }
 
     /// <summary>
-    /// E164 (two participants, D-27): the host and one guest race, within one exchange each, for the last fireside
-    /// place, one survivor's job change, the last stash berry, a camp-build and a camp-clear; exactly one commits,
-    /// the loser gets the answer to its own request with its specific status and its money unchanged, the winner
-    /// pays once, the camp-clear race commits in the host frame that crosses dawn and that frame processes each dawn
-    /// event once, a guest whose survivor dies before the host receives gets AccessLost without charge, and both
+    /// E164 (two participants, D-27): the host and one guest race, within one exchange each, for the last free
+    /// place of the camp, one survivor's job change, the last stash berry, a camp-build and a camp-clear; exactly one
+    /// commits, the loser gets the answer to its own request with its specific status and its money unchanged, the
+    /// winner pays once, the camp-clear race commits in the host frame that crosses dawn and that frame processes each
+    /// dawn event once, a guest whose survivor dies before the host receives gets AccessLost without charge, and both
     /// peers hold the same camp collections afterwards.
     /// </summary>
     [Fact]
@@ -88,7 +89,7 @@ public sealed class CampConvergenceTests
         Sync(room: room, guest: guest, host: host);
         Fill(session: host);
         Contest(room: room, guest: guest, host: host, x: 0, price: 12, kind: "camp-recruit",
-                request: JsonSerializer.SerializeToElement(value: new { Price = 12 }), loser: "FiresideFull");
+                request: JsonSerializer.SerializeToElement(value: new { Price = 12 }), loser: "PopulationLimit");
         string recruit = RunPopulation.SurvivorId(ordinal: Root(session: host).Camp.People.NextRecruitOrdinal - 1);
         Contest(room: room, guest: guest, host: host, x: 0, price: 8, kind: "camp-role", loser: "JobChanged",
                 request: Role(survivor: recruit));
@@ -136,7 +137,8 @@ public sealed class CampConvergenceTests
     /// <summary>
     /// 07-18: across a populated camp's continuation through nightfall and dawn, every People row resolves through
     /// FoundationCampRoster without CAMP_ROSTER_TARGET, every target-bearing kind of the 07-18 table (Gathering,
-    /// Building, Repairing and Guarding) included, and every delivered activity kind has its roster text.
+    /// Building, Repairing and Guarding) included, people sleep in the buildings at night, and every delivered
+    /// activity kind has its roster text.
     /// </summary>
     [Fact]
     public void Convergence_RosterTargets_ResolveEveryActivity()
@@ -158,6 +160,7 @@ public sealed class CampConvergenceTests
 
         (seen.Contains(item: "Gathering"), seen.Contains(item: "Building"), seen.Contains(item: "Repairing"),
                 seen.Contains(item: "Guarding")).ShouldBe(expected: (true, true, true, true));
+        seen.Contains(item: "Sheltering").ShouldBeTrue();
         JsonElement last = session.ReadRunPublic().ShouldNotBeNull().world;
         CampRosterPerson idle = CampRosterReader.People(world: last).First(predicate: row =>
                 row.ControllerSlot is null);
@@ -173,13 +176,17 @@ public sealed class CampConvergenceTests
     }
 
     /// <summary>
-    /// 07-24: FoundationCampSites.InReach and RunCampSites.InReach both include a Wall frame and a Tower frame with the
-    /// local contact exactly 3.000 u from (site X, Ground) and both exclude it at 3.001 u.
+    /// 07-24: FoundationCampSites.InReach and RunCampSites.InReach both include a frame of a wall, a tower, a barracks,
+    /// a sawmill and a workshop with the local contact exactly 3.000 u from (site X, Ground) and both exclude it at
+    /// 3.001 u.
     /// </summary>
     [Fact]
     public void Convergence_FrameReach_MatchesHostAtBoundary()
     {
-        foreach (string site in new[] { "left.wall.1", "left.tower.1" })
+        foreach (string site in new[]
+        {
+            "left.wall.1", "left.tower.1", "left.barracks.1", "right.sawmill.1", "right.workshop.1",
+        })
         {
             foreach ((long offset, bool inside) in new[] { (3000L, true), (3001L, false) })
             {
@@ -205,9 +212,10 @@ public sealed class CampConvergenceTests
     }
 
     /// <summary>
-    /// 07-24 panel contract: destroyed walls and towers report their last completed tier and carry a camp-rebuild row
-    /// in reach while a destroyed main building has none; frames carry no purchase row; an uncleared clearing carries
-    /// a camp-clear row, also while ordered; a completed structure carries camp-upgrade and camp-repair rows.
+    /// 07-24 panel contract: destroyed walls, towers and camp buildings report their last completed tier and carry a
+    /// camp-rebuild row in reach while a destroyed main building has none; frames carry no purchase row; an
+    /// uncleared clearing carries a camp-clear row, also while ordered; a completed structure carries camp-upgrade and
+    /// camp-repair rows.
     /// </summary>
     [Fact]
     public void Convergence_SiteRows_MatchPanelContract()
@@ -216,10 +224,14 @@ public sealed class CampConvergenceTests
         session.Step(elapsedMilliseconds: 1000);
         CampRepairTests.Destroyed(session: session, id: "right.wall.1", lastTier: 2);
         CampRepairTests.Destroyed(session: session, id: "right.tower.1", lastTier: 1);
-        foreach (string site in new[] { "right.wall.1", "right.tower.1" })
+        CampRepairTests.Destroyed(session: session, id: "left.barracks.1", lastTier: 3);
+        foreach ((string site, long x, int tier) in new[]
         {
-            Tier(session: session, site: site).ShouldBe(expected: Same(left: site, right: "right.wall.1") ? 2 : 1);
-            Eligible(session: session, x: 23_000, kind: "camp-rebuild", site: site).ShouldBeTrue(customMessage: site);
+            ("right.wall.1", 23_000L, 2), ("right.tower.1", 23_000L, 1), ("left.barracks.1", -6_700L, 3),
+        })
+        {
+            Tier(session: session, site: site).ShouldBe(expected: tier, customMessage: site);
+            Eligible(session: session, x: x, kind: "camp-rebuild", site: site).ShouldBeTrue(customMessage: site);
         }
 
         CampRepairTests.Destroyed(session: session, id: RunCampSites.MainId, lastTier: 1);
@@ -364,18 +376,22 @@ public sealed class CampConvergenceTests
                 .SurvivorId;
     }
 
-    /// <summary>Grows unassigned survivors until exactly one fireside place is left.</summary>
+    /// <summary>
+    /// Raises the main building to level 2, which gives the camp eight places, and grows unassigned survivors until
+    /// exactly one place of the camp is free.
+    /// </summary>
     private static void Fill(FoundationSession session)
     {
-        CampOldFireside limits = CampOldFireside.Of(root: Root(session: session)).ShouldNotBeNull();
-        int missing = limits.FiresideLimit - limits.Fireside - 1;
+        CampRepairTests.Completed(session: session, id: RunCampSites.MainId, tier: 2);
+        CampPeopleLimits limits = RunCampPeople.Counts(root: Root(session: session));
+        int missing = limits.PopulationCap - limits.Population - 1;
         if (missing > 0)
         {
             CampRecruitTests.Grow(session: session, count: missing, role: "unassigned");
         }
 
-        CampOldFireside left = CampOldFireside.Of(root: Root(session: session)).ShouldNotBeNull();
-        (left.FiresideLimit - left.Fireside).ShouldBe(expected: 1);
+        RunCampPeople.Counts(root: Root(session: session)).ShouldBe(
+                expected: new CampPeopleLimits(population: 7, populationCap: 8));
     }
 
     /// <summary>
@@ -457,13 +473,14 @@ public sealed class CampConvergenceTests
     }
 
     /// <summary>
-    /// The guest submits a funded recruit at the DT-07 price with a free fireside place, so the request would commit
-    /// for a living survivor; its survivor dies before the host receives, and the host answers that request
-    /// AccessLost with no Payment event and every money stack unchanged (07-29 1D1-IN-03).
+    /// The guest submits a funded recruit at the DT-07 price with free places in a main building of level 3, so the
+    /// request would commit for a living survivor; its survivor dies before the host receives, and the host
+    /// answers that request AccessLost with no Payment event and every money stack unchanged (07-29 1D1-IN-03).
     /// </summary>
     private static void Lost(SurvivorsPublicationTests.Room room, FoundationCoordinator guest, FoundationSession host,
             string survivor)
     {
+        CampRepairTests.Completed(session: host, id: RunCampSites.MainId, tier: 3);
         CampReservesTests.Place(session: host, survivorId: survivor, x: CampOrderTests.Relative(session: host,
                 x: 0));
         int price = host.Definitions.Camp.Jobs.Recruitment.Price;
