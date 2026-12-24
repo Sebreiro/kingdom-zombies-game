@@ -153,3 +153,19 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** follow the master plan, or follow section 17.9.
 - **Chosen:** Section 17.9 wins: a survivor whose job changes during an alarm keeps defending until the alarm ends, also when the new job is guard.
 - **Follow-up:** none.
+
+## U-20: Layout of the People tab
+- **Step:** plan 21
+- **Kind:** design
+- **Question or problem:** The master plan gave the job list 688 px and the people list 496 px, with rows of 64 px. At the one interface size (1232 x 480) that shows too few job rows, and the longest second line had no spare room.
+- **Options:** keep the master plan's sizes, or sizes that show more rows and leave room for the text.
+- **Chosen:** Job list 800 px, people list 384 px, rows of 52 px. Six whole job rows and five whole people rows show without scrolling, and the Worker job is on the first screen. A hint line above the people list says what selecting a person does. The reason for a job that needs a building names the building.
+- **Follow-up:** none.
+
+## U-21: One wood takes 60 seconds, so the saw works the whole day
+- **Step:** plan 13
+- **Kind:** design
+- **Question or problem:** With one wood in 30 seconds a full crew fills the sawmill store by the middle of the day and then stands idle, and one lumberjack alone fills a level 1 store in a day, so the second lumberjack adds nothing.
+- **Options:** let lumberjacks carry wood to the stash by day when the store is full; double the store sizes; or make one wood take 60 seconds.
+- **Chosen:** `sawmill.secondsPerWood` becomes 60. A full crew works the whole day and nearly fills the store by evening (about 18 / 37 / 55 wood a day). The store sizes 20 / 40 / 60 and the evening carry stay as requested. The number is in the config.
+- **Follow-up:** none.
