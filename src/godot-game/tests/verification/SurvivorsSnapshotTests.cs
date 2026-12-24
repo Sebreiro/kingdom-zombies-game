@@ -263,6 +263,9 @@ public sealed class SurvivorsSnapshotTests
                 Member(root: Member(root: root, key: "Population"), key: "Leases")[0]
                         .ShouldNotBeNull()["SurvivorId"] = "absent");
         RejectEdit(session: session, baseline: baseline, edit: root =>
+                Member(root: Member(root: root, key: "Population"), key: "Survivors")[1]
+                        .ShouldNotBeNull()["InsideId"] = "main");
+        RejectEdit(session: session, baseline: baseline, edit: root =>
                 Member(root: root, key: "Succession")["DrawPosition"] = 1_000_001L);
     }
 

@@ -112,14 +112,14 @@ public sealed class SurvivorsFixtureTests
                 .GetArrayLength().ShouldBe(expected: 0);
     }
 
-    /// <summary>Ordinary starts retain the exact eight survivors and authored kit beside the isolated seed.</summary>
+    /// <summary>Ordinary starts retain the exact six survivors and authored kit beside the isolated seed.</summary>
     [Fact]
     public void Fixture_NormalStartup_KeepsConfiguredKit()
     {
         FoundationSession ordinary = SurvivorsMeleeTests.Start();
         FoundationSession seeded = Start(mode: "field");
         FoundationSession next = SurvivorsMeleeTests.Start();
-        ordinary.Population.Survivors.Length.ShouldBe(expected: 8);
+        ordinary.Population.Survivors.Length.ShouldBe(expected: 6);
         ordinary.Inventory.Items.ShouldBe(expected: next.Inventory.Items);
         ordinary.Inventory.StashPageCount.ShouldBe(expected: next.Inventory.StashPageCount);
         seeded.Population.Survivors.Count(predicate: survivor => survivor.Hostile).ShouldBe(expected: 3);

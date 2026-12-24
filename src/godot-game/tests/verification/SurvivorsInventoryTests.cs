@@ -106,7 +106,7 @@ public sealed class SurvivorsInventoryTests
         Move(session: session, source: source, target: target).ShouldBeTrue();
         Reject(session: session, edit: () => Move(session: session, source: source, target: target));
         session.Inventory.Equipped(survivorId: Survivor, slot: "backpack")?.Id.ShouldBe(expected: source.Id);
-        session.Inventory.NextItemId.ShouldBe(expected: 138L);
+        session.Inventory.NextItemId.ShouldBe(expected: 155L);
     }
 
     /// <summary>Enumeration order leaves lookups, total weight, and identities intact.</summary>
