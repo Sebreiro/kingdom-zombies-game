@@ -14,6 +14,12 @@ namespace KingdomZombies.Foundation.Camp;
 /// </summary>
 internal static class CampWorksProtocol
 {
+    /// <summary>
+    /// The highest count of a Works row: 10,000 finished recipes of 10,000 items each, the most that a configuration
+    /// allows. No other count of a camp comes near it, and a sum of such counts stays far inside a long.
+    /// </summary>
+    internal const int MaximumCount = 100_000_000;
+
     /// <summary>Gets the thirteen members of a Works row in their fixed order.</summary>
     internal static ImmutableArray<string> Fields { get; } =
     [
@@ -25,9 +31,10 @@ internal static class CampWorksProtocol
     /// Validates one Works row or throws an InvalidDataException: exactly the thirteen members (<c>WIRE_OBJECT</c>,
     /// <c>WIRE_SHAPE</c>), an id that is a text of 1 to 128 characters (<c>WIRE_CAMP_TEXT</c>), Inside, Places,
     /// Workers, WorkerLimit, Wood, WoodLimit and StashWood each null or a whole number (<c>WIRE_CAMP_NUMBER</c>)
-    /// from 0 (<c>WIRE_CAMP_WORKS</c>), Alarm and Working each null, true or false (<c>WIRE_CAMP_WORKS</c>), Queue and
-    /// Products each null or a list (<see cref="Queue"/>, <see cref="Products"/>), and Progress null or a whole
-    /// number from 0 to 100 (<c>WIRE_CAMP_WORKS</c>). No member is compared with another one.
+    /// from 0 to <see cref="MaximumCount"/> (<c>WIRE_CAMP_WORKS</c>), Alarm and Working each null, true or false
+    /// (<c>WIRE_CAMP_WORKS</c>), Queue and Products each null or a list (<see cref="Queue"/>, <see cref="Products"/>),
+    /// and Progress null or a whole number from 0 to 100 (<c>WIRE_CAMP_WORKS</c>). No member is compared with another
+    /// one.
     /// </summary>
     internal static void ValidateRow(JsonElement row)
     {
@@ -72,7 +79,7 @@ internal static class CampWorksProtocol
     /// <summary>
     /// Requires null or a list of at most 32 objects (<c>WIRE_CAMP_WORKS</c>) with exactly a DefinitionId, a text of
     /// 1 to 128 characters (<c>WIRE_CAMP_TEXT</c>) that is there once, and a Quantity, a whole number
-    /// (<c>WIRE_CAMP_NUMBER</c>) from 1 (<c>WIRE_CAMP_WORKS</c>).
+    /// (<c>WIRE_CAMP_NUMBER</c>) from 1 to <see cref="MaximumCount"/> (<c>WIRE_CAMP_WORKS</c>).
     /// </summary>
     private static void Products(JsonElement value)
     {
@@ -111,9 +118,9 @@ internal static class CampWorksProtocol
     }
 
     /// <summary>
-    /// Requires the member to be null or a whole number in the range: from 0 to the highest int when none is given.
+    /// Requires the member to be null or a whole number in the range: from 0 to the highest count when none is given.
     /// </summary>
-    private static void Count(JsonElement row, string name, int minimum = 0, int maximum = int.MaxValue)
+    private static void Count(JsonElement row, string name, int minimum = 0, int maximum = MaximumCount)
     {
         JsonElement value = row.GetProperty(propertyName: name);
         if (value.ValueKind == JsonValueKind.Null)

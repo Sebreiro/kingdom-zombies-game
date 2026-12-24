@@ -170,8 +170,10 @@ internal static class CampWorksReader
         return value.ValueKind is JsonValueKind.Array ? [.. value.EnumerateArray()] : [];
     }
 
-    /// <summary>Reads null or a whole number from 0 to the maximum.</summary>
-    private static int? Count(JsonElement row, string name, int maximum = int.MaxValue)
+    /// <summary>
+    /// Reads null or a whole number from 0 to the maximum: the highest count of the wire when none is given.
+    /// </summary>
+    private static int? Count(JsonElement row, string name, int maximum = CampWorksProtocol.MaximumCount)
     {
         JsonElement value = Field(row: row, name: name);
         if (value.ValueKind is JsonValueKind.Null)

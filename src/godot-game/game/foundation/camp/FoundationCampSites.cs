@@ -194,7 +194,8 @@ internal sealed class FoundationCampSites
     }
 
     /// <summary>
-    /// Gets whether a Wall, Tower or camp building lies within <see cref="FrameReachSubunits"/> of the actor.
+    /// Gets whether a Wall, Tower or camp building lies within <see cref="FrameReachSubunits"/> of the actor. Only
+    /// distances inside the reach are squared, so no place of the host overflows.
     /// </summary>
     internal static bool Near(CampOrderSite site, (decimal X, decimal Y)? actor, long? ground)
     {
@@ -206,7 +207,8 @@ internal sealed class FoundationCampSites
 
         decimal dx = at.X - site.X;
         decimal dy = at.Y - floor;
-        return (dx * dx) + (dy * dy) <= (decimal)FrameReachSubunits * FrameReachSubunits;
+        return Math.Abs(value: dx) <= FrameReachSubunits && Math.Abs(value: dy) <= FrameReachSubunits
+                && (dx * dx) + (dy * dy) <= (decimal)FrameReachSubunits * FrameReachSubunits;
     }
 
     /// <summary>Gets whether the site is a cleared clearing (State Completed), which has nothing left to buy.</summary>

@@ -176,9 +176,11 @@ internal static class CampOrderReader
                 : throw Fail(code: RowCode, detail: site.Id);
     }
 
+    /// <summary>Reads a place of the world. A place beyond the long range, which every site has, is refused.</summary>
     private static decimal Decimal(JsonElement value)
     {
-        return value.ValueKind is JsonValueKind.Number && value.TryGetDecimal(value: out decimal number) ? number
+        return value.ValueKind is JsonValueKind.Number && value.TryGetDecimal(value: out decimal number)
+                && number is >= long.MinValue and <= long.MaxValue ? number
                 : throw Fail(code: RowCode, detail: value.GetRawText());
     }
 }

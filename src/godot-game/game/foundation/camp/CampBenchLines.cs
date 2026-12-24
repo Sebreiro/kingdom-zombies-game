@@ -152,13 +152,13 @@ internal static class CampBenchLines
 
         /// <summary>
         /// Gets whether the shelf holds as many finished recipes as the level keeps. The host counts the products in
-        /// items, so ten arrows are one recipe.
+        /// items, so ten arrows are one recipe. The sum is a long: a count of the host never overflows it.
         /// </summary>
         private bool StoreFull()
         {
-            int finished = _works.Products.Sum(selector: product =>
+            long finished = _works.Products.Sum(selector: product =>
                     _facts.Recipe(product: product.DefinitionId) is { } recipe
-                            ? (product.Quantity + recipe.Quantity - 1) / recipe.Quantity : 0);
+                            ? ((long)product.Quantity + recipe.Quantity - 1) / recipe.Quantity : 0L);
             return _facts.Level(kind: _context.Site.Kind, tier: _context.Site.Tier)?.ProductStore is { } store
                     && finished >= store;
         }
@@ -269,8 +269,8 @@ internal static class CampBenchLines
         private CampBenchButton Cell(CampBuildingRecipe recipe)
         {
             string name = ReadyName + recipe.Product;
-            int count = _works.Products.Where(predicate: product => Reader.Same(left: product.DefinitionId,
-                    right: recipe.Product)).Sum(selector: product => product.Quantity);
+            int count = _works.Products.FirstOrDefault(predicate: product => Reader.Same(left: product.DefinitionId,
+                    right: recipe.Product)).Quantity;
             if (count < 1)
             {
                 return new CampBenchButton { Name = name, Detail = "", Tooltip = "" };

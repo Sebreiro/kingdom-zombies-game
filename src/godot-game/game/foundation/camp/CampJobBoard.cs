@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -126,10 +127,10 @@ internal sealed record CampJobBoard
         ImmutableArray<CampRosterPerson> holders = [.. camp.People.Where(predicate: person =>
                 Reader.Same(left: person.Role, right: role.Id))];
         ImmutableArray<CampRosterPerson> listed = camp.Listed(row: role.Id);
-        int?[] limits = role.Site is null ? [] : [.. camp.Works.Where(predicate: row =>
-                Reader.Same(left: row.Kind, right: role.Site) && row.WorkerLimit is not null)
-                .Select(selector: row => row.WorkerLimit)];
-        int? limit = limits.Length == 0 ? null : limits.Sum();
+        long[] limits = role.Site is null ? [] : [.. camp.Works.Where(predicate: row =>
+                Reader.Same(left: row.Kind, right: role.Site)).Select(selector: row => (long?)row.WorkerLimit)
+                .OfType<long>()];
+        int? limit = limits.Length == 0 ? null : (int)Math.Min(val1: limits.Sum(), val2: int.MaxValue);
         ImmutableArray<(int price, string status)> outside = [.. camp.People.Where(predicate: person =>
                 !Reader.Same(left: person.Role, right: role.Id)).Select(selector: person =>
                         camp.Quote(survivor: person.Id, role: role.Id)).OfType<(int price, string status)>()];
