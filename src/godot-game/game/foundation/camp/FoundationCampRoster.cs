@@ -10,14 +10,16 @@ using Wording = KingdomZombies.Foundation.Camp.CampRosterWording;
 namespace KingdomZombies.Foundation.Camp;
 
 /// <summary>
-/// Owns the People tab state and rules (B-12) and the D-09 recruit header (B-15): the selected survivor and the
-/// highlights, grouping, the header, the selected survivor's detail and the camp-recruit and camp-role terms. The camp
-/// view is read by <see cref="CampRosterReader"/> and worded by <see cref="CampRosterWording"/>. Nothing here enters
-/// the host root, the protocol or the snapshot; the Godot presenter only places what <see cref="Build"/> says.
+/// Owns the People tab state and rules (B-12) and the D-09 recruit header (B-15): the selected row of the job list,
+/// the selected survivor and the highlights, grouping, the header, the selected survivor's detail and the camp-recruit
+/// and camp-role terms. The camp view is read by <see cref="CampRosterReader"/>, worded by
+/// <see cref="CampRosterWording"/> and made into the job list by <see cref="CampJobBoard"/>. Nothing here enters the
+/// host root, the protocol or the snapshot; the Godot presenter only places what <see cref="Build"/> says.
 /// </summary>
 internal sealed class FoundationCampRoster
 {
     internal const string ControlledGroup = "controlled";
+    internal const string Unemployed = "unassigned";
     internal const string RecruitKind = "camp-recruit";
     internal const string RoleKind = "camp-role";
     internal const long HighlightMilliseconds = 2000;
@@ -45,10 +47,7 @@ internal sealed class FoundationCampRoster
         { Site = "Sawmill", Carry = "camp.activity.carrying-wood", CarryActivity = "Delivering" },
         new CampRosterRole(id: "workshop-master", group: "camp.role.workshop-master",
                 requirement: "camp.people.requirement.none", item: null)
-        {
-            Site = "Workshop", Carry = "camp.activity.delivering", CarryActivity = "Hauling",
-            CarryTarget = FoundationCampInteraction.StashTarget.id,
-        },
+        { Site = "Workshop" },
     ];
 
     /// <summary>Gets every TXT-01 row the roster formats (D-23).</summary>
@@ -78,8 +77,16 @@ internal sealed class FoundationCampRoster
         "camp.cue.building", "camp.side.left", "camp.side.right", "camp.pending.recruiting", "camp.pending.job",
         "camp.pending.opening", "camp.success.recruit", "camp.success.job", "camp.error.not-completed",
         "camp.error.unavailable", "camp.action.recruit", "camp.action.job", "camp.access.survivor", "camp.access.main",
-        "camp.survivor.name", "item.IT-08.name", "item.IT-09.name", "item.IT-10.name",
+        "camp.survivor.name", "item.IT-08.name", "item.IT-09.name", "item.IT-10.name", "item.IT-28.name",
+        "camp.people.job-count", "camp.people.job-count-limit", "camp.people.job-note", "camp.people.job-note.tool",
+        "camp.people.job-note.wait", "camp.people.unemployed", "camp.people.players", "camp.people.unemployed-note",
+        "camp.people.players-note", "camp.people.plus-blocked.building", "camp.people.plus-blocked.nobody",
+        "camp.people.plus-blocked.money", "camp.people.job-plus", "camp.people.job-minus", "camp.people.list-empty",
+        "camp.people.person-controlled",
     ];
+
+    /// <summary>Gets the ID of the selected row of the job list: a job, or the row of the players.</summary>
+    internal string Row { get; private set; } = Unemployed;
 
     /// <summary>Gets the selected survivor ID; selection is by identity, never by label (E154).</summary>
     internal string? Selected { get; private set; }
@@ -93,8 +100,25 @@ internal sealed class FoundationCampRoster
         GoneLabel = null;
     }
 
+    /// <summary>
+    /// Selects a row of the job list and forgets the selected survivor. An ID that is no row changes nothing.
+    /// </summary>
+    internal void SelectRow(string id)
+    {
+        if (!Reader.Same(left: id, right: ControlledGroup)
+                && !Roles.Any(predicate: role => Reader.Same(left: role.Id, right: id)))
+        {
+            return;
+        }
+
+        Row = id;
+        Selected = null;
+        GoneLabel = null;
+    }
+
     internal void Reset()
     {
+        Row = Unemployed;
         Selected = null;
         GoneLabel = null;
         _watermark = null;
@@ -123,16 +147,20 @@ internal sealed class FoundationCampRoster
             Selected = null;
         }
 
-        _labels = people.Select(selector: (person, index) => (person.Id, labels[index])).ToImmutableDictionary(
-                keySelector: pair => pair.Id, elementSelector: pair => pair.Item2, keyComparer: StringComparer.Ordinal);
+        _labels = _labels.SetItems(items: people.Select(selector: (person, index) =>
+                KeyValuePair.Create(key: person.Id, value: labels[index])));
         Highlight(world: world, now: now);
         var context = new CampRosterContext(copy: copy, scope: scope, world: world, result: result, inFlight: inFlight);
-        CampRosterHeader header = Head(context: context, survivor: survivor, now: now);
+        var board = CampJobBoard.Build(context: context, people: people, labels: _labels, row: Row, person: Selected,
+                highlighted: _seen.Where(predicate: pair => now < pair.Value + HighlightMilliseconds)
+                        .Select(selector: pair => pair.Key).ToHashSet(comparer: StringComparer.Ordinal));
+        CampRosterHeader header = Head(context: context, board: board, survivor: survivor, now: now);
         CampRosterDetail? detail = selected is null ? null : Describe(context: context, person: selected);
         return new CampRosterView
         {
             Survivor = survivor,
             Header = header,
+            Board = board,
             Groups = Groups(context: context, people: people, now: now),
             Detail = detail,
             Empty = detail is not null ? null : new CampRosterEmpty(heading: GoneLabel is { } label
@@ -179,7 +207,35 @@ internal sealed class FoundationCampRoster
         }), subject: detail.Id + "/" + role, quantity: 1, price: job.Price);
     }
 
+    /// <summary>
+    /// Builds the camp-role terms of one press on plus or minus of a job row, or null while that button is off: plus
+    /// gives the job to the survivor the row picked, minus makes the picked holder unemployed. Both use exactly the
+    /// quoted price.
+    /// </summary>
+    internal static CampWindowTerms? Job(CampRosterView view, string row, bool plus)
+    {
+        if (view.Board.Rows.FirstOrDefault(predicate: item => Reader.Same(left: item.Id, right: row)) is not { } line
+                || !(plus ? line.PlusEnabled : line.MinusEnabled)
+                || (plus ? line.Plus : line.Minus) is not { } survivor)
+        {
+            return null;
+        }
+
+        string role = plus ? line.Id : Unemployed;
+        int price = plus ? line.PlusPrice : line.MinusPrice;
+        return new CampWindowTerms(kind: RoleKind, request: JsonSerializer.SerializeToElement(value: new
+        {
+            Survivor = survivor,
+            Role = role,
+            Price = price,
+        }), subject: survivor + "/" + role, quantity: 1, price: price);
+    }
+
     private readonly Dictionary<string, long> _seen = new(comparer: StringComparer.Ordinal);
+    /// <summary>
+    /// The label of every survivor seen since the last reset. The label of one who left stays, so the answer to a job
+    /// change can still name it.
+    /// </summary>
     private ImmutableDictionary<string, string> _labels = [];
     private long? _watermark;
 
@@ -205,9 +261,10 @@ internal sealed class FoundationCampRoster
 
     /// <summary>
     /// Builds the fixed D-09 header: the recruit button with its row price (or the pending label), people and places,
-    /// carried money and the reason line: the recruit result first, then the blocking rule or the eligible note.
+    /// carried money and the reason line: the recruit result or the answer to the last job change first, then the
+    /// blocking rule or the eligible note.
     /// </summary>
-    private CampRosterHeader Head(CampRosterContext context, string survivor, long now)
+    private CampRosterHeader Head(CampRosterContext context, CampJobBoard board, string survivor, long now)
     {
         FoundationCampCopy copy = context.Copy;
         CampRosterScope scope = context.Scope;
@@ -225,9 +282,9 @@ internal sealed class FoundationCampRoster
                         CampCopyArgument.Integer(name: "places", value: scope.PopulationCap)]),
             Money = copy.Format(id: "camp.people.money", arguments: [CampCopyArgument.Integer(name: "money",
                     value: scope.Money)]),
-            Reason = Wording.Join(result, status) ?? status,
-            ReasonId = resultId ?? statusId,
-            ResultId = resultId,
+            Reason = Wording.Join(result, board.Result, status) ?? status,
+            ReasonId = resultId ?? board.ResultId ?? statusId,
+            ResultId = resultId ?? board.ResultId,
         };
     }
 

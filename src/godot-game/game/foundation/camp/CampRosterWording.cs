@@ -50,10 +50,11 @@ internal static class CampRosterWording
     }
 
     /// <summary>
-    /// Gets a survivor's current activity text: the controller for a player-controlled survivor, the carry row of
-    /// its job while its record is the carry of that job, otherwise the camp.activity row of its committed kind with
-    /// its food, site or post. An unresolvable target fails closed (CAMP_ROSTER_TARGET). Fleeing, Defending and
-    /// Retreating keep the committed interruption visible (D-17).
+    /// Gets a survivor's current activity text: the controller for a player-controlled survivor, the carry line of
+    /// its job (<see cref="CampRosterRole.Carry"/> for goods of the job itself) while its record brings goods to the
+    /// stash, otherwise the camp.activity row of its committed kind with its food, site or post. An unresolvable
+    /// target fails closed (CAMP_ROSTER_TARGET). Fleeing, Defending and Retreating keep the committed interruption
+    /// visible (D-17). During the alarm of the bell a Defending survivor defends the camp, like the ones that muster.
     /// </summary>
     internal static string Activity(FoundationCampCopy copy, CampRosterPerson person, JsonElement world)
     {
@@ -65,7 +66,7 @@ internal static class CampRosterWording
 
         CampRosterRole? job = FoundationCampRoster.Roles.FirstOrDefault(predicate: role =>
                 Reader.Same(left: role.Id, right: person.Role));
-        if (job?.Carry is { } carry && job.Carries(activity: person.Activity, target: person.TargetId))
+        if (job?.CarryLine(activity: person.Activity, target: person.TargetId) is { } carry)
         {
             return copy.Text(id: carry);
         }
@@ -80,6 +81,7 @@ internal static class CampRosterWording
                                     detail: person.Id)))]),
             "Guarding" => copy.Format(id: "camp.activity.guarding", arguments: [CampCopyArgument.Label(name: "post",
                     value: Post(copy: copy, world: world, target: person.TargetId))]),
+            "Defending" when Alarm(world: world) => copy.Text(id: "camp.activity.alarm"),
             _ => copy.Text(id: Reader.Activities[person.Activity]),
         };
     }
@@ -132,6 +134,51 @@ internal static class CampRosterWording
     }
 
     /// <summary>
+    /// Names a row of the job list. The list names a job everywhere by its row, also in the line of a player and in
+    /// an answer, so a survivor without a job always reads as the row of the unemployed does.
+    /// </summary>
+    internal static string RowName(FoundationCampCopy copy, string id)
+    {
+        if (Reader.Same(left: id, right: FoundationCampRoster.Unemployed))
+        {
+            return copy.Text(id: "camp.people.unemployed");
+        }
+
+        return Reader.Same(left: id, right: FoundationCampRoster.ControlledGroup)
+                ? copy.Text(id: "camp.people.players") : RoleName(copy: copy, role: id);
+    }
+
+    /// <summary>Words the first line of a job row and the heading of its people: name, count and known limit.</summary>
+    internal static string RowTitle(FoundationCampCopy copy, string id, int count, int? limit)
+    {
+        var name = CampCopyArgument.Label(name: "role", value: RowName(copy: copy, id: id));
+        var number = CampCopyArgument.Integer(name: "count", value: count);
+        return limit is { } most ? copy.Format(id: "camp.people.job-count-limit", arguments:
+                [name, number, CampCopyArgument.Integer(name: "limit", value: most)])
+                : copy.Format(id: "camp.people.job-count", arguments: [name, number]);
+    }
+
+    /// <summary>
+    /// Words the price line of a job: the price, with the needed tool and its number in the stash when the job has a
+    /// tool and the number is known. One stash item can count for two jobs, so the line promises nothing.
+    /// </summary>
+    internal static (string id, string text) PriceLine(CampRosterContext context, CampRosterRole role, int price)
+    {
+        FoundationCampCopy copy = context.Copy;
+        var cost = CampCopyArgument.Integer(name: "price", value: price);
+        if (role.Item is not { } item || !context.Scope.Tools.TryGetValue(key: role.Id, value: out long stock))
+        {
+            return ("camp.people.job-note", copy.Format(id: "camp.people.job-note", arguments: [cost]));
+        }
+
+        var tool = CampCopyArgument.Label(name: "requirement", value: copy.Text(id: item));
+        return stock > 0 ? ("camp.people.job-note.tool", copy.Format(id: "camp.people.job-note.tool", arguments:
+                [cost, tool, CampCopyArgument.Integer(name: "stock", value: stock)]))
+                : ("camp.people.job-note.wait", copy.Format(id: "camp.people.job-note.wait",
+                        arguments: [cost, tool]));
+    }
+
+    /// <summary>
     /// Gives the recruit reason for a host status: a blocking rule, the main building out of reach, the eligible
     /// note or unavailable.
     /// </summary>
@@ -157,7 +204,8 @@ internal static class CampRosterWording
 
     /// <summary>
     /// Gives a job reason for a host status about one survivor, or null for Accepted and the current job. A full job
-    /// and a job whose building does not stand have one status and read as a full job here.
+    /// and a job whose building does not stand have one status and read as a full job here;
+    /// <see cref="CampJobBoard"/> tells them apart. A survivor that no player controls any more has no player to name.
     /// </summary>
     internal static string? JobStatus(CampRosterContext context, CampRosterPerson person, string label,
             string status, int price)
@@ -166,8 +214,9 @@ internal static class CampRosterWording
         return status switch
         {
             "Accepted" or "NotEligible" => null,
-            "Controlled" => copy.Format(id: "camp.people.job-blocked.controlled",
-                    arguments: [CampCopyArgument.Integer(name: "slot", value: person.ControllerSlot ?? 0)]),
+            "Controlled" when person.ControllerSlot is { } slot => copy.Format(
+                    id: "camp.people.job-blocked.controlled",
+                    arguments: [CampCopyArgument.Integer(name: "slot", value: slot)]),
             "SurvivorGone" => copy.Format(id: "camp.access.survivor",
                     arguments: [CampCopyArgument.Label(name: "name", value: label)]),
             "JobFull" => copy.Text(id: "camp.people.plus-blocked.full"),
@@ -199,7 +248,7 @@ internal static class CampRosterWording
         return present.Count == 0 ? null : string.Join(separator: "\n", values: present);
     }
 
-    private static readonly ImmutableArray<string> _foods = ["IT-08", "IT-09", "IT-10"];
+    private static readonly ImmutableArray<string> _foods = ["IT-08", "IT-09", "IT-10", "IT-28"];
 
     /// <summary>
     /// Compares two names run by run. A run is a row of ASCII digits or a row of other characters. A digit run stands
@@ -250,6 +299,12 @@ internal static class CampRosterWording
         string second = right.TrimStart(trimChar: '0');
         return first.Length != second.Length ? first.Length.CompareTo(value: second.Length)
                 : string.CompareOrdinal(strA: first, strB: second);
+    }
+
+    /// <summary>Says whether the alarm of the bell is on: a Works row carries the flag.</summary>
+    private static bool Alarm(JsonElement world)
+    {
+        return CampWorksReader.Read(world: world, items: null).Any(predicate: row => row.Alarm is true);
     }
 
     /// <summary>Names the food of a Gathering target: a Plants row's food, or a sale food ID itself.</summary>
