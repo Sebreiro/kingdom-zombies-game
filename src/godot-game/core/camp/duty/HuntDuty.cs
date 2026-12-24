@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp.People;
@@ -168,6 +169,14 @@ internal static class HuntDuty
                 .FirstOrDefault();
     }
 
+    /// <summary>Lists the piles of dead animals.</summary>
+    private static IEnumerable<WorldAnchor> Carcasses(RunWorld world)
+    {
+        string prefix = CampWildlifeResources.CarcassId(animalId: string.Empty);
+        return world.Anchors.Where(predicate: anchor => anchor.Kind == WorldAccess.Pile
+                && anchor.Id.StartsWith(value: prefix, comparisonType: StringComparison.Ordinal));
+    }
+
     private static long Reach(int units)
     {
         return (units - 1) * RunWorld.SubunitsPerUnit;
@@ -263,7 +272,8 @@ internal static class HuntDuty
 
         /// <summary>
         /// Chooses what follows: nothing new at night, delivery of held cargo first, then the nearest carcass with
-        /// claimable meat in range, then the nearest huntable animal; null keeps an Idle record unchanged.
+        /// claimable meat in range, then the nearest huntable animal; null keeps an Idle record unchanged. Before a
+        /// hunt, and for meat that does not fit, comes the walk that makes room for meat (<see cref="PackRoom"/>).
         /// </summary>
         internal CampPolicyOutcome? Next(CampActivity activity, bool continuing)
         {
@@ -283,12 +293,14 @@ internal static class HuntDuty
                 return collection;
             }
 
-            if (Ready() && Prey() is { } animal)
+            CampAnimal? prey = Ready() ? Prey() : null;
+            if (Room(activity: activity, hunt: prey is not null) is { } room)
             {
-                return Chasing(activity: activity, animal: animal);
+                return room;
             }
 
-            return idle ? null : Idle(activity: activity);
+            return prey is not null ? Chasing(activity: activity, animal: prey)
+                    : idle ? null : Idle(activity: activity);
         }
 
         private readonly CampPolicyContext _context;
@@ -297,12 +309,36 @@ internal static class HuntDuty
         private readonly decimal _x;
         private CampBundle _bundle;
 
+        /// <summary>
+        /// Gives the walk that makes room for one full stack of meat, for a hunter without goods that is about to
+        /// hunt or that sees meat in range which it cannot take. Null when the meat fits, when nothing helps and when
+        /// the way to the stash is not permitted: then the hunter hunts with the room that it has.
+        /// </summary>
+        private CampPolicyOutcome? Room(CampActivity activity, bool hunt)
+        {
+            string meat = _definitions.Camp.Wildlife.MeatItemId;
+            bool Fits(RunInventory inventory)
+            {
+                return !RunCampLoot.Full(inventory: inventory, definitions: _definitions, survivorId: _survivor.Id)
+                        && StoreCarry.Fitting(bundle: _bundle.WithInventory(inventory: inventory),
+                                definitions: _definitions, survivorId: _survivor.Id, definitionId: meat,
+                                quantity: _definitions.Items[meat].MaxStack, cargo: []) is not null;
+            }
+
+            bool wanted = hunt || Carcasses(world: _bundle.World).Any(predicate: anchor =>
+                    InRange(world: _bundle.World, definitions: _definitions, x: anchor.Contact.X)
+                            && Allowed(targetX: anchor.Contact.X) && RunCampLoot.Available(
+                                    inventory: _bundle.Inventory, definitions: _definitions,
+                                    people: _bundle.Camp.People, sourceId: anchor.Id).Any(predicate: item =>
+                                            StringComparer.Ordinal.Equals(x: item.DefinitionId, y: meat)));
+            return !wanted || !activity.Cargo.IsEmpty || !Allowed(targetX: StashX())
+                    || Fits(inventory: _bundle.Inventory) ? null : PackRoom.Make(bundle: _bundle,
+                            definitions: _definitions, survivor: _survivor, activity: activity, fits: Fits);
+        }
+
         private CampPolicyOutcome? Carcass(CampActivity activity)
         {
-            string prefix = CampWildlifeResources.CarcassId(animalId: string.Empty);
-            foreach (WorldAnchor anchor in _bundle.World.Anchors
-                    .Where(predicate: anchor => anchor.Kind == WorldAccess.Pile
-                            && anchor.Id.StartsWith(value: prefix, comparisonType: StringComparison.Ordinal))
+            foreach (WorldAnchor anchor in Carcasses(world: _bundle.World)
                     .OrderBy(keySelector: anchor => Math.Abs(value: anchor.Contact.X - _x))
                     .ThenBy(keySelector: anchor => anchor.Id, comparer: StringComparer.Ordinal))
             {

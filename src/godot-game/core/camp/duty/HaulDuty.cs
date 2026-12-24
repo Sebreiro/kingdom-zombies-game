@@ -16,7 +16,8 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// category, then the nearer and the ordinally smaller one, reserves by ID exactly the items it can carry, walks
 /// there (Stage 0), picks them up within reach while its load is below the return threshold and carries the cargo
 /// to the stash (Stage 1, Hauling foundation.stash), where only cargo IDs are deposited. It keeps its role and
-/// personal stacks, decides only Idle, Hauling and Guarding records and never edits another survivor's record.
+/// personal stacks, decides only Idle, Hauling and Guarding records and never edits another survivor's record. An
+/// idle hauler whose pack takes no loot makes room first (<see cref="PackRoom"/>).
 /// </summary>
 internal static class HaulDuty
 {
@@ -51,6 +52,9 @@ internal static class HaulDuty
         return RunCampPolicy.Of(root: root);
     }
 
+    /// <summary>The time between two trials of an idle hauler for more room, in milliseconds.</summary>
+    private const long TrialMilliseconds = 1000;
+
     /// <summary>One hauler's decision over the step candidate.</summary>
     private sealed class Trip
     {
@@ -64,8 +68,9 @@ internal static class HaulDuty
         }
 
         /// <summary>
-        /// Starts a trip from an Idle or at-post record in daylight: held cargo goes to the stash first, a full
-        /// load starts nothing, otherwise the best source with a non-empty fit plan is reserved and approached.
+        /// Starts a trip from an Idle or at-post record in daylight: held cargo goes to the stash first, otherwise
+        /// the best source with a non-empty fit plan is reserved and approached. A full load has no such plan. When
+        /// no source has one, an idle hauler makes room.
         /// </summary>
         internal CampPolicyOutcome? Start(CampActivity activity)
         {
@@ -79,13 +84,8 @@ internal static class HaulDuty
                 return Allowed(targetX: StashX()) ? Returning(activity: activity) : null;
             }
 
-            if (RunCampLoot.Full(inventory: _bundle.Inventory, definitions: _definitions,
-                    survivorId: _survivor.Id))
-            {
-                return null;
-            }
-
-            foreach ((WorldAnchor anchor, ImmutableArray<InventoryItem> available) in Choices())
+            (WorldAnchor anchor, ImmutableArray<InventoryItem> available)[] choices = Choices();
+            foreach ((WorldAnchor anchor, ImmutableArray<InventoryItem> available) in choices)
             {
                 ImmutableArray<InventoryItem> kept = RunCampLoot.Plan(bundle: _bundle,
                         definitions: _definitions, survivorId: _survivor.Id, candidates: available,
@@ -105,7 +105,7 @@ internal static class HaulDuty
                 }
             }
 
-            return null;
+            return Room(activity: activity, sources: [.. choices.Select(selector: choice => choice.available)]);
         }
 
         /// <summary>
@@ -178,6 +178,28 @@ internal static class HaulDuty
         private readonly RunDefinitions _definitions;
         private readonly decimal _x;
         private CampBundle _bundle;
+
+        /// <summary>
+        /// Gives the walk that makes room for loot when no source has any that the survivor can take. Only a job
+        /// with the work <c>idle-hauling</c> does it, because for every other job hauling is extra. An item that
+        /// is too large for every pack can lie there for ever, so the trial runs once in a second. Null when nothing
+        /// helps.
+        /// </summary>
+        private CampPolicyOutcome? Room(CampActivity activity,
+                ImmutableArray<ImmutableArray<InventoryItem>> sources)
+        {
+            bool due = _context.Interval.Now / TrialMilliseconds != _context.Interval.Previous / TrialMilliseconds;
+            if (!due || sources.IsEmpty || !Allowed(targetX: StashX())
+                    || !BuildDuty.Idles(definitions: _definitions, survivor: _survivor))
+            {
+                return null;
+            }
+
+            return PackRoom.Make(bundle: _bundle, definitions: _definitions, survivor: _survivor, activity: activity,
+                    fits: freed => sources.Any(predicate: available => !RunCampLoot.Plan(
+                            bundle: _bundle.WithInventory(inventory: freed), definitions: _definitions,
+                            survivorId: _survivor.Id, candidates: available, cargo: []).IsEmpty));
+        }
 
         /// <summary>
         /// Lists the permitted sources with unclaimed items, by best category rank, then distance, then ordinal ID,

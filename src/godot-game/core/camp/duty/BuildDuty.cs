@@ -106,6 +106,16 @@ internal static class BuildDuty
     }
 
     /// <summary>
+    /// Is true when the job of the survivor has the DT-07 work <c>idle-hauling</c>: it waits at the fire while it
+    /// has nothing to do.
+    /// </summary>
+    internal static bool Idles(RunDefinitions definitions, RunSurvivor survivor)
+    {
+        return definitions.Camp.Jobs.TryGetRole(id: survivor.Role, role: out JobRole? role)
+                && role.Work.Contains(item: JobWork.IdleHauling, equalityComparer: StringComparer.Ordinal);
+    }
+
+    /// <summary>
     /// Lists every paid task in rank, then ordinal ID order: a living structure's Construction, Upgrade or Rebuild
     /// order with a work total gives a Building task and a living, completed structure's Repair order a Repairing
     /// task, both at the structure within <see cref="RunCampSites.ReachSubunits"/>; an uncleared clearing's
@@ -196,16 +206,6 @@ internal static class BuildDuty
     {
         return kind is CampActivityKind.Building or CampActivityKind.Repairing
                 or CampActivityKind.Clearing;
-    }
-
-    /// <summary>
-    /// Is true when the job of the survivor has the DT-07 work <c>idle-hauling</c>: it waits at the fire while it
-    /// has nothing to do.
-    /// </summary>
-    private static bool Idles(RunDefinitions definitions, RunSurvivor survivor)
-    {
-        return definitions.Camp.Jobs.TryGetRole(id: survivor.Role, role: out JobRole? role)
-                && role.Work.Contains(item: JobWork.IdleHauling, equalityComparer: StringComparer.Ordinal);
     }
 
     private static PaidWork? Choose(CampBundle candidate, RunDefinitions definitions,

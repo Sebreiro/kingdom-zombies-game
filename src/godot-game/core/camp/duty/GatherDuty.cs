@@ -4,7 +4,6 @@ using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Resources;
-using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
@@ -99,7 +98,8 @@ internal static class GatherDuty
 
         /// <summary>
         /// Chooses what follows: nothing new at night, cargo first on a new trip, then the nearest open permitted
-        /// plant that fits, then delivery of any cargo; null keeps an Idle record unchanged.
+        /// plant that fits, then delivery of any cargo, then the walk that makes room for a plant that does not fit
+        /// (<see cref="PackRoom"/>); null keeps an Idle record unchanged.
         /// </summary>
         internal CampPolicyOutcome? Next(CampActivity activity, bool continuing)
         {
@@ -121,7 +121,7 @@ internal static class GatherDuty
             }
 
             return cargo && Allowed(targetX: StashX()) ? Delivering(activity: activity)
-                    : idle ? null : Idle(activity: activity);
+                    : Room(activity: activity) ?? (idle ? null : Idle(activity: activity));
         }
 
         private readonly CampPolicyContext _context;
@@ -140,18 +140,37 @@ internal static class GatherDuty
         }
 
         /// <summary>
-        /// Picks the nearest open, permitted plant that fits, ties by ordinal ID. A plant is open when its stock
-        /// minus the other gatherers already targeting it is above 0; earlier survivors in ordinal ID order have
-        /// already written their targets into the bundle, so a lower ID claims first.
+        /// Gives the walk that makes room for the food of the nearest open, permitted plant, when no plant fits and
+        /// the gatherer has no goods to bring first. Null without such a plant and when nothing helps.
         /// </summary>
+        private CampPolicyOutcome? Room(CampActivity activity)
+        {
+            return activity.Cargo.IsEmpty && Allowed(targetX: StashX())
+                    && Open().FirstOrDefault(predicate: plant => Allowed(targetX: plant.X)) is { } wanted
+                    ? PackRoom.Make(bundle: _bundle, definitions: _context.Interval.Definitions,
+                            survivor: _survivor, activity: activity, fits: freed => Taken(
+                                    bundle: _bundle.WithInventory(inventory: freed), food: wanted.Food, cargo: []))
+                    : null;
+        }
+
+        /// <summary>Picks the nearest open, permitted plant that fits.</summary>
         private CampPlant? Choose(ImmutableArray<long> cargo)
+        {
+            return Open().FirstOrDefault(predicate: plant => Fits(food: plant.Food, cargo: cargo)
+                    && Allowed(targetX: plant.X));
+        }
+
+        /// <summary>
+        /// Lists the open plants, the nearest first, ties by ordinal ID. A plant is open when its stock minus the
+        /// other gatherers already targeting it is above 0; earlier survivors in ordinal ID order have already
+        /// written their targets into the bundle, so a lower ID claims first.
+        /// </summary>
+        private IEnumerable<CampPlant> Open()
         {
             return _bundle.Camp.Resources.Plants
                     .Where(predicate: plant => plant.Stock - Claims(plantId: plant.Id) > 0)
                     .OrderBy(keySelector: plant => Math.Abs(value: plant.X - _x))
-                    .ThenBy(keySelector: plant => plant.Id, comparer: StringComparer.Ordinal)
-                    .FirstOrDefault(predicate: plant => Fits(food: plant.Food, cargo: cargo)
-                            && Allowed(targetX: plant.X));
+                    .ThenBy(keySelector: plant => plant.Id, comparer: StringComparer.Ordinal);
         }
 
         /// <summary>Counts the other survivors whose activity is Gathering at the plant.</summary>
@@ -175,21 +194,17 @@ internal static class GatherDuty
         {
             if (!_fits.TryGetValue(key: (food, cargo), value: out bool fits))
             {
-                try
-                {
-                    fits = RunStash.PlaceNewCarried(inventory: _bundle.Inventory,
-                            definitions: _context.Interval.Definitions, population: _bundle.Population,
-                            survivorId: _survivor.Id, definitionId: food, quantity: 1, topUp: cargo) is not null;
-                }
-                catch (OverflowException)
-                {
-                    fits = false;
-                }
-
+                fits = Taken(bundle: _bundle, food: food, cargo: cargo);
                 _fits[(food, cargo)] = fits;
             }
 
             return fits;
+        }
+
+        private bool Taken(CampBundle bundle, string food, ImmutableArray<long> cargo)
+        {
+            return StoreCarry.Fitting(bundle: bundle, definitions: _context.Interval.Definitions,
+                    survivorId: _survivor.Id, definitionId: food, quantity: 1, cargo: cargo) is not null;
         }
 
         private bool Allowed(decimal targetX)

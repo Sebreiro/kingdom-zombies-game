@@ -21,9 +21,10 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// the other one with the same distance. When a barrier or the end of the map lies before the drawn spot, the spot
 /// at the least distance takes its place. A trip starts only when the way to the spot is permitted, when the
 /// daylight left is enough to walk there, to search and to come back to the border, each at the speed that the load
-/// allows, and when at least one thing that can be found fits into the pack. When no trip can start, no draw is used
-/// and the duties after this one get the gatherer; but one that stands outside the camp walks home first, so that
-/// nobody waits outside for the night.
+/// allows, and when at least one thing that can be found fits into the pack. The search gives a find only as far as it
+/// fits, and the rest is lost, so a gatherer first makes room for every find (<see cref="PackRoom"/>). When nothing
+/// helps, it goes with the room that it has. When no trip can start, no draw is used and the duties after this one get
+/// the gatherer; but one that stands outside the camp walks home first, so that nobody waits outside for the night.
 /// </para>
 /// <para>
 /// The Foraging record names no target. Stage 0 is the walk, stage 1 is the search. The time is counted and the find
@@ -75,11 +76,23 @@ internal static class ForageDuty
 
         /// <summary>
         /// Starts a trip from an Idle record: the trip joins the works section and the draw counter grows by one.
-        /// Null when it is night, when the survivor has goods, when no spot is open and when no find fits.
+        /// Before it comes the walk that makes room when a find could be too large for the pack. Null when it is
+        /// night, when the survivor has goods, when no spot is open and when no find fits.
         /// </summary>
         internal CampPolicyOutcome? Start(CampActivity activity)
         {
-            if (_context.Night || !activity.Cargo.IsEmpty || Spot() is not { } spot || !Room(cargo: activity.Cargo))
+            if (_context.Night || !activity.Cargo.IsEmpty || Spot() is not { } spot)
+            {
+                return null;
+            }
+
+            if (Room(activity: activity) is { } room)
+            {
+                return room;
+            }
+
+            if (!_settings.Finds.Any(predicate: find => Fits(inventory: _bundle.Inventory, itemId: find.ItemId,
+                    quantity: 1)))
             {
                 return null;
             }
@@ -187,24 +200,29 @@ internal static class ForageDuty
                     curve: locomotion.Load, weight: load) * RunWorld.SubunitsPerUnit);
         }
 
-        /// <summary>Is true when one unit of at least one find fits into the carried storage now.</summary>
-        private bool Room(ImmutableArray<long> cargo)
+        /// <summary>
+        /// Gives the walk that makes room for every find at its highest amount. Null when each of them fits now, when
+        /// nothing helps and when the way to the stash is not permitted.
+        /// </summary>
+        private CampPolicyOutcome? Room(CampActivity activity)
         {
-            return _settings.Finds.Any(predicate: find => Fits(itemId: find.ItemId, cargo: cargo));
+            bool Every(RunInventory inventory)
+            {
+                return _settings.Finds.All(predicate: find => Fits(inventory: inventory, itemId: find.ItemId,
+                        quantity: find.Maximum));
+            }
+
+            return Every(inventory: _bundle.Inventory) || RunCampSafety.Permit(camp: _bundle.Camp,
+                    world: _bundle.World, fromX: _x, toX: RunCampSupplies.StashX(world: _bundle.World)) is not null
+                    ? null : PackRoom.Make(bundle: _bundle, definitions: _context.Interval.Definitions,
+                            survivor: _survivor, activity: activity, fits: Every);
         }
 
-        private bool Fits(string itemId, ImmutableArray<long> cargo)
+        private bool Fits(RunInventory inventory, string itemId, int quantity)
         {
-            try
-            {
-                return RunStash.PlaceNewCarried(inventory: _bundle.Inventory,
-                        definitions: _context.Interval.Definitions, population: _bundle.Population,
-                        survivorId: _survivor.Id, definitionId: itemId, quantity: 1, topUp: cargo) is not null;
-            }
-            catch (OverflowException)
-            {
-                return false;
-            }
+            return StoreCarry.Fitting(bundle: _bundle.WithInventory(inventory: inventory),
+                    definitions: _context.Interval.Definitions, survivorId: _survivor.Id, definitionId: itemId,
+                    quantity: quantity, cargo: []) is not null;
         }
 
         /// <summary>
