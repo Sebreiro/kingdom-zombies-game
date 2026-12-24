@@ -561,3 +561,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** explore the ground around them in the mode; leave the own camp out of the judge
 - **Chosen:** Leave the own camp out. The rule of the specification is about unexplored portals and live enemies. In a normal run the players know the ground of their own camp.
 - **Follow-up:** none
+
+## U-71: The picture of the damage tint belongs to the defeat row
+- **Step:** execute (08-38)
+- **Kind:** planning
+- **Question or problem:** The plan wanted the picture of the strip under the damage tint in the window row `campaign.solo.night`. The player has to be hit for it. In the mode `camp-siege` no stand-in shoots, and a player who waits in front of the wall for a hit died there in the dry run.
+- **Options:** add a ranged stand-in to `camp-siege`; take the picture in `campaign.solo.defeat`, whose mode has one
+- **Chosen:** The defeat row. It proves the same picture and changes no scenario mode. The other checks of the night stay in the night row.
+- **Follow-up:** none
