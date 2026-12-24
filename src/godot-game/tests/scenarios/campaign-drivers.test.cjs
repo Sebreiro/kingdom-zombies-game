@@ -711,7 +711,8 @@ function damagedSamples(sample) {
   return found;
 }
 
-const {rules, judges} = headless;
+const {rules} = headless;
+const judges = {...headless.judges, ...lan.judges};
 
 test('CampaignJudges_EmptyOrIncomplete_AreViolations', () => {
   const registered = Object.values(judges).map(entry => entry.judge);
@@ -1518,6 +1519,74 @@ test('LanFacts_HiddenWord_NamesRoleAndWord', () => {
     {message: 'CAMPAIGN_LEAK guest-2 Waves'}, 'a short record is searched too');
   assert.throws(() => check(row => { row.hud = {text: 'wave.regular.2'}; }, ['wave.']),
     {message: 'CAMPAIGN_LEAK guest-2 wave.'});
+});
+
+test('LanStart_SecondKitOrMorePeople_Rejected', () => {
+  const {sameStart: {judge}} = lan.judges;
+  refuses(judge, sample => { sample.four.kit['IT-01'] = 4000; }, /^4 players have 4000 of IT-01, not 2000$/);
+  refuses(judge, sample => { sample.four.kit['IT-99'] = 1; }, /^4 players have 1 of IT-99, not undefined$/);
+  refuses(judge, sample => { sample.four.survivors.push('survivor-05'); }, /^4 players begin with 5 survivors$/);
+  refuses(judge, sample => { sample.four.controlled[3] = 'survivor-01'; }, /^4 players control /);
+  refuses(judge, sample => { sample.four.main.Tier = 2; }, /^4 players have main tier 2/);
+  refuses(judge, sample => { sample.four.sites[0].State = 'Completed'; }, /^4 players begin with left\.wall\.1 Completed$/);
+  refuses(judge, sample => { sample.four.portals[0].Health = 2499; }, /^4 players begin with left\.portal\.1 at 2499$/);
+  refuses(judge, sample => { sample.one.survivors[3] = 'survivor-09'; }, /^the survivors of both runs differ$/);
+});
+
+test('LanWaves_OtherSeedOrStrength_Rejected', () => {
+  const {sameWaves: {judge}} = lan.judges;
+  refuses(judge, ({runs}) => { runs[1].seed = 8; }, /^the seeds are 7 and 8$/);
+  refuses(judge, ({runs}) => { runs[1].players = 1; }, /^the runs have 1 and 1 players$/);
+  refuses(judge, ({runs}) => { runs[1].waves[0].Count = 8; }, /^4 players have other waves than 1 with seed 7$/);
+  refuses(judge, ({runs}) => { runs[1].waves[0].Weights[0] = 70; }, /^4 players have other waves/);
+});
+
+test('LanTogether_EarlyLateOrLeftOut_Rejected', () => {
+  const {together: {judge}} = lan.judges;
+  const guest = rows => sample => {
+    sample.peers[1].rows = rows.map(([Elapsed, Shown]) => ({Elapsed, Shown}));
+  };
+  refuses(judge, guest([[990, false], [1050, false]]), /^guest-1 never changes$/);
+  refuses(judge, guest([[990, false], [1050, true], [1100, false]]), /^guest-1 changes back at 1100$/);
+  refuses(judge, guest([[980, false], [990, true]]), /^guest-1 changes at 990, before the host at 1016$/);
+  refuses(judge, guest([[990, false], [1050, false], [1100, false], [1150, true]]), /^guest-1 changes at 1150, the host/);
+  refuses(judge, guest([[1050, true]]), /^guest-1 has no record before the change$/);
+  // The first world with the change may be drawn one record later, and one world may pass before the change shows.
+  assert.equal(judged(judge, guest([[990, false], [1050, false], [1050, true]])), null);
+  assert.equal(judged(judge, guest([[990, false], [1050, false], [1100, true]])), null);
+  // A lost run stands still, so the host changes without a step of time.
+  assert.equal(judge({peers: ['host', 'guest-1'].map(role => ({role, rows: [{Elapsed: 500, Shown: false},
+    {Elapsed: 500, Shown: true}]}))}), null);
+});
+
+test('LanTakeOver_NinthMemberOrTakenOne_Rejected', () => {
+  const {takenOver: {judge}} = lan.judges;
+  refuses(judge, ({rows}) => { rows[1].Members.push('survivor-12'); }, /^survivor-12 came into the squad at 1500$/);
+  refuses(judge, ({rows}) => { rows[0].Members.push('survivor-04'); }, /^the order still names survivor-04 at 1000$/);
+  refuses(judge, ({rows}) => { rows[1].Members.pop(); }, /^the squad is .* at 1500$/);
+  refuses(judge, ({kept}) => { kept[2].After = []; }, /./);
+  refuses(judge, ({kept}) => { kept[2].After = ['IT-07 13']; }, /^survivor-07 had IT-07 12 and has IT-07 13$/);
+  refuses(judge, sample => { sample.taken = 'survivor-01'; }, /^the squad was /);
+});
+
+test('LanRace_TwoSends_OneSquadOut', () => {
+  const {judgeRace} = require('./camp-headless-lan.cjs').helpers;
+  const race = {name: 'one rally', win: ['Accepted'], lose: ['SquadOut'], price: 25};
+  const outcomes = [{role: 'guest-1', status: 'SquadOut'}, {role: 'guest-2', status: 'Accepted'}];
+  const before = {host: 215, 'guest-1': 500, 'guest-2': 500};
+  assert.equal(judgeRace(race, outcomes, before, {...before, 'guest-2': 475}).winner, 'guest-2');
+  assert.throws(() => judgeRace(race, outcomes, before, {...before, 'guest-1': 475, 'guest-2': 475}),
+    /CAMP_RACE one rally loser guest-1 charged 25/);
+});
+
+test('PlaceRow_RoundedZombie_IsMeantInside', () => {
+  const {meantPlace} = headless.helpers;
+  const ground = [-101_087, 101_176];
+  assert.equal(meantPlace(101_170, ground), 101_170);
+  assert.equal(meantPlace(101_180, ground), 101_175);
+  assert.equal(meantPlace(-101_090, ground), -101_085);
+  assert.equal(meantPlace(101_190, ground), 101_190, 'more than half a step outside stays outside');
+  assert.equal(meantPlace(-101_100, ground), -101_100);
 });
 
 test('LanAudit_GuestFile_Rejected', t => {

@@ -2259,6 +2259,55 @@
       "phaseEnd": true
     },
     {
+      "id": "campaign.headless.lan.start",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless.lan",
+      "order": 1,
+      "owner": 8,
+      "tier": 2,
+      "title": "Four players begin with the same camp and meet the same waves as one",
+      "requirements": [
+        "WORLD-01",
+        "ZOMB-03"
+      ],
+      "sourceIds": [
+        "A-01",
+        "A-02"
+      ],
+      "importance": "High",
+      "rationale": "A second starting kit, a new survivor for each guest or a stronger wave for more players would change the game with every player who joins.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless-lan.cjs",
+      "setup": "Start an ordinary run on a host alone, leave it, and start it again with three guests. Then start camp-siege with one player and again with four.",
+      "actions": [
+        "Read the survivors, the stash, the sites and the portals of both ordinary runs.",
+        "Hold Enter on a tab of the camp window of a guest while the host takes money out of the stash, and let go.",
+        "Play each camp-siege run to 95 s after the second nightfall."
+      ],
+      "expected": "Both ordinary runs have eight survivors, one shared kit, main tier 1, no other site and six undamaged portals. Four players control four of the eight. All four peers show day 1, stage 0 and daylight. The held tab opens once. Both camp-siege runs have the same seed, no regular wave in the first night, two in the second one, and the same number, stage, weights and quality in each wave. No record of a guest has a hidden fact.",
+      "reset": "Return the guests to the menu in reverse order, then the host, reusing the four owned processes, profiles and port.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "freshProcessReason": "Four players need four owned processes and one loopback port, and a solo process cannot show what a guest gets.",
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "convergence records",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
       "id": "campaign.headless.lan.waves",
       "adapter": "scenario",
       "group": "campaign.headless",
@@ -2292,6 +2341,151 @@
         "Send a portal hit from a guest."
       ],
       "expected": "All four peers know the right portal at one host time. The destruction starts one wave on each side at once, without a cue or a notice. All peers show the zombies on known ground with the same IDs and places, and no peer shows one from unknown ground. The host refuses the hit of the guest with AccessLost and nothing changes. No record of a guest has a hidden fact, and only the host has an audit file.",
+      "reset": "Return the guests to the menu in reverse order, then the host, reusing the four owned processes, profiles and port.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "freshProcessReason": "Four players need four owned processes and one loopback port, and a solo process cannot show what a guest gets.",
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "convergence records",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.lan.orders",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless.lan",
+      "order": 3,
+      "owner": 8,
+      "tier": 2,
+      "title": "Two players race to send one squad, and a third takes a member of it",
+      "requirements": [
+        "ARMY-02"
+      ],
+      "sourceIds": [
+        "A-37"
+      ],
+      "importance": "High",
+      "rationale": "Two accepted sends would charge twice and split one side, and a member that a player takes over could stay in the order or bring a stranger in.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless-lan.cjs",
+      "setup": "Start camp-siege on a host and join two guests. The third guest waits in the menu.",
+      "actions": [
+        "Get eight ready warriors on the side of survivor-04.",
+        "Press E at the rally with two guests at the same moment.",
+        "Join the third guest while the squad is on its way out.",
+        "Call the squad back with the guest who was refused."
+      ],
+      "expected": "One send is accepted and costs 25 once. The other one is refused with SquadOut, costs nothing, and its player reads the reason. The third guest gets survivor-04. The order keeps the other seven with their things, and nobody comes in his place, although a ready warrior stands at the camp. The recall by the other player is allowed and free. Both players at the rally read Returning with the same number. No record of a guest has a hidden fact.",
+      "reset": "Return the guests to the menu in reverse order, then the host, reusing the four owned processes, profiles and port.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "freshProcessReason": "Four players need four owned processes and one loopback port, and a solo process cannot show what a guest gets.",
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "convergence records",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.lan.outcomes",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless.lan",
+      "order": 4,
+      "owner": 8,
+      "tier": 2,
+      "title": "Four players see one victory and one defeat, and nobody joins a lost run",
+      "requirements": [
+        "RUN-07"
+      ],
+      "sourceIds": [
+        "A-08",
+        "A-09"
+      ],
+      "importance": "High",
+      "rationale": "A card that only some players see, a guest who ends the pause for all, or a join into a lost run would leave the players in different games.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless-lan.cjs",
+      "setup": "Start camp-last-portal on a host and join three guests.",
+      "actions": [
+        "Destroy the last portal while three or more zombies live.",
+        "Send Continue from a guest.",
+        "Leave with a guest through the button of his card, continue on the host, and join the guest again.",
+        "Destroy the main building with the arrows of the stand-in.",
+        "Leave with a guest from the defeat screen and join again by address."
+      ],
+      "expected": "The victory card comes to all four players together with the same day. The Continue of a guest is refused and all cards stay. The leaving guest is asked first, and only he leaves. The Continue of the host closes the other cards together, and zombies and players keep their state. The returned guest has no card. The defeat screen comes to all four together with the same cause and the earlier victory day, and each end sounds once. The host refuses the join after the defeat with Ended, and the others keep their screen. No record of a guest has a hidden fact.",
+      "reset": "Return the guests to the menu in reverse order, then the host, reusing the four owned processes, profiles and port.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "freshProcessReason": "Four players need four owned processes and one loopback port, and a solo process cannot show what a guest gets.",
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "convergence records",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.lan.exploration",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless.lan",
+      "order": 5,
+      "owner": 8,
+      "tier": 2,
+      "title": "Four players share the known ground, and nobody hears of an unknown portal",
+      "requirements": [
+        "WORLD-01"
+      ],
+      "sourceIds": [
+        "A-33"
+      ],
+      "importance": "High",
+      "rationale": "Ground that only its finder sees, or a mark, a sound or a text about an unknown portal, would give each player another map or give secrets away.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless-lan.cjs",
+      "setup": "Start camp on a host and join three guests.",
+      "actions": [
+        "Walk with one guest to 77 units and with another one to -77 units, and walk back.",
+        "Shoot the third guest west of the main building and let him watch for 10 s.",
+        "Destroy the unknown portal right.portal.3 and play for 10 s."
+      ],
+      "expected": "All four peers show the ground of both walks and both portals, and the ground stays known after the way back. The dead player reveals nothing, whoever he watches. The fall of the unknown portal gives no peer a mark, a cue or a notice. The ground of all peers is the ground of the host. No record of a guest has a hidden fact.",
       "reset": "Return the guests to the menu in reverse order, then the host, reusing the four owned processes, profiles and port.",
       "roles": [
         "host",

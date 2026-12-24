@@ -886,6 +886,28 @@ async function resetRun(state, peers = state.peers, io = headlessIo) {
   }
 }
 
+// Clicks a button with the mouse, the only way for the buttons of the victory card.
+async function clickOn(state, peer, control) {
+  for (const pressed of [true, false]) {
+    await inject(state, peer, {action: 'click-control', control, pressed});
+    const {frame} = newest(peer);
+    await seen(state, peer, row => row.frame > frame, 'the mouse on ' + control);
+  }
+}
+
+// Leaves a run with the button of the victory card. It asks first, with the focus on Stay.
+const UpKey = 4194320;
+async function leaveByCard(state, peer) {
+  await seen(state, peer, row => surfaceOf(row) === 'card', 'the victory card');
+  await clickOn(state, peer, 'OutcomeCard/MainMenu');
+  const asked = await seen(state, peer, row => row.runMenu?.Open, 'the question of the card');
+  assert.deepEqual([asked.runMenu.Page, asked.runMenu.Focused], ['Leave', 'Stay'], 'the card asks first');
+  await camp.helpers.tap(state, peer, UpKey);
+  await seen(state, peer, row => row.runMenu?.Focused === 'Confirm', 'the other answer');
+  await camp.helpers.tap(state, peer, key.enter);
+  return seen(state, peer, row => surfaceOf(row) === 'menu', 'the menu after the card');
+}
+
 // The group runner resets only between two rows, so the last row may end on the map or on the defeat screen, which the
 // shared close does not know. The game is closed also after a failed reset, and the first error is reported.
 async function closeCampaign(state, io = headlessIo, close = native.helpers.close) {
@@ -2837,7 +2859,8 @@ function nextRoles(view, warriors, count) {
   });
 }
 
-// Buys ordinary recruits and warrior jobs until a side has `count` warriors who can leave with a squad.
+// Buys ordinary recruits and warrior jobs until a side has `count` warriors who can leave with a squad. A warrior whom
+// a player controls belongs to his side but never leaves with a squad, so the side needs one more for each of them.
 const ReadyLimitMs = 300_000;
 async function readySide(state, peer, side, count) {
   const content = campaignContent(state.root);
@@ -2852,8 +2875,10 @@ async function readySide(state, peer, side, count) {
     if (view.now - started > ReadyLimitMs) {
       throw new Error('CAMPAIGN_READY ' + side + ' ' + rally.Ready + ' of ' + count);
     }
-    const wanted = Math.max(row.Warriors.length, Shares * count - (side === 'Left' ? 1 : 0));
-    const target = wanted > row.Warriors.length ? wanted : rally.Stationed < count && !row.Orders.length
+    const played = new Set(view.world.People.filter(person => person.ControllerSlot !== null).map(({Id}) => Id));
+    const full = count + row.Warriors.filter(({Side, SurvivorId}) => Side === side && played.has(SurvivorId)).length;
+    const wanted = Math.max(row.Warriors.length, Shares * full - (side === 'Left' ? 1 : 0));
+    const target = wanted > row.Warriors.length ? wanted : rally.Stationed < full && !row.Orders.length
       && Math.abs(rally.Stationed - (row.Warriors.length - rally.Stationed)) <= 1 ? wanted + 1 : wanted;
     if (target > row.Warriors.length) {
       await moreDefenders(state, peer, target, nextRoles(view, row.Warriors, target - row.Warriors.length));
@@ -2884,18 +2909,22 @@ async function rallyCommand(state, peer, orders, kind, request, expected, byKey 
 
 // The prompt of a rally takes no key for a second after its offer changed, so the shown line must stay for longer.
 const PromptWaitMs = 1100;
-async function pressRally(state, peer, kind, rally) {
+async function readyPrompt(state, peer, kind, rally) {
   const line = row => {
     const shown = row.campaign.Rally;
     return shown?.Id === rally && shown.Reason === null && shown.Action === (kind === 'camp-recall' ? 'Recall' : 'Send')
       ? JSON.stringify([shown.Id, shown.Action, shown.State, shown.Order]) : null;
   };
   let since = null;
-  const ready = await seen(state, peer, row => {
+  return seen(state, peer, row => {
     const text = line(row);
     if (text === null || text !== since?.text) since = text === null ? null : {text, at: row.nowMilliseconds};
     return since !== null && row.nowMilliseconds - since.at >= PromptWaitMs;
   }, 'the prompt of ' + rally);
+}
+
+async function pressRally(state, peer, kind, rally) {
+  const ready = await readyPrompt(state, peer, kind, rally);
   await camp.helpers.tap(state, peer, key.interact);
   return receipt(state, peer, kind, ready, 'E at ' + rally);
 }
@@ -3219,12 +3248,18 @@ function returnRows(rows, records, side) {
   });
 }
 
-// One arrow of the stand-in at a site or at a person, without a step of host time.
-async function strikeSite(state, peer, target) {
+// One arrow of the stand-in at a site or at a person, without a step of host time. With `mayEnd` the run may be lost
+// just before the arrow: host time goes on while the driver reads. The refusal then says so.
+async function strikeSite(state, peer, target, mayEnd = false) {
   const kind = 'fixture-structure-attack';
   const before = newest(peer);
   await inject(state, peer, {action: kind, Attacker: 'fixture.camp.ranged', Target: target});
   const result = await receipt(state, peer, kind, before, 'arrow at ' + target);
+  if (mayEnd && result.runAction.status === 'AccessLost') {
+    const {Outcome} = await freshAudit(state, peer);
+    assert(Outcome.DefeatAt !== null, 'only a lost run refuses the arrow');
+    return result;
+  }
   assert.equal(result.runAction.status, 'Accepted', 'arrow at ' + target);
   return result;
 }
@@ -3668,7 +3703,7 @@ async function fallenMain(state) {
   let ended = false;
   while (!ended && count < Arrows) {
     await camp.helpers.waitCamp(state, peer, clearForMain, 'nobody before the main building', {limitMs: 30_000});
-    await strikeSite(state, peer, 'main');
+    await strikeSite(state, peer, 'main', true);
     count++;
     for (const size of [1000, 800]) ended ||= await stepToEnd(state, peer, size);
   }
@@ -3831,7 +3866,7 @@ async function victoryRun(state) {
     requireTime(reading(peer).now, 0, End, 'the defeat after the victory');
     const {row} = reading(peer);
     if (shots < 30 && clearForMain(row)) {
-      await strikeSite(state, peer, 'main');
+      await strikeSite(state, peer, 'main', true);
       shots++;
     }
     for (const size of [1000, 300]) ended ||= await stepToEnd(state, peer, size);
@@ -3908,13 +3943,22 @@ function textsOf(value) {
 }
 const aboutPortals = row => [...new Set(textsOf(row).filter(text => /portal/i.test(text)))];
 
+// The place of a zombie in a public row is rounded to steps of 10 subunits. The game shows it by its exact place. So a
+// zombie that has just come into the known ground can stand up to half a step before the border in the row. It is then
+// taken for the nearest place that the row can mean.
+const HalfStep = 5;
+function meantPlace(x, explored) {
+  return [x, x - HalfStep, x + HalfStep].find(place => contains(explored, place)) ?? x;
+}
+
 // What a player gets about places in one complete record, or null for a short one.
 function placeRow(role, row) {
   const {world, now} = reading.of(row);
-  return world && {Elapsed: now, role, explored: world.Explored.flatMap(chunk => chunk.Spans),
+  const explored = world?.Explored.flatMap(chunk => chunk.Spans);
+  return world && {Elapsed: now, role, explored,
     People: ownPeople(world).map(({Id, X}) => ({Id, X})), markers: row.campaign.Map.Markers,
     portals: world.Portals.map(({Id, X}) => ({Id, X})), hostiles: world.Hostiles.flatMap(chunk =>
-      chunk.X.map(X => X * 10)), zombies: [...world.Hostiles, ...world.Bodies].flatMap(chunk => chunk.Ids),
+      chunk.X.map(X => meantPlace(X * 2 * HalfStep, explored))), zombies: [...world.Hostiles, ...world.Bodies].flatMap(chunk => chunk.Ids),
     texts: ['record', ...aboutPortals(row)]};
 }
 
@@ -4084,8 +4128,9 @@ module.exports = {
     livesOf, combatSpan, mostAttackers, flownSpits, speedsAt, healedBy, acidSample, siegeFacts, boxOf, clearWay,
     postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, firstStage, nightOf, silence, requireRule, lacks,
     campaignEvidence, reachWith, armySpan, marksOf, keptOf, threatRows, portalBox, nextRoles, readySide, purseOf,
-    rallyCommand, pressRally, depositMoney, atRally, strikeSite, fallbackRows, guardTrails, returnRows, settle,
-    leaveFrom, clearForMain, endRows, textsOf, placeRow, placeSpan},
+    rallyCommand, readyPrompt, pressRally, depositMoney, atRally, strikeSite, fallbackRows, guardTrails, returnRows, settle,
+    leaveFrom, clickOn, leaveByCard, clearForMain, endRows, meantPlace, outcomeCues, stepToEnd, requireLost, ownStateOf, continueRun, siteOf,
+    rallyOf, sendTerms, ownPeople, textsOf, placeRow, placeSpan},
   rules, judges, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
   stashKept, contactLimits, warriorsHold, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, atDawn,
   retreatSet, retreatTarget, wayOut, exitClean, noJump, holdTime, duskChange, behindBarrier, aimHeight,

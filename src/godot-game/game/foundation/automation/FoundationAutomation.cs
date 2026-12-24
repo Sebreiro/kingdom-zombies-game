@@ -165,7 +165,8 @@ internal static class FoundationAutomation
         }
 #if DEBUG
         else if (DeliverFixture(action: action, request: request, coordinator: coordinator)
-                || DeliverCampaign(action: action, request: request, coordinator: coordinator))
+                || DeliverCampaign(action: action, request: request, coordinator: coordinator)
+                || ClickControl(root: root, action: action, request: request, gateway: gateway))
         {
             return 0;
         }
@@ -215,6 +216,30 @@ internal static class FoundationAutomation
             sequence = request.GetProperty(propertyName: "sequence").GetInt64(),
             closed = coordinator?.ContinueAfterVictory() == true,
         };
+        return true;
+    }
+
+    /// <summary>
+    /// Presses or releases the left mouse button in the middle of a named control; false when the request is another
+    /// one. A game without a window writes no places, and some buttons take only the mouse.
+    /// </summary>
+    private static bool ClickControl(Control root, string action, JsonElement request, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        if (action is not "click-control" || !FixtureOwned() || DisplayServer.GetName() is not "headless")
+        {
+            return false;
+        }
+
+        string name = request.GetProperty(propertyName: "control").GetString() ?? "";
+        if (root.GetNodeOrNull<Control>(path: name) is not { } target || !target.IsVisibleInTree())
+        {
+            throw new InvalidOperationException(message: "DRIVER_CONTROL " + name);
+        }
+
+        Vector2 point = root.GetViewport().GetFinalTransform() * target.GetGlobalTransformWithCanvas()
+                * (target.Size / 2);
+        Mouse(point: point, pressed: request.GetProperty(propertyName: "pressed").GetBoolean());
         return true;
     }
 
@@ -273,9 +298,15 @@ internal static class FoundationAutomation
         Vector2 point = root.GetViewport().GetFinalTransform() * new Vector2(
                 x: request.GetProperty(propertyName: "x").GetSingle(),
                 y: request.GetProperty(propertyName: "y").GetSingle());
+        Mouse(point: point, pressed: click ? request.GetProperty(propertyName: "pressed").GetBoolean() : null);
+    }
+
+    /// <summary>Moves the pointer and, with a state, presses or releases the left button there.</summary>
+    private static void Mouse(Vector2 point, bool? pressed)
+    {
         using var movement = new InputEventMouseMotion { Position = point, GlobalPosition = point };
         Input.ParseInputEvent(@event: movement);
-        if (!click)
+        if (pressed is not { } down)
         {
             return;
         }
@@ -285,7 +316,7 @@ internal static class FoundationAutomation
             Position = point,
             GlobalPosition = point,
             ButtonIndex = MouseButton.Left,
-            Pressed = request.GetProperty(propertyName: "pressed").GetBoolean()
+            Pressed = down
         };
         Input.ParseInputEvent(@event: button);
     }

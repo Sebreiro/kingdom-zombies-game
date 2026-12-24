@@ -714,7 +714,11 @@ const campaignContract = {
   defeat: [11, ['RUN-05'], ['A-07']],
   victory: [12, ['RUN-06', 'RUN-07'], ['A-08', 'A-09']],
   exploration: [13, ['WORLD-01'], ['A-17', 'A-33']],
+  'lan.start': [1, ['WORLD-01', 'ZOMB-03'], ['A-01', 'A-02']],
   'lan.waves': [2, ['ZOMB-05', 'ZOMB-06', 'ZOMB-07'], ['A-34', 'A-35']],
+  'lan.orders': [3, ['ARMY-02'], ['A-37']],
+  'lan.outcomes': [4, ['RUN-07'], ['A-08', 'A-09']],
+  'lan.exploration': [5, ['WORLD-01'], ['A-33']],
 };
 const campaign = catalog => catalog.cases.filter(row => row.tags.includes('campaign'));
 

@@ -29,6 +29,7 @@ They exist only in a debug build and only in the owned folder of a test run.
 | Action `fixture-step` | Moves the run by up to 180,000 ms |
 | Action `fixture-portal-attack` | One hit of the host's survivor on a living portal, with a damage above 0 and at most 10,000. The normal rules do the rest. The answer, also a refusal, is `runAction.status` of the frame record. A guest can send it too, and the host answers `AccessLost` |
 | Action `campaign-continue` | Closes the victory card like its button |
+| Action `click-control` | Presses or releases the left mouse button in the middle of a named control. The buttons of the victory card take only the mouse, and a game without a window writes no places |
 
 The seed of a run comes from the name of its mode, so every run of one mode gets the same waves.
 
@@ -104,14 +105,20 @@ A host and three guests are four processes with four profiles on one loopback po
 
 | ID and order | Mode and clock | Checks | Actions | Expected result |
 | --- | --- | --- | --- | --- |
+| `campaign.headless.lan.start`, 1 | Two ordinary runs, then two `camp-siege` runs, `full`, each ends at about 1,595,000 | AC-01, AC-18, AC-20, AC-56 | An ordinary run with the host alone, and again with three guests. guest-1 holds Enter on the tab People while the host takes money out of the stash, and then lets go. The same two starts with `camp-siege`, each played with the same steps to 95 s after the second nightfall | Both ordinary runs have the same eight survivors, one kit, main tier 1, no other site and six undamaged portals. Four players control four of the eight. All four show day 1, stage 0 and daylight. The held tab opens once, after the key goes up. Both long runs have one seed, no regular wave in night 1 and two of six zombies in night 2, with the same stage, weights and quality |
 | `campaign.headless.lan.waves`, 2 | `camp`, `short`, ends before 200,000 | AC-25, AC-26, AC-51, AC-56 | guest-1 walks to 76.5 u. The host destroys the unknown `left.portal.1` and plays 12,000 ms. guest-1 sends a portal hit himself | `right.portal.1` is known to all four. One retaliation wave comes on each side, ready at once, and no peer gets a cue or a notice. The zombies of `right.portal.1` are on all four peers with the same IDs and places. Those of `left.portal.2` walk on unknown ground and are on no peer. The host answers `AccessLost` and no portal loses health |
+| `campaign.headless.lan.orders`, 3 | `camp-siege`, `short`, ends before 590,000 | AC-38, AC-41, AC-43, AC-56 | guest-1 explores the next portal on the side of `survivor-04`. The host buys warriors until eight are ready there. guest-1 and guest-2 press E at the rally at the same moment. The host buys two more warriors. guest-3 joins while the squad is on its way out. The refused guest calls the squad back | One send is `Accepted` and takes 25 from its sender. The other one is `SquadOut`, costs nothing, and its prompt says that no squad was sent. guest-3 gets `survivor-04`. The order keeps the other seven with their things, and nobody comes in his place. The recall is `Accepted` and free. Both guests at the rally read `Returning` with the same number |
+| `campaign.headless.lan.outcomes`, 4 | `camp-last-portal`, `short`, ends before 590,000 | AC-46, AC-48, AC-49, AC-56 | All four wait at -15 u. One hit, three zombies, then a lethal hit on the last portal. guest-1 sends `campaign-continue`. guest-3 clicks the main menu button of his card and confirms. The host continues, and guest-3 joins again. The stand-in destroys the main building. guest-3 leaves the defeat screen and joins by address | The card comes to all four together and names day 1. `campaignContinue.closed` of guest-1 is false and all cards stay. guest-3 is asked first with the focus on Stay, and only he leaves. The other cards close together, zombies and players keep their state, and guest-3 comes back without a card. The defeat comes to all four together, with one cause and the earlier victory. Each end sounds once. The host refuses the last join, and `error` of guest-3 starts with `Ended` |
+| `campaign.headless.lan.exploration`, 5 | `camp`, `short`, ends before 300,000 | AC-50, AC-51, AC-56 | guest-1 walks past 77 u and guest-2 past -77 u, and both walk back. The stand-in shoots guest-3 west of the main building. guest-3 watches each of the others for 4 s. The host destroys the unknown `right.portal.3` and plays 10,000 ms | All four show the same ground from about -101 u to 101 u and both first portals, also after the way back. The death and the watching add nothing. The fall gives no peer a mark, a cue or a notice, and the zombies that it calls are on no peer before they come to known ground |
 
 **Rules for every LAN row.**
 
 - **Host time.** Only the host moves it. A guest who walks waits until his own record shows the new time.
 - **Comparison.** All peers are compared at one host time that each of them has a complete record of. The public world, the known ground and the fixed marks of the map must be the same. The failure names the first member that differs, the peer and the time. A comparison needs at most 64 living and dead people and zombies, or it fails with `CAMPAIGN_CONVERGE_BODIES`.
 - **Hidden facts.** At the end of a row every record of every guest is searched, complete or short, from the first record of the row on. The public world, the own views and the campaign block have no hidden member. No text of the record has the seed of the run or the ID of a wave. The failure is `CAMPAIGN_LEAK` with the peer and the word.
-- **Places.** The rule for hidden places runs on the records of every peer, with the portals of the host's audit as reference.
+- **Places.** The rule for hidden places runs on the records of every peer, with the portals of the host's audit as reference. A public row gives the place of a zombie in steps of 10 subunits, so a zombie within half a step of the border counts as inside. The walls of `camp-siege` stand on ground that nobody has seen, so its marks of the own camp are not judged.
+- **Together.** A card or a screen comes to a guest at the time of the host or with the next world that he gets. He never shows it before the host does, and it does not go back.
+- **Race.** Both players press E after their prompt has stood still for 1,100 ms. If the first squad left before the second press, the game sends nothing for it. Then the first player calls his squad back and both begin again, at most three times.
 - **Audit.** Only the host writes `campaign-audit.ndjson`.
 - **End.** The guests leave first, the last one before the others, then the host.
 
@@ -298,6 +305,12 @@ The spectator view of a solo player stays where he died, because it follows only
 
 **The four ways out.** `resetRun` meets every surface once in a running game: the open inventory at the end of `returns`, the defeat screen at the end of `defeat` and of the first run of `victory`, the victory card at the end of the second run of `victory`, and the map at the end of `exploration`. Each row first checks that this surface is shown, and then that the main menu is there.
 
+**`campaign.headless.lan.start`.** The long runs end 95,000 ms after the nightfall of day 2 at 1,500,000. The last zombie of that night starts at 1,575,000 at the latest.
+
+**`campaign.headless.lan.orders`.** The way of the squad to the portal takes about 26,000 ms. guest-3 waits with a running game in the menu, so he is in the run about 2,000 ms after the send. If the squad is not on its way out any more, the row fails with `CAMPAIGN_TIME`.
+
+**`campaign.headless.lan.outcomes`.** An arrow needs about 1,700 ms from the stand-in to the main building. The run can end just before an arrow; the refusal of that arrow is no failure when the audit has the defeat.
+
 **`campaign.headless.lan.waves`.** The mode has no warriors, so the row ends before 40,000 ms after the destruction. The first zombie would be at the main building about 70,000 ms after it.
 
 ### Measured seconds
@@ -319,7 +332,11 @@ Real time of one row on the development machine, without the start of the proces
 | `campaign.headless.defeat` | 28.2 s | 60 s |
 | `campaign.headless.victory` | 22.5 s | 60 s |
 | `campaign.headless.exploration` | 13.2 s | 60 s |
+| `campaign.headless.lan.start` | 80.6 s | 120 s |
 | `campaign.headless.lan.waves` | 17.6 s | 60 s |
+| `campaign.headless.lan.orders` | 28.5 s | 60 s |
+| `campaign.headless.lan.outcomes` | 34.6 s | 60 s |
+| `campaign.headless.lan.exploration` | 27.7 s | 60 s |
 
 The whole group has 60 s for the session, 20 s for each reset and these allowances, so 1,980 s. The runner allows at most 60 minutes.
 

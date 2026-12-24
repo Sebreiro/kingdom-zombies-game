@@ -12,11 +12,17 @@ const native = require('./survivors-headless.cjs');
 const camp = require('./camp-headless.cjs');
 const solo = require('./campaign-headless.cjs');
 
-const {wait, inject, receipt, publicWorld} = native.helpers;
-const {join, stream, sample, tracked} = camp.helpers;
-const {newest, reading, seen, freshAudit, enterCampaign, walk, watchTo, portalHit, portalOf, waveOf, silence,
-  requireTime, requireRule, resetRun, closeCampaign, placeRow} = solo.helpers;
-const {rules} = solo;
+const {key, wait, launch, inject, receipt, framesAfter, publicWorld} = native.helpers;
+const {join, stream, sample, tracked, hold, tap, activate, money, standAt, shoot, volley, toMain, withdraw, openCamp, closeCamp, campAction,
+  stash, stashIds} = camp.helpers;
+const {newest, reading, seen, freshAudit, auditRows, campaignContent, clockEdges, enterCampaign, walk, watchTo, fightTo,
+  firstStage, nightOf, portalHit, portalOf, waveOf, wavesOf, silence, requireTime, requireRule, resetRun, closeCampaign,
+  placeRow, placeSpan, surfaceOf, readySide, moreDefenders, readyPrompt, pressRally, rallyOf, sendTerms, ownPeople, pass,
+  waitAudit, clearForMain, strikeSite, stepToEnd, requireLost, endRows, outcomeCues, ownStateOf, continueRun,
+  leaveByCard, siteOf} = solo.helpers;
+const {rules, nightWaves, revealed, outcomeOnce, onlyDismissed} = solo;
+const {unequalWaves, pieces: {judge, first, waveInputs, newTexts, cueName}} = require('./campaign-prohibitions.cjs');
+const {judgeRace, concurrently} = require('./camp-headless-lan.cjs').helpers;
 
 const guestRoles = ['guest-1', 'guest-2', 'guest-3'];
 const roles = ['host', ...guestRoles];
@@ -27,8 +33,90 @@ const lethal = 10_000;
 const sessionAllowanceMs = 120_000;
 const resetAllowanceMs = 40_000;
 const caseAllowanceMs = {
+  'campaign.headless.lan.start': 120_000,
   'campaign.headless.lan.waves': 60_000,
+  'campaign.headless.lan.orders': 60_000,
+  'campaign.headless.lan.outcomes': 60_000,
+  'campaign.headless.lan.exploration': 60_000,
 };
+
+// ---------------------------------------------------------------------------------------------------------------
+// Judges. Each one takes plain data and returns null or the first violation as text, as in the solo driver.
+
+const startShape = () => ({players: 'number', controlled: ['text'], survivors: ['text'], kit: {},
+  main: {Tier: 'number', State: 'text'}, sites: [{Id: 'text', State: 'text'}], portals: [{Id: 'text', Health: 'number',
+    Maximum: 'number'}]});
+// A run of four begins like a run of one. `expected` comes from the content files: the number of survivors and portals
+// and how many of each item the camp has, with the clothes that the survivors wear.
+const sameStart = judge({expected: {survivors: 'number', portals: 'number', kit: {}}, one: startShape(),
+  four: startShape()}, ({expected, one, four}) => first([one, four], start => {
+  const who = start.players + ' players ';
+  const controlled = new Set(start.controlled);
+  if (start.survivors.length !== expected.survivors) return who + 'begin with ' + start.survivors.length + ' survivors';
+  if (controlled.size !== start.players || start.controlled.length !== start.players
+    || start.controlled.some(id => !start.survivors.includes(id))) {
+    return who + 'control ' + start.controlled.join();
+  }
+  const item = [...new Set([...Object.keys(expected.kit), ...Object.keys(start.kit)])].sort()
+    .find(id => expected.kit[id] !== start.kit[id]);
+  if (item) return who + 'have ' + start.kit[item] + ' of ' + item + ', not ' + expected.kit[item];
+  if (start.main.Tier !== 1 || start.main.State !== 'Completed') {
+    return who + 'have main tier ' + start.main.Tier + ' ' + start.main.State;
+  }
+  const site = start.sites.find(({State}) => State !== 'Unbuilt');
+  if (site) return who + 'begin with ' + site.Id + ' ' + site.State;
+  if (start.portals.length !== expected.portals) return who + 'have ' + start.portals.length + ' portals';
+  const portal = start.portals.find(({Health, Maximum}) => Health !== Maximum);
+  return portal ? who + 'begin with ' + portal.Id + ' at ' + portal.Health : null;
+}) ?? (one.players !== 1 || four.players !== 4 ? 'the runs have ' + one.players + ' and ' + four.players + ' players'
+  : null) ?? first(['survivors', 'sites', 'portals'], name => JSON.stringify(one[name]) === JSON.stringify(four[name])
+  ? null : 'the ' + name + ' of both runs differ'));
+
+// Two runs with one seed, one player against four, have the same waves. The rule for stages is judged in the solo row
+// of the nights, where a stage begins.
+const sameWaves = judge({runs: [{players: 'number', seed: 'number', waves: [waveInputs()]}]}, ({runs}) =>
+  runs.map(run => run.players).join() !== '1,4' ? 'the runs have ' + runs.map(run => run.players).join(' and ') + ' players'
+    : runs[0].seed !== runs[1].seed ? 'the seeds are ' + runs[0].seed + ' and ' + runs[1].seed : unequalWaves(runs));
+
+// All peers show a change together. The host comes first in the list. A guest may show it neither before the last
+// moment in which the host did not, nor later than in the second world that he got since the host did. Nobody goes back.
+const together = judge({peers: [{role: 'text', rows: [{Elapsed: 'number', Shown: 'flag'}]}]}, ({peers}) => {
+  if (peers.length < 2) return 'only ' + peers.length + ' peer';
+  const host = peers[0].rows;
+  const index = host.findIndex(row => row.Shown);
+  if (index < 1) return peers[0].role + (index < 0 ? ' never changes' : ' has no record before the change');
+  const [from, to] = [host[index - 1].Elapsed, host[index].Elapsed];
+  return first(peers, ({role, rows}) => {
+    const at = rows.findIndex(row => row.Shown);
+    if (at < 0) return role + ' never changes';
+    if (at === 0) return role + ' has no record before the change';
+    if (rows[at].Elapsed < to && rows[at].Elapsed <= from) return role + ' changes at ' + rows[at].Elapsed
+      + ', before the host at ' + to;
+    const later = new Set(rows.slice(0, at).filter(row => row.Elapsed >= to && row.Elapsed !== rows[at].Elapsed)
+      .map(row => row.Elapsed));
+    if (later.size > 1) return role + ' changes at ' + rows[at].Elapsed + ', the host at ' + to;
+    const back = rows.slice(at).find(row => !row.Shown);
+    return back ? role + ' changes back at ' + back.Elapsed : null;
+  });
+});
+
+// A player takes a member out of a squad: the other seven stay with their things and nobody comes in his place.
+const SquadSize = 8;
+const takenOver = judge({taken: 'text', before: ['text'], rows: [{Elapsed: 'number', Members: ['text']}],
+  kept: [{Id: 'text', Before: ['text'], After: ['text']}]}, ({taken, before, rows, kept}) => {
+  if (new Set(before).size !== SquadSize || !before.includes(taken)) return 'the squad was ' + before.join();
+  const others = before.filter(id => id !== taken).sort();
+  const wrong = first(rows, ({Elapsed, Members}) => {
+    if (Members.includes(taken)) return 'the order still names ' + taken + ' at ' + Elapsed;
+    const stranger = Members.find(id => !others.includes(id));
+    if (stranger) return stranger + ' came into the squad at ' + Elapsed;
+    return [...Members].sort().join() === others.join() ? null : 'the squad is ' + Members.join() + ' at ' + Elapsed;
+  });
+  if (wrong) return wrong;
+  if (kept.map(entry => entry.Id).sort().join() !== others.join()) return 'the things of ' + kept.map(({Id}) => Id).join();
+  const poorer = kept.find(({Before, After}) => Before.join() !== After.join());
+  return poorer ? poorer.Id + ' had ' + poorer.Before.join() + ' and has ' + poorer.After.join() : null;
+});
 
 // ---------------------------------------------------------------------------------------------------------------
 // What a guest may not know.
@@ -141,10 +229,12 @@ async function converge(state, peers, label) {
   const {now, brief} = reading(peers[0]);
   const bodies = brief.People + brief.Zombies + brief.Bodies;
   if (bodies > CompleteBodies) throw new Error('CAMPAIGN_CONVERGE_BODIES ' + bodies);
+  // A lost run stands still, so its peers can only agree on its last moment.
+  const {Outcome: {DefeatAt}} = await freshAudit(state, peers[0]);
   const streams = peers.map(peer => stream(state, peer, newest(peer), publicRow));
   try {
     const result = await wait(state, () => {
-      const rows = streams.map(pull => pull().filter(row => row.Elapsed > now));
+      const rows = streams.map(pull => pull().filter(row => row.Elapsed > now || DefeatAt !== null));
       return rows.every(list => list.length)
         && agreement(Object.fromEntries(peers.map((peer, index) => [peer.role, rows[index]])));
     }, 'one host time on all peers: ' + label, ConvergeMs);
@@ -156,6 +246,7 @@ async function converge(state, peers, label) {
 
 // The host opens a run and the guests join one after the other. Each peer is its own process with its own survivor.
 async function session(state, mode, guests = guestRoles) {
+  state.mode = mode;
   state.marks = new Map(state.peers.map(peer => [peer.role, fs.statSync(framesOf(peer)).size]));
   const {peer: host, first, audit} = await enterCampaign(state, 'host', mode);
   const peers = [host];
@@ -179,10 +270,16 @@ async function identities(state, peers) {
   return identity;
 }
 
-// Ends a row: every record of a guest is searched for hidden facts, and every peer is judged for places outside the
-// known ground. Then the evidence is written.
-async function finish(state, id, peers, observations) {
+// Ends a run: every record of a guest is searched for hidden facts, and every peer is judged for places outside the
+// known ground.
+//
+// The walls of `camp-siege` stand from the first moment on, on ground that nobody has seen. No player can come to that:
+// who builds a wall stands beside it. So in this mode the marks of the own camp are not judged as hidden places.
+const ownCampKinds = ['border', 'tower', 'wall'];
+async function searchRun(state, peers) {
   const [host] = peers;
+  const judged = row => state.mode === 'camp-siege'
+    ? {...row, markers: row.markers.filter(({Kind}) => !ownCampKinds.includes(Kind))} : row;
   const {Seed, Portals} = await freshAudit(state, host);
   const portals = Portals.map(({Id, X}) => ({Id, X}));
   const searched = {};
@@ -197,18 +294,143 @@ async function finish(state, id, peers, observations) {
       if (!place) continue;
       for (const shown of place.zombies) zombies.add(shown);
       if (place.Elapsed === places.at(-1)?.Elapsed) places.pop();
-      places.push(place);
+      places.push(judged(place));
     }
     requireRule('hiddenPlace', rules.hiddenPlace({portals, frames: places}));
     searched[peer.role] = {records, places: places.length, zombies: [...zombies]};
   }
   noGuestAudit(peers);
+  return searched;
+}
+
+// Searches the last run of a row and writes the evidence.
+async function finish(state, id, peers, observations) {
+  const searched = await searchRun(state, peers);
   return [...native.helpers.evidence(state, id, peers, {...observations, searched, steps: state.steps}),
-    path.join(host.directory, auditFile)];
+    path.join(peers[0].directory, auditFile)];
+}
+
+// How the held button of a tab looks in the records: which items the stash shows and which tab is open.
+const EnterKey = 4194309;
+const stashRows = row => {
+  const view = row.survivors?.Views?.external;
+  return view && JSON.stringify(view.Rows.map(({Id, Quantity}) => [Id, Quantity]));
+};
+// The player holds Enter on a tab of the camp window while `change` brings new items to the window, and lets go only
+// after his own records show them. The tab then opens, and it opens once.
+async function heldTab(state, peer, tab, change) {
+  await inject(state, peer, {action: 'focus', control: 'InventoryWorkspace/InventoryPanels/CampTab_' + tab});
+  const from = newest(peer);
+  const frames = framesAfter(peer, from);
+  const old = stashRows(from);
+  assert(old, 'the window shows the stash');
+  await hold(state, peer, EnterKey, true);
+  let arrived;
+  try {
+    await change();
+    arrived = await seen(state, peer, row => ![undefined, null, old].includes(stashRows(row)), 'new items under a held tab');
+    await seen(state, peer, row => row.frame > arrived.frame + 3, 'the window had time to draw them');
+    assert.equal(newest(peer).campWindow.Tab, 'Stash', 'a held button opens nothing');
+  } finally {
+    await hold(state, peer, EnterKey, false);
+  }
+  const opened = await seen(state, peer, row => row.campWindow?.Tab === tab, 'the held tab opens');
+  await seen(state, peer, row => row.frame > opened.frame + 10, 'the tab stays');
+  const tabs = frames().map(row => row.campWindow?.Tab).filter((entry, index, list) => entry !== list[index - 1]);
+  assert.deepEqual(tabs, ['Stash', tab], 'the tab opens once');
+  return {tab, heldFrom: from.frame, arrivedAt: arrived.frame, openedAt: opened.frame, tabs};
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Cases.
+
+const totals = items => {
+  const kit = {};
+  for (const {definition, quantity} of items) kit[definition] = (kit[definition] ?? 0) + quantity;
+  return kit;
+};
+
+// How a run begins, for `sameStart`: the stash is read page by page, the rest is public or in the audit.
+async function startOf(state, peers) {
+  const [host] = peers;
+  const audit = await freshAudit(state, host);
+  await toMain(state, host);
+  const kept = await stashIds(state, host);
+  // The census ends on the last page. The next reader of the stash begins on the first one.
+  await campAction(state, host, 'select', stash, 'Ready');
+  await sample(state, host, row => row.survivors.Views.external?.Header.Page === 1, 'the first page of the stash');
+  const {world} = reading(host);
+  const main = world.Sites.find(site => site.Id === 'main');
+  const worn = audit.People.flatMap(person => person.Items);
+  return {players: peers.length, controlled: peers.map(peer => newest(peer).survivors.control),
+    survivors: audit.People.map(person => person.Id).sort(), kit: totals([...kept.map(({DefinitionId, Quantity}) =>
+      ({definition: DefinitionId, quantity: Quantity})), ...worn.map(({Definition, Quantity}) => ({definition: Definition,
+      quantity: Quantity}))]), main: {Tier: main.Tier, State: main.State},
+    sites: world.Sites.filter(site => site.Id !== 'main').map(({Id, State}) => ({Id, State})),
+    portals: audit.Portals.map(({Id, Health, Maximum}) => ({Id, Health, Maximum}))};
+}
+
+function expectedStart({run}) {
+  const worn = Array(run.startingSurvivors).fill(run.startingOutfit).flat();
+  return {survivors: run.startingSurvivors, portals: run.livingPortals, kit: totals([
+    ...run.initialStash.map(({item, quantity}) => ({definition: item, quantity})),
+    ...worn.map(definition => ({definition, quantity: 1}))])};
+}
+
+// Host time from the start of a run to the second night, and the waves that came until then.
+const SecondNight = 1_595_000;
+async function twoNights(state, host, content, players) {
+  const edges = clockEdges(content, SecondNight);
+  const last = await fightTo(state, host, SecondNight, edges);
+  const rows = auditRows(host);
+  for (const day of [1, 2]) requireRule('nightWaves', nightWaves(nightOf(content, rows, day, firstStage(content))));
+  const waves = wavesOf(rows).map(({Id, Inputs: {Count, Stage, Weights, Quality}}) => ({Id, Count, Stage, Weights, Quality}));
+  return {players, seed: last.Seed, waves, end: requireTime(reading(host).now, SecondNight, SecondNight + 10_000, 'the end'),
+    people: last.People.length, steps: state.steps.map(step => step.size)};
+}
+
+async function start(state) {
+  const content = campaignContent(state.root);
+  const alone = await enterCampaign(state, 'host');
+  const one = await startOf(state, [alone.peer]);
+  await resetRun(state);
+  const {peers, host, byRole, identity} = await session(state);
+  const looks = {};
+  for (const peer of peers) {
+    const row = await sample(state, peer, entry => entry.campClock?.Text && entry.campaign?.Sky, peer.role + ' has a clock');
+    const {Day, Night, Stage} = row.campClock;
+    assert.deepEqual([Day, Night, Stage, row.campaign.Sky.Body, reading.of(row).world.Clock.Stage], [1, false, 0, 'sun', 0],
+      peer.role + ' begins on day 1 in daylight');
+    looks[peer.role] = row.campClock.Text;
+  }
+  const four = await startOf(state, peers);
+  const begin = {expected: expectedStart(content), one, four};
+  requireRule('sameStart', sameStart(begin));
+  const convergences = [await converge(state, peers, 'the start of four players')];
+
+  // The stash of a guest changes because the host takes money out of it.
+  const guest = byRole['guest-1'];
+  await toMain(state, guest);
+  await openCamp(state, guest);
+  const held = await heldTab(state, guest, 'People', () => withdraw(state, host, 1));
+  await closeCamp(state, guest);
+  convergences.push(await converge(state, peers, 'after the stash changed'));
+  const searchedStart = await searchRun(state, peers);
+  await resetRun(state);
+
+  // The same setup and the same steps, first with one player and then with four.
+  const siege = await enterCampaign(state, 'host', 'camp-siege');
+  assert.equal(siege.peer, host, 'one host process');
+  const solo1 = await twoNights(state, host, content, 1);
+  await resetRun(state);
+  const second = await session(state, 'camp-siege');
+  const solo4 = await twoNights(state, host, content, 4);
+  const difficulty = {runs: [solo1, solo4]};
+  requireRule('sameWaves', sameWaves(difficulty));
+  convergences.push(await converge(state, second.peers, 'the second night'));
+  return finish(state, 'campaign.headless.lan.start', second.peers, {identity, second: second.identity, begin, looks, held,
+    searchedStart, difficulty, convergences});
+}
 
 // A sound of a portal is heard from this distance on.
 const HearSubunits = 40_000;
@@ -271,8 +493,414 @@ async function waves(state) {
 // ---------------------------------------------------------------------------------------------------------------
 // Group lifecycle.
 
+// Waits until every peer has a record from the present of the host or later.
+async function caughtUp(state, peers) {
+  const {now} = reading(peers[0]);
+  for (const peer of peers) {
+    await seen(state, peer, row => row.survivors?.Brief?.Elapsed >= now, peer.role + ' has the time ' + now);
+  }
+}
+
+// The money of all players and of the stash at one time.
+async function purses(state, peers) {
+  await caughtUp(state, peers);
+  const {StashFunds} = await freshAudit(state, peers[0]);
+  return {carried: Object.fromEntries(peers.map(peer => [peer.role, money(newest(peer))])), stash: StashFunds};
+}
+
+// Two players press E at one rally in the same moment. Each sees the offer of the other's squad only after its own
+// request is on the way. If the offer changed before the second press, the game sends nothing for it. Then the first
+// one calls his squad back and both begin again.
+const AnswerMs = 2000;
+async function raceToSend(state, peers, pair, rally, orders) {
+  const host = peers[0];
+  const kind = 'camp-assault';
+  for (let round = 1; round <= 3; round++) {
+    const ready = await concurrently(pair.map(peer => () => readyPrompt(state, peer, kind, rally)));
+    const before = await purses(state, peers);
+    const last = ready.map(row => row.runAction?.sequence ?? 0);
+    await concurrently(pair.map(peer => () => tap(state, peer, key.interact)));
+    const pressed = Date.now();
+    const answers = await wait(state, () => {
+      const rows = pair.map((peer, index) => {
+        const {runAction} = newest(peer);
+        return runAction?.kind === kind && runAction.sequence > last[index] ? runAction : null;
+      });
+      return rows.every(Boolean) || rows.some(Boolean) && Date.now() - pressed > AnswerMs ? rows : null;
+    }, 'the answers to two sends');
+    const at = reading(host).now;
+    await pass(state, host, 250, 'the money of both');
+    const after = await purses(state, peers);
+    const outcomes = pair.map((peer, index) => ({role: peer.role, status: answers[index]?.status ?? 'NoRequest'}));
+    const own = (purse, role, status) => status === 'Accepted' ? purse
+      : {carried: {[role]: purse.carried[role]}, stash: purse.stash};
+    for (const {role, status} of outcomes) {
+      orders.push({kind: 'send', status, price: RallyPrice, payer: role, before: own(before, role, status),
+        after: own(after, role, status)});
+    }
+    if (answers.every(Boolean)) {
+      const race = judgeRace({name: 'one rally', win: ['Accepted'], lose: ['SquadOut'], price: RallyPrice}, outcomes,
+        before.carried, after.carried);
+      const by = Object.fromEntries(pair.map(peer => [peer.role, peer]));
+      return {...race, round, at, before, after, winner: by[race.winner],
+        loser: pair.find(peer => peer.role !== race.winner)};
+    }
+    await pressRally(state, pair[answers.findIndex(Boolean)], 'camp-recall', rally);
+    await waitHome(state, host, rally);
+  }
+  throw new Error('CAMPAIGN_RACE no two requests met');
+}
+
+async function waitHome(state, host, rally) {
+  while (rallyOf(reading(host).world, rally).State !== 'None'
+    || rallyOf(reading(host).world, rally).Ready < SquadSize) {
+    requireTime(reading(host).now, 0, 560_000, 'the squad is home');
+    await pass(state, host, 1000, 'the squad comes home');
+  }
+}
+
+const RallyPrice = 25;
+const MeleeRole = 'melee-warrior';
+const things = person => person.Items.map(({Id, Definition}) => Definition + ' ' + Id);
+async function orders(state) {
+  const {peers, host, byRole, identity} = await session(state, 'camp-siege', guestRoles.slice(0, 2));
+  const late = await launch(state, 'guest-3');
+  const pair = [byRole['guest-1'], byRole['guest-2']];
+  const taken = 'survivor-04';
+  const {Side: side} = (await freshAudit(state, host)).Warriors.find(({SurvivorId}) => SurvivorId === taken);
+  const outward = side === 'Left' ? -1 : 1;
+  const [rally, portal] = side === 'Left' ? ['left.rally', 'left.portal.1'] : ['right.rally', 'right.portal.1'];
+  await walk(state, pair[0], outward * 76_500, 'the next portal', null, {host});
+  for (const peer of peers) {
+    await sample(state, peer, row => rallyOf(reading.of(row).world, rally).Next === portal, peer.role + ' knows it');
+  }
+  const ready = await readySide(state, host, side, SquadSize);
+  assert.equal(ready.ready, SquadSize, 'exactly eight are ready');
+  for (const peer of pair) {
+    await walk(state, peer, 0, 'the main building', null, {host});
+    await toMain(state, peer);
+    await withdraw(state, peer, 1);
+    const {X} = rallyOf(reading(peer).world, rally);
+    await walk(state, peer, X, rally, null, {host});
+    await standAt(state, peer, X - 400, X + 400, rally);
+  }
+  await waitHome(state, host, rally);
+
+  const sent = [];
+  const {winner, loser, ...race} = await raceToSend(state, peers, pair, rally, sent);
+  // A record has the ID of the message. RallyPromptTests holds the sentence with the reason that belongs to it.
+  const refusal = await seen(state, loser, row => row.campaign.Rally?.Message, 'the refused player reads why');
+  assert.deepEqual([refusal.campaign.Rally.Message, refusal.runAction.status], ['campaign.rally.send-failed', 'SquadOut'],
+    'the message of the refusal');
+  requireRule('rallyCharge', rules.rallyCharge({orders: sent}));
+  const {Orders: [order, ...rest]} = await freshAudit(state, host);
+  assert.deepEqual([order.Side, order.PortalId, order.Phase, rest.length], [side, portal, 'Outbound', 0], 'one squad');
+  assert(order.Payer, 'the order has a payer');
+
+  // Two new warriors stand ready in the camp when a player takes one of the eight.
+  await moreDefenders(state, host, ready.warriors + 2, [MeleeRole]);
+  const outbound = await freshAudit(state, host);
+  requireTime(outbound.Orders[0]?.Phase === 'Outbound' ? 0 : NaN, 0, 0, 'the squad is on its way');
+  const four = [...peers, await join(state, late.role)];
+  const joinedAt = reading(host).now;
+  const everybody = await identities(state, four);
+  assert.equal(everybody.at(-1).survivor, taken, 'the new player gets the first free survivor');
+  const joined = await freshAudit(state, host);
+  assert.equal(joined.Orders[0]?.Phase, 'Outbound', 'CAMPAIGN_TIME the squad is still on its way');
+  const spare = reading(host).world.Rallies.map(({Id, Ready}) => ({Id, Ready}));
+  assert(spare.find(({Id}) => Id === rally).Ready > 0, 'a ready warrior stands at the camp');
+
+  // Somebody else than the payer calls the squad back.
+  const border = side === 'Left' ? 'CampLeft' : 'CampRight';
+  const outside = () => {
+    const {world} = reading(host);
+    return ownPeople(world).filter(({Id, X}) => joined.Orders[0].Members.includes(Id)
+      && outward * X > Math.abs(world[border])).map(({Id}) => Id);
+  };
+  while (!outside().length) await pass(state, host, 500, 'the squad leaves the camp');
+  const away = outside();
+  const before = await purses(state, four);
+  const prompts = pair.map(peer => ({peer, pull: stream(state, peer, newest(peer), row => row.campaign.Rally
+    && {Elapsed: reading.of(row).now, ...row.campaign.Rally})}));
+  const recalled = await pressRally(state, loser, 'camp-recall', rally);
+  assert.equal(recalled.runAction.status, 'Accepted', 'everybody may call a squad back');
+  const shown = await wait(state, () => {
+    const [one, two] = prompts.map(({pull}) => new Map(pull().filter(row => row.State === 'Returning')
+      .map(row => [row.Elapsed, row])));
+    const at = [...one.keys()].filter(time => two.has(time)).at(-1);
+    return at === undefined ? null : [one.get(at), two.get(at)];
+  }, 'both players at the rally read Returning');
+  for (const {pull} of prompts) pull.stop();
+  assert.deepEqual(shown[0].OnTheWay, shown[1].OnTheWay, 'both read the same number');
+  assert(shown[0].OnTheWay > 0, 'somebody is on his way home');
+  sent.push({kind: 'recall', status: 'Accepted', price: 0, payer: loser.role, before, after: await purses(state, four)});
+  requireRule('rallyCharge', rules.rallyCharge({orders: sent}));
+  const convergences = [await converge(state, four, 'the squad returns')];
+  await waitAudit(state, host, row => !row.Orders.length, 'the squad is home', {near: 500});
+  convergences.push(await converge(state, four, 'the squad is home'));
+
+  // From the first row without him on, and at the latest from the time at which he had his player.
+  const rows = auditRows(host).filter(row => row.Elapsed >= race.at && row.Orders.length)
+    .map(row => ({Elapsed: row.Elapsed, Members: row.Orders[0].Members}))
+    .filter((row, index, all) => row.Elapsed >= joinedAt
+      || all.slice(0, index + 1).some(({Members}) => !Members.includes(taken)));
+  const kept = order.Members.filter(id => id !== taken).map(Id => ({Id,
+    Before: things(outbound.People.find(person => person.Id === Id)),
+    After: things(joined.People.find(person => person.Id === Id))}));
+  const change = {taken, before: outbound.Orders[0].Members, rows, kept};
+  requireRule('takenOver', takenOver(change));
+  const end = requireTime(reading(host).now, 0, 590_000, 'the end');
+  return finish(state, 'campaign.headless.lan.orders', four, {identity: everybody, first: identity, side, ready,
+    race: {...race, winner: winner.role, loser: loser.role}, refusal: refusal.campaign.Rally, orders: sent, change, spare,
+    away, shown, convergences, end});
+}
+
+// Reads on all peers whether something is shown, one row for each change of the time or of the answer.
+function watchAll(state, peers, shown) {
+  const spans = peers.map(peer => {
+    const frames = framesAfter(peer, {frame: newest(peer).frame - 1});
+    const pull = () => frames().filter(row => row.survivors?.Brief)
+      .map(row => ({Elapsed: row.survivors.Brief.Elapsed, Shown: shown(row)}));
+    (state.streams ??= new Set()).add(pull);
+    pull.stop = () => state.streams.delete(pull);
+    return {role: peer.role, pull};
+  });
+  const compact = rows => rows.filter((row, index) => !index || row.Elapsed !== rows[index - 1].Elapsed
+    || row.Shown !== rows[index - 1].Shown);
+  return {read: async () => {
+    await caughtUp(state, peers);
+    await wait(state, () => {
+      for (const pull of state.streams) pull();
+      return spans.every(({pull}) => pull().at(-1)?.Shown);
+    }, 'all peers change', 5000).catch(() => null);
+    const sample = {peers: spans.map(({role, pull}) => ({role, rows: compact(pull())}))};
+    requireRule('together', together(sample));
+    for (const {pull} of spans) pull.stop();
+    return Object.fromEntries(sample.peers.map(({role, rows}) => {
+      const at = rows.findIndex(row => row.Shown);
+      return [role, {before: rows[at - 1].Elapsed, at: rows[at].Elapsed, records: rows.length}];
+    }));
+  }};
+}
+
+const cardOf = row => row.campaign?.Outcome?.Card === true;
+const screenOf = row => row.campaign?.Outcome?.Screen === true;
+async function outcomes(state) {
+  const {peers, host, byRole, identity} = await session(state, 'camp-last-portal');
+  const [asker, , leaver] = guestRoles.map(role => byRole[role]);
+  const portal = 'right.portal.1';
+  // The zombies come from the right. All players wait on the other side of the main building, beside the way of the
+  // arrows, so nobody dies before the end.
+  for (const [index, peer] of peers.entries()) {
+    await walk(state, peer, -15_000 + index * 500, 'away from the zombies', null, {host});
+  }
+  await portalHit(state, host, portal, 1);
+  const crowd = await waitAudit(state, host, row => row.Zombies.length >= 3, 'three living zombies', {near: 500});
+  const cues = Object.fromEntries(peers.map(peer => [peer.role, outcomeCues(state, peer, newest(peer))]));
+
+  const cards = watchAll(state, peers, cardOf);
+  const {audit: won} = await portalHit(state, host, portal, lethal);
+  assert.deepEqual([won.Outcome.VictoryDay, won.Outcome.Dismissed], [1, false], 'the victory');
+  const cardShown = await cards.read();
+  const days = Object.fromEntries(peers.map(peer => [peer.role, newest(peer).campaign.Outcome.Day]));
+  assert.deepEqual(Object.values(days), [1, 1, 1, 1], 'the same day on all cards');
+  assert.deepEqual(peers.map(peer => newest(peer).campaign.Outcome.MayContinue), [true, false, false, false],
+    'only the host may continue');
+  const convergences = [await converge(state, peers, 'the victory')];
+
+  // A guest cannot close the card.
+  const refused = await continueRun(state, asker);
+  await caughtUp(state, peers);
+  assert.equal(refused.closed, false, 'a guest cannot continue');
+  assert.equal((await freshAudit(state, host)).Outcome.Dismissed, false, 'the card stays open');
+  for (const peer of peers) {
+    assert.deepEqual([cardOf(newest(peer)), reading(peer).world.Outcome.Dismissed], [true, false], peer.role
+      + ' keeps the card');
+  }
+
+  // One guest leaves from his card. The others play on.
+  cues[leaver.role].stop();
+  const heardByLeaver = cues[leaver.role].read();
+  await leaveByCard(state, leaver);
+  const three = peers.filter(peer => peer !== leaver);
+  await identities(state, three);
+  assert(three.every(peer => surfaceOf(newest(peer)) === 'card'), 'the others keep their cards');
+
+  const before = await ownStateOf(state, host);
+  const living = (await freshAudit(state, host)).Zombies.map(({Id}) => Id);
+  const closing = watchAll(state, three, row => !cardOf(row));
+  const closed = await continueRun(state, host);
+  assert.equal(closed.closed, true, 'the host continues');
+  const cardClosed = await closing.read();
+  const after = await ownStateOf(state, host);
+  requireRule('onlyDismissed', onlyDismissed({before, after}));
+  assert.deepEqual((await freshAudit(state, host)).Zombies.map(({Id}) => Id), living, 'the same zombies live on');
+  convergences.push(await converge(state, three, 'after Continue'));
+
+  await join(state, leaver.role);
+  const again = await identities(state, peers);
+  assert.deepEqual([surfaceOf(newest(leaver)), reading(leaver).world.Outcome.VictoryDay,
+    reading(leaver).world.Outcome.Dismissed], ['play', 1, true], 'the returned player sees no card');
+  cues[leaver.role] = outcomeCues(state, leaver, newest(leaver));
+  convergences.push(await converge(state, peers, 'the player is back'));
+
+  // The stand-in destroys the main building.
+  const screens = watchAll(state, peers, screenOf);
+  let shots = 0;
+  let ended = false;
+  while (!ended) {
+    requireTime(reading(host).now, 0, 590_000, 'the defeat');
+    if (shots < 30 && clearForMain(reading(host).row)) {
+      await strikeSite(state, host, 'main', true);
+      shots++;
+    }
+    for (const size of [1000, 300]) ended ||= await stepToEnd(state, host, size);
+  }
+  const {Outcome} = await freshAudit(state, host);
+  assert.deepEqual([Outcome.VictoryAt, Outcome.VictoryDay, Outcome.DefeatDay, Outcome.MainDestroyed,
+    Outcome.NoSurvivors], [won.Outcome.VictoryAt, 1, 1, true, false], 'the main building fell after the victory');
+  const screenShown = await screens.read();
+  const defeats = Object.fromEntries(peers.map(peer => {
+    const {Day, Causes, EarlierVictoryDay} = newest(peer).campaign.Outcome;
+    return [peer.role, {Day, Causes, EarlierVictoryDay}];
+  }));
+  for (const peer of peers) {
+    assert.deepEqual(defeats[peer.role], {Day: 1, Causes: ['MainDestroyed'], EarlierVictoryDay: 1}, peer.role);
+  }
+  const lost = await requireLost(state, host, {Day: 1, Causes: ['MainDestroyed'], EarlierVictoryDay: 1});
+  convergences.push(await converge(state, peers, 'the defeat'));
+  const heard = Object.fromEntries(peers.map(peer => [peer.role, cues[peer.role].read()]));
+  for (const {stop} of Object.values(cues)) stop();
+  const rows = endRows(auditRows(host));
+  heard[leaver.role] = [...heardByLeaver, ...heard[leaver.role]];
+  for (const peer of peers) requireRule('outcomeOnce', outcomeOnce({rows, cues: heard[peer.role]}));
+
+  // After the defeat nobody joins this run again.
+  const {steps} = state;
+  await resetRun(state, [leaver]);
+  state.steps = steps;
+  assert.equal(surfaceOf(newest(leaver)), 'menu', 'the defeat screen leads to the menu');
+  await identities(state, three);
+  await askToJoin(state, leaver);
+  const rejected = await seen(state, leaver, row => row.error, 'the answer to the join');
+  assert.match(rejected.error, /^Ended/, 'the host refuses the join');
+  await seen(state, leaver, row => row.frame > rejected.frame + 30, 'the menu stays');
+  assert.equal(surfaceOf(newest(leaver)), 'menu', 'the refused player stays in the menu');
+  await identities(state, three);
+  for (const peer of three) {
+    const {Day, Causes, EarlierVictoryDay, Screen} = newest(peer).campaign.Outcome;
+    assert.deepEqual([{Day, Causes, EarlierVictoryDay}, Screen], [defeats[peer.role], true], peer.role + ' is unchanged');
+  }
+  return finish(state, 'campaign.headless.lan.outcomes', peers, {identity, again, zombies: crowd.Zombies.length, cardShown,
+    days, refused, closed, cardClosed, dismissal: {before, after}, shots, Outcome, screenShown, defeats, lost, heard,
+    rejected: rejected.error, convergences});
+}
+
+// The three steps of an ordinary join by address, without the wait for an answer.
+async function askToJoin(state, peer) {
+  await activate(state, peer, 'Menu/Join');
+  await inject(state, peer, {action: 'address', address: '127.0.0.1:' + state.port});
+  await activate(state, peer, 'Browser/JoinAddress');
+}
+
+async function exploration(state) {
+  const {peers, host, byRole, identity} = await session(state, 'camp');
+  const [east, west, watcher] = guestRoles.map(role => byRole[role]);
+  const [near, far] = [['left.portal.1', 'right.portal.1'], 'right.portal.3'];
+  const edges = campaignContent(state.root).map.edges.map(edge => edge * 1000);
+  const spans = peers.map(peer => placeSpan(state, peer, {frame: newest(peer).frame - 1}));
+  const grounds = async () => {
+    await caughtUp(state, peers);
+    return Object.fromEntries(peers.map((peer, index) => {
+      const rows = spans[index].rows().map(({Elapsed, explored, People}) => ({Elapsed, Spans: explored, People}));
+      requireRule('revealed ' + peer.role, revealed({edges, rows}));
+      return [peer.role, rows.at(-1).Spans];
+    }));
+  };
+  const markers = peer => newest(peer).campaign.Map.Markers.filter(({Kind}) => Kind === 'portal' || Kind === 'ruin')
+    .map(({Id, Kind}) => Kind + ' ' + Id).sort();
+  const requireNear = label => peers.forEach(peer => assert.deepEqual(markers(peer), near.map(id => 'portal ' + id),
+    peer.role + ' marks ' + label));
+
+  await walk(state, east, 77_000, 'past the first right portal', null, {host});
+  await walk(state, west, -77_000, 'past the first left portal', null, {host});
+  for (const peer of peers) await seen(state, peer, row => row.campaign?.Map.Markers.filter(({Kind}) => Kind
+    === 'portal').length === near.length, peer.role + ' knows both portals');
+  const convergences = [await converge(state, peers, 'two known sides')];
+  assert.deepEqual(convergences[0].portals, near, 'both portals on all peers');
+  requireNear('both portals');
+  const wide = await grounds();
+  await walk(state, east, 2000, 'back to the camp', null, {host});
+  await walk(state, west, 2000, 'back to the camp', null, {host});
+  assert.deepEqual(await grounds(), wide, 'the ground stays known');
+  requireNear('both portals after the way back');
+
+  // A dead player reveals nothing, whoever he watches.
+  const victim = reading(watcher).brief.Survivor.Id;
+  const placeOf = id => ownPeople(reading(host).world).find(person => person.Id === id)?.X;
+  const westmost = () => Math.min(...ownPeople(reading(host).world).filter(({Id}) => Id !== victim).map(({X}) => X));
+  await walk(state, watcher, -10_000, 'west of the main building', null, {host});
+  if (westmost() < placeOf(victim) + 300) {
+    await walk(state, watcher, Math.max(-20_000, westmost() - 1000), 'past the others', null, {host});
+  }
+  let shots = 0;
+  while (placeOf(victim) !== undefined) {
+    if (shots >= 8) throw new Error('CAMPAIGN_ARROWS ' + victim + ' lives after ' + shots);
+    assert(westmost() > placeOf(victim), 'nobody stands before the player');
+    await shoot(state, host, victim);
+    shots++;
+    for (const size of [1000, 300]) await pass(state, host, size, 'the arrow flies');
+  }
+  await seen(state, watcher, row => row.spectator?.Visible, 'the player watches');
+  const deadAt = reading(host).now;
+  const followed = [];
+  for (const peer of peers.filter(entry => entry !== watcher)) {
+    await activate(state, watcher, 'SpectatorCard/NextTeammate');
+    const choice = await seen(state, watcher, row => row.spectator.Followed
+      && !followed.includes(row.spectator.Followed.Survivor), 'the next teammate');
+    followed.push(choice.spectator.Followed.Survivor);
+    for (let index = 0; index < 4; index++) await pass(state, host, 1000, 'the player follows ' + peer.role);
+  }
+  assert.deepEqual([...followed].sort(), identity.map(({survivor}) => survivor).filter(id => id !== victim).sort(),
+    'the player watched all others');
+  assert.deepEqual(await grounds(), wide, 'the death and the watching reveal nothing');
+  requireNear('nothing new for a spectator');
+
+  // Nobody learns that an unknown portal fell.
+  const quiet = peers.map(peer => ({peer, ...silence(state, peer)}));
+  const blow = await portalHit(state, host, far, lethal);
+  const T0 = portalOf(blow.audit, far).DestroyedAt;
+  assert(T0 !== null, 'the far portal is destroyed');
+  await watchTo(state, host, T0 + 10_000);
+  await caughtUp(state, peers);
+  const told = {};
+  for (const {peer, before, span} of quiet) {
+    const rows = span();
+    span.stop();
+    told[peer.role] = {records: rows.length, texts: [...new Set(rows.flatMap(row => [...newTexts(before, row, 'cues',
+      cueName).filter(cue => cue.startsWith('Campaign:')), ...newTexts(before, row, 'notices')]))]};
+    assert.deepEqual(told[peer.role].texts, [], peer.role + ' hears of the far portal');
+    assert(rows.length > 0, peer.role + ' has records');
+  }
+  requireNear('no far portal');
+  const last = await freshAudit(state, host);
+  assert.deepEqual(await grounds(), wide, 'the ground at the end');
+  assert.deepEqual(wide.host, last.Explored.flatMap(({From, To}) => [From, To]), 'the shown ground is the real one');
+  const hidden = last.Zombies.map(({Id, X}) => ({Id, X}));
+  assert(hidden.length > 0, 'the fall of the far portal calls zombies');
+  convergences.push(await converge(state, peers, 'the end'));
+  for (const span of spans) span.stop();
+  const end = requireTime(reading(host).now, 0, 300_000, 'the end');
+  return finish(state, 'campaign.headless.lan.exploration', peers, {identity, wide, victim, shots, deadAt,
+    followed, T0, told, hidden, convergences, end});
+}
+
 const cases = tracked({
+  'campaign.headless.lan.start': start,
   'campaign.headless.lan.waves': waves,
+  'campaign.headless.lan.orders': orders,
+  'campaign.headless.lan.outcomes': outcomes,
+  'campaign.headless.lan.exploration': exploration,
 });
 
 function budgetMs(ids) {
@@ -285,8 +913,30 @@ function budgetMs(ids) {
   return total;
 }
 
+// The samples share no object, so a test can change one place of them.
+const startSample = (players, controlled) => ({players, controlled, survivors: ['survivor-01', 'survivor-02', 'survivor-03',
+  'survivor-04'], kit: {'IT-01': 2000, 'IT-12': 13}, main: {Tier: 1, State: 'Completed'}, sites: [{Id: 'left.wall.1', State: 'Unbuilt'}],
+portals: [{Id: 'left.portal.1', Health: 2500, Maximum: 2500}]});
+const waveSample = () => ({Id: 'wave.regular.2.left.portal.1', Count: 6, Stage: 0, Weights: [75, 25], Quality: 'Q0'});
+const squadSample = Array.from({length: SquadSize}, (_, index) => 'survivor-' + String(index + 4).padStart(2, '0'));
+const sevenSample = squadSample.slice(1);
+// Every judge with a good sample, as in the solo driver.
+const judges = {
+  sameStart: {judge: sameStart, mayBeEmpty: [], good: {expected: {survivors: 4, portals: 1,
+    kit: {'IT-01': 2000, 'IT-12': 13}}, one: startSample(1, ['survivor-01']),
+  four: startSample(4, ['survivor-01', 'survivor-02', 'survivor-03', 'survivor-04'])}},
+  sameWaves: {judge: sameWaves, mayBeEmpty: [], good: {runs: [1, 4].map(players => ({players, seed: 7,
+    waves: [waveSample()]}))}},
+  together: {judge: together, mayBeEmpty: [], good: {peers: [{role: 'host', rows: [{Elapsed: 1000, Shown: false},
+    {Elapsed: 1016, Shown: true}, {Elapsed: 1033, Shown: true}]}, {role: 'guest-1', rows: [{Elapsed: 990, Shown: false},
+    {Elapsed: 1050, Shown: true}]}]}},
+  takenOver: {judge: takenOver, mayBeEmpty: [], good: {taken: 'survivor-04', before: squadSample,
+    rows: [1000, 1500].map(Elapsed => ({Elapsed, Members: [...sevenSample]})),
+    kept: sevenSample.map(Id => ({Id, Before: ['IT-07 12'], After: ['IT-07 12']}))}},
+};
+
 module.exports = {
   open: native.open, reset: state => resetRun(state), close: state => closeCampaign(state), budgetMs, cases,
-  caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs, roles,
+  caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs, roles, judges,
   helpers: {session, identities, converge, agreement, publicRow, hiddenFacts, noGuestAudit, recordsFrom, finish},
 };

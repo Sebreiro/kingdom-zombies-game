@@ -443,6 +443,21 @@ public sealed class CampaignFixtureTests
                 .GetBoolean().ShouldBeTrue();
     }
 
+    /// <summary>
+    /// A run can end between the last look of the driver and its next arrow. The driver then reads the refusal like
+    /// any answer.
+    /// </summary>
+    [Fact]
+    public void StructureAttack_EndedRun_ShowsItsAnswer()
+    {
+        var room = new SurvivorsPublicationTests.Room(read: SurvivorsLoadTests.Resource, fixture: "camp-last-portal");
+        CampDefeatTests.Batter(session: room.Host.Session.ShouldNotBeNull(), health: 0);
+        room.Host.FixtureAction(action: "fixture-structure-attack", request: JsonSerializer.SerializeToElement(
+                value: new { Attacker = "fixture.camp.ranged", Target = "main" })).ShouldBeTrue();
+        (_, _, string answer, _) = room.Host.RunActionFeedback.ShouldNotBeNull();
+        answer.ShouldBe(expected: "AccessLost");
+    }
+
     /// <summary>Two reads give the same text and keep the run as it is. A closed session gives nothing.</summary>
     [Fact]
     public void Audit_Read_ChangesNothing()
@@ -678,7 +693,7 @@ public sealed class CampaignFixtureTests
     [
         "ReadCampaignAudit", "CampaignAudit", "fixture-portal-attack", "camp-last-portal", "camp-siege",
         "RunCombatFixture", "CampCombatFixture", "CampaignAuditFile", "campaign-continue", "ContinueAfterVictory",
-        "DeliverCampaign", "WriteAudit", "StashFunds",
+        "DeliverCampaign", "WriteAudit", "StashFunds", "ClickControl", "click-control",
     ];
 
     private static FoundationSession Start(string? mode)

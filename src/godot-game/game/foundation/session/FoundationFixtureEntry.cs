@@ -86,7 +86,8 @@ internal static class FoundationFixtureEntry
         (string status, bool replayed, _) = coordinator.Access.DispatchBoundRunAction(sender: 0,
                 key: (owner.survivorId, owner.generation, sequence), kind: action, request: request);
         coordinator.Requests.RunActionFeedback = (sequence, action, status, replayed);
-        return action is "fixture-portal-attack" || status is not ("AccessLost" or "InvalidAction");
+        return action is "fixture-portal-attack" || status is not ("AccessLost" or "InvalidAction")
+                || (action is "fixture-structure-attack" && status is "AccessLost");
     }
 #endif
 }
