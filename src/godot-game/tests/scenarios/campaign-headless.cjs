@@ -23,7 +23,7 @@ const resetAllowanceMs = 20_000;
 // 1.4 times the slowest measured pass, rounded up to 10 s, at least 60 s. The scenario page holds the measured seconds.
 const caseAllowanceMs = {
   'campaign.headless.nights': 170_000,
-  'campaign.headless.sources': 110_000,
+  'campaign.headless.sources': 130_000,
   'campaign.headless.defenders': 60_000,
   'campaign.headless.retaliation': 60_000,
 };

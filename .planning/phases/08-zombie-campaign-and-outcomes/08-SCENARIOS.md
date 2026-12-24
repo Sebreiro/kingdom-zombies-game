@@ -121,11 +121,11 @@ Real time of one row on the development machine, without the start of the proces
 | Row | Slowest measured pass | Allowance |
 | --- | --- | --- |
 | `campaign.headless.nights` | 116.8 s | 170 s |
-| `campaign.headless.sources` | 74.8 s | 110 s |
+| `campaign.headless.sources` | 86.0 s | 130 s |
 | `campaign.headless.defenders` | 15.1 s | 60 s |
 | `campaign.headless.retaliation` | 24.8 s | 60 s |
 
-The whole group has 60 s for the session, 20 s for each reset and these allowances, so 540 s. The runner allows at most 60 minutes.
+The whole group has 60 s for the session, 20 s for each reset and these allowances, so 560 s. The runner allows at most 60 minutes.
 
 ### What only a pure test proves
 
