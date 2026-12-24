@@ -96,7 +96,7 @@ One solo process runs the rows in their order. Every row starts a fresh run from
 
 **Post of the guards.** No public row names the post of a side. A guard names the wall that he guards, or none for the refuge. The row reads the post from that. The archers stop within 3 u of their post.
 
-**Key E.** The squad of the first run of `assault` leaves with the key E at the rally, and the second squad of `returns` is called back with it. The other orders use the action behind the key. The prompt takes no key for 1,000 ms after its offer changed, so the row waits until the same line has been shown for 1,100 ms.
+**Key E.** The squad of the first run of `assault` leaves with the key E at the rally. The squad of its second run and the second squad of `returns` are called back with it. The other orders use the action behind the key. The prompt takes no key for 1,000 ms after its offer changed, so the row waits until the same line has been shown for 1,100 ms.
 
 ### Times
 
@@ -225,7 +225,7 @@ The audit writes a row only when a fact changes. A zombie that strikes a wall ch
 | All seven at the fire | At about 53,000, after the walk to +76.5 u |
 | H | At about 55,000 |
 | Send | At about H + 3,600, always before H + 10,500 |
-| Recall | 3,000 ms after the send. Then the members are outside the border of 12 u |
+| Recall with the key E | About 4,200 ms after the send. Then the members are outside the border of 12 u |
 | Hit on `right.portal.1` | At about 67,500 |
 | First answer of a guard | At about 101,000 |
 | Tower complete | At about 150,000 |

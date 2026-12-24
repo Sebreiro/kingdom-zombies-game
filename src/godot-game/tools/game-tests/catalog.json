@@ -2066,7 +2066,7 @@
       "actions": [
         "First run: buy warriors until seven are ready on the left side, ask for a squad before the portal is known and with seven warriors, then buy the eighth. Ask with too little carried money, from the other rally and with an old price.",
         "Hit the first left portal once with 1 damage and send the squad with the key E 10 s before nightfall. Ask again at once, wait until the squad has destroyed the portal and is back.",
-        "Second run: wound one survivor, give weapons to fourteen others, make the wounded one a warrior without a weapon, send the eight of the right side and call them back.",
+        "Second run: wound one survivor, give weapons to fourteen others, make the wounded one a warrior without a weapon, send the eight of the right side and call them back with the key E.",
         "Hit the first right portal with 1 damage and let the guards meet the six zombies. Build the first right tower and the first left wall, destroy the wall and rebuild it at once."
       ],
       "expected": "Six wrong requests are refused and cost nothing. One accepted request takes exactly 25 of the carried money and nothing from the stash. Eight warriors leave, four of each role, stay on their way through the nightfall, hit zombies before the portal, destroy it with their own hands, turn back after that and attack no other portal. The sides stay balanced at each mark, and nobody replaces a dead member. A wounded warrior without a weapon fills the eighth place. Melee warriors answer a zombie at 15 units and archers at 16. Border, post and rally follow the fallen and the rebuilt wall at once, and a tower alone moves nothing.",

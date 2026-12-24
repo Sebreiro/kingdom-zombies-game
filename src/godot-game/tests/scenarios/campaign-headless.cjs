@@ -3522,7 +3522,7 @@ async function woundedSquad(state, peer, content, orders) {
   })};
   requireRule('squadMakeup', squadMakeup(makeup));
   const outside = ownPeople(later.world).some(({Id, X}) => order.Members.includes(Id) && X > later.world.CampRight);
-  await rallyCommand(state, peer, orders, 'camp-recall', {Rally: rightRally, Order: order.Id}, 'Accepted');
+  await rallyCommand(state, peer, orders, 'camp-recall', {Rally: rightRally, Order: order.Id}, 'Accepted', true);
   const turned = rallyOf(reading(peer).world, rightRally).State;
   if (outside) assert.equal(turned, 'Returning', 'members outside the border walk home');
   const home = await settle(state, peer, 'the squad is home', view => rallyOf(view.world, rightRally).State === 'None',
