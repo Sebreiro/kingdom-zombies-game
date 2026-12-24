@@ -61,7 +61,7 @@ internal sealed class CampArcherArt
             _art.Add(key: name, value: art);
         }
 
-        art.Apply(subject: subject, elapsed: elapsed, at: at, cursor: null);
+        art.Apply(subject: subject, elapsed: elapsed, at: at, cursor: null, layer: CampWorldLayer.Ground);
         return true;
     }
 

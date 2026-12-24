@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Proofs;
 
@@ -27,7 +28,7 @@ internal sealed class FoundationStuckArrows : IDisposable
     {
         gateway.RequireThread();
         _gateway = gateway;
-        _layer = new Node2D { Name = "StuckArrows", ZIndex = 1 };
+        _layer = new Node2D { Name = "StuckArrows", ZIndex = CampWorldLayer.StuckArrows };
         world.AddChild(node: _layer);
     }
 

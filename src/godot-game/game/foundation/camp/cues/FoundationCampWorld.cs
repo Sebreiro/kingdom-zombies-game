@@ -66,7 +66,10 @@ internal sealed class FoundationCampWorld : IDisposable
         {
             Art art = _assets.CampArt();
             var scene = new Scene(origin: world.GetProperty(propertyName: "OriginX").GetDecimal(),
-                    ground: world.GetProperty(propertyName: "Ground").GetDecimal(), elapsed: elapsed);
+                    ground: world.GetProperty(propertyName: "Ground").GetDecimal(), elapsed: elapsed)
+            {
+                Works = CampWorksReader.Read(world: world, items: null),
+            };
             ImmutableArray<Site> sites = FoundationCampCueState.Sites(world: world);
             foreach (Site site in sites)
             {
@@ -99,6 +102,7 @@ internal sealed class FoundationCampWorld : IDisposable
     private readonly FoundationAppearanceAssets _assets;
     private readonly CampWorldGroups _groups;
     private readonly CampArcherArt _archers;
+    private readonly CampSawStrokes _strokes = new();
     private readonly Dictionary<string, long> _falls = new(comparer: StringComparer.Ordinal);
     private readonly List<string> _drawn = [];
 
@@ -151,8 +155,9 @@ internal sealed class FoundationCampWorld : IDisposable
 
     /// <summary>
     /// Draws a structure's produced part as its <see cref="CampArtLayout"/> layers about its DT-10 anchor (a composed
-    /// main building draws its hall, crates, fire and chest; a left wall or tower is mirrored), its scaffold overlay,
-    /// or a clearing.
+    /// main building draws its hall, crates, fire and chest; a left wall or tower is mirrored), the moving saw of a
+    /// working sawmill over it, its scaffold overlay, or a clearing. All of a site is one group on the layer of its
+    /// kind (<see cref="CampWorldLayer"/>), so a saw or a scaffold that comes later is not in front of an animal.
     /// </summary>
     private void ProjectSite(Site site, Art art, Scene scene)
     {
@@ -168,29 +173,41 @@ internal sealed class FoundationCampWorld : IDisposable
             return;
         }
 
-        float x = scene.Local(x: site.X);
-        int scale = FoundationSpectator.AuthoredArtScale;
-        if (_groups.Group(name: NodeName(prefix: "Site", id: site.Id), key: part.Pack + "/" + part.Key) is { } group)
+        CampArtPart? saw = _strokes.Picture(site: site, buildings: art.Buildings, scene: scene);
+        string name = NodeName(prefix: "Site", id: site.Id);
+        string key = part.Pack + "/" + part.Key + (saw is null ? "" : "+" + saw.Key)
+                + (part.Scaffold ? "+scaffold" : "");
+        if (_groups.Group(name: name, key: key) is { } group)
         {
             DrawLayers(group: group, art: art, part: part);
+            if (saw is not null)
+            {
+                DrawLayers(group: group, art: art, part: saw);
+            }
+
+            if (part.Scaffold)
+            {
+                DrawScaffold(group: group);
+            }
         }
 
-        _groups.Place(name: NodeName(prefix: "Site", id: site.Id), position: new Vector2(x: x, y: Scene.Ground));
+        _groups.Place(name: name, position: new Vector2(x: scene.Local(x: site.X), y: Scene.Ground),
+                layer: CampWorldLayer.Of(kind: site.Kind));
         _drawn.Add(item: site.Id + ":" + part.Key);
-        if (!part.Scaffold)
+        if (saw is not null)
         {
-            return;
+            _drawn.Add(item: site.Id + ":" + saw.Key);
         }
+    }
 
+    /// <summary>Draws the scaffold of an upgrade or a repair about the middle of the site.</summary>
+    private void DrawScaffold(Node2D group)
+    {
+        _gateway.RequireThread();
+        int scale = FoundationSpectator.AuthoredArtScale;
         AtlasTexture scaffold = _assets.Part(pack: Art.MainBuildings, key: "scaffold");
-        if (_groups.Group(name: NodeName(prefix: "Scaffold", id: site.Id), key: "scaffold") is { } overlay)
-        {
-            _ = Sprite(parent: overlay, texture: scaffold, position: new Vector2(
-                    x: -scaffold.Region.Size.X * scale / 2, y: -scaffold.Region.Size.Y * scale), facing: 1,
-                    scale: scale);
-        }
-
-        _groups.Place(name: NodeName(prefix: "Scaffold", id: site.Id), position: new Vector2(x: x, y: Scene.Ground));
+        _ = Sprite(parent: group, texture: scaffold, position: new Vector2(x: -scaffold.Region.Size.X * scale / 2,
+                y: -scaffold.Region.Size.Y * scale), facing: 1, scale: scale);
     }
 
     /// <summary>
@@ -320,7 +337,7 @@ internal sealed class FoundationCampWorld : IDisposable
         }
 
         _groups.Place(name: name, position: new Vector2(x: scene.Local(x: row.GetProperty(propertyName: "X")
-                .GetDecimal()), y: Scene.Ground));
+                .GetDecimal()), y: Scene.Ground), layer: CampWorldLayer.Ground);
         _drawn.Add(item: id + ":" + (sprite.Clip ?? sprite.Id));
     }
 
@@ -342,7 +359,8 @@ internal sealed class FoundationCampWorld : IDisposable
         }
 
         _groups.Place(name: name, position: new Vector2(x: scene.Local(x: row.GetProperty(propertyName: "X")
-                .GetDecimal()), y: scene.Height(y: row.GetProperty(propertyName: "Y").GetDecimal())));
+                .GetDecimal()), y: scene.Height(y: row.GetProperty(propertyName: "Y").GetDecimal())),
+                layer: CampWorldLayer.Ground);
         _drawn.Add(item: id + ":" + sprite.Id);
     }
 
