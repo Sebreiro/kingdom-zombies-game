@@ -548,6 +548,16 @@ public sealed class CampaignCostTests
     }
 
     /// <summary>
+    /// The same siege by day has the same limit. Here everybody without a side also looks for loot, and each warrior
+    /// asks whether its side is attacked.
+    /// </summary>
+    [Fact]
+    public void CampaignCost_SiegeDay_StaysFarBelowTheOldCost()
+    {
+        Cheap(name: SiegeDay);
+    }
+
+    /// <summary>
     /// The morning after this night has the same limit: all zombies walk home, the first ones leave, people haul and a
     /// defense wave comes out.
     /// </summary>
@@ -634,6 +644,7 @@ public sealed class CampaignCostTests
     [InlineData("night-corpses")]
     [InlineData("morning")]
     [InlineData(SiegeNight)]
+    [InlineData(SiegeDay)]
     [InlineData(RetreatMorning)]
     [InlineData(SquadMorning)]
     public void CampaignCost_Steps_AreMeasured(string name)
@@ -662,6 +673,9 @@ public sealed class CampaignCostTests
     }
 
     private const string SiegeNight = "siege-night";
+
+    /// <summary>The same siege on the next day. Loot lies around, and warriors stay at their attacked side.</summary>
+    private const string SiegeDay = "siege-day";
     private const string RetreatMorning = "retreat-morning";
 
     /// <summary>The morning of the retreat with one squad of eight on its way at each side.</summary>
@@ -711,7 +725,12 @@ public sealed class CampaignCostTests
         return name is "morning" || real ? scene with
         {
             Name = name,
-            From = real ? name is SiegeNight ? Night + 60_000 : Dawn - 100 : Morning,
+            From = name switch
+            {
+                SiegeNight => Night + 60_000,
+                SiegeDay => Dawn + 120_000,
+                _ => real ? Dawn - 100 : Morning,
+            },
             Walking = false,
         } : scene;
     }
@@ -898,7 +917,13 @@ public sealed class CampaignCostTests
     /// <summary>Is true for the scenes whose zombies come from the spawner and follow the campaign.</summary>
     private static bool Real(string name)
     {
-        return name is SiegeNight or RetreatMorning or SquadMorning;
+        return Besieged(name: name) || name is RetreatMorning or SquadMorning;
+    }
+
+    /// <summary>Is true for the scenes in which every zombie attacks and the regular waves still run.</summary>
+    private static bool Besieged(string name)
+    {
+        return name is SiegeNight or SiegeDay;
     }
 
     /// <summary>
@@ -941,17 +966,17 @@ public sealed class CampaignCostTests
         RunInventoryRules.IsValid(inventory: frame.Inventory, definitions: root.Definitions,
                 population: frame.Population).ShouldBeTrue();
         CampaignWave defense = Defense(stage: stage);
-        RunCampaign counted = scene.Name is SiegeNight ? spawned.Campaign : spawned.Campaign.WithPortals(portals:
+        RunCampaign counted = Besieged(name: scene.Name) ? spawned.Campaign : spawned.Campaign.WithPortals(portals:
                 [.. spawned.Campaign.Portals.Select(selector: portal => Same(left: portal.Id, right: defense.SourceId)
                         ? portal with { Defenses = 1 } : portal)]);
-        RunCampaign campaign = counted.WithWaves(waves: scene.Name is SiegeNight ? [.. waves]
+        RunCampaign campaign = counted.WithWaves(waves: Besieged(name: scene.Name) ? [.. waves]
                 : [defense]).WithIssued(nextTrigger: waves.Length + 2,
                         lastZombie: spawned.Campaign.LastZombie, lastOrder: 2);
         session.Revisions.TryPublish(participants: root.Snapshot.Participants, world: frame.World,
                 population: frame.Population, inventory: frame.Inventory, combat: root.Combat.WithHits(hits: hits),
                 loot: frame.Loot, camp: Fortified(camp: root.Camp, survivors: scene.Survivors), campaign: scene.Name
                         is SquadMorning ? Marching(campaign: campaign) : campaign).ShouldBeTrue();
-        if (scene.Name is not SiegeNight)
+        if (!Besieged(name: scene.Name))
         {
             session.Step(elapsedMilliseconds: 100);
             session.Step(elapsedMilliseconds: Morning);
@@ -1165,8 +1190,11 @@ public sealed class CampaignCostTests
                 + FormattableString.Invariant(formattable: $"arrows={root.Combat.LastArrowId} ")
                 + FormattableString.Invariant(formattable: $"items={root.Inventory.Items.Length}"));
         living.ShouldBeGreaterThan(expected: 270);
-        if (name is SiegeNight)
+        if (Besieged(name: name))
         {
+            SideAttacks.Of(campaign: root.Campaign, candidate: RunCampPolicy.Of(root: root)).ShouldBe(
+                    expected: (true, true));
+            (hauling > 0).ShouldBe(expected: name is SiegeDay);
             root.Camp.Guards.Attackers.ShouldNotBeEmpty(customMessage: "nobody struck a tower");
             (shots, hurt).ShouldSatisfyAllConditions(conditions:
             [
