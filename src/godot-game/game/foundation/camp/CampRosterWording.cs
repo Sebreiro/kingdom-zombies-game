@@ -220,6 +220,8 @@ internal static class CampRosterWording
             "SurvivorGone" => copy.Format(id: "camp.access.survivor",
                     arguments: [CampCopyArgument.Label(name: "name", value: label)]),
             "JobFull" => copy.Text(id: "camp.people.plus-blocked.full"),
+            "JobChanged" => copy.Format(id: "camp.people.job-changed",
+                    arguments: [CampCopyArgument.Label(name: "name", value: label)]),
             "OutOfReach" => copy.Text(id: "camp.access.main"),
             "InsufficientMoney" => copy.Format(id: "camp.money.need", arguments:
                     [CampCopyArgument.Integer(name: "price", value: price),

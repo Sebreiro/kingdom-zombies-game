@@ -206,9 +206,9 @@ async function races(state) {
     && eligibility(current(g1), 'camp-role', entry.Id + '/gatherer')?.Status === 'Accepted').Id;
   before = carried([host, g1]);
   const role = await concurrently([host, g1].map(peer => () => campAction(state, peer, 'camp-role',
-    {Survivor: survivor, Role: 'gatherer', Price: rolePrice(config, 'gatherer')})));
+    {Survivor: survivor, From: 'unassigned', Role: 'gatherer', Price: rolePrice(config, 'gatherer')})));
   after = await settle(state, [host, g1].map((peer, index) => ({peer, result: role[index]})));
-  results.push(judgeRace({name: 'role', win: ['Accepted'], lose: ['NotEligible'], price: rolePrice(config,
+  results.push(judgeRace({name: 'role', win: ['Accepted'], lose: ['JobChanged'], price: rolePrice(config,
     'gatherer')}, [host, g1].map((peer, index) => ({role: peer.role, status: role[index].runAction.status})),
   before, after));
   convergences.push(await converge(state, peers, 'role'));

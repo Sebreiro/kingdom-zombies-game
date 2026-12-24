@@ -8,4 +8,5 @@ internal enum CampActionStatus
     JobFull,
     AlarmActive,
     QueueFull,
+    JobChanged,
 }

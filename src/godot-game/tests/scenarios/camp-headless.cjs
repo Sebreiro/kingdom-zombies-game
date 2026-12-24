@@ -704,7 +704,7 @@ async function roles(state) {
   const assign = async (role, opening) => {
     const id = opening ?? await recruitAtMain(state, peer, config);
     recruits += opening ? 0 : 1;
-    const result = await campAction(state, peer, 'camp-role', {Survivor: id, Role: role,
+    const result = await campAction(state, peer, 'camp-role', {Survivor: id, From: 'unassigned', Role: role,
       Price: rolePrice(config, role)}, 'Accepted');
     accepted.push({id, role, frame: result.frame, opening: Boolean(opening)});
     return id;
@@ -751,9 +751,9 @@ async function roles(state) {
     && person(row, id).Activity === 'Hunting'), 'a hunter away', {limitMs: 60_000});
   const awayId = armed.find(id => !person(away, id).AtMainBuilding && person(away, id).Activity === 'Hunting');
   const before = money(current(peer));
-  const notAt = await campAction(state, peer, 'camp-role', {Survivor: awayId, Role: 'gatherer',
+  const notAt = await campAction(state, peer, 'camp-role', {Survivor: awayId, From: 'hunter', Role: 'gatherer',
     Price: rolePrice(config, 'gatherer')}, 'NotAtMainBuilding');
-  const same = await campAction(state, peer, 'camp-role', {Survivor: waiting, Role: 'hunter', Price: 0},
+  const same = await campAction(state, peer, 'camp-role', {Survivor: waiting, From: 'hunter', Role: 'hunter', Price: 0},
     'NotEligible');
   assert.equal(money(await sample(state, peer, row => row.frame > same.frame, 'after refusals')), before,
     'refused role changes charge nothing');
@@ -762,7 +762,7 @@ async function roles(state) {
     && holds(row, id, 'IT-07')), 'a bow-holding hunter at the main building', {limitMs: 300_000});
   const returner = armed.find(id => person(returned, id).AtMainBuilding && holds(returned, id, 'IT-07'));
   const preReturn = await stashContents(state, peer);
-  const unassign = await campAction(state, peer, 'camp-role', {Survivor: returner, Role: 'unassigned',
+  const unassign = await campAction(state, peer, 'camp-role', {Survivor: returner, From: 'hunter', Role: 'unassigned',
     Price: rolePrice(config, 'unassigned')}, 'Accepted');
   const afterUnassign = await waitAll(state, peer, {
     deposited: row => person(row, returner)?.Role === 'unassigned' && !holds(row, returner, 'IT-07'),
@@ -1575,7 +1575,7 @@ async function repairs(state) {
   {limitMs: 120_000});
   const roles = [], roleFrames = new Map();
   for (const id of openingIds) {
-    const receipt = await campAction(state, peer, 'camp-role', {Survivor: id, Role: 'gatherer',
+    const receipt = await campAction(state, peer, 'camp-role', {Survivor: id, From: 'unassigned', Role: 'gatherer',
       Price: rolePrice(config, 'gatherer')}, 'Accepted');
     roles.push(receipt.runAction);
     roleFrames.set(id, receipt.frame);
@@ -1603,7 +1603,7 @@ async function repairs(state) {
   {limitMs: 180_000});
   const worker = openingIds.find(id => person(free, id).AtMainBuilding
     && eligibility(free, 'camp-role', id + '/unassigned')?.Status === 'Accepted');
-  const unassign = await campAction(state, peer, 'camp-role', {Survivor: worker, Role: 'unassigned',
+  const unassign = await campAction(state, peer, 'camp-role', {Survivor: worker, From: 'gatherer', Role: 'unassigned',
     Price: rolePrice(config, 'unassigned')}, 'Accepted');
   await standAt(state, peer, 22_600, 23_400, 'stand at ' + wallId);
   const repairing = await waitCamp(state, peer, row => person(row, worker)?.Activity === 'Repairing'

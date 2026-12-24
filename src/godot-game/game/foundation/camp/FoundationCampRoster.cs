@@ -82,7 +82,7 @@ internal sealed class FoundationCampRoster
         "camp.people.job-note.wait", "camp.people.unemployed", "camp.people.players", "camp.people.unemployed-note",
         "camp.people.players-note", "camp.people.plus-blocked.building", "camp.people.plus-blocked.nobody",
         "camp.people.plus-blocked.money", "camp.people.job-plus", "camp.people.job-minus", "camp.people.list-empty",
-        "camp.people.person-controlled",
+        "camp.people.person-controlled", "camp.people.job-changed",
     ];
 
     /// <summary>Gets the ID of the selected row of the job list: a job, or the row of the players.</summary>
@@ -202,6 +202,7 @@ internal sealed class FoundationCampRoster
         return new CampWindowTerms(kind: RoleKind, request: JsonSerializer.SerializeToElement(value: new
         {
             Survivor = detail.Id,
+            From = detail.Role,
             Role = role,
             Price = job.Price,
         }), subject: detail.Id + "/" + role, quantity: 1, price: job.Price);
@@ -210,7 +211,7 @@ internal sealed class FoundationCampRoster
     /// <summary>
     /// Builds the camp-role terms of one press on plus or minus of a job row, or null while that button is off: plus
     /// gives the job to the survivor the row picked, minus makes the picked holder unemployed. Both use exactly the
-    /// quoted price.
+    /// quoted price and name the job the survivor has in this view, so the host can refuse an old picture.
     /// </summary>
     internal static CampWindowTerms? Job(CampRosterView view, string row, bool plus)
     {
@@ -226,6 +227,7 @@ internal sealed class FoundationCampRoster
         return new CampWindowTerms(kind: RoleKind, request: JsonSerializer.SerializeToElement(value: new
         {
             Survivor = survivor,
+            From = plus ? Unemployed : line.Id,
             Role = role,
             Price = price,
         }), subject: survivor + "/" + role, quantity: 1, price: price);
@@ -375,6 +377,7 @@ internal sealed class FoundationCampRoster
         return new CampRosterDetail
         {
             Id = person.Id,
+            Role = person.Role,
             Name = label,
             Status = person.ControllerSlot is { } slot ? copy.Format(id: "camp.people.controlled",
                     arguments: [CampCopyArgument.Integer(name: "slot", value: slot)])

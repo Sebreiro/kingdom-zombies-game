@@ -56,7 +56,8 @@ internal static class CampEconomyActions
             RunSurvivor actor, JsonElement request)
     {
         RoleData terms = Parse<RoleData>(request: request);
-        if (!RunCamp.ValidId(id: terms.Survivor) || !RunCamp.ValidId(id: terms.Role))
+        if (!RunCamp.ValidId(id: terms.Survivor) || !RunCamp.ValidId(id: terms.From)
+                || !RunCamp.ValidId(id: terms.Role))
         {
             return new PreparedCampAction(status: CampActionStatus.InvalidAction, candidate: null);
         }
@@ -196,7 +197,7 @@ internal static class CampEconomyActions
         }
 
         CampActionStatus status = target.Hostile ? CampActionStatus.NotEligible
-                : TargetStatus(root: current, target: target, role: role);
+                : TargetStatus(root: current, target: target, from: terms.From, role: role);
         if (status != CampActionStatus.Accepted)
         {
             return status;
@@ -206,16 +207,26 @@ internal static class CampEconomyActions
     }
 
     /// <summary>
-    /// Reports Controlled, the free current job or a full job for one ordinary target, in this order. The place
-    /// of the target does not matter (specification 17.9, Job change anywhere). A job that belongs to a building
-    /// is full by <see cref="CampJobLimits.Vacancy"/>.
+    /// Reports Controlled, a job that changed since the actor saw it, the free current job or a full job for one
+    /// ordinary target, in this order. The place of the target does not matter (specification 17.9, Job change
+    /// anywhere). A job that belongs to a building is full by <see cref="CampJobLimits.Vacancy"/>.
     /// </summary>
-    private static CampActionStatus TargetStatus(RunPublication root, RunSurvivor target,
+    /// <param name="root">The run of now.</param>
+    /// <param name="target">The living, ordinary survivor whose job would change.</param>
+    /// <param name="from">The job the actor saw the survivor in. Another job by now refuses the change, so an old
+    /// picture of the camp never pays twice for one survivor.</param>
+    /// <param name="role">The new job.</param>
+    private static CampActionStatus TargetStatus(RunPublication root, RunSurvivor target, string from,
             JobRole role)
     {
         if (root.Population.Leased(survivorId: target.Id))
         {
             return CampActionStatus.Controlled;
+        }
+
+        if (!StringComparer.Ordinal.Equals(x: target.Role, y: from))
+        {
+            return CampActionStatus.JobChanged;
         }
 
         return StringComparer.Ordinal.Equals(x: target.Role, y: role.Id)
@@ -315,8 +326,8 @@ internal static class CampEconomyActions
     private static CampActionEligibility RoleRow(RunPublication root, RunSurvivor target,
             JobRole role, (bool near, long money) terms)
     {
-        CampActionStatus status = terms.near ? TargetStatus(root: root, target: target, role: role)
-                : CampActionStatus.OutOfReach;
+        CampActionStatus status = terms.near ? TargetStatus(root: root, target: target, from: target.Role,
+                role: role) : CampActionStatus.OutOfReach;
         if (status == CampActionStatus.Accepted && terms.money < role.Price)
         {
             status = CampActionStatus.InsufficientMoney;
@@ -357,10 +368,14 @@ internal static class CampEconomyActions
         public required int Price { get; init; }
     }
 
-    /// <summary>The exact camp-role request: target survivor, destination role and the price the actor saw.</summary>
+    /// <summary>
+    /// The exact camp-role request: target survivor, the role the actor saw it in, destination role and the price the
+    /// actor saw.
+    /// </summary>
     private sealed class RoleData
     {
         public required string Survivor { get; init; }
+        public required string From { get; init; }
         public required string Role { get; init; }
         public required int Price { get; init; }
     }

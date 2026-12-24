@@ -968,7 +968,7 @@ public sealed class CampSeamTests
         (FoundationSession session, string kind, string request, CampActionStatus expected)[] routes =
         [
             (main, "camp-recruit", """{"Price":0}""", CampActionStatus.StaleQuote),
-            (main, "camp-role", """{"Survivor":"survivor-999","Role":"gatherer","Price":8}""",
+            (main, "camp-role", """{"Survivor":"survivor-999","From":"unassigned","Role":"gatherer","Price":8}""",
                     CampActionStatus.SurvivorGone),
             (main, "camp-sell", """{"Food":"IT-08","Quantity":0,"UnitPrice":0}""", CampActionStatus.InvalidQuantity),
             (wall, "camp-build", SiteRequest(site: CampRepairTests.Wall), CampActionStatus.StaleQuote),

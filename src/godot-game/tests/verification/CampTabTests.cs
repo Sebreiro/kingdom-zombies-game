@@ -695,6 +695,7 @@ public sealed class CampTabTests
                 terms: new CampWindowTerms(kind: "camp-role", request: JsonSerializer.SerializeToElement(value: new
                 {
                     Survivor = "survivor-02",
+                    From = "unassigned",
                     Role = "gatherer",
                     Price = 8,
                 }), subject: "survivor-02/gatherer", quantity: 1, price: 8), watermark: 0), status: "Rejected", at: 0);

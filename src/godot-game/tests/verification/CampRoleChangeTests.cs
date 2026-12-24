@@ -152,13 +152,15 @@ public sealed class CampRoleChangeTests
         long sequence = 0;
         foreach (string json in new[]
         {
-            """{"Survivor":"survivor-03","Role":"gatherer"}""",
-            """{"Survivor":"survivor-03","Role":"gatherer","Price":8,"Extra":0}""",
-            """{"Survivor":"survivor-03","Survivor":"survivor-04","Role":"gatherer","Price":8}""",
-            """{"Survivor":"survivor-03","Role":"gatherer","Price":8.5}""",
-            """{"Survivor":"survivor-03","Role":"gatherer","Price":"8"}""",
-            """{"Survivor":"","Role":"gatherer","Price":8}""",
-            $$"""{"Survivor":"survivor-03","Role":"{{overlong}}","Price":8}""",
+            """{"Survivor":"survivor-03","From":"unassigned","Role":"gatherer"}""",
+            """{"Survivor":"survivor-03","From":"unassigned","Role":"gatherer","Price":8,"Extra":0}""",
+            """
+            {"Survivor":"survivor-03","Survivor":"survivor-04","From":"unassigned","Role":"gatherer","Price":8}
+            """,
+            """{"Survivor":"survivor-03","From":"unassigned","Role":"gatherer","Price":8.5}""",
+            """{"Survivor":"survivor-03","From":"unassigned","Role":"gatherer","Price":"8"}""",
+            """{"Survivor":"","From":"unassigned","Role":"gatherer","Price":8}""",
+            $$"""{"Survivor":"survivor-03","From":"unassigned","Role":"{{overlong}}","Price":8}""",
         })
         {
             Raw(session: session, sequence: ++sequence, json: json)
@@ -239,11 +241,19 @@ public sealed class CampRoleChangeTests
         JsonElement request = JsonSerializer.SerializeToElement(value: new
         {
             Survivor = survivor,
+            From = Held(session: session, survivor: survivor),
             Role = role,
             Price = price,
         });
         return RunCampActions.Submit(session: session, controller: controller ?? SurvivorsMeleeTests.Control(),
                 sequence: sequence, kind: "camp-role", request: request);
+    }
+
+    /// <summary>Reads the job a request names as the one the client saw: the job of now.</summary>
+    internal static string Held(FoundationSession session, string survivor)
+    {
+        return session.Population.Survivors.FirstOrDefault(predicate: row =>
+                StringComparer.Ordinal.Equals(x: row.Id, y: survivor))?.Role ?? "unassigned";
     }
 
     /// <summary>Lists the local actor's camp-role eligibility rows.</summary>

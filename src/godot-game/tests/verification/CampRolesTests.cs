@@ -780,6 +780,7 @@ public sealed class CampRolesTests
         JsonElement request = JsonSerializer.SerializeToElement(value: new
         {
             Survivor = survivor,
+            From = CampRoleChangeTests.Held(session: session, survivor: survivor),
             Role = role,
             Price = price,
         });

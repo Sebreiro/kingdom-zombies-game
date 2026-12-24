@@ -80,6 +80,7 @@ internal static class FoundationCampProtocol
         "JobFull",
         "AlarmActive",
         "QueueFull",
+        "JobChanged",
     ];
 
     internal static bool IsCollection(string name)

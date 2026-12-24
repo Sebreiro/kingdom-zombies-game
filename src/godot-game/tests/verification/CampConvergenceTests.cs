@@ -90,7 +90,7 @@ public sealed class CampConvergenceTests
         Contest(room: room, guest: guest, host: host, x: 0, price: 12, kind: "camp-recruit",
                 request: JsonSerializer.SerializeToElement(value: new { Price = 12 }), loser: "FiresideFull");
         string recruit = RunPopulation.SurvivorId(ordinal: Root(session: host).Camp.People.NextRecruitOrdinal - 1);
-        Contest(room: room, guest: guest, host: host, x: 0, price: 8, kind: "camp-role", loser: "NotEligible",
+        Contest(room: room, guest: guest, host: host, x: 0, price: 8, kind: "camp-role", loser: "JobChanged",
                 request: Role(survivor: recruit));
         LastBerry(session: host);
         Contest(room: room, guest: guest, host: host, x: 0, price: 0, kind: "camp-sell", loser: "StaleQuote",
@@ -271,6 +271,7 @@ public sealed class CampConvergenceTests
         return JsonSerializer.SerializeToElement(value: new
         {
             Survivor = survivor,
+            From = "unassigned",
             Role = "gatherer",
             Price = 8,
         });

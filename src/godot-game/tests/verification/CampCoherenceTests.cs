@@ -354,6 +354,7 @@ public sealed class CampCoherenceTests
         JsonElement request = JsonSerializer.SerializeToElement(value: new
         {
             Survivor = Changed,
+            From = "unassigned",
             Role = "gatherer",
             Price = 8,
         });
@@ -977,6 +978,7 @@ public sealed class CampCoherenceTests
         JsonElement request = JsonSerializer.SerializeToElement(value: new
         {
             Survivor = survivor,
+            From = CampRoleChangeTests.Held(session: session, survivor: survivor),
             Role = role,
             Price = price,
         });
@@ -1630,6 +1632,7 @@ public sealed class CampCoherenceTests
         JsonElement request = JsonSerializer.SerializeToElement(value: new
         {
             Survivor = "survivor-09",
+            From = "unassigned",
             Role = "gatherer",
             Price = price,
         });
