@@ -213,4 +213,4 @@ The whole group has 60 s for the session, 20 s for each reset and these allowanc
 - An exact tie of two targets of a spit (AC-15): `SpitAndAcidTests`. A driver cannot place two targets at the same distance.
 - An arrival or a hit of a retreating zombie exactly at dusk or dawn (AC-33, AC-34): `ZombieRetreatTests`. A driver cannot place either of them exactly on the boundary.
 - A survivor who comes to a living portal from its far side (AC-04): `PortalBarrierTests`. The only way there leads through the same portal, its blocker is higher than every jump, a destroyed portal never comes back, recruits appear at the main fire, and no fixture places a survivor. Zombies cross a portal from its far side in every row.
-- A kept zombie that carries a weapon: the first zombie of the wave has none, so the shots that would look for another one are never fired here. `shootAt` was tried on its own at 11 to 27 u and hit.
+- A kept zombie that carries a weapon: the first zombie of the wave has none, so the shots that would look for another one are never fired here. `shootAt` was tried on its own at 17 to 27 u and hit.

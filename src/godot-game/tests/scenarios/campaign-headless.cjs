@@ -1485,6 +1485,15 @@ function hitsOn(content, told, zombies, id, from, to) {
   }, 0);
 }
 
+// How much of a gain of health is explained: a rest in safety, or one meal, which can be a little less after a hit of
+// the same moment or at full health. A survivor can take food from the stash and eat it between two rows, so its items
+// do not show each meal. A gain that no meal of the food table gives is not explained.
+function healedBy(gain, {rest, raw, meals, full}) {
+  if (gain <= rest + Rounding) return gain;
+  const meal = meals.some(health => gain <= health + rest + Rounding && (full || gain >= health - raw - Rounding));
+  return meal ? gain : rest;
+}
+
 // The two groups around a burst for `acidEffect`: from the last audit row before it to the last one of its stain. Who
 // was within 3 u of the burst at any time of the stain is exposed, everybody else is the control group. A loss counts
 // as explained only as far as a hit of the same moment can cause it: a blow, a spit or an arrow for health, a hit or
@@ -1511,7 +1520,7 @@ function acidSample(content, rows, told, burst, speeds = {}) {
       Items: [], X: (box.left + box.right) / 2})));
   }
   const armor = new Map(content.combat.armor.map(piece => [piece.itemRef, piece.rawDamageWearFraction]));
-  const healing = new Map(content.food.food.map(food => [food.itemRef, food.health]));
+  const meals = content.food.food.map(food => food.health);
   const groups = {exposed: {before: [], after: []}, control: {before: [], after: []}};
   const explained = [];
   for (const [Id, points] of series) {
@@ -1523,11 +1532,9 @@ function acidSample(content, rows, told, burst, speeds = {}) {
       const last = points[index];
       const raw = hitsOn(content, told, zombies, Id, last.at, point.at);
       const lostHealth = last.Health - point.Health;
-      // A survivor who rests in safety recovers, and one who eats does so at once.
-      const meals = last.Items.reduce((sum, item) => sum + (healing.get(item.Definition) ?? 0) * Math.max(0,
-        item.Quantity - (point.Items.find(entry => entry.Id === item.Id)?.Quantity ?? 0)), 0);
       const rest = (point.at - last.at) / 1000 * content.survivors.safeHealthRegenerationPerSecond;
-      cause.Health += lostHealth > 0 ? Math.min(lostHealth, raw) : -Math.min(-lostHealth, meals + rest);
+      cause.Health += lostHealth > 0 ? Math.min(lostHealth, raw)
+        : -healedBy(-lostHealth, {rest, raw, meals, full: point.Health >= content.survivors.maximumHealth});
       if (point.Health <= 0) break;
       const lost = point.Items.reduce((sum, item) => sum + ((last.Items.find(entry => entry.Id === item.Id)
         ?.Durability ?? item.Durability) - item.Durability), 0);
@@ -2719,8 +2726,8 @@ module.exports = {
     passTo, watchTo, waitAudit, requireTime, clockEdges, campaignEdges, enterCampaign, surfaceOf, headlessIo,
     resetRun, closeCampaign, walk, portalHit, armed, moreDefenders, equip, orderSite, orderMain, waitWorks, shootAt,
     portalOf, waveOf, wavesOf, spawnsOf, endsOf, fallenSpan, chronicle, remains, livesOf, combatSpan, mostAttackers,
-    speedsAt, acidSample, siegeFacts, boxOf, clearWay, postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf,
-    nightOf, silence, requireRule, lacks, campaignEvidence},
+    speedsAt, healedBy, acidSample, siegeFacts, boxOf, clearWay, postBehind, postBetween, boldWay, fightTo, trailsOf,
+    walkOf, nightOf, silence, requireRule, lacks, campaignEvidence},
   rules, judges, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
   stashKept, contactLimits, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, atDawn,
   retreatSet, retreatTarget, wayOut, exitClean, noJump, holdTime, duskChange, behindBarrier, aimHeight,

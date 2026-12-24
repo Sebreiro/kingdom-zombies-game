@@ -976,6 +976,15 @@ test('AcidSample_LossInTheStain_IsExplainedByHitsOnly', () => {
 
 const itemOf = (Id, Definition, Durability) => ({Id, Definition, Quantity: 1, Durability});
 
+test('AcidSample_GainOfHealth_IsExplainedByRestOrOneMeal', () => {
+  const {healedBy} = headless.helpers;
+  const gain = (amount, more = {}) => healedBy(amount, {rest: 2, raw: 0, meals: [8, 15, 30], full: false, ...more});
+  assert.deepEqual([gain(1.5), gain(16.5), gain(30)], [1.5, 16.5, 30]);
+  assert.deepEqual([gain(12), gain(24), gain(40)], [2, 2, 2], 'no meal gives so much');
+  assert.equal(gain(12, {raw: 5}), 12, 'a meal and a hit');
+  assert.equal(gain(4, {full: true}), 4, 'the health was nearly full');
+});
+
 test('EffectCounts_CountBesideTheRows_Violates', () => {
   const {effectCounts} = headless;
   refuses(effectCounts, sample => { sample.rows[0].Spits = 2; }, /1 spits are drawn at 1000, 2 fly/);
