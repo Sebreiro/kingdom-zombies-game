@@ -52,4 +52,7 @@ internal sealed record CampWorksRow
 
     /// <summary>Gets the done part of the product in work in whole percent from 0 to 100 (workshop).</summary>
     internal int? Progress { get; init; }
+
+    /// <summary>Gets the wood in the stash of the camp, where the master fetches it (workshop).</summary>
+    internal int? StashWood { get; init; }
 }

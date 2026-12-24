@@ -14,18 +14,18 @@ namespace KingdomZombies.Foundation.Camp;
 /// </summary>
 internal static class CampWorksProtocol
 {
-    /// <summary>Gets the twelve members of a Works row in their fixed order.</summary>
+    /// <summary>Gets the thirteen members of a Works row in their fixed order.</summary>
     internal static ImmutableArray<string> Fields { get; } =
     [
         "Id", "Inside", "Places", "Alarm", "Workers", "WorkerLimit", "Working", "Wood", "WoodLimit", "Queue",
-        "Products", "Progress",
+        "Products", "Progress", "StashWood",
     ];
 
     /// <summary>
-    /// Validates one Works row or throws an InvalidDataException: exactly the twelve members (<c>WIRE_OBJECT</c>,
+    /// Validates one Works row or throws an InvalidDataException: exactly the thirteen members (<c>WIRE_OBJECT</c>,
     /// <c>WIRE_SHAPE</c>), an id that is a text of 1 to 128 characters (<c>WIRE_CAMP_TEXT</c>), Inside, Places,
-    /// Workers, WorkerLimit, Wood and WoodLimit each null or a whole number (<c>WIRE_CAMP_NUMBER</c>) from 0
-    /// (<c>WIRE_CAMP_WORKS</c>), Alarm and Working each null, true or false (<c>WIRE_CAMP_WORKS</c>), Queue and
+    /// Workers, WorkerLimit, Wood, WoodLimit and StashWood each null or a whole number (<c>WIRE_CAMP_NUMBER</c>)
+    /// from 0 (<c>WIRE_CAMP_WORKS</c>), Alarm and Working each null, true or false (<c>WIRE_CAMP_WORKS</c>), Queue and
     /// Products each null or a list (<see cref="Queue"/>, <see cref="Products"/>), and Progress null or a whole
     /// number from 0 to 100 (<c>WIRE_CAMP_WORKS</c>). No member is compared with another one.
     /// </summary>
@@ -44,6 +44,7 @@ internal static class CampWorksProtocol
         Queue(value: row.GetProperty(propertyName: "Queue"));
         Products(value: row.GetProperty(propertyName: "Products"));
         Count(row: row, name: "Progress", maximum: 100);
+        Count(row: row, name: "StashWood");
     }
 
     private const int MaximumText = 128;

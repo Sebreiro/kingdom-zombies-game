@@ -15,6 +15,9 @@ internal sealed record CampBenchView
     internal required string Queue { get; init; }
     internal required string Wood { get; init; }
 
+    /// <summary>Gets the wood in the stash, or null when the host does not tell it.</summary>
+    internal required string? StashWood { get; init; }
+
     /// <summary>Gets one slot for each place of the queue; the product in work stands first.</summary>
     internal required ImmutableArray<CampBenchButton> Slots { get; init; }
 

@@ -29,8 +29,9 @@ internal static class CampBenchLines
         "camp.workshop.no-master", "camp.site.controlled", "camp.workshop.empty", "camp.workshop.ready-note",
         "camp.workshop.alarm", "camp.workshop.night", "camp.workshop.working", "camp.workshop.store-full",
         "camp.workshop.no-wood", "camp.workshop.away", "camp.workshop.queue", "camp.workshop.queue.full",
-        "camp.site.store", "camp.workshop.slot.percent", "camp.workshop.slot.empty", "camp.workshop.take",
-        "camp.workshop.tile.wood", "camp.workshop.add", "camp.workshop.add.fact", "camp.workshop.queue-full",
+        "camp.site.store", "camp.workshop.stash-wood", "camp.workshop.slot.percent",
+        "camp.workshop.slot.empty", "camp.workshop.take", "camp.workshop.tile.wood", "camp.workshop.add",
+        "camp.workshop.add.fact", "camp.workshop.queue-full",
         "camp.workshop.blocked.product", "camp.workshop.hint", "camp.workshop.label.ready",
         "camp.workshop.shelf.count", "camp.workshop.product", "camp.pending.craft", "camp.pending.uncraft",
         "camp.workshop.added", "camp.workshop.removed", "camp.workshop.moved", "camp.blocked.destroyed",
@@ -79,6 +80,8 @@ internal static class CampBenchLines
                 Wood = _copy.Format(id: "camp.site.store", arguments: [
                     Whole(name: "count", value: _works.Wood ?? 0),
                     Whole(name: "limit", value: _works.WoodLimit ?? 0)]),
+                StashWood = _works.StashWood is { } stash ? _copy.Format(id: "camp.workshop.stash-wood",
+                        arguments: [Whole(name: "stock", value: stash)]) : null,
                 Slots = [.. Enumerable.Range(start: 0, count: _facts.QueueLimit).Select(selector: Slot)],
                 Products = [.. _facts.Recipes.Select(selector: Product)],
                 Detail = _copy.Text(id: _full ? "camp.workshop.queue-full" : "camp.workshop.hint"),
@@ -99,8 +102,7 @@ internal static class CampBenchLines
         private readonly bool _full;
 
         /// <summary>
-        /// Gets the first line that is true, from what the player must change to what passes by itself. A bench
-        /// without wood waits also while its master walks for it.
+        /// Gets the first line that is true, from what the player must change to what passes by itself.
         /// </summary>
         private string State()
         {
@@ -130,8 +132,22 @@ internal static class CampBenchLines
             }
 
             return StoreFull() ? "camp.workshop.store-full"
-                    : _facts.Recipe(product: _works.Queue[0]) is { } first && _works.Wood < first.Wood
-                            ? "camp.workshop.no-wood" : "camp.workshop.away";
+                    : WoodMissing() ? "camp.workshop.no-wood" : "camp.workshop.away";
+        }
+
+        /// <summary>
+        /// Gets whether the wood is what the bench waits for: too little on it for the first product, none in the
+        /// stash, and a master that stands at the bench with nothing to do. A master away from it may bring the last
+        /// wood of the stash. While the stash has wood, the master fetches it.
+        /// </summary>
+        private bool WoodMissing()
+        {
+            return _facts.Recipe(product: _works.Queue[0]) is { } first && _works.Wood < first.Wood
+                    && _works.StashWood is 0
+                    && CampWaitLines.Holders(world: _context.World, job: role => Reader.Same(left: role.Site,
+                            right: _context.Site.Kind)).Any(predicate: person => FoundationCampSites.Near(
+                                    site: _context.Site, actor: Reader.Actor(world: _context.World,
+                                            survivor: person.Id), ground: Reader.Ground(world: _context.World)));
         }
 
         /// <summary>

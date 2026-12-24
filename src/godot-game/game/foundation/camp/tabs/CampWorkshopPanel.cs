@@ -37,6 +37,9 @@ internal sealed class CampWorkshopPanel
         Control counts = _rows.Keep(name: "BenchCounts", make: MakeCounts);
         counts.GetNode<Label>(path: QueueLabel).Text = view.Queue;
         counts.GetNode<Label>(path: WoodLabel).Text = view.Wood;
+        Label stash = counts.GetNode<Label>(path: StashLabel);
+        stash.Text = view.StashWood ?? "";
+        stash.Visible = view.StashWood is not null;
         order.Add(item: counts);
         order.Add(item: Frame(name: "BenchStrip", tiles: view.Slots, make: CampBenchTile.Slot));
         order.Add(item: Frame(name: "BenchProducts", tiles: view.Products, make: CampBenchTile.Product));
@@ -69,12 +72,16 @@ internal sealed class CampWorkshopPanel
     private const string ShelfName = "BenchShelf";
     private const string QueueLabel = "BenchQueue";
     private const string WoodLabel = "BenchWood";
+    private const string StashLabel = "BenchStash";
     private const string ReadyLabel = "BenchReady";
 
     /// <summary>The height of two text lines, so one line or two move nothing.</summary>
     private const int StateHeight = 43;
     private const int LineHeight = 19;
     private const int Gap = 4;
+
+    /// <summary>The space between the three counts, which stand in one line of text.</summary>
+    private const int CountGap = 12;
     private static readonly Vector2 _readySize = new(x: 56, y: 32);
     private readonly CampSiteRows _rows;
     private readonly FoundationCampLayout _layout;
@@ -107,10 +114,13 @@ internal sealed class CampWorkshopPanel
     {
         _gateway.RequireThread();
         var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        row.AddThemeConstantOverride(name: "separation", constant: CountGap);
         Label queue = Small(name: QueueLabel);
         queue.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        queue.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         row.AddChild(node: queue);
         row.AddChild(node: Small(name: WoodLabel));
+        row.AddChild(node: Small(name: StashLabel));
         return row;
     }
 

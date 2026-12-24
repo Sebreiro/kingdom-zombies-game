@@ -193,6 +193,22 @@ internal sealed class FoundationCampSites
                 .Select(selector: site => site.Id)];
     }
 
+    /// <summary>
+    /// Gets whether a Wall, Tower or camp building lies within <see cref="FrameReachSubunits"/> of the actor.
+    /// </summary>
+    internal static bool Near(CampOrderSite site, (decimal X, decimal Y)? actor, long? ground)
+    {
+        if (site.Kind is not ("Wall" or "Tower") && !CampBuildingLines.Owns(kind: site.Kind)
+                || actor is not { } at || ground is not { } floor)
+        {
+            return false;
+        }
+
+        decimal dx = at.X - site.X;
+        decimal dy = at.Y - floor;
+        return (dx * dx) + (dy * dy) <= (decimal)FrameReachSubunits * FrameReachSubunits;
+    }
+
     /// <summary>Gets whether the site is a cleared clearing (State Completed), which has nothing left to buy.</summary>
     internal static bool Cleared(JsonElement? world, string site)
     {
@@ -360,22 +376,6 @@ internal sealed class FoundationCampSites
     {
         return empty ? copy.Text(id: "camp.orders.none")
                 : site.Order is not null && shown.IsEmpty ? copy.Text(id: "camp.blocked.order") : null;
-    }
-
-    /// <summary>
-    /// Gets whether a Wall, Tower or camp building lies within <see cref="FrameReachSubunits"/> of the actor.
-    /// </summary>
-    private static bool Near(CampOrderSite site, (decimal X, decimal Y)? actor, long? ground)
-    {
-        if (site.Kind is not ("Wall" or "Tower") && !CampBuildingLines.Owns(kind: site.Kind)
-                || actor is not { } at || ground is not { } floor)
-        {
-            return false;
-        }
-
-        decimal dx = at.X - site.X;
-        decimal dy = at.Y - floor;
-        return (dx * dx) + (dy * dy) <= (decimal)FrameReachSubunits * FrameReachSubunits;
     }
 
     /// <summary>
