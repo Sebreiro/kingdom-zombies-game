@@ -41,3 +41,19 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** add a new kind and colour for materials (a change of section 17.6 and its checksums), or use the default; keep or strike the held potatoes.
 - **Chosen:** Wood and metal scraps use the default colour, the same as clothing. No new kind is added. Potatoes stay in the list of held items, because every other food is there.
 - **Follow-up:** a colour of their own for materials is a small later change; it is named in the pull request.
+
+## U-06: The core accepts a picture pack whose sheet is an SVG file
+- **Step:** plan 04
+- **Kind:** design
+- **Question or problem:** The pack of the five new items points to the generated sheet `icons.svg`. The core check `PackLinkCheck.CompletedLinks` accepts a top-level sheet only when it is one of eleven known PNG files, so the game would have refused the pack at content load. No check before the first game start would have shown it.
+- **Options:** another pack shape (the data case of row 02 demands this one), a fix in a later row, or a fix in row 04 before the pack is written.
+- **Chosen:** Row 04 starts with the fix: a sheet whose path ends in `.svg` passes when it has a checksum, is an indexed runtime file with that checksum, and declares a width and a height from 1 to 16384. Known PNG sheets are checked as before. A pure test of the new branch is planned for row 30.
+- **Follow-up:** none.
+
+## U-07: Old drawing defect in the character pictures, filed
+- **Step:** plan 04
+- **Kind:** bug
+- **Question or problem:** Nine `painter.circle` calls in `tools/character-rig/lib/wardrobe.cjs` and `lib/figure.cjs` pass a three-value point, so the radius lands in the fill and nothing is drawn: the cap button, three crown jewels, the clasp of both backpacks, a zombie eye, the pupil of the survivor's eye and two boils. The defect is on `dev` and was found by reading the code.
+- **Options:** fix it in this task, or file it.
+- **Chosen:** Filed, not fixed. It is outside this task, and the fix changes pictures that exist today.
+- **Follow-up:** issue #45.
