@@ -698,7 +698,11 @@ test('CampCatalog_Groups_DeclareRenderedGroups', () => {
 
 // Phase 8 headless rows (08-34 to 08-37): owner 8 and the tag campaign. The tag camp belongs to the Phase 7 rows.
 const campaignProcedure = '.planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md';
-const campaignDrivers = {'campaign.headless': ['src/godot-game/tests/scenarios/campaign-headless.cjs', ['solo']]};
+const campaignDrivers = {
+  'campaign.headless': ['src/godot-game/tests/scenarios/campaign-headless.cjs', ['solo']],
+  'campaign.headless.lan': ['src/godot-game/tests/scenarios/campaign-headless-lan.cjs',
+    ['host', 'guest-1', 'guest-2', 'guest-3']],
+};
 // The place of a row in its group and what it proves.
 const campaignContract = {
   archetypes: [5, ['ZOMB-01', 'COMBAT-07'], ['A-31', 'A-32']],
@@ -710,6 +714,7 @@ const campaignContract = {
   defeat: [11, ['RUN-05'], ['A-07']],
   victory: [12, ['RUN-06', 'RUN-07'], ['A-08', 'A-09']],
   exploration: [13, ['WORLD-01'], ['A-17', 'A-33']],
+  'lan.waves': [2, ['ZOMB-05', 'ZOMB-06', 'ZOMB-07'], ['A-34', 'A-35']],
 };
 const campaign = catalog => catalog.cases.filter(row => row.tags.includes('campaign'));
 

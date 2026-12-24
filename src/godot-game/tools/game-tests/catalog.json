@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "groups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.packaged", "nightly.certification", "release.environments", "camp.headless", "camp.solo", "camp.lan", "campaign.headless"],
-  "runGroups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.lan.four-player", "survivors.packaged", "nightly.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "camp.headless", "camp.headless.lan", "camp.solo", "camp.lan", "camp.lan.four-player", "campaign.headless"],
+  "runGroups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.lan.four-player", "survivors.packaged", "nightly.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "camp.headless", "camp.headless.lan", "camp.solo", "camp.lan", "camp.lan.four-player", "campaign.headless", "campaign.headless.lan"],
   "cases": [
     {
       "id": "survivors.solo.world",
@@ -2253,6 +2253,57 @@
       "evidence": [
         "current scoped observations",
         "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.lan.waves",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless.lan",
+      "order": 2,
+      "owner": 8,
+      "tier": 2,
+      "title": "Four players see the same portal, the same retaliation and nothing hidden",
+      "requirements": [
+        "ZOMB-05",
+        "ZOMB-06",
+        "ZOMB-07"
+      ],
+      "sourceIds": [
+        "A-34",
+        "A-35"
+      ],
+      "importance": "High",
+      "rationale": "A zombie that only some players see, or a wave that a guest reads before it is on known ground, splits one fight into four and gives secrets away.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless-lan.cjs",
+      "setup": "Start camp on a host and join three guests.",
+      "actions": [
+        "Walk with one guest to 76.5 units from the camp and compare all four peers.",
+        "Destroy the unknown left portal and play for 12,000 ms.",
+        "Compare all four peers while both waves live.",
+        "Send a portal hit from a guest."
+      ],
+      "expected": "All four peers know the right portal at one host time. The destruction starts one wave on each side at once, without a cue or a notice. All peers show the zombies on known ground with the same IDs and places, and no peer shows one from unknown ground. The host refuses the hit of the guest with AccessLost and nothing changes. No record of a guest has a hidden fact, and only the host has an audit file.",
+      "reset": "Return the guests to the menu in reverse order, then the host, reusing the four owned processes, profiles and port.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "freshProcessReason": "Four players need four owned processes and one loopback port, and a solo process cannot show what a guest gets.",
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "convergence records",
         "fixture-step log",
         "owned process and terminal records"
       ],

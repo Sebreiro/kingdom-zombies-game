@@ -11,6 +11,7 @@ const os = require('node:os');
 const path = require('node:path');
 const inspection = require('./campaign-inspection.cjs');
 const headless = require('./campaign-headless.cjs');
+const lan = require('./campaign-headless-lan.cjs');
 const survivors = require('./survivors-inspection.cjs');
 const handoff = require('../../tools/asset-pipeline/handoff.json')['8'];
 const {loadCatalog, select} = require('../../tools/game-tests/catalog.cjs');
@@ -677,10 +678,12 @@ test('CampaignEdges_OpenWaves_AddTheirTimes', () => {
 
 test('CampaignHeadless_Cases_FollowCatalogOrder', () => {
   const catalog = loadCatalog(repository);
-  const rows = select(catalog, {mode: 'group', value: 'campaign.headless'}).selected
-    .filter(row => row.runGroup === 'campaign.headless');
-  assert.deepEqual(rows.map(row => row.id), Object.keys(headless.cases));
-  assert.deepEqual(Object.keys(headless.caseAllowanceMs), Object.keys(headless.cases));
+  for (const [runGroup, driver] of [['campaign.headless', headless], ['campaign.headless.lan', lan]]) {
+    const rows = select(catalog, {mode: 'group', value: 'campaign.headless'}).selected
+      .filter(row => row.runGroup === runGroup);
+    assert.deepEqual(rows.map(row => row.id), Object.keys(driver.cases));
+    assert.deepEqual(Object.keys(driver.caseAllowanceMs), Object.keys(driver.cases));
+  }
 });
 
 // Every list and every field of a sample: the path without indexes and a copy of the sample without its content.
@@ -1457,10 +1460,13 @@ test('CampaignShot_Distances_AimAboveTheTarget', () => {
   assert.throws(() => headless.aimHeight(80, 0.9, combat), /CAMPAIGN_SHOT 80 u is out of range/);
 });
 
-test('CampaignHeadless_Budget_SumsSelectedCaseAllowances', () => {
-  const {maximumBudgetMs} = require('../../tools/game-tests/scenario-group.cjs');
-  const {budgetMs, caseAllowanceMs: allowances, sessionAllowanceMs, resetAllowanceMs} = headless;
-  const ids = Object.keys(headless.cases);
+for (const [name, driver] of [['Headless', headless], ['Lan', lan]]) {
+  test('Campaign' + name + '_Budget_SumsSelectedCaseAllowances', () => budgetOf(driver));
+}
+
+function budgetOf(driver) {
+  const {budgetMs, caseAllowanceMs: allowances, sessionAllowanceMs, resetAllowanceMs} = driver;
+  const ids = Object.keys(driver.cases);
   assert.deepEqual(Object.keys(allowances), ids);
   for (const id of ids) assert(allowances[id] >= 60_000 && allowances[id] % 10_000 === 0, id);
   const whole = ids.reduce((total, id) => total + allowances[id] + resetAllowanceMs, sessionAllowanceMs);
@@ -1477,6 +1483,86 @@ test('CampaignHeadless_Budget_SumsSelectedCaseAllowances', () => {
     assert.equal(allowance * 1000, allowances[id], id + ' names its allowance');
     assert(allowances[id] >= slowest * 1000 * 1.4, id + ' has room above ' + slowest + ' s');
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The LAN driver of the campaign.
+
+// A record of a guest with a public world, own views and the block of the campaign.
+const guestRecord = change => {
+  const row = {survivors: {Brief: {Elapsed: 5, Survivor: {Id: 'survivor-02', X: 0}, People: 4, Zombies: 1, Bodies: 0},
+    World: {Elapsed: 5, Actors: [{Id: 'survivor-02', X: 0, Hostile: false}], Hostiles: [{Id: 'live', Ids: ['zombie-1']}],
+      Portals: [{Id: 'right.portal.1', X: 100_000, Health: 2500, Maximum: 2500}], Sites: [{Id: 'main', Health: 600}]},
+    Views: {own: {Rows: [{Id: 'item-1', Items: 1, Stamp: 3, Health: 5}]}}}, campaign: {Map: {Explored: [], Markers: []}}};
+  change?.(row);
+  return row;
+};
+
+test('LanFacts_HiddenWord_NamesRoleAndWord', () => {
+  const check = (change, secrets) => lan.helpers.hiddenFacts('guest-2', guestRecord(change), secrets);
+  assert.doesNotThrow(() => check(undefined, ['4711', 'wave.']));
+  assert.doesNotThrow(() => check(row => { row.survivors.World = null; }));
+  assert.doesNotThrow(() => lan.helpers.hiddenFacts('guest-2', {survivors: null, campaign: null}), 'the menu');
+  const places = {world: row => row.survivors.World, zombie: row => row.survivors.World.Hostiles[0],
+    view: row => row.survivors.Views.own, campaign: row => row.campaign};
+  for (const word of ['Seed', 'Waves', 'ReadyAt', 'TriggeredAt', 'Released', 'LastDefenseAt', 'NextTrigger', 'Zombies']) {
+    for (const [name, place] of Object.entries(places)) {
+      assert.throws(() => check(row => { place(row)[word] = null; }),
+        {message: 'CAMPAIGN_LEAK guest-2 ' + word}, name + ' ' + word);
+    }
+  }
+  for (const word of ['Items', 'Stamp', 'StashMoney', 'Health', 'Quick']) {
+    assert.throws(() => check(row => { places.zombie(row)[word] = 1; }), {message: 'CAMPAIGN_LEAK guest-2 ' + word});
+  }
+  assert.throws(() => check(row => { row.survivors.World = null; row.campaign.Rally = {Waves: 1}; }),
+    {message: 'CAMPAIGN_LEAK guest-2 Waves'}, 'a short record is searched too');
+  assert.throws(() => check(row => { row.hud = {text: 'wave.regular.2'}; }, ['wave.']),
+    {message: 'CAMPAIGN_LEAK guest-2 wave.'});
+});
+
+test('LanAudit_GuestFile_Rejected', t => {
+  const [host, guest] = [gamePeer(t, 'host'), gamePeer(t, 'guest-1')];
+  assert.throws(() => lan.helpers.noGuestAudit([host, guest]), {message: 'CAMPAIGN_AUDIT_MISSING host'});
+  host.record(auditRow());
+  assert.doesNotThrow(() => lan.helpers.noGuestAudit([host, guest]));
+  guest.record(auditRow());
+  assert.throws(() => lan.helpers.noGuestAudit([host, guest]), {message: 'CAMPAIGN_AUDIT_LEAK guest-1'});
+});
+
+const publicSample = (Elapsed, change = {}) => ({frame: Elapsed, Elapsed, Clock: {Stage: 0}, Outcome: null,
+  ...Object.fromEntries(['Explored', 'Portals', 'Rallies', 'Sites', 'Plants', 'Wildlife', 'People', 'Guards', 'Hostiles',
+    'Bodies', 'Spits', 'Impacts', 'CampEvents', 'Ground', 'Markers'].map(name => [name, []])),
+  Hostiles: [{Ids: ['zombie-1'], X: [Elapsed]}], ...change});
+
+test('LanConverge_FirstDifference_IsNamed', () => {
+  const {agreement} = lan.helpers;
+  const [one, two] = [publicSample(100), publicSample(120)];
+  const good = agreement({host: [one, two], 'guest-1': [two], 'guest-2': [one, two]});
+  assert.deepEqual([good.Elapsed, good.zombies], [120, ['zombie-1']], 'the newest shared time');
+  assert.equal(agreement({host: [one], 'guest-1': [two]}), null, 'no shared time proves nothing');
+  assert.throws(() => agreement({host: [one]}), /CAMPAIGN_CONVERGE_ROLES host/);
+  const differs = (change, member) => assert.throws(() => agreement({host: [two], 'guest-1': [two],
+    'guest-2': [publicSample(120, change)]}), error => error.message.startsWith(
+    'CAMPAIGN_CONVERGE ' + member + ' guest-2 at 120: '), member);
+  differs({Clock: {Stage: 1}, Bodies: [{Ids: ['zombie-2']}]}, 'Clock');
+  differs({Hostiles: [{Ids: ['zombie-1'], X: [121]}]}, 'Hostiles');
+  differs({Markers: [{Id: 'left.portal.1'}]}, 'Markers');
+  differs({Spits: undefined}, 'Spits');
+});
+
+test('LanConverge_Crowd_IsNoComparison', async t => {
+  const host = gamePeer(t, 'host');
+  host.write({survivors: {Brief: {Elapsed: 5, People: 40, Zombies: 20, Bodies: 5}, World: {Elapsed: 5}}});
+  await assert.rejects(lan.helpers.converge({}, [host], 'a crowd'), {message: 'CAMPAIGN_CONVERGE_BODIES 65'});
+});
+
+test('LanRecords_LongFile_ReadsEachLineOnceFromTheMark', t => {
+  const peer = gamePeer(t, 'guest-1');
+  peer.write(frameAt(1), frameAt(2));
+  const mark = fs.statSync(path.join(peer.directory, 'frames.ndjson')).size;
+  peer.write(...Array.from({length: 400}, (_, index) => frameAt(10 + index, true, {text: '\u00e4\u6800'.repeat(9000)})));
+  const times = [...lan.helpers.recordsFrom(peer, mark)].map(row => row.survivors.Brief.Elapsed);
+  assert.deepEqual(times, Array.from({length: 400}, (_, index) => 10 + index));
 });
 
 test('CampaignDrivers_Waits_AreBoundedByState', () => {

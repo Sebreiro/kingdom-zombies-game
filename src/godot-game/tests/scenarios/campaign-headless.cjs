@@ -1116,9 +1116,10 @@ const WalkSpeed = 3;
 
 // The only walk of the campaign drivers. The pointer goes to the side of the travel first, because a survivor who looks
 // back walks slower. While the way is long, host time goes on in near steps; the last part runs in real time, so the
-// survivor stops where it should. `done` can end the walk early, and `watch` reads the audit after each step.
+// survivor stops where it should. `done` can end the walk early, and `watch` reads the audit after each step. For the
+// survivor of a guest, `host` is the peer that has the host time.
 async function walk(state, peer, x, label, done = null, options = {}) {
-  const {near = NearStepMs, watch = false} = options;
+  const {near = NearStepMs, watch = false, host = peer} = options;
   const from = reading(peer);
   const survivor = from.brief.Survivor;
   if (!survivor) throw new Error('CAMPAIGN_WALK ' + label + ' has no survivor');
@@ -1139,8 +1140,9 @@ async function walk(state, peer, x, label, done = null, options = {}) {
       if (reading(peer).now - from.now > limitMs) throw new Error('CAMPAIGN_WALK ' + label + ' stopped at ' + place());
       const size = Math.min(near, Math.floor((Math.abs(x - place()) - SubunitsPerUnit) / WalkSpeed));
       if (size >= 100) {
-        await step(state, peer, size, 'walk');
-        if (watch) await freshAudit(state, peer);
+        const moved = reading.of(await step(state, host, size, 'walk')).now;
+        if (host !== peer) await seen(state, peer, row => row.survivors?.Brief?.Elapsed >= moved, label + ' on a guest');
+        if (watch) await freshAudit(state, host);
       } else {
         const {frame} = newest(peer);
         await seen(state, peer, row => row.frame > frame, label);
@@ -4164,16 +4166,23 @@ function textsOf(value) {
 }
 const aboutPortals = row => [...new Set(textsOf(row).filter(text => /portal/i.test(text)))];
 
-// What a player gets about places in each complete record. One reader serves a role of any driver.
+// What a player gets about places in one complete record, or null for a short one.
+function placeRow(role, row) {
+  const {world, now} = reading.of(row);
+  return world && {Elapsed: now, role, explored: world.Explored.flatMap(chunk => chunk.Spans),
+    People: ownPeople(world).map(({Id, X}) => ({Id, X})), markers: row.campaign.Map.Markers,
+    portals: world.Portals.map(({Id, X}) => ({Id, X})), hostiles: world.Hostiles.flatMap(chunk =>
+      chunk.X.map(X => X * 10)), zombies: [...world.Hostiles, ...world.Bodies].flatMap(chunk => chunk.Ids),
+    texts: ['record', ...aboutPortals(row)]};
+}
+
+// The same in each complete record. One reader serves a role of any driver.
 function placeSpan(state, peer, before) {
   const rows = [];
   const pull = camp.helpers.stream(state, peer, before, row => {
-    const {world, now} = reading.of(row);
-    if (now === rows.at(-1)?.Elapsed) rows.pop();
-    rows.push({Elapsed: now, role: peer.role, explored: world.Explored.flatMap(chunk => chunk.Spans),
-      People: ownPeople(world).map(({Id, X}) => ({Id, X})), markers: row.campaign.Map.Markers,
-      portals: world.Portals.map(({Id, X}) => ({Id, X})), hostiles: world.Hostiles.flatMap(chunk =>
-        chunk.X.map(X => X * 10)), texts: ['record', ...aboutPortals(row)]});
+    const place = placeRow(peer.role, row);
+    if (place.Elapsed === rows.at(-1)?.Elapsed) rows.pop();
+    rows.push(place);
     return undefined;
   });
   return {rows: () => { pull(); return rows; }, stop: pull.stop};
@@ -4326,7 +4335,7 @@ function budgetMs(ids) {
 module.exports = {
   open: native.open, reset: state => resetRun(state), close: state => closeCampaign(state), budgetMs, cases,
   caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs,
-  helpers: {reading, quietRow, quietSpan, auditRows, audit, freshAudit, seen, campaignContent, requireRunning, pass,
+  helpers: {newest, reading, quietRow, quietSpan, auditRows, audit, freshAudit, seen, campaignContent, requireRunning, pass,
     passTo, watchTo, waitAudit, requireTime, clockEdges, campaignEdges, enterCampaign, surfaceOf, headlessIo,
     resetRun, closeCampaign, walk, portalHit, armed, moreDefenders, equip, orderSite, orderMain, waitWorks, shootAt,
     portalOf, waveOf, wavesOf, spawnsOf, endsOf, wentHome, standing, finishOff, fallenSpan, chronicle, remains,
@@ -4334,7 +4343,7 @@ module.exports = {
     postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, nightOf, silence, requireRule, lacks,
     campaignEvidence, reachWith, armySpan, marksOf, keptOf, threatRows, portalBox, nextRoles, readySide, purseOf,
     rallyCommand, pressRally, depositMoney, atRally, strikeSite, fallbackRows, guardTrails, returnRows, settle,
-    leaveFrom, clearForMain, endRows, textsOf, placeSpan},
+    leaveFrom, clearForMain, endRows, textsOf, placeRow, placeSpan},
   rules, judges, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
   stashKept, contactLimits, warriorsHold, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, atDawn,
   retreatSet, retreatTarget, wayOut, exitClean, noJump, holdTime, duskChange, behindBarrier, aimHeight,

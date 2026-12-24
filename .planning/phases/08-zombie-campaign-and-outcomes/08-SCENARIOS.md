@@ -27,7 +27,7 @@ They exist only in a debug build and only in the owned folder of a test run.
 | Mode `camp-siege` | Wall 1 on both sides, one left tower, six armed warriors, 7,000 money and weapons for 20 more warriors. No stand-in |
 | Mode `camp-last-portal` | As `camp`, but only `right.portal.1` lives |
 | Action `fixture-step` | Moves the run by up to 180,000 ms |
-| Action `fixture-portal-attack` | One hit of the host's survivor on a living portal, with a damage above 0 and at most 10,000. The normal rules do the rest. The answer, also a refusal, is `runAction.status` of the frame record |
+| Action `fixture-portal-attack` | One hit of the host's survivor on a living portal, with a damage above 0 and at most 10,000. The normal rules do the rest. The answer, also a refusal, is `runAction.status` of the frame record. A guest can send it too, and the host answers `AccessLost` |
 | Action `campaign-continue` | Closes the victory card like its button |
 
 The seed of a run comes from the name of its mode, so every run of one mode gets the same waves.
@@ -97,6 +97,23 @@ One solo process runs the rows in their order. Every row starts a fresh run from
 **Post of the guards.** No public row names the post of a side. A guard names the wall that he guards, or none for the refuge. The row reads the post from that. The archers stop within 3 u of their post.
 
 **Key E.** The squad of the first run of `assault` leaves with the key E at the rally. The squad of its second run and the second squad of `returns` are called back with it. The other orders use the action behind the key. The prompt takes no key for 1,000 ms after its offer changed, so the row waits until the same line has been shown for 1,100 ms.
+
+## Headless LAN group `campaign.headless.lan`
+
+A host and three guests are four processes with four profiles on one loopback port. The rows use them one after the other. The driver is `src/godot-game/tests/scenarios/campaign-headless-lan.cjs`. The group belongs to `campaign.headless`, so its command runs both.
+
+| ID and order | Mode and clock | Checks | Actions | Expected result |
+| --- | --- | --- | --- | --- |
+| `campaign.headless.lan.waves`, 2 | `camp`, `short`, ends before 200,000 | AC-25, AC-26, AC-51, AC-56 | guest-1 walks to 76.5 u. The host destroys the unknown `left.portal.1` and plays 12,000 ms. guest-1 sends a portal hit himself | `right.portal.1` is known to all four. One retaliation wave comes on each side, ready at once, and no peer gets a cue or a notice. The zombies of `right.portal.1` are on all four peers with the same IDs and places. Those of `left.portal.2` walk on unknown ground and are on no peer. The host answers `AccessLost` and no portal loses health |
+
+**Rules for every LAN row.**
+
+- **Host time.** Only the host moves it. A guest who walks waits until his own record shows the new time.
+- **Comparison.** All peers are compared at one host time that each of them has a complete record of. The public world, the known ground and the fixed marks of the map must be the same. The failure names the first member that differs, the peer and the time. A comparison needs at most 64 living and dead people and zombies, or it fails with `CAMPAIGN_CONVERGE_BODIES`.
+- **Hidden facts.** At the end of a row every record of every guest is searched, complete or short, from the first record of the row on. The public world, the own views and the campaign block have no hidden member. No text of the record has the seed of the run or the ID of a wave. The failure is `CAMPAIGN_LEAK` with the peer and the word.
+- **Places.** The rule for hidden places runs on the records of every peer, with the portals of the host's audit as reference.
+- **Audit.** Only the host writes `campaign-audit.ndjson`.
+- **End.** The guests leave first, the last one before the others, then the host.
 
 ### Times
 
@@ -281,6 +298,8 @@ The spectator view of a solo player stays where he died, because it follows only
 
 **The four ways out.** `resetRun` meets every surface once in a running game: the open inventory at the end of `returns`, the defeat screen at the end of `defeat` and of the first run of `victory`, the victory card at the end of the second run of `victory`, and the map at the end of `exploration`. Each row first checks that this surface is shown, and then that the main menu is there.
 
+**`campaign.headless.lan.waves`.** The mode has no warriors, so the row ends before 40,000 ms after the destruction. The first zombie would be at the main building about 70,000 ms after it.
+
 ### Measured seconds
 
 Real time of one row on the development machine, without the start of the process. An allowance is at least 1.4 times the slowest pass, rounded up to 10 s, and never below 60 s. The driver checks its limits against this table.
@@ -300,6 +319,7 @@ Real time of one row on the development machine, without the start of the proces
 | `campaign.headless.defeat` | 28.2 s | 60 s |
 | `campaign.headless.victory` | 22.5 s | 60 s |
 | `campaign.headless.exploration` | 13.2 s | 60 s |
+| `campaign.headless.lan.waves` | 17.6 s | 60 s |
 
 The whole group has 60 s for the session, 20 s for each reset and these allowances, so 1,980 s. The runner allows at most 60 minutes.
 

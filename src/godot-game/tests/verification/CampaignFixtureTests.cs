@@ -617,6 +617,25 @@ public sealed class CampaignFixtureTests
         }
     }
 
+    /// <summary>A guest can really send the hit. The host reads the packet, refuses it and changes nothing.</summary>
+    [Fact]
+    public void PortalAttack_FromGuest_TravelsAndIsRefused()
+    {
+        var room = new SurvivorsPublicationTests.Room(read: SurvivorsLoadTests.Resource, fixture: "camp");
+        FoundationCoordinator guest = room.Join(sender: 2);
+        FoundationSession host = room.Host.Session.ShouldNotBeNull();
+        string before = Json(audit: Audit(session: host), name: "Portals");
+        using var request = JsonDocument.Parse(json: Good.Replace(oldValue: "@", newValue: Last,
+                comparisonType: StringComparison.Ordinal));
+        guest.FixtureAction(action: Action, request: request.RootElement).ShouldBeTrue();
+        guest.RunActionFeedback.ShouldBeNull();
+        room.Exchange(sender: 2, guest: guest);
+        (_, string kind, string status, bool replayed) = guest.RunActionFeedback.ShouldNotBeNull();
+        (kind, status, replayed).ShouldBe(expected: (Action, "AccessLost", false));
+        guest.FixtureAction(action: "fixture-step", request: request.RootElement).ShouldBeFalse();
+        Json(audit: Audit(session: host), name: "Portals").ShouldBe(expected: before);
+    }
+
     /// <summary>
     /// A release build has no DEBUG symbol. Without it no token of the core and of the game names a fixture or the
     /// audit. With it the same search finds each name, so the search can fail. Comments and disabled code are no

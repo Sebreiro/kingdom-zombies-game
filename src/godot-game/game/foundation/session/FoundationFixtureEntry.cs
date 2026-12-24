@@ -50,10 +50,16 @@ internal static class FoundationFixtureEntry
     /// <summary>
     /// Runs one fixture request for the local survivor. False means that the driver asked for something impossible,
     /// and its request fails. A portal hit is different: a driver may want to see its refusal, so each of its answers
-    /// counts as delivered and stands in the run action feedback.
+    /// counts as delivered and stands in the run action feedback. A guest sends its portal hit to the host, which
+    /// refuses it.
     /// </summary>
     internal static bool FixtureAction(this FoundationCoordinator coordinator, string action, JsonElement request)
     {
+        if (action is "fixture-portal-attack" && !coordinator.IsHost)
+        {
+            return coordinator.SubmitRunAction(kind: action, request: request).HasValue;
+        }
+
         if (coordinator.FixtureName is null || coordinator.Session is not { } session)
         {
             return false;
