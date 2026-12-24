@@ -14,7 +14,7 @@ const native = require('./survivors-headless.cjs');
 const camp = require('./camp-headless.cjs');
 const {rules, pieces} = require('./campaign-prohibitions.cjs');
 
-const {key, wait, inject, receipt, framesAfter, endRun} = native.helpers;
+const {key, wait, inject, receipt, endRun} = native.helpers;
 const {NearStepMs, FarStepMs} = camp;
 const {nextStep, step, advance, sample, enter, campAction, withdraw, hold, toMain, header, money, rolePrice,
   recruitPrice, unassigned, tracked} = camp.helpers;
@@ -80,6 +80,95 @@ function quietRow(row) {
     hud: texts([campClock?.Text, campClock?.Warning ? 'warning' : null])};
 }
 
+// The place in the file of a peer at which the first record after `frame` begins. The search starts at the end.
+const SearchBytes = 8 * 1024 * 1024;
+function placeAfter(file, frame) {
+  if (!frame || !fs.existsSync(file)) return 0;
+  const size = fs.statSync(file).size;
+  const descriptor = fs.openSync(file, 'r');
+  try {
+    for (let back = SearchBytes; ; back *= 4) {
+      const from = Math.max(0, size - back);
+      const part = Buffer.alloc(size - from);
+      const text = part.subarray(0, fs.readSync(descriptor, part, 0, part.length, from));
+      let place = from ? text.indexOf(10) + 1 : 0;
+      for (let end = text.indexOf(10, place), first = true; end >= 0; end = text.indexOf(10, place), first = false) {
+        if (Number(/"frame":(\d+)/.exec(text.subarray(place, end).toString('utf8'))[1]) > frame) {
+          if (first && from) break;
+          return from + place;
+        }
+        place = end + 1;
+      }
+      if (text.indexOf(10, place) < 0) return from + place;
+    }
+  } finally {
+    fs.closeSync(descriptor);
+  }
+}
+
+// The records of a peer after `before` that came since the last call. The shared reader keeps only the newest 256
+// records, and a driver that reads four large files can be away for longer. This one reads on where it stopped. A
+// number that is missing in the file itself still fails.
+function recordsAfter(peer, before) {
+  const file = path.join(peer.directory, 'frames.ndjson');
+  let next = (before?.frame ?? 0) + 1;
+  let at = placeAfter(file, next - 1);
+  let carry = Buffer.alloc(0);
+  return () => {
+    const size = fs.existsSync(file) ? fs.statSync(file).size : 0;
+    if (size <= at) return [];
+    const added = Buffer.alloc(size - at);
+    const descriptor = fs.openSync(file, 'r');
+    try {
+      const read = fs.readSync(descriptor, added, 0, added.length, at);
+      at += read;
+      carry = Buffer.concat([carry, added.subarray(0, read)]);
+    } finally {
+      fs.closeSync(descriptor);
+    }
+    const end = carry.lastIndexOf(10) + 1;
+    const rows = carry.subarray(0, end).toString('utf8').split('\n').filter(Boolean).map(line => JSON.parse(line));
+    carry = carry.subarray(end);
+    for (const row of rows) {
+      if (row.frame !== next) throw new Error('FRAME_SPAN_GAP frame ' + next + ' missing before ' + row.frame);
+      next++;
+    }
+    return rows;
+  };
+}
+
+// Every record of a peer after `before`, collected over all calls.
+function framesAfter(peer, before) {
+  const read = recordsAfter(peer, before);
+  const rows = [];
+  return () => {
+    for (const row of read()) rows.push(row);
+    return [...rows];
+  };
+}
+
+// The complete records of a peer after `before`, reduced as they come. It is an open stream of the state, so the
+// shared waits keep pulling it; `stop` ends it.
+function stream(state, peer, before, reduce = row => row) {
+  const read = recordsAfter(peer, before);
+  const rows = [];
+  const pull = () => {
+    for (const row of read()) {
+      if (!row.survivors || !reading.of(row).world) continue;
+      assert.equal(row.pid, peer.pid, 'frame pid');
+      assert.equal(row.nonce, state.nonce, 'frame nonce');
+      assert.equal(row.provenance, 'read-only-state-observation');
+      const value = reduce(row);
+      if (value !== undefined) rows.push(value);
+    }
+    return rows;
+  };
+  pull.rows = rows;
+  (state.streams ??= new Set()).add(pull);
+  pull.stop = () => state.streams.delete(pull);
+  return pull;
+}
+
 // Every record of a run after `before`, also the short ones. The returned reader fails on a gap. It is an open stream
 // of the state, so the shared waits keep pulling it; `stop` ends it.
 function quietSpan(state, peer, before) {
@@ -138,8 +227,10 @@ function settledRead(read) {
   }
 }
 
+// Also reads the peers that nobody waits for. Otherwise the next look at one of them reads minutes at once.
 function pullAll(state) {
   for (const pull of state.streams ?? []) pull();
+  for (const peer of state.peers ?? []) if (peer.directory) newest(peer);
 }
 
 // Waits on the newest record of a peer, complete or short, while every open stream keeps pulling.
@@ -1155,7 +1246,7 @@ function spawnsOf(rows) {
 // Collects the IDs of all zombie corpses that the public world ever shows, because a looted corpse disappears.
 function fallenSpan(state, peer, before) {
   const fallen = new Set();
-  const pull = camp.helpers.stream(state, peer, before, row => {
+  const pull = stream(state, peer, before, row => {
     for (const chunk of reading.of(row).world.Bodies) for (const id of chunk.Ids) fallen.add(id);
     return undefined;
   });
@@ -1174,7 +1265,7 @@ function chronicle(state, peer, before) {
   const health = new Map();
   const dead = new Set();
   const contacts = new Map();
-  const pull = camp.helpers.stream(state, peer, before, row => {
+  const pull = stream(state, peer, before, row => {
     const {world, now} = reading.of(row);
     for (const {Id, Kind, Subject, At} of world.CampEvents) events.set(Id, {Id, Kind, Subject, At});
     for (const site of world.Sites) {
@@ -1216,7 +1307,7 @@ function remains(state, peer, before) {
   const touched = new Map();
   const helpers = new Map();
   let count = 0;
-  const pull = camp.helpers.stream(state, peer, before, row => {
+  const pull = stream(state, peer, before, row => {
     const {world, now} = reading.of(row);
     count++;
     for (const {Ids, Targets, X, Died} of world.Bodies) {
@@ -1276,7 +1367,7 @@ function combatSpan(state, peer, before, content) {
   const reachOf = id => Math.max(fists, ...blades.filter(blade => known.get(id)?.Items
     .some(item => item.Definition === blade.itemRef)).map(blade => blade.reachUnits)) * SubunitsPerUnit + ReachSlack;
   let shown = '';
-  const pull = camp.helpers.stream(state, peer, before, row => {
+  const pull = stream(state, peer, before, row => {
     learn();
     const {world, now} = reading.of(row);
     told.count++;
@@ -2476,7 +2567,7 @@ async function retreat(state) {
 // Every place of the player in the complete records.
 function placesOf(state, peer, before) {
   const id = reading(peer).brief.Survivor.Id;
-  return camp.helpers.stream(state, peer, before, row => reading.of(row).world.Actors
+  return stream(state, peer, before, row => reading.of(row).world.Actors
     .find(actor => actor.Id === id)?.X);
 }
 
@@ -2786,7 +2877,7 @@ function reachWith(gear, content) {
 // which host time went on.
 function armySpan(state, peer, before, content) {
   const rows = [];
-  const pull = camp.helpers.stream(state, peer, before, row => {
+  const pull = stream(state, peer, before, row => {
     const {world, now} = reading.of(row);
     if (now === rows.at(-1)?.Elapsed) rows.pop();
     const roles = new Map(world.People.map(person => [person.Id, person]));
@@ -3969,7 +4060,7 @@ function placeRow(role, row) {
 // The same in each complete record. One reader serves a role of any driver.
 function placeSpan(state, peer, before) {
   const rows = [];
-  const pull = camp.helpers.stream(state, peer, before, row => {
+  const pull = stream(state, peer, before, row => {
     const place = placeRow(peer.role, row);
     if (place.Elapsed === rows.at(-1)?.Elapsed) rows.pop();
     rows.push(place);
@@ -4125,7 +4216,7 @@ function budgetMs(ids) {
 module.exports = {
   open: native.open, reset: state => resetRun(state), close: state => closeCampaign(state), budgetMs, cases,
   caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs,
-  helpers: {newest, reading, quietRow, quietSpan, auditRows, audit, freshAudit, seen, campaignContent, requireRunning, pass,
+  helpers: {newest, reading, stream, framesAfter, gather, quietRow, quietSpan, auditRows, audit, freshAudit, seen, campaignContent, requireRunning, pass,
     passTo, watchTo, waitAudit, requireTime, clockEdges, campaignEdges, enterCampaign, surfaceOf, headlessIo,
     resetRun, closeCampaign, walk, portalHit, armed, moreDefenders, equip, orderSite, orderMain, waitWorks, shootAt,
     portalOf, waveOf, wavesOf, spawnsOf, endsOf, wentHome, standing, finishOff, fallenSpan, chronicle, remains,

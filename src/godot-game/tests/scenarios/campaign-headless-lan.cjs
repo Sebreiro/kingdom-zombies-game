@@ -12,10 +12,10 @@ const native = require('./survivors-headless.cjs');
 const camp = require('./camp-headless.cjs');
 const solo = require('./campaign-headless.cjs');
 
-const {key, wait, launch, inject, receipt, framesAfter, publicWorld} = native.helpers;
-const {join, stream, sample, tracked, hold, tap, activate, money, standAt, shoot, volley, toMain, withdraw, openCamp, closeCamp, campAction,
+const {key, wait, launch, inject, receipt, publicWorld} = native.helpers;
+const {join, sample, tracked, hold, tap, activate, money, standAt, shoot, volley, toMain, withdraw, openCamp, closeCamp, campAction,
   stash, stashIds} = camp.helpers;
-const {newest, reading, seen, freshAudit, auditRows, campaignContent, clockEdges, enterCampaign, walk, watchTo, fightTo,
+const {newest, reading, stream, framesAfter, gather, seen, freshAudit, auditRows, campaignContent, clockEdges, enterCampaign, walk, watchTo, fightTo,
   firstStage, nightOf, portalHit, portalOf, waveOf, wavesOf, silence, requireTime, requireRule, resetRun, closeCampaign,
   placeRow, placeSpan, surfaceOf, readySide, moreDefenders, readyPrompt, pressRally, rallyOf, sendTerms, ownPeople, pass,
   waitAudit, clearForMain, strikeSite, stepToEnd, requireLost, endRows, outcomeCues, ownStateOf, continueRun,
@@ -689,11 +689,12 @@ async function outcomes(state) {
   const {peers, host, byRole, identity} = await session(state, 'camp-last-portal');
   const [asker, , leaver] = guestRoles.map(role => byRole[role]);
   const portal = 'right.portal.1';
-  // The zombies come from the right. All players wait on the other side of the main building, beside the way of the
-  // arrows, so nobody dies before the end.
-  for (const [index, peer] of peers.entries()) {
-    await walk(state, peer, -15_000 + index * 500, 'away from the zombies', null, {host});
-  }
+  // The others come home in short steps, so they stop beside the way of the arrows. The zombies come from the right.
+  // The players wait so far behind the main building that no zombie beside it turns to them, and the arrows pass high
+  // over them. So no player dies before the end.
+  await gather(state, host);
+  const goAway = peer => walk(state, peer, -30_000 + peers.indexOf(peer) * 500, 'away from the zombies', null, {host});
+  for (const peer of peers) await goAway(peer);
   await portalHit(state, host, portal, 1);
   const crowd = await waitAudit(state, host, row => row.Zombies.length >= 3, 'three living zombies', {near: 500});
   const cues = Object.fromEntries(peers.map(peer => [peer.role, outcomeCues(state, peer, newest(peer))]));
@@ -743,6 +744,8 @@ async function outcomes(state) {
     reading(leaver).world.Outcome.Dismissed], ['play', 1, true], 'the returned player sees no card');
   cues[leaver.role] = outcomeCues(state, leaver, newest(leaver));
   convergences.push(await converge(state, peers, 'the player is back'));
+  // His survivor went to the fire while he was away.
+  await goAway(leaver);
 
   // The stand-in destroys the main building.
   const screens = watchAll(state, peers, screenOf);

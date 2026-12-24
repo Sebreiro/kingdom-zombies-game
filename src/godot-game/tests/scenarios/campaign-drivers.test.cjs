@@ -482,6 +482,30 @@ test('CampaignReading_QuietSpan_KeepsShortRecords', t => {
   assert.throws(() => pull(), /FRAME_SPAN_GAP/);
 });
 
+// The shared reader keeps only the newest records, so a driver that was busy for some seconds must read on in the file.
+test('CampaignReading_ManyRecordsAtOnce_KeepsAll', t => {
+  const peer = gamePeer(t);
+  const state = {nonce: 'n'};
+  peer.write(...Array.from({length: 40}, (_, index) => frameAt(index)));
+  const span = quietSpan(state, peer, {frame: 30});
+  const worlds = headless.helpers.stream(state, peer, {frame: 38}, row => row.frame);
+  assert.equal(span().length, 10);
+  peer.write(...Array.from({length: 700}, (_, index) => frameAt(40 + index, index % 2 === 0)));
+  assert.equal(span().length, 710);
+  assert.deepEqual([span().at(0).Elapsed, span().at(-1).Elapsed], [30, 739]);
+  assert.deepEqual([worlds().length, worlds()[0], worlds().at(-1)], [352, 39, 739]);
+  assert.equal(quietSpan(state, peer, null)().length, 740, 'without a record the span begins with the file');
+  assert.equal(quietSpan(state, peer, {frame: 740})().length, 0);
+  // Half a record waits for its rest.
+  const file = path.join(peer.directory, 'frames.ndjson');
+  const text = JSON.stringify({pid: peer.pid, nonce: 'n', provenance: 'read-only-state-observation', frame: 741,
+    ...frameAt(800)}) + '\n';
+  fs.appendFileSync(file, text.slice(0, 40));
+  assert.equal(span().length, 710);
+  fs.appendFileSync(file, text.slice(40));
+  assert.equal(span().at(-1).Elapsed, 800);
+});
+
 // The code of a driver without comments and without the strings that a rule does not look at.
 const campaignDrivers = () => fs.readdirSync(__dirname).filter(name => /^campaign-.*(?<!\.test)\.cjs$/.test(name));
 const codeOf = name => fs.readFileSync(path.join(__dirname, name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
