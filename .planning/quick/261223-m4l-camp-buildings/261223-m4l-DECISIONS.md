@@ -9,3 +9,19 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** ask the creator about each detail, or decide inside the answers.
 - **Chosen:** Decided inside the answers. The sixteen choices are listed in the `open_points` block of `261223-m4l-PLAN.md` under "Choices of this plan inside those answers". Each follows from a locked answer or from a rule the code already enforces, and each is a configuration value or a small rule that is easy to change later.
 - **Follow-up:** none. The consequences for play are listed for the creator in the pull request description.
+
+## U-02: Final plan check findings go to the row planners
+- **Step:** plan
+- **Kind:** design
+- **Question or problem:** The last check of the 38-row plan found no blocker, two warnings and five info items: the client cannot read `combat.json` the way row 23 says, the test fixture of row 24 lacks the buildings that the scenario case of row 34 needs, two rows do not list test files they must fix to compile, and row 12 is heavy. The revision loop was at its limit.
+- **Options:** revise the master plan a fourth time, or pass each finding to the planner of its row.
+- **Chosen:** Each finding goes to the planner of its row as a written note. No finding changes a creator decision or the order of the rows, and every row is planned in detail by a fresh planner anyway.
+- **Follow-up:** none.
+
+## U-03: The places give at most 40 people; the specification names 60 to 100
+- **Step:** plan 01
+- **Kind:** scope
+- **Question or problem:** With the creator's numbers the camp holds at most 40 people (main building 10, one barracks 30). Section 1 of the specification speaks of 60 to 100 survivors, section 14.2 tests about 100, and section 6.4 keeps the cap of 100.
+- **Options:** stop and ask the creator; raise the places or add a second barracks place without being asked; write the numbers as given and name the difference as open.
+- **Chosen:** The numbers stay as the creator gave them. Section 17.9 gets an "Open" line that names the difference, and the cap of 100 stays as the technical limit. The places are configuration values, and a second barracks place can be added later without changing the rules.
+- **Follow-up:** the creator decides at review whether the camp should grow beyond 40 (more places per level, or a second barracks place).
