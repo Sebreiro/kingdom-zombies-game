@@ -8,7 +8,7 @@ namespace KingdomZombies.Foundation.Camp.Tabs;
 
 /// <summary>
 /// Shows the camp notice in the HUD notice slot: the one label the window or the site flow raises when a panel closes
-/// with a reason. It lasts two seconds and is removed on release and before the next notice.
+/// with a reason, or when the alarm of the bell starts or ends. It is removed on release and before the next notice.
 /// </summary>
 internal sealed class CampNotice
 {
@@ -21,16 +21,19 @@ internal sealed class CampNotice
         _root = root;
     }
 
-    /// <summary>Shows a camp notice in the HUD notice slot (24, 76, at most 580 wide, z 52) for two seconds.</summary>
-    internal void ShowNotice(string text)
+    /// <summary>
+    /// Shows a camp notice in the HUD notice slot (24, 76, at most 580 wide, z 52), for two seconds if not given. It
+    /// loads the art of the window for its theme, because a notice can come before any panel was open.
+    /// </summary>
+    internal void ShowNotice(string text, long milliseconds = Model.NoticeMilliseconds)
     {
         _gateway.RequireThread();
         RemoveNotice();
         _notice = _layout.LabelAt(parent: _root, text: text, at: new Rect(x: 24, y: 76, width: 580, height: 36));
-        StyleDecor.Notice(gateway: _gateway, label: _notice, theme: _owner.Art?.Theme);
+        StyleDecor.Notice(gateway: _gateway, label: _notice, theme: _owner.LoadedArt.Theme);
         _notice.Name = "CampNotice";
         _notice.ZIndex = 52;
-        _noticeUntil = Now + Model.NoticeMilliseconds;
+        _noticeUntil = Now + milliseconds;
     }
 
     internal void UpdateNotice(long now)

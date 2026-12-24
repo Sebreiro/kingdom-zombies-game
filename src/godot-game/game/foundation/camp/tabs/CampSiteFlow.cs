@@ -46,10 +46,12 @@ internal sealed class CampSiteFlow : IDisposable
     /// epoch change, a disconnect, spectating or a cleared clearing closes it silently, and the open site leaving the
     /// list (an open Wall, Tower or camp building stays while within 3 u) closes it with camp.access.site and its
     /// remembered label. While it stays open, a guest request resolves and the panel updates. A malformed scope closes
-    /// it with the recoverable-failure line (UIC-09).
+    /// it with the recoverable-failure line (UIC-09). It runs on every frame for every player, so it also announces the
+    /// alarm of the bell.
     /// </summary>
     internal void ObserveSite(long epoch, bool connected)
     {
+        AnnounceAlarm(epoch: epoch, connected: connected);
         try
         {
             ImmutableArray<string>? sites = connected ? FoundationCampSites.InReach(readback: Readback,
@@ -186,12 +188,36 @@ internal sealed class CampSiteFlow : IDisposable
     private readonly CampNotice _hudNotice;
     private readonly FoundationSitePanel _site;
     private readonly FoundationCampSites _sites = new();
+    private readonly CampAlarmWatch _alarm = new();
     private CampOrderView? _siteView;
     private string? _siteLabel;
 
     private FoundationRunReadback? Readback => _owner.Readback;
     private long Epoch => _owner.Epoch;
     private long Now => _owner.Now;
+
+    /// <summary>
+    /// Shows the notice of an alarm that started or ended, with a panel open or closed. A malformed world announces
+    /// nothing here; the panels that read it close by their own rule. Without a camp scope the watch forgets what it
+    /// saw: a new run starts that way, and its control can have the number that the last run had.
+    /// </summary>
+    private void AnnounceAlarm(long epoch, bool connected)
+    {
+        try
+        {
+            bool known = connected && _model.Current is not null;
+            if (_alarm.Observe(alarm: known ? CampBellLines.Alarm(world: Readback?.World) : null,
+                    epoch: known ? epoch : 0) is { } news)
+            {
+                _hudNotice.ShowNotice(text: _copy.Text(id: news), milliseconds: CampAlarmWatch.NoticeMilliseconds);
+            }
+        }
+        catch (Exception error) when (error is InvalidDataException or JsonException or KeyNotFoundException
+                or InvalidOperationException)
+        {
+            return;
+        }
+    }
 
     private void CloseFromSite()
     {

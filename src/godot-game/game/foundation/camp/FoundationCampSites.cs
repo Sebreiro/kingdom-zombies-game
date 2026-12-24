@@ -102,6 +102,14 @@ internal sealed class FoundationCampSites
         return sites.ToImmutable();
     }
 
+    /// <summary>Gets the camp scope of the epoch, or null when it is missing or belongs to another epoch.</summary>
+    internal static FoundationRunView? Scope(FoundationRunReadback? readback, long epoch)
+    {
+        return epoch > 0 && readback is not null && readback.Views.TryGetValue(key: Interaction.CampScope,
+                value: out FoundationRunView? view) && view.Epoch == epoch
+                && view.Header.ValueKind is JsonValueKind.Object ? view : null;
+    }
+
     /// <summary>
     /// Gets the order-kind rows of the camp scope of the epoch, or null when that scope is missing or belongs to
     /// another epoch. A null Price is valid only on 07-20's tier-3 camp-upgrade row (HighestTier).
@@ -331,13 +339,6 @@ internal sealed class FoundationCampSites
     private long? _watermark;
     private long _dismissed;
     private long _latest;
-
-    private static FoundationRunView? Scope(FoundationRunReadback? readback, long epoch)
-    {
-        return epoch > 0 && readback is not null && readback.Views.TryGetValue(key: Interaction.CampScope,
-                value: out FoundationRunView? view) && view.Epoch == epoch
-                && view.Header.ValueKind is JsonValueKind.Object ? view : null;
-    }
 
     /// <summary>
     /// Gets the line under the Orders heading when no button stands there: the empty-state sentence, or for a site of
