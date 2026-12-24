@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Style;
@@ -160,7 +161,7 @@ internal sealed class HudPaneActions
         string wear = item is { Condition: { } condition, Maximum: { } maximum }
                 ? "\nCondition " + HudState.Number(value: condition) + " / " + HudState.Number(value: maximum) : "";
         tile.Box.TooltipText = item is null ? quietEmpty ? "" : tile.Title + " empty"
-                : name + " · " + HudState.Number(value: item.Quantity) + wear;
+                : name + " · " + HudState.Number(value: item.Quantity) + Facts(definition: item.Definition) + wear;
         tile.Condition.Visible = item?.Maximum is > 0;
         if (item?.Maximum is > 0 && item.Condition is { } health)
         {
@@ -171,6 +172,18 @@ internal sealed class HudPaneActions
 
         tile.Shade.Visible = shade > 0;
         tile.Shade.Size = new Vector2(x: (tile.Width - 6) * (float)shade, y: 26);
+    }
+
+    /// <summary>
+    /// Gets the Damage and Armor lines of an item, each after a line feed, as the inventory details show them: a broken
+    /// item keeps them. The tiles let the mouse through, because the world below them takes the strikes, so this text
+    /// is only for readers of the control.
+    /// </summary>
+    private string Facts(string definition)
+    {
+        return _owner.RunArt is { } art
+                ? string.Concat(values: art.Facts.Lines(definition: definition).Select(selector: line => "\n" + line))
+                : "";
     }
 
     private void UpdateAmmo(int? count)
