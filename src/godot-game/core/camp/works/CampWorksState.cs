@@ -6,8 +6,7 @@ namespace KingdomZombies.Core.Camp.Works;
 
 /// <summary>
 /// The works section of the camp state: what the buildings of the camp do beyond standing. Today it holds the bell
-/// of the main building, the wood stores of the sawmills and the benches of the workshops. The foraging trips add
-/// their trips here, as one more member with its own copy method.
+/// of the main building, the wood stores of the sawmills, the benches of the workshops and the forage trips.
 /// <para>
 /// <see cref="Borrowers"/> lists the survivors that took a weapon from the stash on the bell and have not settled
 /// with the stash yet. A survivor whose try to take failed is listed too, so that it does not walk to the stash
@@ -23,16 +22,23 @@ namespace KingdomZombies.Core.Camp.Works;
 /// <see cref="Benches"/> has one row for each workshop whose bench is not empty. <see cref="WorkshopBench.Put"/>
 /// keeps the rows in order.
 /// </para>
+/// <para>
+/// <see cref="Trips"/> has one row for each survivor on a forage trip. <see cref="ForageSeed"/> and
+/// <see cref="ForageDraws"/> decide the next draw of <see cref="ForageRandom"/>. The seed never changes in a run.
+/// </para>
 /// </summary>
 internal sealed record CampWorksState
 {
     internal CampWorksState(CampAlarm? alarm, ImmutableArray<string> borrowers, ImmutableArray<SawmillStore> stores,
-            ImmutableArray<WorkshopBench> benches)
+            ImmutableArray<WorkshopBench> benches, ImmutableArray<ForageTrip> trips, int forageSeed, long forageDraws)
     {
         Alarm = alarm;
         Borrowers = borrowers.IsDefault ? [] : borrowers;
         Stores = stores.IsDefault ? [] : stores;
         Benches = benches.IsDefault ? [] : benches;
+        Trips = trips.IsDefault ? [] : trips;
+        ForageSeed = forageSeed;
+        ForageDraws = forageDraws;
     }
 
     /// <summary>Gets the running alarm, or null when no alarm is active.</summary>
@@ -46,6 +52,15 @@ internal sealed record CampWorksState
 
     /// <summary>Gets the benches of the workshops in ordinal order of their ids, each once and none empty.</summary>
     internal ImmutableArray<WorkshopBench> Benches { get; init; }
+
+    /// <summary>Gets the forage trips in ordinal order of their survivors, at most one for each.</summary>
+    internal ImmutableArray<ForageTrip> Trips { get; init; }
+
+    /// <summary>Gets the seed of all forage draws of this run.</summary>
+    internal int ForageSeed { get; init; }
+
+    /// <summary>Gets how many forage draws the run has used: started trips and finished searches.</summary>
+    internal long ForageDraws { get; init; }
 
     /// <summary>Gives the state with this alarm; the same instance when the alarm is equal.</summary>
     internal CampWorksState WithAlarm(CampAlarm? alarm)
@@ -70,5 +85,12 @@ internal sealed record CampWorksState
     internal CampWorksState WithBenches(ImmutableArray<WorkshopBench> benches)
     {
         return Benches.SequenceEqual(second: benches) ? this : this with { Benches = benches };
+    }
+
+    /// <summary>Gives the state with these trips and this counter; the same instance when both are equal.</summary>
+    internal CampWorksState WithForage(ImmutableArray<ForageTrip> trips, long forageDraws)
+    {
+        return ForageDraws == forageDraws && Trips.SequenceEqual(second: trips) ? this
+                : this with { Trips = trips, ForageDraws = forageDraws };
     }
 }

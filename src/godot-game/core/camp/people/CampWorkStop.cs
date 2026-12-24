@@ -6,11 +6,11 @@ namespace KingdomZombies.Core.Camp.People;
 /// survivor that goes to sleep, AlarmDuty calls it when the bell calls a survivor from its work, and the return
 /// pass of the bell calls it when a borrower starts to bring its weapon back.
 /// <para>
-/// Work that ends: gathering, hunting, hauling, building, repairing, clearing, sawing, crafting, guarding, waiting
-/// for equipment, collecting equipment and restocking arrows. Every kind that is not named here is kept. An idle
-/// survivor has no work. A survivor that walks to the stash with goods or old gear, or puts them down there, is on
-/// the right way already. A survivor that eats or fetches food is served by upkeep, and one that defends by the
-/// safety rules, whatever its job is.
+/// Work that ends: gathering, hunting, hauling, building, repairing, clearing, sawing, crafting, foraging,
+/// guarding, waiting for equipment, collecting equipment and restocking arrows. Every kind that is not named here
+/// is kept. An idle survivor has no work. A survivor that walks to the stash with goods or old gear,
+/// or puts them down there, is on the right way already. A survivor that eats or fetches food is served by upkeep,
+/// and one that defends by the safety rules, whatever its job is.
 /// </para>
 /// <para>
 /// Nothing is lost when work ends. The cargo stays on the record, so the goods go to the stash on foot through the
@@ -28,6 +28,11 @@ namespace KingdomZombies.Core.Camp.People;
 /// there. The wood on the bench, the queue, the work and the finished products wait for the next master. Wood that
 /// the master carries stays as cargo of the Idle record and goes to the stash: through the role duty after a job
 /// change, through the shelter duty at night, and through the haul duty after the bell.
+/// </para>
+/// <para>
+/// Foraging: a forager holds no reservation. Its trip is a row of the works section, which is not touched here: the
+/// search pass drops it in the next step, before any time is counted, and the time searched is lost. A find that the
+/// forager carries stays as cargo of the Idle record and goes to the stash first.
 /// </para>
 /// <para>
 /// A flight from danger and a retreat at nightfall end only when the job the survivor has from now on is no
@@ -89,6 +94,7 @@ internal static class CampWorkStop
                     or CampActivityKind.Clearing
                     or CampActivityKind.Sawing
                     or CampActivityKind.Crafting
+                    or CampActivityKind.Foraging
                     or CampActivityKind.Guarding
                     or CampActivityKind.WaitingForEquipment
                     or CampActivityKind.CollectingEquipment

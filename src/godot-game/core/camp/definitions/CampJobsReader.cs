@@ -260,7 +260,7 @@ internal static class CampJobsReader
         return word switch
         {
             JobWork.Construction or JobWork.Repair or JobWork.Clearing => [workerRole],
-            JobWork.GatherFood => ["gatherer"],
+            JobWork.GatherFood or JobWork.Forage => ["gatherer"],
             JobWork.Hunt => ["hunter"],
             JobWork.Defend => ["melee-warrior", "warrior-archer"],
             JobWork.SawWood => ["lumberjack"],

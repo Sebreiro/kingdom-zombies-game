@@ -16,7 +16,7 @@ internal static class JobWork
     /// <summary>Opens the gathering duty.</summary>
     internal const string GatherFood = "gather-food";
 
-    /// <summary>Names the search for other food of a gatherer. No code decides by it.</summary>
+    /// <summary>Opens the foraging duty: the search of the ground outside the camp.</summary>
     internal const string Forage = "forage";
 
     /// <summary>Names the delivery of what a job produces. No code decides by it.</summary>

@@ -117,8 +117,8 @@ internal static class CampWorksRows
     {
         BuildingCapacity? level = CampBuildingSites.Capacity(world: root.World, definitions: root.Definitions,
                 structure: structure);
-        var bench = WorkshopBench.Of(state: level is null ? RunCampWorks.Initial() : root.Camp.Works,
-                siteId: structure.Id);
+        var bench = WorkshopBench.Of(state: level is null ? root.Camp.Works.WithBenches(benches: [])
+                : root.Camp.Works, siteId: structure.Id);
         return new WorksRow(id: structure.Id)
         {
             Workers = CampJobLimits.Workers(root: root, kind: SiteKind.Workshop),

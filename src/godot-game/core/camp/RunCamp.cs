@@ -48,7 +48,7 @@ internal sealed class RunCamp
                 territory: RunCampTerritory.Initial(), sites: RunCampSites.Initial(),
                 people: RunCampPeople.Initial(definitions: definitions),
                 resources: RunCampResources.Initial(sessionKey: sessionKey), guards: RunCampGuards.Initial(),
-                works: RunCampWorks.Initial());
+                works: RunCampWorks.Initial(sessionKey: sessionKey));
     }
 
     /// <summary>

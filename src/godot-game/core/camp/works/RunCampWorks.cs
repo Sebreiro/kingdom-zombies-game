@@ -15,9 +15,11 @@ namespace KingdomZombies.Core.Camp.Works;
 /// </summary>
 internal static class RunCampWorks
 {
-    internal static CampWorksState Initial()
+    /// <summary>Gives the empty works section of a new run, with the forage seed made from its session key.</summary>
+    internal static CampWorksState Initial(string sessionKey)
     {
-        return new CampWorksState(alarm: null, borrowers: [], stores: [], benches: []);
+        return new CampWorksState(alarm: null, borrowers: [], stores: [], benches: [], trips: [],
+                forageSeed: ForageRandom.Seed(sessionKey: sessionKey), forageDraws: 0);
     }
 
     /// <summary>
@@ -36,9 +38,9 @@ internal static class RunCampWorks
 
     /// <summary>
     /// Applies the publish-time pruning: the list of borrowers keeps only the ids of survivors that live and are not
-    /// hostile, so a borrower that died leaves the list at that publication. The alarm and the stores of the
-    /// sawmills are not touched, and neither is a bench, because it names no survivor and no item. The same state
-    /// comes back when nothing changes.
+    /// hostile, so a borrower that died leaves the list at that publication, and the trip of a forager that died goes
+    /// the same way. The alarm and the stores of the sawmills are not touched, and neither is a bench, because it
+    /// names no survivor and no item. The same state comes back when nothing changes.
     /// </summary>
     internal static CampWorksState Reconcile(CampWorksState state, RunPopulation population, RunInventory inventory,
             RunWorld world)
@@ -48,7 +50,9 @@ internal static class RunCampWorks
         ArgumentNullException.ThrowIfNull(argument: inventory);
         ArgumentNullException.ThrowIfNull(argument: world);
         return state.WithBorrowers(borrowers: [.. state.Borrowers.Where(predicate: id =>
-                Lives(population: population, id: id))]);
+                Lives(population: population, id: id))])
+                .WithForage(trips: [.. state.Trips.Where(predicate: trip =>
+                        Lives(population: population, id: trip.SurvivorId))], forageDraws: state.ForageDraws);
     }
 
     internal static CampWorksData Capture(CampWorksState state)
@@ -67,6 +71,13 @@ internal static class RunCampWorks
                 SiteId = row.SiteId, Wood = row.Wood, Queue = [.. row.Queue], Work = row.Work,
                 Products = [.. row.Products],
             })],
+            Trips = [.. state.Trips.OrderBy(keySelector: row => row.SurvivorId, comparer: StringComparer.Ordinal)
+                    .Select(selector: row => new ForageTripData
+                    {
+                        SurvivorId = row.SurvivorId, X = row.X, WorkMilliseconds = row.WorkMilliseconds,
+                    })],
+            ForageSeed = state.ForageSeed,
+            ForageDraws = state.ForageDraws,
         };
     }
 
@@ -79,7 +90,10 @@ internal static class RunCampWorks
                 stores: [.. data.Stores.Select(selector: row => new SawmillStore(id: row.Id, wood: row.Wood,
                         workMilliseconds: row.WorkMilliseconds))],
                 benches: [.. data.Benches.Select(selector: row => new WorkshopBench(siteId: row.SiteId,
-                        wood: row.Wood, queue: [.. row.Queue], work: row.Work, products: [.. row.Products]))]);
+                        wood: row.Wood, queue: [.. row.Queue], work: row.Work, products: [.. row.Products]))],
+                trips: [.. data.Trips.Select(selector: row => new ForageTrip(survivorId: row.SurvivorId, x: row.X,
+                        workMilliseconds: row.WorkMilliseconds))],
+                forageSeed: data.ForageSeed, forageDraws: data.ForageDraws);
     }
 
     /// <summary>
@@ -88,7 +102,8 @@ internal static class RunCampWorks
     /// Problem WORKS_BORROWER: every id of the list is a valid id, the ids are strictly ascending in ordinal
     /// order, so none is named twice, and each names a survivor of the run that lives and is not hostile.
     /// Problem SAWMILL_STORE: see <see cref="CampSawmill.Validate"/>. Problem WORKSHOP_BENCH: see
-    /// <see cref="BenchWork.Validate"/>.
+    /// <see cref="BenchWork.Validate"/>. Problems FORAGE_RANDOM and FORAGE_TRIP: see
+    /// <see cref="ForageSearch.Validate"/>.
     /// </summary>
     internal static void Validate(RunPublication root, CampWorksState state)
     {
@@ -105,6 +120,7 @@ internal static class RunCampWorks
                         && Lives(population: root.Population, id: ids[index])), problem: "WORKS_BORROWER");
         CampSawmill.Validate(root: root, state: state);
         BenchWork.Validate(root: root, state: state);
+        ForageSearch.Validate(root: root, state: state);
     }
 
     private static bool Lives(RunPopulation population, string id)

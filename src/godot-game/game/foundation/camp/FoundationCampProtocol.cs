@@ -62,6 +62,7 @@ internal static class FoundationCampProtocol
         "Mustering",
         "Sawing",
         "Crafting",
+        "Foraging",
     ];
     internal static ImmutableArray<string> Interruptions { get; } = ["Danger", "Nightfall"];
     internal static ImmutableArray<string> EventKinds { get; } =

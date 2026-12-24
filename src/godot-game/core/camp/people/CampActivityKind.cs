@@ -9,4 +9,5 @@ internal enum CampActivityKind
     Mustering,
     Sawing,
     Crafting,
+    Foraging,
 }
