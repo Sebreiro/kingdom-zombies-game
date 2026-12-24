@@ -12,7 +12,8 @@ namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
 /// Builds the theme of the run screens from the packaged font and the rust and blood sheet, loads the item definitions
-/// and the generated icon sheet, and owns the survivor figure between the equipment slots.
+/// and the generated icon sheet, owns the survivor figure between the equipment slots, and builds the details text of
+/// an item with the damage and the armor of the combat document.
 /// </summary>
 internal sealed class FoundationInventoryArt : IDisposable
 {
@@ -38,7 +39,7 @@ internal sealed class FoundationInventoryArt : IDisposable
                 ?? throw new InvalidDataException(message: "INVENTORY_INTERFACE_SHEET");
         Theme = StyleTheme.Build(gateway: gateway, font: packaged.DefaultFont, sheet: sheet);
         Figure = new InventoryPaneFigure(gateway: gateway);
-        JsonElement definitions = Read(path: "content/config/items.json").GetProperty(propertyName: "definitions");
+        JsonElement definitions = Read(path: ItemsDocument).GetProperty(propertyName: "definitions");
         _names = definitions.EnumerateArray().ToDictionary(keySelector: item =>
                 item.GetProperty(propertyName: "id").GetString() ?? "", elementSelector: item =>
                         item.GetProperty(propertyName: "name").GetString() ?? "", comparer: StringComparer.Ordinal);
@@ -61,6 +62,17 @@ internal sealed class FoundationInventoryArt : IDisposable
     internal string Name(string definition)
     {
         return _names.GetValueOrDefault(key: definition, defaultValue: definition);
+    }
+
+    /// <summary>
+    /// Gets the details of an item as text: the full name, then one fact per line, with the damage of a weapon and the
+    /// armor of a protective piece. The combat document is read at the first call and not when the art is created: the
+    /// HUD, the camp window and the spectator panel create the art too, and they must start without that document.
+    /// </summary>
+    internal string Details(InventoryModelItem item)
+    {
+        _facts ??= InventoryItemFacts.Read(combat: Read(path: CombatDocument));
+        return _facts.Details(name: Name(item: item), item: item);
     }
 
     /// <summary>
@@ -103,11 +115,14 @@ internal sealed class FoundationInventoryArt : IDisposable
 
     private const string IconSheet = "res://assets/characters/rig/icons.svg";
     private const string InterfaceSheet = "res://assets/ui/camp/last-camp.svg";
+    private const string ItemsDocument = "content/config/items.json";
+    private const string CombatDocument = "content/config/combat.json";
 
     private readonly MainThreadGateway _gateway;
     private readonly Dictionary<string, string> _names;
     private readonly Dictionary<string, AtlasTexture> _icons = new(comparer: StringComparer.Ordinal);
     private JsonElement? _iconTable;
+    private InventoryItemFacts? _facts;
 
     private AtlasTexture Region(string? sheet, JsonElement layout)
     {
@@ -147,7 +162,7 @@ internal sealed class FoundationInventoryArt : IDisposable
             throw new InvalidDataException(message: "INVENTORY_METADATA_READ " + path);
         }
 
-        return path is "content/config/items.json" ? JsonSerializer.Deserialize<JsonElement>(utf8Json: bytes)
+        return path is ItemsDocument or CombatDocument ? JsonSerializer.Deserialize<JsonElement>(utf8Json: bytes)
                 : DefinitionReader.Read(bytes: bytes, expectedId: Path.GetFileNameWithoutExtension(
                         path: path));
     }
