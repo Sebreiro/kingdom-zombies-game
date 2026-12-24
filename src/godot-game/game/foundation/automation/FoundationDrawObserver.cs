@@ -237,7 +237,8 @@ internal sealed class FoundationDrawObserver
             if (node is Control control && control.IsVisibleInTree()
                     && (control is Button or Label or LineEdit
                             || (string)control.Name is "ItemCells" or "PlacementPreview" or "DamageTint" or "MapStrip"
-                                    or "CampaignMap" or "Picture" or "RallyPanel" or "OutcomeCard" or "DefeatScreen"))
+                                    or "CampaignMap" or "Picture" or "RallyPanel" or "OutcomeCard" or "DefeatScreen"
+                                    or "Surface"))
             {
                 ObserveControl(path: _root.GetPathTo(node: control).ToString());
             }
@@ -322,7 +323,6 @@ internal sealed class FoundationDrawObserver
     private (int z, int layer, List<(float Left, float Top, float Right, float Bottom)> clips) Above(Control control)
     {
         _gateway.RequireThread();
-        var clips = new List<(float Left, float Top, float Right, float Bottom)>();
         int z = 0;
         int layer = 0;
         bool relative = true;
@@ -331,11 +331,13 @@ internal sealed class FoundationDrawObserver
             z += relative ? item.ZIndex : 0;
             relative &= item.ZAsRelative;
             layer = item.GetIndex();
-            if (item != control && item is Control { ClipContents: true } parent)
-            {
-                Rect2 clip = parent.GetGlobalRect();
-                clips.Add(item: (clip.Position.X, clip.Position.Y, clip.End.X, clip.End.Y));
-            }
+        }
+
+        var clips = new List<(float Left, float Top, float Right, float Bottom)>();
+        for (Node? node = control.GetParent(); node is Control parent; node = parent.GetParent())
+        {
+            Rect2 clip = parent.GetGlobalRect();
+            if (parent.ClipContents) { clips.Add(item: (clip.Position.X, clip.Position.Y, clip.End.X, clip.End.Y)); }
         }
 
         return (z, layer, clips);
