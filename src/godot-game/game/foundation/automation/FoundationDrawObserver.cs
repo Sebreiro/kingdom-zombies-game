@@ -224,7 +224,7 @@ internal sealed class FoundationDrawObserver
         var remaining = new Stack<Node>();
         foreach (string layer in new[] { "RunHud", "InventoryWorkspace", "SpectatorCard", "DamageTint",
                 "ControlTransferred", "CampWindow", "SitePanel", "CampCues", "RunMenu", "CampaignMap", "MapStrip",
-                "RallyPanel", "OutcomeCard", "DefeatScreen" })
+                "RallyPanel", "RallyNotice", "OutcomeCard", "DefeatScreen" })
         {
             if (_root.GetNodeOrNull<Control>(path: layer) is { } present)
             {
@@ -287,12 +287,7 @@ internal sealed class FoundationDrawObserver
                     lineSpacing: words.GetThemeConstant(name: "line_spacing"),
                     marginTop: style.GetMargin(margin: Side.Top), marginBottom: style.GetMargin(margin: Side.Bottom));
         }
-        var clips = new List<(float Left, float Top, float Right, float Bottom)>();
-        for (Node? node = control.GetParent(); node is Control parent; node = parent.GetParent())
-        {
-            Rect2 clip = parent.GetGlobalRect();
-            if (parent.ClipContents) { clips.Add(item: (clip.Position.X, clip.Position.Y, clip.End.X, clip.End.Y)); }
-        }
+        (int z, int layer, List<(float Left, float Top, float Right, float Bottom)> clips) = Above(control: control);
         (float Left, float Top, float Right, float Bottom)? drawn = FoundationPresentation.Clipped(
                 extent: (rect.Position.X, band.Top, rect.End.X, band.Top + band.Height), clips: clips);
         _controls.Add(item: new
@@ -303,6 +298,8 @@ internal sealed class FoundationDrawObserver
             session = control.GetMeta(name: "session", @default: "").AsString(),
             width = rect.Size.X,
             height = rect.Size.Y,
+            z,
+            layer,
             visible = control.IsVisibleInTree(),
             selectedIndex = control is OptionButton selector ? selector.Selected : -1,
             popupVisible = control is OptionButton popup ? popup.GetPopup().Visible : false,
@@ -316,6 +313,32 @@ internal sealed class FoundationDrawObserver
             bounds = Edges(edges: enclosure is { } box ? (box.Position.X, box.Position.Y, box.End.X, box.End.Y) : null),
             drawn = Edges(edges: drawn)
         });
+    }
+
+    /// <summary>
+    /// Gets what the ancestors of a control decide: which of two controls draws over the other, by the higher Z and at
+    /// equal Z by the later child of the scene root, and the rects that cut what it draws.
+    /// </summary>
+    private (int z, int layer, List<(float Left, float Top, float Right, float Bottom)> clips) Above(Control control)
+    {
+        _gateway.RequireThread();
+        var clips = new List<(float Left, float Top, float Right, float Bottom)>();
+        int z = 0;
+        int layer = 0;
+        bool relative = true;
+        for (CanvasItem? item = control; item is not null && item != _root; item = item.GetParent() as CanvasItem)
+        {
+            z += relative ? item.ZIndex : 0;
+            relative &= item.ZAsRelative;
+            layer = item.GetIndex();
+            if (item != control && item is Control { ClipContents: true } parent)
+            {
+                Rect2 clip = parent.GetGlobalRect();
+                clips.Add(item: (clip.Position.X, clip.Position.Y, clip.End.X, clip.End.Y));
+            }
+        }
+
+        return (z, layer, clips);
     }
 
     /// <summary>
