@@ -521,3 +521,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** join the two methods; give the second one a plain name; let the tool accept several
 - **Chosen:** The second method of each pair has a plain name now and tests exactly the same. Its comment still names the edge. The tool stays as strict as it was for the phases 6 and 7.
 - **Follow-up:** none
+
+## U-66: The night scenario brings a crowd, so that zombies really reach the camp
+- **Step:** execute (08-34)
+- **Kind:** verification
+- **Question or problem:** `campaign.headless.nights` must see zombies of night 2 reach a wall or a defender on both sides. A regular night wave of stage 0 sends one zombie each 15 s to a side, and archers usually kill it 5 to 10 u before it meets anybody. So the row passed or failed by chance.
+- **Options:** make the judge accept a zombie that dies on its way; a camp without archers and nothing else; bring more zombies at the same time
+- **Chosen:** The judge stays as it is. The row buys only melee warriors and hits both second portals 70 s before the night, so their defenders arrive together with the first zombies of the night. Only the regular waves are judged. After that the arrival was seen on both sides in 4 of 4 runs.
+- **Follow-up:** balance remark for the creator: the first real nights are easy for a camp with archers. This follows the numbers of the specification, so nothing was changed
