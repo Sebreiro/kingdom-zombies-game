@@ -1012,7 +1012,7 @@ public sealed class ZombieTargetTests
     /// are ordinary results.
     /// </summary>
     [Fact]
-    public void Strike_NoHandOrNoRecord_DoesNothing()
+    public void Strike_NoHandOrNoRecord_WaitsInThisStep()
     {
         FoundationSession session = Field(person: 27_000);
         Zombie(session: session, at: 28_100);
