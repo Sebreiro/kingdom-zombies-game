@@ -1945,6 +1945,19 @@
       }
     },
     {
+      "id": "camp.people.job-changed",
+      "text": "The job of {name} changed a moment ago.",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.people.job-count",
       "text": "{role} · {count}",
       "placeholders": {
@@ -3664,6 +3677,19 @@
       "text": "{percent} %",
       "placeholders": {
         "percent": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.stash-wood",
+      "text": "Wood in the stash {stock}",
+      "placeholders": {
+        "stock": "integer"
       },
       "sources": [
         {
