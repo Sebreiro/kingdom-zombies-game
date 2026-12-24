@@ -489,6 +489,77 @@ A host and one guest, each in an owned window of 1280 × 720, side by side on on
 
 `campaign.lan.night.four-player`, `campaign.lan.rally.four-player` and `campaign.lan.outcomes.four-player` are planned for owner 11 (U-11, U-22). They use the same bodies with three guests. Nobody runs them in this phase. A row without `.four-player` never opens more than two windows; a test of the catalog checks this.
 
+## Budgets
+
+The limit of a row counts from its start. A group adds its session and one reset for each row, and the runner adds 5 minutes for the whole process. No group may need more than 60 minutes.
+
+| Group | Limit of a row | Session, reset | Limit of the group | Expected |
+| --- | --- | --- | --- | --- |
+| `campaign.headless` (13 rows) and `campaign.headless.lan` (5) | see [Measured seconds](#measured-seconds) | see there | 34 and 12 minutes | 21 minutes with the build |
+| `campaign.solo` (6) | 240 s; night and rally 420 s | 120 s, 20 s | 34 minutes | 5 to 6 minutes |
+| `campaign.solo.expanded` (1) | 240 s | 120 s, 20 s | 6.3 minutes | 1 to 2 minutes |
+| `campaign.lan` (3) | 360 s | 180 s, 30 s | 22.5 minutes | 6 to 8 minutes |
+| `campaign.lan.four-player` (3, owner 11) | 480 s | 180 s, 30 s | 28.5 minutes | not measured |
+
+Dry runs without a window needed 166 to 178 s for `campaign.lan.night`, 52 to 54 s for `campaign.lan.rally` and 81 to 95 s for `campaign.lan.outcomes`. They wrote 2.2, 0.7 and 0.8 GB of records, and 3.5 GB as one group. In a window each click and each picture costs more. After the first pass in a window each limit becomes at least 1.4 times the slowest pass.
+
+## Selection
+
+- **A change in `campaign-lan.cjs`** selects the three LAN window rows. A change in `campaign-solo.cjs` or `campaign-window.cjs` selects all window rows of the campaign, because the LAN driver uses both files.
+- **A change of the game** (camp, foundation, copy, configuration) selects by the tags in `impact` of the catalog. Then the older camp, survivors, LAN and gameplay rows come too.
+- **At the end of this phase** all 39 active rows of owner 8 are `due in this phase`: 18 headless, 7 for one player, 3 LAN and 11 inspection rows.
+
+The selection against `origin/dev` was printed on 2026-12-24 without running it: `select` with `phase-end`, phase 8 and the files from `changedPaths`. It has 177 rows, 85 of them with a window. No row of owner 8 is missing, and none came unexpected.
+
+### Window rows for the first run
+
+All 85 rows. The minutes of older groups are measured passes of Phase 7. The space is what one run writes; the review keeps the runs, so the space of all lines adds up. Keep 20 GB free on D: beyond that.
+
+| Order | Rows | Why | Minutes | Space |
+| --- | --- | --- | --- | --- |
+| Run 1 | `campaign.solo.map` | new; shows that input, focus and pictures work | 2 | 0.2 GB |
+| Run 2 | `campaign.inspection`, 11 rows | new | 12 | 1 GB |
+| Run 3 | `campaign.solo` without the map, and `campaign.solo.expanded`, 6 rows | new | 7 | 2 GB |
+| Run 4 | `campaign.lan`, 3 rows | new | 8 | 4 GB |
+| Run 5 | `camp.solo`, 8 rows; `camp.solo.night` was changed in this phase | changed screens, and `survivors-rendered.cjs` changed | 4 | 1 GB |
+| Run 6 | `camp.lan` (3), `survivors.solo` (6), `survivors.lan` (3) | the same | 3 | 1 GB |
+| Run 7 | `camp.inspection`, 6 rows | changed screens | 7 | 1 GB |
+| Run 8 | `gameplay-checks.rendered` (9), `lan-checks.rendered` (10), `hub-navigation` (1) | changed foundation | 10 | 1 GB |
+| Run 9 | `survivors.inspection`, 18 rows | baseline of each phase | 30 | 1 GB |
+
+That is about 85 minutes without repairs. The space of the older groups is an estimate; only the campaign rows were measured, in dry runs.
+
+Set `KZ_GODOT` first, and write the review file `.local/temp/campaign-review.json` for the tested commit. No command needs more than 60 minutes:
+
+```bash
+C="node src/godot-game/tools/game-tests/check.cjs"
+R="--review .local/temp/campaign-review.json"
+W=asset-pipeline.UIH.WORLD-ITEM-PREVIEW U=asset-pipeline.UIH.UI-FIXTURE-PREVIEW
+S=campaign.solo L=lan-checks.rendered G=gameplay-checks.rendered F=asset-pipeline.UIH.UI-FORMS-CONTROLS
+P=asset-pipeline.UIH.CHARACTER-PREVIEW K=asset-pipeline.UIH.UI-COLLECTIONS H=asset-pipeline.heldout
+
+$C --case $S.map $R                                                                                    # Run 1
+$C --case $W.empty,$W.loading,$W.error,$W.overflow,$W.long-text,$U.empty,$U.loading,$U.error,$U.partial,$U.overflow,$U.long-text $R   # Run 2
+$C --case $S.night,$S.portal,$S.rally,$S.victory,$S.defeat,$S.expanded $R                              # Run 3
+$C --group campaign.lan $R                                                                             # Run 4
+$C --group camp.solo $R                                                                                # Run 5
+$C --case camp.lan.purchase,camp.lan.sales,camp.lan.sites,survivors.solo.world,survivors.solo.movement,survivors.solo.inventory,survivors.solo.stash,survivors.solo.combat,survivors.solo.life,survivors.lan.population,survivors.lan.conflicts,survivors.lan.succession $R   # Run 6
+$C --case $F.empty,$F.loading,$F.error,$F.partial,$F.overflow,$F.long-text $R                          # Run 7
+$C --case $G.tracer,$G.menu,$G.directions,$G.distance,$G.world,$G.lifecycle,$G.focus,$G.quit,$G.resources,$L.entry,$L.browser,$L.join-errors,$L.profiles,$L.moving-join,$L.walkers,$L.focus,$L.guest-lifecycle,$L.host-end,$L.host-loss,asset-pipeline.rendered.hub-navigation $R   # Run 8
+$C --case $H.H14,$H.H16,$H.H17,$H.H18,$P.empty,$P.loading,$P.error,$P.partial,$P.overflow,$P.long-text,$K.empty,$K.loading,$K.error,$K.populated,$K.partial,$K.overflow,$K.zero-one-many,$K.long-text $R   # Run 9
+```
+
+Run `campaign.lan.night` while nothing else loads the PC. Two games share one processor there, and the row needs enough pictures of the crowd in both of them. For the measurement at a high rate run `campaign.solo.night` once more with `KZ_CAMPAIGN_FAST_FRAMES=1`; this writes up to 4 GB.
+
+## Ownership
+
+| Rows | Owner | State |
+| --- | --- | --- |
+| 18 headless, 7 solo, 3 LAN and 11 inspection rows of the campaign | 8 | active |
+| The three `.four-player` rows: four windows, and players on Windows and Linux together | 11 | planned |
+| A run that was saved and loaded in each of these states | 9 | no row yet |
+| `A-01`, `A-02`, `A-07`, `A-08`, `A-09`, `A-14`, `A-16`, `A-17`, `A-26`, `A-31`, `A-32`, `A-33`, `A-36` and `A-37`: the acceptance scenarios of the specification for the release | 8 | stay planned; the campaign rows name them as their source |
+
 ## Checks of the interface
 
 ### From rendered check to row
