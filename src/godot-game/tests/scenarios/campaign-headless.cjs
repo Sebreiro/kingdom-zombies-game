@@ -1430,18 +1430,21 @@ function combatSpan(state, peer, before, content) {
 
 // The spits that flew. One at a target close by starts and ends within one step, so no record shows it in the air. Then
 // the shot of a spitter shows its flight: it began just before the impact, as far away as a spit gets in this time.
+// Each shot explains one spit. The spits that a record shows take their shots first, so a second spit of the same shot
+// finds none.
 function flownSpits({spits, fired, impacts}, content) {
   const {speedUnitsPerSecond: speed} = content.combat.projectiles.find(entry => entry.projectileId === 'spit');
   const flown = new Set(spits);
-  const shots = [...fired.values()];
-  for (const {Id, X, At, Type} of impacts.values()) {
-    if (Type !== 'Spit' || flown.has(Id)) continue;
-    const shot = shots.findIndex(({Since, X: from}) => At >= Since && At - Since <= NearStepMs
+  const shots = [...fired.values()].sort((a, b) => a.Since - b.Since);
+  const takeShot = ({X, At}, longest) => {
+    const shot = shots.findIndex(({Since, X: from}) => At >= Since && At - Since <= longest
       && Math.abs(Math.abs(X - from) - speed * (At - Since)) <= SubunitsPerUnit);
-    if (shot < 0) continue;
-    shots.splice(shot, 1);
-    flown.add(Id);
-  }
+    if (shot >= 0) shots.splice(shot, 1);
+    return shot >= 0;
+  };
+  const ends = [...impacts.values()].filter(({Type}) => Type === 'Spit');
+  for (const end of ends.filter(({Id}) => spits.has(Id))) takeShot(end, Infinity);
+  for (const end of ends) if (!flown.has(end.Id) && takeShot(end, NearStepMs)) flown.add(end.Id);
   return [...flown];
 }
 
@@ -1651,11 +1654,15 @@ function firstStage(content) {
 const CrowdLeadMs = 70_000;
 
 // The zombies of the row before a dawn that left through a living portal before the row after it. Such a zombie was
-// near enough to reach the portal in this time, and it left no body.
+// near enough to reach the portal in this time, and it left no body. In a long gap every zombie could be near enough, so
+// both rows must be close together.
+const HomeGapMs = 1000;
 function wentHome(content, before, after, dead) {
+  const gap = after.Elapsed - before.Elapsed;
+  if (gap > HomeGapMs) throw new Error('CAMPAIGN_HOME_GAP ' + gap + ' ms between the rows around the dawn');
   const speeds = Object.fromEntries(content.zombies.archetypes.map(entry => [entry.archetypeId,
     entry.walkSpeedUnitsPerSecond]));
-  const reach = zombie => speeds[zombie.Archetype] * (after.Elapsed - before.Elapsed) + PlaceSlack;
+  const reach = zombie => speeds[zombie.Archetype] * gap + PlaceSlack;
   return before.Zombies.filter(zombie => !dead.includes(zombie.Id)
     && !after.Zombies.some(entry => entry.Id === zombie.Id)
     && after.Portals.some(portal => portal.DestroyedAt === null && Math.abs(portal.X - zombie.X) <= reach(zombie)))

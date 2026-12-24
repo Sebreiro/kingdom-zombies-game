@@ -1172,6 +1172,24 @@ test('WentHome_NearThePortalWithoutBody_IsNoLoss', () => {
   assert.deepEqual(home(-101_700, [], 5), [], 'a destroyed portal');
 });
 
+test('WentHome_ZombieThatVanishes_StaysInTheComparison', () => {
+  const {wentHome, campaignContent} = headless.helpers;
+  const content = campaignContent(repository);
+  const {rules} = headless;
+  const Portals = [{Id: 'left.portal.1', X: -100_000, DestroyedAt: null}];
+  const sample = structuredClone(judges.difficulty.good);
+  const [near, far] = [-99_800, -60_000];
+  sample.stage.before.forEach((zombie, index) => { zombie.X = index ? near : far; });
+  const read = (after, Elapsed = 900) => {
+    const home = wentHome(content, {Elapsed: 0, Zombies: sample.stage.before}, {Elapsed, Zombies: after, Portals}, []);
+    const before = sample.stage.before.filter(zombie => !home.includes(zombie.Id));
+    return rules.difficulty({...sample, stage: {...sample.stage, before, after}});
+  };
+  assert.equal(read(sample.stage.after.filter(({Id}) => Id !== sample.stage.before[1].Id)), null, 'one went home');
+  assert.match(read(sample.stage.after.slice(1)), /^zombie-1 is gone after the stage change$/);
+  assert.throws(() => read(sample.stage.after.slice(1), 20_000), /^Error: CAMPAIGN_HOME_GAP 20000/);
+});
+
 test('Standing_OneZombieMoved_IsNoStandstill', () => {
   const {standing} = headless.helpers;
   const rowsOf = (first, last, Waves = [], Archetype = 'shambler') => {
@@ -1201,6 +1219,25 @@ test('FlownSpits_ShotCloseBy_ShowsTheFlight', () => {
   assert.deepEqual(flown({At: 900}), ['4'], 'before the shot');
   assert.deepEqual(flown({X: 10_000}), ['4'], 'too far for this time');
   assert.deepEqual(flown({Type: 'Arrow'}), ['4']);
+});
+
+test('FlownSpits_SpitWithoutItsOwnShot_Violates', () => {
+  const {flownSpits, campaignContent} = headless.helpers;
+  const content = campaignContent(repository);
+  const spit = (Id, X, At) => ['at ' + Id, {Id, X, At, Type: 'Spit', Kind: 'Defense', TargetId: 'right.wall.1'}];
+  const judged = (fired, seen, ...ends) => {
+    const impacts = new Map(ends);
+    return headless.oneHitPerSpit({spits: flownSpits({spits: new Set(seen), fired: new Map(fired), impacts}, content),
+      impacts: [...impacts.values()]});
+  };
+  const shot = ['a', {Since: 1000, X: 17_910}];
+  assert.equal(judged([shot], [], spit('5', 15_950, 1250)), null);
+  assert.match(judged([shot], [], spit('5', 15_950, 1250), spit('6', 15_950, 1250)), /^spit 6 ended and never flew$/,
+    'two spits of one shot');
+  assert.match(judged([shot], ['4'], spit('5', 15_950, 1250), spit('4', 15_950, 1250)), /^spit 5 ended and never flew$/,
+    'the seen spit has the shot');
+  assert.equal(judged([shot, ['b', {Since: 1000, X: 17_910}]], ['4'], spit('5', 15_950, 1250), spit('4', 15_950, 1250)),
+    null, 'two spitters');
 });
 
 test('NoJump_Teleport_Violates', () => {
