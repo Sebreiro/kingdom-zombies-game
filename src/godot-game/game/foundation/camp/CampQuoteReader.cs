@@ -11,14 +11,14 @@ using Quote = KingdomZombies.Foundation.Camp.FoundationCampQuote;
 namespace KingdomZombies.Foundation.Camp;
 
 /// <summary>
-/// Reads the Food sales stock (B-12) from the camp view of the living epoch: the stash money, the three sale foods and
+/// Reads the Food sales stock (B-12) from the camp view of the living epoch: the stash money, the four sale foods and
 /// their camp-sell rows. It keeps no state; <see cref="FoundationCampQuote"/> applies what it returns, and a malformed
 /// scope or row fails here with the CAMP_QUOTE_SCOPE or CAMP_QUOTE_ROW code.
 /// </summary>
 internal static class CampQuoteReader
 {
     /// <summary>
-    /// Reads the stash money, the three sale foods and their camp-sell rows from the camp view of the living epoch.
+    /// Reads the stash money, the four sale foods and their camp-sell rows from the camp view of the living epoch.
     /// A missing view, another epoch or a requester away from the main building gives null; a malformed scope throws
     /// (CAMP_QUOTE_SCOPE, CAMP_QUOTE_ROW), which the window turns into camp.error.unavailable (UIC-09).
     /// </summary>

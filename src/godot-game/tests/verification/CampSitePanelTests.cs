@@ -27,8 +27,9 @@ namespace KingdomZombies.Verification.Tests;
 public sealed class CampSitePanelTests
 {
     /// <summary>
-    /// Tracer: a real solo coordinator walks into the reach of left.tower.1, E opens the site panel on it, and the host
-    /// accepts a camp-build of exactly the visible 40 money once; the frame's paid progress then shows in the panel.
+    /// Tracer: a real solo coordinator starts beside the empty site of the barracks, so E would open that site at once.
+    /// It walks into the reach of left.tower.1, E opens the site panel on it, and the host accepts a camp-build of
+    /// exactly the visible 40 money once; the frame's paid progress then shows in the panel.
     /// </summary>
     [Fact]
     public void SiteTracer_TowerSite_BuildsVisibleOrderOnce()
@@ -36,11 +37,11 @@ public sealed class CampSitePanelTests
         FoundationCampCopy copy = CampTabTests.English();
         (FoundationCoordinator solo, long epoch) = Ordinary();
         FoundationRunReadback start = solo.ReadRunRender().ShouldNotBeNull();
-        Sites.InReach(readback: start, epoch: epoch, survivor: Owner).ShouldNotBeNull().ShouldBeEmpty();
+        Sites.InReach(readback: start, epoch: epoch, survivor: Owner).ShouldBe(expected: [Barracks]);
         var model = new Model();
         Observe(model: model, readback: start, epoch: epoch).ShouldBe(expected: CampWindowClosing.None);
         model.Current.ShouldNotBeNull().AtMainBuilding.ShouldBeFalse();
-        model.DecideSite(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: CampWindowSiteRoute.None);
+        model.DecideSite(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: CampWindowSiteRoute.Open);
         model.Decide(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: CampWindowRoute.Delegate);
         _ = CampSaleTests.Carry(session: SurvivorsPublicationTests.Session(coordinator: solo), definitionId: "IT-01",
                 quantity: 40);
@@ -66,7 +67,7 @@ public sealed class CampSitePanelTests
                 now: 1000).ShouldNotBeNull();
         (outcome.Accepted, model.InFlight).ShouldBe(expected: (true, null));
         Build(sites: sites, copy: copy, readback: near, epoch: epoch, model: model, now: 2999).Feedback.ShouldBe(
-                expected: "Order placed. Unassigned workers start when it is safe.");
+                expected: "Order placed. Workers start when it is safe.");
         Build(sites: sites, copy: copy, readback: near, epoch: epoch, model: model, now: 3000).Feedback
                 .ShouldBeNull();
         solo.Update(elapsedMilliseconds: 0);
@@ -136,6 +137,40 @@ public sealed class CampSitePanelTests
                 .Concat(second: map.RootElement.GetProperty(propertyName: "towers").EnumerateArray())];
         structures.Length.ShouldBe(expected: 16);
         structures.ShouldAllBe(elementPredicate: site => site.GetProperty(propertyName: "interactionRadius")
+                .GetInt64() * 1000 == Sites.FrameReachSubunits);
+    }
+
+    /// <summary>
+    /// The barracks, the sawmill and the workshop are reached like a wall or a tower: through their order rows, as a
+    /// frame without a row within exactly 3 u, and as the open site while its row is missing.
+    /// </summary>
+    [Fact]
+    public void SiteReach_CampBuildings_CountLikeWallsAndTowers()
+    {
+        object[] empty =
+        [
+            Site(id: Barracks, kind: "Barracks", x: -6_700, tier: 0, state: "Unbuilt"),
+            Site(id: Workshop, kind: "Workshop", side: "Right", x: 6_600, tier: 0, state: "Unbuilt"),
+            Site(id: Sawmill, kind: "Sawmill", side: "Right", x: 13_100, tier: 0, state: "Unbuilt"),
+        ];
+        object[] builds = [Row(kind: "camp-build", target: Sawmill, price: 60, status: "InsufficientMoney"),
+            Row(kind: "camp-build", target: Barracks, price: 60, status: "Accepted"),
+            Row(kind: "camp-build", target: Workshop, price: 60, status: "Accepted")];
+        Reach(readback: Seeded(sites: empty, rows: builds, actorX: 0)).ShouldBe(
+                expected: [Workshop, Barracks, Sawmill]);
+        Reach(readback: Seeded(sites: empty, rows: [], actorX: -6_700)).ShouldBeEmpty();
+        Held(readback: Seeded(sites: empty, rows: [], actorX: 10_100), open: Sawmill).ShouldBe(expected: [Sawmill]);
+        Held(readback: Seeded(sites: empty, rows: [], actorX: 10_099), open: Sawmill).ShouldBeEmpty();
+        object[] frame = [Site(id: Barracks, kind: "Barracks", x: -6_700, tier: 0, state: "Frame", health: 100,
+                maximum: 400, order: "Construction", orderTier: 1, done: 0, total: 60)];
+        Reach(readback: Seeded(sites: frame, rows: [], actorX: -9_700)).ShouldBe(expected: [Barracks]);
+        Reach(readback: Seeded(sites: frame, rows: [], actorX: -9_701)).ShouldBeEmpty();
+        using var buildings = JsonDocument.Parse(utf8Json: File.ReadAllBytes(path: Path.Combine(
+                path1: ProofProtocol.Root, path2: "src/godot-game/game/content/config/buildings.json")));
+        JsonElement[] sites = [.. buildings.RootElement.GetProperty(propertyName: "sites").EnumerateArray()];
+        sites.Select(selector: site => site.GetProperty(propertyName: "id").GetString()).ShouldBe(
+                expected: [Barracks, Workshop, Sawmill]);
+        sites.ShouldAllBe(elementPredicate: site => site.GetProperty(propertyName: "interactionRadius")
                 .GetInt64() * 1000 == Sites.FrameReachSubunits);
     }
 
@@ -281,12 +316,12 @@ public sealed class CampSitePanelTests
         ];
         foreach (ImmutableArray<(string Path, bool Stop)> tree in new[]
                 {
-                    site.Insert(index: 0, item: (CampInteractionTests.OpenInventory, stop)),
-                    site.Add(item: (CampInteractionTests.OpenInventory, stop)),
+                    site.Insert(index: 0, item: (CampWindowChromeTests.OpenInventory, stop)),
+                    site.Add(item: (CampWindowChromeTests.OpenInventory, stop)),
                 })
         {
-            CampInteractionTests.TabStep(tree: tree, from: last, forward: true).ShouldBe(expected: close);
-            CampInteractionTests.TabStep(tree: tree, from: close, forward: false).ShouldBe(expected: last);
+            CampWindowChromeTests.TabStep(tree: tree, from: last, forward: true).ShouldBe(expected: close);
+            CampWindowChromeTests.TabStep(tree: tree, from: close, forward: false).ShouldBe(expected: last);
         }
 
         model.SiteState.CloseSite();
@@ -493,14 +528,18 @@ public sealed class CampSitePanelTests
         CampOrderView main = View(row: MainRow(tier: 1, health: 600));
         (main.Title, main.TierLine, main.HealthLine).ShouldBe(expected: ("Main building",
                 "Main building · Tier 1 · Campfire and boxes", "Health 600 / 600"));
-        main.Benefits.ShouldBe(expected: ["Fireside places 8", "Stash pages: unlimited"]);
-        View(row: MainRow(tier: 3, health: 1800), fireside: 16).Benefits.ShouldBe(expected: ["Fireside places 16",
-            "Stash pages: unlimited", "Attached archers 2 (share the main building's health)"]);
+        main.Benefits.ShouldBe(expected: ["Stash pages: unlimited"], customMessage: "a world without a Works row");
+        object[] works = [MainWorks(places: 6, inside: 4)];
+        View(row: MainRow(tier: 1, health: 600), works: works).Benefits.ShouldBe(expected: ["Places 6",
+            "People inside 4", "Stash pages: unlimited"]);
+        View(row: MainRow(tier: 3, health: 1800), works: [MainWorks(places: 10, inside: 0)]).Benefits.ShouldBe(
+                expected: ["Places 10", "People inside 0", "Stash pages: unlimited",
+                    "Attached archers 2 (share the main building's health)"]);
         CampOrderView upgrading = View(row: Site(id: "main", kind: "Main", side: "Center", x: 0, tier: 1, health: 600,
-                maximum: 1000, order: "Upgrade", orderTier: 2, done: 5, total: 60));
+                maximum: 1000, order: "Upgrade", orderTier: 2, done: 5, total: 60), works: works);
         (upgrading.TierLine, upgrading.Work.Line).ShouldBe(expected: (main.TierLine,
                 "Paid upgrade to tier 2 · 5 / 60 worker-seconds"));
-        upgrading.Benefits.ShouldBe(expected: main.Benefits);
+        upgrading.Benefits.ShouldBe(expected: ["Places 6", "People inside 4", "Stash pages: unlimited"]);
     }
 
     /// <summary>
@@ -523,8 +562,9 @@ public sealed class CampSitePanelTests
         (clearing.Line, clearing.Fraction).ShouldBe(expected: ("Paid clearing · 15 / 30 worker-seconds", 0.5));
         foreach ((string? waiting, string? text) in new (string?, string?)[]
         {
-            ("Worker", "Waiting for an unassigned worker."), ("Danger", "Paused: danger nearby."),
-            ("Night", "Paused for the night."), ("Route", "Paused: no safe route."), (null, null),
+            ("Worker", "Waiting for a worker. Give a survivor the Worker job in the People tab."),
+            ("Danger", "Paused: danger nearby."), ("Night", "Paused for the night."),
+            ("Route", "Paused: no safe route."), (null, null),
         })
         {
             View(row: Site(id: Wall, tier: 0, state: "Frame", health: 62.5, maximum: 250, order: "Construction",
@@ -585,13 +625,13 @@ public sealed class CampSitePanelTests
                 "Rebuilds directly at tier 2. No border or archers until finished."));
         Block(row: Site(id: "left.clearing.1", kind: "Clearing", x: -50_000, tier: 0, state: "Unbuilt"),
                 kind: "camp-clear", price: 15, status: "Accepted").ShouldBe(expected: ("Clear trees · 15 money", true,
-                "Opens the building sites behind these trees. No wood is produced; food plants stay."));
+                "Opens the building sites behind these trees. Clearing gives no wood; food plants stay."));
         Block(row: Site(id: Wall, tier: 0, state: "Unbuilt"), kind: "camp-build", price: 20, status: "Accepted")
                 .ShouldBe(expected: ("Build Wall · 20 money", true, null));
         object completedWall = Site(id: Wall, tier: 2, health: 700, maximum: 900);
         foreach ((string status, string note) in new[]
         {
-            ("InsufficientMoney", "Need 130 carried money; you carry 12."),
+            ("InsufficientMoney", "Need 130 carried money; you carry 12. Withdraw money from the stash first."),
             ("TierRequired", "Requires a completed main building at tier 3."),
             ("TreesBlock", "Trees block this site. Clear them first."),
             ("PortalBlocks", "Unreachable: an active portal blocks the route."),
@@ -660,7 +700,8 @@ public sealed class CampSitePanelTests
 
     /// <summary>
     /// UIC-03: the creator's empty-state sentence shows only when true: no order, Completed at the highest tier and
-    /// full health, and every remaining row FullHealth or HighestTier.
+    /// full health, and every remaining row FullHealth or HighestTier. While a paid order runs and no button stands
+    /// there, the line says that instead.
     /// </summary>
     [Fact]
     public void SiteOrders_FullHealthHighestTier_ShowsEmptyState()
@@ -684,7 +725,7 @@ public sealed class CampSitePanelTests
         CampOrderView frame = View(row: Site(id: Wall, tier: 0, state: "Frame", health: 62.5, maximum: 250,
                 order: "Construction", orderTier: 1, done: 0, total: 20), rows:
                 [Row(kind: "camp-repair", target: Wall, price: 40, status: "NotEligible")]);
-        (frame.Orders.IsEmpty, frame.Empty).ShouldBe(expected: (true, null));
+        (frame.Orders.IsEmpty, frame.Empty).ShouldBe(expected: (true, "A paid order is already in progress here."));
         frame.Work.Fraction.ShouldNotBeNull();
     }
 
@@ -779,7 +820,7 @@ public sealed class CampSitePanelTests
     [Fact]
     public void SiteCopy_PanelRows_ResolveInBothCatalogs()
     {
-        CampTabTests.Resolves(ids: Sites.CopyIds);
+        CampTabTests.Resolves(ids: [.. Sites.CopyIds, .. CampBuildingLines.CopyIds]);
         FoundationCampCopy copy = CampTabTests.English();
         foreach (string kind in new[] { "main", "wall", "tower" })
         {
@@ -882,8 +923,8 @@ public sealed class CampSitePanelTests
     }
 
     /// <summary>
-    /// A real production start: the main building's Sites row reads tier 1 with its name, full health, eight
-    /// fireside places, unlimited stash pages and no paid work order.
+    /// A real production start: the main building's Sites row reads tier 1 with its name, full health, six
+    /// places, nobody inside by day, unlimited stash pages and no paid work order.
     /// </summary>
     [Fact]
     public void MainStatus_ProductionStart_ShowsTierHealthAndBenefits()
@@ -896,7 +937,7 @@ public sealed class CampSitePanelTests
                 survivor: Owner, generation: epoch, site: main, result: null, inFlight: null, now: 0);
         (view.Title, view.TierLine, view.HealthLine, view.HealthFraction).ShouldBe(expected: ("Main building",
                 "Main building · Tier 1 · Campfire and boxes", "Health 600 / 600", 1d));
-        view.Benefits.ShouldBe(expected: ["Fireside places 8", "Stash pages: unlimited"]);
+        view.Benefits.ShouldBe(expected: ["Places 6", "People inside 0", "Stash pages: unlimited"]);
         (view.Work.Line, view.Work.Fraction, view.Work.Workers).ShouldBe(expected: ("No paid work order.", null,
                 null));
         Sites.MainId(world: null).ShouldBeNull();
@@ -920,6 +961,9 @@ public sealed class CampSitePanelTests
     private const string Owner = "survivor-01";
     private const string Tower = "left.tower.1";
     private const string Wall = "left.wall.1";
+    private const string Barracks = "left.barracks.1";
+    private const string Sawmill = "right.sawmill.1";
+    private const string Workshop = "right.workshop.1";
     private const string Repair = "Fixed fee, paid once. Workers repair to full health, including new damage, at no"
             + " extra charge.";
 
@@ -1133,11 +1177,11 @@ public sealed class CampSitePanelTests
     }
 
     /// <summary>
-    /// Builds a seeded readback: a public world with the given Sites, Guards and CampEvents rows and the local actor,
-    /// and a camp scope of the base status epoch with the given rows, beside the base solo status scope.
+    /// Builds a seeded readback: a public world with the given Sites, Works, Guards and CampEvents rows and the local
+    /// actor, and a camp scope of the base status epoch with the given rows, beside the base solo status scope.
     /// </summary>
     private static FoundationRunReadback Seeded(object[] sites, object[] rows, decimal? actorX = null,
-            decimal actorY = 0, object[]? guards = null, object[]? events = null, long fireside = 8)
+            decimal actorY = 0, object[]? guards = null, object[]? events = null, object[]? works = null)
     {
         FoundationRunReadback baseline = _base.Value;
         object[] actors = actorX is { } x ? [new { Id = Owner, X = x, Y = actorY }] : [];
@@ -1146,6 +1190,7 @@ public sealed class CampSitePanelTests
             Ground = 0L,
             Actors = actors,
             Sites = sites,
+            Works = works ?? [],
             Guards = guards ?? [],
             CampEvents = events ?? [],
         });
@@ -1154,10 +1199,9 @@ public sealed class CampSitePanelTests
             AtMainBuilding = false,
             StashMoney = 0,
             Foods = Array.Empty<object>(),
-            Fireside = 1,
-            FiresideLimit = fireside,
+            Tools = CampPeopleFixture.Tools(),
             Population = 1,
-            PopulationCap = 100,
+            PopulationCap = 6,
         });
         var camp = new FoundationRunView(revision: 1, epoch: BaseEpoch(), token: 0, header: header,
                 rows: [.. rows.Select(selector: row => JsonSerializer.SerializeToElement(value: row))]);
@@ -1167,13 +1211,13 @@ public sealed class CampSitePanelTests
 
     /// <summary>Builds one site's view over a seeded readback holding only that Sites row.</summary>
     private static CampOrderView View(object row, object[]? rows = null, string? site = null, object[]? guards = null,
-            object[]? events = null, long fireside = 8, CampWindowSubmission? inFlight = null,
+            object[]? events = null, object[]? works = null, CampWindowSubmission? inFlight = null,
             CampWindowOutcome? result = null, long now = 0, Sites? sites = null)
     {
         string id = site ?? JsonSerializer.SerializeToElement(value: row).GetProperty(propertyName: "Id").GetString()
                 .ShouldNotBeNull();
         FoundationRunReadback readback = Seeded(sites: [row], rows: rows ?? [], guards: guards, events: events,
-                fireside: fireside);
+                works: works);
         return (sites ?? new Sites()).Build(copy: _english.Value, readback: readback, epoch: BaseEpoch(),
                 survivor: Owner, generation: BaseEpoch(), site: id, result: result, inFlight: inFlight, now: now);
     }
@@ -1191,6 +1235,28 @@ public sealed class CampSitePanelTests
     private static object MainRow(int tier, double health)
     {
         return Site(id: "main", kind: "Main", side: "Center", x: 0, tier: tier, health: health, maximum: health);
+    }
+
+    /// <summary>Builds the public Works row of the main building: its places and the people inside.</summary>
+    private static object MainWorks(int places, int inside)
+    {
+        return new
+        {
+            Id = "main",
+            Inside = inside,
+            Places = places,
+            Alarm = false,
+            Workers = (int?)null,
+            WorkerLimit = (int?)null,
+            Working = (bool?)null,
+            Wood = (int?)null,
+            WoodLimit = (int?)null,
+            Queue = (string[]?)null,
+            Products = (string[]?)null,
+            Progress = (int?)null,
+            StashWood = (int?)null,
+            Waiting = (string?)null,
+        };
     }
 
     /// <summary>A tier-2 wall of maximum 1400 under a paid repair at the given health.</summary>

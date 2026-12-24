@@ -41,14 +41,14 @@ public sealed class CampCopyTests
     public void Parse_PackagedCatalog_ServesEveryCampRow()
     {
         var copy = FoundationCampCopy.Parse(catalog: English(), catalogId: "TXT-01");
-        FoundationCampCopy.RequiredIds.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 177);
+        FoundationCampCopy.RequiredIds.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 270);
         string[] required = [.. FoundationCampCopy.RequiredIds
                 .Where(predicate: id => id.StartsWith(value: "camp.", comparisonType: StringComparison.Ordinal))
                 .Order(comparer: StringComparer.Ordinal)];
         string[] packaged = [.. Rows(bytes: English()).Keys
                 .Where(predicate: id => id.StartsWith(value: "camp.", comparisonType: StringComparison.Ordinal))
                 .Order(comparer: StringComparer.Ordinal)];
-        required.Length.ShouldBe(expected: 165);
+        required.Length.ShouldBe(expected: 252);
         packaged.ShouldBe(expected: required);
         copy.Text(id: "item.IT-08.name").ShouldBe(expected: "Berries");
         copy.Text(id: "structure.wall-2.name").ShouldBe(expected: "Reinforced wood");
@@ -69,18 +69,17 @@ public sealed class CampCopyTests
             CampCopyArgument.Label(name: "food", value: "Berries")])
                 .ShouldBe(expected: "Sale not completed: the stash now "
                         + "has 4 × Berries. No food or money moved. Check the new quote and press Sell again.");
-        copy.Format(id: "camp.people.recruit-blocked.fireside", arguments: [
-            CampCopyArgument.Integer(name: "count", value: 8), CampCopyArgument.Integer(name: "limit", value: 8)])
-                .ShouldBe(expected: "Fireside full (8 / 8). Complete a main "
-                        + "building upgrade or give a survivor a job to free a place.");
+        copy.Format(id: "camp.people.plus-blocked.building", arguments: [
+            CampCopyArgument.Label(name: "structure", value: "sawmill")])
+                .ShouldBe(expected: "No working sawmill. Build or rebuild one first.");
         string reason = copy.Format(id: "camp.people.recruit-blocked.population", arguments: [
             CampCopyArgument.Integer(name: "population", value: 100),
-            CampCopyArgument.Integer(name: "cap", value: 100)]);
+            CampCopyArgument.Integer(name: "places", value: 100)]);
         copy.Format(id: "camp.error.not-completed", arguments: [
             CampCopyArgument.Label(name: "action", value: copy.Text(id: "camp.action.recruit")),
             CampCopyArgument.Label(name: "reason", value: reason)])
-                .ShouldBe(expected: "Recruitment not completed: Camp "
-                        + "population limit reached (100 / 100). No money was spent.");
+                .ShouldBe(expected: "Recruitment not completed: No free place (100 / 100). Upgrade the main "
+                        + "building, or build, rebuild or upgrade a barracks. No money was spent.");
         copy.Format(id: "camp.site.status", arguments: [CampCopyArgument.Label(name: "structure", value: "Wall"),
             CampCopyArgument.Integer(name: "tier", value: 2),
             CampCopyArgument.Label(name: "tierName", value: "Reinforced wood")])
@@ -91,8 +90,9 @@ public sealed class CampCopyTests
         copy.Format(id: "camp.clock.day", arguments: [CampCopyArgument.Integer(name: "day", value: 2),
             CampCopyArgument.Countdown(name: "remaining", milliseconds: 29_001)])
                 .ShouldBe(expected: "Day 2 · Night in 0:30");
-        copy.Format(id: "camp.people.controlled", arguments: [CampCopyArgument.Integer(name: "slot", value: 2)])
-                .ShouldBe(expected: "Controlled by P2");
+        copy.Format(id: "camp.people.person-controlled", arguments: [
+            CampCopyArgument.Label(name: "role", value: "Hunter"), CampCopyArgument.Integer(name: "slot", value: 2)])
+                .ShouldBe(expected: "Hunter · Controlled by P2");
         copy.Format(id: "camp.people.name-suffix", arguments: [
             CampCopyArgument.Label(name: "name", value: "Survivor 3"),
             CampCopyArgument.Integer(name: "suffix", value: 2)]).ShouldBe(expected: "Survivor 3 · 2");
@@ -111,29 +111,29 @@ public sealed class CampCopyTests
         JsonElement[] counted = [.. rows.Where(predicate: row => row.Key.StartsWith(value: "camp.",
                 comparisonType: StringComparison.Ordinal) && row.Value.GetProperty(propertyName: "placeholders")
                         .TryGetProperty(propertyName: "count", value: out _)).Select(selector: row => row.Value)];
-        counted.Length.ShouldBe(expected: 12);
+        counted.Length.ShouldBe(expected: 21);
         counted.All(predicate: row => row.TryGetProperty(propertyName: "plural", value: out _)).ShouldBeTrue();
         byte[] mutated = Mutate(bytes: English(), change: root =>
         {
-            JsonObject plural = Child(node: Row(root: root, id: "camp.people.group-heading"), name: "plural");
-            plural["zero"] = "{group} · none {count}";
-            plural["one"] = "{group} · one {count}";
-            plural["other"] = "{group} · many {count}";
+            JsonObject plural = Child(node: Row(root: root, id: "camp.people.job-count"), name: "plural");
+            plural["zero"] = "{role} · none {count}";
+            plural["one"] = "{role} · one {count}";
+            plural["other"] = "{role} · many {count}";
         });
         var copy = FoundationCampCopy.Parse(catalog: mutated, catalogId: "TXT-01");
         (long Count, string Expected)[] forms =
         [
-            (0, "Gatherers · none 0"), (1, "Gatherers · one 1"), (7, "Gatherers · many 7"),
+            (0, "Gatherer · none 0"), (1, "Gatherer · one 1"), (7, "Gatherer · many 7"),
         ];
         foreach ((long count, string expected) in forms)
         {
-            copy.Format(id: "camp.people.group-heading", arguments: [
-                CampCopyArgument.Label(name: "group", value: "Gatherers"),
+            copy.Format(id: "camp.people.job-count", arguments: [
+                CampCopyArgument.Label(name: "role", value: "Gatherer"),
                 CampCopyArgument.Integer(name: "count", value: count)]).ShouldBe(expected: expected);
         }
 
-        Should.Throw<InvalidDataException>(actual: () => copy.Format(id: "camp.people.group-heading",
-                arguments: [CampCopyArgument.Label(name: "group", value: "Gatherers")])).Message
+        Should.Throw<InvalidDataException>(actual: () => copy.Format(id: "camp.people.job-count",
+                arguments: [CampCopyArgument.Label(name: "role", value: "Gatherer")])).Message
                 .ShouldStartWith(expected: "CAMP_COPY_ARGUMENT");
     }
 

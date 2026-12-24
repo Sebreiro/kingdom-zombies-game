@@ -38,6 +38,7 @@ public sealed class CampTabTests
         stock.Lines.Select(selector: line => (line.Food, line.Stock, line.Price, line.Status)).ShouldBe(expected:
         [
             ("IT-08", 20, 1, "Accepted"), ("IT-09", 10, 2, "Accepted"), ("IT-10", 10, 4, "Accepted"),
+            ("IT-28", 5, 1, "Accepted"),
         ]);
         var quote = new Quote();
         quote.Observe(stock: stock);
@@ -81,6 +82,9 @@ public sealed class CampTabTests
         var quote = new Quote();
         quote.Observe(stock: Seeded(money: 50, berries: 0, fruit: 3, meat: 0));
         (quote.Food, quote.Quantity).ShouldBe(expected: ("IT-09", 1));
+        var last = new Quote();
+        last.Observe(stock: Seeded(money: 50, berries: 0, fruit: 0, meat: 0, potatoes: 5));
+        (last.Food, last.Quantity).ShouldBe(expected: ("IT-28", 1));
         var empty = new Quote();
         CampQuoteStock none = Seeded(money: 50, berries: 0, fruit: 0, meat: 0);
         empty.Observe(stock: none);
@@ -89,7 +93,8 @@ public sealed class CampTabTests
         (view.Decrease.Enabled, view.Increase.Enabled, view.Max.Enabled, view.FieldEnabled, view.SellEnabled)
                 .ShouldBe(expected: (false, false, false, false, false));
         (view.EmptyHeading, view.EmptyBody, view.Feedback, view.FeedbackId).ShouldBe(expected: (
-                "No food in the shared stash.", "Deposit berries, fruit or meat in the stash, then sell them here.",
+                "No food in the shared stash.",
+                "Deposit berries, fruit, meat or potatoes in the stash, then sell them here.",
                 "No Berries in the stash.", "camp.food.empty.selected"));
         view.Max.Tooltip.ShouldBe(expected: "Select all 0 in stash");
         empty.Terms(stock: none).ShouldBeNull();
@@ -325,7 +330,7 @@ public sealed class CampTabTests
     {
         using var items = JsonDocument.Parse(utf8Json: File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
                 path2: "src/godot-game/game/content/config/items.json")));
-        Quote.Foods.Select(selector: entry => entry.Food).ShouldBe(expected: ["IT-08", "IT-09", "IT-10"]);
+        Quote.Foods.Select(selector: entry => entry.Food).ShouldBe(expected: ["IT-08", "IT-09", "IT-10", "IT-28"]);
         foreach ((string food, string icon) in Quote.Foods)
         {
             items.RootElement.GetProperty(propertyName: "definitions").EnumerateArray().Single(predicate: item =>
@@ -396,23 +401,24 @@ public sealed class CampTabTests
     /// <summary>
     /// Builds a seeded at-main-building camp scope with 07-05's field names and reads it as a quote stock.
     /// </summary>
-    internal static CampQuoteStock Seeded(long money, int berries, int fruit, int meat, string fruitStatus = "Accepted")
+    internal static CampQuoteStock Seeded(long money, int berries, int fruit, int meat, int potatoes = 0,
+            string fruitStatus = "Accepted")
     {
         (string food, int stock, int price, string status)[] foods =
         [
             ("IT-08", berries, 1, berries > 0 ? "Accepted" : "NotEligible"),
             ("IT-09", fruit, 2, fruit > 0 ? fruitStatus : "NotEligible"),
             ("IT-10", meat, 4, meat > 0 ? "Accepted" : "NotEligible"),
+            ("IT-28", potatoes, 1, potatoes > 0 ? "Accepted" : "NotEligible"),
         ];
         JsonElement header = JsonSerializer.SerializeToElement(value: new
         {
             AtMainBuilding = true,
             StashMoney = money,
             Foods = foods.Select(selector: food => new { DefinitionId = food.food, Stock = food.stock }),
-            Fireside = 7,
-            FiresideLimit = 8,
-            Population = 8,
-            PopulationCap = 100,
+            Tools = CampPeopleFixture.Tools(),
+            Population = 5,
+            PopulationCap = 6,
         });
         ImmutableArray<JsonElement> rows = [.. foods.Select(selector: food => JsonSerializer.SerializeToElement(
                 value: new { Kind = "camp-sell", TargetId = food.food, Price = food.price, Status = food.status }))];
