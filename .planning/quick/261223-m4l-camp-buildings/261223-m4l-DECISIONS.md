@@ -193,3 +193,19 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** fix them in this task, or file them.
 - **Chosen:** Both are older than the task, and Phase 8 changes the same file. They are filed as issues #46 and #47 with the `bug` label.
 - **Follow-up:** issues #46 and #47.
+
+## U-25: The forager gets its own digging pose
+- **Step:** execution 17
+- **Kind:** design
+- **Question or problem:** The existing gather pose was drawn for picking in a bush. On a forager the near hand stays about 0.6 u above the soil, so it does not look like a search in the ground.
+- **Options:** keep the bush pose, or make a new pose with the character generator.
+- **Chosen:** The request says "search for something in the ground". The character generator gets a new forage pose for all eight bodies whose hand reaches the ground, and the dig sound falls on the moment the hand is lowest. The bush pose stays for berries.
+- **Follow-up:** none.
+
+## U-26: The saw has five sound variants and work sounds stay in the background
+- **Step:** execution 17
+- **Kind:** design
+- **Question or problem:** The saw runs all day. Three variants would repeat within seconds, and several work sounds at once could cover combat.
+- **Options:** keep three variants and the normal loudness, or more variants and background rules.
+- **Chosen:** The saw has five variants and never plays the same one twice in a row. Saw, workshop and dig sounds have the lowest rank, at most two voices per sound, and play 8 dB quieter while the player is in danger. A saw stroke that is first seen more than 100 ms late stays silent, so there is no burst after a stall.
+- **Follow-up:** none.
