@@ -4,10 +4,10 @@ using KingdomZombies.Foundation.Inventory;
 namespace KingdomZombies.Foundation.Rig;
 
 /// <summary>
-/// The melee blows of a rigged actor. A knife thrusts, a club, machete or bat swings, and a free hand punches when
-/// neither hand holds a usable weapon. Weapons in both hands strike one after the other. Fists take turns, right and
-/// left, and every hand has two different blows that alternate; both follow from the public count of the strikes, so
-/// every machine shows the same blow, also one that joins in the middle of the fight.
+/// The melee blows of a rigged actor. A knife thrusts, a club, machete, bat, hammer or axe swings, and a free hand
+/// punches when neither hand holds a usable weapon. Weapons in both hands strike one after the other. Fists take
+/// turns, right and left, and every hand has two different blows that alternate; both follow from the public count of
+/// the strikes, so every machine shows the same blow, also one that joins in the middle of the fight.
 /// <para>
 /// The host counts the hit at the start of the attack interval. A blow with a full wind-up would land long after the
 /// damage, so the drawn blow starts with the arm already drawn back and lands <see cref="LeadMilliseconds"/> later,
@@ -114,7 +114,7 @@ internal static class RigStrike
         return hand.Broken ? null : hand.Item switch
         {
             "IT-03" => Thrust,
-            "IT-04" or "IT-05" or "IT-06" => Swing,
+            "IT-04" or "IT-05" or "IT-06" or "IT-25" or "IT-26" => Swing,
             _ => null,
         };
     }
