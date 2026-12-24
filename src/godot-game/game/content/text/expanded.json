@@ -2286,10 +2286,6 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/definitions/roles/1/label"
         }
       ]
     },
@@ -2301,10 +2297,6 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/definitions/roles/2/label"
         }
       ]
     },
@@ -2327,10 +2319,6 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/definitions/roles/3/label"
         }
       ]
     },
@@ -2342,10 +2330,6 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/definitions/roles/4/label"
         }
       ]
     },
@@ -5334,17 +5318,6 @@
       ]
     },
     {
-      "id": "source.014b7e0546808fe3355d",
-      "text": "Paid order retained. Waiting for an eligible unassigned worker; buyer need not remain connected. — Extended inspection label: Paid order retained. Waiting for an eligible unassigned worker; buyer need not remain connected.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/15/reason"
-        }
-      ]
-    },
-    {
       "id": "source.0150dbc1a223954e8a19",
       "text": "X Broken knife: 0 / 120; retained item, weapon attack unavailable. — Extended inspection label: X Broken knife: 0 / 120; retained item, weapon attack unavailable.",
       "placeholders": {},
@@ -5384,18 +5357,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/14/reason"
-        }
-      ]
-    },
-    {
-      "id": "source.0a2a0ad3a84b90a4517f",
-      "text": "Return to the main building; deposit cargo and obsolete role gear before new duties. — Extended inspection label: Return to the main building; deposit cargo and obsolete role gear before new duties.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/5/reason"
+          "path": "/samples/15/reason"
         }
       ]
     },
@@ -5878,17 +5840,6 @@
       ]
     },
     {
-      "id": "source.14d33bd014e6b4e7c359",
-      "text": "Unassigned — Extended inspection label: Unassigned",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/definitions/roles/0/label"
-        }
-      ]
-    },
-    {
       "id": "source.1904001d0f2afbd28ac9",
       "text": "Belt with pouches — Extended inspection label: Belt with pouches",
       "placeholders": {},
@@ -6308,6 +6259,17 @@
         {
           "file": "src/godot-game/content/ui/legacy-stash-targets.json",
           "path": "/samples/21/targets/2/gear/items/8/label"
+        }
+      ]
+    },
+    {
+      "id": "source.199dde35cebb494cd136",
+      "text": "Night. A player rang the bell: everybody who is no guard defends the camp, the guards keep their posts, and nobody sleeps or works until the alarm is over. A job can still be changed. — Extended inspection label: Night. A player rang the bell: everybody who is no guard defends the camp, the guards keep their posts, and nobody sleeps or works until the alarm is over. A job can still be changed.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/8/description"
         }
       ]
     },
@@ -6765,6 +6727,17 @@
         {
           "file": "src/godot-game/content/config/items.json",
           "path": "/definitions/12/name"
+        }
+      ]
+    },
+    {
+      "id": "source.1e3364df726c6fed1ca4",
+      "text": "Two players: their survivors stand in the Players row and their jobs cannot be changed. Everybody else has a job, so no plus can be pressed. — Extended inspection label: Two players: their survivors stand in the Players row and their jobs cannot be changed. Everybody else has a job, so no plus can be pressed.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/5/description"
         }
       ]
     },
@@ -7415,17 +7388,6 @@
         {
           "file": "src/godot-game/content/ui/legacy-stash-targets.json",
           "path": "/samples/21/targets/2/gear/grids/4/title"
-        }
-      ]
-    },
-    {
-      "id": "source.307fce027a6000bf700c",
-      "text": "Role remains assigned. Waiting for a usable bow and arrows at the stash. — Extended inspection label: Role remains assigned. Waiting for a usable bow and arrows at the stash.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/6/reason"
         }
       ]
     },
@@ -8366,6 +8328,17 @@
       ]
     },
     {
+      "id": "source.426d5b9f13fc3e59f341",
+      "text": "A day in the middle of a run: workers build the main building, the sawmill is full, a gatherer searches the ground, there is no workshop yet, and no bow is left in the stash. — Extended inspection label: A day in the middle of a run: workers build the main building, the sawmill is full, a gatherer searches the ground, there is no workshop yet, and no bow is left in the stash.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/0/description"
+        }
+      ]
+    },
+    {
       "id": "source.432d6413ba0b0e50d92c",
       "text": "Inventory — empty — Extended inspection label: Inventory — empty",
       "placeholders": {},
@@ -8848,6 +8821,17 @@
       ]
     },
     {
+      "id": "source.4c02e59b3a0f7aa84785",
+      "text": "A new run: six people on six places, nobody has a job, the player carries no money and no building stands. — Extended inspection label: A new run: six people on six places, nobody has a job, the player carries no money and no building stands.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/1/description"
+        }
+      ]
+    },
+    {
       "id": "source.4c5880f9bf18e2b57b44",
       "text": "target.corpse — Extended inspection label: target.corpse",
       "placeholders": {},
@@ -8888,7 +8872,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/23/reason"
+          "path": "/samples/24/reason"
         }
       ]
     },
@@ -10163,19 +10147,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/0/reason"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/7/reason"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/8/reason"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/11/reason"
+          "path": "/samples/9/reason"
         },
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
@@ -10187,7 +10159,7 @@
         },
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/24/reason"
+          "path": "/samples/14/reason"
         },
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
@@ -10212,6 +10184,10 @@
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
           "path": "/samples/30/reason"
+        },
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/31/reason"
         }
       ]
     },
@@ -10353,6 +10329,28 @@
         {
           "file": "src/godot-game/content/config/items.json",
           "path": "/definitions/3/name"
+        }
+      ]
+    },
+    {
+      "id": "source.6d3fd038c85ef780de30",
+      "text": "The night after an attack destroyed the sawmill and the barracks: the two lumberjacks keep the job, the job takes nobody, the camp has more people than places, and everybody who is no guard shelters in the main building. — Extended inspection label: The night after an attack destroyed the sawmill and the barracks: the two lumberjacks keep the job, the job takes nobody, the camp has more people than places, and everybody who is no guard shelters in the main building.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/4/description"
+        }
+      ]
+    },
+    {
+      "id": "source.6e5331b2e90a2c48cc6d",
+      "text": "The evening of a full camp: forty people in every job, with two players. The lumberjacks carry the wood of the day to the stash. Both lists are scrolled to the selected lumberjack. — Extended inspection label: The evening of a full camp: forty people in every job, with two players. The lumberjacks carry the wood of the day to the stash. Both lists are scrolled to the selected lumberjack.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/3/description"
         }
       ]
     },
@@ -10524,7 +10522,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/21/reason"
+          "path": "/samples/22/reason"
         }
       ]
     },
@@ -10977,7 +10975,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/20/reason"
+          "path": "/samples/21/reason"
         }
       ]
     },
@@ -11010,7 +11008,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/9/reason"
+          "path": "/samples/10/reason"
         }
       ]
     },
@@ -11033,6 +11031,17 @@
         {
           "file": "src/godot-game/content/ui/map-spectator-warnings.json",
           "path": "/definitions/notifications/4/text"
+        }
+      ]
+    },
+    {
+      "id": "source.8373d0bff8568b2e3b83",
+      "text": "The plus of the workshop master was pressed in the moment another player gave the same survivor a job: the host refused, the reason line names the survivor, and the selected job still has nobody. — Extended inspection label: The plus of the workshop master was pressed in the moment another player gave the same survivor a job: the host refused, the reason line names the survivor, and the selected job still has nobody.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/7/description"
         }
       ]
     },
@@ -11886,6 +11895,17 @@
       ]
     },
     {
+      "id": "source.88e3c4956af98f561aa7",
+      "text": "Paid order retained. Waiting for a free worker; buyer need not remain connected. — Extended inspection label: Paid order retained. Waiting for a free worker; buyer need not remain connected.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/16/reason"
+        }
+      ]
+    },
+    {
       "id": "source.8a0226d83c37d493f4fd",
       "text": "Small backpack — Extended inspection label: Small backpack",
       "placeholders": {},
@@ -12732,17 +12752,6 @@
       ]
     },
     {
-      "id": "source.8d9a25125893cc9319f3",
-      "text": "Old completed tier1 stays functional with capacity8 until completion. Completion restores full1400 health at the original200 price and90 work. — Extended inspection label: Old completed tier1 stays functional with capacity8 until completion. Completion restores full1400 health at the original200 price and90 work.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/17/reason"
-        }
-      ]
-    },
-    {
       "id": "source.8e9f4d14c3f0c580b16f",
       "text": "Loading inventory sample — waiting for current data; actions unavailable. — Extended inspection label: Loading inventory sample — waiting for current data; actions unavailable.",
       "placeholders": {},
@@ -13360,10 +13369,6 @@
       "sources": [
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/8/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
           "path": "/samples/9/name"
         },
         {
@@ -13373,6 +13378,10 @@
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
           "path": "/samples/11/name"
+        },
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/12/name"
         }
       ]
     },
@@ -13384,6 +13393,17 @@
         {
           "file": "src/godot-game/content/ui/inventory.json",
           "path": "/samples/14/warning"
+        }
+      ]
+    },
+    {
+      "id": "source.95d42341d0ab08bb98ce",
+      "text": "The plus of the worker job was pressed and the answer of the host is not there yet: every button waits. It is evening, and the two lumberjacks wait too: the stash has no room for their wood. — Extended inspection label: The plus of the worker job was pressed and the answer of the host is not there yet: every button waits. It is evening, and the two lumberjacks wait too: the stash has no room for their wood.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/6/description"
         }
       ]
     },
@@ -13518,18 +13538,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/22/reason"
-        }
-      ]
-    },
-    {
-      "id": "source.9f82ee12d144889edf44",
-      "text": "Need12 carried money. Withdraw stash money first. — Extended inspection label: Need12 carried money. Withdraw stash money first.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/3/reason"
+          "path": "/samples/23/reason"
         }
       ]
     },
@@ -15261,7 +15270,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/19/reason"
+          "path": "/samples/20/reason"
         }
       ]
     },
@@ -16430,10 +16439,6 @@
       "sources": [
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/24/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
           "path": "/samples/25/name"
         },
         {
@@ -16455,6 +16460,10 @@
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
           "path": "/samples/30/name"
+        },
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/31/name"
         }
       ]
     },
@@ -16476,7 +16485,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/18/reason"
+          "path": "/samples/19/reason"
         }
       ]
     },
@@ -16992,38 +17001,6 @@
       "placeholders": {},
       "sources": [
         {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/0/people/1/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/1/people/1/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/2/people/1/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/3/people/1/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/4/people/1/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/5/people/1/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/6/people/1/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/7/people/1/name"
-        },
-        {
           "file": "src/godot-game/content/ui/map-spectator-warnings.json",
           "path": "/definitions/players/1/name"
         }
@@ -17063,17 +17040,6 @@
       ]
     },
     {
-      "id": "source.c7ab38410a060c037d35",
-      "text": "Unassigned capacity8 reached; pending upgrade unlocks nothing. — Extended inspection label: Unassigned capacity8 reached; pending upgrade unlocks nothing.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/2/reason"
-        }
-      ]
-    },
-    {
       "id": "source.c7d19c3b25814ed9bd23",
       "text": "Required resource has invalid domain value — Extended inspection label: Required resource has invalid domain value",
       "placeholders": {},
@@ -17100,17 +17066,6 @@
         {
           "file": "src/godot-game/content/ui/legacy-stash-targets.json",
           "path": "/samples/17/name"
-        }
-      ]
-    },
-    {
-      "id": "source.ca2fed472f258499bfb7",
-      "text": "Total recruited-survivor limit100 reached. No charge. — Extended inspection label: Total recruited-survivor limit100 reached. No charge.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/1/reason"
         }
       ]
     },
@@ -18432,17 +18387,6 @@
       ]
     },
     {
-      "id": "source.da1a4c591c4480c3dd07",
-      "text": "Controlled survivors cannot change role. — Extended inspection label: Controlled survivors cannot change role.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/4/reason"
-        }
-      ]
-    },
-    {
       "id": "source.da9048d9e1e5e03b419a",
       "text": "Inventory — transfer-failure — Extended inspection label: Inventory — transfer-failure",
       "placeholders": {},
@@ -18469,38 +18413,6 @@
       "text": "Alex — Extended inspection label: Alex",
       "placeholders": {},
       "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/0/people/2/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/1/people/2/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/2/people/2/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/3/people/2/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/4/people/2/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/5/people/2/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/6/people/2/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/7/people/2/name"
-        },
         {
           "file": "src/godot-game/content/ui/legacy-stash-targets.json",
           "path": "/samples/0/targets/0/name"
@@ -19046,7 +18958,29 @@
       "sources": [
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/16/reason"
+          "path": "/samples/17/reason"
+        }
+      ]
+    },
+    {
+      "id": "source.dbb343d7c69fb77c2649",
+      "text": "Nine carried money: enough for a gatherer or a worker, too little for a recruit and for the other jobs. A person is selected for the next job. — Extended inspection label: Nine carried money: enough for a gatherer or a worker, too little for a recruit and for the other jobs. A person is selected for the next job.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/2/description"
+        }
+      ]
+    },
+    {
+      "id": "source.dcf9725666665d5375ca",
+      "text": "Old completed tier1 stays functional with6 places until completion. Completion restores full1400 health at the original200 price and90 work. — Extended inspection label: Old completed tier1 stays functional with6 places until completion. Completion restores full1400 health at the original200 price and90 work.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/18/reason"
         }
       ]
     },
@@ -19066,10 +19000,6 @@
       "text": "Site and paid work — Extended inspection label: Site and paid work",
       "placeholders": {},
       "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/12/name"
-        },
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
           "path": "/samples/13/name"
@@ -19113,6 +19043,10 @@
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
           "path": "/samples/23/name"
+        },
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/24/name"
         }
       ]
     },
@@ -19184,7 +19118,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/10/reason"
+          "path": "/samples/11/reason"
         }
       ]
     },
@@ -19219,38 +19153,6 @@
       "text": "Élodie — Extended inspection label: Élodie",
       "placeholders": {},
       "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/0/people/0/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/1/people/0/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/2/people/0/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/3/people/0/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/4/people/0/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/5/people/0/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/6/people/0/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/7/people/0/name"
-        },
         {
           "file": "src/godot-game/content/ui/map-spectator-warnings.json",
           "path": "/definitions/players/0/name"
@@ -19738,6 +19640,10 @@
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
           "path": "/samples/7/name"
+        },
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/8/name"
         }
       ]
     },

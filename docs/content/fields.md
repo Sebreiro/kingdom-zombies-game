@@ -8767,7 +8767,7 @@ Source SHA256: `e21c933b36bacd5f81206b33f7a9680bedd89bd5e580b12f5004ab212895d1f4
 
 ### src/godot-game/content/packs/ui-camp.json
 
-Source SHA256: `39c0cd46f862a3bcaf1b667b7ba8c16399b2bd92ae48ba4f0f331e5ccb394ea4`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `177b4fc2d16beff0a43240040d3cab5f3c2f66bfe1e0f0ae9ab36bb01e8cbe09`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -8784,7 +8784,7 @@ Source SHA256: `39c0cd46f862a3bcaf1b667b7ba8c16399b2bd92ae48ba4f0f331e5ccb394ea4
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/path` | string | "content/ui/camp-panels.json" |
-| `/bindings/*/sha256` | string | "cd6c6da2908f6feb8987e35a325dc06ddf0db343b4f9780b36b2d625eed15230" |
+| `/bindings/*/sha256` | string | "dba40ee5780d5e5fba3b99de8ebc8959631dda65b60327c32ec60bfb63f24028" |
 | `/completedObligations` | array | complete children below |
 | `/visualReview` | null | null |
 
@@ -9302,7 +9302,7 @@ Source SHA256: `e53d88ea001b147df2655c502541bb9754cd8cab4bc10ebf66b4871272a9e426
 
 ### src/godot-game/content/ui/camp-panels.json
 
-Source SHA256: `cd6c6da2908f6feb8987e35a325dc06ddf0db343b4f9780b36b2d625eed15230`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `dba40ee5780d5e5fba3b99de8ebc8959631dda65b60327c32ec60bfb63f24028`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -9314,14 +9314,24 @@ Source SHA256: `cd6c6da2908f6feb8987e35a325dc06ddf0db343b4f9780b36b2d625eed15230
 | `/definitions` | object | complete children below |
 | `/definitions/recruitPrice` | number | 12 |
 | `/definitions/totalCap` | number | 100 |
+| `/definitions/places` | array | complete children below |
+| `/definitions/places/*` | number | 6 |
 | `/definitions/fireside` | array | complete children below |
 | `/definitions/fireside/*` | number | 8 |
+| `/definitions/buildings` | array | complete children below |
+| `/definitions/buildings/*` | object | complete children below |
+| `/definitions/buildings/*/id` | string | "barracks" |
+| `/definitions/buildings/*/site` | string | "left.barracks.1" |
+| `/definitions/buildings/*/places` | array | complete children below |
+| `/definitions/buildings/*/places/*` | number | 10 |
+| `/definitions/buildings/*/role` | string | "lumberjack" |
+| `/definitions/buildings/*/workers` | array | complete children below |
+| `/definitions/buildings/*/workers/*` | number | 2 |
 | `/definitions/roles` | array | complete children below |
 | `/definitions/roles/*` | object | complete children below |
 | `/definitions/roles/*/id` | string | "unassigned" |
-| `/definitions/roles/*/label` | string | "Unassigned" |
-| `/definitions/roles/*/price` | number | 5 |
-| `/definitions/roles/*/equipment` | string | "No tool required" |
+| `/definitions/roles/*/price` | number | 0 |
+| `/definitions/roles/*/tool` | boolean | false |
 | `/definitions/foods` | array | complete children below |
 | `/definitions/foods/*` | object | complete children below |
 | `/definitions/foods/*/id` | string | "IT-08" |
@@ -9350,29 +9360,47 @@ Source SHA256: `cd6c6da2908f6feb8987e35a325dc06ddf0db343b4f9780b36b2d625eed15230
 | `/samples/*/surface` | string | "people" |
 | `/samples/*/state` | string | "normal" |
 | `/samples/*/name` | string | "People and jobs" |
-| `/samples/*/personalCash` | number | 100 |
-| `/samples/*/reason` | string | "Ready" |
+| `/samples/*/description` | string | "A day in the middle of a run: workers build the main building, the sawmill is full, a gatherer searches the ground, there is no workshop yet, and no bow is left in the stash." |
+| `/samples/*/personalCash` | number | 40 |
 | `/samples/*/completedTier` | number | 1 |
 | `/samples/*/pendingTier` | number | 2 |
-| `/samples/*/total` | number | 8 |
-| `/samples/*/unassigned` | number | 6 |
-| `/samples/*/fireside` | number | 6 |
-| `/samples/*/controlled` | number | 2 |
-| `/samples/*/people` | array | complete children below |
-| `/samples/*/people/*` | object | complete children below |
-| `/samples/*/people/*/id` | string | "npc-elodie" |
-| `/samples/*/people/*/name` | string | "Élodie" |
-| `/samples/*/people/*/role` | string | "hunter" |
-| `/samples/*/people/*/activity` | string | "Waiting for equipment" |
-| `/samples/*/people/*/controlled` | boolean | false |
-| `/samples/*/people/*/atMain` | boolean | true |
-| `/samples/*/selected` | string | "npc-elodie" |
-| `/samples/*/selectedRole` | string | "hunter" |
+| `/samples/*/time` | string | "day" |
+| `/samples/*/alarm` | boolean | false |
+| `/samples/*/buildings` | array | complete children below |
+| `/samples/*/buildings/*` | object | complete children below |
+| `/samples/*/buildings/*/id` | string | "barracks" |
+| `/samples/*/buildings/*/tier` | number | 1 |
+| `/samples/*/buildings/*/standing` | boolean | true |
+| `/samples/*/buildings/*/waiting` | null | null |
 | `/samples/*/stock` | array | complete children below |
 | `/samples/*/stock/*` | object | complete children below |
-| `/samples/*/stock/*/id` | string | "IT-08" |
-| `/samples/*/stock/*/quantity` | number | 17 |
+| `/samples/*/stock/*/id` | string | "hunter" |
+| `/samples/*/stock/*/quantity` | number | 0 |
+| `/samples/*/player` | string | "survivor-01" |
+| `/samples/*/people` | array | complete children below |
+| `/samples/*/people/*` | object | complete children below |
+| `/samples/*/people/*/id` | string | "survivor-01" |
+| `/samples/*/people/*/ordinal` | number | 1 |
+| `/samples/*/people/*/role` | string | "unassigned" |
+| `/samples/*/people/*/activity` | string | "Idle" |
+| `/samples/*/people/*/target` | null | null |
+| `/samples/*/people/*/slot` | number | 1 |
+| `/samples/*/row` | string | "unassigned" |
+| `/samples/*/person` | null | null |
+| `/samples/*/answer` | null | null |
+| `/samples/*/answer/row` | string | "worker" |
+| `/samples/*/answer/plus` | boolean | true |
+| `/samples/*/answer/status` | string | "Pending" |
+| `/samples/*/answer/before` | null | null |
+| `/samples/*/answer/before/id` | string | "survivor-09" |
+| `/samples/*/answer/before/ordinal` | number | 9 |
+| `/samples/*/answer/before/role` | string | "unassigned" |
+| `/samples/*/answer/before/activity` | string | "Idle" |
+| `/samples/*/answer/before/target` | null | null |
+| `/samples/*/answer/before/slot` | null | null |
+| `/samples/*/reason` | string | "Ready" |
 | `/samples/*/food` | string | "IT-09" |
+| `/samples/*/selected` | number | 3 |
 | `/samples/*/stashMoney` | number | 31 |
 | `/samples/*/carriedFood` | number | 99 |
 | `/samples/*/stockRevision` | number | 4 |

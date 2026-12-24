@@ -114,20 +114,8 @@ internal sealed class CampChecks
         Require(condition: Same(left: Text(value: _data, key: "id"), right: "camp-panels")
                 && _data.GetProperty(propertyName: "sampleDataOnly").GetBoolean()
                 && !_data.GetProperty(propertyName: "gameplayTransactions").GetBoolean(), code: "CAMP_SCOPE");
-        JsonElement roles = _definitions.GetProperty(propertyName: "roles");
-        Unique(rows: roles);
-        string[] ids = ["unassigned", "gatherer", "hunter", "melee", "archer"];
-        int[] prices = [5, 8, 15, 15, 15];
-        for (int index = 0; index < ids.Length; index++)
-        {
-            Require(condition: Number(value: Find(rows: roles, id: ids[index]), key: "price", minimum: 0,
-                    maximum: 100) == prices[index], code: "CAMP_ROLE_PRICE");
-        }
-
-        Require(condition: roles.GetArrayLength() == 5
-                && Number(value: _definitions, key: "recruitPrice", minimum: 1, maximum: 100) == 12
-                && Number(value: _definitions, key: "totalCap", minimum: 1, maximum: 100) == 100,
-                code: "CAMP_PEOPLE_BASELINE");
+        ValidateRoles();
+        ValidateBuildings();
         ValidateFoods(items: items);
         ValidateStructures(main: main, defenses: defenses);
         foreach (JsonElement tier in main.GetProperty(propertyName: "tierDefinitions").EnumerateArray())
@@ -135,8 +123,9 @@ internal sealed class CampChecks
             int level = Number(value: tier, key: "tier", minimum: 1, maximum: 3);
             Require(condition: tier.GetProperty(propertyName: "seats").GetInt32()
                     == _definitions.GetProperty(propertyName: "fireside")[level - 1].GetInt32()
-                    && tier.GetProperty(propertyName: "seats").GetInt32() == CampLayouts.Capacity(completedTier: level,
-                            pendingTier: 0), code: "CAMP_CAPACITY_BASELINE");
+                    && _definitions.GetProperty(propertyName: "places")[level - 1].GetInt32()
+                            == CampLayouts.Capacity(completedTier: level, pendingTier: 0),
+                    code: "CAMP_CAPACITY_BASELINE");
         }
 
         Require(condition: map.GetProperty(propertyName: "portals").GetArrayLength() == 6,
@@ -147,9 +136,10 @@ internal sealed class CampChecks
     {
         Text(value: state, key: "id");
         Text(value: state, key: "name");
-        Text(value: state, key: "reason");
+        string surface = Text(value: state, key: "surface");
+        Text(value: state, key: surface is "people" ? "description" : "reason");
         Number(value: state, key: "personalCash", minimum: 0, maximum: 100000000);
-        switch (Text(value: state, key: "surface"))
+        switch (surface)
         {
             case "people": ValidatePeople(state: state); break;
             case "sale": ValidateSale(state: state); break;
@@ -177,6 +167,57 @@ internal sealed class CampChecks
     private readonly JsonElement _data;
     private readonly JsonElement _definitions;
     private readonly JsonElement _icons;
+
+    /// <summary>
+    /// Pins the eight jobs in their order with the price and with whether the job needs a tool, and the numbers of the
+    /// recruit.
+    /// </summary>
+    private void ValidateRoles()
+    {
+        JsonElement roles = _definitions.GetProperty(propertyName: "roles");
+        Unique(rows: roles);
+        (string id, int price, bool tool)[] jobs =
+        [
+            ("unassigned", 0, false), ("gatherer", 8, false), ("hunter", 15, true), ("melee-warrior", 15, true),
+            ("warrior-archer", 15, true), ("worker", 8, true), ("lumberjack", 10, true), ("workshop-master", 12, false),
+        ];
+        foreach ((string id, int price, bool tool) in jobs)
+        {
+            JsonElement role = Find(rows: roles, id: id);
+            Require(condition: Number(value: role, key: "price", minimum: 0, maximum: 100) == price
+                    && role.GetProperty(propertyName: "tool").GetBoolean() == tool, code: "CAMP_ROLE_PRICE");
+        }
+
+        Require(condition: roles.EnumerateArray().Select(selector: role => Text(value: role, key: "id"))
+                .SequenceEqual(second: jobs.Select(selector: job => job.id), comparer: StringComparer.Ordinal)
+                && Number(value: _definitions, key: "recruitPrice", minimum: 1, maximum: 100) == 12
+                && Number(value: _definitions, key: "totalCap", minimum: 1, maximum: 100) == 100,
+                code: "CAMP_PEOPLE_BASELINE");
+    }
+
+    /// <summary>Pins the site and the places or the workers of each level of the three camp buildings.</summary>
+    private void ValidateBuildings()
+    {
+        JsonElement buildings = _definitions.GetProperty(propertyName: "buildings");
+        Unique(rows: buildings);
+        (string id, string site, string role, int[] sizes)[] expected =
+        [
+            ("barracks", "left.barracks.1", "", [10, 20, 30]),
+            ("sawmill", "right.sawmill.1", "lumberjack", [2, 4, 6]),
+            ("workshop", "right.workshop.1", "workshop-master", [1]),
+        ];
+        Require(condition: buildings.GetArrayLength() == expected.Length, code: "CAMP_BUILDING_BASELINE");
+        foreach ((string id, string site, string role, int[] sizes) in expected)
+        {
+            JsonElement building = Find(rows: buildings, id: id);
+            bool job = building.TryGetProperty(propertyName: "role", value: out _);
+            Require(condition: Same(left: Text(value: building, key: "site"), right: site)
+                    && Same(left: job ? Text(value: building, key: "role") : "", right: role)
+                    && building.GetProperty(propertyName: job ? "workers" : "places").EnumerateArray()
+                            .Select(selector: size => size.GetInt32()).SequenceEqual(second: sizes),
+                    code: "CAMP_BUILDING_BASELINE");
+        }
+    }
 
     private void ValidateFoods(JsonElement items)
     {
@@ -220,29 +261,15 @@ internal sealed class CampChecks
         }
     }
 
+    /// <summary>
+    /// Reads the sample as a camp and makes its host rows, also those of the moment of the press, so a wrong sample
+    /// fails when the hub opens the document and not when somebody opens the state.
+    /// </summary>
     private void ValidatePeople(JsonElement state)
     {
-        CampLayouts.Capacity(completedTier: Number(value: state, key: "completedTier", minimum: 1, maximum: 3),
-                pendingTier: Number(value: state, key: "pendingTier", minimum: 0, maximum: 3));
-        int total = Number(value: state, key: "total", minimum: 0, maximum: 100);
-        int controlled = Number(value: state, key: "controlled", minimum: 0, maximum: 4);
-        int unassigned = Number(value: state, key: "unassigned", minimum: 0, maximum: 100);
-        Require(condition: controlled + unassigned <= total
-                && Number(value: state, key: "fireside", minimum: 0, maximum: 100) <= unassigned,
-                code: "CAMP_POPULATION");
-        JsonElement people = state.GetProperty(propertyName: "people");
-        Unique(rows: people);
-        Find(rows: people, id: Text(value: state, key: "selected"));
-        foreach (JsonElement person in people.EnumerateArray())
-        {
-            Find(rows: _definitions.GetProperty(propertyName: "roles"), id: Text(value: person, key: "role"));
-            Text(value: person, key: "name");
-            Text(value: person, key: "activity");
-            person.GetProperty(propertyName: "controlled").GetBoolean();
-            person.GetProperty(propertyName: "atMain").GetBoolean();
-        }
-
-        Find(rows: _definitions.GetProperty(propertyName: "roles"), id: Text(value: state, key: "selectedRole"));
+        var camp = CampJobSample.Read(definitions: _definitions, state: state);
+        _ = CampJobWire.Readback(camp: camp);
+        _ = CampJobWire.Readback(camp: camp.AtPress());
     }
 
     private void ValidateSale(JsonElement state)

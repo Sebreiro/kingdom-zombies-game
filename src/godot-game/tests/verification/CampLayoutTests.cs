@@ -23,8 +23,8 @@ public sealed class CampLayoutTests
     [Fact]
     public void Main_PendingUpgrade_KeepsCompletedCapacity()
     {
-        Call(name: "Capacity", arguments: [1, 2]).ShouldBe(expected: 8);
-        Call(name: "Capacity", arguments: [2, 3]).ShouldBe(expected: 12);
+        Call(name: "Capacity", arguments: [1, 2]).ShouldBe(expected: 6);
+        Call(name: "Capacity", arguments: [2, 3]).ShouldBe(expected: 8);
     }
 
     /// <summary>No target and an existing assault are separate actionable explanations.</summary>

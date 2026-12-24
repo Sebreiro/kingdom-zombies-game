@@ -15,7 +15,7 @@
   "bindings": [
     {
       "path": "content/ui/camp-panels.json",
-      "sha256": "cd6c6da2908f6feb8987e35a325dc06ddf0db343b4f9780b36b2d625eed15230"
+      "sha256": "dba40ee5780d5e5fba3b99de8ebc8959631dda65b60327c32ec60bfb63f24028"
     },
     {
       "path": "content/config/items.json",
