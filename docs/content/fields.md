@@ -5259,7 +5259,7 @@ Each row identifies a structural field in the actual support resource. Array ind
 
 ### src/godot-game/content/animation/bow.json
 
-Source SHA256: `e12eaee74d02a6cc2e6052f8ba2b31ff38314e46b3fe07ac73ce0988db46020c`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `7ccc0e5b5e006ffde39f5c6f3e18c713d44a6914a74e2992218c1da8ca74e549`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5345,7 +5345,7 @@ Source SHA256: `e12eaee74d02a6cc2e6052f8ba2b31ff38314e46b3fe07ac73ce0988db46020c
 
 ### src/godot-game/content/animation/fits-a.json
 
-Source SHA256: `39cb6c4bac580c2bf45f867ee3fe89443285993dd601848c905159928dee3404`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `1e61cfc185f76c71e649d66f8a220b2ab3dace0cb6a2198de293aa6ff6f97ada`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5390,7 +5390,7 @@ Source SHA256: `39cb6c4bac580c2bf45f867ee3fe89443285993dd601848c905159928dee3404
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/path` | string | "src/godot-game/content/packs/bodies-a.json" |
-| `/bindings/*/sha256` | string | "59764dfa538cef4a2a9d7898d2ffdbacfb491f41b3556b7ec2d36592bcd42ad7" |
+| `/bindings/*/sha256` | string | "0c6a7cd189e1bb5067536726e5a1b8e62e37bee6136c1debff635438b4d36a80" |
 | `/acceptance` | object | complete children below |
 | `/acceptance/visual` | string | "pending" |
 | `/acceptance/humanApproval` | null | null |
@@ -5398,7 +5398,7 @@ Source SHA256: `39cb6c4bac580c2bf45f867ee3fe89443285993dd601848c905159928dee3404
 
 ### src/godot-game/content/animation/locomotion-melee.json
 
-Source SHA256: `5cdc49c3dfa4b3302ea391719b92e3eb01b8edfda3815910000585f9d5c98ffb`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `6486459e050068a9b2d05abfd834349cf30d3305cc9beea901f43931712a0f58`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5426,6 +5426,8 @@ Source SHA256: `5cdc49c3dfa4b3302ea391719b92e3eb01b8edfda3815910000585f9d5c98ffb
 | `/timing/workContactSeconds` | object | complete children below |
 | `/timing/workContactSeconds/hammer` | number | 0.5 |
 | `/timing/workContactSeconds/chop` | number | 0.45 |
+| `/timing/forageDigSeconds` | array | complete children below |
+| `/timing/forageDigSeconds/*` | number | 0.5 |
 | `/timing/packFrontSeconds` | object | complete children below |
 | `/timing/packFrontSeconds/bag_open` | number | 0.2 |
 | `/timing/packFrontSeconds/bag_close` | number | 0.24 |
@@ -5567,6 +5569,9 @@ Source SHA256: `5cdc49c3dfa4b3302ea391719b92e3eb01b8edfda3815910000585f9d5c98ffb
 | `/clips/gather` | object | complete children below |
 | `/clips/gather/seconds` | number | 2 |
 | `/clips/gather/loop` | boolean | true |
+| `/clips/forage` | object | complete children below |
+| `/clips/forage/seconds` | number | 3 |
+| `/clips/forage/loop` | boolean | true |
 | `/clips/death` | object | complete children below |
 | `/clips/death/seconds` | number | 1 |
 | `/clips/death/loop` | boolean | false |
@@ -6411,7 +6416,7 @@ Source SHA256: `2e107c4ef6eb57262a8f571a1226b694f552a15b806117bcb67e6be7ddfda069
 
 ### src/godot-game/content/packs/bodies-a.json
 
-Source SHA256: `59764dfa538cef4a2a9d7898d2ffdbacfb491f41b3556b7ec2d36592bcd42ad7`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `0c6a7cd189e1bb5067536726e5a1b8e62e37bee6136c1debff635438b4d36a80`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -6429,7 +6434,7 @@ Source SHA256: `59764dfa538cef4a2a9d7898d2ffdbacfb491f41b3556b7ec2d36592bcd42ad7
 | `/bodies/*/name` | string | "Survivor" |
 | `/bodies/*/scene` | object | complete children below |
 | `/bodies/*/scene/path` | string | "res://assets/characters/rig/ch01.tscn" |
-| `/bodies/*/scene/sha256` | string | "865d34f92f0a7f6561e2da3f2e51a4bf8d6d4c6af7ff98cca137e667fb7fb497" |
+| `/bodies/*/scene/sha256` | string | "fda1d80c75f7612131b88725af7c2fa82f834172a7eba1c06f58c135b7dbae99" |
 | `/bodies/*/sheet` | object | complete children below |
 | `/bodies/*/sheet/path` | string | "res://assets/characters/rig/ch01.svg" |
 | `/bodies/*/sheet/sha256` | string | "401dd7273b2f30eca3f3bacd616523c3a92ede2583b434be524921a0d1347e54" |
@@ -6462,7 +6467,7 @@ Source SHA256: `59764dfa538cef4a2a9d7898d2ffdbacfb491f41b3556b7ec2d36592bcd42ad7
 
 ### src/godot-game/content/packs/bodies-b.json
 
-Source SHA256: `1fac685879bdaa9660983c3fe626e8b6a9ca8743d2006e32ee5ce500983efbcd`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `9bdcc758dd1110cff116195b1951fcb4b8894b464051b3e3e66f099999231b2a`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -6480,7 +6485,7 @@ Source SHA256: `1fac685879bdaa9660983c3fe626e8b6a9ca8743d2006e32ee5ce500983efbcd
 | `/bodies/*/name` | string | "Brute" |
 | `/bodies/*/scene` | object | complete children below |
 | `/bodies/*/scene/path` | string | "res://assets/characters/rig/ch04.tscn" |
-| `/bodies/*/scene/sha256` | string | "41240f07ed8001460f0853b5951b2c127482fa57d959c682a3030ee0151c0b6b" |
+| `/bodies/*/scene/sha256` | string | "61a5ffc0ece5e10db19b751528e36e9768762720ea763bca1f505ea37e2b469f" |
 | `/bodies/*/sheet` | object | complete children below |
 | `/bodies/*/sheet/path` | string | "res://assets/characters/rig/ch04.svg" |
 | `/bodies/*/sheet/sha256` | string | "193f38a0731aa47446e709379a2bf8479d0954efbabd96ffc319534785947d73" |
@@ -6513,7 +6518,7 @@ Source SHA256: `1fac685879bdaa9660983c3fe626e8b6a9ca8743d2006e32ee5ce500983efbcd
 
 ### src/godot-game/content/packs/bodies-c.json
 
-Source SHA256: `a0d3ab43ec3f00a48ca914b62b2ca88f567fbb54c8778bd47cef4bc941774563`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `492d50feb41061cfc4f1b80c89d06cd114d0d1304f6853c3379294ca77da4c74`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -6531,7 +6536,7 @@ Source SHA256: `a0d3ab43ec3f00a48ca914b62b2ca88f567fbb54c8778bd47cef4bc941774563
 | `/bodies/*/name` | string | "Spitter" |
 | `/bodies/*/scene` | object | complete children below |
 | `/bodies/*/scene/path` | string | "res://assets/characters/rig/ch06.tscn" |
-| `/bodies/*/scene/sha256` | string | "0c32fbf5f743ebd2592b7afa6d3daa55f99b1fc6be011e3e4f26a030bf20d9a1" |
+| `/bodies/*/scene/sha256` | string | "f1112fca94a951692a6165327a81529b3c4b6a231e191b5780426f5655d3e4b8" |
 | `/bodies/*/sheet` | object | complete children below |
 | `/bodies/*/sheet/path` | string | "res://assets/characters/rig/ch06.svg" |
 | `/bodies/*/sheet/sha256` | string | "50b2fccfb343e896534f350b17109000d8a9e16ba63d65abbcd6e194c71f1e0e" |
