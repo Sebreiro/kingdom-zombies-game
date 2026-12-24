@@ -34,6 +34,12 @@ internal static class CampaignChecks
     internal const long MaximumWaveMilliseconds = 600_000;
     internal const int MaximumSpans = 64;
 
+    /// <summary>
+    /// The highest number that a restored run may have given to its waves, zombies or orders. No run comes near it, and
+    /// from here every rule can still count on.
+    /// </summary>
+    internal const long MaximumIssued = 1_000_000_000;
+
     internal static void Validate(RunPublication root)
     {
         ValidateCounters(root: root);
@@ -65,16 +71,18 @@ internal static class CampaignChecks
     }
 
     /// <summary>
-    /// Refuses another random contract, a counter below its first value, a day marker after the present day and a mark
-    /// after the present time. An empty campaign has no entry and only zeros.
+    /// Refuses another random contract, a counter below its first value or above the limit, a day marker after the
+    /// present day and a mark after the present time. An empty campaign has no entry and only zeros.
     /// </summary>
     private static void ValidateCounters(RunPublication root)
     {
         RunCampaign campaign = root.Campaign;
         int day = root.Camp.Clock.Day;
+        long[] issued = [campaign.NextTrigger, campaign.LastZombie, campaign.LastOrder];
         Require(valid: StringComparer.Ordinal.Equals(x: campaign.RuntimeContract, y: ReplayRandom.PinnedRuntimeContract)
-                && campaign.NextTrigger >= (campaign.IsEmpty ? 0 : 1) && campaign.LastZombie >= 0
-                && campaign.LastOrder >= 0 && campaign.LastNightDay >= 0 && campaign.LastNightDay <= day
+                && campaign.NextTrigger >= (campaign.IsEmpty ? 0 : 1)
+                && issued.All(predicate: number => number is >= 0 and <= MaximumIssued)
+                && campaign.LastNightDay >= 0 && campaign.LastNightDay <= day
                 && campaign.LastDawnDay >= 0 && campaign.LastDawnDay <= day
                 && Past(time: campaign.LastMark, now: root.ElapsedMilliseconds), problem: "COUNTERS");
         Require(valid: !campaign.IsEmpty || (campaign.Seed == 0 && campaign.NextTrigger == 0
@@ -86,7 +94,8 @@ internal static class CampaignChecks
 
     /// <summary>
     /// Accepts the six portals of the territory in ordinal order. A destroyed portal needs a territory row that is not
-    /// active. The reverse is no rule: a territory row can be inactive while the campaign portal lives.
+    /// active. The reverse is no rule: a territory row can be inactive while the campaign portal lives. Each defense
+    /// uses up one trigger number, so a portal has fewer defenses than the next number.
     /// </summary>
     private static void ValidatePortals(RunPublication root)
     {
@@ -103,17 +112,25 @@ internal static class CampaignChecks
                     && !(destroyed && territory.Portals.Any(predicate: row => row.Active
                             && StringComparer.Ordinal.Equals(x: row.Id, y: portal.Id)))
                     && Past(time: portal.DestroyedAt, now: root.ElapsedMilliseconds)
-                    && Past(time: portal.LastDefenseAt, now: root.ElapsedMilliseconds) && portal.Defenses >= 0,
+                    && Past(time: portal.LastDefenseAt, now: root.ElapsedMilliseconds)
+                    && portal.Defenses >= 0 && portal.Defenses < campaign.NextTrigger,
                     problem: "PORTALS");
         }
     }
 
+    /// <summary>
+    /// Accepts waves in ordinal order with their own trigger numbers. A source releases one wave at a time, so it has
+    /// at most one that has started.
+    /// </summary>
     private static void ValidateWaves(RunPublication root)
     {
         RunCampaign campaign = root.Campaign;
+        CampaignWave[] started = [.. campaign.Waves.Where(predicate: wave => wave.StartedAt is not null)];
         Require(valid: campaign.Waves.Length <= MaximumWaves
                 && Ascending(ids: campaign.Waves.Select(selector: wave => wave.Id))
-                && campaign.Waves.DistinctBy(keySelector: wave => wave.Trigger).Count() == campaign.Waves.Length,
+                && campaign.Waves.DistinctBy(keySelector: wave => wave.Trigger).Count() == campaign.Waves.Length
+                && started.DistinctBy(keySelector: wave => wave.SourceId, comparer: StringComparer.Ordinal).Count()
+                        == started.Length,
                 problem: "WAVES");
         foreach (CampaignWave wave in campaign.Waves)
         {
@@ -124,17 +141,20 @@ internal static class CampaignChecks
         }
     }
 
-    /// <summary>Checks that the source lives and that the ID is the one for this kind and source.</summary>
+    /// <summary>
+    /// Checks that the source lives and that the ID is the one for this kind and source. A source has counted each of
+    /// its defenses: with a higher number the next defense could get the same ID.
+    /// </summary>
     private static bool ValidSource(RunCampaign campaign, CampaignWave wave)
     {
         string source = wave.SourceId;
-        return campaign.Portals.Any(predicate: portal => portal.DestroyedAt is null
-                && StringComparer.Ordinal.Equals(x: portal.Id, y: source)) && wave.Kind switch
+        return campaign.Portals.FirstOrDefault(predicate: portal => portal.DestroyedAt is null
+                && StringComparer.Ordinal.Equals(x: portal.Id, y: source)) is { } living && wave.Kind switch
                 {
                     WaveKind.Regular => Numbered(id: wave.Id, prefix: "wave.regular.", suffix: "." + source,
                             maximum: int.MaxValue),
                     WaveKind.Defense => Numbered(id: wave.Id, prefix: PortalDefenders.WavePrefix + source + ".",
-                            maximum: int.MaxValue),
+                            maximum: living.Defenses),
                     WaveKind.Retaliation => campaign.Portals.Any(predicate: portal =>
                             !StringComparer.Ordinal.Equals(x: portal.Id, y: source) && StringComparer.Ordinal.Equals(
                                     x: wave.Id, y: "wave.retaliation." + portal.Id + "." + source)),
@@ -188,7 +208,9 @@ internal static class CampaignChecks
                         && row.Side is SiteSide.Left or SiteSide.Right), problem: "WARRIORS");
     }
 
-    /// <summary>Accepts at most one order for each side, with the left one first.</summary>
+    /// <summary>
+    /// Accepts at most one order for each side, with the left one first and the members of each in ordinal order.
+    /// </summary>
     private static void ValidateOrders(RunPublication root)
     {
         RunCampaign campaign = root.Campaign;
@@ -204,22 +226,24 @@ internal static class CampaignChecks
                     && Numbered(id: order.Id, prefix: "assault." + side + ".", maximum: campaign.LastOrder)
                     && root.Camp.Territory.Portals.Any(predicate: portal => portal.Side == order.Side
                             && StringComparer.Ordinal.Equals(x: portal.Id, y: order.PortalId))
-                    && Enum.IsDefined(value: order.Phase) && !order.Members.IsEmpty
+                    && Enum.IsDefined(value: order.Phase) && !order.Members.IsEmpty && Ascending(ids: order.Members)
                     && order.Members.All(predicate: id => people.Contains(item: id) && members.Add(item: id))
                     && RunCamp.ValidId(id: order.Payer)
                     && Past(time: order.StartedAt, now: root.ElapsedMilliseconds), problem: "ORDERS");
         }
     }
 
-    /// <summary>Accepts spans on the map from left to right without a shared place.</summary>
+    /// <summary>
+    /// Accepts spans on the map from left to right with a gap between them. Spans that touch are always one.
+    /// </summary>
     private static void ValidateExplored(ImmutableArray<ExploredSpan> spans)
     {
         Require(valid: spans.Length <= MaximumSpans, problem: "EXPLORED");
-        long before = -RunWorld.TravelLimitSubunits - 1;
+        long before = -RunWorld.TravelLimitSubunits - 2;
         foreach (ExploredSpan span in spans)
         {
-            Require(valid: span.From > before && span.To >= span.From && span.To <= RunWorld.TravelLimitSubunits,
-                    problem: "EXPLORED");
+            Require(valid: span.From > before + 1 && span.To >= span.From
+                    && span.To <= RunWorld.TravelLimitSubunits, problem: "EXPLORED");
             before = span.To;
         }
     }
