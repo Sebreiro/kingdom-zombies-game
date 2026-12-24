@@ -18,8 +18,8 @@
     {
       "id": "file.913d8941c01c0b9691a7",
       "path": "docs/content/fields.md",
-      "bytes": 2836211,
-      "sha256": "1fdae08ee312995ee18c6ab41230ce58737e0c73e44087bd86cc65dba945671c",
+      "bytes": 2838432,
+      "sha256": "06ec9a4172bdf0604f81a03b342b0695434cecbc4c36f677c54924ff9fc14ec5",
       "version": 1,
       "role": "source-support"
     },
@@ -124,6 +124,14 @@
       "path": "src/godot-game/assets/audio/music-tension.res",
       "bytes": 2482073,
       "sha256": "64841c322d58e6f9fa283e69a8e82358fbbd5e65c03ddd67a619762ab9bb887e",
+      "version": 1,
+      "role": "runtime"
+    },
+    {
+      "id": "file.15015398612d171401dd",
+      "path": "src/godot-game/assets/buildings/camp-buildings.svg",
+      "bytes": 201386,
+      "sha256": "361c5cec17283c94e0379015524ae6482cf8c05272167c6a59eb274bd50c8d30",
       "version": 1,
       "role": "runtime"
     },
@@ -728,6 +736,14 @@
       "role": "runtime"
     },
     {
+      "id": "file.12a2d861b4a53593a315",
+      "path": "src/godot-game/content/packs/camp-buildings.json",
+      "bytes": 13766,
+      "sha256": "ee20629a84633aa0638690ae9560434375824e275370280fe634d96b2f85e227",
+      "version": 1,
+      "role": "runtime"
+    },
+    {
       "id": "file.489225182479822108b2",
       "path": "src/godot-game/content/packs/common.json",
       "bytes": 1793375,
@@ -739,7 +755,7 @@
       "id": "file.b06c3bcbf43bbc4a501b",
       "path": "src/godot-game/content/packs/compatibility.json",
       "bytes": 1123,
-      "sha256": "df851d0d6ec715109d7ac7d31b0addf1bcd3995ba544806eab54a8ad91b74392",
+      "sha256": "47079c1f606842708866cf9ba7d854ce280d46640a36d3998f14b26d6c0db1a5",
       "version": 1,
       "role": "runtime"
     },
@@ -763,7 +779,7 @@
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
       "bytes": 86738,
-      "sha256": "6bfb33f7cf7c825259dd292b5f6dca619d6d70915ae4baa57a18f482266d6927",
+      "sha256": "67b8e68d9356593e6d2e63ae8a044b75a45a947ce26cc84cf88fe603166d057d",
       "version": 1,
       "role": "runtime"
     },
@@ -834,8 +850,8 @@
     {
       "id": "file.439290d849049e1308b4",
       "path": "src/godot-game/content/packs/text-data.json",
-      "bytes": 247016,
-      "sha256": "ea3e284dfe27a089c141b95a1eb688ffb76ea9770c66d135ce54b33034ce0715",
+      "bytes": 247528,
+      "sha256": "c710bc0bf02966169e904d1bc9bafd305385e0ee6f61c51db520bff3ab30bcf7",
       "version": 1,
       "role": "runtime"
     },
