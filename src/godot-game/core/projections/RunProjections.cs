@@ -54,7 +54,7 @@ internal static class RunProjections
             CampLeft = world.CampBorders.left,
             CampRight = world.CampBorders.right,
             Clock = CampClock(root: root),
-            Actors = root.Population.Survivors.Where(predicate: actor => actor.Health > 0)
+            Actors = root.Population.Survivors.Where(predicate: actor => actor.Health > 0 && actor.InsideId is null)
                     .Select(selector: actor => Actor(root: root, actor: actor, gear: gear)),
             Corpses = root.Loot.Deaths.Values.Where(predicate: death => root.Loot.Targets.ContainsKey(
                     key: death.CorpseId)).Select(selector: death => Corpse(root: root, death: death, gear: gear)),

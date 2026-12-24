@@ -19,6 +19,8 @@ namespace KingdomZombies.Core.Camp;
 /// <summary>
 /// Decides every unleased ordinary survivor once per step in DT-07 order over the step's candidate bundle (C-03): it
 /// never publishes, never edits sites, territory, resources or orders, and commits each civilian interruption once.
+/// A survivor that sleeps inside a building is left as it is, before the overrides. At night the shelter duty decides
+/// after the overrides and before the duties of the jobs.
 /// </summary>
 internal static class RunCampPolicy
 {
@@ -197,6 +199,11 @@ internal static class RunCampPolicy
         CampActivity activity = context.Candidate.Camp.People.ActivityOf(survivorId: survivor.Id)
                 ?? new CampActivity(survivorId: survivor.Id, kind: CampActivityKind.Idle,
                         targetId: null, stage: 0, reason: null, cargo: [], decidedAt: null);
+        if (ShelterDuty.Early(context: context, survivor: survivor, activity: activity))
+        {
+            return context.Candidate;
+        }
+
         var turn = new Turn(candidate: context.Candidate, activity: activity, original: activity.Kind, done: false);
         foreach (string slot in context.Interval.Definitions.Camp.Jobs.Work.OverridePriority)
         {
@@ -206,6 +213,12 @@ internal static class RunCampPolicy
             }
 
             turn = Override(context: context, survivor: survivor, turn: turn, slot: slot);
+        }
+
+        if (!turn.Done)
+        {
+            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: ShelterDuty.Decide(
+                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
         }
 
         return Duties(context: context, survivor: survivor, turn: turn).Candidate;

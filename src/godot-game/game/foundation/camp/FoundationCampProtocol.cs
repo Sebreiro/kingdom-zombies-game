@@ -55,6 +55,7 @@ internal static class FoundationCampProtocol
         "Idle", "Returning", "Depositing", "WaitingForEquipment", "CollectingEquipment", "RestockingFood",
         "RestockingArrows", "Eating", "Gathering", "Hunting", "Delivering", "Hauling", "Building", "Repairing",
         "Clearing", "Guarding", "Fleeing", "Defending", "Retreating",
+        "Sheltering",
     ];
     internal static ImmutableArray<string> Interruptions { get; } = ["Danger", "Nightfall"];
     internal static ImmutableArray<string> EventKinds { get; } =

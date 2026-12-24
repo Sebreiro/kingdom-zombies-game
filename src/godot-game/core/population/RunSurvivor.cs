@@ -56,5 +56,12 @@ internal sealed record RunSurvivor
     internal decimal? ReachAt { get; init; }
 
     internal bool Hostile { get; init; }
+
+    /// <summary>
+    /// Gets the id of the building the survivor is inside, or null. A survivor inside is not drawn and cannot be
+    /// attacked. Only <c>CampShelter.Settle</c> and the restore of a saved run set it.
+    /// </summary>
+    internal string? InsideId { get; init; }
+
     internal bool EligibleForControl => !Hostile && Health > 0;
 }

@@ -1,0 +1,242 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
+using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.World;
+
+namespace KingdomZombies.Core.Camp.Works;
+
+/// <summary>
+/// The one rule of "inside a building" (specification 17.9, Night shelter). The activity record says what a survivor
+/// does; <see cref="RunSurvivor.InsideId"/> only follows it, and <see cref="Settle"/> is its one writer.
+/// <para>
+/// A survivor is inside the building that its record names when all of this holds: it lives, it is not hostile, no
+/// player controls it, the record admits the building (a Sheltering record at stage 1 with the main building or a
+/// barracks, and only at night), the building stands (completed and living), the survivor stands in reach of it,
+/// and the building has a place for it. In every other case the survivor is outside.
+/// </para>
+/// <para>
+/// The place rule: a barracks never holds more people inside than it has places. A survivor that is inside keeps
+/// its place. A survivor that comes in needs a place that no other record holds. The main building has no such
+/// limit, because it takes everybody for whom no place is left.
+/// </para>
+/// <para>
+/// So nobody has to take a survivor out. A duty writes another record, or the world changes, and the next
+/// publication puts the survivor outside, unharmed, where it stands. The sawmill and the bell reuse this rule and
+/// add no second one.
+/// </para>
+/// </summary>
+internal static class CampShelter
+{
+    /// <summary>
+    /// Writes the inside rule into the population: every survivor gets the id of the building it is inside, or null.
+    /// Both publications call it after the camp is reconciled. The same instance comes back when nothing differs.
+    /// It never throws for a missing record, structure or Defense row.
+    /// </summary>
+    internal static RunPopulation Settle(RunPopulation population, RunCamp camp, RunWorld world,
+            RunDefinitions definitions)
+    {
+        RunPopulation settled = population;
+        foreach ((RunSurvivor survivor, string? inside) in Rule(population: population, camp: camp, world: world,
+                definitions: definitions))
+        {
+            if (!StringComparer.Ordinal.Equals(x: survivor.InsideId, y: inside))
+            {
+                settled = settled.Replace(previous: survivor, current: survivor with { InsideId = inside });
+            }
+        }
+
+        return settled;
+    }
+
+    /// <summary>Counts the survivors that are inside the building. Every count of people inside uses it.</summary>
+    internal static int Inside(RunPopulation population, string buildingId)
+    {
+        return population.Survivors.Count(predicate: survivor => StringComparer.Ordinal.Equals(
+                x: survivor.InsideId, y: buildingId));
+    }
+
+    /// <summary>
+    /// Chooses the night building of the survivor, or null when no building stands. It is the nearest of the main
+    /// building and the standing barracks that has a free place and that the survivor may reach: it stands in reach
+    /// of it already, or the walk to it is permitted. Ties go by ordinal id. When none is free the main building
+    /// takes the survivor, also when the walk to it is refused now: then the survivor waits where it is.
+    /// </summary>
+    internal static CampStructure? Choose(CampBundle bundle, RunDefinitions definitions, RunSurvivor survivor)
+    {
+        RunWorld world = bundle.World;
+        decimal x = RunCampSafety.ContactX(world: world, survivor: survivor);
+        CampStructure[] standing = [.. bundle.Camp.Sites.Structures
+                .Where(predicate: structure => structure.Kind is SiteKind.Main or SiteKind.Barracks
+                        && Stands(world: world, definitions: definitions, structure: structure))
+                .OrderBy(keySelector: structure => Math.Abs(value: structure.X - x))
+                .ThenBy(keySelector: structure => structure.Id, comparer: StringComparer.Ordinal)];
+        foreach (CampStructure structure in standing)
+        {
+            bool open = RunCampSites.InReach(world: world, definitions: definitions, survivor: survivor,
+                    structure: structure)
+                    || RunCampSafety.Permit(camp: bundle.Camp, world: world, fromX: x, toX: structure.X) is null;
+            if (open && Places(world: world, definitions: definitions, structure: structure) > Taken(
+                    activities: bundle.Camp.People.Activities, population: bundle.Population,
+                    buildingId: structure.Id, survivorId: survivor.Id))
+            {
+                return structure;
+            }
+        }
+
+        return standing.FirstOrDefault(predicate: structure => structure.Kind == SiteKind.Main);
+    }
+
+    /// <summary>
+    /// Gives the inside rule for every survivor, in ordinal id order. First each survivor gets the building whose
+    /// door it stands at (<see cref="Derived"/>). Then the places are given out: a survivor that is inside that
+    /// building already stays, in id order, while the building has places; a survivor that comes in needs a place
+    /// that no other Sheltering record of the building holds. The main building is not counted.
+    /// </summary>
+    private static ImmutableArray<(RunSurvivor survivor, string? inside)> Rule(RunPopulation population,
+            RunCamp camp, RunWorld world, RunDefinitions definitions)
+    {
+        ImmutableArray<(RunSurvivor survivor, CampStructure? door)> doors = Doors(population: population,
+                camp: camp, world: world, definitions: definitions);
+        var seated = new Dictionary<string, int>(comparer: StringComparer.Ordinal);
+        var inside = new HashSet<string>(comparer: StringComparer.Ordinal);
+        foreach ((RunSurvivor survivor, CampStructure? door) in doors)
+        {
+            if (door is null || !StringComparer.Ordinal.Equals(x: survivor.InsideId, y: door.Id))
+            {
+                continue;
+            }
+
+            _ = seated.TryGetValue(key: door.Id, value: out int before);
+            if (door.Kind == SiteKind.Main
+                    || before < Places(world: world, definitions: definitions, structure: door))
+            {
+                seated[door.Id] = before + 1;
+                _ = inside.Add(item: survivor.Id);
+            }
+        }
+
+        foreach ((RunSurvivor survivor, CampStructure? door) in doors)
+        {
+            if (door is not null && !StringComparer.Ordinal.Equals(x: survivor.InsideId, y: door.Id)
+                    && (door.Kind == SiteKind.Main
+                            || Places(world: world, definitions: definitions, structure: door) > Taken(
+                                    activities: camp.People.Activities, population: population,
+                                    buildingId: door.Id, survivorId: survivor.Id)))
+            {
+                _ = inside.Add(item: survivor.Id);
+            }
+        }
+
+        return [.. doors.Select(selector: row => (row.survivor,
+                inside.Contains(item: row.survivor.Id) ? row.door?.Id : null))];
+    }
+
+    /// <summary>
+    /// Lists every survivor in ordinal id order with the building whose door it stands at, or null. The records
+    /// are read once: only a record at stage 1 can admit, and a survivor that a player controls stands at no door.
+    /// </summary>
+    private static ImmutableArray<(RunSurvivor survivor, CampStructure? door)> Doors(RunPopulation population,
+            RunCamp camp, RunWorld world, RunDefinitions definitions)
+    {
+        var records = new Dictionary<string, CampActivity>(comparer: StringComparer.Ordinal);
+        foreach (CampActivity row in camp.People.Activities)
+        {
+            if (row.Stage == 1)
+            {
+                _ = records.TryAdd(key: row.SurvivorId, value: row);
+            }
+        }
+
+        var leased = population.Leases.Select(selector: lease => lease.SurvivorId)
+                .ToHashSet(comparer: StringComparer.Ordinal);
+        return [.. population.Survivors
+                .OrderBy(keySelector: survivor => survivor.Id, comparer: StringComparer.Ordinal)
+                .Select(selector: survivor => (survivor, records.TryGetValue(key: survivor.Id,
+                        value: out CampActivity? activity) && !leased.Contains(item: survivor.Id)
+                        ? Derived(survivor: survivor, activity: activity, camp: camp, world: world,
+                                definitions: definitions) : null))];
+    }
+
+    /// <summary>
+    /// Gives the building that the record of one survivor lets it into, before the places are counted: the
+    /// survivor lives and is not hostile, the record names a structure that it admits, that stands and that the
+    /// survivor stands in reach of. A Sheltering record counts only at night, so a record left over from the night
+    /// puts nobody inside by day. Else null.
+    /// </summary>
+    private static CampStructure? Derived(RunSurvivor survivor, CampActivity activity, RunCamp camp, RunWorld world,
+            RunDefinitions definitions)
+    {
+        if (survivor.Hostile || survivor.Health <= 0 || activity.TargetId is not { } target
+                || activity.Kind == CampActivityKind.Sheltering && !camp.Clock.Night)
+        {
+            return null;
+        }
+
+        return RunCampSites.Find(state: camp.Sites, id: target) is { } structure
+                && Admits(activity: activity, structure: structure)
+                && Stands(world: world, definitions: definitions, structure: structure)
+                && RunCampSites.InReach(world: world, definitions: definitions, survivor: survivor,
+                        structure: structure) ? structure : null;
+    }
+
+    /// <summary>
+    /// Is true when the record lets its survivor into the structure: the record is at stage 1 and it is a Sheltering
+    /// record with the main building or a barracks. This is the one place that says which record goes with which
+    /// kind of building.
+    /// </summary>
+    private static bool Admits(CampActivity activity, CampStructure structure)
+    {
+        return activity.Stage == 1 && activity.Kind == CampActivityKind.Sheltering
+                && structure.Kind is SiteKind.Main or SiteKind.Barracks;
+    }
+
+    /// <summary>
+    /// Is true when the building stands: its completed level is 1 or more and its Defense row lives. A frame, a
+    /// destroyed building and an unbuilt site do not stand. During an upgrade the old level stands.
+    /// </summary>
+    private static bool Stands(RunWorld world, RunDefinitions definitions, CampStructure structure)
+    {
+        return structure.Kind == SiteKind.Main
+                ? structure.CompletedTier >= 1
+                        && RunCampSites.DefenseOf(world: world, id: structure.Id) is { Living: true }
+                : CampBuildingSites.Capacity(world: world, definitions: definitions, structure: structure)
+                        is not null;
+    }
+
+    /// <summary>
+    /// Gets the places of a building for the night: the places of the completed main building level, or the places
+    /// of the completed living level of a barracks. Every other case gives 0.
+    /// </summary>
+    private static int Places(RunWorld world, RunDefinitions definitions, CampStructure structure)
+    {
+        if (structure.Kind != SiteKind.Main)
+        {
+            return CampBuildingSites.Capacity(world: world, definitions: definitions, structure: structure)?.Places
+                    ?? 0;
+        }
+
+        return structure.CompletedTier < 1 ? 0
+                : definitions.Camp.Jobs.Recruitment.Places(completedMainTier: structure.CompletedTier);
+    }
+
+    /// <summary>
+    /// Counts the places of a building that others hold: the Sheltering records, on the walk or inside, that name
+    /// the building and belong to another survivor that no player controls. The record that a controlled survivor
+    /// left behind holds no place: the lease list is read once and its survivors are left out.
+    /// </summary>
+    private static int Taken(ImmutableArray<CampActivity> activities, RunPopulation population, string buildingId,
+            string survivorId)
+    {
+        var leased = population.Leases.Select(selector: lease => lease.SurvivorId)
+                .ToHashSet(comparer: StringComparer.Ordinal);
+        return activities.Count(predicate: row => row.Kind == CampActivityKind.Sheltering
+                && StringComparer.Ordinal.Equals(x: row.TargetId, y: buildingId)
+                && !StringComparer.Ordinal.Equals(x: row.SurvivorId, y: survivorId)
+                && !leased.Contains(item: row.SurvivorId));
+    }
+}
