@@ -717,6 +717,7 @@ public sealed class CampaignRootTests
 
     /// <summary>
     /// Gives an authored run at 1,000 ms with a row in every list of the campaign. The first left portal is destroyed.
+    /// The second left portal has counted the defense of its wave.
     /// Some zombie bodies have no record: they serve the edits that change an ID.
     /// </summary>
     private static FoundationSession Full()
@@ -741,6 +742,7 @@ public sealed class CampaignRootTests
             campaign["NextTrigger"] = 6;
             campaign["LastZombie"] = 5;
             campaign["LastOrder"] = 3;
+            Row(root: root, name: "Portals", index: 1)["Defenses"] = 1;
             foreach ((string name, JsonNode? rows) in JsonNode.Parse(json: """
                     {"Waves":[{"Id":"wave.defense.left.portal.2.1","Kind":0,"SourceId":"left.portal.2","Trigger":3,
                     "TriggeredAt":900,"ReadyAt":2900,"Inputs":{"Stage":0,"Count":4,"WindowMs":10000,
@@ -850,6 +852,7 @@ public sealed class CampaignRootTests
     {
         JsonNode wave = Row(root: root, name: "Waves", index: 0).DeepClone();
         Section(root: root)["NextTrigger"] = waves + 1;
+        Row(root: root, name: "Portals", index: 1)["Defenses"] = waves;
         Section(root: root)["Waves"] = new JsonArray(items: [.. Enumerable.Range(start: 1, count: waves)
                 .Select(selector: number => (number, id: "wave.defense.left.portal.2." + number.ToString(
                         provider: CultureInfo.InvariantCulture)))

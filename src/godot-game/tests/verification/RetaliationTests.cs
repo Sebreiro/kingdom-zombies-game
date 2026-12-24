@@ -303,14 +303,14 @@ public sealed class RetaliationTests
         const string Source = "left.portal.1";
         RunPublication root = ReleaseQueueTests.With(root: ReleaseQueueTests.Start(at: Dawn - 10_000), waves:
                 [ReleaseQueueTests.Wave(kind: WaveKind.Defense, trigger: 1, count: 6, window: 60_000, source: Source,
-                        number: 9, at: Dawn - 10_000)]);
+                        at: Dawn - 10_000)]);
         root = PortalDefenseTests.Struck(root: ReleaseQueueTests.Settle(root: root, now: Dawn - 9000),
                 now: Dawn - 5000, PortalDefenseTests.Hit(portal: Source), Lethal(portal: First));
         root = ReleaseQueueTests.Settle(root: root, now: Dawn + 49_999);
         CampaignWave[] waiting = [.. root.Campaign.Waves.Where(predicate: wave => wave.SourceId is Source
                 && wave.StartedAt is null)];
         waiting.Select(selector: wave => wave.Id).ShouldBe(expected:
-                [PortalDefenseTests.Defense(portal: Source), Wave(destroyed: First, source: Source)]);
+                [PortalDefenseTests.Defense(portal: Source, number: 2), Wave(destroyed: First, source: Source)]);
         root = ReleaseQueueTests.Restored(data: ReleaseQueueTests.Bytes(root: root));
         root = ReleaseQueueTests.Settle(root: root, now: Dawn + 60_000);
         CampaignWave late = root.Campaign.Waves.ShouldHaveSingleItem();
@@ -330,7 +330,7 @@ public sealed class RetaliationTests
         root.Campaign.Waves.ShouldAllBe(elementPredicate: wave => wave.Inputs.Weights.SequenceEqual(
                 items: PortalDefenseTests.Weights[1]));
         root = ReleaseQueueTests.Settle(root: root, now: Dawn + 200_000);
-        Drawn(root: root, wave: PortalDefenseTests.Defense(portal: Source, number: 2), count: 6, stage: 1);
+        Drawn(root: root, wave: PortalDefenseTests.Defense(portal: Source, number: 3), count: 6, stage: 1);
         Drawn(root: root, wave: Wave(destroyed: "right.portal.2", source: "right.portal.3"), count: 10, stage: 1);
     }
 

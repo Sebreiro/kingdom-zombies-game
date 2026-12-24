@@ -325,11 +325,19 @@ public sealed class ReleaseQueueTests
         return With(root: Start(at: Noon), waves: waves);
     }
 
-    /// <summary>Puts these waves into the queue of a root.</summary>
+    /// <summary>
+    /// Puts these waves into the queue of a root. Each portal has counted the defenses that are now its waves.
+    /// </summary>
     internal static RunPublication With(RunPublication root, params CampaignWave[] waves)
     {
         CampaignFrame frame = Frame(root: root);
-        return Publish(root: root, frame: frame.WithCampaign(campaign: root.Campaign.WithWaves(waves: [.. waves
+        RunCampaign campaign = root.Campaign.WithPortals(portals: [.. root.Campaign.Portals.Select(selector: portal =>
+                portal with
+                {
+                    Defenses = Math.Max(val1: portal.Defenses, val2: waves.Count(predicate: wave => wave.Kind
+                            == WaveKind.Defense && StringComparer.Ordinal.Equals(x: wave.SourceId, y: portal.Id))),
+                })]);
+        return Publish(root: root, frame: frame.WithCampaign(campaign: campaign.WithWaves(waves: [.. waves
                 .OrderBy(keySelector: wave => wave.Id, comparer: StringComparer.Ordinal)]).WithIssued(
                         nextTrigger: waves.Max(selector: wave => wave.Trigger) + 1,
                         lastZombie: root.Campaign.LastZombie, lastOrder: root.Campaign.LastOrder)),
