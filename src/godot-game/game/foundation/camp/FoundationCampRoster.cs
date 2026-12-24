@@ -38,33 +38,47 @@ internal sealed class FoundationCampRoster
                 requirement: "camp.people.requirement.melee", item: "camp.people.requirement-item.melee"),
         new CampRosterRole(id: "warrior-archer", group: "camp.people.group.warrior-archer",
                 requirement: "camp.people.requirement.bow", item: "camp.people.requirement-item.bow"),
+        new CampRosterRole(id: "worker", group: "camp.role.worker", requirement: "camp.people.requirement.hammer",
+                item: "camp.people.requirement-item.hammer"),
+        new CampRosterRole(id: "lumberjack", group: "camp.role.lumberjack",
+                requirement: "camp.people.requirement.axe", item: "camp.people.requirement-item.axe")
+        { Site = "Sawmill", Carry = "camp.activity.carrying-wood", CarryActivity = "Delivering" },
+        new CampRosterRole(id: "workshop-master", group: "camp.role.workshop-master",
+                requirement: "camp.people.requirement.none", item: null)
+        {
+            Site = "Workshop", Carry = "camp.activity.delivering", CarryActivity = "Hauling",
+            CarryTarget = FoundationCampInteraction.StashTarget.id,
+        },
     ];
 
     /// <summary>Gets every TXT-01 row the roster formats (D-23).</summary>
     internal static ImmutableArray<string> CopyIds { get; } =
     [
-        "camp.people.recruit", "camp.people.fireside", "camp.people.population", "camp.people.money",
-        "camp.people.recruit-note", "camp.people.recruit-blocked.fireside", "camp.people.recruit-blocked.population",
-        "camp.people.recruit-blocked.money", "camp.people.job-blocked.away", "camp.people.job-blocked.controlled",
-        "camp.people.job-blocked.fireside", "camp.money.need", "camp.people.job", "camp.people.job-current",
-        "camp.people.requirement.none", "camp.people.requirement.bow", "camp.people.requirement.melee",
-        "camp.people.requirement-item.bow", "camp.people.requirement-item.melee", "camp.people.status.home",
-        "camp.people.status.away", "camp.people.controlled", "camp.people.waiting-detail",
-        "camp.people.group-heading", "camp.people.group.gatherer", "camp.people.group.hunter",
-        "camp.people.group.melee-warrior", "camp.people.group.warrior-archer", "camp.people.group.controlled",
-        "camp.people.name-suffix", "camp.people.empty.heading", "camp.people.empty.body", "camp.role.unassigned",
-        "camp.role.gatherer", "camp.role.hunter", "camp.role.melee-warrior", "camp.role.warrior-archer",
-        "camp.activity.idle", "camp.activity.returning", "camp.activity.depositing",
-        "camp.activity.waiting-equipment", "camp.activity.collecting-equipment", "camp.activity.restocking-food",
-        "camp.activity.restocking-arrows", "camp.activity.eating", "camp.activity.gathering",
-        "camp.activity.hunting", "camp.activity.delivering", "camp.activity.hauling", "camp.activity.building",
-        "camp.activity.repairing", "camp.activity.clearing", "camp.activity.guarding", "camp.activity.fleeing",
-        "camp.activity.defending", "camp.activity.retreating", "camp.guard.refuge", "camp.site.name",
-        "camp.structure.main", "camp.structure.wall", "camp.structure.tower", "camp.structure.clearing",
-        "camp.side.left", "camp.side.right", "camp.pending.recruiting", "camp.pending.job", "camp.pending.opening",
-        "camp.success.recruit", "camp.success.job", "camp.error.not-completed", "camp.error.unavailable",
-        "camp.action.recruit", "camp.action.job", "camp.access.survivor", "camp.survivor.name", "item.IT-08.name",
-        "item.IT-09.name", "item.IT-10.name",
+        "camp.people.recruit", "camp.people.population", "camp.people.money", "camp.people.recruit-note",
+        "camp.people.recruit-blocked.population", "camp.people.recruit-blocked.money",
+        "camp.people.job-blocked.controlled", "camp.people.plus-blocked.full", "camp.money.need", "camp.people.job",
+        "camp.people.job-current", "camp.people.requirement.none", "camp.people.requirement.bow",
+        "camp.people.requirement.melee", "camp.people.requirement.hammer", "camp.people.requirement.axe",
+        "camp.people.requirement-item.bow", "camp.people.requirement-item.melee", "camp.people.requirement-item.hammer",
+        "camp.people.requirement-item.axe", "camp.people.status.home", "camp.people.status.away",
+        "camp.people.controlled", "camp.people.waiting-detail", "camp.people.group-heading",
+        "camp.people.group.gatherer", "camp.people.group.hunter", "camp.people.group.melee-warrior",
+        "camp.people.group.warrior-archer", "camp.people.group.controlled", "camp.people.name-suffix",
+        "camp.people.empty.heading", "camp.people.empty.body", "camp.role.unassigned", "camp.role.gatherer",
+        "camp.role.hunter", "camp.role.melee-warrior", "camp.role.warrior-archer", "camp.role.worker",
+        "camp.role.lumberjack", "camp.role.workshop-master", "camp.activity.sleeping", "camp.activity.alarm",
+        "camp.activity.sawing", "camp.activity.crafting", "camp.activity.foraging", "camp.activity.carrying-wood",
+        "camp.activity.idle", "camp.activity.returning", "camp.activity.depositing", "camp.activity.waiting-equipment",
+        "camp.activity.collecting-equipment", "camp.activity.restocking-food", "camp.activity.restocking-arrows",
+        "camp.activity.eating", "camp.activity.gathering", "camp.activity.hunting", "camp.activity.delivering",
+        "camp.activity.hauling", "camp.activity.building", "camp.activity.repairing", "camp.activity.clearing",
+        "camp.activity.guarding", "camp.activity.fleeing", "camp.activity.defending", "camp.activity.retreating",
+        "camp.guard.refuge", "camp.site.name", "camp.structure.main", "camp.structure.wall", "camp.structure.tower",
+        "camp.structure.clearing", "camp.structure.barracks", "camp.structure.sawmill", "camp.structure.workshop",
+        "camp.cue.building", "camp.side.left", "camp.side.right", "camp.pending.recruiting", "camp.pending.job",
+        "camp.pending.opening", "camp.success.recruit", "camp.success.job", "camp.error.not-completed",
+        "camp.error.unavailable", "camp.action.recruit", "camp.action.job", "camp.access.survivor", "camp.access.main",
+        "camp.survivor.name", "item.IT-08.name", "item.IT-09.name", "item.IT-10.name",
     ];
 
     /// <summary>Gets the selected survivor ID; selection is by identity, never by label (E154).</summary>
@@ -90,8 +104,8 @@ internal sealed class FoundationCampRoster
 
     /// <summary>
     /// Builds the People view from one readback: the D-09 header from the camp scope of the epoch and the status
-    /// scope's carried money (B-10), the six groups, and the selected survivor's detail or the empty state. A missing
-    /// count, money or camp-recruit row throws CAMP_ROSTER_SCOPE (UIC-09).
+    /// scope's carried money (B-10), the groups, and the selected survivor's detail or the empty state. A missing
+    /// count, tool list, money or camp-recruit row throws CAMP_ROSTER_SCOPE (UIC-09).
     /// </summary>
     internal CampRosterView Build(FoundationCampCopy copy, FoundationRunReadback readback, long epoch, string survivor,
             CampWindowOutcome? result, CampWindowSubmission? inFlight, long now)
@@ -190,7 +204,7 @@ internal sealed class FoundationCampRoster
     }
 
     /// <summary>
-    /// Builds the fixed D-09 header: the recruit button with its row price (or the pending label), the counts,
+    /// Builds the fixed D-09 header: the recruit button with its row price (or the pending label), people and places,
     /// carried money and the reason line: the recruit result first, then the blocking rule or the eligible note.
     /// </summary>
     private CampRosterHeader Head(CampRosterContext context, string survivor, long now)
@@ -206,9 +220,6 @@ internal sealed class FoundationCampRoster
                     arguments: [CampCopyArgument.Integer(name: "price", value: scope.Recruit.price)]),
             RecruitEnabled = Reader.Same(left: scope.Recruit.status, right: "Accepted") && context.InFlight is null,
             Price = scope.Recruit.price,
-            Fireside = copy.Format(id: "camp.people.fireside", arguments: [CampCopyArgument.Integer(name: "count",
-                    value: scope.Fireside), CampCopyArgument.Integer(name: "limit", value: scope.FiresideLimit)]),
-            FiresideOver = scope.Fireside > scope.FiresideLimit,
             Population = copy.Format(id: "camp.people.population",
                     arguments: [CampCopyArgument.Integer(name: "population", value: scope.Population),
                         CampCopyArgument.Integer(name: "places", value: scope.PopulationCap)]),
@@ -252,7 +263,7 @@ internal sealed class FoundationCampRoster
     }
 
     /// <summary>
-    /// Builds the six groups in fixed order: the five jobs, always shown, then Controlled by players.
+    /// Builds the groups in fixed order: every job, always shown, then Controlled by players.
     /// </summary>
     private ImmutableArray<CampRosterGroup> Groups(CampRosterContext context, ImmutableArray<CampRosterPerson> people,
             long now)
@@ -283,7 +294,7 @@ internal sealed class FoundationCampRoster
 
     /// <summary>
     /// Builds the selected survivor's detail: name, status, activity, the reason line (job result, then a
-    /// survivor-level block, the waiting detail or the opening line) and the five job rows in authored order.
+    /// survivor-level block, the waiting detail or the opening line) and one job row per job in authored order.
     /// </summary>
     private CampRosterDetail Describe(CampRosterContext context, CampRosterPerson person)
     {
@@ -294,8 +305,7 @@ internal sealed class FoundationCampRoster
         string? shared = Roles.Select(selector: (role, index) => (role, row: rows[index])).Where(predicate: entry =>
                 !Reader.Same(left: entry.role.Id, right: person.Role) && entry.row is
                 {
-                    status: "NotAtMainBuilding"
-                            or "Controlled" or "SurvivorGone"
+                    status: "Controlled" or "SurvivorGone"
                 }).Select(selector: entry => Wording.JobStatus(context: context,
                         person: person, label: label, status: entry.row?.status ?? "",
                         price: 0)).FirstOrDefault();

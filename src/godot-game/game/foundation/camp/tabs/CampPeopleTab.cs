@@ -41,7 +41,7 @@ internal sealed class CampPeopleTab
 
     /// <summary>
     /// Builds the People controls at the UI-SPEC content-local frames in focus order: the header row, the reason
-    /// line, the roster with its six group headings, then the detail with its five job rows. Then it fills them.
+    /// line, the roster with its group headings, then the detail with its job rows. Then it fills them.
     /// </summary>
     internal void DrawPeople(Control content)
     {
@@ -56,7 +56,6 @@ internal sealed class CampPeopleTab
         _people = new PeopleControls
         {
             Recruit = recruit,
-            Fireside = HeaderCaption(content: content, name: "FiresideCount"),
             Population = HeaderCaption(content: content, name: "PopulationCount"),
             Money = HeaderCaption(content: content, name: "CarriedMoney"),
             Reason = _layout.TextAt(content: content, name: "RecruitReason", at: new Rect(x: PeopleLeft, y: ReasonTop,
@@ -140,7 +139,7 @@ internal sealed class CampPeopleTab
         return caption;
     }
 
-    /// <summary>Adds the roster and its six 40 px group headings in 16 px bold (UA-13), in the fixed order.</summary>
+    /// <summary>Adds the roster and its 40 px group headings in 16 px bold (UA-13), in the fixed order.</summary>
     private ImmutableDictionary<string, Label> DrawGroups(Control content, ScrollContainer roster, VBoxContainer rows)
     {
         _gateway.RequireThread();
@@ -172,7 +171,7 @@ internal sealed class CampPeopleTab
     }
 
     /// <summary>
-    /// Builds the scrolling detail: heading, status, activity, reason, five job rows and the empty state.
+    /// Builds the scrolling detail: heading, status, activity, reason, the job rows and the empty state.
     /// </summary>
     private DetailControls DrawDetail(Control content)
     {
@@ -231,9 +230,8 @@ internal sealed class CampPeopleTab
     }
 
     /// <summary>
-    /// Writes the fixed header row and its reason line (UIC-14: a fireside above its limit in the warning emphasis).
-    /// A reason longer than two lines grows to its wrapped height and pushes the roster top down, so the roster
-    /// shrinks and scrolls instead of overlapping.
+    /// Writes the fixed header row and its reason line. A reason longer than two lines grows to its wrapped height
+    /// and pushes the roster top down, so the roster shrinks and scrolls instead of overlapping.
     /// </summary>
     private void ApplyHeader(PeopleControls people, CampRosterHeader header)
     {
@@ -242,17 +240,15 @@ internal sealed class CampPeopleTab
         people.Recruit.TooltipText = header.Recruit;
         people.Recruit.Disabled = !header.RecruitEnabled;
         people.Recruit.Size = new Vector2(x: 0, y: RowHeight);
-        people.Fireside.Text = header.Fireside;
-        people.Fireside.Modulate = header.FiresideOver ? StylePalette.WarningTint : Colors.White;
         people.Population.Text = header.Population;
         people.Money.Text = header.Money;
-        foreach (Label caption in new[] { people.Fireside, people.Population, people.Money })
+        foreach (Label caption in new[] { people.Population, people.Money })
         {
             caption.Size = new Vector2(x: 0, y: RowHeight);
         }
 
         _layout.Flow(left: PeopleLeft, top: 0, height: RowHeight,
-                controls: [people.Recruit, people.Fireside, people.Population, people.Money], gap: HeaderGap);
+                controls: [people.Recruit, people.Population, people.Money], gap: HeaderGap);
         people.Reason.Text = header.Reason;
         float height = Math.Max(val1: RowHeight, val2: people.Reason.GetCombinedMinimumSize().Y);
         people.Reason.Size = new Vector2(x: ColumnWidth, y: height);
@@ -262,7 +258,7 @@ internal sealed class CampPeopleTab
     }
 
     /// <summary>
-    /// Writes the six group headings and the survivor rows, kept by survivor ID: missing rows are created, gone rows
+    /// Writes the group headings and the survivor rows, kept by survivor ID: missing rows are created, gone rows
     /// retired, every row moved to the view order and its pressed state set without signals (UIC-17).
     /// </summary>
     private void ApplyRoster(PeopleControls people, CampRosterView view)
@@ -486,7 +482,6 @@ internal sealed class CampPeopleTab
     {
         internal Dictionary<string, CampSurvivorRow> Survivors { get; } = new(comparer: StringComparer.Ordinal);
         internal required Button Recruit { get; init; }
-        internal required Label Fireside { get; init; }
         internal required Label Population { get; init; }
         internal required Label Money { get; init; }
         internal required Label Reason { get; init; }

@@ -37,6 +37,11 @@ internal static class CampRosterReader
         ["Building"] = "camp.activity.building",
         ["Repairing"] = "camp.activity.repairing",
         ["Clearing"] = "camp.activity.clearing",
+        ["Sheltering"] = "camp.activity.sleeping",
+        ["Mustering"] = "camp.activity.alarm",
+        ["Sawing"] = "camp.activity.sawing",
+        ["Crafting"] = "camp.activity.crafting",
+        ["Foraging"] = "camp.activity.foraging",
         ["Guarding"] = "camp.activity.guarding",
         ["Fleeing"] = "camp.activity.fleeing",
         ["Defending"] = "camp.activity.defending",
@@ -144,7 +149,10 @@ internal static class CampRosterReader
                 x: Whole(value: Field(row: row, name: "X"))))];
     }
 
-    /// <summary>Reads the camp scope of the epoch (counts and rows) and the status scope's carried money.</summary>
+    /// <summary>
+    /// Reads the camp scope of the epoch (people and places, the tool stock and the rows) and the status scope's
+    /// carried money.
+    /// </summary>
     internal static CampRosterScope ReadScope(FoundationRunReadback readback, long epoch, string survivor)
     {
         if (!readback.Views.TryGetValue(key: Interaction.CampScope, value: out FoundationRunView? view)
@@ -176,12 +184,13 @@ internal static class CampRosterReader
             }
         }
 
-        return new CampRosterScope(fireside: Count(header: view.Header, name: "Fireside"),
-                firesideLimit: Count(header: view.Header, name: "FiresideLimit"),
-                population: Count(header: view.Header, name: "Population"),
+        return new CampRosterScope(population: Count(header: view.Header, name: "Population"),
                 populationCap: Count(header: view.Header, name: "PopulationCap"), money: money,
-                recruit: recruit ?? throw Fail(code: "CAMP_ROSTER_SCOPE", detail: Roster.RecruitKind), roles: roles);
+                recruit: recruit ?? throw Fail(code: "CAMP_ROSTER_SCOPE", detail: Roster.RecruitKind), roles: roles,
+                tools: Tools(header: view.Header));
     }
+
+    private const int ToolRows = 32;
 
     private static CampRosterPerson Read(JsonElement row)
     {
@@ -230,6 +239,48 @@ internal static class CampRosterReader
     {
         return value.ValueKind is JsonValueKind.Number && value.TryGetInt64(value: out long number) ? number
                 : throw Fail(code: "CAMP_ROSTER_ROW", detail: value.GetRawText());
+    }
+
+    /// <summary>
+    /// Reads the header member Tools: null gives no stock; else at most 32 rows, each one job with its usable stash
+    /// stock. A missing member, another shape or a job named twice throws CAMP_ROSTER_SCOPE. A row of a job that the
+    /// client does not know is skipped: the number is only shown and decides no rule.
+    /// </summary>
+    private static Dictionary<string, long> Tools(JsonElement header)
+    {
+        var tools = new Dictionary<string, long>(comparer: StringComparer.Ordinal);
+        if (!header.TryGetProperty(propertyName: "Tools", value: out JsonElement rows)
+                || rows.ValueKind is not (JsonValueKind.Null or JsonValueKind.Array)
+                || rows.ValueKind is JsonValueKind.Array && rows.GetArrayLength() > ToolRows)
+        {
+            throw Fail(code: "CAMP_ROSTER_SCOPE", detail: "Tools");
+        }
+
+        if (rows.ValueKind is JsonValueKind.Null)
+        {
+            return tools;
+        }
+
+        var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
+        foreach (JsonElement row in rows.EnumerateArray())
+        {
+            if (row.ValueKind is not JsonValueKind.Object
+                    || !row.TryGetProperty(propertyName: "Role", value: out JsonElement role)
+                    || role.ValueKind is not JsonValueKind.String || role.GetString() is not { Length: > 0 } job
+                    || !row.TryGetProperty(propertyName: "Stock", value: out JsonElement stock)
+                    || stock.ValueKind is not JsonValueKind.Number || !stock.TryGetInt64(value: out long count)
+                    || count < 0 || !seen.Add(item: job))
+            {
+                throw Fail(code: "CAMP_ROSTER_SCOPE", detail: "Tools");
+            }
+
+            if (Roster.Roles.Any(predicate: item => Same(left: item.Id, right: job)))
+            {
+                tools.Add(key: job, value: count);
+            }
+        }
+
+        return tools;
     }
 
     private static long Count(JsonElement header, string name)

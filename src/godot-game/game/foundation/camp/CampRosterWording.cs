@@ -37,17 +37,23 @@ internal static class CampRosterWording
         return [.. labels];
     }
 
-    /// <summary>Orders rows by displayed name (invariant culture), then by ordinal survivor ID (UA-8).</summary>
+    /// <summary>
+    /// Orders rows by displayed name, then by ordinal survivor ID (UA-8). A name is read with its numbers, so
+    /// Survivor 2 stands before Survivor 10; names that this reading cannot tell apart keep the invariant culture
+    /// order of the whole name.
+    /// </summary>
     internal static int Order((string Label, string Id) left, (string Label, string Id) right)
     {
-        int byName = StringComparer.InvariantCulture.Compare(x: left.Label, y: right.Label);
+        int byRuns = Runs(left: left.Label, right: right.Label);
+        int byName = byRuns != 0 ? byRuns : StringComparer.InvariantCulture.Compare(x: left.Label, y: right.Label);
         return byName != 0 ? byName : StringComparer.Ordinal.Compare(x: left.Id, y: right.Id);
     }
 
     /// <summary>
-    /// Gets a survivor's current activity text: the controller for a player-controlled survivor, otherwise the
-    /// camp.activity row of its committed kind with its food, site or post. An unresolvable target fails closed
-    /// (CAMP_ROSTER_TARGET). Fleeing, Defending and Retreating keep the committed interruption visible (D-17).
+    /// Gets a survivor's current activity text: the controller for a player-controlled survivor, the carry row of
+    /// its job while its record is the carry of that job, otherwise the camp.activity row of its committed kind with
+    /// its food, site or post. An unresolvable target fails closed (CAMP_ROSTER_TARGET). Fleeing, Defending and
+    /// Retreating keep the committed interruption visible (D-17).
     /// </summary>
     internal static string Activity(FoundationCampCopy copy, CampRosterPerson person, JsonElement world)
     {
@@ -55,6 +61,13 @@ internal static class CampRosterWording
         {
             return copy.Format(id: "camp.people.controlled",
                     arguments: [CampCopyArgument.Integer(name: "slot", value: slot)]);
+        }
+
+        CampRosterRole? job = FoundationCampRoster.Roles.FirstOrDefault(predicate: role =>
+                Reader.Same(left: role.Id, right: person.Role));
+        if (job?.Carry is { } carry && job.Carries(activity: person.Activity, target: person.TargetId))
+        {
+            return copy.Text(id: carry);
         }
 
         return person.Activity switch
@@ -72,30 +85,37 @@ internal static class CampRosterWording
     }
 
     /// <summary>
-    /// Gets a site's title: the main building, or `{structure} {number} ({side})` with the number ranked by distance
-    /// (|X| ascending, then ordinal ID) within its kind and side. 07-24 reuses it for site titles.
+    /// Gets a site's title. The main building is its plain word, and so is a barracks, a sawmill or a workshop while
+    /// the camp has one site of that kind. A site of a kind without words reads as a building. Every other site is
+    /// `{structure} {number} ({side})` with the number ranked by distance (|X| ascending, then ordinal ID) within its
+    /// kind and side. An unknown site or side fails closed (CAMP_ROSTER_TARGET). 07-24 reuses it for site titles.
     /// </summary>
     internal static string SiteLabel(FoundationCampCopy copy, JsonElement world, string siteId)
     {
         ImmutableArray<CampRosterSite> sites = Reader.Sites(world: world);
         CampRosterSite site = sites.FirstOrDefault(predicate: item => Reader.Same(left: item.Id, right: siteId))
                 ?? throw Reader.Fail(code: "CAMP_ROSTER_TARGET", detail: siteId);
-        if (Reader.Same(left: site.Kind, right: "Main"))
+        bool several = sites.Count(predicate: item => Reader.Same(left: item.Kind, right: site.Kind)) > 1;
+        (string structure, bool numbered) = site.Kind switch
         {
-            return copy.Text(id: "camp.structure.main");
+            "Main" => ("camp.structure.main", false),
+            "Wall" => ("camp.structure.wall", true),
+            "Tower" => ("camp.structure.tower", true),
+            "Clearing" => ("camp.structure.clearing", true),
+            "Barracks" => ("camp.structure.barracks", several),
+            "Sawmill" => ("camp.structure.sawmill", several),
+            "Workshop" => ("camp.structure.workshop", several),
+            _ => ("camp.cue.building", false),
+        };
+        if (!numbered)
+        {
+            return copy.Text(id: structure);
         }
 
         string side = site.Side switch
         {
             "Left" => "camp.side.left",
             "Right" => "camp.side.right",
-            _ => throw Reader.Fail(code: "CAMP_ROSTER_TARGET", detail: siteId),
-        };
-        string structure = site.Kind switch
-        {
-            "Wall" => "camp.structure.wall",
-            "Tower" => "camp.structure.tower",
-            "Clearing" => "camp.structure.clearing",
             _ => throw Reader.Fail(code: "CAMP_ROSTER_TARGET", detail: siteId),
         };
         int number = 1 + sites.Where(predicate: item => Reader.Same(left: item.Kind, right: site.Kind)
@@ -112,7 +132,8 @@ internal static class CampRosterWording
     }
 
     /// <summary>
-    /// Gives the recruit reason for a host status: a blocking rule, the eligible note or unavailable.
+    /// Gives the recruit reason for a host status: a blocking rule, the main building out of reach, the eligible
+    /// note or unavailable.
     /// </summary>
     internal static (string text, string id) RecruitStatus(CampRosterContext context, string status)
     {
@@ -121,10 +142,6 @@ internal static class CampRosterWording
         return status switch
         {
             "Accepted" => (copy.Text(id: "camp.people.recruit-note"), "camp.people.recruit-note"),
-            "FiresideFull" => (copy.Format(id: "camp.people.recruit-blocked.fireside", arguments:
-                    [CampCopyArgument.Integer(name: "count", value: scope.Fireside),
-                        CampCopyArgument.Integer(name: "limit", value: scope.FiresideLimit)]),
-                    "camp.people.recruit-blocked.fireside"),
             "PopulationLimit" => (copy.Format(id: "camp.people.recruit-blocked.population", arguments:
                     [CampCopyArgument.Integer(name: "population", value: scope.Population),
                         CampCopyArgument.Integer(name: "places", value: scope.PopulationCap)]),
@@ -133,12 +150,14 @@ internal static class CampRosterWording
                     [CampCopyArgument.Integer(name: "price", value: scope.Recruit.price),
                         CampCopyArgument.Integer(name: "money", value: scope.Money)]),
                         "camp.people.recruit-blocked.money"),
+            "OutOfReach" => (copy.Text(id: "camp.access.main"), "camp.access.main"),
             _ => (copy.Text(id: "camp.error.unavailable"), "camp.error.unavailable"),
         };
     }
 
     /// <summary>
-    /// Gives a job reason for a host status about one survivor, or null for Accepted and the current job.
+    /// Gives a job reason for a host status about one survivor, or null for Accepted and the current job. A full job
+    /// and a job whose building does not stand have one status and read as a full job here.
     /// </summary>
     internal static string? JobStatus(CampRosterContext context, CampRosterPerson person, string label,
             string status, int price)
@@ -147,16 +166,12 @@ internal static class CampRosterWording
         return status switch
         {
             "Accepted" or "NotEligible" => null,
-            "NotAtMainBuilding" => copy.Format(id: "camp.people.job-blocked.away",
-                    arguments: [CampCopyArgument.Label(name: "name", value: label)]),
             "Controlled" => copy.Format(id: "camp.people.job-blocked.controlled",
                     arguments: [CampCopyArgument.Integer(name: "slot", value: person.ControllerSlot ?? 0)]),
             "SurvivorGone" => copy.Format(id: "camp.access.survivor",
                     arguments: [CampCopyArgument.Label(name: "name", value: label)]),
-            "FiresideFull" => copy.Format(id: "camp.people.job-blocked.fireside", arguments:
-                    [CampCopyArgument.Integer(name: "count", value: context.Scope.Fireside),
-                        CampCopyArgument.Integer(name: "limit", value: context.Scope.FiresideLimit),
-                        CampCopyArgument.Label(name: "name", value: label)]),
+            "JobFull" => copy.Text(id: "camp.people.plus-blocked.full"),
+            "OutOfReach" => copy.Text(id: "camp.access.main"),
             "InsufficientMoney" => copy.Format(id: "camp.money.need", arguments:
                     [CampCopyArgument.Integer(name: "price", value: price),
                         CampCopyArgument.Integer(name: "money", value: context.Scope.Money)]),
@@ -185,6 +200,57 @@ internal static class CampRosterWording
     }
 
     private static readonly ImmutableArray<string> _foods = ["IT-08", "IT-09", "IT-10"];
+
+    /// <summary>
+    /// Compares two names run by run. A run is a row of ASCII digits or a row of other characters. A digit run stands
+    /// before a text run, two digit runs compare by their number and two text runs by the invariant culture. The
+    /// first difference decides, and the name that ends first stands first.
+    /// </summary>
+    private static int Runs(string left, string right)
+    {
+        int start = 0;
+        int other = 0;
+        while (start < left.Length && other < right.Length)
+        {
+            int end = RunEnd(text: left, start: start);
+            int otherEnd = RunEnd(text: right, start: other);
+            bool digits = char.IsAsciiDigit(c: left[start]);
+            bool otherDigits = char.IsAsciiDigit(c: right[other]);
+            int order = digits != otherDigits ? otherDigits.CompareTo(value: digits)
+                    : digits ? Numbers(left: left[start..end], right: right[other..otherEnd])
+                            : StringComparer.InvariantCulture.Compare(x: left[start..end], y: right[other..otherEnd]);
+            if (order != 0)
+            {
+                return order;
+            }
+
+            start = end;
+            other = otherEnd;
+        }
+
+        return (left.Length - start).CompareTo(value: right.Length - other);
+    }
+
+    private static int RunEnd(string text, int start)
+    {
+        bool digits = char.IsAsciiDigit(c: text[start]);
+        int end = start + 1;
+        while (end < text.Length && char.IsAsciiDigit(c: text[end]) == digits)
+        {
+            end++;
+        }
+
+        return end;
+    }
+
+    /// <summary>Compares two digit runs by their number without parsing them: leading zeros do not count.</summary>
+    private static int Numbers(string left, string right)
+    {
+        string first = left.TrimStart(trimChar: '0');
+        string second = right.TrimStart(trimChar: '0');
+        return first.Length != second.Length ? first.Length.CompareTo(value: second.Length)
+                : string.CompareOrdinal(strA: first, strB: second);
+    }
 
     /// <summary>Names the food of a Gathering target: a Plants row's food, or a sale food ID itself.</summary>
     private static string Gathered(FoundationCampCopy copy, JsonElement world, string? target)

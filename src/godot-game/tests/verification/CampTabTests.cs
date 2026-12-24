@@ -355,9 +355,10 @@ public sealed class CampTabTests
         CampRosterView view = roster.Build(copy: copy, readback: before, epoch: epoch, survivor: Owner, result: null,
                 inFlight: null, now: 0);
         CampRosterHeader header = view.Header;
-        (header.Recruit, header.RecruitEnabled, header.Fireside, header.Population, header.Money, header.Reason)
-                .ShouldBe(expected: ("Buy recruit · 12 money", true, "Fireside 7 / 8", "Population 8 / 100",
-                        "Your money 12", "Recruits arrive unassigned with a shirt, trousers and boots."));
+        (header.Recruit, header.RecruitEnabled, CampOldFireLabel.Text(header: header), header.Population,
+                header.Money, header.Reason).ShouldBe(expected: ("Buy recruit · 12 money", true, "Fireside 7 / 8",
+                        "Population 8 / 100", "Your money 12",
+                        "Recruits arrive unassigned with a shirt, trousers and boots."));
         CampWindowTerms terms = Roster.Recruit(view: view).ShouldNotBeNull();
         (terms.Kind, terms.Request.GetRawText()).ShouldBe(expected: ("camp-recruit", """{"Price":12}"""));
         Model model = OpenModel(epoch: epoch, tab: CampWindowTab.People);
@@ -508,10 +509,11 @@ public sealed class CampTabTests
         CampRosterHeader over = Head(status: "FiresideFull", fireside: 9, limit: 8);
         string full9 = "Fireside full (9 / 8). Complete a main building upgrade or give a survivor a job "
                 + "to free a place.";
-        (over.FiresideOver, over.RecruitEnabled, over.Fireside, over.Reason).ShouldBe(expected: (true, false,
-                "Fireside 9 / 8", full9));
-        Head(status: "Accepted", fireside: 11, limit: 12).Fireside.ShouldBe(expected: "Fireside 11 / 12");
-        Head(status: "FiresideFull", fireside: 16, limit: 16).FiresideOver.ShouldBeFalse();
+        (CampOldFireLabel.Over(header: over), over.RecruitEnabled, CampOldFireLabel.Text(header: over), over.Reason)
+                .ShouldBe(expected: (true, false, "Fireside 9 / 8", full9));
+        CampOldFireLabel.Text(header: Head(status: "Accepted", fireside: 11, limit: 12))
+                .ShouldBe(expected: "Fireside 11 / 12");
+        CampOldFireLabel.Over(header: Head(status: "FiresideFull", fireside: 16, limit: 16)).ShouldBeFalse();
         CampRosterHeader full = Head(status: "PopulationLimit", fireside: 3, limit: 8, population: 100, cap: 100);
         (full.Population, full.Reason).ShouldBe(expected: ("Population 100 / 100",
                 "Camp population limit reached (100 / 100)."));
