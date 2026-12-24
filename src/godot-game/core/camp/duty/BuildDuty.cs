@@ -204,9 +204,11 @@ internal static class BuildDuty
 
     /// <summary>
     /// Gets why a public site row's paid order waits (D-18): null without an order, when destroyed or with a
-    /// counted worker; otherwise the safety refusal of the route from the main building (Night, Route or Danger),
-    /// otherwise Worker. It is the single site waiting rule for structure and clearing rows, reads only public
-    /// facts and is never stored.
+    /// counted worker. At night an order that nobody works waits for the day (Night), inside the borders too,
+    /// because the workers sleep until dawn (specification 17.9, Night shelter); the worker job is asked, because
+    /// only a job that is no guard job sleeps. By day: the safety refusal of the route from the main building
+    /// (Route or Danger), otherwise Worker. It is the single site waiting rule for structure and clearing rows,
+    /// reads only public facts and is never stored.
     /// </summary>
     internal static SiteWaiting? Waiting(RunPublication root, CampSiteRow row)
     {
@@ -215,6 +217,12 @@ internal static class BuildDuty
         if (row.Order is null || row.State == SiteState.Destroyed || row.Workers > 0)
         {
             return null;
+        }
+
+        if (root.Camp.Clock.Night && RunCampSafety.IsCivilian(definitions: root.Definitions,
+                role: root.Definitions.Camp.Jobs.Work.WorkerRole))
+        {
+            return SiteWaiting.Night;
         }
 
         return RunCampSafety.Permit(camp: root.Camp, world: root.World, fromX: root.World.MainBuilding.X,

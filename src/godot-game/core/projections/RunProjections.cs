@@ -2,6 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Camp.Works;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -86,6 +87,7 @@ internal static class RunProjections
             People = CampPeople(root: root),
             Guards = CampGuards(root: root),
             CampEvents = CampEvents(root: root),
+            Works = CampWorksRows.Public(root: root),
         };
         return (root.Snapshot, JsonSerializer.SerializeToElement(value: data));
     }

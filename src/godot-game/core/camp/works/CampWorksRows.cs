@@ -1,0 +1,98 @@
+using System;
+using System.Collections.Immutable;
+using System.Linq;
+using System.Text.Json;
+using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Session;
+
+namespace KingdomZombies.Core.Camp.Works;
+
+/// <summary>
+/// Builds the public collection Works: one row for the main building, always, and one row for every structure
+/// record of a barracks, a sawmill or a workshop, in ordinal id order. A camp without such a record has no row for
+/// it. Each kind of row has its own private method, so a change to one kind of building touches one method.
+/// </summary>
+internal static class CampWorksRows
+{
+    /// <summary>Lists the rows in ordinal id order. Nothing throws for a missing record or Defense row.</summary>
+    internal static ImmutableArray<WorksRow> Rows(RunPublication root)
+    {
+        return [.. root.Camp.Sites.Structures
+                .Where(predicate: structure => structure.Kind is SiteKind.Barracks or SiteKind.Sawmill
+                        or SiteKind.Workshop)
+                .Select(selector: structure => structure.Kind switch
+                {
+                    SiteKind.Barracks => Barracks(root: root, structure: structure),
+                    SiteKind.Sawmill => Sawmill(root: root, structure: structure),
+                    _ => Workshop(structure: structure),
+                })
+                .Append(element: Main(root: root))
+                .OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal)];
+    }
+
+    /// <summary>
+    /// Writes every row as a JSON object with the eleven members in their fixed order. A member that is not set is
+    /// written as null, and a product as an object with its definition id and its quantity.
+    /// </summary>
+    internal static ImmutableArray<JsonElement> Public(RunPublication root)
+    {
+        return [.. Rows(root: root).Select(selector: row => JsonSerializer.SerializeToElement(value: new
+        {
+            row.Id,
+            row.Inside,
+            row.Places,
+            row.Alarm,
+            row.Workers,
+            row.WorkerLimit,
+            row.Working,
+            row.Wood,
+            row.WoodLimit,
+            row.Queue,
+            Products = row.Products?.Select(selector: product => new { product.DefinitionId, product.Quantity }),
+        }))];
+    }
+
+    /// <summary>
+    /// Gives the row of the main building: the people inside it and the places of its completed level, counted as
+    /// the places of the camp count them.
+    /// </summary>
+    private static WorksRow Main(RunPublication root)
+    {
+        int tier = RunCampPeople.CompletedMainTier(root: root);
+        return new WorksRow(id: RunCampSites.MainId)
+        {
+            Inside = CampShelter.Inside(population: root.Population, buildingId: RunCampSites.MainId),
+            Places = tier < 1 ? 0 : root.Definitions.Camp.Jobs.Recruitment.Places(completedMainTier: tier),
+        };
+    }
+
+    /// <summary>
+    /// Gives the row of a barracks: the people inside it and the places of its completed living level, 0 for a
+    /// site that is unbuilt, a frame or destroyed.
+    /// </summary>
+    private static WorksRow Barracks(RunPublication root, CampStructure structure)
+    {
+        return new WorksRow(id: structure.Id)
+        {
+            Inside = CampShelter.Inside(population: root.Population, buildingId: structure.Id),
+            Places = CampBuildingSites.Capacity(world: root.World, definitions: root.Definitions,
+                    structure: structure)?.Places ?? 0,
+        };
+    }
+
+    /// <summary>Gives the row of a sawmill: the people inside it. It has no places.</summary>
+    private static WorksRow Sawmill(RunPublication root, CampStructure structure)
+    {
+        return new WorksRow(id: structure.Id)
+        {
+            Inside = CampShelter.Inside(population: root.Population, buildingId: structure.Id),
+        };
+    }
+
+    /// <summary>Gives the row of a workshop. Nobody goes inside it and it has no places.</summary>
+    private static WorksRow Workshop(CampStructure structure)
+    {
+        return new WorksRow(id: structure.Id);
+    }
+}

@@ -11,13 +11,13 @@ using KingdomZombies.Foundation.Session;
 namespace KingdomZombies.Foundation.Camp;
 
 /// <summary>
-/// Holds the engine-free camp wire tables and validators: the public clock header, the seven public camp
+/// Holds the engine-free camp wire tables and validators: the public clock header, the eight public camp
 /// collections and the private camp scope. Validation checks types and domains only, never feature semantics.
 /// </summary>
 internal static class FoundationCampProtocol
 {
     internal static ImmutableArray<string> Collections { get; } =
-            ["Sites", "Portals", "Plants", "Wildlife", "People", "Guards", "CampEvents"];
+            ["Sites", "Portals", "Plants", "Wildlife", "People", "Guards", "CampEvents", "Works"];
     internal static ImmutableArray<string> ClockFields { get; } = ["Day", "Night", "PhaseStartedAt", "PhaseEndsAt"];
     internal static ImmutableArray<string> SiteFields { get; } =
     [
@@ -117,6 +117,9 @@ internal static class FoundationCampProtocol
                 FoundationProtocol.Shape(value: row, names: Fields(names: GuardFields));
                 _ = (Id(value: row, name: "Id"), Id(value: row, name: "StructureId"),
                         OptionalId(value: row, name: "TargetId"));
+                break;
+            case "Works":
+                CampWorksProtocol.ValidateRow(row: row);
                 break;
             case "CampEvents":
                 FoundationProtocol.Shape(value: row, names: Fields(names: EventFields));
