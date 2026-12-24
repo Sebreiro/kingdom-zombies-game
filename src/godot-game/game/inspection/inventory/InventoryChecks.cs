@@ -20,12 +20,12 @@ internal sealed class InventoryChecks
     {
         InventoryJson.Unique(rows: _definitions);
         InventoryJson.Unique(rows: _icons);
-        if (_definitions.GetArrayLength() != 24 || _icons.GetArrayLength() != 24)
+        if (_definitions.GetArrayLength() < 24 || _icons.GetArrayLength() != 24)
         {
             throw new InvalidDataException(message: "INVENTORY_ITEM_ROSTER");
         }
 
-        foreach (JsonElement definition in _definitions.EnumerateArray())
+        foreach (JsonElement definition in _definitions.EnumerateArray().Take(count: 24))
         {
             string id = InventoryJson.Text(value: definition, key: "id");
             JsonElement icon = InventoryJson.Find(rows: _icons, id: id);

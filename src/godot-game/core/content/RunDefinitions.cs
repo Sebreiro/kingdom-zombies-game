@@ -263,7 +263,7 @@ internal sealed class RunDefinitions
     {
         Dictionary<string, JsonElement> rows = IndexById(rows: JsonFields.Array(parent: root, field: "food"),
                 field: "itemRef");
-        Require(condition: rows.Count == 3, field: "food");
+        Require(condition: rows.Count == 4, field: "food");
         ImmutableDictionary<string, FoodNutrition>.Builder food =
                 ImmutableDictionary.CreateBuilder<string, FoodNutrition>(keyComparer: StringComparer.Ordinal);
         foreach ((string id, JsonElement row) in rows)
@@ -280,7 +280,7 @@ internal sealed class RunDefinitions
 
     private static StartSettings ReadStart(JsonElement root, ImmutableDictionary<string, ItemDefinition> items)
     {
-        int survivors = Integer(parent: root, field: "startingSurvivors", minimum: 8, maximum: 8);
+        int survivors = Integer(parent: root, field: "startingSurvivors", minimum: 6, maximum: 6);
         int players = Integer(parent: root, field: "playerLimit", minimum: 4, maximum: 4);
         string role = Text(parent: root, field: "initialUncontrolledRole");
         ImmutableArray<string> outfit = ReadOutfit(parent: root, field: "startingOutfit");

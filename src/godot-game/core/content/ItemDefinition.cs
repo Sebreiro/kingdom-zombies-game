@@ -25,5 +25,5 @@ internal sealed record ItemDefinition
     internal GridSize? Storage { get; }
     internal decimal? MaximumCondition { get; }
     internal ItemAppearance Appearance { get; }
-    internal bool IsFood => Id is "IT-08" or "IT-09" or "IT-10";
+    internal bool IsFood => Id is "IT-08" or "IT-09" or "IT-10" or "IT-28";
 }

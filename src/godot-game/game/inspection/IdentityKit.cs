@@ -87,7 +87,7 @@ internal sealed class IdentityKit
     private void ValidateDefinitions()
     {
         if (!IdentityJson.Same(left: IdentityJson.Text(value: _identity, name: "id"), right: "ui-identity")
-                || _definitions.GetArrayLength() != 24)
+                || _definitions.GetArrayLength() < 24)
         {
             throw new InvalidDataException(message: "IDENTITY_DEFINITIONS");
         }

@@ -62,6 +62,7 @@ internal static class CombatDefinitionsReader
         [
             ("weapon.knife", "IT-03"), ("weapon.club", "IT-04"), ("weapon.machete", "IT-05"),
             ("weapon.bat", "IT-06"), ("weapon.bow", "IT-07"),
+            ("weapon.hammer", "IT-25"), ("weapon.axe", "IT-26"),
         ];
         ImmutableDictionary<string, AttackDefinition>.Builder result =
                 ImmutableDictionary.CreateBuilder<string, AttackDefinition>(
