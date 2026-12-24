@@ -1579,6 +1579,19 @@ test('LanRace_TwoSends_OneSquadOut', () => {
     /CAMP_RACE one rally loser guest-1 charged 25/);
 });
 
+test('PostBehind_Shooter_KeepsOutOfItsReach', () => {
+  const {postBehind} = headless.helpers;
+  const zombie = (X, Archetype, Items = []) => ({X, Archetype, Items});
+  const armed = quantity => [{Definition: 'IT-07', Quantity: 1}, {Definition: 'IT-02', Quantity: quantity}];
+  assert.equal(postBehind({Zombies: []}), 22_000);
+  assert.equal(postBehind({Zombies: [zombie(-9000, 'shambler'), zombie(39_000, 'shambler')]}), 22_000);
+  assert.equal(postBehind({Zombies: [zombie(36_000, 'shambler')]}), 19_000);
+  assert.equal(postBehind({Zombies: [zombie(36_000, 'shambler'), zombie(39_000, 'archer', armed(5))]}), 13_000);
+  assert.equal(postBehind({Zombies: [zombie(39_000, 'archer', armed(0))]}), 22_000, 'an empty bow reaches nobody');
+  assert.equal(postBehind({Zombies: [zombie(39_000, 'spitter')]}), 13_000);
+  assert.equal(postBehind({Zombies: [zombie(12_000, 'archer', armed(5))]}), 4000);
+});
+
 test('PlaceRow_RoundedZombie_IsMeantInside', () => {
   const {meantPlace} = headless.helpers;
   const ground = [-101_087, 101_176];

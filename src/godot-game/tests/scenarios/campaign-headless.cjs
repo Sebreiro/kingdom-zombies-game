@@ -1883,11 +1883,17 @@ function clearWay(row, from, to, keep = QuietSubunits) {
   return row.Zombies.every(zombie => zombie.X < low - keep || zombie.X > high + keep);
 }
 
+// Whether a zombie can hit somebody from far away: with a spit, or with a bow that still has arrows.
+const shoots = zombie => zombie.Archetype === 'spitter' || zombie.Items.some(item => item.Definition === bow)
+  && arrowsIn(zombie.Items) > 0;
+
 // Where the player waits on the right side: behind the warriors, out of reach of the first zombie, and with the fight
-// when it goes away.
+// when it goes away. A wall can fall at any moment, so he does not rely on it: from everybody who shoots he keeps
+// farther away.
 function postBehind(row) {
-  const front = Math.min(...row.Zombies.filter(zombie => zombie.X > 0).map(zombie => zombie.X), 100_000);
-  return Math.max(4000, Math.min(22_000, front - QuietSubunits - 3000));
+  const places = row.Zombies.filter(zombie => zombie.X > 0)
+    .map(zombie => zombie.X - (shoots(zombie) ? ArrowsEnd : QuietSubunits + 3000));
+  return Math.max(4000, Math.min(22_000, ...places));
 }
 
 // The place between both fights where the player waits: out of the way of every arrow. A shot at the wall or at the
@@ -1904,8 +1910,6 @@ function postBetween(row) {
 // Nobody can shoot at the player on his way, and no other zombie is close enough to reach him.
 const ArmSubunits = 5000;
 function boldWay(row, from, to) {
-  const shoots = zombie => zombie.Archetype === 'spitter' || zombie.Items.some(item => item.Definition === bow)
-    && arrowsIn(zombie.Items) > 0;
   return clearWay({Zombies: row.Zombies.filter(shoots)}, from, to)
     && clearWay({Zombies: row.Zombies.filter(zombie => !shoots(zombie))}, from, to, ArmSubunits);
 }
