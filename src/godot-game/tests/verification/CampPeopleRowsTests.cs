@@ -111,8 +111,8 @@ public sealed class CampPeopleRowsTests
 
     /// <summary>
     /// The host's status closes a job and the row says why, in its second line and on the dead plus: the job is
-    /// full, its building does not stand, or the money is short. A job that nothing closes keeps its price line. A
-    /// survivor that waits for a tool says so in the list.
+    /// full, the building that the line names does not stand, or the money is short. A job that nothing closes keeps
+    /// its price line. A survivor that waits for a tool says so in the list.
     /// </summary>
     [Fact]
     public void PeopleRows_HostStatus_ExplainsEachJob()
@@ -142,7 +142,8 @@ public sealed class CampPeopleRowsTests
         Dead(view: view, row: "lumberjack", id: "camp.people.plus-blocked.full",
                 text: Fixture.Line(id: "camp.people.plus-blocked.full"));
         Dead(view: view, row: "workshop-master", id: "camp.people.plus-blocked.building",
-                text: Fixture.Line(id: "camp.people.plus-blocked.building"));
+                text: Fixture.Line(id: "camp.people.plus-blocked.building", arguments: ("structure",
+                        Fixture.Line(id: "camp.structure.workshop"))));
         foreach (string dear in new[] { "hunter", "melee-warrior", "warrior-archer" })
         {
             Dead(view: view, row: dear, id: "camp.people.plus-blocked.money", text: Fixture.Line(
@@ -215,9 +216,9 @@ public sealed class CampPeopleRowsTests
     }
 
     /// <summary>
-    /// The job table of the client has the jobs of jobs.json in their order. The words of its tool follow the item
-    /// list of the job, and its building and its goods follow the work list. Every text row of the tab formats in
-    /// both catalogs.
+    /// The job table of the client has the jobs of jobs.json in their order. The word of its tool follows the item
+    /// list of the job; its building, the line for its goods and the activity that brings them follow the work list.
+    /// Every text row of the tab formats in both catalogs.
     /// </summary>
     [Fact]
     public void CampRoles_PackagedJobs_MatchRequirementTable()
@@ -233,10 +234,10 @@ public sealed class CampPeopleRowsTests
             string[] work = Strings(row: config, name: "work");
             bool saws = work.Contains(value: "saw-wood", comparer: StringComparer.Ordinal);
             bool crafts = work.Contains(value: "craft", comparer: StringComparer.Ordinal);
-            (CampOldRequirement.Row, role.Item, role.Site, role.Carry).ShouldBe(expected: (
-                    "camp.people.requirement." + tool, tool is "none" ? null : "camp.people.requirement-item." + tool,
-                    saws ? "Sawmill" : crafts ? "Workshop" : null, saws ? "camp.activity.carrying-wood" : null),
-                    customMessage: role.Id);
+            (role.Item, role.Site, role.Carry, role.CarryActivity).ShouldBe(expected: (
+                    tool is "none" ? null : "camp.people.requirement-item." + tool,
+                    saws ? "Sawmill" : crafts ? "Workshop" : null, saws ? "camp.activity.carrying-wood" : null,
+                    saws ? "Delivering" : null), customMessage: role.Id);
         }
 
         CampTabTests.Resolves(ids: Roster.CopyIds);

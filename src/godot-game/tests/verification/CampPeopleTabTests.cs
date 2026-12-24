@@ -100,8 +100,9 @@ public sealed class CampPeopleTabTests
         Reader.Collection(world: made, name: "Works").Length.ShouldBeGreaterThanOrEqualTo(expected: 4);
         Members(row: Reader.Collection(world: made, name: "Sites")[0]).ShouldBe(expected: Members(
                 row: Reader.Collection(world: world, name: "Sites")[0]));
-        ImmutableArray<JsonElement> roles = Fixture.HostRows(world: made, money: 11,
-                full: ["lumberjack", "workshop-master"]);
+        string[] full = CampPeopleChecks.Full(world: made);
+        full.ShouldBe(expected: ["lumberjack", "workshop-master"]);
+        ImmutableArray<JsonElement> roles = Fixture.HostRows(world: made, money: 11, full: full);
         Raw(rows: roles).ShouldBe(expected: Raw(rows: Offers(view: scope, kind: "camp-role")));
         roles.Select(selector: row => Reader.Text(row: row, name: "Status")).Distinct(
                 comparer: StringComparer.Ordinal).ShouldBe(expected:
@@ -312,8 +313,9 @@ public sealed class CampPeopleTabTests
 
     /// <summary>
     /// UA-12: a refused recruit and a refused job change name the action and the reason with one full stop, and the
-    /// line says that no money was spent. A status without words reads as unavailable. The refusal stays until the
-    /// next interaction dismisses it.
+    /// line says that no money was spent. While the camp is still full the refused recruit says so once and not in a
+    /// second line too; another reason keeps its own line. A status without words reads as unavailable. The refusal
+    /// stays until the next interaction dismisses it.
     /// </summary>
     [Fact]
     public void PeopleRejection_Status_StatesNoMoneySpent()
@@ -330,8 +332,7 @@ public sealed class CampPeopleTabTests
         CampRosterView refused = Fixture.View(roster: roster, readback: full, result: recruit);
         string blocked = Fixture.Line(id: "camp.people.recruit-blocked.population",
                 arguments: [("population", 9), ("places", 8)]);
-        refused.Header.Reason.ShouldBe(expected: Refused(action: "camp.action.recruit", reason: blocked) + "\n"
-                + blocked);
+        refused.Header.Reason.ShouldBe(expected: Refused(action: "camp.action.recruit", reason: blocked));
         refused.Header.Reason.ShouldNotContain(expected: "..");
         (refused.FeedbackId, refused.Board.Result).ShouldBe(expected: ("camp.error.not-completed", null));
         model.Requests.Result(tab: CampWindowTab.People, now: 600_000).ShouldBe(expected: recruit);

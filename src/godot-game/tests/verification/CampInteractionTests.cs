@@ -317,7 +317,7 @@ public sealed class CampInteractionTests
     }
 
     /// <summary>
-    /// D-38 (07-31 Run 5 F55): with the camp window open on People, Tab past the last job button skips the HUD's
+    /// D-38 (07-31 Run 5 F55): with the camp window open on People, Tab past the last person skips the HUD's
     /// disabled Open inventory and wraps to the first camp tab, whichever side of the camp window the HUD sits on in
     /// the scene tree. Before the repair the button was a stop, so the Tab landed on it and its focus was released.
     /// </summary>
@@ -327,15 +327,15 @@ public sealed class CampInteractionTests
         Model model = Shown();
         bool stop = FoundationHudState.OpenFocusStop(browsing: true, capture: model.CaptureId);
         stop.ShouldBeFalse();
-        TabStep(tree: PeopleTree(hud: stop, hudFirst: true), from: LastJob, forward: true)
+        TabStep(tree: PeopleTree(hud: stop, hudFirst: true), from: LastPerson, forward: true)
                 .ShouldBe(expected: FirstTab);
-        TabStep(tree: PeopleTree(hud: stop, hudFirst: false), from: LastJob, forward: true)
+        TabStep(tree: PeopleTree(hud: stop, hudFirst: false), from: LastPerson, forward: true)
                 .ShouldBe(expected: FirstTab);
-        TabStep(tree: PeopleTree(hud: true, hudFirst: true), from: LastJob, forward: true)
+        TabStep(tree: PeopleTree(hud: true, hudFirst: true), from: LastPerson, forward: true)
                 .ShouldBe(expected: OpenInventory, customMessage: "the Run 5 order without D-38");
     }
 
-    /// <summary>D-38: Shift+Tab from the first camp tab skips Open inventory and wraps to the last job.</summary>
+    /// <summary>D-38: Shift+Tab from the first camp tab skips Open inventory and wraps to the last person.</summary>
     [Fact]
     public void CampFocus_ShiftTabFromFirstTab_WrapsToLastControl()
     {
@@ -344,7 +344,7 @@ public sealed class CampInteractionTests
         foreach (bool hudFirst in new[] { true, false })
         {
             TabStep(tree: PeopleTree(hud: stop, hudFirst: hudFirst), from: FirstTab, forward: false)
-                    .ShouldBe(expected: LastJob);
+                    .ShouldBe(expected: LastPerson);
         }
 
         TabStep(tree: PeopleTree(hud: true, hudFirst: true), from: FirstTab, forward: false)
@@ -532,7 +532,7 @@ public sealed class CampInteractionTests
 
     private const string Camp = "CampWindow/CampPanels/";
     private const string FirstTab = Camp + "CampTab_Stash";
-    private const string LastJob = Camp + "CampContent/Detail/DetailBody/Job_warrior-archer";
+    private const string LastPerson = Camp + "CampContent/JobPeople/PeopleRows/Survivor_survivor-06";
 
     private static Model Shown()
     {
@@ -544,20 +544,28 @@ public sealed class CampInteractionTests
     }
 
     /// <summary>
-    /// The visible buttons of the Run 5 People tab in tree order (07-RENDERED-EVIDENCE F55): the four tabs, Close
-    /// camp, Recruit, the roster rows and the job buttons, with the HUD's Open inventory before the camp window (it is
-    /// built first in a run) or after it (rebuilt after the camp window in a later session).
+    /// The visible buttons of the People tab in tree order: the four tabs, Close camp, Recruit, the job list with the
+    /// row, the minus and the plus of each job, and the people of the selected row, here the unemployed. The rows of
+    /// the unemployed and of the players have no minus and no plus. A button that is off is no stop, so with little
+    /// money only the plus of two jobs is one. The HUD's Open inventory stands before the camp window (it is built
+    /// first in a run) or after it (rebuilt after the camp window in a later session; 07-RENDERED-EVIDENCE F55).
     /// </summary>
     private static ImmutableArray<(string Path, bool Stop)> PeopleTree(bool hud, bool hudFirst)
     {
-        string[] jobs = ["gatherer", "hunter", "melee-warrior", "warrior-archer"];
+        const string Line = Camp + "CampContent/Jobs/JobRows/JobLine_";
+        string[] buttons = ["JobRow_", "JobMinus_", "JobPlus_"];
+        string[] rows = [.. FoundationCampRoster.Roles.Select(selector: role => role.Id),
+            FoundationCampRoster.ControlledGroup];
         ImmutableArray<(string Path, bool Stop)> camp =
         [
             .. CampWindowChrome.Tabs.Select(selector: tab => (Camp + "CampTab_" + tab.ToString(), true)),
             (Camp + "CloseCamp", true), (Camp + "CampContent/RecruitButton", true),
-            .. Enumerable.Range(start: 1, count: 7).Select(selector: index => (Camp
-                    + "CampContent/Roster/RosterRows/Survivor_survivor-0" + index, true)),
-            .. jobs.Select(selector: job => (Camp + "CampContent/Detail/DetailBody/Job_" + job, true)),
+            .. rows.SelectMany(selector: row => buttons.Where(predicate: button => button is "JobRow_"
+                    || row is not ("unassigned" or FoundationCampRoster.ControlledGroup)).Select(selector: button =>
+                            (Line + row + "/" + button + row, button is "JobRow_"
+                                    || (button is "JobPlus_" && row is "gatherer" or "worker")))),
+            .. Enumerable.Range(start: 2, count: 5).Select(selector: index => (Camp
+                    + "CampContent/JobPeople/PeopleRows/Survivor_survivor-0" + index, true)),
         ];
         return hudFirst ? camp.Insert(index: 0, item: (OpenInventory, hud)) : camp.Add(item: (OpenInventory, hud));
     }

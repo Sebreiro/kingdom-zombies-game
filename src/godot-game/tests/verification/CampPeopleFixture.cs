@@ -85,10 +85,11 @@ internal static class CampPeopleFixture
     /// <summary>
     /// Makes one public Works row of a building at rest, with the members of its kind set and every other one null.
     /// Its Sites row must be in the same world with the same kind, or the reader drops it. A sawmill or a workshop
-    /// that does not stand has the limit 0. Nobody is inside and nothing is on the bench.
+    /// that does not stand has the limit 0. Nobody is inside and nothing is on the bench. The word
+    /// <paramref name="waiting"/> says what stops all free people of a sawmill or a workshop.
     /// </summary>
     internal static JsonElement Works(string id, string kind, int workers = 0, int limit = 0, int places = 0,
-            bool alarm = false, int stashWood = 0)
+            bool alarm = false, int stashWood = 0, string? waiting = null)
     {
         bool housing = kind is "Main" or "Barracks";
         bool jobs = kind is "Sawmill" or "Workshop";
@@ -108,13 +109,14 @@ internal static class CampPeopleFixture
             Products = bench ? Array.Empty<string>() : null,
             Progress = bench ? 0 : (int?)null,
             StashWood = bench ? stashWood : (int?)null,
-            Waiting = (string?)null,
+            Waiting = jobs ? waiting : null,
         });
     }
 
     /// <summary>Makes a public world with every collection that the roster reads.</summary>
     internal static JsonElement World(IEnumerable<JsonElement> people, IEnumerable<JsonElement>? sites = null,
-            IEnumerable<JsonElement>? works = null, IEnumerable<JsonElement>? plants = null)
+            IEnumerable<JsonElement>? works = null, IEnumerable<JsonElement>? plants = null,
+            IEnumerable<JsonElement>? events = null)
     {
         return JsonSerializer.SerializeToElement(value: new
         {
@@ -122,7 +124,7 @@ internal static class CampPeopleFixture
             Sites = sites ?? [],
             Works = works ?? [],
             Plants = plants ?? [],
-            CampEvents = Array.Empty<object>(),
+            CampEvents = events ?? [],
         });
     }
 
@@ -204,12 +206,16 @@ internal static class CampPeopleFixture
                 value: Status(money: money)).SetItem(key: Model.CampScope, value: camp), feedback: null);
     }
 
-    /// <summary>Builds the People view of a hand-made readback for the owner.</summary>
+    /// <summary>
+    /// Builds the People view of a hand-made readback for the owner. <paramref name="changed"/> is the last accepted
+    /// job change, which the tab takes from the request tracker of the window.
+    /// </summary>
     internal static CampRosterView View(Roster roster, FoundationRunReadback readback, FoundationCampCopy? copy = null,
-            CampWindowOutcome? result = null, CampWindowSubmission? inFlight = null, long now = 0)
+            CampWindowOutcome? result = null, CampWindowSubmission? inFlight = null, long now = 0,
+            CampWindowOutcome? changed = null)
     {
         return roster.Build(copy: copy ?? English, readback: readback, epoch: Epoch, survivor: Owner, result: result,
-                inFlight: inFlight, now: now);
+                inFlight: inFlight, now: now, changed: changed);
     }
 
     /// <summary>Gets one row of the job list.</summary>
