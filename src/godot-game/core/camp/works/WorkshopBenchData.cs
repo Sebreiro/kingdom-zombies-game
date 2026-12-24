@@ -15,6 +15,6 @@ internal sealed class WorkshopBenchData
     /// <summary>Gets the work done on the first product of the queue, in milliseconds.</summary>
     public required decimal Work { get; init; }
 
-    /// <summary>Gets the product ids of the finished recipes, the oldest first.</summary>
-    public required string[] Products { get; init; }
+    /// <summary>Gets the finished recipes, the oldest first.</summary>
+    public required FinishedRecipeData[] Products { get; init; }
 }

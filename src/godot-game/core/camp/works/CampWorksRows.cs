@@ -6,7 +6,6 @@ using KingdomZombies.Core.Camp.Actions;
 using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
-using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Session;
 
 namespace KingdomZombies.Core.Camp.Works;
@@ -127,17 +126,11 @@ internal static class CampWorksRows
             Wood = bench.Wood,
             WoodLimit = level?.WoodStore ?? 0,
             Queue = bench.Queue,
-            Products = [.. bench.Products.GroupBy(keySelector: product => product, comparer: StringComparer.Ordinal)
+            Products = [.. bench.Products
+                    .GroupBy(keySelector: product => product.ProductId, comparer: StringComparer.Ordinal)
                     .OrderBy(keySelector: group => group.Key, comparer: StringComparer.Ordinal)
-                    .Select(selector: group => (group.Key, Items(definitions: root.Definitions, productId: group.Key,
-                            recipes: group.Count())))],
+                    .Select(selector: group => (group.Key, group.Sum(selector: product => product.Quantity)))],
             Progress = BenchWork.Progress(definitions: root.Definitions, bench: bench),
         };
-    }
-
-    /// <summary>Gives the number of items that so many finished recipes of the product hold.</summary>
-    private static int Items(RunDefinitions definitions, string productId, int recipes)
-    {
-        return checked(recipes * (BenchWork.Recipe(definitions: definitions, productId: productId)?.Quantity ?? 0));
     }
 }

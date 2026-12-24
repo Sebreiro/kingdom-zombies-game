@@ -21,7 +21,7 @@ internal sealed record WorkshopBench
 {
     /// <summary>Creates a bench.</summary>
     internal WorkshopBench(string siteId, int wood, ImmutableArray<string> queue, decimal work,
-            ImmutableArray<string> products)
+            ImmutableArray<FinishedRecipe> products)
     {
         SiteId = siteId;
         Wood = wood;
@@ -42,8 +42,8 @@ internal sealed record WorkshopBench
     /// <summary>Gets the work done on the first product of the queue, in exact milliseconds.</summary>
     internal decimal Work { get; }
 
-    /// <summary>Gets the product ids of the finished recipes, one entry for each recipe, the oldest first.</summary>
-    internal ImmutableArray<string> Products { get; }
+    /// <summary>Gets the finished recipes, one entry for each, the oldest first.</summary>
+    internal ImmutableArray<FinishedRecipe> Products { get; }
 
     /// <summary>Gets whether the bench holds nothing at all, so that it needs no row.</summary>
     internal bool Empty => Wood == 0 && Queue.IsEmpty && Work == 0 && Products.IsEmpty;
@@ -75,7 +75,8 @@ internal sealed record WorkshopBench
     internal WorkshopBench Finished(WorkshopRecipe recipe)
     {
         return new WorkshopBench(siteId: SiteId, wood: Wood - recipe.Wood, queue: Queue.RemoveAt(index: 0), work: 0,
-                products: Products.Add(item: recipe.ProductId));
+                products: Products.Add(item: new FinishedRecipe(productId: recipe.ProductId,
+                        quantity: recipe.Quantity)));
     }
 
     /// <summary>Gives the bench without the finished recipe at this place.</summary>

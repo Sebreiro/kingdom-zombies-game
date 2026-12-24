@@ -70,7 +70,10 @@ internal static class RunCampWorks
             Benches = [.. state.Benches.Select(selector: row => new WorkshopBenchData
             {
                 SiteId = row.SiteId, Wood = row.Wood, Queue = [.. row.Queue], Work = row.Work,
-                Products = [.. row.Products],
+                Products = [.. row.Products.Select(selector: product => new FinishedRecipeData
+                {
+                    ProductId = product.ProductId, Quantity = product.Quantity,
+                })],
             })],
             Trips = [.. state.Trips.OrderBy(keySelector: row => row.SurvivorId, comparer: StringComparer.Ordinal)
                     .Select(selector: row => new ForageTripData
@@ -91,14 +94,18 @@ internal static class RunCampWorks
                 stores: [.. data.Stores.Select(selector: row => new SawmillStore(id: row.Id, wood: row.Wood,
                         workMilliseconds: row.WorkMilliseconds))],
                 benches: [.. data.Benches.Select(selector: row => new WorkshopBench(siteId: row.SiteId,
-                        wood: row.Wood, queue: [.. row.Queue], work: row.Work, products: [.. row.Products]))],
+                        wood: row.Wood, queue: [.. row.Queue], work: row.Work,
+                        products: [.. row.Products.Select(selector: product => new FinishedRecipe(
+                                productId: product.ProductId, quantity: product.Quantity))]))],
                 trips: [.. data.Trips.Select(selector: row => new ForageTrip(survivorId: row.SurvivorId, x: row.X,
                         workMilliseconds: row.WorkMilliseconds))],
                 forageSeed: data.ForageSeed, forageDraws: data.ForageDraws);
     }
 
     /// <summary>
-    /// Validates the restored works section. Problem WORKS_ALARM: there is no alarm, or the time of the ring lies
+    /// Validates the restored works section. No check compares a saved number with a balance number of today: what
+    /// only disagrees with today's numbers is accepted, and the step brings it into line without a loss
+    /// (specification 11.2). Problem WORKS_ALARM: there is no alarm, or the time of the ring lies
     /// from 0 to the elapsed time of the run and the quiet time is null or lies from the ring to the elapsed time.
     /// Problem WORKS_BORROWER: every id of the list is a valid id, the ids are strictly ascending in ordinal
     /// order, so none is named twice, and each names a survivor of the run that lives and is not hostile.

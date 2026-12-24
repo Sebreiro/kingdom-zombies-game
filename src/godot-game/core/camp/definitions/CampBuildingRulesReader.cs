@@ -18,6 +18,14 @@ namespace KingdomZombies.Core.Camp.Definitions;
 /// </summary>
 internal static class CampBuildingRulesReader
 {
+    /// <summary>
+    /// The longest list that buildings.json may give and the highest queue limit, so no queue is ever longer.
+    /// </summary>
+    internal const int MaximumRows = 32;
+
+    /// <summary>The highest amount of one row of buildings.json, for example the items of one recipe.</summary>
+    internal const int MaximumAmount = 10000;
+
     internal static (decimal MillisecondsPerWood, int CarryPerTrip) ReadSawmill(JsonElement root)
     {
         JsonElement block = Field(parent: root, field: "sawmill");
@@ -64,8 +72,6 @@ internal static class CampBuildingRulesReader
                         maximum: MaximumPresentationMilliseconds)));
     }
 
-    private const int MaximumRows = 32;
-    private const int MaximumAmount = 10000;
     private const int MaximumUnits = 1000;
     private const int MaximumPresentationMilliseconds = 600000;
     private static readonly ImmutableArray<string> _sawmillMembers = ["secondsPerWood", "carryPerTrip"];

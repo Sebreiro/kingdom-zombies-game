@@ -108,24 +108,32 @@ internal static class CampShelter
     }
 
     /// <summary>
-    /// Refuses a restored run that breaks the inside rule (<c>INSIDE</c>): a survivor that is inside without the
-    /// record, the standing building, the reach or the place for it, and a survivor that the rule puts inside
-    /// while the run says it is outside. It asks the rule that <see cref="Settle"/> writes, so a run that the
-    /// game saved always passes.
+    /// Refuses a restored run with a survivor inside a building that no configuration lets it into (<c>INSIDE</c>):
+    /// it is dead, hostile, a guard or controlled by a player, its record does not name the building or does not
+    /// admit it, or the building does not stand (<see cref="Admitted"/>).
+    /// <para>
+    /// The places, the workers and the reach of a building are numbers of today, so they are not asked here
+    /// (specification 11.2). <see cref="Settle"/> brings such a run into line at the next publication: a building
+    /// with fewer places keeps the first survivors in ordinal id order, and the others stand outside, unharmed, and
+    /// look for another place. A survivor that is outside is always accepted: with more places or a longer reach the
+    /// same rule lets it in.
+    /// </para>
     /// </summary>
     internal static void Validate(RunPublication root)
     {
-        foreach ((RunSurvivor survivor, string? inside) in Rule(population: root.Population, camp: root.Camp,
-                world: root.World, definitions: root.Definitions))
+        foreach (RunSurvivor survivor in root.Population.Survivors.Where(predicate: row => row.InsideId is not null))
         {
-            RunCamp.Require(valid: StringComparer.Ordinal.Equals(x: survivor.InsideId, y: inside),
-                    problem: "INSIDE");
+            RunCamp.Require(valid: !root.Population.Leased(survivorId: survivor.Id)
+                    && root.Camp.People.ActivityOf(survivorId: survivor.Id) is { } activity
+                    && StringComparer.Ordinal.Equals(x: activity.TargetId, y: survivor.InsideId)
+                    && Admitted(survivor: survivor, activity: activity, camp: root.Camp, world: root.World,
+                            definitions: root.Definitions) is not null, problem: "INSIDE");
         }
     }
 
     /// <summary>
     /// Gives the inside rule for every survivor, in ordinal id order. First each survivor gets the building whose
-    /// door it stands at (<see cref="Derived"/>). Then the places are given out: a survivor that is inside that
+    /// door it stands at (<see cref="Door"/>). Then the places are given out: a survivor that is inside that
     /// building already stays, in id order, while the building has places; a survivor that comes in needs a place
     /// that no other record of the building holds. The main building is not counted.
     /// </summary>
@@ -189,18 +197,19 @@ internal static class CampShelter
                 .OrderBy(keySelector: survivor => survivor.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: survivor => (survivor, records.TryGetValue(key: survivor.Id,
                         value: out CampActivity? activity) && !leased.Contains(item: survivor.Id)
-                        ? Derived(survivor: survivor, activity: activity, camp: camp, world: world,
+                        ? Door(survivor: survivor, activity: activity, camp: camp, world: world,
                                 definitions: definitions) : null))];
     }
 
     /// <summary>
-    /// Gives the building that the record of one survivor lets it into, before the places are counted: the
-    /// survivor lives, is not hostile and has no guard job, the record names a structure that it admits, that stands
-    /// and that the survivor stands in reach of. So a sleeper that gets a guard job is outside at the publication of
-    /// the job change, before its record ends. A Sheltering record counts only at night and a Sawing record only by
-    /// day, so a record left over from the night or from the day puts nobody inside. Else null.
+    /// Gives the building that the record of one survivor lets it into, before the reach and the places are asked:
+    /// the survivor lives, is not hostile and has no guard job, and the record names a structure that it admits and
+    /// that stands. So a sleeper that gets a guard job is outside at the publication of the job change, before its
+    /// record ends. A Sheltering record counts only at night and a Sawing record only by day, so a record left over
+    /// from the night or from the day puts nobody inside. Else null. No balance number decides here, so
+    /// <see cref="Validate"/> can ask it of a saved run.
     /// </summary>
-    private static CampStructure? Derived(RunSurvivor survivor, CampActivity activity, RunCamp camp, RunWorld world,
+    private static CampStructure? Admitted(RunSurvivor survivor, CampActivity activity, RunCamp camp, RunWorld world,
             RunDefinitions definitions)
     {
         if (survivor.Hostile || survivor.Health <= 0 || activity.TargetId is not { } target
@@ -212,8 +221,18 @@ internal static class CampShelter
 
         return RunCampSites.Find(state: camp.Sites, id: target) is { } structure
                 && Admits(activity: activity, structure: structure)
-                && Stands(world: world, definitions: definitions, structure: structure)
-                && RunCampSites.InReach(world: world, definitions: definitions, survivor: survivor,
+                && Stands(world: world, definitions: definitions, structure: structure) ? structure : null;
+    }
+
+    /// <summary>
+    /// Gives the building whose door the survivor stands at: the one that its record lets it into
+    /// (<see cref="Admitted"/>) while it stands in reach of it, else null.
+    /// </summary>
+    private static CampStructure? Door(RunSurvivor survivor, CampActivity activity, RunCamp camp, RunWorld world,
+            RunDefinitions definitions)
+    {
+        return Admitted(survivor: survivor, activity: activity, camp: camp, world: world, definitions: definitions)
+                is { } structure && RunCampSites.InReach(world: world, definitions: definitions, survivor: survivor,
                         structure: structure) ? structure : null;
     }
 

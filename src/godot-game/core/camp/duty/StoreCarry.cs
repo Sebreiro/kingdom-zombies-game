@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
-using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Camp.Works;
@@ -76,9 +75,8 @@ internal static class StoreCarry
         int index = 0;
         while (index < bench.Products.Length)
         {
-            if (BenchWork.Recipe(definitions: definitions, productId: bench.Products[index]) is { } recipe
-                    && Loaded(bundle: bundle, definitions: definitions, survivorId: survivor.Id, recipe: recipe,
-                            cargo: cargo) is { } load)
+            if (Loaded(bundle: bundle, definitions: definitions, survivorId: survivor.Id,
+                    finished: bench.Products[index], cargo: cargo) is { } load)
             {
                 (bundle, cargo) = (bundle.WithInventory(inventory: load.inventory), load.cargo);
                 bench = bench.Taken(index: index);
@@ -144,20 +142,20 @@ internal static class StoreCarry
     /// it does not fit as a whole.
     /// </summary>
     private static (RunInventory inventory, ImmutableArray<long> cargo)? Loaded(CampBundle bundle,
-            RunDefinitions definitions, string survivorId, WorkshopRecipe recipe, ImmutableArray<long> cargo)
+            RunDefinitions definitions, string survivorId, FinishedRecipe finished, ImmutableArray<long> cargo)
     {
         (RunInventory packed, ImmutableArray<long> listed, int placed) = Place(bundle: bundle,
-                definitions: definitions, survivorId: survivorId, definitionId: recipe.ProductId,
-                quantity: recipe.Quantity, cargo: cargo);
-        if (placed == recipe.Quantity)
+                definitions: definitions, survivorId: survivorId, definitionId: finished.ProductId,
+                quantity: finished.Quantity, cargo: cargo);
+        if (placed == finished.Quantity)
         {
             return (packed, listed);
         }
 
-        RunInventory? held = recipe.Quantity != 1 ? null : RunCombatRefill.Hands
+        RunInventory? held = finished.Quantity != 1 ? null : RunCombatRefill.Hands
                 .Select(selector: hand => RunStash.EquipNew(inventory: bundle.Inventory, definitions: definitions,
                         population: bundle.Population, survivorId: survivorId, slot: hand,
-                        definitionId: recipe.ProductId))
+                        definitionId: finished.ProductId))
                 .FirstOrDefault(predicate: equipped => equipped is not null);
         return held is null ? null : (held, cargo.Add(item: bundle.Inventory.NextItemId));
     }

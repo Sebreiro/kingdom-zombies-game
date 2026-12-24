@@ -91,10 +91,12 @@ internal static class BenchWork
     }
 
     /// <summary>
-    /// Refuses restored benches that the game never writes (<c>WORKSHOP_BENCH</c>): site ids that do not ascend
+    /// Refuses restored benches that no configuration can give (<c>WORKSHOP_BENCH</c>): site ids that do not ascend
     /// strictly in ordinal order or that name no workshop record, and a bench that breaks its own rules
-    /// (<see cref="Sound"/>). While the workshop stands, its wood and its finished recipes must fit its stores. A
-    /// workshop that does not stand is not measured, because its bench is dropped one step after the fall.
+    /// (<see cref="Sound"/>). A bench that only disagrees with today's numbers is accepted, and nothing of it is
+    /// lost: a queue above its limit keeps its entries and takes no new click, wood and products above their stores
+    /// stay and the work or the fetching waits, and work beyond a shorter recipe finishes the product at the next
+    /// step with a master at the bench.
     /// </summary>
     internal static void Validate(RunPublication root, CampWorksState state)
     {
@@ -106,21 +108,24 @@ internal static class BenchWork
         {
             RunCamp.Require(valid: RunCamp.ValidId(id: bench.SiteId)
                     && (previous is null || string.CompareOrdinal(strA: previous, strB: bench.SiteId) < 0)
+                    && RunCampSites.Find(state: root.Camp.Sites, id: bench.SiteId) is { Kind: SiteKind.Workshop }
                     && Sound(definitions: root.Definitions, bench: bench), problem: "WORKSHOP_BENCH");
-            CampStructure? site = RunCampSites.Find(state: root.Camp.Sites, id: bench.SiteId);
-            RunCamp.Require(valid: site is { Kind: SiteKind.Workshop }
-                    && (CampBuildingSites.Capacity(world: root.World, definitions: root.Definitions, structure: site)
-                            is not { } level
-                            || bench.Wood <= level.WoodStore && bench.Products.Length <= level.ProductStore),
-                    problem: "WORKSHOP_BENCH");
             previous = bench.SiteId;
         }
     }
 
     /// <summary>
+    /// The longest time of one recipe that a configuration may give, in milliseconds. It does not depend on the
+    /// configuration of this run, so a bench that was saved under a longer recipe still restores.
+    /// </summary>
+    private const decimal MaximumRecipeMilliseconds = RunDefinitions.MaximumDurationSeconds * 1000m;
+
+    /// <summary>
     /// Gives the bench of one workshop after the step: an empty one when the workshop does not stand. The masters at
     /// the bench are counted up to the workers of the level. Time that is left after a finished product goes on into
     /// the next one only while that one can be worked on, so one long step and many short ones make the same.
+    /// A saved run may hold more work than a recipe needs that was made shorter since: that product is finished at
+    /// once and the work above its time is not given to the next one.
     /// </summary>
     private static WorkshopBench Worked(CampBundle candidate, RunDefinitions definitions, WorkshopBench bench,
             decimal daylight)
@@ -138,7 +143,7 @@ internal static class BenchWork
         while (time > 0 && Workable(definitions: definitions, bench: bench, capacity: level)
                 && Recipe(definitions: definitions, productId: bench.Queue[0]) is { } recipe)
         {
-            decimal need = recipe.Milliseconds - bench.Work;
+            decimal need = Math.Max(val1: 0, val2: recipe.Milliseconds - bench.Work);
             if (time < need)
             {
                 return bench.Advanced(work: bench.Work + time);
@@ -169,19 +174,22 @@ internal static class BenchWork
     }
 
     /// <summary>
-    /// Is true for a bench that the game can write, whatever its workshop is: it is not empty, its numbers are not
-    /// below 0 and not above the highest store of a level, the queue is no longer than its limit, every product has a
-    /// recipe, and the work is below the time of the first recipe, or 0 without a queue.
+    /// Is true for a bench that the game can write under some valid configuration: it is not empty, its numbers are
+    /// not below 0 and not above the highest store of a level, the queue is no longer than the longest queue, every
+    /// product has a recipe today, every finished recipe has from 1 to the most items of a recipe, and the work is
+    /// below the longest time of a recipe, or 0 without a queue. Of today's definitions it asks only the recipe: a
+    /// product without one is missing content and no change of a number.
     /// </summary>
     private static bool Sound(RunDefinitions definitions, WorkshopBench bench)
     {
-        decimal time = bench.Queue.IsEmpty ? 0
-                : Recipe(definitions: definitions, productId: bench.Queue[0])?.Milliseconds ?? 0;
         return !bench.Empty && bench.Wood is >= 0 and <= CampBuildingsReader.MaximumStore
                 && bench.Products.Length <= CampBuildingsReader.MaximumStore
-                && bench.Queue.Length <= definitions.Camp.Buildings.QueueLimit
-                && bench.Queue.Concat(second: bench.Products).All(predicate: product =>
-                        Recipe(definitions: definitions, productId: product) is not null)
-                && (bench.Queue.IsEmpty ? bench.Work == 0 : bench.Work >= 0 && bench.Work < time);
+                && bench.Queue.Length <= CampBuildingRulesReader.MaximumRows
+                && bench.Queue.Concat(second: bench.Products.Select(selector: product => product.ProductId))
+                        .All(predicate: product => Recipe(definitions: definitions, productId: product) is not null)
+                && bench.Products.All(predicate: product =>
+                        product.Quantity is >= 1 and <= CampBuildingRulesReader.MaximumAmount)
+                && (bench.Queue.IsEmpty ? bench.Work == 0
+                        : bench.Work >= 0 && bench.Work < MaximumRecipeMilliseconds);
     }
 }
