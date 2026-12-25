@@ -1,7 +1,7 @@
 {
   "id": "fields-items-combat",
   "schemaVersion": 1,
-  "sourceSha256": "9c36aa657061004a0502cb03bfe7d935455fe6649ddba1fe94044c3e641326be",
+  "sourceSha256": "bade2d8783396e93443a274cfb61e66a9f310af6813ee3ffae0cc5cc35885d40",
   "sourceStatus": "Proposed balance, not playtested; confirmed defaults retain their source status",
   "files": [
     {

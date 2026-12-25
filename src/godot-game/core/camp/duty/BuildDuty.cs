@@ -33,8 +33,8 @@ internal static class BuildDuty
     /// Decides the paid work of a survivor with the worker job (DT-07 <c>work.workerRole</c>); null keeps its
     /// current activity. Only Idle, Returning, Hauling, Building, Repairing and Clearing records of unmarked
     /// holders of that job are decided: the best permitted task with a free claim gives its work record (Stage 1
-    /// within reach), otherwise the fireside return. A holder without the tool of the job gets no task, also in the
-    /// middle of one: the order keeps its progress.
+    /// within reach, also on the way to its own place there: <see cref="WorkPlaces"/>), otherwise the fireside return.
+    /// A holder without the tool of the job gets no task, also in the middle of one: the order keeps its progress.
     /// </summary>
     internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunSurvivor survivor,
             CampActivity activity)
@@ -66,7 +66,7 @@ internal static class BuildDuty
                 targetId: choice.TargetId, stage: stage, reason: null, cargo: activity.Cargo,
                 decidedAt: activity.DecidedAt);
         return new CampPolicyOutcome(candidate: bundle, activity: next, targetX: choice.X,
-                reachSubunits: choice.ReachSubunits);
+                reachSubunits: WorkPlaces.Reach(context: context, survivor: survivor, work: choice, x: x));
     }
 
     /// <summary>
@@ -196,6 +196,14 @@ internal static class BuildDuty
                 toX: row.X) ?? SiteWaiting.Worker;
     }
 
+    /// <summary>Is true for an uninterrupted record of the kind of the task on its target.</summary>
+    internal static bool Holds(CampActivity? activity, PaidWork work)
+    {
+        ArgumentNullException.ThrowIfNull(argument: work);
+        return activity is not null && activity.Kind == work.Kind && activity.Reason is null
+                && StringComparer.Ordinal.Equals(x: activity.TargetId, y: work.TargetId);
+    }
+
     private static bool Owned(CampActivityKind kind)
     {
         return kind is CampActivityKind.Idle or CampActivityKind.Returning
@@ -323,11 +331,5 @@ internal static class BuildDuty
     {
         return new CampActivity(survivorId: activity.SurvivorId, kind: kind, targetId: null, stage: 0,
                 reason: null, cargo: activity.Cargo, decidedAt: activity.DecidedAt);
-    }
-
-    private static bool Holds(CampActivity? activity, PaidWork work)
-    {
-        return activity is not null && activity.Kind == work.Kind && activity.Reason is null
-                && StringComparer.Ordinal.Equals(x: activity.TargetId, y: work.TargetId);
     }
 }
