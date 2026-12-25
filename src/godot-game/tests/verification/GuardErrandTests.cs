@@ -186,6 +186,40 @@ public sealed class GuardErrandTests
     }
 
     /// <summary>
+    /// A guard may not leave its post while a zombie attacks its side or while another guard of the side is away. It
+    /// still puts on the better weapon that it carries, at once and where it stands.
+    /// </summary>
+    [Theory]
+    [InlineData("attack")]
+    [InlineData("mate away")]
+    public void Errand_GuardThatMayNotLeave_PutsOnCarriedGearAtThePost(string kind)
+    {
+        FoundationSession session = Posted(wall: true, stash: Stack(id: Berries, quantity: 9));
+        Guard(session: session, id: First, arrows: null, food: true);
+        long pack = CampReservesTests.Wear(session: session, survivorId: First, slot: "backpack",
+                definitionId: CampEquipmentTests.Field);
+        bool attack = kind is "attack";
+        if (attack)
+        {
+            WarriorHaulTests.Explore(session: session);
+            _ = WarriorHaulTests.Attacker(session: session, x: -90_000);
+        }
+        else
+        {
+            Guard(session: session, id: Second, arrows: null, food: false);
+            WarriorAllocationTests.Rows(session: session, sides: [(First, SiteSide.Left), (Second, SiteSide.Left)]);
+            Leaves(session: session, seconds: 1).ShouldBe(expected: [Second]);
+        }
+
+        Holds(session: session, id: First, definition: Bat).ShouldBeFalse();
+        _ = CampEquipmentTests.Into(session: session, containerId: pack, definitionId: Bat, x: 0, y: 0);
+        Leaves(session: session, seconds: 1).ShouldBeEmpty();
+        Trip(session: session, id: Second).ShouldBe(expected: !attack);
+        Holds(session: session, id: First, definition: Bat).ShouldBeTrue();
+        AtPost(session: session, id: First).ShouldBeTrue();
+    }
+
+    /// <summary>
     /// Only one guard looks in a step. The first one has no room for the food that it wants. It waits before it looks
     /// again, so the guard of the other side gets its turn and its food.
     /// </summary>
