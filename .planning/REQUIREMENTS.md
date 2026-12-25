@@ -281,7 +281,7 @@ Future platform work acknowledged by the specification; no delivery date or next
 | Firearms, crossbows, shields, parries, rolls, mounts | The specified melee/bow combat scope excludes these. |
 | Classes, experience levels, skill trees | Progression is camp, equipment, and wave progression. |
 | Hunger, thirst, infection, detailed injuries, aging, reproduction | The specified survival model excludes these systems. |
-| Crafting, raw materials, rags, cooking, equipment shops/repair | The economy uses physical money, food sales, paid work, and real loot. |
+| Crafting, raw materials, rags, cooking, equipment shops/repair | The economy uses physical money, food sales, paid work, and real loot. *(Amended 2026-12-23, quick task 261223-m4l, [specification 17.9](../specs/0.1/initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l): wood and the products of the workshop are part of the game. The rest of this row stays excluded.)* |
 | Recoverable fired arrows and gameplay acid | Arrows are spent; acid effects are cosmetic. |
 | Tutorial, voice acting, additional shipped locales | Required labels, feedback, controls reference, effects/ambience, ambient music (specification 17.5), and English translation-ready text remain in scope. |
 | In-game balance editor and live reload | Designers edit documented files applied on start/load. |

@@ -56,7 +56,7 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Question or problem:** Nine `painter.circle` calls in `tools/character-rig/lib/wardrobe.cjs` and `lib/figure.cjs` pass a three-value point, so the radius lands in the fill and nothing is drawn: the cap button, three crown jewels, the clasp of both backpacks, a zombie eye, the pupil of the survivor's eye and two boils. The defect is on `dev` and was found by reading the code.
 - **Options:** fix it in this task, or file it.
 - **Chosen:** Filed, not fixed. It is outside this task, and the fix changes pictures that exist today.
-- **Follow-up:** issue #45.
+- **Follow-up:** issue #45. Changed later: this task fixed it after all (`0d7be620`). The pull request closes #45.
 
 ## U-08: Wording of the new texts
 - **Step:** plan 06
@@ -80,7 +80,7 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Question or problem:** The rules say a worker needs a usable hammer and waits without one. The existing tool check runs when a survivor is idle. So a worker whose hammer broke in a fight would finish the task already begun before fetching a new hammer.
 - **Options:** add a hammer test to every building step, or keep the one check at idle as for the other jobs.
 - **Chosen:** Keep the one check. A hammer loses condition only in a fight, never by building, and workers fight only after the bell; when the alarm ends they pass through idle, where the check runs. A worker with full hands swaps a hand item for the hammer (a broken item first), so that it never stands at the stash for ever.
-- **Follow-up:** none.
+- **Follow-up:** Changed later: row 15b (`965f7abc`) checks the hammer in every decision of a worker (`BuildDuty.cs`), also in the middle of a task, as section 17.9 says. The heading and the choice above describe the state before that.
 
 ## U-11: A worker who clears a tree is shown with the drawn chop axe
 - **Step:** plan 08
@@ -120,7 +120,7 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Question or problem:** The first design of the job list put the sentence "Nobody is unemployed." on every job row when no unemployed person exists, and the price only into a tooltip. With eight jobs that is the same sentence eight times.
 - **Options:** keep it, or keep the price on every job row and say the sentence once.
 - **Chosen:** Every job row always shows its price. The sentence stands once, on the Unemployed row, and is the hint of the plus buttons that cannot work.
-- **Follow-up:** none.
+- **Follow-up:** Changed by U-34 for a job row whose building is missing.
 
 ## U-16: A queued workshop product can be taken back
 - **Step:** plan 14
@@ -344,7 +344,7 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Question or problem:** The check `runner.process.timeout` failed once. The runner gave the Windows command that stops a timed-out check one try of 3 seconds. When that try did not finish on a loaded machine, nothing was stopped and the runner waited for ever. The fault is older than this task.
 - **Options:** only report it; or repair it here.
 - **Chosen:** Repair it here. The runner now tries three times with the same 3 seconds and then stops at least the check itself. A new self-test proves the three tries. No time limit was raised. The failed run has no line that proves the slow stop command; the same hang was reproduced on a copy with one abandoned try. Fix row I added: a stop command that ran but ended with an error code is a failed try too (only the codes for "ended" and "no such process" count as done).
-- **Follow-up:** `tools/verification/check.cjs` is a shared file. The merge with the zombie campaign branch must keep this repair. Five other tools stop a process tree with one try of the same command (`verification/bootstrap.cjs`, `asset-pipeline/check.cjs`, `asset-pipeline/rendered-process.cjs`, `gameplay-checks/rendered.cjs`, `lan-checks/processes.cjs`). They are older than this task and were left as they are; a task of its own should give them the same repair.
+- **Follow-up:** The zombie campaign branch does not change `tools/verification/check.cjs` so far, so its merge keeps this repair without extra care. Five other tools stop a process tree with one try of the same command (`verification/bootstrap.cjs`, `asset-pipeline/check.cjs`, `asset-pipeline/rendered-process.cjs`, `gameplay-checks/rendered.cjs`, `lan-checks/processes.cjs`). They are older than this task and were left as they are; a task of its own should give them the same repair.
 
 ## U-44: The time limits of the new camp cases come from a measurement
 - **Step:** verification 3 (row 37) and fix row H
@@ -400,12 +400,20 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Question or problem:** This task lets a camp have 40 people, where it had about 6. The first window run showed frames of 29 ms with 40 people. A measurement of the game alone, without any test recording, confirmed it: a day frame took about 20 ms with 40 people and about 5 ms with 6 (Debug build, quiet PC). 60 frames a second need 16.7 ms. Most of the time went into code that is older than this task: the inventory was searched from its start for every person many times a frame.
 - **Options:** leave it to Phase 10, which owns the measured performance of the release; or repair now what grows faster than the number of people.
 - **Chosen:** Repair now. A task that brings 40 people must not bring a game that stutters with them. Fix row J changed four places and no behaviour: the inventory sorts its items once (`RunInventoryIndex`), the rows of the work poses are read once per frame, a host without guests builds no message for guests and a host with guests builds the public world once instead of twice, and a gatherer remembers whether a food fits. Measured before and after in the same hour (median of a frame): day 19.4 to 12.0 ms, night 9.9 to 4.5 ms, alarm 23.5 to 15.6 ms, with 6 people unchanged at about 4.5 ms.
-- **Follow-up:** Phase 10 measures a release build, a host with guests and Linux. Two things remain that grow with the people, not faster: the drawing of the figures (about half of an alarm frame) and the equipment choice of idle people near evening (up to 1.3 ms). In the Debug build the slowest 5 % of frames are still a little over 16.7 ms in the alarm and with the People tab open. `RunInventory.cs`, `SessionAuthority.cs` and `FoundationRunPublisher.cs` are three more shared files for the merge with the zombie campaign.
+- **Follow-up:** Phase 10 measures a release build, a host with guests and Linux. Two things remain that grow with the people, not faster: the drawing of the figures (about half of an alarm frame) and the equipment choice of idle people near evening (up to 1.3 ms). In the Debug build the slowest 5 % of frames are still a little over 16.7 ms in the alarm and with the People tab open. The zombie campaign branch also changes `RunInventory.cs`, `SessionAuthority.cs`, `SessionRevisions.cs` and `FoundationRunPublisher.cs`, so its merge needs care there. Fix row K changed the memory of the trials after these times; a second measurement on `27538724` found the same speed within the noise (40 people by day 11.8 ms).
 
 ## U-51: The frame budget test of the 100-survivor camp stays as it is
 - **Step:** fix row K (review of the performance row)
 - **Kind:** process
-- **Question or problem:** In one run of the pull-request checks the test `Convergence_HundredSurvivorScope_FitsFrameBudget` measured 17.2 ms against its limit of 16 ms. The run right after it, on the same code, measured 5.9 ms. The 26 other runs of this day measured 5.8 to 12.0 ms, with no rise after the performance row. The other session was building and testing on the same PC at that moment.
+- **Question or problem:** In one run of the pull-request checks the test `Convergence_HundredSurvivorScope_FitsFrameBudget` measured 17.2 ms against its limit of 16 ms. The run right after it, on the same code, measured 5.9 ms. The 23 other runs of this day measured 5.8 to 12.0 ms, with no rise after the performance row. Other sessions used the same PC on this day, but nobody measured the load at that moment.
 - **Options:** give the test a softer way to measure; or leave it and repeat it alone when it fails on a busy PC, as the testing rules say for a failure on time only.
-- **Chosen:** Leave it. The limit is a rule of the game (C-10), and a softer measurement would hide a real slowdown. The cause is the load of the PC, not this task.
+- **Chosen:** Leave it. The limit is a rule of the game (C-10), and a softer measurement would hide a real slowdown. The likely cause is the load of the PC, because the same code passed before and after; it is not proven.
 - **Follow-up:** none. The final pass repeats the test alone if it fails on time.
+
+## U-52: Stop before the final pass: C: is below its minimum of free space
+- **Step:** verification 4b (row 38b), before the first run of the final pass
+- **Kind:** stop
+- **Question or problem:** On 2026-12-25 at 17:45 drive C: had 9.19 GiB free and drive D: 51.5 GiB. The cleanup rules ask for 10 GiB on C: and 20 GiB on the checkout drive before a heavy step. Everything this checkout writes is on D:, so deleting its run payload frees nothing on C:. What fills C: are the transcripts and scratch folders of the three sessions of this day, a new version of the tool and package caches; none of them belongs to this checkout.
+- **Options:** none for the run. The rules name this as a stop ("Free space stays below the minimum after cleanup") and leave everything outside the checkout to the creator.
+- **Chosen:** The final pass did not start: 0 of 157 cases ran on `b530ab76`. The work that needs no heavy run was done first (the verification by reading). The creator was asked what to do: free space on C:, allow named deletions, or allow the pass at 9.19 GiB.
+- **Follow-up:** Solved. The creator freed space and answered "already freed. continue" (2026-12-25). At 18:13 C: had 14 GiB free and D: 58 GiB. The final pass starts after the merge of `dev`.
