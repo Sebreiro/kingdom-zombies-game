@@ -212,7 +212,7 @@ internal sealed class SplashView : IDisposable
             EffectKind.Stain => _stainPart,
             _ => _splashParts[index: 0],
         });
-        sprite.ZIndex = kind is EffectKind.Stain ? 0 : AirZ;
+        sprite.ZIndex = kind is EffectKind.Stain ? EffectLedger.StainLayer : AirZ;
         if (kind is EffectKind.Spit)
         {
             sprite.Hframes = EffectLedger.SeriesPictures;

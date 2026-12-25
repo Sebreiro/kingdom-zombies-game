@@ -432,9 +432,10 @@ internal sealed class FoundationCampWorld : IDisposable
         _gateway.RequireThread();
         float scale = (float)CampArtScale.Pixels(factor: sprite.Factor);
         int facing = sprite.Flip ? -1 : 1;
-        _ = Sprite(parent: group, texture: _assets.Common(spriteId: sprite.Id), position: new Vector2(
+        Sprite2D drawn = Sprite(parent: group, texture: _assets.Common(spriteId: sprite.Id), position: new Vector2(
                 x: (float)(facing * sprite.OffsetX * scale), y: (float)(sprite.OffsetY * scale)), facing: facing,
                 scale: scale);
+        drawn.ZIndex = CampArtSprite.Layer;
     }
 
     /// <summary>

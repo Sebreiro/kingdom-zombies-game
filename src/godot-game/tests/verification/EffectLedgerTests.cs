@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Content;
+using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.World;
@@ -23,6 +24,21 @@ namespace KingdomZombies.Verification.Tests;
 [Trait("Tier", "1")]
 public sealed class EffectLedgerTests
 {
+    /// <summary>
+    /// Animals, carcass piles and the ruin of a portal stand in front of a stain, and so do the plants and the living
+    /// portals of the map. The first three stay behind the plants.
+    /// </summary>
+    [Fact]
+    public void Stain_AmongTheThingsOnTheGround_LiesBehindThem()
+    {
+        CampArtCatalog art = CampWorldCueTests.Packaged();
+        int plants = Math.Min(val1: Z(art: art, id: "left.berry.1.base"), val2: Z(art: art, id: "right.berry.1.base"));
+        int portals = Math.Min(val1: Z(art: art, id: "left.portal.1.0"), val2: Z(art: art, id: "right.portal.1.0"));
+        CampArtSprite.Layer.ShouldBeGreaterThan(expected: EffectLedger.StainLayer);
+        CampArtSprite.Layer.ShouldBeLessThan(expected: plants);
+        Math.Min(val1: plants, val2: portals).ShouldBeGreaterThan(expected: EffectLedger.StainLayer);
+    }
+
     /// <summary>
     /// A row of the public world becomes one picture at the place of the spit, whose number is not the one of the
     /// arrow beside it. The arrow gives none.
@@ -398,6 +414,11 @@ public sealed class EffectLedgerTests
 
     /// <summary>The packaged lifetime in milliseconds and radius in units.</summary>
     private static readonly (double lifetime, double radius) _stain = PackagedStain();
+
+    private static int Z(CampArtCatalog art, string id)
+    {
+        return art.MapNode(id: id).ShouldNotBeNull(customMessage: id).Z;
+    }
 
     private static (double lifetime, double radius) PackagedStain()
     {

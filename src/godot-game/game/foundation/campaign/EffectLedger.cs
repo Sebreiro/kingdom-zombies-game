@@ -35,6 +35,11 @@ internal static class EffectLedger
     /// <summary>How opaque a stain is until it fades.</summary>
     internal const double StainAlpha = 0.5;
 
+    /// <summary>
+    /// The layer of a stain. It lies over the ground and the walls; everything else on the ground is in front of it.
+    /// </summary>
+    internal const int StainLayer = 0;
+
     /// <summary>How many splashes, bursts or stains show, each kind for itself.</summary>
     internal const int MostOfAKind = 4;
 
