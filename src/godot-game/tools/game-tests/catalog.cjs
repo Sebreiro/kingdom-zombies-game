@@ -20,7 +20,17 @@ const characterInputs = [tools + 'character-rig/', 'src/godot-game/game/assets/c
   gameContent + 'config/combat.json', gameContent + 'config/items.json',
   ...['a', 'b', 'c'].map(family => gameContent + 'packs/bodies-' + family + '.json')];
 const caseModule = name => tools + 'asset-pipeline/cases/' + name + '.cjs';
+// The data cases compare the configuration with the specification and with the field tables, and they follow its
+// references into the packs and the world documents. A body or a fit reaches them through the
+// configuration that names it.
+const dataInputs = [specificationPath, gameContent + 'schema/', gameContent + 'config/'];
+const itemPacks = ['01-10', '11-24', '25-29'].map(range => gameContent + 'packs/items-' + range + '.json');
 const liveAssetInputs = {
+  'data-foundation.cjs': [...dataInputs, ...itemPacks],
+  'data-camp.cjs': [...dataInputs, ...itemPacks, caseModule('data-foundation'), gameContent + 'world/',
+    ...['main-buildings', 'defenses', 'guards'].map(name => gameContent + 'packs/' + name + '.json')],
+  'data-campaign.cjs': [...dataInputs, ...itemPacks, caseModule('data-foundation'), gameContent + 'world/',
+    ...['effects-portals', 'ui-kit'].map(name => gameContent + 'packs/' + name + '.json')],
   'animation.cjs': [...characterInputs, 'src/godot-game/game/inspection/InspectionRoot.cs'],
   'bow-work.cjs': [...characterInputs, caseModule('animation'), gameContent + 'animation/bow.json'],
   // The hub draws real tabs and panels of the camp and the alarm sign of the HUD, so a change of one of them, of its

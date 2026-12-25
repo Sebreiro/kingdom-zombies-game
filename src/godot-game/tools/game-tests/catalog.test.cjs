@@ -598,6 +598,24 @@ test('InterfaceArt_Change_SelectsTheRunScreens', () => {
   }
 });
 
+// The data cases compare the configuration with the specification and the field tables, so each of these files alone
+// runs them. The packs and world documents run the cases that follow a reference into them.
+test('DataCases_FilesTheyCompare_SelectThem', () => {
+  const catalog = loadCatalog(root);
+  const chosen = file => ids(select(catalog, {mode: 'phase-end', value: 7, changes: [file]}).selected)
+    .filter(id => id.startsWith('asset-pipeline.data.')).sort();
+  const all = ['economy', 'foundation', 'items-combat', 'remaining', 'world', 'zombies']
+    .map(id => 'asset-pipeline.data.' + id);
+  const content = 'src/godot-game/game/content/';
+  for (const file of ['specs/0.1/initial-spec.md', content + 'schema/fields-world.json',
+    content + 'config/map-sites.json']) {
+    assert.deepEqual(chosen(file), all, file);
+  }
+  assert(chosen(content + 'world/map.json').includes('asset-pipeline.data.world'));
+  assert(chosen(content + 'packs/defenses.json').includes('asset-pipeline.data.world'));
+  assert.deepEqual(chosen('src/godot-game/game/foundation/hud/HudRunScene.cs'), []);
+});
+
 // The camp world draws the generated building sheet, so the sheet, its pack and its generator reach the camp cases.
 test('BuildingArt_Change_SelectsTheCampCases', () => {
   const catalog = loadCatalog(root);
