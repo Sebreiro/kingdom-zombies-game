@@ -806,6 +806,27 @@ public sealed class RallyOrderTests
     }
 
     /// <summary>
+    /// A member that still stands at the stash gets another job. It leaves the order with the same publication, and it
+    /// is a civilian without an order from then on.
+    /// </summary>
+    [Fact]
+    public void Member_WithANewJob_LeavesTheOrder()
+    {
+        FoundationSession session = Marching(fighters: Mixed(first: 2, melee: 4, archers: 4, x: -9000));
+        CampRecruitTests.AtCamp(session: session);
+        _ = CampRecruitTests.Fund(session: session, amount: 8);
+        CampRolesTests.Change(session: session, survivor: "survivor-02", role: "gatherer", price: 8, sequence: 2)
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
+        for (int step = 0; step < 3; step++)
+        {
+            Members(session: session).ShouldBe(expected: Ids(first: 3, count: 7));
+            Root(session: session).Camp.People.ActivityOf(survivorId: "survivor-02")?.Kind
+                    .ShouldNotBe(expected: CampActivityKind.Assaulting);
+            session.Step(elapsedMilliseconds: 500);
+        }
+    }
+
+    /// <summary>
     /// Every free survivor is a member, and a dead player gets one of them. The one new publication has the new lease
     /// and the order without this member and with nothing else changed. The next step makes the survivor idle, and it
     /// works again when the player leaves. When the last member goes, the order ends.
