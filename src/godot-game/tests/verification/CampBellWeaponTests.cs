@@ -177,6 +177,32 @@ public sealed class CampBellWeaponTests
     }
 
     /// <summary>
+    /// A survivor that has taken its weapon does not come to the stash a second time, also when the weapon breaks and
+    /// the stash has bows that are better than its fists.
+    /// </summary>
+    [Fact]
+    public void Bell_BorrowedWeaponBreaks_NobodyFetchesASecondOne()
+    {
+        FoundationSession session = Ready(role: "unassigned");
+        Alarm(session: session);
+        CampHuntTests.Stepped(session: session);
+        CampReservesTests.Place(session: session, survivorId: Second, x: 11_000);
+        long club = session.Inventory.CarriedBy(survivorId: Second).Single(predicate: item => CampSafetyTests.Same(
+                left: item.DefinitionId, right: "IT-04")).Id;
+        CampSafetyTests.Seed(session: session, edit: root => root["Inventory"].ShouldNotBeNull()["Items"]
+                .ShouldNotBeNull().AsArray().Single(predicate: item => item.ShouldNotBeNull()["Id"].ShouldNotBeNull()
+                        .GetValue<long>() == club).ShouldNotBeNull()["Condition"] = 0);
+        Stock(session: session, definition: "IT-07").ShouldBeGreaterThan(expected: 0);
+        for (int step = 0; step < 6; step++)
+        {
+            CampHuntTests.Stepped(session: session);
+            Doing(session: session, id: Second).ShouldBe(expected: (CampActivityKind.Mustering, null, 0));
+        }
+
+        Hands(session: session, id: Second).ShouldBe(expected: ["IT-04"]);
+    }
+
+    /// <summary>
     /// A worker for which the stash has nothing better fights with its hammer, and the hammer wears from the hits.
     /// </summary>
     [Fact]

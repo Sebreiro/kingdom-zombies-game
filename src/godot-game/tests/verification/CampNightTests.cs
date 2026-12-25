@@ -220,6 +220,29 @@ public sealed class CampNightTests
     }
 
     /// <summary>
+    /// When a zombie is near the only way to shelter, the survivor stays where it is, and it goes inside as soon as the
+    /// way is safe.
+    /// </summary>
+    [Fact]
+    public void Night_NoWayToShelterIsSafe_WaitsUntilTheZombieIsGone()
+    {
+        FoundationSession session = Asleep();
+        CampReservesTests.Place(session: session, survivorId: Second, x: 11_000, role: "gatherer");
+        CampSafetyTests.Threat(session: session, id: "zombie", x: -1500);
+        for (int step = 0; step < 6; step++)
+        {
+            CampHuntTests.Stepped(session: session);
+            CampSafetyTests.Intent(session: session, id: Second).ShouldBe(expected: 0);
+            CampSafetyTests.Position(session: session, id: Second).ShouldBe(expected: 11_000);
+            Inside(session: session, id: Second).ShouldBeNull();
+        }
+
+        Leave(session: session, hostile: "zombie");
+        Sleep(session: session, ids: Second);
+        Inside(session: session, id: Second).ShouldBe(expected: Main);
+    }
+
+    /// <summary>
     /// A worker that builds inside the borders stops at nightfall and goes to sleep. The frame keeps the work done,
     /// and after dawn the worker goes on with it.
     /// </summary>
