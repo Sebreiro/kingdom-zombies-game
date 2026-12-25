@@ -1030,6 +1030,12 @@ test('AcidSample_LossInTheStain_IsExplainedByHitsOnly', () => {
   // own moment. The record before it then tells where everybody stood.
   told.places[0].at = -40;
   assert.deepEqual(acidSample(content, rows, told, burst), sample);
+  // The first record that shows a strike can come after the audit row with its wear.
+  told.places[1].at = 1040;
+  assert.deepEqual(acidSample(content, rows, told, burst), sample);
+  for (const row of told.places) if (row.people[0].StrikeAt) row.people[0].StrikeAt = 1020;
+  assert.match(rules.acidEffect(acidSample(content, rows, told, burst)), /survivor-01 lost 1 durability, explained 0/);
+  for (const row of told.places) if (row.people[0].StrikeAt) row.people[0].StrikeAt = 800;
   told.strikes.clear();
   assert.match(rules.acidEffect(acidSample(content, rows, told, burst)), /survivor-01 lost 8 health, explained 0/);
 });

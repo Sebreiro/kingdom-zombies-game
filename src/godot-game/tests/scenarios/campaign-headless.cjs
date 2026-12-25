@@ -1435,6 +1435,11 @@ function acidSample(content, rows, told, burst, speeds = {}) {
     series.set(Id, places.map(row => ({at: row.at, Health: row.sites.find(site => site.Id === Id)?.Health ?? 0,
       Items: [], X: (box.left + box.right) / 2})));
   }
+  // Every own strike by its moment. The first record that shows one can come after the audit row with its wear.
+  const struck = new Map();
+  for (const {Id, StrikeAt} of told.places.flatMap(row => row.people)) {
+    if (StrikeAt !== null) struck.set(Id, (struck.get(Id) ?? new Set()).add(StrikeAt));
+  }
   const armor = new Map(content.combat.armor.map(piece => [piece.itemRef, piece.rawDamageWearFraction]));
   const meals = content.food.food.map(food => food.health);
   const groups = {exposed: {before: [], after: []}, control: {before: [], after: []}};
@@ -1454,8 +1459,7 @@ function acidSample(content, rows, told, burst, speeds = {}) {
       if (point.Health <= 0) break;
       const lost = point.Items.reduce((sum, item) => sum + ((last.Items.find(entry => entry.Id === item.Id)
         ?.Durability ?? item.Durability) - item.Durability), 0);
-      const strikes = new Set(places.filter(row => row.at >= last.at && row.at <= point.at).flatMap(row => row.people
-        .filter(person => person.Id === Id && person.StrikeAt > last.at).map(person => person.StrikeAt))).size;
+      const strikes = [...struck.get(Id) ?? []].filter(at => at > last.at && at <= point.at).length;
       worn += lost;
       // Each piece of armor wears by its own share of the same hit.
       const share = last.Items.reduce((sum, item) => sum + (armor.get(item.Definition) ?? 0), 0);
