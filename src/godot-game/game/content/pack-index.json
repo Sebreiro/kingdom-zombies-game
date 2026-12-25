@@ -18,8 +18,8 @@
     {
       "id": "file.913d8941c01c0b9691a7",
       "path": "docs/content/fields.md",
-      "bytes": 2715828,
-      "sha256": "cbd5b03edbb78398c2bbaeb8bc6021879633dee376b8ace0a7fc32777bd40b2d",
+      "bytes": 2719511,
+      "sha256": "551d9a8de2d4f54d9b578cb96c896b6b92e8c5b3dd932d41b2d073b3e2bb8736",
       "version": 1,
       "role": "source-support"
     },
@@ -731,7 +731,7 @@
       "id": "file.b06c3bcbf43bbc4a501b",
       "path": "src/godot-game/content/packs/compatibility.json",
       "bytes": 1123,
-      "sha256": "3d71bee74b230756b4d0e7aca6f45971fa3623132a7ab3ada5907aaff9906009",
+      "sha256": "8ed6015912369595030785e27c964eefca182f61d452e48e78ad4000a9feee5d",
       "version": 1,
       "role": "runtime"
     },
@@ -755,7 +755,7 @@
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
       "bytes": 91169,
-      "sha256": "9994a63528d315adfb50f36b06767a6df0ac66e1524d313d2a6c49558c13e87d",
+      "sha256": "721ad4e794da673ab8275469af13fda586f59001f38bbeedecddd883dc13c70d",
       "version": 1,
       "role": "runtime"
     },
@@ -818,8 +818,8 @@
     {
       "id": "file.439290d849049e1308b4",
       "path": "src/godot-game/content/packs/text-data.json",
-      "bytes": 241163,
-      "sha256": "59ecff210a2358277de9dc3e5069e182961d0b59a49a8838763c823971382f90",
+      "bytes": 241919,
+      "sha256": "c7823c7683b9183025eaff915785ceb5526b75a7ce9e6469ced4e4ee194e0af5",
       "version": 1,
       "role": "runtime"
     },
@@ -922,8 +922,8 @@
     {
       "id": "file.a4199f02f5026e9e22c7",
       "path": "src/godot-game/content/schema/fields-items-combat.json",
-      "bytes": 647058,
-      "sha256": "5d21c7b5746984bbb1b6f170e62f0905781a30da199c80fcdc3bfd4b3087939e",
+      "bytes": 648177,
+      "sha256": "348c9f0eeb7640ec39b17b84495cdcc5a7113efbb3e0f82882d9bca7b9b523af",
       "version": 1,
       "role": "runtime"
     },
@@ -938,8 +938,8 @@
     {
       "id": "file.d73f982f50b649a5391e",
       "path": "src/godot-game/content/schema/fields-zombies.json",
-      "bytes": 777181,
-      "sha256": "da99302d2598f5b9d499731ff9b034a1bad55f1c047d12500fc309126c4027d0",
+      "bytes": 779829,
+      "sha256": "503bb2ac422b73c7fdc4e0839c93956e13e5b3a4d0f351085e1f22081bccfac6",
       "version": 1,
       "role": "runtime"
     },
