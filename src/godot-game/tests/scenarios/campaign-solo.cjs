@@ -119,8 +119,8 @@ async function mapCase(state) {
 // campaign.solo.night
 
 // The defenders of a portal answer a hit at most every 30,000 ms, and real time runs too, so hits on one portal are
-// 30,500 ms apart. The zombies of a wave are the same in every run: the first waves of the left portal bring
-// spitters, the first one of the right portal a bloater. The three first hits on the left side are timed so that their
+// 30,500 ms apart. The zombies of a wave are the same in every run: the first wave of the far left portal brings
+// a bloater, the one of the second left portal a spitter. The three first hits on the left side are timed so that their
 // shamblers come to the wall together, 38 to 47 s after nightfall. Before nightfall warriors go out for loot and meet a
 // crowd far from the wall, once here and once there, so a crowd of the evening is never the same. At nightfall the
 // first of these zombies is still 80 u away. The spare hits come only while a kind is missing.
@@ -311,8 +311,8 @@ async function mutedNight(state, peer, start, content, first) {
   const crowded = window.crowdTimes(nightDraws, ...span, saved);
   const legs = legPace(nightDraws, ...span);
 
-  // Two spitters of this side come after the crowd and spit over the wall. After that there is time for the way to the
-  // bloater at the other wall.
+  // A spitter of this side comes after the crowd and spits over the wall. After that there is time to go to the wall of
+  // the bloater.
   await behind(BehindWall);
   await watch(LeaveSpittersAt, () => ['spit', 'splash'].filter(name => open().includes(name)));
 
@@ -339,7 +339,7 @@ async function mutedNight(state, peer, start, content, first) {
       side = other;
       await walk(state, peer, 0, 'the fire');
     }
-    // The archers of the right tower hit a bloater from 28 u on, so it dies far in front of the wall. The player stands
+    // The archers of a tower hit a bloater from 28 u on, so it dies far in front of the wall. The player stands
     // 5 u in front of it then, and the view reaches that far.
     const bloater = next.Archetype === 'bloater';
     await behind(bloater ? -5000 : BehindWall);

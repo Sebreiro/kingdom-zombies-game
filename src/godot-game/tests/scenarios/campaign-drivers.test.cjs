@@ -1161,8 +1161,10 @@ test('ContactLimits_MostAttackers_CountPerKindOfTarget', () => {
 test('PlayerPost_ArchersAndArms_KeepTheirDistance', () => {
   const {postBetween, boldWay} = headless.helpers;
   const at = (...places) => ({Zombies: places.map(X => ({X, Archetype: 'brute', Items: []}))});
-  assert.equal(postBetween(at()), 20_000);
-  assert.equal(postBetween(at(40_000)), 14_000, 'farther away than a bow reaches');
+  assert.equal(postBetween(at()), 0);
+  assert.equal(postBetween(at(-37_000)), 0, 'from here he reaches the stain before the wall');
+  assert.equal(postBetween(at(20_000)), -6000, 'farther away than a bow reaches');
+  assert.equal(postBetween(at(-22_000, 60_000)), 4000, 'the same on the other side');
   assert.equal(postBetween(at(30_000, -20_000)), 5000, 'the middle, if both sides are near');
   assert.equal(boldWay(at(16_000), 0, 10_000), true);
   assert.equal(boldWay(at(14_000), 0, 10_000), false, 'an arm is near');

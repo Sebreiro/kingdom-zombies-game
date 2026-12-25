@@ -30,9 +30,9 @@ const caseAllowanceMs = {
   'campaign.headless.sources': 130_000,
   'campaign.headless.defenders': 60_000,
   'campaign.headless.retaliation': 60_000,
-  'campaign.headless.archetypes': 250_000,
+  'campaign.headless.archetypes': 270_000,
   'campaign.headless.belongings': 180_000,
-  'campaign.headless.retreat': 360_000,
+  'campaign.headless.retreat': 370_000,
   'campaign.headless.barriers': 90_000,
   'campaign.headless.assault': 150_000,
   'campaign.headless.returns': 60_000,
@@ -1883,16 +1883,15 @@ async function sources(state) {
     spawns, end});
 }
 
-// A second run in which the player waits in armor for the defenders that his hit calls. He stands so far away that all
-// six are outside before the first one reaches him. Then he walks between them, so they come from both sides in the same
-// moment, and soon more stand around him than may strike him.
+// A second run in which the player waits for the defenders that his hit calls. He stands so far away that all six are
+// outside before the first one reaches him. Then he walks between them, so they come from both sides, and more stand
+// around him than may strike him. With a bow and blades the first ones can kill him before that. Then they have gathered
+// at his body and come to the camp close together. The next survivor puts on the armor and walks into their middle, so
+// they all reach him in the same moment. An archer stops 11 u away, so it does not help to wait for them.
 async function crowdAround(state) {
   const {peer} = await enterCampaign(state, 'solo', 'camp');
   const content = campaignContent(state.root);
   const portal = 'right.portal.1';
-  await toMain(state, peer);
-  await equip(state, peer, 'IT-20', 'body-armor');
-  await equip(state, peer, 'IT-18', 'headwear');
   await walk(state, peer, 85_000, 'the place in front of the portal');
   const {Id} = reading(peer).brief.Survivor;
   const combat = combatSpan(state, peer, newest(peer), content);
@@ -1900,19 +1899,33 @@ async function crowdAround(state) {
   const called = row.Waves[0].TriggeredAt;
   await waitAudit(state, peer, entry => entry.Waves[0]?.Released === entry.Waves[0]?.Inputs.Count, 'all six are outside',
     {near: 250});
-  const places = reading(peer).world.Hostiles.flatMap(chunk => chunk.X.map(x => x * 10)).sort((a, b) => a - b);
-  await walk(state, peer, places[Math.floor(places.length / 2)], 'between the defenders', null, {near: 100});
+  const places = () => reading(peer).world.Hostiles.flatMap(chunk => chunk.X.map(x => x * 10)).sort((a, b) => a - b);
+  const middle = () => places()[Math.floor((places().length - 1) / 2)];
+  const between = () => walk(state, peer, 100_000, 'between the defenders', ({brief}) => !brief.Survivor
+    || brief.Survivor.X >= middle(), {near: 100});
+  await between();
+  let next = null;
   while (!combat.read().contacts.some(limitHolds)) {
-    if (reading(peer).brief.Survivor?.Id !== Id) {
-      throw new Error('CAMPAIGN_CROWD the player died before three struck him');
+    requireTime(reading(peer).now, called, called + 60_000, 'more than three zombies around the player');
+    if (reading(peer).brief.Survivor) {
+      await watchTo(state, peer, reading(peer).now + 100, {near: 100});
+      continue;
     }
-    requireTime(reading(peer).now, called, called + 30_000, 'more than three zombies around the player');
-    await watchTo(state, peer, reading(peer).now + 100, {near: 100});
+    if (next) throw new Error('CAMPAIGN_CROWD ' + Id + ' and ' + next + ' died before three struck one of them');
+    await pass(state, peer, 1000, 'the respawn delay');
+    await seen(state, peer, entry => entry.spectator?.CanRespawn, 'Respawn is offered');
+    await camp.helpers.activate(state, peer, 'SpectatorCard/Respawn');
+    await seen(state, peer, entry => entry.survivors?.Brief?.Survivor, 'the next survivor');
+    next = reading(peer).brief.Survivor.Id;
+    await toMain(state, peer);
+    await equip(state, peer, 'IT-20', 'body-armor');
+    await equip(state, peer, 'IT-18', 'headwear');
+    await between();
   }
   const {contacts} = combat.read();
   combat.stop();
   requireRule('contactLimits', contactLimits({needs: 'survivor', rows: contacts}));
-  return {called, crowd: contacts.find(limitHolds), records: contacts.length, end: requireTime(reading(peer).now, 0,
+  return {called, next, crowd: contacts.find(limitHolds), records: contacts.length, end: requireTime(reading(peer).now, 0,
     120_000, 'the end of the second run')};
 }
 
@@ -2092,14 +2105,15 @@ function postBehind(row) {
 }
 
 // The place between both fights where the player waits: out of the way of every arrow. A shot at the wall or at the
-// main building flies on, so he keeps farther away than the reach of a bow.
+// main building flies on, so he keeps farther away than the reach of a bow. Of these places he takes the one nearest to
+// the main building: from there he reaches the stain of a bloater that bursts before a wall while it is there.
 const ArrowsEnd = 26_000;
 function postBetween(row) {
   const places = row.Zombies.map(zombie => zombie.X);
   const right = Math.min(...places.filter(x => x > 0), 100_000);
   const left = Math.max(...places.filter(x => x <= 0), -100_000);
-  const post = Math.max(-15_000, Math.min(20_000, right - ArrowsEnd));
-  return Math.round(post - left >= ArrowsEnd ? post : (left + right) / 2);
+  const [from, to] = [left + ArrowsEnd, right - ArrowsEnd];
+  return Math.round(from <= to ? Math.max(from, Math.min(to, 0)) : (left + right) / 2);
 }
 
 // Nobody can shoot at the player on his way, and no other zombie is close enough to reach him.
