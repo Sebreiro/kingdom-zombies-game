@@ -222,8 +222,9 @@ public sealed class CampaignCostTests
     }
 
     /// <summary>
-    /// One haul board answers like a new board after each change of the bundle: an item that is gone, a new
-    /// reservation, its release and a source that is gone. Each change alters the offered items.
+    /// One haul board answers like a new board after each change of the bundle: an item that a person took, a stack
+    /// that got smaller, an item that is gone, a new reservation, its release and a source that is gone. Each change
+    /// alters the offered items.
     /// </summary>
     [Fact]
     public void CampaignCost_HaulBoard_FollowsEachChangeOfTheBundle()
@@ -233,6 +234,12 @@ public sealed class CampaignCostTests
         RunDefinitions definitions = root.Definitions;
         CampBundle full = Littered(root: root);
         InventoryItem[] pile = [.. RunCampLoot.At(inventory: full.Inventory, sourceId: "run.pile.901")];
+        InventoryItem stack = pile.First(predicate: item => item.Quantity > 1);
+        RunInventory taken = full.Inventory.WithItems(items: full.Inventory.Items.Replace(oldValue: pile[0],
+                newValue: Changed(item: pile[0], quantity: pile[0].Quantity, location: new Equipment(
+                        survivorId: _haulers[0], slot: "right-hand"))));
+        RunInventory smaller = full.Inventory.WithItems(items: full.Inventory.Items.Replace(oldValue: stack,
+                newValue: Changed(item: stack, quantity: stack.Quantity - 1, location: stack.Location)));
         RunInventory left = full.Inventory.WithItems(items: full.Inventory.Items.Remove(item: pile[0]));
         CampPeopleState reserved = full.Camp.People.Reserve(itemId: pile[1].Id, survivorId: _haulers[0], quantity: 1);
         RunWorld cleared = full.World.WithAnchors(anchors: [.. full.World.Anchors
@@ -241,7 +248,8 @@ public sealed class CampaignCostTests
         string before = string.Empty;
         foreach ((RunInventory inventory, CampPeopleState people, RunWorld world) in new[]
         {
-            (full.Inventory, full.Camp.People, full.World), (left, full.Camp.People, full.World),
+            (full.Inventory, full.Camp.People, full.World), (taken, full.Camp.People, full.World),
+            (smaller, full.Camp.People, full.World), (left, full.Camp.People, full.World),
             (left, reserved, full.World), (left, full.Camp.People, full.World),
             (left, full.Camp.People, cleared),
         })
@@ -414,6 +422,8 @@ public sealed class CampaignCostTests
     [InlineData("large item", false)]
     [InlineData("food in the deepest container", true)]
     [InlineData("container in the deepest container", false)]
+    [InlineData("container above a higher saved limit", true)]
+    [InlineData("container at a lower saved limit", false)]
     [InlineData("saved stack at its old limit", false)]
     public void CampaignCost_NewUnit_FitsLikeARealPlacement(string name, bool expected)
     {
@@ -434,7 +444,7 @@ public sealed class CampaignCostTests
             "unknown item" => "IT-99",
             "turned item" => "IT-10",
             "large item" => "IT-07",
-            "container in the deepest container" => "IT-22",
+            _ when name.StartsWith(value: "container", comparisonType: StringComparison.Ordinal) => "IT-22",
             _ => "IT-08",
         };
         ImmutableArray<long>? cargo = name switch
@@ -1423,6 +1433,18 @@ public sealed class CampaignCostTests
                 (cell.X + (index % cell.Footprint.Width), cell.Y + (index / cell.Footprint.Width)));
     }
 
+    /// <summary>Gets the level limit that a placement case saved, or null for a case without a saved layout.</summary>
+    private static int? SavedLevels(RunDefinitions definitions, string name)
+    {
+        return name switch
+        {
+            "saved stack at its old limit" => definitions.MaximumContainerLevels,
+            "container above a higher saved limit" => definitions.MaximumContainerLevels + 1,
+            "container at a lower saved limit" => 1,
+            _ => null,
+        };
+    }
+
     /// <summary>
     /// Makes the inventory of one placement case. A shirt has two cells, and a stack of berries holds ten. The nested
     /// pouch is the third container level, which is the deepest that the rules allow, and it has the lowest ID.
@@ -1464,7 +1486,9 @@ public sealed class CampaignCostTests
             ],
             "no container" => [Worn(id: 1, definitionId: "IT-17", slot: "boots")],
             "dead survivor" => [],
-            "food in the deepest container" or "container in the deepest container" =>
+            "container at a lower saved limit" => [Worn(id: 30, definitionId: "IT-23", slot: "backpack")],
+            "food in the deepest container" or "container in the deepest container"
+                    or "container above a higher saved limit" =>
             [
                 Worn(id: 30, definitionId: "IT-23", slot: "backpack"), Pouch(id: 20, container: 30),
                 Pouch(id: 10, container: 20),
@@ -1478,8 +1502,8 @@ public sealed class CampaignCostTests
         return new RunInventory(items: items, stashGrid: definitions.StashGrid, stashPageCount: 1,
                 nextItemId: name.StartsWith(value: "exhausted", comparisonType: StringComparison.Ordinal)
                         ? long.MaxValue : 100,
-                savedLayout: Same(left: name, right: "saved stack at its old limit") ? new RunSavedLayout(
-                        maximumContainerLevels: definitions.MaximumContainerLevels, legacyStash: false,
+                savedLayout: SavedLevels(definitions: definitions, name: name) is { } limit ? new RunSavedLayout(
+                        maximumContainerLevels: limit, legacyStash: false,
                         items: ImmutableDictionary<long, (ItemDefinition definition, bool legacy)>.Empty.Add(
                                 key: 3, value: (saved, true))) : null);
     }
@@ -1646,11 +1670,31 @@ public sealed class CampaignCostTests
         return shared;
     }
 
+    private static InventoryItem Changed(InventoryItem item, int quantity, InventoryLocation location)
+    {
+        return new InventoryItem(id: item.Id, definitionId: item.DefinitionId, quantity: quantity,
+                condition: item.Condition, location: location, storageGrid: item.StorageGrid);
+    }
+
+    private static string Place(InventoryItem item)
+    {
+        return item.Location switch
+        {
+            Ground pile => pile.PileId,
+            CorpseEquipment worn => $"{worn.CorpseId}/{worn.Slot}",
+            GridCell cell => FormattableString.Invariant(formattable: $"{cell.Grid.id}/{cell.X}/{cell.Y}"),
+            _ => throw new InvalidOperationException(message: "Nobody offers what a person carries."),
+        };
+    }
+
+    /// <summary>Writes each offered source with its rank and the ID, quantity and place of each item.</summary>
     private static string Offered(HaulBoard board, RunDefinitions definitions, CampBundle bundle)
     {
         return string.Join(separator: ' ', values: board.Choices(bundle: bundle, definitions: definitions, x: 0,
                 permits: _ => true).Select(selector: row =>
-                        $"{row.anchor.Id}:{row.rank}:{string.Join(separator: ',', values: row.available)}"));
+                        $"{row.anchor.Id}:{row.rank}:{string.Join(separator: ',', values:
+                                row.available.Select(selector: item => $"{item.Id}x{item.Quantity}@{Place(item: item)}"
+                                ))}"));
     }
 
     private static CampBundle Pass(CampBundle bundle, CampInterval interval, HaulBoard? board)
