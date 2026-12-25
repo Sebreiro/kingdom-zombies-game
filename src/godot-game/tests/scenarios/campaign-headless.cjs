@@ -1723,13 +1723,13 @@ function nightOf(content, rows, day, expected) {
     portals: near[0]?.Portals.map(({Id, X}) => ({Id, X, DestroyedAt: portalOf(rows.at(-1), Id).DestroyedAt}))};
 }
 
-// The newest record as the state before an event, with an open span of everything after it.
 // The last fight must be over for the ears too: danger music leaves only after some calm seconds.
 async function calm(state, peer) {
   await seen(state, peer, row => row.sounds?.Piece && row.sounds.Piece !== 'music.tension', peer.role
     + ' hears no danger music');
 }
 
+// The newest record as the state before an event, with an open span of everything after it.
 function silence(state, peer) {
   const {row} = reading(peer);
   const news = newsSince(row);
@@ -2050,6 +2050,61 @@ async function defenders(state) {
     refused: refused.status, wave: released, spawns, silence: cueSubject, soon: soon.at, second, farther, end});
 }
 
+// Only characters within 28 u of the camera have a figure, and one is kept up to 30 u. Beyond that the game moves only
+// the legs of everybody up to 48 u, so that his steps are heard. Between the limits the record is not exact enough.
+const [FigureFrom, FigureTo, HearFrom, HearTo] = [27_000, 31_000, 47_000, 49_000];
+// The step of a zombie ends at about 38 u.
+const HeardWay = 36_000;
+const zombieStep = id => 'zombie.step:' + id;
+// `Far` holds everybody alive without a figure for sure or perhaps, with his way to the camera. `Heard` is how many the
+// game followed, and `Steps` the zombies whose steps are among the newest sounds.
+const farSteps = judge({rows: [{Elapsed: 'number', Heard: 'number', Far: maybeEmpty({Id: 'text', Way: 'number'}),
+  Steps: maybeEmpty('text')}]}, ({rows}) => {
+  const wrong = first(rows, ({Elapsed, Heard, Far}) => {
+    const least = Far.filter(({Way}) => Way >= FigureTo && Way <= HearFrom).length;
+    return Heard < least || Heard > Far.length
+      ? Heard + ' far characters were followed at ' + Elapsed + ', not ' + least + ' to ' + Far.length : null;
+  });
+  if (wrong) return wrong;
+  return rows.some(({Far, Steps}) => Far.some(({Id, Way}) => Way >= FigureTo && Steps.includes(Id))) ? null
+    : 'no zombie without a figure was heard';
+});
+// Every carcass on the ground is drawn, and in a layer above the one of a stain (EffectLedger.StainLayer).
+const StainLayer = 0;
+const carcassLayer = judge({rows: [{Elapsed: 'number', Lying: ['text'], Drawn: maybeEmpty('text')}]}, ({rows}) =>
+  first(rows, ({Elapsed, Lying, Drawn}) => {
+    const id = Lying.find(name => !(Number(Drawn.find(entry => entry.startsWith(name + ':'))
+      ?.match(/:layer-(-?\d+)$/)?.[1]) > StainLayer));
+    return id ? id + ' is not drawn in front of a stain at ' + Elapsed : null;
+  }));
+Object.assign(judges, {
+  farSteps: {judge: farSteps, mayBeEmpty: ['rows.Far', 'rows.Steps'], good: {rows: [
+    {Elapsed: 1000, Heard: 0, Far: [], Steps: []},
+    {Elapsed: 1100, Heard: 1, Far: [{Id: 'zombie-000001', Way: 36_000}, {Id: 'zombie-000002', Way: 48_000}],
+      Steps: ['zombie-000001']}]}},
+  carcassLayer: {judge: carcassLayer, mayBeEmpty: ['rows.Drawn'], good: {rows: [{Elapsed: 1000,
+    Lying: ['carcass.left.wildlife.1.d1.deer.1'], Drawn: ['carcass.left.wildlife.1.d1.deer.1:deer:layer-1']}]}},
+});
+
+// What the complete records tell about both, while the picture shows the time of the world.
+function pictureSpan(state, peer) {
+  const told = {steps: [], carcasses: []};
+  const pull = stream(state, peer, newest(peer), row => {
+    const {world, now, brief} = reading.of(row);
+    const Lying = world.Loot.filter(({Id, Kind}) => Kind === 'Pile' && Id.startsWith('carcass.')).map(({Id}) => Id);
+    if (row.campaign.Crowd?.Elapsed !== world.Elapsed) return undefined;
+    if (Lying.length) told.carcasses.push({Elapsed: now, Lying, Drawn: row.campArt});
+    if (!brief.Survivor) return undefined;
+    const Far = [...world.Actors, ...world.Hostiles.flatMap(({Ids, X}) => Ids.map((Id, index) =>
+      ({Id, X: X[index] * 10})))].map(({Id, X}) => ({Id, Way: Math.abs(X - brief.Survivor.X)}))
+      .filter(({Way}) => Way >= FigureFrom && Way <= HearTo);
+    told.steps.push({Elapsed: now, Heard: row.campaign.Crowd.Heard, Far, Steps: Far.map(({Id}) => Id)
+      .filter(id => row.sounds.Played.includes(zombieStep(id)))});
+    return undefined;
+  });
+  return {read: () => { pull(); return told; }, stop: pull.stop};
+}
+
 async function retaliation(state) {
   const {peer, first: opening} = await enterCampaign(state, 'solo', 'camp-siege');
   const camped = await moreDefenders(state, peer, 16);
@@ -2057,7 +2112,11 @@ async function retaliation(state) {
   const id = (destroyed, source) => 'wave.retaliation.' + destroyed + '.' + source;
   const [one, two, three, right] = ['left.portal.1', 'left.portal.2', 'left.portal.3', 'right.portal.1'];
 
+  // Nobody knows the portal when it falls. Whoever asks after the fall takes a leak for his knowledge.
+  assert(!reading(peer).world.Portals.some(portal => portal.Id === one), 'nobody knows the first portal');
   const quiet = silence(state, peer);
+  const places = placeSpan(state, peer, newest(peer));
+  const picture = pictureSpan(state, peer);
   const blow = await portalHit(state, peer, one, lethal);
   const T0 = portalOf(blow.audit, one).DestroyedAt;
   assert.deepEqual(blow.audit.Waves.map(wave => [wave.Id, wave.Kind, wave.ReadyAt, wave.StartedAt, wave.Inputs.Count,
@@ -2066,8 +2125,7 @@ async function retaliation(state) {
   await watchTo(state, peer, T0 + 10_000, {near: 500});
   const heard = quiet.span();
   quiet.span.stop();
-  const known = reading(peer).world.Portals.some(portal => portal.Id === one);
-  const noticeSubject = {portal: one, known, near: false, destroyedAt: T0, until: T0 + 10_000, waves: blow.audit.Waves
+  const noticeSubject = {portal: one, known: false, near: false, destroyedAt: T0, until: T0 + 10_000, waves: blow.audit.Waves
     .map(({Id, TriggeredAt, ReadyAt}) => ({Id, TriggeredAt, ReadyAt})), before: quiet.before, during: heard};
   requireRule('retaliationNotice', rules.retaliationNotice(noticeSubject));
 
@@ -2090,6 +2148,14 @@ async function retaliation(state) {
   const repeated = await portalHit(state, peer, one, lethal, 'InvalidAction');
   assert.deepEqual([repeated.audit.NextTrigger, repeated.audit.Waves.map(wave => wave.Id)],
     [before.NextTrigger, before.Waves.map(wave => wave.Id)], 'a repeated destruction commits nothing');
+
+  // The first zombie comes into hearing long before it has a figure. Its steps need small steps of the game.
+  const own = reading(peer).brief.Survivor.X;
+  await waitAudit(state, peer, row => row.Zombies.some(({X}) => X > own && X - own <= HeardWay),
+    'a zombie in hearing', {near: 500});
+  await watchTo(state, peer, reading(peer).now + 3000, {near: 100});
+  const {steps, carcasses} = picture.read();
+  requireRule('farSteps', farSteps({rows: steps}));
 
   const ordered = await waitAudit(state, peer, row => waveOf(row, id(two, right))?.StartedAt != null,
     'the waiting retaliation starts');
@@ -2114,9 +2180,17 @@ async function retaliation(state) {
   const living = {releases, kept: {before: belongings(ordered), after: belongings(last), died: fallen.ids()}};
   fallen.stop();
   requireRule('livingCount', rules.livingCount(living));
+  picture.read();
+  requireRule('carcassLayer', carcassLayer({rows: carcasses}));
+  picture.stop();
+  const portals = rows[0].Portals.map(({Id, X}) => ({Id, X}));
+  const frames = places.rows();
+  places.stop();
+  requireRule('hiddenPlace', rules.hiddenPlace({portals, frames}));
   const end = requireTime(reading(peer).now, 0, 400_000, 'the end');
   return campaignEvidence(state, 'campaign.headless.retaliation', peer, {first: opening.frame, camped, T0, T1,
-    silence: noticeSubject, waves, freeAt: T0 + 60_000, repeated: repeated.status, spawns, living, end});
+    silence: noticeSubject, places: frames.length, heard: steps.findLast(row => row.Steps.length),
+    carcasses: {records: carcasses.length, last: carcasses.at(-1)}, waves, freeAt: T0 + 60_000, repeated: repeated.status, spawns, living, end});
 }
 
 // A zombie farther away than this does not turn to a person on the way to a corpse.
@@ -4500,7 +4574,7 @@ module.exports = {
     stepToEnd, requireLost, ownStateOf,
     continueRun, siteOf, rallyOf, sendTerms, ownPeople, textsOf, placeRow, placeSpan},
   rules, judges, plantsRefilled, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
-  stashKept, contactLimits, warriorsHold, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, longestWait, atDawn,
+  stashKept, contactLimits, warriorsHold, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, longestWait, farSteps, carcassLayer, atDawn,
   retreatSet, retreatTarget, wayOut, exitClean, noJump, holdTime, duskChange, behindBarrier, aimHeight,
   sidesBalanced, squadKept, squadDestroys, threatsFirst, firstThreat, throughDusk, rallyPlace,
   squadMakeup, borderFallback, engageRange, returnOnce, outcomeOnce, frozen, onlyDismissed, revealed,
