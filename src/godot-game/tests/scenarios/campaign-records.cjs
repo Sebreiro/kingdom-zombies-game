@@ -243,24 +243,30 @@ const zombieInSight = /^(?:World\.(?:Hostiles|Bodies|Spits|Impacts|Arrows)|Brief
 
 const nameOf = entry => entry && typeof entry === 'object' && !Array.isArray(entry)
   ? String(entry.Id ?? entry.id ?? entry.BindingId ?? '') : '';
-// Every value of a record as one text with its place.
-function* valuesOf(value, place, leftOut) {
-  if (place && leftOut(place)) return;
-  if (value === null || typeof value !== 'object') {
-    yield place + '=' + value;
-    return;
+const changing = text => everChanging.some(([, pattern]) => pattern.test(text));
+
+// The game goes on while the records of four players are judged, and the places are the same in all of them. So each
+// place is one node: it is held against the exceptions once, and no text is built for a value that is not new.
+const placeNode = place => ({place, leftOut: place !== '' && changing(place), below: new Map(), known: new Set(),
+  texts: new Map()});
+function nodeBelow(node, name, inList) {
+  const key = inList ? '[' + name + ']' : '.' + name;
+  let child = node.below.get(key);
+  if (!child) {
+    const at = inList ? node.place + key : node.place && node.place !== 'survivors' ? node.place + key : name;
+    node.below.set(key, child = placeNode(at));
   }
-  if (Array.isArray(value)) {
-    for (const entry of value) yield* valuesOf(entry, place + '[' + nameOf(entry) + ']', leftOut);
-    return;
-  }
-  for (const name in value) {
-    const at = (place ? place + '.' : '') + name;
-    yield* valuesOf(value[name], at.startsWith('survivors.') ? at.slice('survivors.'.length) : at, leftOut);
-  }
+  return child;
 }
 
-const changing = place => everChanging.some(([, pattern]) => pattern.test(place));
+// Visits every value of a record that is not left out, with the node of its place.
+function eachValue(node, value, visit) {
+  if (node.leftOut) return;
+  if (value === null || typeof value !== 'object') visit(node, String(value));
+  else if (Array.isArray(value)) for (const entry of value) eachValue(nodeBelow(node, nameOf(entry), true), entry, visit);
+  else for (const name in value) eachValue(nodeBelow(node, name, false), value[name], visit);
+}
+
 // The sounds of a record that started after another one. A record keeps the names of the newest sounds and counts all of
 // them. So a warning that played before and plays again is found too. After a new start of the count all are new.
 function startedSince(before, row) {
@@ -272,10 +278,23 @@ function startedSince(before, row) {
 // Gives what is new in a record since `before`: every value that has not stood there and every sound that started,
 // without the ever changing ones. A value that went away is no news.
 function newsSince(before) {
-  const known = new Set(valuesOf(before, '', changing));
-  return row => [...new Set([...[...valuesOf(row, '', changing)].filter(value => !known.has(value)
-    && !/=(?:null)?$/.test(value) && !changing(value)), ...startedSince(before, row)
-    .filter(value => !livingSound.test(value))])];
+  const root = placeNode('');
+  eachValue(root, before, (node, value) => node.known.add(value));
+  const newsText = (node, value) => {
+    const text = node.place + '=' + value;
+    return /=(?:null)?$/.test(text) || changing(text) ? null : text;
+  };
+  return row => {
+    const news = new Set();
+    eachValue(root, row, (node, value) => {
+      if (node.known.has(value)) return;
+      if (!node.texts.has(value)) node.texts.set(value, newsText(node, value));
+      const text = node.texts.get(value);
+      if (text) news.add(text);
+    });
+    for (const sound of startedSince(before, row)) if (!livingSound.test(sound)) news.add(sound);
+    return [...news];
+  };
 }
 
 module.exports = {everChanging, newsSince, zombieInSight, publicMembers, strangeMembers, judgedPlaces, openPlaces,
