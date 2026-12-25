@@ -52,7 +52,7 @@ internal sealed class RootScene : IDisposable
                 controls: _controls, names: _names);
         FoundationCampCopy copy = CampCopyLoader.Load(gateway: gateway);
         _camp = new FoundationCampWindow(root: root, gateway: gateway, coordinator: coordinator,
-                inventory: _inventory, copy: copy);
+                inventory: _inventory, copy: copy, names: _names);
         Sound = SoundBuses.Open(gateway: gateway);
         _campAudio = CampAudioPlayer.Load(gateway: gateway);
         _sound = GameSound.Load(gateway: gateway);
@@ -74,7 +74,7 @@ internal sealed class RootScene : IDisposable
 
     internal bool CanDrive => _spectator.State.CanDrive;
 
-    internal string? ReachHint => _names.Reach(hint: _camp.ReachHint);
+    internal string? ReachHint => _names.InText(text: _camp.ReachHint);
 
     /// <summary>Gets the volumes of this computer; every player of sounds or music uses its buses.</summary>
     internal SoundSettings Sound { get; }
@@ -108,6 +108,7 @@ internal sealed class RootScene : IDisposable
 
     internal void LoseFocus()
     {
+        _runMenu.LoseFocus();
         _inventory.LoseFocus();
         _worldInput.LoseFocus();
     }
@@ -124,12 +125,12 @@ internal sealed class RootScene : IDisposable
 
     internal void OpenControls()
     {
-        _runMenu.OpenControls();
+        _runMenu.OpenAlone(page: RunMenuPage.Controls);
     }
 
     internal void OpenSound()
     {
-        _runMenu.OpenSound();
+        _runMenu.OpenAlone(page: RunMenuPage.Sound);
     }
 
     internal void ProjectCues(Control root, Node2D world, FoundationCoordinator coordinator,
@@ -146,7 +147,7 @@ internal sealed class RootScene : IDisposable
         _campAudio.Interface(keys: _camp.Sounds.Take(), parent: root);
         _hud.Observe(readback: readback, coordinator: coordinator,
                 browsing: _bag.Opening || _workspace()?.CapturesWorld == true, now: now,
-                visible: _spectator.State.CanDrive, capture: _camp.CaptureReason);
+                visible: _spectator.State.CanDrive, capture: _names.InText(text: _camp.CaptureReason));
         _campAudio.Observe(readback: readback, parent: root);
         if (_appearance?.Drawn is { } frame)
         {

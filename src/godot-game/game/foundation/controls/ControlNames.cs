@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using Godot;
 using KingdomZombies.Proofs;
 
@@ -24,10 +25,12 @@ internal sealed class ControlNames
 
     internal string WorldHint => ControlCopy.World(bindings: _settings.Current, name: Name);
 
-    /// <summary>Names the button that interacts in a hint of the text catalog.</summary>
-    internal string? Reach(string? hint)
+    /// <summary>Names the buttons in use in a text of the catalog, which has the shipped ones.</summary>
+    [return: NotNullIfNotNull(parameterName: nameof(text))]
+    internal string? InText(string? text)
     {
-        return hint is null ? null : ControlCopy.Interact(text: hint, button: Of(action: ControlAction.Interact));
+        return text is null ? null : ControlCopy.Current(text: text, interact: Of(action: ControlAction.Interact),
+                inventory: Of(action: ControlAction.Inventory));
     }
 
     /// <summary>

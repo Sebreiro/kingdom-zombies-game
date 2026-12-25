@@ -65,23 +65,15 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
         return true;
     }
 
-    /// <summary>Opens the sound page over the start menu, whose music it changes at once.</summary>
-    internal void OpenSound()
+    /// <summary>
+    /// Opens the controls page, or the sound page, over the start menu, whose music the sound page changes at once.
+    /// </summary>
+    internal void OpenAlone(RunMenuPage page)
     {
         _gateway.RequireThread();
         if (_coordinator() is null)
         {
-            Begin(show: _model.ShowSound);
-        }
-    }
-
-    /// <summary>Opens the controls page over the start menu.</summary>
-    internal void OpenControls()
-    {
-        _gateway.RequireThread();
-        if (_coordinator() is null)
-        {
-            Begin(show: _model.ShowControls);
+            Begin(show: page is RunMenuPage.Controls ? _model.ShowControls : _model.ShowSound);
         }
     }
 
@@ -159,6 +151,16 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
         return new RunMenuObservation(model: _model, sound: _sound, buses: SoundBuses.Read(gateway: _gateway),
                 area: _model.Open ? _panel?.Area(model: _model) : null,
                 role: _coordinator() is null ? null : Role());
+    }
+
+    /// <summary>
+    /// Ends the waiting of a field when the player leaves the window: the click that returns to the game would become
+    /// its button.
+    /// </summary>
+    internal void LoseFocus()
+    {
+        _gateway.RequireThread();
+        _model.Controls.Cancel();
     }
 
     /// <summary>Closes the menu when the run ends; the next screen chooses its own focus.</summary>

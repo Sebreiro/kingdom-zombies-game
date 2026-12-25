@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using Godot;
 using KingdomZombies.Foundation.Camp.Audio;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
@@ -78,7 +79,7 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
     }
 
     internal FoundationCampWindow(Control root, MainThreadGateway gateway, Func<FoundationCoordinator?> coordinator,
-            FoundationInventoryWorkspace inventory, FoundationCampCopy copy)
+            FoundationInventoryWorkspace inventory, FoundationCampCopy copy, ControlNames names)
     {
         _root = root;
         _gateway = gateway;
@@ -86,7 +87,8 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
         _inventory = inventory;
         _copy = copy;
         _layout = new FoundationCampLayout(gateway: gateway, sounds: Sounds);
-        _hudNotice = new CampNotice(owner: this, gateway: gateway, layout: _layout, root: root);
+        _hudNotice = new CampNotice(owner: this, gateway: gateway, layout: _layout, root: root,
+                names: names);
         _siteFlow = new CampSiteFlow(owner: this, root: root, gateway: gateway, coordinator: coordinator,
                 layout: _layout, copy: copy, model: _model, notice: _hudNotice);
         _tabLayer = new CampTabLayer(owner: this, root: root, gateway: gateway, coordinator: coordinator,

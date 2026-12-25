@@ -5,7 +5,7 @@ namespace KingdomZombies.Foundation.Menu;
 
 /// <summary>
 /// Decides the controls page without the engine: which field has the focus and whether it waits for a button. While it
-/// waits, the focus cannot move, and the next button that an action can have becomes the field's button.
+/// waits, the focus cannot move, and the next button that the action can have becomes the field's button.
 /// </summary>
 internal sealed class ControlsPageModel
 {
@@ -79,12 +79,12 @@ internal sealed class ControlsPageModel
     }
 
     /// <summary>
-    /// Gives the waiting field the pressed button. A button that no action can have, such as the wheel, is ignored and
-    /// the field waits on.
+    /// Gives the waiting field the pressed button. A button that the action cannot have, such as the wheel, is ignored
+    /// and the field waits on.
     /// </summary>
     internal void Capture(int code)
     {
-        if (Listening && ControlButton.Assignable(code: code) && Spot.Action is { } action)
+        if (Listening && Spot.Action is { } action && ControlBindings.Allowed(action: action, code: code))
         {
             Listening = false;
             _ = Settings.Assign(action: action, field: _field, code: code);

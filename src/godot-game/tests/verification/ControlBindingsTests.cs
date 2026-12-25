@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using KingdomZombies.Foundation;
 using KingdomZombies.Foundation.Controls;
 using Shouldly;
@@ -80,7 +83,10 @@ public sealed class ControlBindingsTests
                 expected: [ControlAction.Jump, ControlAction.Rotate]);
     }
 
-    /// <summary>Escape, an unknown key and the wheel are refused, and a field can always be cleared.</summary>
+    /// <summary>
+    /// Escape, an unknown key and the wheel are refused, and so is a mouse button that would take the plain click from
+    /// the inventory. A field can always be cleared.
+    /// </summary>
     [Fact]
     public void ControlAssignment_FixedButtons_AreRefused()
     {
@@ -94,6 +100,17 @@ public sealed class ControlBindingsTests
             lost.ShouldBeEmpty();
         }
 
+        foreach ((ControlAction action, int code) in new[] { (ControlAction.QuickMove, ControlButton.LeftMouse),
+            (ControlAction.QuickMove, ControlButton.RightMouse), (ControlAction.Split, ControlButton.LeftMouse),
+            (ControlAction.Split, ControlButton.RightMouse), (ControlAction.Rotate, ControlButton.LeftMouse) })
+        {
+            ControlBindings.Defaults.Assign(action: action, field: ControlField.Secondary, code: code).bindings
+                    .ShouldBe(expected: ControlBindings.Defaults, customMessage: $"{action} {code}");
+        }
+
+        (ControlBindings rotate, _) = ControlBindings.Defaults.Assign(action: ControlAction.Rotate,
+                field: ControlField.Secondary, code: ControlButton.RightMouse);
+        rotate.Of(action: ControlAction.Rotate).Secondary.ShouldBe(expected: ControlButton.RightMouse);
         ControlBindings cleared = ControlBindings.Defaults.Clear(action: ControlAction.Jump,
                 field: ControlField.Primary);
         cleared.Unset.ShouldBe(expected: [ControlAction.Jump]);
@@ -184,10 +201,40 @@ public sealed class ControlBindingsTests
             ("Right click", "Menu")]);
         ControlCopy.OpenInventory(button: "I").ShouldBe(expected: "Open inventory (I)");
         ControlCopy.OpenInventory(button: null).ShouldBe(expected: "Open inventory");
-        ControlCopy.Interact(text: "Main building in reach (E).", button: "F").ShouldBe(
-                expected: "Main building in reach (F).");
-        ControlCopy.Interact(text: "Main building in reach (E).", button: null).ShouldBe(
+    }
+
+    /// <summary>
+    /// Every text of the catalog that names a shipped key names the button in use instead, and no key when the action
+    /// has none.
+    /// </summary>
+    [Fact]
+    public void ControlCopy_CatalogTexts_NameTheButtonsInUse()
+    {
+        using var catalog = JsonDocument.Parse(json: File.ReadAllText(path: Path.Combine(
+                path1: ProofProtocol.Root, path2: "src/godot-game/game/content/text/en.json")));
+        string[] texts = [.. Texts(node: catalog.RootElement).Where(predicate: text =>
+                _shippedKey.IsMatch(input: text))];
+        texts.Length.ShouldBeGreaterThanOrEqualTo(expected: 5);
+        foreach (string text in texts)
+        {
+            _shippedKey.IsMatch(input: ControlCopy.Current(text: text, interact: "Mouse 4", inventory: "Tab"))
+                    .ShouldBeFalse(customMessage: text);
+            _shippedKey.IsMatch(input: ControlCopy.Current(text: text, interact: null, inventory: null))
+                    .ShouldBeFalse(customMessage: text);
+            ControlCopy.Current(text: text, interact: "E", inventory: "I").ShouldBe(expected: text);
+        }
+
+        const string Lost = "Move closer and press E to reopen the camp.";
+        ControlCopy.Current(text: Lost, interact: "F", inventory: null).ShouldBe(
+                expected: "Move closer and press F to reopen the camp.");
+        ControlCopy.Current(text: Lost, interact: null, inventory: null).ShouldBe(
+                expected: "Move closer and interact to reopen the camp.");
+        ControlCopy.Current(text: "Main building in reach (E).", interact: null, inventory: "I").ShouldBe(
                 expected: "Main building in reach.");
+        ControlCopy.Current(text: "Close the site first (I).", interact: "E", inventory: "Tab").ShouldBe(
+                expected: "Close the site first (Tab).");
+        ControlCopy.Current(text: "Main building in reach (E).", interact: "I", inventory: "E").ShouldBe(
+                expected: "Main building in reach (I).");
     }
 
     /// <summary>The page says what to press first, then what is wrong, and otherwise how it works.</summary>
@@ -197,6 +244,10 @@ public sealed class ControlBindingsTests
         ControlCopy.Note(listening: null, saveFailed: false, unset: []).ShouldBe(expected: ControlCopy.Idle);
         ControlCopy.Note(listening: ControlAction.Jump, saveFailed: true, unset: [ControlAction.Jump]).ShouldBe(
                 expected: "Press a key or a mouse button for Jump. Esc cancels.");
+        ControlCopy.Note(listening: ControlAction.Split, saveFailed: false, unset: []).ShouldBe(expected:
+                "Press a key or a mouse button (not left or right) for Split stack (hold + drag). Esc cancels.");
+        ControlCopy.Note(listening: ControlAction.Rotate, saveFailed: false, unset: []).ShouldBe(
+                expected: "Press a key or a mouse button (not left) for Rotate dragged item. Esc cancels.");
         ControlCopy.Note(listening: null, saveFailed: false, unset: [ControlAction.Jump, ControlAction.Sprint])
                 .ShouldBe(expected: "Not set: Jump, Sprint.");
         ControlCopy.Note(listening: null, saveFailed: true, unset: []).ShouldBe(expected: ControlCopy.SaveFailed);
@@ -207,6 +258,21 @@ public sealed class ControlBindingsTests
         ControlButton.Mouse.Select(selector: ControlCopy.Mouse).ShouldBe(expected: ["Left mouse", "Right mouse",
             "Middle mouse", "Mouse 4", "Mouse 5"]);
         ControlCopy.Mouse(code: 65).ShouldBeNull();
+    }
+
+    private static readonly Regex _shippedKey = new(pattern: @"\([A-Z]\)|\b[Pp]ress [A-Z]\b",
+            options: RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+
+    /// <summary>Gets every text value below a node of the catalog.</summary>
+    private static IEnumerable<string> Texts(JsonElement node)
+    {
+        return node.ValueKind switch
+        {
+            JsonValueKind.String => [node.GetString() ?? ""],
+            JsonValueKind.Array => node.EnumerateArray().SelectMany(selector: Texts),
+            JsonValueKind.Object => node.EnumerateObject().SelectMany(selector: member => Texts(node: member.Value)),
+            _ => [],
+        };
     }
 
     private static string World(ControlBindings bindings)

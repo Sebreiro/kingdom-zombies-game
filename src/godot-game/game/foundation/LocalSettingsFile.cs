@@ -22,7 +22,10 @@ internal sealed class LocalSettingsFile
         _publish = publish;
     }
 
-    /// <summary>Reads the section, or gets the fallback when the file has no such object.</summary>
+    /// <summary>
+    /// Reads the section, or gets the fallback when the file has no such object. A name or a text with half of a
+    /// surrogate pair is valid JSON, and reading it is an invalid operation.
+    /// </summary>
     internal T Read<T>(string section, Func<JsonElement, T> read, T fallback)
     {
         try
@@ -32,7 +35,8 @@ internal sealed class LocalSettingsFile
                     && document.RootElement.TryGetProperty(propertyName: section, value: out JsonElement found)
                     && found.ValueKind is JsonValueKind.Object ? read(arg: found) : fallback;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException
+                or InvalidOperationException)
         {
             return fallback;
         }
@@ -61,13 +65,20 @@ internal sealed class LocalSettingsFile
     private readonly int _schema;
     private readonly Action<string, string>? _publish;
 
-    /// <summary>Gets the version of the file, or null when it has none.</summary>
+    /// <summary>Gets the version of the file, or null when it has none that can be read.</summary>
     private static int? SchemaOf(JsonDocument document)
     {
-        return document.RootElement.ValueKind is JsonValueKind.Object
-                && document.RootElement.TryGetProperty(propertyName: "schema", value: out JsonElement schema)
-                && schema.ValueKind is JsonValueKind.Number && schema.TryGetInt32(value: out int version)
-                ? version : null;
+        try
+        {
+            return document.RootElement.ValueKind is JsonValueKind.Object
+                    && document.RootElement.TryGetProperty(propertyName: "schema", value: out JsonElement schema)
+                    && schema.ValueKind is JsonValueKind.Number && schema.TryGetInt32(value: out int version)
+                    ? version : null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Reads the file, or null when it is missing, oversized or no JSON.</summary>

@@ -52,7 +52,10 @@ internal static class ControlCopy
     {
         if (listening is { } action)
         {
-            return "Press a key or a mouse button for " + Action(action: action) + ". Esc cancels.";
+            bool left = ControlBindings.Allowed(action: action, code: ControlButton.LeftMouse);
+            bool right = ControlBindings.Allowed(action: action, code: ControlButton.RightMouse);
+            string buttons = left ? "" : right ? " (not left)" : " (not left or right)";
+            return "Press a key or a mouse button" + buttons + " for " + Action(action: action) + ". Esc cancels.";
         }
 
         string missing = unset.IsEmpty ? "" : "Not set: " + string.Join(separator: ", ", values: unset.Select(
@@ -121,12 +124,22 @@ internal static class ControlCopy
     }
 
     /// <summary>
-    /// Names the current button in a catalog text that ends with the shipped one, such as "Main building in reach (E)."
+    /// Names the current button in a catalog text that has a shipped one, such as "Main building in reach (E)." or
+    /// "press E to reopen the camp".
     /// </summary>
-    internal static string Interact(string text, string? button)
+    internal static string Current(string text, string? interact, string? inventory)
     {
-        return text.Replace(oldValue: " (E)", newValue: Brackets(button: button),
-                comparisonType: StringComparison.Ordinal);
+        foreach ((string shipped, string used) in new[] { (" (E)", Brackets(button: interact)),
+            (" (I)", Brackets(button: inventory)),
+            ("press E ", interact is null ? "interact " : "press " + interact + " ") })
+        {
+            if (text.Contains(value: shipped, comparisonType: StringComparison.Ordinal))
+            {
+                return text.Replace(oldValue: shipped, newValue: used, comparisonType: StringComparison.Ordinal);
+            }
+        }
+
+        return text;
     }
 
     private static string Brackets(string? button)

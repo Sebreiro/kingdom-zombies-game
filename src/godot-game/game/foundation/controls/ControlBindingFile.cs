@@ -52,7 +52,7 @@ internal sealed class ControlBindingFile
         {
             if (section.TryGetProperty(propertyName: action.ToString(), value: out JsonElement entry)
                     && entry.ValueKind is JsonValueKind.Array && entry.GetArrayLength() == 2
-                    && Valid(code: entry[0]) && Valid(code: entry[1]))
+                    && Valid(action: action, code: entry[0]) && Valid(action: action, code: entry[1]))
             {
                 stored[action] = new ControlBinding(primary: Code(code: entry[0]), secondary: Code(code: entry[1]));
             }
@@ -61,10 +61,10 @@ internal sealed class ControlBindingFile
         return ControlBindings.Repair(stored: stored);
     }
 
-    private static bool Valid(JsonElement code)
+    private static bool Valid(ControlAction action, JsonElement code)
     {
         return code.ValueKind is JsonValueKind.Null || (code.ValueKind is JsonValueKind.Number
-                && code.TryGetInt32(value: out int value) && ControlButton.Assignable(code: value));
+                && code.TryGetInt32(value: out int value) && ControlBindings.Allowed(action: action, code: value));
     }
 
     private static int? Code(JsonElement code)

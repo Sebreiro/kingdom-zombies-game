@@ -54,7 +54,23 @@ internal sealed record ControlBindings
     }
 
     /// <summary>
-    /// Builds valid bindings from the ones a file holds. Buttons that no action can have are dropped, and an action
+    /// Gets whether the action can have the button. Moving and splitting are held during a click or a drag, so the left
+    /// or the right mouse button would turn every plain click into them; and the left one is already down while the
+    /// player rotates an item.
+    /// </summary>
+    internal static bool Allowed(ControlAction action, int code)
+    {
+        return ControlButton.Assignable(code: code) && action switch
+        {
+            ControlAction.QuickMove or ControlAction.Split => code is not (ControlButton.LeftMouse
+                    or ControlButton.RightMouse),
+            ControlAction.Rotate => code is not ControlButton.LeftMouse,
+            _ => true,
+        };
+    }
+
+    /// <summary>
+    /// Builds valid bindings from the ones a file holds. Buttons that an action cannot have are dropped, and one
     /// earlier in the order keeps a button that a later one names too. An action without a stored binding gets its
     /// defaults that are still free.
     /// </summary>
@@ -99,13 +115,13 @@ internal sealed record ControlBindings
 
     /// <summary>
     /// Gives a field a button and takes that button from the other field of the action and from every action that
-    /// conflicts with it. It also returns the actions that lost the button. A button that no action can have changes
-    /// nothing.
+    /// conflicts with it. It also returns the actions that lost the button. A button that the action cannot have
+    /// changes nothing.
     /// </summary>
     internal (ControlBindings bindings, ImmutableArray<ControlAction> lost) Assign(ControlAction action,
             ControlField field, int code)
     {
-        if (!ControlButton.Assignable(code: code))
+        if (!Allowed(action: action, code: code))
         {
             return (this, []);
         }
@@ -157,7 +173,7 @@ internal sealed record ControlBindings
 
     private bool Free(ControlAction action, int code)
     {
-        return ControlButton.Assignable(code: code) && !Actions.Any(predicate: other => (other == action
+        return Allowed(action: action, code: code) && !Actions.Any(predicate: other => (other == action
                 || Conflict(one: action, other: other)) && Of(action: other).Has(code: code));
     }
 

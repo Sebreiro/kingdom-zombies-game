@@ -40,7 +40,7 @@ public sealed class ControlSettingsTests
         Directory.GetFiles(path: directory).Length.ShouldBe(expected: 1);
     }
 
-    /// <summary>A corrupt, empty, oversized or newer file gives the shipped buttons.</summary>
+    /// <summary>A corrupt, empty, oversized or newer file gives the shipped buttons; a change replaces it.</summary>
     [Fact]
     public void ControlFile_Damaged_GivesTheDefaults()
     {
@@ -48,11 +48,17 @@ public sealed class ControlSettingsTests
         foreach (string damaged in new[] { "", "{", "null", "[]", "7", "{}", """{"schema":1}""",
             """{"schema":1,"bindings":[]}""", """{"schema":"1","bindings":{"Jump":[70,null]}}""",
             """{"schema":2,"bindings":{"Jump":[70,null]}}""", """{"schema":1,"bindings":{}}""",
+            """{"schema":1,"bindings":{"Jump":[70,null]},"\ud800x":0}""",
+            """{"\ud800x":0,"schema":1,"binding":{}}""", """{"schema":1,"bindings":{"\ud800x":[70,null]}}""",
             new(c: ' ', count: LocalSettingsFile.MaximumBytes + 1) })
         {
             File.WriteAllText(path: Stored(directory: directory), contents: damaged);
             Restored(directory: directory).Current.ShouldBe(expected: ControlBindings.Defaults,
                     customMessage: damaged[..Math.Min(val1: damaged.Length, val2: 40)]);
+            ControlSettings repaired = Restored(directory: directory);
+            _ = repaired.Assign(action: ControlAction.Jump, field: ControlField.Primary, code: 70);
+            repaired.SaveFailed.ShouldBeFalse();
+            Restored(directory: directory).Current.ShouldBe(expected: repaired.Current);
         }
     }
 
@@ -63,7 +69,8 @@ public sealed class ControlSettingsTests
         string directory = Folder();
         File.WriteAllText(path: Stored(directory: directory), contents: """
                 {"schema":1,"bindings":{"Jump":[70,null],"Attack":[-4,null],"Sprint":[4194305,71],"Rotate":[84],
-                "Interact":"E","Inventory":[1.5,null],"Food1":[null,null],"Food2":[0,null],"Other":[90,null]}}
+                "Interact":"E","Inventory":[1.5,null],"Food1":[null,null],"Food2":[0,null],"Split":[-2,75],
+                "QuickMove":[-1,null],"Other":[90,null]}}
                 """);
         ControlBindings expected = ControlBindings.Defaults.Assign(action: ControlAction.Jump,
                 field: ControlField.Primary, code: 70).bindings.Clear(action: ControlAction.Food1,
