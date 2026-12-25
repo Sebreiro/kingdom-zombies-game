@@ -89,6 +89,7 @@ internal sealed class CampaignArt : IDisposable
     }
 
     private const int MaximumBytes = 2_097_152;
+    private const string PackFolder = "content/packs/";
     private readonly MainThreadGateway _gateway;
     private readonly Dictionary<string, CampaignPack> _packs = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<string, Texture2D> _atlases = new(comparer: StringComparer.Ordinal);
@@ -109,7 +110,7 @@ internal sealed class CampaignArt : IDisposable
     private byte[] Bytes(string pack)
     {
         _gateway.RequireThread();
-        using var file = Godot.FileAccess.Open(path: "res://content/packs/" + pack + ".json",
+        using var file = Godot.FileAccess.Open(path: "res://" + PackFolder + pack + ".json",
                 flags: Godot.FileAccess.ModeFlags.Read);
         ulong length = file?.GetLength() ?? 0;
         if (file is null || length is 0 or > MaximumBytes)
