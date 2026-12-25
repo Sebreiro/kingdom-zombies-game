@@ -163,7 +163,7 @@ public sealed class CampJobsFixtureTests
         CampRecruitTests.Root(session: session).ShouldBeSameAs(expected: before);
     }
 
-    private static FoundationSession Camp()
+    internal static FoundationSession Camp()
     {
         return FoundationSession.CreateFromResources(sessionId: "camp", playerId: "host", actorId: "actor",
                 read: SurvivorsLoadTests.Resource, fixture: CampJobsFixture.Mode);

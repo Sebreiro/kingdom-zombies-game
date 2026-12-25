@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Resources;
+using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
@@ -52,7 +53,8 @@ internal static class GatherDuty
     }
 
     /// <summary>
-    /// One gatherer's decision over the step candidate, with capacity checks cached per food and cargo.
+    /// One gatherer's decision over the step candidate. The answer whether a food fits is remembered
+    /// (<see cref="CampTrials"/>), so the trial runs again only when something changed.
     /// </summary>
     private sealed class Trip
     {
@@ -76,7 +78,7 @@ internal static class GatherDuty
             {
                 (CampBundle deposited, CampActivity left) = RunCampPolicy.Deposit(candidate: _bundle,
                         definitions: _context.Interval.Definitions, activity: activity);
-                Use(bundle: deposited);
+                _bundle = deposited;
                 return left.Cargo.IsEmpty
                         ? Next(activity: left, continuing: false) ?? Idle(activity: left)
                         : Idle(activity: left);
@@ -90,7 +92,7 @@ internal static class GatherDuty
         {
             CampPlant? plant = _bundle.Camp.Resources.Plants.FirstOrDefault(predicate: row =>
                     StringComparer.Ordinal.Equals(x: row.Id, y: activity.TargetId));
-            return plant is not null && plant.Stock > 0 && Fits(food: plant.Food, cargo: activity.Cargo)
+            return plant is not null && plant.Stock > 0 && Fits(food: plant.Food, activity: activity)
                     && Allowed(targetX: plant.X)
                     ? Gathering(activity: activity, plant: plant)
                     : Next(activity: activity, continuing: true);
@@ -115,7 +117,7 @@ internal static class GatherDuty
                 return Delivering(activity: activity);
             }
 
-            if (Choose(cargo: activity.Cargo) is { } plant)
+            if (Choose(activity: activity) is { } plant)
             {
                 return Gathering(activity: activity, plant: plant);
             }
@@ -127,17 +129,7 @@ internal static class GatherDuty
         private readonly CampPolicyContext _context;
         private readonly RunSurvivor _survivor;
         private readonly decimal _x;
-        private readonly Dictionary<(string Food, ImmutableArray<long> Cargo), bool> _fits = [];
         private CampBundle _bundle;
-
-        private void Use(CampBundle bundle)
-        {
-            if (!ReferenceEquals(objA: bundle, objB: _bundle))
-            {
-                _bundle = bundle;
-                _fits.Clear();
-            }
-        }
 
         /// <summary>
         /// Gives the walk that makes room for the food of the nearest open, permitted plant, when no plant fits and
@@ -155,9 +147,9 @@ internal static class GatherDuty
         }
 
         /// <summary>Picks the nearest open, permitted plant that fits.</summary>
-        private CampPlant? Choose(ImmutableArray<long> cargo)
+        private CampPlant? Choose(CampActivity activity)
         {
-            return Open().FirstOrDefault(predicate: plant => Fits(food: plant.Food, cargo: cargo)
+            return Open().FirstOrDefault(predicate: plant => Fits(food: plant.Food, activity: activity)
                     && Allowed(targetX: plant.X));
         }
 
@@ -189,17 +181,16 @@ internal static class GatherDuty
 
         /// <summary>
         /// Is true when one unit of the food fits the survivor's carried storage now, topping up only a cargo stack
-        /// (the collection rule of RunCampResources.Plants, 07-29 1B-WR-01).
+        /// (the collection rule of RunCampResources.Plants, 07-29 1B-WR-01). Besides the things and the cargo of the
+        /// gatherer, the answer depends only on whether the run can still give a new item an id.
         /// </summary>
-        private bool Fits(string food, ImmutableArray<long> cargo)
+        private bool Fits(string food, CampActivity activity)
         {
-            if (!_fits.TryGetValue(key: (food, cargo), value: out bool fits))
-            {
-                fits = Taken(bundle: _bundle, food: food, cargo: cargo);
-                _fits[(food, cargo)] = fits;
-            }
-
-            return fits;
+            RunInventory inventory = _bundle.Inventory;
+            string question = inventory.NextItemId == long.MaxValue ? "gather without a new id " : "gather ";
+            return _context.Interval.Trials.Ask(context: _context with { Candidate = _bundle }, survivor: _survivor,
+                    activity: activity, question: question + food, trial: () => Taken(bundle: _bundle, food: food,
+                            cargo: activity.Cargo));
         }
 
         private bool Taken(CampBundle bundle, string food, ImmutableArray<long> cargo)
