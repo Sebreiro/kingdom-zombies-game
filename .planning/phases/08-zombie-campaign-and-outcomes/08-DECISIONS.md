@@ -793,3 +793,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** leave it to a later phase; repair it in the same way as the others
 - **Chosen:** Repair it with the helper that the campaign surfaces use.
 - **Follow-up:** look at it in the window run of 08-42
+
+## U-100: The save of the campaign holds a hash of the secret and not the secret itself
+- **Step:** review (08-40, package 8)
+- **Kind:** hidden facts and saved format
+- **Question or problem:** U-96 says that the campaign keeps the whole secret. The animals and the next survivor also follow from this secret.
+- **Options:** save the secret itself; save its SHA-256 with a fixed name in front
+- **Chosen:** The SHA-256, 64 digits. No bit of the draw is lost, every secret gets the same form, so the loader can check it, and a save does not hold the text from which the other draws come.
+- **Follow-up:** the zombies of every wave are others than before. The table in `08-SCENARIOS.md` names the new ones. The window rows of plan 08-42 show whether each of them still has the zombies it needs.
