@@ -2,16 +2,16 @@
 phase: 08-zombie-campaign-and-outcomes
 status: in_progress
 depth: deep
-revision: c59bb8a34f224eed86b68946665f4401e7507f48
+revision: 1755ca14299706f2bdbedb4df44192b310b8fc44
 base_revision: f52d3ca0eb629f4a786e732564f5ddc6b0001f5e
 reviewer: fresh gsd-code-reviewer agents, one per lane
-rounds: 2
+rounds: 3
 files_reviewed: 457
 ---
 
 # Phase 8: code review
 
-Round 1 is done and its findings are repaired. Round 2 reads the commit in `revision`.
+Rounds 1 and 2 are done and their findings are repaired. Round 3 reads the commit in `revision`.
 
 ## Baseline
 
@@ -1342,6 +1342,19 @@ Their complete answers stand in [08-REVIEW-ROUND-2](08-REVIEW-ROUND-2.md). **Res
 | R2-L09-02 | P3 | In a killed group a row passes although its evidence is missing | 9 | Fixed, `0b09f54a` |
 | R2-L09-03 | P3 | The reason of a failed reset is lost when the group is killed in its cleanup | 9 | Fixed, `0b09f54a` |
 
+### Round 3
+
+Commit `1755ca14299706f2bdbedb4df44192b310b8fc44`. Scope: every file outside `.planning/` that changed since `c59bb8a3` (103 files), and all 23 results of round 2. Four fresh reviewers. Each one first accepts or refuses the results of his lane and then reads the changed files like new code.
+
+| Lane | Subject | Files | Results of round 2 |
+| --- | --- | --- | --- |
+| L01 | Rules of the core: secret, border of the explored ground, errands, saved counters | 31 | 5 |
+| L02 | Tables, loaders, field reference, schemas, bindings | 23 | 5 |
+| L03 | Client surfaces, draw record and window rows | 23 | 6 |
+| L04 | Headless rows, judges, runner, desktop lock, pages | 26 | 7 |
+
+The same commit repairs one unsteady older check that no reviewer had named: `survivors.packaged` held the start, the walk, the inventory and the return of the packaged game together in one limit of 8 s, because it first waited for a menu that only comes after the run. Now each wait follows the order of the game. No limit changed.
+
 ## Verdict
 
-Open. Round 2 has findings.
+Open. Round 3 runs.
