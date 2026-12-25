@@ -342,6 +342,38 @@ public sealed class CampBellTests
         Alarmed(session: session).ShouldBeFalse();
     }
 
+    /// <summary>
+    /// The main building falls while the alarm is on. Its bell cannot ring any more, and its row says why. The alarm
+    /// goes on while a zombie is near, everybody still defends, and it ends after 20 quiet seconds as always. A ring
+    /// after that starts no new alarm.
+    /// </summary>
+    [Fact]
+    public void Alarm_MainBuildingFalls_GoesOnUntilItEnds()
+    {
+        FoundationSession session = Camp();
+        CampRepairTests.Completed(session: session, id: RunCampSites.MainId, tier: 1);
+        CampSafetyTests.Threat(session: session, id: "zombie", x: 42_000);
+        Alarm(session: session);
+        CampHuntTests.Stepped(session: session);
+        CampWorksites.Fall(session: session, id: RunCampSites.MainId);
+        CampHuntTests.Stepped(session: session);
+        NoBell(session: session, sequence: 2, alarmed: true);
+        CampSafetyTests.StepTo(session: session, elapsed: 30_000);
+        Alarmed(session: session).ShouldBeTrue();
+        foreach (string id in _others)
+        {
+            Doing(session: session, id: id).kind.ShouldBe(expected: CampActivityKind.Mustering, customMessage: id);
+        }
+
+        Leave(session: session, hostile: "zombie");
+        CampSafetyTests.StepTo(session: session, elapsed: 31_000);
+        CampSafetyTests.StepTo(session: session, elapsed: 50_999);
+        NoBell(session: session, sequence: 3, alarmed: true);
+        CampSafetyTests.StepTo(session: session, elapsed: 51_000);
+        NoBell(session: session, sequence: 4, alarmed: false);
+        Told(session: session, kind: CampEventKind.AlarmEnded).ShouldBe(expected: [(51_000L, Main)]);
+    }
+
     /// <summary>A zombie counts up to 30 u outside each border and not one step farther.</summary>
     [Theory]
     [InlineData(0, true)]
@@ -408,6 +440,18 @@ public sealed class CampBellTests
     }
 
     private static readonly string[] _others = [Second, Third, Fourth, Fifth, Sixth];
+
+    /// <summary>
+    /// Expects that the destroyed main building refuses a ring, that the row of the bell says so, and that the ring
+    /// changes nothing: the alarm is on or off as before.
+    /// </summary>
+    private static void NoBell(FoundationSession session, long sequence, bool alarmed)
+    {
+        CampRepairTests.Rows(session: session, kind: "camp-bell").ShouldHaveSingleItem().Status.ShouldBe(
+                expected: CampActionStatus.Destroyed);
+        Ring(session: session, sequence: sequence).ShouldBe(expected: (CampActionStatus.Destroyed, false));
+        Alarmed(session: session).ShouldBe(expected: alarmed);
+    }
 
     /// <summary>Asks for room for something that fits only when the goods of survivor-02 are gone.</summary>
     private static RoomPlan Room(FoundationSession session, CampBundle bundle)
