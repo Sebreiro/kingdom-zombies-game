@@ -4,9 +4,9 @@ status: in_progress
 depth: deep
 revision: 8bea977d26d82b14d203f50d7691c26270dd0677
 base_revision: f52d3ca0eb629f4a786e732564f5ddc6b0001f5e
-reviewer: not started
-rounds: 0
-files_reviewed: 0
+reviewer: fresh gsd-code-reviewer agents, one per lane
+rounds: 1
+files_reviewed: 457
 ---
 
 # Phase 8: code review
@@ -1179,8 +1179,108 @@ Check for each row that no check was lost.
 
 ## Rounds
 
-None yet.
+### Round 1
+
+Commit `8bea977d26d82b14d203f50d7691c26270dd0677`, 23 lanes, 23 fresh reviewers (agents of the type `gsd-code-reviewer`), 2026-12-25. Their complete answers stand in [08-REVIEW-ROUND-1](08-REVIEW-ROUND-1.md). 94 findings: 0 P0, 4 P1, 28 P2, 62 P3. B-01 of the baseline comes on top. The packages are the order of the repairs; one agent at a time works on one package.
+
+| Finding | Severity | Subject | Package | Result |
+| --- | --- | --- | --- | --- |
+| B-01 | P1 | `gameplay-checks.runner.integrity` was red because of a path text | before round 1 | Fixed, `8bea977d` |
+| R1-L01-01 | P2 | A save with a contact of a zombie that does not exist yet loads, and later stops the host for good | 1 | open |
+| R1-L01-02 | P2 | The limits of the waves do not limit the release | 1 | open |
+| R1-L01-03 | P3 | A run with high numbers writes saves that it cannot load again | 1 | open |
+| R1-L01-04 | P3 | `Phase08_E017` cannot fail when dusk and dawn act in the wrong order | 1 | open |
+| R1-L01-05 | P3 | A saved strike time without an upper limit now holds a strike place for ever | 1 | open |
+| R1-L02-01 | P1 | Every guest can compute the seed of the campaign from the public session ID | 1 | open |
+| R1-L02-02 | P3 | A saved run with a dead player who was not ready yet cannot be loaded | 1 | open |
+| R1-L02-03 | P3 | `Phase08_E123` still cannot fail because of a retreat order at the victory (H-09) | 1 | open |
+| R1-L02-04 | P3 | No test covers the empty waiting list after a defeat in a step | 1 | open |
+| R1-L03-01 | P2 | `cooldownSeconds` 0 loads and gives a run that no save can hold | 3 | open |
+| R1-L03-02 | P3 | The loader accepts texts that a restore refuses | 3 | open |
+| R1-L03-03 | P3 | The proof that the guaranteed items fit tests only the highest amounts, and a smaller amount can fail | 3 | open |
+| R1-L03-04 | P3 | Two bad values end in an error without file, field, value and reason | 3 | open |
+| R1-L03-05 | P3 | `bodyRef` is checked and loaded, but it changes nothing | 3 | open |
+| R1-L03-06 | P3 | Wrong references to other files are accepted | 3 | open |
+| R1-L03-07 | P3 | The loader demands the text "24-48" also when the archer has other numbers | 3 | open |
+| R1-L04-01 | P2 | A restored run with a portal that the map table does not have is accepted, and then a step throws at a dusk | 1 | open |
+| R1-L04-02 | P3 | A table with a cooldown below the release time can pile up more waves than a snapshot may hold | 3 | open |
+| R1-L04-03 | P3 | The comment of `RegularWaves` names a wrong limit | 3 | open |
+| R1-L05-01 | P2 | The limits of three and six are not kept while a target or a zombie moves | 2 | open |
+| R1-L05-02 | P2 | A zombie that cannot strike takes a place and keeps a ready one from its target | 2 | open |
+| R1-L06-01 | P2 | The zombie table may set the unarmed stamina cost to 0, and then no zombie strikes with its hands | 3 | open |
+| R1-L06-02 | P2 | An aim almost straight up stops the run for ever | 1 | open |
+| R1-L07-01 | P2 | Two containers inside each other and a very high level limit in a save make the depth check run without end | 1 | open |
+| R1-L07-02 | P3 | No test sees a break of the rewritten ID check or of the saved level limit | 1 | open |
+| R1-L07-03 | P3 | The test of the haul board does not see answers that stay after a pickup | 1 | open |
+| R1-L08-01 | P2 | The test for a repeated mark passes when the rule is broken | 2 | open |
+| R1-L08-02 | P3 | No test for a new warrior while a squad is out | 2 | open |
+| R1-L08-03 | P3 | No test for a member that changes its job | 2 | open |
+| R1-L08-04 | P3 | The comment of the payment leaves out the squad | 2 | open |
+| R1-L09-01 | P2 | A guard of a camp without walls no longer visits the stash, so it takes no better gear and fills no arrows | 2 | open |
+| R1-L09-02 | P3 | A melee warrior strikes the air from 15 u on | 2 | open |
+| R1-L10-01 | P1 | Every guest can compute the seed of the campaign from the public session ID | 1 | open |
+| R1-L10-02 | P2 | The end of an arrow names a portal that nobody has explored | 2 | open |
+| R1-L10-03 | P2 | An arrow of a survivor shows where a hidden portal or zombie stands | 2 | open |
+| R1-L10-04 | P3 | `PortalRows` is dead code, and its class calls it public | 2 | open |
+| R1-L11-01 | P3 | A lost run is offered as "Available" in the session list | 4 | open |
+| R1-L11-02 | P3 | A doc comment describes the wrong method | 4 | open |
+| R1-L12-01 | P3 | E144 does not prove E and I under the in-run menu | 4 | open |
+| R1-L12-02 | P3 | The test "window loses focus" cannot fail for its subject | 4 | open |
+| R1-L13-01 | P2 | The asset bindings are stale, and a repository test is red | 7 | open |
+| R1-L13-02 | P2 | The minimap strip crosses the action row when the window is a little higher than 16:9 | 4 | open |
+| R1-L13-03 | P3 | No test covers the refusal of a wrong singular (H-43) | 3 | open |
+| R1-L13-04 | P3 | With the expanded catalog the map cuts a text that is no player name | 4 | open |
+| R1-L14-01 | P2 | "Returning" counts warriors that are already home | 2 | open |
+| R1-L14-02 | P3 | The window case reads the rally after E under the inventory and never compares it | 6 | open |
+| R1-L15-01 | P1 | The only check of a real drag onto the card cannot fail | 6 | open |
+| R1-L15-02 | P3 | Slots can be marked as targets while the pointer is over the card | 4 | open |
+| R1-L15-03 | P3 | The card and the defeat screen are not in the middle of a window that is not 16:9 | 4 | open |
+| R1-L15-04 | P3 | Wrong comment about the layer of the drag outline | 4 | open |
+| R1-L16-01 | P3 | No automated check covers that the camp layer stays empty during the destruction of a portal | 4 | open |
+| R1-L16-02 | P3 | A stain is painted over a carcass pile, although the plan says loot stays in front of it | 4 | open |
+| R1-L17-01 | P2 | The footsteps of zombies between 28 u and 38 u are lost | 4 | open |
+| R1-L17-02 | P2 | The silence test does not check the characters | 4 | open |
+| R1-L17-03 | P3 | The comment on the own figure is wrong | 4 | open |
+| R1-L18-01 | P3 | A portal hit of a host without a living survivor gets no answer and stops the game of the test | 4 | open |
+| R1-L19-01 | P2 | Both tables, both gates, the loader and the field reference still hold the squad rule that D-05 replaced | 3 | open |
+| R1-L19-02 | P3 | DT-17 still lists saved "warnings" of the portals | 3 | open |
+| R1-L19-03 | P3 | The packaged field reference gives replaced sentences as the evidence for the new values | 3 | open |
+| R1-L19-04 | P3 | The text gate accepts a counted text without its own singular | 3 | open |
+| R1-L20-01 | P3 | The game page says that `HostileRows` sends the zombies | 7 | open |
+| R1-L20-02 | P3 | Two wrong statements about the helpers for tests | 7 | open |
+| R1-L20-03 | P3 | The test page describes `CampaignCostTests` wrongly | 7 | open |
+| R1-L20-04 | P3 | The core page gives one form for all rules, and many have another | 7 | open |
+| R1-L20-05 | P3 | The linked record of the sound defect holds no evidence | 7 | open |
+| R1-L20-06 | P3 | Four headless rows are missing in the fixed table of the catalog test | 7 | open |
+| R1-L21-01 | P2 | `oneHitPerSpit` accepts a spit that hits two targets in one moment | 5 | open |
+| R1-L21-02 | P2 | `nights` says that the dawn refills the plants, but no plant ever lost anything | 5 | open |
+| R1-L21-03 | P2 | The three requests after a defeat would be refused in a living run too | 5 | open |
+| R1-L21-04 | P2 | In `nights` the harm of another wave counts as the harm of the Regular wave | 5 | open |
+| R1-L21-05 | P3 | `hiddenFacts` misses several hidden members and does not search `Brief` | 5 | open |
+| R1-L21-06 | P3 | `barriers` does not check that the jump and the sprint happened, and never touches the left barrier | 5 | open |
+| R1-L21-07 | P3 | `frozen` cannot see a change of health inside a span, although its comment says so | 5 | open |
+| R1-L21-08 | P3 | Four rows write no steps of host time, three more only those of their second run | 5 | open |
+| R1-L21-09 | P3 | Two judges of places accept a wrong state | 5 | open |
+| R1-L21-10 | P3 | The limit of three attackers at one survivor was never near its case | 5 | open |
+| R1-L21-11 | P3 | The threat table says that a wrong target is sent for real, but no row does it | 5 | open |
+| R1-L22-01 | P2 | The rule for hidden places does not see corpses, piles, spits, zombie arrows, impacts and targets | 5 | open |
+| R1-L22-02 | P2 | The two rules for silence read only a few chosen fields of a record | 5 | open |
+| R1-L22-03 | P2 | The comparison of four peers leaves out five public members, and the page says that the public world is compared | 5 | open |
+| R1-L22-04 | P3 | `retaliationNotice` never judges the music, and one record is enough for it | 5 | open |
+| R1-L22-05 | P3 | `defenderCue` accepts one record for two silent seconds, and a repeated cue | 5 | open |
+| R1-L22-06 | P3 | `oneHitPerSpit` does not see one spit with two victims in the same moment | 5 | open |
+| R1-L22-07 | P3 | `outcomeOnce` accepts a victory after a defeat | 5 | open |
+| R1-L22-08 | P3 | `livingCount` passes when no zombie was kept | 5 | open |
+| R1-L22-09 | P3 | `deathLoot` accepts any loss of condition | 5 | open |
+| R1-L22-10 | P3 | The comment of `stillRecords` is wrong about the health | 5 | open |
+| R1-L23-01 | P1 | The night picture passes when not one zombie is drawn | 6 | open |
+| R1-L23-02 | P2 | Six loops have no limit | 6 | open |
+| R1-L23-03 | P2 | The limit of a row does not exist; one slow row loses the results of the whole group | 6 | open |
+| R1-L23-04 | P3 | A hurt player waits in front of the wall, and the wait can fail for no reason | 6 | open |
+| R1-L23-05 | P3 | The clip of the falling portal can pass without a picture | 6 | open |
+| R1-L23-06 | P3 | The scenario page puts the roster at the wrong side | 6 | open |
+| R1-L23-07 | P3 | A comment stands above the wrong function | 6 | open |
 
 ## Verdict
 
-Open. The review has not started.
+Open. Round 1 has findings.
