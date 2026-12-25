@@ -745,3 +745,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** keep dead code for two tests; read the same values from the camp
 - **Chosen:** Read them from the camp. Both checks stay: number, place and state of the portals.
 - **Follow-up:** none
+
+## U-94: A second click on New run cannot press a button of the start menu
+- **Step:** review (08-40, round 1)
+- **Kind:** screen behaviour
+- **Question or problem:** After New run on the victory card or the defeat screen, the old session of a LAN host may need up to 1.5 s to close. The start menu shows in that time, and by reading its button Join LAN lies where New run was. A double click could open the LAN page, and the new run would never start.
+- **Options:** leave it; a new waiting text with closed buttons; closed buttons without a new text
+- **Chosen:** While a chosen new run waits for the old session, the buttons of the start menu take no click and no key. No new text, because the wait is short. If the test shows that the fault cannot happen, nothing changes.
+- **Follow-up:** repaired with package 4 of the review
