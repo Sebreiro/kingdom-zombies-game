@@ -118,26 +118,95 @@ public sealed class CampWorkPlacesTests
         done.ShouldBeGreaterThan(expected: 10);
     }
 
-    /// <summary>Workers that start on one spot in the reach spread out, the one with the lowest id stays.</summary>
+    /// <summary>
+    /// Workers that start on one spot in the reach spread out until each has its shoulder room. The one with the lowest
+    /// id stays.
+    /// </summary>
     [Fact]
     public void SameSpotInReach_TheOthersWalkOn()
     {
         FoundationSession session = Site(ids: [Second, Third, Fourth], x: 22_300);
         Go(session: session, steps: 60);
-        Positions(session: session, ids: [Second, Third, Fourth]).ShouldBe(expected: [22_300m, 22_750m, 23_500m]);
+        Positions(session: session, ids: [Second, Third, Fourth]).ShouldBe(expected: [22_300m, 22_900m, 23_500m]);
+    }
+
+    /// <summary>
+    /// A worker that hammers stays when somebody gets the same work beside it, also when the new one has the lower id
+    /// or stands nearer to the target. The new one walks on until both have their shoulder room.
+    /// </summary>
+    [Theory]
+    [InlineData(22_300, 22_400)]
+    [InlineData(22_400, 22_300)]
+    [InlineData(22_300, 22_300)]
+    public void Newcomer_LeavesTheOneWhoHammers(int hammers, int comes)
+    {
+        FoundationSession session = Site(ids: [Fourth], x: hammers);
+        Go(session: session, steps: 5);
+        CampSafetyTests.Seed(session: session, edit: root =>
+        {
+            CampCrew.Hire(root: root, ids: Second);
+            CampSafetyTests.Move(root: root, id: Second, x: comes);
+        });
+        for (int step = 0; step < 40; step++)
+        {
+            session.Step(elapsedMilliseconds: Step);
+            Positions(session: session, ids: [Fourth]).ShouldBe(expected: [(decimal)hammers]);
+        }
+
+        CampSafetyTests.Activity(session: session, id: Second).Kind.ShouldBe(expected: CampActivityKind.Building);
+        Positions(session: session, ids: [Second]).Single().ShouldBeInRange(from: hammers + 500, to: Middle - 1);
+    }
+
+    /// <summary>
+    /// The longest step of the game is shorter than 150 ms (<see cref="WorkPlaces.LongestWalkSubunits"/>). In even and
+    /// uneven steps up to it nobody walks back or past the middle of the target, everybody comes to rest, and two who
+    /// stand have their shoulder room.
+    /// </summary>
+    [Theory]
+    [InlineData(new[] { 7 })]
+    [InlineData(new[] { 16, 17 })]
+    [InlineData(new[] { 100 })]
+    [InlineData(new[] { 133 })]
+    [InlineData(new[] { 150 })]
+    [InlineData(new[] { 5, 150 })]
+    [InlineData(new[] { 16, 16, 150, 33, 90, 150, 4 })]
+    public void EveryStepOfTheGame_GivesEverybodyRoom(int[] steps)
+    {
+        string[] crew = [Second, Third, Fourth];
+        for (int start = 21_500; start < 22_000; start += 70)
+        {
+            FoundationSession session = Site(ids: crew, x: start);
+            decimal[] before = Positions(session: session, ids: crew);
+            int still = 0;
+            for (int time = 0, turn = 0; time < 2500; time += steps[turn % steps.Length], turn++)
+            {
+                session.Step(elapsedMilliseconds: steps[turn % steps.Length]);
+                decimal[] now = Positions(session: session, ids: crew);
+                now.Zip(second: before).ShouldAllBe(elementPredicate: pair => pair.First >= pair.Second
+                        && pair.First < Middle);
+                still = now.SequenceEqual(second: before) ? still + 1 : 0;
+                before = now;
+            }
+
+            still.ShouldBeGreaterThan(expected: 3, customMessage: "at rest from " + start);
+            decimal[] row = [.. before.Order()];
+            row.Zip(second: row.Skip(count: 1)).ShouldAllBe(elementPredicate: pair => pair.Second - pair.First >= 500);
+        }
     }
 
     /// <summary>
     /// When the places are used up, the next worker stays where it is: no place lies at the middle of the target or
-    /// behind it. In a step in which a walk is longer than one place there are no places at all.
+    /// behind it. In a step that is longer than every step of the game there are no places at all.
     /// </summary>
     [Fact]
-    public void NoFreePlace_StopsAtTheEdge()
+    public void NoFreePlace_StaysWhereItIs()
     {
         FoundationSession session = Site(ids: [Second, Third, Fourth], x: 23_600);
         Reaches(session: session, reach: 1400, step: Step).ShouldBe(expected: [1400, 700, 1400]);
         Reaches(session: session, reach: 1400, step: 1000).ShouldBe(expected: [1400, 1400, 1400]);
-        Reaches(session: session, reach: 3000, step: Step).ShouldBe(expected: [3000, 900, 1600]);
+        Reaches(session: session, reach: 3000, step: Step).ShouldBe(expected: [3000, 900, 3000]);
+        Go(session: session, steps: 60);
+        Positions(session: session, ids: [Second, Third, Fourth]).ShouldBe(expected: [23_600m, 24_200m, 23_600m]);
     }
 
     private const long Middle = 25_000;

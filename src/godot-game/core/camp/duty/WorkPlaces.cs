@@ -13,10 +13,11 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// so all workers from one side stand on one spot and look like one person. The first place is the edge of the reach,
 /// where a single worker always stops. Each next place lies one spacing nearer to the target.
 /// <para>
-/// Nothing is stored. A place is the strip of ground in which a worker stands, so one that has its place keeps it,
-/// also when another one leaves. Two in one strip: the one that stands wins against the one that walks, then the
-/// lower survivor id. The other one walks on to the first free place that lies nearer to the target, and never back.
-/// When there is none it stays where it is. The host decides this for everybody.
+/// Nothing is stored. The distances of the people who stand there decide. A worker that stands keeps its place as long
+/// as nobody who goes before it stands nearer than the shoulder room. The one that has this work already goes before a
+/// newcomer, then the lower survivor id. Everybody else walks on to the first free place that lies nearer to the
+/// target, and never back; the ones on the way choose first. When there is none it stays where it is. The host
+/// decides this for everybody.
 /// </para>
 /// <para>
 /// The places change no work: a worker counts from the edge of the full reach on, also on its way to its place.
@@ -25,16 +26,32 @@ namespace KingdomZombies.Core.Camp.Duty;
 internal static class WorkPlaces
 {
     /// <summary>
-    /// The distance of two places: 0.7 u. It is the shoulder room that shows two people side by side, and it leaves
-    /// four places in the smallest reach of 3 u, more than the three workers of a target. It is a matter of the
-    /// picture, not of the balance, so it is no number of the configuration.
+    /// The distance of two places: 0.7 u. It shows two people side by side, and it leaves four places in the smallest
+    /// reach of 3 u, more than the three workers of a target. It is a matter of the picture, not of the balance, so it
+    /// is no number of the configuration.
     /// </summary>
     internal const long SpacingSubunits = 700;
 
     /// <summary>
-    /// Gets how near to its target the worker goes: the reach of the work, or less when the places before are taken.
-    /// Outside the reach, and in a step in which a walk is longer than one spacing, it is always the full reach, so
-    /// nobody walks past its place and back.
+    /// The room that a person who stands needs: 0.5 u, about the width of a drawn body. It is less than the distance
+    /// of two places, because a worker stops up to one step behind its place. So two neighbours in the row do not send
+    /// each other away.
+    /// </summary>
+    internal const long ShoulderSubunits = 500;
+
+    /// <summary>
+    /// The longest walk of one step of the game: 0.45 u, 150 ms at the full speed. Godot cuts the time of a frame at
+    /// <c>max_physics_steps_per_frame / physics_ticks_per_second</c>. The project keeps the values 8 and 60 of the
+    /// engine, so that is 133 ms; the longest frame that was measured after a long pause had 139 ms. A walk that was
+    /// decided in one step goes on for the whole next step, so every place keeps this distance from the ground where
+    /// nobody may stop. In a longer step, which only a direct call can make, there are no places: everybody stops at
+    /// the edge of the reach, and the walk can end behind the middle of the target.
+    /// </summary>
+    internal const long LongestWalkSubunits = 450;
+
+    /// <summary>
+    /// Gets how near to its target the worker goes: the reach of the work when it may stop here, or less when it walks
+    /// on to its place. Outside the reach it is always the full reach.
     /// </summary>
     internal static long Reach(CampPolicyContext context, RunSurvivor survivor, PaidWork work, decimal x)
     {
@@ -42,31 +59,26 @@ internal static class WorkPlaces
         ArgumentNullException.ThrowIfNull(argument: survivor);
         ArgumentNullException.ThrowIfNull(argument: work);
         long reach = work.ReachSubunits;
-        if (Math.Abs(value: work.X - x) > reach || Stride(interval: context.Interval) > SpacingSubunits)
+        if (Math.Abs(value: work.X - x) > reach || Stride(interval: context.Interval) > LongestWalkSubunits)
         {
             return reach;
         }
 
+        ImmutableArray<WorkGround> grounds = WorkGround.Of(work: work);
         Spot[] spots = [.. Spots(bundle: context.Candidate, survivor: survivor, work: work, x: x)
-                .OrderBy(keySelector: spot => spot.Walking)
+                .OrderBy(keySelector: spot => !spot.Held)
                 .ThenBy(keySelector: spot => spot.Id, comparer: StringComparer.Ordinal)];
-        var taken = new HashSet<long>();
+        var taken = new List<decimal>();
         ImmutableHashSet<string> settled = [.. spots.Where(predicate: spot => !spot.Walking
-                && taken.Add(item: spot.Place)).Select(selector: spot => spot.Id)];
-        long last = reach / SpacingSubunits - 1;
-        foreach (Spot spot in spots.Where(predicate: spot => !settled.Contains(item: spot.Id)))
+                && Settles(grounds: grounds, taken: taken, distance: spot.Distance)).Select(selector: spot => spot.Id)];
+        foreach (Spot spot in spots.Where(predicate: spot => !settled.Contains(item: spot.Id))
+                .OrderByDescending(keySelector: spot => spot.Walking))
         {
-            long place = spot.Place;
-            while (place <= last && taken.Contains(item: place))
-            {
-                place++;
-            }
-
-            place = place > last ? spot.Place : place;
-            _ = taken.Add(item: place);
+            decimal place = Place(grounds: grounds, taken: taken, distance: spot.Distance);
+            taken.Add(item: place);
             if (StringComparer.Ordinal.Equals(x: spot.Id, y: survivor.Id))
             {
-                return reach - place * SpacingSubunits;
+                return place < spot.Distance ? (long)decimal.Floor(d: place) : reach;
             }
         }
 
@@ -74,8 +86,66 @@ internal static class WorkPlaces
     }
 
     /// <summary>
-    /// Lists the strips in which the unleased workers of the target stand on the survivor's side of it, the survivor
-    /// itself included: it can be new on the target.
+    /// Takes the distance for a worker that stands there and is true, when it stands at its work and has its shoulder
+    /// room.
+    /// </summary>
+    private static bool Settles(ImmutableArray<WorkGround> grounds, List<decimal> taken, decimal distance)
+    {
+        if (Near(taken: taken, distance: distance) is not null
+                || !grounds.Any(predicate: ground => ground.Holds(distance: distance)))
+        {
+            return false;
+        }
+
+        taken.Add(item: distance);
+        return true;
+    }
+
+    /// <summary>
+    /// Finds where a worker at this distance stops: here when it has reached a free place, else at the first free
+    /// place that is nearer to the target. A place gives way toward the target when somebody stands too near to it.
+    /// Without a free place the worker stays.
+    /// </summary>
+    private static decimal Place(ImmutableArray<WorkGround> grounds, List<decimal> taken, decimal distance)
+    {
+        if (Near(taken: taken, distance: distance) is null && grounds.Any(predicate: ground =>
+                ground.Holds(distance: distance) && ground.Free(taken: taken, distance: distance)))
+        {
+            return distance;
+        }
+
+        foreach (WorkGround ground in grounds)
+        {
+            for (decimal row = ground.Top; row >= ground.Lowest; row -= SpacingSubunits)
+            {
+                decimal place = row;
+                while (Near(taken: taken, distance: place) is { } other)
+                {
+                    place = other - ShoulderSubunits;
+                }
+
+                if (place < distance && place >= ground.Lowest && ground.Free(taken: taken, distance: place))
+                {
+                    return place;
+                }
+            }
+        }
+
+        return distance;
+    }
+
+    /// <summary>
+    /// Finds the innermost of the taken distances that are nearer to this one than the shoulder room, or null.
+    /// </summary>
+    private static decimal? Near(List<decimal> taken, decimal distance)
+    {
+        return taken.Where(predicate: other => Math.Abs(value: other - distance) < ShoulderSubunits)
+                .Select(selector: other => (decimal?)other).Min();
+    }
+
+    /// <summary>
+    /// Lists where the unleased workers of the target stand on the survivor's side of it, the survivor itself
+    /// included: it can be new on the target.
     /// </summary>
     private static IEnumerable<Spot> Spots(CampBundle bundle, RunSurvivor survivor, PaidWork work, decimal x)
     {
@@ -102,9 +172,9 @@ internal static class WorkPlaces
 
     private static Spot At(CampBundle bundle, string survivorId, PaidWork work, decimal x)
     {
-        decimal inside = work.ReachSubunits - Math.Abs(value: work.X - x);
-        bool walking = (bundle.Camp.IntentFor(survivorId: survivorId)?.Direction ?? 0) != 0;
-        return new Spot(id: survivorId, walking: walking, place: (long)decimal.Floor(d: inside / SpacingSubunits));
+        return new Spot(id: survivorId, walking: (bundle.Camp.IntentFor(survivorId: survivorId)?.Direction ?? 0) != 0,
+                held: BuildDuty.Holds(activity: bundle.Camp.People.ActivityOf(survivorId: survivorId), work: work),
+                distance: Math.Abs(value: work.X - x));
     }
 
     /// <summary>Gets how far a survivor without a load walks in a step like this one, in subunits.</summary>
@@ -114,18 +184,23 @@ internal static class WorkPlaces
         return milliseconds / 1000 * interval.Definitions.Locomotion.WalkSpeed * RunWorld.SubunitsPerUnit;
     }
 
-    /// <summary>Where one worker of the target is: its strip, counted from the edge of the reach.</summary>
+    /// <summary>
+    /// Where one worker of the target is: its distance from the middle, whether it walks, and whether it had this work
+    /// before this decision.
+    /// </summary>
     private sealed record Spot
     {
-        internal Spot(string id, bool walking, long place)
+        internal Spot(string id, bool walking, bool held, decimal distance)
         {
             Id = id;
             Walking = walking;
-            Place = place;
+            Held = held;
+            Distance = distance;
         }
 
         internal string Id { get; }
         internal bool Walking { get; }
-        internal long Place { get; }
+        internal bool Held { get; }
+        internal decimal Distance { get; }
     }
 }
