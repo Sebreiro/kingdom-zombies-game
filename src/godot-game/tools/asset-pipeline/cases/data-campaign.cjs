@@ -46,10 +46,16 @@ function unit(p,type,name){if(type!=='number')return type==='array'?'ordered-lis
  if(name==='portals-assaults'&&/^\/rally\/(price|recallPrice|failedCharge)$/.test(p))return 'money';
  if(name==='local-preferences'&&/^\/display\/(resolution|supported)\//.test(p))return 'pixels';
  const rates={'/common/regenerationPerSecond':'stamina/second','/common/naturalHealthRecovery':'health/second','/bloater/slowdown':'ratio','/bloater/durabilityLoss':'durability','/generation/minimumMoney':'money'};if(rates[p])return rates[p];if(/Percent|Weights|Share/.test(p))return 'percent';if(/Multiplier/.test(p))return 'ratio';if(/UnitsPerSecond/.test(p))return 'u/second';if(/Units/.test(p))return 'u';if(/Seconds/.test(p))return 'seconds';if(/Days|\/days\//.test(p))return 'days';if(/health|Damage|damage/.test(p))return 'health';if(/stamina|Stamina/.test(p))return 'stamina';if(/money/.test(p))return 'money';return 'count';}
-// The lowest value that the game loads, for a number that must be higher than 0. Every other number may be 0 here.
-const MINIMUMS={zombies:{'/common/unarmedStaminaCost':.001},'portals-assaults':{'/defense/cooldownSeconds':.001,'/rally/interactionDistanceUnits':1}};
+// The limits of every number in the four campaign tables, as the loader of the game has them with the packaged tables.
+// A limit without "follows" loads alone. "follows" names the other values that a limit depends on, or that must change
+// with it. The test CampaignTableLimitsTests loads every limit and a value beyond it, so both cannot differ.
+const LIMITS=require('../campaign-limits.json');
+function limitsOf(name,p,value){const table=LIMITS[name+'.json'];if(!table)return undefined;
+ const pattern=Object.keys(table).find(key=>key===p)??Object.keys(table).find(key=>new RegExp('^'+key.replaceAll('*','\\d+')+'$').test(p));
+ if(pattern===undefined)throw new Error('CAMPAIGN_LIMIT_MISSING '+name+p);
+ const {fixed,...limit}=table[pattern];return fixed?{minimum:value,maximum:value,...limit}:limit;}
 function fieldsFor(name,data,text){const fields=[];function walk(value,p){const group=p.split('/')[1],source=base.evidenceOf(text,name,p,SECTIONS[name][group]??defaultSection(name)),type=Array.isArray(value)?'array':typeof value;
- const allowed=type==='number'?{minimum:MINIMUMS[name]?.[p]??0,maximum:/[sS]calePercent/.test(p)?150:/Percent|(?:variant|weapon)Weights|Share/.test(p)?100:1000000,integer:Number.isInteger(value)}:type==='array'?{minItems:value.length,maxItems:value.length}:['string','boolean'].includes(type)?{choices:[value]}:{};
+ const allowed=type==='number'?limitsOf(name,p,value)??{minimum:0,maximum:/[sS]calePercent/.test(p)?150:/Percent|(?:variant|weapon)Weights|Share/.test(p)?100:1000000,integer:Number.isInteger(value)}:type==='array'?{minItems:value.length,maxItems:value.length}:['string','boolean'].includes(type)?{choices:[value]}:{};
  const referenceKind=typeof value!=='string'?'none':/^IT-\d+$/.test(value)?'item':/^CH-\d+$/.test(value)?'body':/^FX-\d+$/.test(value)?'content-obligation':value.startsWith('content/')?'resource':'none';
  const meaning=Object.hasOwn(ZOMBIES,name)?name+' '+(p||'document')+'; '+(['object','array'].includes(type)?'complete editable ordered authoring structure':'explicit source baseline or policy: '+value):name+' '+(p||'document')+' baseline';
  const field={id:name+':'+(p||'/'),path:p,type,meaning,unit:unit(p,type,name),default:value,allowed,dependencies:[SPEC+'#'+source.section,BASE+'config/'+name+'.json'+(group?'/'+group:'')],source,referenceKind};
@@ -90,7 +96,7 @@ function sourceCheck(docs,text){for(const [i,label]of ['Shambler','Runner','Brut
  const combat=read(BASE+'config/combat.json');assert.equal(combat.attacks.find(x=>x.attackId==='spitter.spit').projectile,'spit');assert.deepEqual(combat.cosmeticAcid,{damagePerSecond:0,durabilityLoss:0,slowdownFraction:0,blocksMovement:false,statusEffect:false});
 }
 function mutate(docs,name,p,value){const d=structuredClone(docs),parts=p.split('/').slice(1);let at=d[name];for(const k of parts.slice(0,-1))at=at[k];at[parts.at(-1)]=value;return d;}
-function inputs(names,extras=[]){return {node:process.version,scope:'source/headless-only',files:[...new Set([...names.map(n=>BASE+'config/'+n+'.json'),BASE+'schema/fields-zombies.json',SPEC,'tools/phase4/cases/data-campaign.cjs','tools/phase4/cases/data-foundation.cjs','tools/phase4/check.cjs','tools/phase4/content.cjs','tools/phase4/case-discovery.cjs',...extras])].map(file=>({file,sha256:hash(content.bytes(ROOT,file))}))};}
+function inputs(names,extras=[]){return {node:process.version,scope:'source/headless-only',files:[...new Set([...names.map(n=>BASE+'config/'+n+'.json'),BASE+'schema/fields-zombies.json',SPEC,'tools/phase4/cases/data-campaign.cjs','tools/phase4/campaign-limits.json','tools/phase4/cases/data-foundation.cjs','tools/phase4/check.cjs','tools/phase4/content.cjs','tools/phase4/case-discovery.cjs',...extras])].map(file=>({file,sha256:hash(content.bytes(ROOT,file))}))};}
 // fields-zombies.json also documents portals-assaults.json, which has no room for its own documentation.
 const documented=()=>({...ZOMBIES,'portals-assaults':REMAINING['portals-assaults']});
 async function zombies(context){const wanted=documented(),names=Object.keys(wanted),extras=['items','combat','run','time','survivors'].map(n=>BASE+'config/'+n+'.json').concat(['bodies-a','bodies-b','bodies-c','effects-portals','items-01-10','items-11-24'].map(n=>BASE+'packs/'+n+'.json'),['tools/phase4/expected-obligations.json']),before=inputs(names,extras),text=sourceText(),docs=Object.fromEntries(names.map(n=>[n,read(BASE+'config/'+n+'.json')])),schema=read(BASE+'schema/fields-zombies.json');write(context.directory,'inputs.json',before);write(context.directory,'source-spec.md',text);

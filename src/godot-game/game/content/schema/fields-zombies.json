@@ -276,8 +276,8 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -357,9 +357,10 @@
           "unit": "stamina",
           "default": 100,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 30,
+            "maximum": 10000,
+            "integer": false,
+            "follows": "The lowest value is the price of the dearest attack under the heaviest load. The price is /common/unarmedStaminaCost, or /attacks/*/staminaCost of content/config/combat.json, which counts twice for a melee weapon. The load multiplies it by /load/maximumActionCostMultiplier of content/config/survivors.json."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -380,9 +381,9 @@
           "unit": "stamina/second",
           "default": 12,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -404,7 +405,7 @@
           "default": 0.5,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 600,
             "integer": false
           },
           "dependencies": [
@@ -427,8 +428,9 @@
           "default": 3,
           "allowed": {
             "minimum": 0.001,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 66.666,
+            "integer": false,
+            "follows": "The highest value is /common/stamina divided by /load/maximumActionCostMultiplier of content/config/survivors.json."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -449,8 +451,8 @@
           "unit": "u",
           "default": 1.1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 1000,
             "integer": false
           },
           "dependencies": [
@@ -473,7 +475,7 @@
           "default": 0,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 0,
             "integer": true
           },
           "dependencies": [
@@ -1449,9 +1451,9 @@
           "unit": "health",
           "default": 65,
           "allowed": {
-            "minimum": 0,
+            "minimum": 0.001,
             "maximum": 1000000,
-            "integer": true
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -1472,8 +1474,8 @@
           "unit": "u/second",
           "default": 1.5,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 1000,
             "integer": false
           },
           "dependencies": [
@@ -1496,8 +1498,8 @@
           "default": 8,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -1518,8 +1520,8 @@
           "unit": "seconds",
           "default": 1.2,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 600,
             "integer": false
           },
           "dependencies": [
@@ -1542,8 +1544,8 @@
           "default": 1,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 100,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -1757,9 +1759,9 @@
           "unit": "health",
           "default": 45,
           "allowed": {
-            "minimum": 0,
+            "minimum": 0.001,
             "maximum": 1000000,
-            "integer": true
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -1780,8 +1782,8 @@
           "unit": "u/second",
           "default": 2.7,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 1000,
             "integer": false
           },
           "dependencies": [
@@ -1804,8 +1806,8 @@
           "default": 6,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -1826,8 +1828,8 @@
           "unit": "seconds",
           "default": 0.65,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 600,
             "integer": false
           },
           "dependencies": [
@@ -1850,7 +1852,7 @@
           "default": 0.9,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 100,
             "integer": false
           },
           "dependencies": [
@@ -2065,9 +2067,9 @@
           "unit": "health",
           "default": 240,
           "allowed": {
-            "minimum": 0,
+            "minimum": 0.001,
             "maximum": 1000000,
-            "integer": true
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -2088,9 +2090,9 @@
           "unit": "u/second",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 1000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -2112,8 +2114,8 @@
           "default": 22,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -2134,8 +2136,8 @@
           "unit": "seconds",
           "default": 1.6,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 600,
             "integer": false
           },
           "dependencies": [
@@ -2158,7 +2160,7 @@
           "default": 1.35,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 100,
             "integer": false
           },
           "dependencies": [
@@ -2373,9 +2375,9 @@
           "unit": "health",
           "default": 120,
           "allowed": {
-            "minimum": 0,
+            "minimum": 0.001,
             "maximum": 1000000,
-            "integer": true
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -2396,8 +2398,8 @@
           "unit": "u/second",
           "default": 1.3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 1000,
             "integer": false
           },
           "dependencies": [
@@ -2420,8 +2422,8 @@
           "default": 10,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -2442,8 +2444,8 @@
           "unit": "seconds",
           "default": 1.2,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 600,
             "integer": false
           },
           "dependencies": [
@@ -2466,8 +2468,8 @@
           "default": 1,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 100,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -2681,9 +2683,9 @@
           "unit": "health",
           "default": 80,
           "allowed": {
-            "minimum": 0,
+            "minimum": 0.001,
             "maximum": 1000000,
-            "integer": true
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -2704,8 +2706,8 @@
           "unit": "u/second",
           "default": 1.2,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 1000,
             "integer": false
           },
           "dependencies": [
@@ -2728,8 +2730,8 @@
           "default": 6,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -2750,8 +2752,8 @@
           "unit": "seconds",
           "default": 1.4,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 600,
             "integer": false
           },
           "dependencies": [
@@ -2774,7 +2776,7 @@
           "default": 0.85,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 100,
             "integer": false
           },
           "dependencies": [
@@ -2989,9 +2991,9 @@
           "unit": "health",
           "default": 65,
           "allowed": {
-            "minimum": 0,
+            "minimum": 0.001,
             "maximum": 1000000,
-            "integer": true
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -3012,8 +3014,8 @@
           "unit": "u/second",
           "default": 1.4,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 1000,
             "integer": false
           },
           "dependencies": [
@@ -3036,8 +3038,8 @@
           "default": 6,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -3058,8 +3060,8 @@
           "unit": "seconds",
           "default": 1.1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 600,
             "integer": false
           },
           "dependencies": [
@@ -3082,8 +3084,8 @@
           "default": 1,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 100,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -3297,9 +3299,9 @@
           "unit": "health",
           "default": 180,
           "allowed": {
-            "minimum": 0,
+            "minimum": 0.001,
             "maximum": 1000000,
-            "integer": true
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -3320,9 +3322,9 @@
           "unit": "u/second",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 1000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -3344,8 +3346,8 @@
           "default": 12,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -3366,8 +3368,8 @@
           "unit": "seconds",
           "default": 1.5,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 600,
             "integer": false
           },
           "dependencies": [
@@ -3390,8 +3392,8 @@
           "default": 1,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 100,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -3704,9 +3706,10 @@
           "unit": "u",
           "default": 12,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 55.803,
+            "integer": false,
+            "follows": "The highest value is how far an arrow flies, which follows from /projectiles/0 of content/config/combat.json."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -3897,9 +3900,9 @@
           "unit": "u",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 1000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -3920,9 +3923,9 @@
           "unit": "seconds",
           "default": 20,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -3967,7 +3970,7 @@
           "default": 0,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 0,
             "integer": true
           },
           "dependencies": [
@@ -4013,7 +4016,7 @@
           "default": 0,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 0,
             "integer": true
           },
           "dependencies": [
@@ -4036,7 +4039,7 @@
           "default": 0,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 0,
             "integer": true
           },
           "dependencies": [
@@ -4488,8 +4491,8 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -4668,9 +4671,10 @@
           "unit": "money",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is the lowest /qualities/*/money/0."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -4691,8 +4695,8 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -5577,9 +5581,10 @@
           "unit": "money",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is what fits the trousers of an archer, which is /definitions/11/storage of content/config/items.json, beside the arrows of /guarantees/archer/arrows/1. /qualities/*/money/1 cannot be lower."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -5600,9 +5605,10 @@
           "unit": "money",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is what fits the trousers of an archer, which is /definitions/11/storage of content/config/items.json, beside the arrows of /guarantees/archer/arrows/1. /qualities/*/money/0 cannot be higher."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -5654,7 +5660,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -5677,7 +5684,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -5700,7 +5708,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -5723,7 +5732,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -5746,7 +5756,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -5769,7 +5780,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -5882,7 +5894,7 @@
           "unit": "percent",
           "default": 60,
           "allowed": {
-            "minimum": 0,
+            "minimum": 1,
             "maximum": 100,
             "integer": true
           },
@@ -6063,9 +6075,10 @@
           "unit": "money",
           "default": 2,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is what fits the trousers of an archer, which is /definitions/11/storage of content/config/items.json, beside the arrows of /guarantees/archer/arrows/1. /qualities/*/money/1 cannot be lower."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -6086,9 +6099,10 @@
           "unit": "money",
           "default": 5,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is what fits the trousers of an archer, which is /definitions/11/storage of content/config/items.json, beside the arrows of /guarantees/archer/arrows/1. /qualities/*/money/0 cannot be higher."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -6140,7 +6154,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -6163,7 +6178,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -6186,7 +6202,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -6209,7 +6226,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -6232,7 +6250,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -6255,7 +6274,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -6368,7 +6388,7 @@
           "unit": "percent",
           "default": 65,
           "allowed": {
-            "minimum": 0,
+            "minimum": 1,
             "maximum": 100,
             "integer": true
           },
@@ -6549,9 +6569,10 @@
           "unit": "money",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is what fits the trousers of an archer, which is /definitions/11/storage of content/config/items.json, beside the arrows of /guarantees/archer/arrows/1. /qualities/*/money/1 cannot be lower."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -6572,9 +6593,10 @@
           "unit": "money",
           "default": 7,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is what fits the trousers of an archer, which is /definitions/11/storage of content/config/items.json, beside the arrows of /guarantees/archer/arrows/1. /qualities/*/money/0 cannot be higher."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -6626,7 +6648,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -6649,7 +6672,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -6672,7 +6696,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -6695,7 +6720,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -6718,7 +6744,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -6741,7 +6768,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -6854,7 +6882,7 @@
           "unit": "percent",
           "default": 70,
           "allowed": {
-            "minimum": 0,
+            "minimum": 1,
             "maximum": 100,
             "integer": true
           },
@@ -7035,9 +7063,10 @@
           "unit": "money",
           "default": 4,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is what fits the trousers of an archer, which is /definitions/11/storage of content/config/items.json, beside the arrows of /guarantees/archer/arrows/1. /qualities/*/money/1 cannot be lower."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -7058,9 +7087,10 @@
           "unit": "money",
           "default": 9,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is what fits the trousers of an archer, which is /definitions/11/storage of content/config/items.json, beside the arrows of /guarantees/archer/arrows/1. /qualities/*/money/0 cannot be higher."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -7112,7 +7142,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -7135,7 +7166,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -7158,7 +7190,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -7181,7 +7214,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -7204,7 +7238,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -7227,7 +7262,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -7340,7 +7376,7 @@
           "unit": "percent",
           "default": 80,
           "allowed": {
-            "minimum": 0,
+            "minimum": 1,
             "maximum": 100,
             "integer": true
           },
@@ -7521,9 +7557,10 @@
           "unit": "money",
           "default": 5,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is what fits the trousers of an archer, which is /definitions/11/storage of content/config/items.json, beside the arrows of /guarantees/archer/arrows/1. /qualities/*/money/1 cannot be lower."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -7544,9 +7581,10 @@
           "unit": "money",
           "default": 12,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is what fits the trousers of an archer, which is /definitions/11/storage of content/config/items.json, beside the arrows of /guarantees/archer/arrows/1. /qualities/*/money/0 cannot be higher."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -7598,7 +7636,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -7621,7 +7660,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -7644,7 +7684,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -7667,7 +7708,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -7690,7 +7732,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -7713,7 +7756,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /qualities/*/weaponWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -7826,7 +7870,7 @@
           "unit": "percent",
           "default": 90,
           "allowed": {
-            "minimum": 0,
+            "minimum": 1,
             "maximum": 100,
             "integer": true
           },
@@ -8064,9 +8108,10 @@
           "unit": "count",
           "default": 24,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 60,
+            "integer": true,
+            "follows": "The highest value is what fits the trousers of an archer, which is /definitions/11/storage of content/config/items.json, beside the money of /qualities/*/money/1. /guarantees/archer/arrows/1 cannot be lower. Change /archetypes/5/guarantee of content/config/zombies.json too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -8087,9 +8132,10 @@
           "unit": "count",
           "default": 48,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 60,
+            "integer": true,
+            "follows": "The highest value is what fits the trousers of an archer, which is /definitions/11/storage of content/config/items.json, beside the money of /qualities/*/money/1. /guarantees/archer/arrows/0 cannot be higher. Change /archetypes/5/guarantee of content/config/zombies.json too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -8110,9 +8156,10 @@
           "unit": "count",
           "default": 30,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 30,
+            "maximum": 30,
+            "integer": true,
+            "follows": "The lowest value is /guarantees/incidentalBow/arrows/1, and the highest one is a stack of arrows: /definitions/1/maxStack of content/config/items.json."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -8372,9 +8419,10 @@
           "unit": "count",
           "default": 15,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 30,
+            "integer": true,
+            "follows": "The highest value is /guarantees/archer/arrowHandMaximum. /guarantees/incidentalBow/arrows/1 cannot be lower."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -8395,9 +8443,10 @@
           "unit": "count",
           "default": 30,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 30,
+            "integer": true,
+            "follows": "The highest value is /guarantees/archer/arrowHandMaximum. /guarantees/incidentalBow/arrows/0 cannot be higher."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -8690,9 +8739,10 @@
           "unit": "count",
           "default": 8,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 30,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/0/quantity/1 cannot be lower."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -8713,9 +8763,10 @@
           "unit": "count",
           "default": 20,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 30,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/0/quantity/0 cannot be higher."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -8890,9 +8941,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/1/quantity/1 cannot be lower."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -8913,9 +8965,10 @@
           "unit": "count",
           "default": 2,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/1/quantity/0 cannot be higher."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -9058,7 +9111,7 @@
           "default": 1,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -9081,7 +9134,7 @@
           "default": 1,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -9104,7 +9157,7 @@
           "default": 1,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -9226,9 +9279,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/*/quantity/1 cannot be lower."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -9249,9 +9303,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/*/quantity/0 cannot be higher."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -9417,9 +9472,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/*/quantity/1 cannot be lower."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -9440,9 +9496,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/*/quantity/0 cannot be higher."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -9584,9 +9641,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/*/quantity/1 cannot be lower."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -9607,9 +9665,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/*/quantity/0 cannot be higher."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -9755,9 +9814,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/*/quantity/1 cannot be lower."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -9778,9 +9838,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/*/quantity/0 cannot be higher."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -9995,9 +10056,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/*/quantity/1 cannot be lower."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -10018,9 +10080,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/*/quantity/0 cannot be higher."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -10188,9 +10251,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/*/quantity/1 cannot be lower."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -10211,9 +10275,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/*/quantity/0 cannot be higher."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -10381,9 +10446,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/*/quantity/1 cannot be lower."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -10404,9 +10470,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/*/quantity/0 cannot be higher."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -10574,9 +10641,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/*/quantity/1 cannot be lower."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -10597,9 +10665,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/*/quantity/0 cannot be higher."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -10767,9 +10836,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/*/quantity/1 cannot be lower."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -10790,9 +10860,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is one stack of the smallest item: /definitions/*/maxStack of content/config/items.json. /optional/*/quantity/0 cannot be higher."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.2",
@@ -11448,8 +11519,8 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -11471,9 +11542,10 @@
           "unit": "days",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "Change /escalationIntervalDays of content/config/time.json and every entry of /stages/*/days too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -11494,9 +11566,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "Change /stageOriginDay of content/config/time.json and every entry of /stages/*/days too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -11860,8 +11933,9 @@
           "default": 0,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 0,
+            "integer": true,
+            "follows": "The stages count from 0 in their order."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -11907,9 +11981,10 @@
           "unit": "days",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The days follow from /originDay and /intervalDays."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -11930,9 +12005,10 @@
           "unit": "days",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 3,
+            "maximum": 3,
+            "integer": true,
+            "follows": "The days follow from /originDay and /intervalDays."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -11953,9 +12029,10 @@
           "unit": "count",
           "default": 6,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is the largest wave that a saved run can hold."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -11976,9 +12053,10 @@
           "unit": "count",
           "default": 6,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is the largest wave that a saved run can hold."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12054,7 +12132,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12077,7 +12156,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12100,7 +12180,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12123,7 +12204,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12146,7 +12228,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12169,7 +12252,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12192,7 +12276,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12250,9 +12335,10 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The stages count from 0 in their order."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12298,9 +12384,10 @@
           "unit": "days",
           "default": 4,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 4,
+            "maximum": 4,
+            "integer": true,
+            "follows": "The days follow from /originDay and /intervalDays."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12321,9 +12408,10 @@
           "unit": "days",
           "default": 6,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 6,
+            "maximum": 6,
+            "integer": true,
+            "follows": "The days follow from /originDay and /intervalDays."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12344,9 +12432,10 @@
           "unit": "count",
           "default": 12,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is the largest wave that a saved run can hold."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12367,9 +12456,10 @@
           "unit": "count",
           "default": 10,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is the largest wave that a saved run can hold."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12445,7 +12535,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12468,7 +12559,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12491,7 +12583,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12514,7 +12607,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12537,7 +12631,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12560,7 +12655,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12583,7 +12679,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12641,9 +12738,10 @@
           "unit": "count",
           "default": 2,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 2,
+            "maximum": 2,
+            "integer": true,
+            "follows": "The stages count from 0 in their order."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12689,9 +12787,10 @@
           "unit": "days",
           "default": 7,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 7,
+            "maximum": 7,
+            "integer": true,
+            "follows": "The days follow from /originDay and /intervalDays."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12712,9 +12811,10 @@
           "unit": "days",
           "default": 9,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 9,
+            "maximum": 9,
+            "integer": true,
+            "follows": "The days follow from /originDay and /intervalDays."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12735,9 +12835,10 @@
           "unit": "count",
           "default": 24,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is the largest wave that a saved run can hold."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12758,9 +12859,10 @@
           "unit": "count",
           "default": 16,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is the largest wave that a saved run can hold."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12836,7 +12938,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12859,7 +12962,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12882,7 +12986,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12905,7 +13010,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12928,7 +13034,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12951,7 +13058,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -12974,7 +13082,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13032,9 +13141,10 @@
           "unit": "count",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 3,
+            "maximum": 3,
+            "integer": true,
+            "follows": "The stages count from 0 in their order."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13080,9 +13190,10 @@
           "unit": "days",
           "default": 10,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 10,
+            "maximum": 10,
+            "integer": true,
+            "follows": "The days follow from /originDay and /intervalDays."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13103,9 +13214,10 @@
           "unit": "days",
           "default": 12,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 12,
+            "maximum": 12,
+            "integer": true,
+            "follows": "The days follow from /originDay and /intervalDays."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13126,9 +13238,10 @@
           "unit": "count",
           "default": 40,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is the largest wave that a saved run can hold."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13149,9 +13262,10 @@
           "unit": "count",
           "default": 24,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is the largest wave that a saved run can hold."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13227,7 +13341,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13250,7 +13365,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13273,7 +13389,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13296,7 +13413,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13319,7 +13437,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13342,7 +13461,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13365,7 +13485,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13423,9 +13544,10 @@
           "unit": "count",
           "default": 4,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 4,
+            "maximum": 4,
+            "integer": true,
+            "follows": "The stages count from 0 in their order."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13471,9 +13593,10 @@
           "unit": "days",
           "default": 13,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 13,
+            "maximum": 13,
+            "integer": true,
+            "follows": "The days follow from /originDay and /intervalDays."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13517,9 +13640,10 @@
           "unit": "count",
           "default": 50,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is the largest wave that a saved run can hold."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13540,9 +13664,10 @@
           "unit": "count",
           "default": 32,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is the largest wave that a saved run can hold."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13618,7 +13743,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13641,7 +13767,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13664,7 +13791,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13687,7 +13815,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13710,7 +13839,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13733,7 +13863,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -13756,7 +13887,8 @@
           "allowed": {
             "minimum": 0,
             "maximum": 100,
-            "integer": true
+            "integer": true,
+            "follows": "All weights of /stages/*/variantWeights add up to 100, so change another one too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.3",
@@ -14064,9 +14196,10 @@
           "unit": "seconds",
           "default": 90,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false,
+            "follows": "Change /regular/releaseSeconds of content/config/portals-assaults.json too: both tables hold the same value."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.4",
@@ -14625,8 +14758,8 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -15073,8 +15206,8 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -15253,9 +15386,9 @@
           "unit": "health",
           "default": 2500,
           "allowed": {
-            "minimum": 0,
+            "minimum": 0.001,
             "maximum": 1000000,
-            "integer": true
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.5",
@@ -15276,9 +15409,10 @@
           "unit": "count",
           "default": 6,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is the largest wave that a saved run can hold."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.5",
@@ -15300,8 +15434,9 @@
           "default": 0,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 4,
+            "integer": true,
+            "follows": "The highest value is the last /stages/*/stageId of content/config/zombie-progression.json."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.5",
@@ -15369,9 +15504,9 @@
           "unit": "health",
           "default": 5000,
           "allowed": {
-            "minimum": 0,
+            "minimum": 0.001,
             "maximum": 1000000,
-            "integer": true
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.5",
@@ -15392,9 +15527,10 @@
           "unit": "count",
           "default": 10,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is the largest wave that a saved run can hold."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.5",
@@ -15416,8 +15552,9 @@
           "default": 1,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 4,
+            "integer": true,
+            "follows": "The highest value is the last /stages/*/stageId of content/config/zombie-progression.json."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.5",
@@ -15485,9 +15622,9 @@
           "unit": "health",
           "default": 8000,
           "allowed": {
-            "minimum": 0,
+            "minimum": 0.001,
             "maximum": 1000000,
-            "integer": true
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.5",
@@ -15508,9 +15645,10 @@
           "unit": "count",
           "default": 14,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The highest value is the largest wave that a saved run can hold."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.5",
@@ -15532,8 +15670,9 @@
           "default": 2,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 4,
+            "integer": true,
+            "follows": "The highest value is the last /stages/*/stageId of content/config/zombie-progression.json."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.5",
@@ -15653,8 +15792,8 @@
           "default": 2,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.7",
@@ -15675,9 +15814,10 @@
           "unit": "seconds",
           "default": 10,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 30,
+            "integer": false,
+            "follows": "The highest value is /defense/cooldownSeconds, because a portal lets out one wave at a time."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.5",
@@ -15698,9 +15838,10 @@
           "unit": "seconds",
           "default": 30,
           "allowed": {
-            "minimum": 0.001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 10,
+            "maximum": 600,
+            "integer": false,
+            "follows": "The lowest value is /defense/releaseSeconds, because a portal lets out one wave at a time."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.5",
@@ -15744,9 +15885,9 @@
           "unit": "u",
           "default": 16,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 1000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.5",
@@ -15767,9 +15908,9 @@
           "unit": "u",
           "default": 12,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 1000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.5",
@@ -15866,9 +16007,9 @@
           "unit": "seconds",
           "default": 60,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.5",
@@ -16073,9 +16214,10 @@
           "unit": "seconds",
           "default": 90,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false,
+            "follows": "Change /regular/releaseSeconds of content/config/zombie-progression.json too: both tables hold the same value."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.4",
@@ -16289,9 +16431,10 @@
           "unit": "money",
           "default": 25,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10000,
+            "integer": true,
+            "follows": "Change /army/assaultPrice of content/config/jobs.json too: both tables hold the same value."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
@@ -16358,9 +16501,10 @@
           "unit": "count",
           "default": 8,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 100,
+            "integer": true,
+            "follows": "The squad is /rally/preferredMelee and /rally/preferredArchers together. Change them and /army/squadSize of content/config/jobs.json too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
@@ -16382,8 +16526,9 @@
           "default": 4,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 100,
+            "integer": true,
+            "follows": "With /rally/preferredArchers it adds up to /rally/squadSize. Change them and /army/preferredMelee of content/config/jobs.json too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
@@ -16405,8 +16550,9 @@
           "default": 4,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 100,
+            "integer": true,
+            "follows": "With /rally/preferredMelee it adds up to /rally/squadSize. Change them and /army/preferredArchers of content/config/jobs.json too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
@@ -16450,8 +16596,8 @@
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -16474,7 +16620,7 @@
           "default": 0,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 0,
             "integer": true
           },
           "dependencies": [
@@ -16496,9 +16642,10 @@
           "unit": "u",
           "default": 5,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 25,
+            "integer": false,
+            "follows": "The highest value is the place of the innermost wall: /walls/*/x of content/config/map-sites.json. Change /army/rallyInsideWallUnits of content/config/jobs.json too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
@@ -16543,8 +16690,8 @@
           "default": 3,
           "allowed": {
             "minimum": 1,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 1000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
@@ -16565,9 +16712,10 @@
           "unit": "u",
           "default": 15,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 1000,
+            "integer": false,
+            "follows": "Change /army/threatEngagementUnits of content/config/jobs.json too: both tables hold the same value."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
@@ -16588,9 +16736,10 @@
           "unit": "u",
           "default": 16,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 55.803,
+            "integer": false,
+            "follows": "The highest value is how far an arrow flies, which follows from /projectiles/0 of content/config/combat.json. Change /army/archerFiringUnits of content/config/jobs.json too."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
@@ -16611,9 +16760,10 @@
           "unit": "seconds",
           "default": 20,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false,
+            "follows": "Change /army/rebalanceIntervalSeconds of content/config/jobs.json too: both tables hold the same value."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
@@ -16917,7 +17067,7 @@
           "default": 0,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 0,
             "integer": true
           },
           "dependencies": [
