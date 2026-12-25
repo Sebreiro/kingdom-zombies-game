@@ -253,8 +253,8 @@ internal sealed class RallyPrompt
 
         if (shown && _offer is { } offer)
         {
-            (string id, string text) = RallyText.Done(copy: _copy, sent: sent, offer: offer);
-            _message = (id, text, false, now + FoundationCampInteraction.NoticeMilliseconds);
+            _message = RallyText.Done(copy: _copy, sent: sent, offer: offer) is not (var id, var text) ? null
+                    : (id, text, false, now + FoundationCampInteraction.NoticeMilliseconds);
         }
 
         _sent = null;

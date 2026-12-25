@@ -279,7 +279,10 @@ public sealed class RallyPromptTests
         View(offer: Mix(melee: 0, archers: 0, unarmed: 0)).Squad.ShouldBe(expected: "Squad: 0 melee · 0 archers");
     }
 
-    /// <summary>Counts of zero and one have their forms.</summary>
+    /// <summary>
+    /// Counts of zero and one have their forms. When the last member that is away gets a player, the order has nobody
+    /// on the way for one moment. Then the line has no number.
+    /// </summary>
     [Fact]
     public void Counts_ZeroAndOne_UseTheirForms()
     {
@@ -287,7 +290,8 @@ public sealed class RallyPromptTests
         RallyOfferView one = Away() with { Row = Away().Row with { Out = 1, Stationed = 0, Ready = 1 } };
         (View(offer: Away()).Squad, View(offer: one).Squad, View(offer: one).Counts).ShouldBe(expected:
                 ("Squad out: 8 warriors", "Squad out: 1 warrior", "Stationed 0 · Ready 1"));
-        View(offer: Back(count: 0)).Action.ShouldBe(expected: "Returning · 0 warriors on the way");
+        View(offer: Back(count: 1)).Action.ShouldBe(expected: "Returning · 1 warrior on the way");
+        View(offer: Back(count: 0)).Action.ShouldBe(expected: "The last squad is still returning.");
     }
 
     /// <summary>
@@ -453,19 +457,20 @@ public sealed class RallyPromptTests
 
     /// <summary>
     /// After an accepted answer the line keeps its text until the first world that shows the result, at most one
-    /// second. It holds for a send, for a recall with a way home and for one without.
+    /// second. It holds for a send, for a recall with a way home and for one without, which has no message.
     /// </summary>
     [Fact]
     public void Pending_AcceptedAnswer_StaysUntilTheWorldShowsIt()
     {
-        (RallyOfferView before, RallyOfferView after, string pending, string message, string line)[] commands =
+        (RallyOfferView before, RallyOfferView after, string pending, string? message, string line)[] commands =
         [
             (Side(), Away(), "Sending squad…", "Squad sent to Portal 1 (left).", "Recall squad · free"),
             (Away(), Back(count: 8), "Recalling squad…", "Squad recalled. 8 warriors are returning.",
                 "Returning · 8 warriors on the way"),
-            (Away(), Side(), "Recalling squad…", "Squad recalled. 0 warriors are returning.", "Send squad · 25 money"),
+            (Away(), Side(), "Recalling squad…", null, "Send squad · 25 money"),
         ];
-        foreach ((RallyOfferView before, RallyOfferView after, string pending, string message, string line) in commands)
+        foreach ((RallyOfferView before, RallyOfferView after, string pending, string? message, string line)
+                in commands)
         {
             RallyPrompt prompt = Prompt();
             prompt.Observe(offer: before, control: Epoch, now: 0);
@@ -487,7 +492,10 @@ public sealed class RallyPromptTests
         }
     }
 
-    /// <summary>A squad that is recalled inside the border is back at once, and the next send waits.</summary>
+    /// <summary>
+    /// A squad that is recalled inside the border is back at once, so no message says that somebody is returning. The
+    /// next send waits.
+    /// </summary>
     [Fact]
     public void Recall_InsideTheBorder_GoesStraightToSend()
     {
@@ -497,8 +505,7 @@ public sealed class RallyPromptTests
         prompt.Observe(offer: Side(), control: Epoch, now: 20);
         RallyView view = prompt.Show(now: 20).ShouldNotBeNull();
         (view.Message, view.MessageId, view.Action, view.CanPress).ShouldBe(expected:
-                ("Squad recalled. 0 warriors are returning.", "campaign.rally.recalled", "Send squad · 25 money",
-                        false));
+                (null, null, "Send squad · 25 money", false));
         prompt.Press(now: 1019).ShouldBeNull();
         prompt.Press(now: 1020).ShouldNotBeNull().Kind.ShouldBe(expected: "camp-assault");
     }

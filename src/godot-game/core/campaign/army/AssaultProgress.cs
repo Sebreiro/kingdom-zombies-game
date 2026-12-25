@@ -92,6 +92,20 @@ internal static class AssaultProgress
     }
 
     /// <summary>
+    /// Is true for a member that is not in a fight and stands inside the present camp border of its side, the border
+    /// included. A member on the other half of the camp is inside too.
+    /// </summary>
+    internal static bool Back(CampBundle candidate, SiteSide side, string survivorId)
+    {
+        RunSurvivor member = candidate.Population.Survivors.First(predicate: survivor =>
+                StringComparer.Ordinal.Equals(x: survivor.Id, y: survivorId));
+        decimal x = RunCampSafety.ContactX(world: candidate.World, survivor: member);
+        (long left, long right) = candidate.World.CampBorders;
+        return (side == SiteSide.Left ? x >= left : x <= right)
+                && candidate.Camp.People.ActivityOf(survivorId: survivorId)?.Kind != CampActivityKind.Defending;
+    }
+
+    /// <summary>
     /// Ends every returning order whose members are all back. The same campaign comes back when no order ends.
     /// </summary>
     private static RunCampaign Close(RunCampaign campaign, CampBundle candidate)
@@ -100,20 +114,6 @@ internal static class AssaultProgress
                 == AssaultPhase.Outbound || !order.Members.All(predicate: id => Back(candidate: candidate,
                         side: order.Side, survivorId: id)))];
         return open.Length == campaign.Orders.Length ? campaign : campaign.WithOrders(orders: open);
-    }
-
-    /// <summary>
-    /// Is true for a member that is not in a fight and stands inside the present camp border of its side, the border
-    /// included. A member on the other half of the camp is inside too.
-    /// </summary>
-    private static bool Back(CampBundle candidate, SiteSide side, string survivorId)
-    {
-        RunSurvivor member = candidate.Population.Survivors.First(predicate: survivor =>
-                StringComparer.Ordinal.Equals(x: survivor.Id, y: survivorId));
-        decimal x = RunCampSafety.ContactX(world: candidate.World, survivor: member);
-        (long left, long right) = candidate.World.CampBorders;
-        return (side == SiteSide.Left ? x >= left : x <= right)
-                && candidate.Camp.People.ActivityOf(survivorId: survivorId)?.Kind != CampActivityKind.Defending;
     }
 
     /// <summary>

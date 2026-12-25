@@ -455,7 +455,8 @@ const reasonValues = (rally, money) => ({
 // The offers that fit a state of the prompt. The first one takes the key, the others wait or are blocked.
 function offersOf(rally) {
   if (rally.State === 'Out') return ['recall', 'recall-wait', 'recalling'].map(id => copy('campaign.rally.' + id));
-  if (rally.State === 'Returning') return [copy('campaign.rally.returning', {count: rally.OnTheWay})];
+  if (rally.State === 'Returning') return [rally.OnTheWay ? copy('campaign.rally.returning', {count: rally.OnTheWay})
+    : copy('campaign.rally.blocked.returning')];
   const blocked = copy('campaign.rally.send-blocked', {price: rally.Price});
   return rally.Reason ? [blocked] : [copy('campaign.rally.send', {price: rally.Price}), blocked,
     copy('campaign.rally.sending')];

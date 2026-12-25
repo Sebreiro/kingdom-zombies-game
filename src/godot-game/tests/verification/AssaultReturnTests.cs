@@ -391,7 +391,7 @@ public sealed class AssaultReturnTests
 
             waited++;
             RallyOffer offer = RallyOrderTests.Offer(session: session);
-            (offer.Ready, offer.OnTheWay).ShouldBe(expected: (8, 8));
+            (offer.Ready, offer.OnTheWay).ShouldBe(expected: (8, 1));
             Kinds(session: session, ids: early).ShouldBe(expected: [CampActivityKind.AssaultReturning]);
             early.Select(selector: id => CampSafetyTests.Position(session: session, id: id)).Distinct().ShouldBe(
                     expected: [-11_000m]);
@@ -463,6 +463,7 @@ public sealed class AssaultReturnTests
             session.Step(elapsedMilliseconds: 250);
             Kinds(session: session, ids: squad).ShouldBe(expected: [CampActivityKind.Defending]);
             Order(session: session).ShouldNotBeNull().Phase.ShouldBe(expected: AssaultPhase.Returning);
+            RallyOrderTests.Offer(session: session).OnTheWay.ShouldBe(expected: 8);
         }
 
         Outermost(session: session, ids: squad).ShouldBeGreaterThan(expected: -12_000);

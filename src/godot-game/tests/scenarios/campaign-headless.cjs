@@ -2705,14 +2705,15 @@ const sidesBalanced = judge([{Elapsed: 'number', Warriors: [{Id: 'text', Side: '
       : left.length + ' left and ' + right.length + ' right after the mark before ' + Elapsed;
   }));
 
-// Nobody joins a squad after its start, and the public count is the number of its living members.
-const squadKept = judge([{Elapsed: 'number', Id: 'text', Members: ['text'], Shown: 'number', Living: ['text']}],
-  rows => first(rows, ({Elapsed, Id, Members, Shown, Living}, index) => {
+// Nobody joins a squad after its start. The public count is the number of its living members, and on the way home only
+// of those that are not back yet.
+const squadKept = judge([{Elapsed: 'number', Id: 'text', Members: ['text'], Shown: 'number', Living: ['text'],
+  Home: maybeEmpty('text')}], rows => first(rows, ({Elapsed, Id, Members, Shown, Living, Home}, index) => {
     const last = rows.slice(0, index).findLast(row => row.Id === Id);
     const added = last && Members.find(member => !last.Members.includes(member));
     if (added) return added + ' joined ' + Id + ' at ' + Elapsed;
-    const alive = Members.filter(member => Living.includes(member)).length;
-    return Shown === alive ? null : Id + ' shows ' + Shown + ' of ' + alive + ' living members at ' + Elapsed;
+    const away = Members.filter(member => Living.includes(member) && !Home.includes(member)).length;
+    return Shown === away ? null : Id + ' shows ' + Shown + ' of ' + away + ' living members at ' + Elapsed;
   }));
 
 const placed = () => [{Id: 'text', X: 'number', Reach: 'number'}];
@@ -2806,9 +2807,9 @@ Object.assign(judges, {
     warriorSample('a', 'Left'), warriorSample('b', 'Left'), warriorSample('c', 'Right')]},
   {Elapsed: 40_100, Warriors: [warriorSample('a', 'Left', 'combat'), warriorSample('b', 'Left', 'combat'),
     warriorSample('c', 'Right', 'squad')]}]},
-  squadKept: {judge: squadKept, mayBeEmpty: [], good: [{Elapsed: 1000, Id: 'assault.left.1', Members: ['a', 'b'],
-    Shown: 2, Living: ['a', 'b', 'c']}, {Elapsed: 2000, Id: 'assault.left.1', Members: ['a'], Shown: 1,
-    Living: ['a', 'c']}]},
+  squadKept: {judge: squadKept, mayBeEmpty: ['Home'], good: [{Elapsed: 1000, Id: 'assault.left.1',
+    Members: ['a', 'b'], Shown: 2, Living: ['a', 'b', 'c'], Home: []}, {Elapsed: 2000, Id: 'assault.left.1',
+    Members: ['a'], Shown: 1, Living: ['a', 'c'], Home: ['c']}]},
   squadDestroys: {judge: squadDestroys, mayBeEmpty: [], good: {box: {left: -101_000, right: -99_000}, members: ['a'],
     rows: [[1000, 20, 'Out'], [2000, 2, 'Out'], [2500, 0, 'Returning']].map(([Elapsed, Health, Phase]) => ({Elapsed,
       Health, Phase, People: [personSample('a', -98_000), personSample('b', -20_000)]}))}},
@@ -2876,13 +2877,19 @@ function marksOf(rows, records) {
   return marks;
 }
 
+// A member of a squad is away while he is outside the border of his side or in a fight.
+const isAway = (record, side, person) => (side === 'Left' ? -1 : 1) * person.X > Math.abs(record.Border[side])
+  || person.Activity === 'Defending';
+
 // The rows of all orders for `squadKept`, where an audit row and a complete record are of the same moment.
 function keptOf(rows, records) {
   const known = new Map(records.map(row => [row.Elapsed, row]));
   return rows.flatMap(row => row.Orders.flatMap(({Id, Side, Members}) => {
-    const rally = known.get(row.Elapsed)?.Rallies.find(entry => entry.Side === Side && entry.Order === Id);
+    const record = known.get(row.Elapsed);
+    const rally = record?.Rallies.find(entry => entry.Side === Side && entry.Order === Id);
     return rally ? [{Elapsed: row.Elapsed, Id, Members, Shown: rally.Out + rally.OnTheWay,
-      Living: row.People.map(person => person.Id)}] : [];
+      Living: row.People.map(person => person.Id), Home: rally.State !== 'Returning' ? []
+        : record.People.filter(person => !isAway(record, Side, person)).map(person => person.Id)}] : [];
   }));
 }
 
@@ -3290,17 +3297,15 @@ function guardTrails(rows, records, side, from) {
     })}));
 }
 
-// The rows of a side for `returnOnce`. A member is away while he is outside the border or in a fight.
+// The rows of a side for `returnOnce`.
 function returnRows(rows, records, side) {
-  const outward = side === 'Left' ? -1 : 1;
   const rally = side === 'Left' ? leftRally : rightRally;
   const members = new Map(rows.flatMap(row => row.Orders.map(order => [order.Id, order.Members])));
   let last = null;
   return records.map(row => {
     const {Order, State} = rallyOf(row, rally);
     last = Order ?? last;
-    const away = row.People.filter(person => members.get(last)?.includes(person.Id)
-      && (outward * person.X > Math.abs(row.Border[side]) || person.Activity === 'Defending'));
+    const away = row.People.filter(person => members.get(last)?.includes(person.Id) && isAway(row, side, person));
     return {Elapsed: row.Elapsed, Order, State, Away: away.length};
   });
 }

@@ -73,9 +73,10 @@ internal sealed record RallyOffer
     public int Out => Order?.Phase == AssaultPhase.Outbound ? Order.Members.Length : 0;
 
     /// <summary>
-    /// The number of members of a returning order. It also counts the ones that are back and wait for the others.
+    /// The number of members of a returning order that are not back yet. The ones that are back wait for the others,
+    /// and the order ends when nobody is on the way.
     /// </summary>
-    public int OnTheWay => Order?.Phase == AssaultPhase.Returning ? Order.Members.Length : 0;
+    public required int OnTheWay { get; init; }
 
     /// <summary>
     /// The first reason that blocks a send, without the two that depend on the player: the reach and the money.
@@ -125,8 +126,9 @@ internal sealed record RallyOffer
 
         AssaultSettings rules = root.Definitions.Campaign.Assault;
         long x = PlaceOf(root: root, side: side);
+        CampBundle camp = RunCampPolicy.Of(root: root);
         ImmutableArray<RunSurvivor> stationed = SideAllocation.Stationed(definitions: root.Definitions,
-                campaign: root.Campaign, candidate: RunCampPolicy.Of(root: root), side: side);
+                campaign: root.Campaign, candidate: camp, side: side);
         ImmutableArray<RunSurvivor> ready = [.. stationed.Where(predicate: survivor => Free(root: root,
                 survivorId: survivor.Id))];
         ImmutableArray<RunSurvivor> squad = Choose(root: root, ready: ready, x: x);
@@ -151,6 +153,8 @@ internal sealed record RallyOffer
             Unarmed = squad.Length - armed.Length,
             Next = target,
             Order = order,
+            OnTheWay = order?.Phase != AssaultPhase.Returning ? 0 : order.Members.Count(predicate: id =>
+                    !AssaultProgress.Back(candidate: camp, side: side, survivorId: id)),
             Status = order is null ? Vacant(target: target, enough: ready.Length >= rules.SquadSize)
                     : order.Phase == AssaultPhase.Returning ? CampActionStatus.SquadReturning
                             : CampActionStatus.SquadOut,

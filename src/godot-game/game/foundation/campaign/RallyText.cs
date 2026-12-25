@@ -89,15 +89,19 @@ internal static class RallyText
 
     /// <summary>
     /// Gets the message of a done command from its old offer and the shown one. A squad that was still inside the
-    /// border is back at once, so nobody is returning.
+    /// border is back at once. Then nobody is returning, and a recall has no message.
     /// </summary>
-    internal static (string id, string text) Done(FoundationCampCopy copy, RallyOfferView sent, RallyOfferView offer)
+    internal static (string id, string text)? Done(FoundationCampCopy copy, RallyOfferView sent, RallyOfferView offer)
     {
         const string Sent = "campaign.rally.sent";
         const string Recalled = "campaign.rally.recalled";
-        return sent.Row.State is RallyOfferView.Out ? (Recalled, copy.Format(id: Recalled, arguments: [Whole(
-                name: "count", value: offer.Row.State is RallyOfferView.Out ? offer.Row.Out : offer.Row.OnTheWay)]))
-                : (Sent, Named(copy: copy, id: Sent, portal: sent.Row.Next ?? ""));
+        if (sent.Row.State is not RallyOfferView.Out)
+        {
+            return (Sent, Named(copy: copy, id: Sent, portal: sent.Row.Next ?? ""));
+        }
+
+        int away = offer.Row.State is RallyOfferView.Out ? offer.Row.Out : offer.Row.OnTheWay;
+        return away == 0 ? null : (Recalled, copy.Format(id: Recalled, arguments: [Whole(name: "count", value: away)]));
     }
 
     /// <summary>
@@ -117,6 +121,7 @@ internal static class RallyText
         return offer.Row.State switch
         {
             RallyOfferView.Out => copy.Text(id: usable ? "campaign.rally.recall" : "campaign.rally.recall-wait"),
+            RallyOfferView.Returning when offer.Row.OnTheWay == 0 => copy.Text(id: "campaign.rally.blocked.returning"),
             RallyOfferView.Returning => copy.Format(id: "campaign.rally.returning", arguments:
                     [Whole(name: "count", value: offer.Row.OnTheWay)]),
             _ => copy.Format(id: usable ? "campaign.rally.send" : "campaign.rally.send-blocked", arguments:

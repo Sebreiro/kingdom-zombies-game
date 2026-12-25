@@ -1320,6 +1320,7 @@ test('SquadKept_NewMemberOrWrongCount_Violates', () => {
   refuses(squadKept, rows => { rows[1].Members.push('c'); }, /^c joined assault.left.1 at 2000/);
   refuses(squadKept, rows => { rows[1].Shown = 2; }, /shows 2 of 1 living members/);
   refuses(squadKept, rows => { rows[0].Living.shift(); }, /shows 2 of 1 living members/);
+  refuses(squadKept, rows => { rows[0].Home.push('b'); }, /shows 2 of 1 living members/, 'who is back does not count');
 });
 
 test('SquadDestroys_LossWithoutTheSquad_Violates', () => {

@@ -44,6 +44,6 @@ internal sealed record RallyRow
     /// <summary>Gets the number of members that are out or fight.</summary>
     internal int Out { get; init; }
 
-    /// <summary>Gets the number of members of a returning order, with those that are back and wait.</summary>
+    /// <summary>Gets the number of members of a returning order that are not back yet.</summary>
     internal int OnTheWay { get; init; }
 }
