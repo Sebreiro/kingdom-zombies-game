@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
+using KingdomZombies.Foundation.Sound.Characters;
 
 namespace KingdomZombies.Foundation.Campaign;
 
@@ -14,7 +15,10 @@ namespace KingdomZombies.Foundation.Campaign;
 /// </summary>
 internal static class CrowdBudget
 {
-    /// <summary>A rig is built up to this distance from the camera. The view ends at 16 u.</summary>
+    /// <summary>
+    /// A rig is built up to this distance from the camera. The view ends at 16 u. Farther characters are still heard,
+    /// see <see cref="Hears"/>.
+    /// </summary>
     internal const int NearSubunits = 28_000;
 
     /// <summary>A rig that exists is kept up to this distance, so one at the edge does not come and go.</summary>
@@ -44,6 +48,12 @@ internal static class CrowdBudget
     internal static bool Keeps(double x, double camera)
     {
         return Math.Abs(value: x - camera) <= KeepSubunits;
+    }
+
+    /// <summary>Gets whether a character is near enough that any sound of it can be heard.</summary>
+    internal static bool Hears(double x, double camera)
+    {
+        return Math.Abs(value: x - camera) < SoundSpace.Audible;
     }
 
     /// <summary>Gets the order to build in: the player's own character, then the nearest to the camera.</summary>

@@ -51,7 +51,7 @@ The diagnostics of a test run have a `sounds` record: the last 32 character soun
 
 [CampaignWorkspace](../foundation/campaign/CampaignWorkspace.cs) decides who gets a key: a lost run first, then the open map, then an open panel, then the world. The in-run menu stands before all of them.
 
-**Figures.** Only characters within 28 units of the camera have a rig. [FoundationAppearanceCrowd](../foundation/world/FoundationAppearanceCrowd.cs) builds the nearest first and, above 60 rigs, moves them in turns. [RigBodies](../foundation/rig/RigBodies.cs) gives each kind of zombie its body, and all bodies load while a run is prepared.
+**Figures.** Only characters within 28 units of the camera have a rig. [FoundationAppearanceCrowd](../foundation/world/FoundationAppearanceCrowd.cs) builds the nearest first and, above 60 rigs, moves them in turns. Characters without a rig are still heard up to 48 units: [CrowdSteps](../foundation/campaign/CrowdSteps.cs) moves only their legs. [RigBodies](../foundation/rig/RigBodies.cs) gives each kind of zombie its body, and all bodies load while a run is prepared.
 
 **Network.** [HostileRows](../foundation/network/HostileRows.cs) sends zombies and their corpses in chunks of at most 128 (`Hostiles`, `Bodies`). The other rows of the campaign are `Explored`, `Portals`, `Rallies`, `Outcome` and the stage in `Clock`. Spit travels as an arrow with the type `Spit`. The host builds and encodes the public world once for each revision and sends the same bytes to every guest ([FoundationRunPublisher](../foundation/session/FoundationRunPublisher.cs)). A guest cannot change stage, waves or the victory card: no message exists for it.
 

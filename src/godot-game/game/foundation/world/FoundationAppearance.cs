@@ -61,8 +61,8 @@ internal sealed class FoundationAppearance : IDisposable
     internal IReadOnlyList<string>? CampArt => _campSeen ? _camp.Drawn : null;
 
     /// <summary>
-    /// Applies current state. The local character has its figure from the first call on; the others near the camera
-    /// follow over the next calls, which leaves a network poll between them.
+    /// Applies current state. The local character is the first to get its figure, in the first call that has it near
+    /// the camera; the others near the camera follow over the next calls, which leaves a network poll between them.
     /// </summary>
     internal void Project(FoundationRunReadback readback, string? local, (double x, double y)? aim)
     {

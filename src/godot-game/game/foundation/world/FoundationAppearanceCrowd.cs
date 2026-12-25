@@ -13,7 +13,8 @@ namespace KingdomZombies.Foundation.World;
 
 /// <summary>
 /// Owns the figures of the characters and bodies of the drawn state, survivors and zombies alike. Only those near the
-/// camera have one, and <see cref="CrowdBudget"/> says when they are built and when they move. A rig that nobody needs
+/// camera have one, and <see cref="CrowdBudget"/> says when they are built and when they move. Those farther away are
+/// only heard, see <see cref="CrowdSteps"/>. A rig that nobody needs
 /// waits outside the world for the next actor with the same body.
 /// </summary>
 internal sealed class FoundationAppearanceCrowd : IDisposable
@@ -41,6 +42,8 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
         _beats = beats;
         _cast = new AppearanceCast<FoundationActorArt>(create: Create, fall: (art, corpse) =>
                 art.Rename(name: FoundationActorNode.Name(actorId: corpse.Id)), retire: Retire);
+        _steps = new CrowdSteps(facts: subject => assets.Facts(body: subject.Body,
+                node: FoundationActorNode.Name(actorId: subject.Id)));
     }
 
     /// <summary>Gets how many figures exist, had a turn, lie still and wait for reuse in the last frame.</summary>
@@ -54,7 +57,8 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
             IReadOnlyDictionary<string, string> works, IReadOnlyDictionary<string, (double x, double y)> prey)
     {
         _gateway.RequireThread();
-        Build(frame: frame, own: own);
+        double camera = Camera(frame: frame);
+        Build(frame: frame, own: own, camera: camera);
         var settled = new List<(EquipmentProjectionSubject Subject, FoundationActorArt Art)>();
         var moving = new List<(EquipmentProjectionSubject Subject, FoundationActorArt Art)>();
         foreach (EquipmentProjectionSubject subject in frame.Actors.Concat(second: frame.Corpses))
@@ -91,8 +95,11 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
             }
         }
 
+        _steps.Advance(frame: frame, camera: camera, drawn: subject => _cast.Find(subject: subject) is not null,
+                beats: _beats);
         Report = new CrowdReport
         {
+            Heard = _steps.Count,
             Built = settled.Count + moving.Count,
             Animated = turns.Count(predicate: turn => turn),
             Settled = settled.Count,
@@ -122,6 +129,7 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
     private readonly FoundationAppearanceAssets _assets;
     private readonly RigBeats _beats;
     private readonly AppearanceCast<FoundationActorArt> _cast;
+    private readonly CrowdSteps _steps;
 
     /// <summary>The rigs that wait for reuse, by body. They are outside the scene tree.</summary>
     private readonly Dictionary<string, Stack<RigActor>> _pool = new(comparer: StringComparer.Ordinal);
@@ -131,10 +139,9 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
     /// Hands the figures of the dead to their bodies, gives back those that are gone or far from the camera, and builds
     /// the missing ones near it.
     /// </summary>
-    private void Build(EquipmentProjectionFrame frame, string? own)
+    private void Build(EquipmentProjectionFrame frame, string? own, double camera)
     {
         _gateway.RequireThread();
-        double camera = Camera(frame: frame);
         ulong start = Time.GetTicksUsec();
         IEnumerable<EquipmentProjectionSubject> missing = frame.Actors.Concat(second: frame.Corpses).Where(
                 predicate: subject => CrowdBudget.Near(x: subject.At.x, camera: camera)

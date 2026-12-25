@@ -5,7 +5,7 @@ namespace KingdomZombies.Foundation.Rig;
 /// lands as a fraction of its clip, and the moments the pack changes between the back and the front, in seconds. The
 /// offset from 0 to 1 is the actor's own, so that two actors do not breathe in step.
 /// </summary>
-internal sealed class RigFacts
+internal sealed record RigFacts
 {
     internal required RigCycle Walk { get; init; }
     internal required RigCycle Jog { get; init; }

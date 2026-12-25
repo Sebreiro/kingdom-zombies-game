@@ -13,6 +13,10 @@ internal sealed record CrowdReport
     [JsonInclude]
     internal int Animated { get; init; }
 
+    /// <summary>Gets how many characters without a figure were near enough to be heard.</summary>
+    [JsonInclude]
+    internal int Heard { get; init; }
+
     /// <summary>Gets how many bodies lie still.</summary>
     [JsonInclude]
     internal int Settled { get; init; }

@@ -32,8 +32,7 @@ internal sealed class FoundationActorArt : IDisposable
         _gateway = gateway;
         waiting?.Enter(root: root);
         _rig = waiting ?? new RigActor(root: root, gateway: gateway, library: assets.Rigs, body: body);
-        _motion = new RigMotion(facts: _rig.Facts(offset: RigBodies.Hash(text: root.Name.ToString()) % 1000 / 1000.0,
-                collapseMilliseconds: assets.CollapseMilliseconds));
+        _motion = new RigMotion(facts: assets.Facts(body: body, node: root.Name.ToString()));
     }
 
     internal string Body => _rig.Body;
