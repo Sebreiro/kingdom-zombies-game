@@ -38,7 +38,7 @@ const caseAllowanceMs = {
   'campaign.headless.lan.start': 160_000,
   'campaign.headless.lan.waves': 100_000,
   'campaign.headless.lan.orders': 60_000,
-  'campaign.headless.lan.outcomes': 60_000,
+  'campaign.headless.lan.outcomes': 80_000,
   'campaign.headless.lan.exploration': 120_000,
 };
 
@@ -489,7 +489,7 @@ async function waves(state) {
   assert.deepEqual([unhurt.Portals, unhurt.NextTrigger], [living.Portals, living.NextTrigger], 'the hit changes nothing');
 
   convergences.push(await converge(state, peers, 'the end'));
-  const end = requireTime(reading(host).now, T0, T0 + 40_000, 'the last check');
+  const end = requireTime(reading(host).now, T0, T0 + 35_000, 'the last check');
   requireTime(end, 0, 200_000, 'the end');
   const files = await finish(state, 'campaign.headless.lan.waves', peers, {first: first.frame, identity, T0,
     waves: called, delays, notices, silent, shown, refused: refused.runAction, convergences, end});

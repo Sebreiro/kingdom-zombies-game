@@ -315,7 +315,7 @@ The spectator view of a solo player stays where he died, because it follows only
 
 **`campaign.headless.lan.outcomes`.** An arrow needs about 1,700 ms from the stand-in to the main building. The run can end just before an arrow; the refusal of that arrow is no failure when the audit has the defeat. The people come to the fire in steps of 250 ms, because a longer step carries them into the way of the arrows. At -30 u no zombie beside the main building turns to a player, and the arrows pass high over him.
 
-**`campaign.headless.lan.waves`.** The mode has no warriors, so the row ends before 40,000 ms after the destruction. The fastest zombie, a runner of `right.portal.1`, would be at the main building about 40,000 ms after it. So guest-1 goes home first.
+**`campaign.headless.lan.waves`.** The mode has no warriors, so the row ends before 35,000 ms after the destruction. The fastest zombie, a runner of `right.portal.1`, hits a player at the main building 37,800 ms after it (measured). The host goes on while the records of four players are judged, so a slow judge can break this row. So guest-1 goes home first.
 
 ### Measured seconds
 
@@ -326,23 +326,23 @@ Real time of one row on the development machine, without the start of the proces
 | `campaign.headless.nights` | 129.4 s | 190 s |
 | `campaign.headless.sources` | 86.0 s | 130 s |
 | `campaign.headless.defenders` | 36.7 s | 60 s |
-| `campaign.headless.retaliation` | 36.8 s | 60 s |
+| `campaign.headless.retaliation` | 38.3 s | 60 s |
 | `campaign.headless.archetypes` | 189.4 s | 270 s |
 | `campaign.headless.belongings` | 127.1 s | 180 s |
-| `campaign.headless.retreat` | 262.1 s | 370 s |
-| `campaign.headless.barriers` | 64.1 s | 90 s |
+| `campaign.headless.retreat` | 266.1 s | 380 s |
+| `campaign.headless.barriers` | 70.9 s | 100 s |
 | `campaign.headless.assault` | 101.2 s | 150 s |
 | `campaign.headless.returns` | 36.0 s | 60 s |
 | `campaign.headless.defeat` | 43.8 s | 70 s |
 | `campaign.headless.victory` | 22.5 s | 60 s |
-| `campaign.headless.exploration` | 18.9 s | 60 s |
+| `campaign.headless.exploration` | 19.3 s | 60 s |
 | `campaign.headless.lan.start` | 108.7 s | 160 s |
 | `campaign.headless.lan.waves` | 65.1 s | 100 s |
 | `campaign.headless.lan.orders` | 28.5 s | 60 s |
-| `campaign.headless.lan.outcomes` | 38.0 s | 60 s |
+| `campaign.headless.lan.outcomes` | 50.7 s | 80 s |
 | `campaign.headless.lan.exploration` | 81.7 s | 120 s |
 
-The whole group has 60 s for the session, 20 s for each reset and these allowances, so 2,070 s. The LAN group has 120 s for the session, 40 s for each reset and its allowances, so 820 s. The runner allows at most 60 minutes for each group.
+The whole group has 60 s for the session, 20 s for each reset and these allowances, so 2,090 s. The LAN group has 120 s for the session, 40 s for each reset and its allowances, so 840 s. The runner allows at most 60 minutes for each group.
 
 ### Proofs of the eight prohibitions
 
