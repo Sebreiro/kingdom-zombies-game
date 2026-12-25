@@ -185,10 +185,11 @@ const rules = {
 
   // Living zombies neither delay a release nor disappear for it. `spawnAt` counts from the start of the release.
   livingCount: judge({releases: [{living: 'number', windowMs: 'number', count: 'number', spawnAt: ['number']}],
-    kept: {before: [{Id: 'text', Items: [itemShape()]}], after: maybeEmpty({Id: 'text', Items: [itemShape()]}),
+    kept: {before: [{Id: 'text', Items: [itemShape()]}], after: [{Id: 'text', Items: [itemShape()]}],
       died: maybeEmpty('text')}},
   ({releases, kept}) => {
     if (new Set(releases.map(release => release.living)).size < 2) return 'no two different living counts';
+    if (kept.before.every(zombie => kept.died.includes(zombie.Id))) return 'no zombie was kept';
     return first(releases, release => release.spawnAt.length !== release.count
       ? release.spawnAt.length + ' of ' + release.count + ' spawns with ' + release.living + ' living zombies'
       : first(release.spawnAt, (at, index) => lateSpawn(at, index, release.windowMs, release.count)))
@@ -214,9 +215,11 @@ const rules = {
   }),
 
   // A corpse holds what the zombie carried in its last living moment. Only its own shots used arrows up, so an empty
-  // stack of arrows may be gone. A fight can wear an item out, and nothing is added, filled up or repaired.
+  // stack of arrows may be gone. Nothing is added, filled up or repaired. `wear` names the kinds of items that the last
+  // blows can wear out, with the most condition that these blows take. Every other item keeps its condition.
   deathLoot: judge({living: {Id: 'text', Items: [itemShape()]}, corpse: {Id: 'text', Items: [itemShape()]},
-    arrows: {start: 'number', shot: 'number'}}, ({living, corpse, arrows: {start, shot}}) => {
+    arrows: {start: 'number', shot: 'number'}, wear: [{Definition: 'text', Most: 'number'}]},
+  ({living, corpse, arrows: {start, shot}, wear}) => {
     if (corpse.Id !== living.Id) return 'the corpse is of ' + corpse.Id + ', not of ' + living.Id;
     const left = arrowsIn(corpse.Items);
     return first(corpse.Items, item => {
@@ -227,7 +230,9 @@ const rules = {
       if (item.Quantity > old.Quantity) return what + ' grew from ' + old.Quantity + ' to ' + item.Quantity;
       if (item.Quantity < old.Quantity && item.Definition !== arrows) return what + ' lost '
         + (old.Quantity - item.Quantity);
+      const most = wear.find(entry => entry.Definition === item.Definition)?.Most ?? 0;
       return (item.Durability === null) !== (old.Durability === null) || item.Durability > old.Durability
+        || old.Durability - item.Durability > most + Rounding
         ? what + ' has condition ' + item.Durability + ', not ' + old.Durability : null;
     }) ?? first(living.Items, item => item.Definition === arrows || corpse.Items.some(entry => entry.Id === item.Id)
       ? null : living.Id + ' item ' + item.Id + ' ' + item.Definition + ' is missing')

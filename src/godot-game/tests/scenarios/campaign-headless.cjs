@@ -350,13 +350,16 @@ const contactLimits = judge([{Elapsed: 'number', strikes: [{Id: 'text', Targets:
   return broken ?? (mostAttackers(rows).structure >= 2 ? null : 'no structure had two attackers at once');
 });
 
+// An impact stays in many records. One end of a shot is its shot, its time and its victim, so a shot that hits two in
+// one moment has two ends.
+const endKey = ({Id, At, Kind, TargetId}) => [Id, At, Kind, TargetId].join(' ');
 // A spit ends at most once, at a survivor, a defense or terrain. It can also end in the air, so a missing impact is no
-// fault. An impact stays in many records; the same spit and time is one impact.
+// fault.
 const spitEnds = ['Survivor', 'Defense', 'Terrain'];
 const oneHitPerSpit = judge({spits: ['text'], impacts: [{Id: 'text', At: 'number', Type: 'text', Kind: 'text',
   TargetId: 'text'}]}, ({spits, impacts}) => {
   const ends = new Map();
-  for (const impact of impacts.filter(entry => entry.Type === 'Spit')) ends.set(impact.Id + ' ' + impact.At, impact);
+  for (const impact of impacts.filter(entry => entry.Type === 'Spit')) ends.set(endKey(impact), impact);
   const seen = new Set();
   const wrong = first([...ends.values()], ({Id, Kind, TargetId}) => {
     if (seen.has(Id)) return 'spit ' + Id + ' ended twice';
@@ -833,7 +836,8 @@ Object.assign(judges, {
     good: {table: [{archetypeId: 'shambler', health: 65, walkSpeedUnitsPerSecond: 1.5}], seen: [{Archetype: 'shambler',
       Id: 'zombie-1', WaveId: 'wave.a', Maximum: 65, Kilograms: 3, Factor: 1, Speed: 1.49}]}},
   deathLoot: {judge: rules.deathLoot, mayBeEmpty: [],
-    good: {living: {Id: 'zombie-1', Items: [itemSample(1), itemSample(2, {Definition: arrows, Quantity: 30})]},
+    good: {wear: [{Definition: 'IT-01', Most: 1}],
+      living: {Id: 'zombie-1', Items: [itemSample(1), itemSample(2, {Definition: arrows, Quantity: 30})]},
       corpse: {Id: 'zombie-1', Items: [itemSample(1), itemSample(2, {Definition: arrows, Quantity: 30})]},
       arrows: {start: 32, shot: 2}}},
   arrowsFall: {judge: arrowsFall, mayBeEmpty: [],
@@ -1361,7 +1365,8 @@ function combatSpan(state, peer, before, content) {
     shown = text;
     for (const spit of world.Spits) told.spits.add(String(spit.Id));
     for (const {Id, X, At, Type, Kind, TargetId} of world.Impacts) {
-      told.impacts.set(Id + ' ' + At, {Id: String(Id), X, At, Type, Kind, TargetId: TargetId ?? Kind});
+      const end = {Id: String(Id), X, At, Type, Kind, TargetId: TargetId ?? Kind};
+      told.impacts.set(endKey(end), end);
     }
     for (const {Ids, X, Bits, Died} of world.Bodies) {
       Ids.forEach((id, index) => {
@@ -1394,7 +1399,8 @@ function flownSpits({spits, fired, impacts}, content) {
     if (shot >= 0) shots.splice(shot, 1);
     return shot >= 0;
   };
-  const ends = [...impacts.values()].filter(({Type}) => Type === 'Spit');
+  const ends = [...new Map([...impacts.values()].filter(({Type}) => Type === 'Spit').map(end => [end.Id, end]))
+    .values()];
   for (const end of ends.filter(({Id}) => spits.has(Id))) takeShot(end, Infinity);
   for (const end of ends) if (!flown.has(end.Id) && takeShot(end, NearStepMs)) flown.add(end.Id);
   return [...flown];
@@ -2183,6 +2189,18 @@ async function archetypes(state) {
     crowds, shots, ...facts, end});
 }
 
+// The most condition that the last blows can take from an item after the last audit row with the living zombie. It can
+// strike once more, which costs a weapon one point. Armor wears by its share of the raw damage: of blows that take less
+// than the last health, also through the best armor, and of the strongest blow at the end.
+function lastWear(content, health) {
+  const {armor, attacks, durability, maximumReductionFraction} = content.combat;
+  const raw = health / (1 - maximumReductionFraction) + Math.max(...attacks.map(({damage}) => damage));
+  const weapons = [...new Set(attacks.map(({itemRef}) => itemRef).filter(Boolean))];
+  return [...weapons.map(Definition => ({Definition, Most: Math.max(durability.meleeLossPerSuccessfulStrike,
+    durability.bowLossPerShot)})), ...armor.map(({itemRef, rawDamageWearFraction}) => ({Definition: itemRef,
+    Most: raw * rawDamageWearFraction}))];
+}
+
 async function belongings(state) {
   const {peer, first: opening} = await enterCampaign(state, 'solo', 'camp-siege');
   const content = campaignContent(state.root);
@@ -2225,7 +2243,8 @@ async function belongings(state) {
     const living = {Id: body.Id, Items: life.last.Items};
     const corpse = {Id: body.Id, Items: items.map(({Id, DefinitionId, Quantity, Condition}) => ({Id,
       Definition: DefinitionId, Quantity, Durability: Condition}))};
-    const subject = {living, corpse, arrows: {start: life.start, shot: life.shots.length}};
+    const subject = {living, corpse, arrows: {start: life.start, shot: life.shots.length},
+      wear: lastWear(content, life.last.Health)};
     requireRule('deathLoot', rules.deathLoot(subject));
     judged.push({Id: body.Id, Archetype: life.last.Archetype, WaveId: life.last.WaveId, X: body.X, died: body.Died,
       readAt, shots: life.shots.length, subject});
@@ -3202,14 +3221,21 @@ const borderFallback = judge({side: 'text', states: ['text'], rows: [{Elapsed: '
   const ids = row => row.Warriors.map(warrior => warrior.Id).sort().join();
   let since = rows[0].Elapsed;
   let guarded = null;
+  // A post that stands for longer than the guards need to take it has a guard.
+  const empty = until => (guarded === null || guarded < since) && until - since > PostWithinMs
+    ? 'nobody guards the post from ' + since + ' to ' + until : null;
   return first(rows, (row, index) => {
     const wall = wallOf(row);
     const border = wall ? Math.abs(wall.X) : RefugeBorder;
     const rally = wall ? border - WallToRally : RefugePost;
     const last = rows[index - 1];
-    if (Math.abs(row.Border) !== border) return 'the border is at ' + row.Border + ' at ' + row.Elapsed;
+    if (row.Border !== outward * border) return 'the border is at ' + row.Border + ' at ' + row.Elapsed;
     if (row.Rally !== outward * rally) return 'the rally is at ' + row.Rally + ' at ' + row.Elapsed;
-    if (last && wallOf(last)?.Id !== wall?.Id) since = row.Elapsed;
+    if (last && wallOf(last)?.Id !== wall?.Id) {
+      const alone = empty(last.Elapsed);
+      if (alone) return alone;
+      since = row.Elapsed;
+    }
     const post = outward * (border - PostToBorder);
     const wrong = row.Posts.find(place => place !== post);
     if (wrong !== undefined && row.Elapsed > since + PostWithinMs) return 'a guard goes to ' + wrong + ' at '
@@ -3631,7 +3657,9 @@ const outcomeOnce = judge({rows: [{Elapsed: 'number', Victory: endOf(), Defeat: 
       if ((now.At === null) !== (now.Day === null)) return name + ' at ' + now.At + ' on day ' + now.Day;
       return before && before.At !== null && (before.At !== now.At || before.Day !== now.Day)
         ? name + ' changed from ' + before.At + ', day ' + before.Day + ', to ' + now.At + ', day ' + now.Day : null;
-    }) ?? (row.Victory.At !== null && row.Victory.At === row.Defeat.At ? 'both ends came at ' + row.Victory.At : null));
+    }) ?? (row.Victory.At !== null && row.Victory.At === row.Defeat.At ? 'both ends came at ' + row.Victory.At
+      : row.Defeat.At !== null && row.Victory.At > row.Defeat.At ? 'the victory at ' + row.Victory.At
+        + ' came after the defeat at ' + row.Defeat.At : null));
     if (broken) return broken;
     const named = [['Victory', 'outcome.victory'], ['Defeat', 'outcome.defeat']];
     const count = named.find(([name, route]) => cues.filter(cue => cueName(cue) === 'Campaign:' + route).length
@@ -3642,10 +3670,21 @@ const outcomeOnce = judge({rows: [{Elapsed: 'number', Victory: endOf(), Defeat: 
 
 // A stand-in has no public health. The buildings are here too, so somebody stays to be compared after the last death.
 const bodies = () => ({Id: 'text', X: 'number', Health: nullable('number')});
-// Nothing moves, heals, earns or grows older after the end of a run.
+// Nothing moves, heals, earns or grows older after the end of a run. The records show places, buildings and money.
+// The health of a person or a zombie is not public, so it comes from the audit: `facts` holds the row of the defeat and
+// every row after it. The game writes a new one as soon as a health changes.
 const StillRecords = 20;
-const frozen = judge({from: 'number', rows: [{Elapsed: 'number', Money: 'number', Bodies: [bodies()]}]},
-  ({from, rows}) => {
+const frozen = judge({from: 'number', rows: [{Elapsed: 'number', Money: 'number', Bodies: [bodies()]}],
+  facts: [{Elapsed: 'number', Health: {}}]},
+  ({from, rows, facts}) => {
+    const [end] = facts;
+    const changed = first(facts, ({Elapsed, Health}) => {
+      const other = [...new Set([...Object.keys(end.Health), ...Object.keys(Health)])]
+        .find(id => Health[id] !== end.Health[id]);
+      return other ? other + ' has health ' + Health[other] + ' at ' + Elapsed + ', and ' + end.Health[other]
+        + ' at the defeat' : null;
+    });
+    if (changed) return changed;
     const still = rows.slice(from);
     if (from < 0 || still.length < StillRecords) return Math.max(0, still.length) + ' records after the end';
     const [start] = still;
@@ -3683,7 +3722,8 @@ Object.assign(judges, {
   outcomeOnce: {judge: outcomeOnce, mayBeEmpty: [], good: {rows: [endSample(800, null, null), endSample(900, 900, null),
     endSample(2000, 900, 2000)], cues: ['7:Campaign:outcome.victory', '9:Campaign:outcome.defeat']}},
   frozen: {judge: frozen, mayBeEmpty: [], good: {from: 1, rows: Array.from({length: StillRecords + 1}, (_, index) => ({
-    Elapsed: index ? 2000 : 1000, Money: 5, Bodies: [{Id: 'zombie-1', X: index ? 700 : 500, Health: 65}]}))}},
+    Elapsed: index ? 2000 : 1000, Money: 5, Bodies: [{Id: 'zombie-1', X: index ? 700 : 500, Health: 65}]})),
+    facts: [2000, 2000].map(Elapsed => ({Elapsed, Health: {'zombie-1': 65}}))}},
   onlyDismissed: {judge: onlyDismissed, mayBeEmpty: [], good: {before: stateSample(1000, false),
     after: stateSample(1100, true)}},
 });
@@ -3721,20 +3761,22 @@ async function stepToEnd(state, peer, size) {
   return ended();
 }
 
-// The rows of the lost run for `frozen`: everybody with his place and his health in each complete record.
+// The lost run for `frozen`: the places of everybody, the buildings and the money of each complete record, and the health
+// of everybody in every audit row from the defeat on.
 async function stillRecords(state, peer, from) {
   const frames = framesAfter(peer, from);
   await seen(state, peer, row => row.frame > from.frame + 2 * StillRecords, 'the records after the end');
-  const row = await freshAudit(state, peer);
-  const health = new Map([...row.People, ...row.Zombies].map(entry => [entry.Id, entry.Health]));
+  await freshAudit(state, peer);
+  const lost = auditRows(peer).filter(row => row.Outcome.DefeatAt !== null);
   const rows = frames().filter(entry => entry.survivors && reading.of(entry).world).map(entry => {
     const {world, now} = reading.of(entry);
     return {Elapsed: now, Money: money(entry) ?? 0, Bodies: [...[...world.Actors.map(({Id, X}) => ({Id, X})),
       ...world.Hostiles.flatMap(chunk => chunk.Ids.map((Id, index) => ({Id, X: chunk.X[index] * 10})))]
-      .map(body => ({...body, Health: health.get(body.Id) ?? null})),
+      .map(body => ({...body, Health: null})),
       ...world.Sites.map(({Id, X, Health}) => ({Id, X, Health}))]};
   });
-  return {from: 0, rows};
+  return {from: 0, rows, facts: lost.map(({Elapsed, People, Zombies}) => ({Elapsed,
+    Health: Object.fromEntries([...People, ...Zombies].map(({Id, Health}) => [Id, Health]))}))};
 }
 
 // The lost run shows its screen and nothing else, and it answers no order and no key.
@@ -3764,7 +3806,7 @@ async function requireLost(state, peer, expected) {
     name + ' opens nothing');
   }
   const later = await stillRecords(state, peer, before);
-  requireRule('frozen', frozen({from: 0, rows: [...still.rows, ...later.rows]}));
+  requireRule('frozen', frozen({...later, rows: [...still.rows, ...later.rows]}));
   return {Day, Causes, EarlierVictoryDay, refused, still: still.rows.length + later.rows.length,
     at: still.rows[0].Elapsed};
 }
@@ -4012,8 +4054,10 @@ const revealed = judge({edges: ['number'], rows: [{Elapsed: 'number', Spans: spa
   const ends = [Math.max(edges[0], Math.ceil(places.reduce((low, x) => Math.min(low, x)) - RevealUnits)),
     Math.min(edges[1], Math.floor(places.reduce((high, x) => Math.max(high, x)) + RevealUnits))];
   const {Spans} = rows.at(-1);
-  return Spans[0] !== ends[0] || Spans.at(-1) !== ends[1]
-    ? 'the ground goes from ' + Spans[0] + ' to ' + Spans.at(-1) + ', not from ' + ends.join(' to ') : null;
+  // Everybody walks, so the ground has no hole.
+  if (Spans.length !== 2) return 'the ground has a hole from ' + Spans[1] + ' to ' + Spans[2];
+  return Spans[0] !== ends[0] || Spans[1] !== ends[1]
+    ? 'the ground goes from ' + Spans[0] + ' to ' + Spans[1] + ', not from ' + ends.join(' to ') : null;
 });
 
 const groundSample = (Elapsed, X, to) => ({Elapsed, Spans: [-32_000, to], People: [{Id: 'survivor-01', X: -8000},
@@ -4217,7 +4261,7 @@ module.exports = {
     postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, firstStage, nightOf, silence, calm, requireRule, lacks,
     campaignEvidence, reachWith, armySpan, marksOf, keptOf, threatRows, portalBox, nextRoles, readySide, purseOf,
     rallyCommand, readyPrompt, pressRally, depositMoney, atRally, strikeSite, fallbackRows, guardTrails, returnRows, settle,
-    calledBy, leaveFrom, clickOn, leaveByCard, clearForMain, endRows, outcomeCues,
+    calledBy, lastWear, leaveFrom, clickOn, leaveByCard, clearForMain, endRows, outcomeCues,
     stepToEnd, requireLost, ownStateOf,
     continueRun, siteOf, rallyOf, sendTerms, ownPeople, textsOf, placeRow, placeSpan},
   rules, judges, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,

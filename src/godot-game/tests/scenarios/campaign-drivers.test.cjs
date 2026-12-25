@@ -739,6 +739,14 @@ function damagedSamples(sample) {
 const {rules} = headless;
 const judges = {...headless.judges, ...lan.judges};
 
+test('CampaignJudges_EachOne_HasASample', () => {
+  for (const [file, table] of [['campaign-headless.cjs', headless.judges], ['campaign-headless-lan.cjs', lan.judges]]) {
+    const names = [...codeOf(file).matchAll(/const (\w+) = judge\(/g)].map(([, name]) => name);
+    assert(names.length > 3, file);
+    for (const name of names) assert(table[name], name + ' of ' + file + ' has no sample');
+  }
+});
+
 test('CampaignJudges_EmptyOrIncomplete_AreViolations', () => {
   const registered = Object.values(judges).map(entry => entry.judge);
   for (const [name, rule] of Object.entries(rules)) assert(registered.includes(rule), name + ' has no sample');
@@ -817,7 +825,8 @@ test('RetaliationNotice_CueNoticeOrDelay_Violates', () => {
 test('LivingCount_DelayedOrMissingZombie_Violates', () => {
   refuses(rules.livingCount, sample => { sample.releases[1].spawnAt[0] = 2500; }, /^spawn 1 of 2 came 2500 ms/);
   refuses(rules.livingCount, sample => sample.releases[1].spawnAt.pop(), /^1 of 2 spawns with 4 living zombies$/);
-  refuses(rules.livingCount, sample => { sample.kept.after = []; }, /^zombie-1 is gone and did not die$/);
+  refuses(rules.livingCount, sample => { sample.kept.after[0].Id = 'zombie-9'; }, /^zombie-1 is gone and did not die$/);
+  refuses(rules.livingCount, sample => { sample.kept.died = ['zombie-1', 'zombie-2']; }, /^no zombie was kept$/);
   refuses(rules.livingCount, sample => { sample.kept.after[0].Items[0].Id = 9; }, /^zombie-1 has other items/);
   refuses(rules.livingCount, sample => sample.kept.after[0].Items.push({Id: 5, Definition: 'IT-07', Quantity: 1,
     Durability: 1}), /^zombie-1 has other items/);
@@ -913,7 +922,11 @@ test('DeathLoot_AnythingNewMoreOrMissing_Violates', () => {
   const own = (sample, place) => sample[place].Items;
   assert.equal(judged(rules.deathLoot, sample => { own(sample, 'living')[1].Quantity = 31;
     sample.arrows.shot = 2; }), null, 'a last shot after the last look');
-  assert.equal(judged(rules.deathLoot, sample => { own(sample, 'corpse')[0].Durability = 40; }), null, 'worn out');
+  assert.equal(judged(rules.deathLoot, sample => { own(sample, 'corpse')[0].Durability = 99; }), null, 'a last strike');
+  refuses(rules.deathLoot, sample => { own(sample, 'corpse')[0].Durability = 98; }, /IT-01 has condition 98, not 100/,
+    'more than one strike');
+  refuses(rules.deathLoot, sample => { sample.wear[0].Definition = 'IT-02'; own(sample, 'corpse')[0].Durability = 99; },
+    /condition 99, not 100/, 'nothing wears this item out');
   assert.equal(judged(rules.deathLoot, sample => { own(sample, 'corpse').splice(1); sample.arrows.shot = 32; }), null,
     'all arrows shot');
   refuses(rules.deathLoot, sample => own(sample, 'corpse').push({...own(sample, 'corpse')[0], Id: 9}),
@@ -1008,6 +1021,10 @@ test('OneHitPerSpit_SecondEndOrZombieHit_Violates', () => {
   const [first, second] = [0, 10];
   assert.equal(judged(oneHitPerSpit, sample => sample.impacts.splice(second, 1)), null, 'spits without an impact');
   refuses(oneHitPerSpit, sample => { sample.impacts[second].Id = 'a'; }, /spit a ended twice/);
+  refuses(oneHitPerSpit, sample => sample.impacts.push({...sample.impacts[first], TargetId: 'survivor-09'}),
+    /spit a ended twice/, 'two victims in one moment');
+  assert.equal(judged(oneHitPerSpit, sample => sample.impacts.push({...sample.impacts[first]})), null,
+    'one end that stands in two records');
   refuses(oneHitPerSpit, sample => { sample.impacts[second].TargetId = 'zombie-2'; }, /ended at Terrain zombie-2/);
   refuses(oneHitPerSpit, sample => { sample.impacts[second].Kind = 'Wildlife'; }, /ended at Wildlife/);
   refuses(oneHitPerSpit, sample => { sample.impacts[second].Id = 'z'; }, /never flew/);
@@ -1405,6 +1422,8 @@ test('SquadMakeup_WrongMixOrIdleMember_Violates', () => {
 
 test('BorderFallback_LateTowerOrOtherSide_Violates', () => {
   const {borderFallback} = headless;
+  refuses(borderFallback, ({rows}) => { rows[0].Border = -rows[0].Border; }, /^the border is at \d+ at 1000/,
+    'the border of the other side');
   refuses(borderFallback, ({rows}) => { rows[1].Border = -25_000; }, /the border is at -25000 at 2000/,
     'a record late');
   refuses(borderFallback, ({rows}) => { rows[1].Rally = -20_000; }, /the rally is at -20000 at 2000/);
@@ -1457,6 +1476,7 @@ test('OutcomeOnce_ChangedOrDoubleEnd_Violates', () => {
   refuses(outcomeOnce, ({rows}) => { rows[2].Victory.Day = 2; }, /^Victory changed from 900, day 1, to 900, day 2/);
   refuses(outcomeOnce, ({rows}) => { rows[2].Victory.At = 1500; }, /^Victory changed from 900/, 'a second victory');
   refuses(outcomeOnce, ({rows}) => { rows[2].Defeat.At = 900; }, /^both ends came at 900/);
+  refuses(outcomeOnce, ({rows}) => { rows[2].Defeat.At = 800; }, /^the victory at 900 came after the defeat at 800$/);
   refuses(outcomeOnce, ({rows}) => { rows[1].Victory.Day = null; }, /^Victory at 900 on day null/);
   refuses(outcomeOnce, ({cues}) => cues.pop(), /do not fit the end Defeat/);
   refuses(outcomeOnce, ({cues}) => cues.push('11:Campaign:outcome.victory'), /do not fit the end Victory/);
@@ -1469,6 +1489,10 @@ test('Frozen_MovingWorldOrFewRecords_Violates', () => {
   const last = ({rows}) => rows.at(-1);
   refuses(frozen, sample => { last(sample).Bodies[0].X = 721; }, /^zombie-1 changed to 721/);
   refuses(frozen, sample => { last(sample).Bodies[0].Health = 64; }, /with health 64$/);
+  refuses(frozen, ({facts}) => { facts[1].Health['zombie-1'] = 64; },
+    /^zombie-1 has health 64 at 2000, and 65 at the defeat$/);
+  refuses(frozen, ({facts}) => { facts[1].Health['zombie-2'] = 65; }, /^zombie-2 has health 65 .*undefined at the defeat$/);
+  refuses(frozen, ({facts}) => { facts[1].Health = {}; }, /^zombie-1 has health undefined at 2000/);
   refuses(frozen, sample => { last(sample).Elapsed = 2007; }, /^host time went on from 2000 to 2007/);
   refuses(frozen, sample => { last(sample).Money = 6; }, /^the money went from 5 to 6/);
   refuses(frozen, sample => { last(sample).Bodies[0].Id = 'zombie-2'; }, /^somebody came or went/);
@@ -1507,6 +1531,8 @@ test('Revealed_WrongReachOrShrunkGround_Violates', () => {
   refuses(revealed, ({rows}) => { rows[0].Spans[0] = -33_000; }, /shrank at 2000/);
   refuses(revealed, ({rows}) => { rows[1].People[1].X = 24_000; }, /not from -32000 to 48000/);
   refuses(revealed, ({rows}) => { rows[1].Spans.push(60_000); }, /^an open span at 2000/);
+  refuses(revealed, ({rows}) => { for (const row of rows) row.Spans.splice(1, 0, -1000, 1000); },
+    /^the ground has a hole from -1000 to 1000$/);
   assert.equal(judged(revealed, sample => { sample.edges[1] = 46_000; sample.rows[1].Spans[1] = 46_000;
     sample.rows[2].Spans[1] = 46_000; }), null, 'the map ends the ground');
 });
@@ -1700,7 +1726,8 @@ test('LanTakeOver_NinthMemberOrTakenOne_Rejected', () => {
   refuses(judge, ({rows}) => { rows[1].Members.push('survivor-12'); }, /^survivor-12 came into the squad at 1500$/);
   refuses(judge, ({rows}) => { rows[0].Members.push('survivor-04'); }, /^the order still names survivor-04 at 1000$/);
   refuses(judge, ({rows}) => { rows[1].Members.pop(); }, /^the squad is .* at 1500$/);
-  refuses(judge, ({kept}) => { kept[2].After = []; }, /./);
+  refuses(judge, ({kept}) => { kept[2].After = []; }, /^sample\.kept\[2\]\.After is empty$/);
+  refuses(judge, ({kept}) => kept.pop(), /^the things of survivor-05,/);
   refuses(judge, ({kept}) => { kept[2].After = ['IT-07 13']; }, /^survivor-07 had IT-07 12 and has IT-07 13$/);
   refuses(judge, sample => { sample.taken = 'survivor-01'; }, /^the squad was /);
 });
@@ -1757,6 +1784,15 @@ test('Silence_ZombieNearOrNewValue_IsMarked', t => {
   assert.deepEqual(span().map(({Elapsed, threat}) => [Elapsed, threat]), [[200, false], [300, false], [400, true],
     [500, false], [700, true]]);
   assert.deepEqual(span()[3].news, ['campClock.Wave=3']);
+});
+
+test('LastWear_WeaponsAndArmor_HaveTheirLimits', () => {
+  const content = headless.helpers.campaignContent(repository);
+  const wear = Object.fromEntries(headless.helpers.lastWear(content, 40).map(({Definition, Most}) => [Definition, Most]));
+  assert.deepEqual([wear['IT-04'], wear['IT-07']], [1, 1], 'one more strike or shot');
+  assert(wear['IT-18'] > 0 && wear['IT-19'] > wear['IT-18'] && wear['IT-19'] < 40, 'armor takes its share of the blows');
+  assert.deepEqual(Object.keys(wear).filter(id => ['IT-01', 'IT-02', 'IT-11', 'IT-12'].includes(id)), [],
+    'nothing wears out clothes, money or arrows');
 });
 
 // A complete record in which everything stands on known ground.

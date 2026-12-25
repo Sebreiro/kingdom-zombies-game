@@ -1,34 +1,38 @@
 {
   "rule": "death-loot",
   "source": "campaign.headless.belongings",
-  "note": "An archer shot three of its 40 arrows and died. Its corpse has the same items and the 37 arrows that were left.",
+  "note": "An archer shot 6 of its 46 arrows and died. Its corpse has the same items and the arrows that were left.",
   "living": {
-    "Id": "zombie-000006",
+    "Id": "zombie-000010",
     "Items": [
-      {"Id": 263, "Definition": "IT-12", "Quantity": 1, "Durability": null},
-      {"Id": 264, "Definition": "IT-01", "Quantity": 5, "Durability": null},
-      {"Id": 265, "Definition": "IT-07", "Quantity": 1, "Durability": 123.4},
-      {"Id": 266, "Definition": "IT-02", "Quantity": 27, "Durability": null},
-      {"Id": 267, "Definition": "IT-02", "Quantity": 1, "Durability": null},
-      {"Id": 268, "Definition": "IT-18", "Quantity": 1, "Durability": 85.4},
-      {"Id": 269, "Definition": "IT-11", "Quantity": 1, "Durability": null},
-      {"Id": 270, "Definition": "IT-21", "Quantity": 1, "Durability": null},
-      {"Id": 271, "Definition": "IT-02", "Quantity": 9, "Durability": null}
+      {"Id": 288, "Definition": "IT-12", "Quantity": 1, "Durability": null},
+      {"Id": 289, "Definition": "IT-01", "Quantity": 7, "Durability": null},
+      {"Id": 290, "Definition": "IT-07", "Quantity": 1, "Durability": 150.8},
+      {"Id": 291, "Definition": "IT-02", "Quantity": 24, "Durability": null},
+      {"Id": 292, "Definition": "IT-02", "Quantity": 16, "Durability": null},
+      {"Id": 293, "Definition": "IT-11", "Quantity": 1, "Durability": null}
     ]
   },
   "corpse": {
-    "Id": "zombie-000006",
+    "Id": "zombie-000010",
     "Items": [
-      {"Id": 263, "Definition": "IT-12", "Quantity": 1, "Durability": null},
-      {"Id": 265, "Definition": "IT-07", "Quantity": 1, "Durability": 123.4},
-      {"Id": 266, "Definition": "IT-02", "Quantity": 27, "Durability": null},
-      {"Id": 268, "Definition": "IT-18", "Quantity": 1, "Durability": 83.2},
-      {"Id": 269, "Definition": "IT-11", "Quantity": 1, "Durability": null},
-      {"Id": 270, "Definition": "IT-21", "Quantity": 1, "Durability": null},
-      {"Id": 264, "Definition": "IT-01", "Quantity": 5, "Durability": null},
-      {"Id": 267, "Definition": "IT-02", "Quantity": 1, "Durability": null},
-      {"Id": 271, "Definition": "IT-02", "Quantity": 9, "Durability": null}
+      {"Id": 288, "Definition": "IT-12", "Quantity": 1, "Durability": null},
+      {"Id": 290, "Definition": "IT-07", "Quantity": 1, "Durability": 150.8},
+      {"Id": 291, "Definition": "IT-02", "Quantity": 24, "Durability": null},
+      {"Id": 293, "Definition": "IT-11", "Quantity": 1, "Durability": null},
+      {"Id": 289, "Definition": "IT-01", "Quantity": 7, "Durability": null},
+      {"Id": 292, "Definition": "IT-02", "Quantity": 16, "Durability": null}
     ]
   },
-  "arrows": {"start": 40, "shot": 3}
+  "arrows": {"start": 46, "shot": 6},
+  "wear": [
+    {"Definition": "IT-03", "Most": 1},
+    {"Definition": "IT-04", "Most": 1},
+    {"Definition": "IT-05", "Most": 1},
+    {"Definition": "IT-06", "Most": 1},
+    {"Definition": "IT-07", "Most": 1},
+    {"Definition": "IT-19", "Most": 38.900000000000006},
+    {"Definition": "IT-20", "Most": 38.900000000000006},
+    {"Definition": "IT-18", "Most": 19.450000000000003}
+  ]
 }
