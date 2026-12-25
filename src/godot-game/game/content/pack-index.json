@@ -18,8 +18,8 @@
     {
       "id": "file.913d8941c01c0b9691a7",
       "path": "docs/content/fields.md",
-      "bytes": 2669543,
-      "sha256": "9289376b613f8b2b4213870b7865dc51d10b6f9005796f9fb215276c17485424",
+      "bytes": 2698774,
+      "sha256": "b9e826950d8fc41f68cacbc32e4f472c242f91b32b2d426d0e009b27902d0624",
       "version": 1,
       "role": "source-support"
     },
@@ -530,8 +530,8 @@
     {
       "id": "file.b5b3bf22703f510414d9",
       "path": "src/godot-game/content/config/jobs.json",
-      "bytes": 8968,
-      "sha256": "b98d3f13f338952b3e8d620a3f7c89d3b54eda704a515f46b5cc807fdcece898",
+      "bytes": 8986,
+      "sha256": "8e9f924b31b610c9897f93ff07fe8a102fe00e1bf4bbcaef5af1a045aa5bd041",
       "version": 1,
       "role": "runtime"
     },
@@ -554,8 +554,8 @@
     {
       "id": "file.413a645047caf7130a23",
       "path": "src/godot-game/content/config/portals-assaults.json",
-      "bytes": 2896,
-      "sha256": "c12b1048752a0965847b8bf58ffda98527785c3250a3e5a5503d82e7b8fdabfb",
+      "bytes": 2904,
+      "sha256": "c50f10e16600e0b47b4a2e57e71178dcf4e0ac1e5108c64fde6f84d30d7afac5",
       "version": 1,
       "role": "runtime"
     },
@@ -578,8 +578,8 @@
     {
       "id": "file.06e94ba8550d215f03bf",
       "path": "src/godot-game/content/config/session-save.json",
-      "bytes": 194087,
-      "sha256": "3bdc09543ffabe06de698bbe5c5aeb3cc775b7a77e7b0d2a9e08b61de7627877",
+      "bytes": 203159,
+      "sha256": "1649ce3aff6de3d808e863ba16c509ff2eb89a11ec01ef5231b0977a8a520708",
       "version": 1,
       "role": "runtime"
     },
@@ -666,8 +666,8 @@
     {
       "id": "file.710ca76c7dc75b9e44de",
       "path": "src/godot-game/content/fixtures/world-states.json",
-      "bytes": 3010,
-      "sha256": "1f3312feb7ceed81a32c7dc06f84aaf99d1652c4c829ad00e1cd6b1590246610",
+      "bytes": 3027,
+      "sha256": "2232d68eb5ed4857e9c2e9a9c0335e03716f83b51e8d676f8d1b3f11ea47be2f",
       "version": 1,
       "role": "runtime"
     },
@@ -731,7 +731,7 @@
       "id": "file.b06c3bcbf43bbc4a501b",
       "path": "src/godot-game/content/packs/compatibility.json",
       "bytes": 1123,
-      "sha256": "182c3fe24530a64df1b2937d48785e0eb75de756381c7082fb833c163d196d14",
+      "sha256": "b2f60831926b65b4a901853e38c91aa0d2e698fb7b413ae62eb89fce3eba468b",
       "version": 1,
       "role": "runtime"
     },
@@ -754,8 +754,8 @@
     {
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
-      "bytes": 86742,
-      "sha256": "c98c07b600347caaf9c7ee41468734bef1c66bc3aec9e073ba934fbe42d72f70",
+      "bytes": 91101,
+      "sha256": "e50c0e8361f7b35e26aa3da2293d0da8d03e74c628c278b2627115c5ed97fd80",
       "version": 1,
       "role": "runtime"
     },
@@ -818,8 +818,8 @@
     {
       "id": "file.439290d849049e1308b4",
       "path": "src/godot-game/content/packs/text-data.json",
-      "bytes": 233915,
-      "sha256": "3ad0a76913f4b6b08817a93bbe591c18619aee65157a49cc3f1e2272d7b5e050",
+      "bytes": 239035,
+      "sha256": "44c73d684435958b17e5c83fb2b3e5323c6b000d4257426f4106ea247fc5d6f3",
       "version": 1,
       "role": "runtime"
     },
@@ -906,8 +906,8 @@
     {
       "id": "file.961133b934cc72b0348e",
       "path": "src/godot-game/content/schema/fields-economy.json",
-      "bytes": 374285,
-      "sha256": "7521408c7d2d6fbcc50747a8cdd9c29226f2954bf2aaf7bbf744a031c8c30026",
+      "bytes": 387010,
+      "sha256": "96bef7fe6b5b0812ebdc1b28e284162bca906fadccfa903e16aa2b4c5cd1e2d9",
       "version": 1,
       "role": "runtime"
     },
@@ -938,8 +938,8 @@
     {
       "id": "file.d73f982f50b649a5391e",
       "path": "src/godot-game/content/schema/fields-zombies.json",
-      "bytes": 726096,
-      "sha256": "0c35f875d2346cfed2c6e115b64444de634029e6f165553c870d28eb94f14a7f",
+      "bytes": 758027,
+      "sha256": "61897f46d3ce0ebe9df291cb321bce89e20a01510c55b5eec246825501fb9c07",
       "version": 1,
       "role": "runtime"
     },
@@ -1042,8 +1042,8 @@
     {
       "id": "file.57335174ea304c11b999",
       "path": "src/godot-game/docs/README.md",
-      "bytes": 5515,
-      "sha256": "807204defbe0dacbb30441f7aa2a611ffea0a68031710bf089bcb9e95136857e",
+      "bytes": 9846,
+      "sha256": "71d2918d1e47d629eba7e38b379ce1bddf694aabe44ed96e25bfb89fa8452d50",
       "version": 1,
       "role": "source-support"
     },
