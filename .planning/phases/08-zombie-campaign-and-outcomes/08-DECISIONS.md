@@ -585,3 +585,43 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** wait for luck; let the guest win; join the guest over a relay on this PC that holds the messages of the host for a short time
 - **Chosen:** The relay, with the host as winner and the guest as the one who reads the refusal. While the relay holds the messages, the figures of the guest are late, so the two pictures of the refusal do not check how old the figures are.
 - **Follow-up:** none
+
+## U-74: A zombie keeps its strike place at what it struck
+- **Step:** execute (08-40)
+- **Kind:** bug
+- **Question or problem:** Only a limited number of zombies may strike one person or one structure at the same time (DT-05). A zombie that struck a person and then turned to another one took its place with it. So a fourth zombie could strike the first person in the same interval, and nobody could strike the second one. In 300 random groups the limit was broken in one.
+- **Options:** leave it, because it is rare; save what each zombie struck last
+- **Chosen:** Save it. The place stays at the struck target until the strike interval ends. Every saved survivor has one more optional member, `StruckId`; saves without it still load.
+- **Follow-up:** commit `1776bddf` with three tests; all digests of `CampaignCostTests` were taken anew, and without the new member 20 of 23 equal the old ones
+
+## U-75: Nobody strikes a target out of reach after the first target died
+- **Step:** execute (08-40)
+- **Kind:** bug
+- **Question or problem:** U-48 left one point open. When somebody else killed the target in the same step, an archer, a warrior or a civilian in danger struck at the next hostile without a look at the distance.
+- **Options:** leave the one lost strike; use the same limit as for the choice of the target
+- **Chosen:** The same limit: 16 u for an archer, 15 u for a warrior, 12 u for a civilian. It is checked at the moment of the strike.
+- **Follow-up:** commit `a502ce62`; no digest changed
+
+## U-76: The defeat screen stays when the connection drops
+- **Step:** execute (08-40)
+- **Kind:** bug
+- **Question or problem:** When the connection of a guest breaks after a defeat, the game empties his world at once but waits 10 s for the host. The defeat was read from that world, so the screen closed for up to 10 s, and then the menu came.
+- **Options:** go to the menu at once; keep the defeat on the screen until the host is given up
+- **Chosen:** Keep it. Only the fact of the defeat is kept, nothing else of the old world, and only until the next world arrives.
+- **Follow-up:** commit `f178580f` with a test of a real host and guest; a real broken cable between two computers was not tried
+
+## U-77: The regular check runs all self-tests of the drivers
+- **Step:** execute (08-40)
+- **Kind:** verification
+- **Question or problem:** The self-tests of the camp, campaign and window drivers ran in no regular check. And the older camp and survivors drivers could stop for no reason when more than 256 records arrived at once.
+- **Options:** run them only by hand; add them to `basic.repository`. Keep the old reader, or use the safe one of the campaign drivers
+- **Chosen:** Add them: all 15 files need 28.7 s of 180 s. The two older drivers use the safe reader now. No judge, limit or expected value of a driver of `dev` changed, and each got one self-test more.
+- **Follow-up:** commits `e106ba01` and `60fa2e48`
+
+## U-78: Long notices, counted for later translations
+- **Step:** execute (08-40)
+- **Kind:** behavior
+- **Question or problem:** All English notices fit. With the longer test texts, which stand for later translations, a refusal of the rally needs four to five lines while the UI contract says three. And a long notice of the camp window stays on one line and leaves the screen, although the comment of `StyleDecor.Notice` promises that it wraps.
+- **Options:** leave both for a translation; shorten the test texts; allow five lines and repair the wrapping
+- **Chosen:** The contract allows up to five lines with the longer test texts, and `StyleDecor.Notice` measures the text with its font. English pictures do not change.
+- **Follow-up:** 08-40 repairs it
