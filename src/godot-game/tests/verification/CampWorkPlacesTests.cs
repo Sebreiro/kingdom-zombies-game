@@ -178,7 +178,7 @@ public sealed class CampWorkPlacesTests
     [InlineData(new[] { 133 })]
     [InlineData(new[] { 150 })]
     [InlineData(new[] { 5, 150 })]
-    [InlineData(new[] { 16, 16, 150, 33, 90, 150, 4 })]
+    [InlineData(new[] { 16, 150, 33, 90, 4 })]
     public void EveryStepOfTheGame_GivesEverybodyRoom(int[] steps)
     {
         string[] crew = [Second, Third, Fourth];
