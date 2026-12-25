@@ -8,6 +8,7 @@ const baseline = require('../verification/check.cjs');
 const { rendered, command, prepareRenderedProject } = require('./rendered.cjs');
 const evidence = require('./evidence.cjs');
 const workspace = require('../workspace-paths.cjs');
+const { acquireLock } = require('./desktop-lock.cjs');
 const {hash,requireTrue,inside,read,reconcile,loadReport,aggregate} = evidence;
 function select(catalog, args) {
   requireTrue(args.length === 1 && ['--all','--list'].includes(args[0]) || args.length === 2 && ['--case','--group','--failed'].includes(args[0]), 'USAGE: --case ID[,ID] | --group GROUP | --all | --failed REPORT | --list');
@@ -19,21 +20,6 @@ function select(catalog, args) {
   requireTrue(selected.length > 0, 'SELECTION_EMPTY');
   requireTrue(args[0] !== '--case' || selected.length === ids.length, 'SELECTION_UNKNOWN');
   return {list:args[0]==='--list',selected};
-}
-function acquireLock(root,nonce) {
-  // One machine has one desktop, so every checkout of the repository shares this lock.
-  const file=workspace.locations(root).locks.desktop;
-  workspace.assertSharedIgnored(root);
-  fs.mkdirSync(path.dirname(file),{recursive:true});
-  let fd;
-  try { fd=fs.openSync(file,'wx'); } catch(error) {if(error.code==='EEXIST')throw new Error('DESKTOP_LOCKED: another run or interrupted-run lock; inspect recorded owner before removing');throw error;}
-  fs.writeFileSync(fd,JSON.stringify({pid:process.pid,nonce,at:new Date().toISOString()}));
-  const ownership=fs.readFileSync(file),identity=fs.fstatSync(fd);let released=false;
-  return ()=>{
-    if(released)return;released=true;fs.closeSync(fd);
-    requireTrue(fs.existsSync(file)&&fs.readFileSync(file).equals(ownership)&&fs.statSync(file).ino===identity.ino,'DESKTOP_LOCK_OWNERSHIP_CHANGED');
-    fs.unlinkSync(file);
-  };
 }
 // The command limit of one plain C# case.
 const CaseCommandMs=180000;

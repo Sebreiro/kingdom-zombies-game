@@ -35,9 +35,19 @@ function launchedProcesses(state) {
   return [...records].filter(record => Number.isSafeInteger(record?.pid) && record.pid > 0).length;
 }
 
+// The rows that are finished, after each row anew. When the group is killed, the runner keeps their results. A rename
+// replaces the file at once, so it is never half written.
+const finishedName = 'finished.json';
+function writeFinished(directory, results) {
+  const file = path.join(directory, finishedName);
+  fs.writeFileSync(file + '.part', JSON.stringify(results, null, 2) + '\n');
+  fs.renameSync(file + '.part', file);
+}
+
 const elapsed = started => Math.max(0, Math.round(performance.now() - started));
 
-async function runScenarios(context, rows, driver) {
+// `finished` gets the results so far after each row, before the reset that can go wrong.
+async function runScenarios(context, rows, driver, finished = () => {}) {
   exact(rows.map(row => row.id), Object.keys(driver.cases ?? {}).filter(id => rows.some(row => row.id === id)));
   const ordered = [...rows].sort((a, b) => a.order - b.order);
   const results = [];
@@ -57,6 +67,7 @@ async function runScenarios(context, rows, driver) {
       } catch (error) {
         results.push({id: row.id, status: 'fail', message: error.message, durationMs: elapsed(started)});
       }
+      finished(results);
       if (row !== ordered.at(-1)) {
         try {
           await driver.reset(state, context);
@@ -87,7 +98,7 @@ async function main(planFile) {
     ? require('../gameplay-checks/check.cjs').acquireLock(context.root, context.invocation) : () => {};
   let results;
   try {
-    results = await runScenarios(context, rows, driver);
+    results = await runScenarios(context, rows, driver, done => writeFinished(context.directory, done));
   } finally {
     unlock();
   }
@@ -107,7 +118,7 @@ async function main(planFile) {
 }
 
 module.exports = {runScenarios, launchedProcesses, driverPath, loadDriver, groupLimit, defaultLimitMs, limitMarginMs,
-  maximumBudgetMs};
+  maximumBudgetMs, finishedName};
 if (require.main === module) {
   main(process.argv[2]).catch(error => {
     console.error(error.message);

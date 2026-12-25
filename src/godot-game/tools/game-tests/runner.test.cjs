@@ -249,6 +249,135 @@ test('RunScenarios_MockDriver_RecordsDurationsAndLaunches', async t => {
   assert.equal(results[2].message, 'Scenario reset failed: mock reset');
 });
 
+// A group whose second case never ends, in the real child process of the runner, with a short limit.
+async function killedGroup(t, cases, rows) {
+  const basic = require('./basic.cjs');
+  const groups = require('./scenario-group.cjs');
+  const processes = require('../lan-checks/processes.cjs');
+  const root = scratch(t);
+  const context = {root, directory: path.join(root, 'invocation'), invocation: randomUUID(), revision: 'c'.repeat(40)};
+  fs.mkdirSync(context.directory);
+  const scenarios = path.join(root, 'src/godot-game/tests/scenarios');
+  fs.mkdirSync(scenarios, {recursive: true});
+  fs.writeFileSync(path.join(scenarios, 'mock.cjs'), `const fs = require('node:fs'), path = require('node:path');
+const hang = () => new Promise(resolve => setTimeout(resolve, 60_000));
+module.exports = {budgetMs: () => 1000, reset() {}, close: ${cases.close ?? '() => {}'},
+  open(context) { fs.writeFileSync(path.join(context.directory, 'scene.log'), 'seen'); return {}; },
+  cases: {${cases.body}}};`);
+  t.mock.method(basic, 'executeBasic', async () => ({results: [], prepared: true}));
+  const run = processes.run;
+  t.mock.method(processes, 'run', (executable, args, options) => run(executable,
+    [path.join(__dirname, path.basename(args[0])), ...args.slice(1)], options, 3000));
+  assert.equal(typeof groups.finishedName, 'string');
+  const {results} = await require('./suites.cjs').runGroups(context, rows.map((id, order) => ({id, order, tier: 1,
+    adapter: 'scenario', runGroup: 'mock.killed', driver: 'src/godot-game/tests/scenarios/mock.cjs'})));
+  for (const {artifacts} of results) {
+    for (const file of artifacts) assert(fs.existsSync(path.join(context.directory, file)), file);
+  }
+  return results;
+}
+
+test('RunGroups_GroupKilledInACase_KeepsTheFinishedOnes', async t => {
+  const results = await killedGroup(t, {body: `
+    'mock.first': () => ['scene.log', 'cleanup.json'],
+    'mock.second': () => { throw new Error('mock failure'); },
+    'mock.third': hang,
+    'mock.fourth': () => ['scene.log']`}, ['mock.first', 'mock.second', 'mock.third', 'mock.fourth']);
+  assert.deepEqual(results.map(row => row.status), ['pass', 'fail', 'blocked', 'blocked']);
+  assert.match(results[0].message, /^Scenario group timed out after this case and before it wrote [^ ]+\/cleanup\.json$/);
+  assert.equal(results[0].artifacts.length, 2, 'the evidence that is there and the log of the child');
+  assert.equal(results[1].message, 'mock failure');
+  assert.equal(results[2].message, 'Scenario group timed out');
+});
+
+test('RunGroups_GroupKilledInItsCleanup_IsNotGreen', async t => {
+  const results = await killedGroup(t, {close: 'hang', body: `
+    'mock.first': () => ['scene.log'], 'mock.second': () => ['scene.log']`}, ['mock.first', 'mock.second']);
+  assert.deepEqual(results.map(row => row.status), ['pass', 'fail']);
+  assert.equal(results[1].message, 'Scenario group timed out');
+});
+
+test('RunGroups_FinishedCaseWithoutEvidence_IsRefused', async t => {
+  const results = await killedGroup(t, {body: `
+    'mock.first': () => ['never-written.json'], 'mock.second': hang`}, ['mock.first', 'mock.second']);
+  assert.deepEqual(outcomes(results), ['fail: Scenario evidence missing.', 'blocked: Scenario group timed out']);
+});
+
+// The lock of the desktop in a shared folder of its own.
+function desktop(t) {
+  const lock = require('../gameplay-checks/desktop-lock.cjs');
+  const root = path.resolve(__dirname, '../../../..');
+  const previous = process.env.KZ_SHARED_LOCAL;
+  process.env.KZ_SHARED_LOCAL = path.join(scratch(t), 'shared');
+  t.after(() => {
+    if (previous === undefined) delete process.env.KZ_SHARED_LOCAL; else process.env.KZ_SHARED_LOCAL = previous;
+  });
+  const file = workspace.locations(root).locks.desktop;
+  assert(file.startsWith(process.env.KZ_SHARED_LOCAL), 'not the lock of this PC');
+  fs.mkdirSync(path.dirname(file), {recursive: true});
+  const owner = {pid: 4242, nonce: 'other', at: '2026-01-01T12:00:00.000Z', host: lock.host()};
+  const write = (change = {}) => fs.writeFileSync(file, JSON.stringify({...owner, ...change}));
+  return {...lock, root, file, write, read: () => JSON.parse(fs.readFileSync(file, 'utf8'))};
+}
+const written = Date.parse('2026-01-01T12:00:00.000Z');
+const gone = {runs: () => false, startOf: () => null};
+const living = {runs: () => true, startOf: () => written - 1000};
+
+test('DesktopLock_LivingOwner_IsNeverTaken', t => {
+  const {acquireLock, clearLock, root, file, write, read, NewerMs} = desktop(t);
+  const refused = (processes, change, label) => {
+    write(change);
+    const before = fs.readFileSync(file, 'utf8');
+    assert.throws(() => acquireLock(root, 'mine', processes), /^Error: DESKTOP_LOCKED/, label);
+    assert.equal(clearLock(root, 'other', processes), false, label);
+    assert.equal(fs.readFileSync(file, 'utf8'), before, label);
+  };
+  refused(living, {}, 'a living owner');
+  refused({runs: () => true, startOf: () => null}, {}, 'an owner whose start nobody knows');
+  refused({runs: () => true, startOf: () => written + NewerMs}, {}, 'a start that a corrected clock explains');
+  refused(gone, {host: 'linux another-pc'}, 'an owner on another system');
+  refused(gone, {host: undefined}, 'a lock of an older runner');
+  refused(gone, {pid: 'x'}, 'an owner without a process');
+  refused(undefined, {pid: process.pid, at: new Date().toISOString()}, 'this process, asked from the system');
+  fs.writeFileSync(file, '');
+  assert.throws(() => acquireLock(root, 'mine', gone), /DESKTOP_LOCKED/, 'a lock that is being written');
+  // Another run takes the old lock at the same moment.
+  write();
+  fs.writeFileSync(file + '.takeover', '');
+  assert.throws(() => acquireLock(root, 'mine', gone), /DESKTOP_LOCKED/);
+  assert.equal(read().nonce, 'other');
+  fs.unlinkSync(file + '.takeover');
+  // The old lock was replaced by a new one between the first look and the removal.
+  const faster = {runs() { write({nonce: 'faster'}); return false; }, startOf: () => null};
+  write();
+  assert.throws(() => acquireLock(root, 'mine', faster), /DESKTOP_LOCKED/);
+  assert.equal(read().nonce, 'faster');
+  assert.equal(fs.existsSync(file + '.takeover'), false);
+});
+
+test('DesktopLock_OwnerThatIsGone_IsReplaced', async t => {
+  const {acquireLock, clearLock, root, file, write, read, NewerMs} = desktop(t);
+  const taken = (processes, label) => {
+    const unlock = acquireLock(root, 'mine', processes);
+    assert.deepEqual([read().nonce, read().pid], ['mine', process.pid], label);
+    unlock();
+    assert.equal(fs.existsSync(file), false, label);
+  };
+  write();
+  taken(gone, 'a process that is gone');
+  write();
+  taken({runs: () => true, startOf: () => written + NewerMs + 1}, 'a new process with the old ID');
+  // A real process that takes the lock and ends without its cleanup.
+  const modulePath = path.join(__dirname, '../gameplay-checks/desktop-lock.cjs');
+  await run(process.execPath, ['-e', 'require(process.argv[1]).acquireLock(process.argv[2], "killed"); process.exit()',
+    modulePath, root], {cwd: root, env: process.env});
+  assert.equal(read().nonce, 'killed');
+  assert.equal(clearLock(root, 'mine'), false, 'the lock of another run stays');
+  assert.equal(clearLock(root, 'killed'), true);
+  assert.equal(fs.existsSync(file), false);
+  taken(undefined, 'a free desktop');
+});
+
 test('GroupLimit_UndeclaredBudget_UsesDefault', () => {
   const {groupLimit, defaultLimitMs} = require('./scenario-group.cjs');
   assert.equal(defaultLimitMs, 20 * 60_000);
