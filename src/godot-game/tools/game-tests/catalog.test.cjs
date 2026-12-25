@@ -264,6 +264,16 @@ test('changed native character sources select only their real active appearance 
 
 // World actors are instances of the generated rig scenes, so the generator and its scenes are world appearance too: a
 // change to either selects what a change to the rig scenes together with the world rig code selects.
+test('DesktopLock_Change_SelectsTheControlsThatTakeIt', () => {
+  const catalog = loadCatalog(root);
+  const chosen = file => select(catalog, {mode: 'phase-end', value: 8, changes: ['src/godot-game/tools/' + file]}).selected
+    .map(row => row.id).filter(id => id.includes('.runner.'));
+  const controls = ['integrity', 'processes', 'repeatability'].map(name => 'gameplay-checks.runner.' + name);
+  assert.deepEqual(chosen('gameplay-checks/desktop-lock.cjs').sort(), [...controls,
+    ...['integrity', 'processes', 'repeatability', 'timing', 'tracer'].map(name => 'lan-checks.runner.' + name)].sort());
+  assert.deepEqual(chosen('gameplay-checks/windows-input.ps1').sort(), controls);
+});
+
 test('RigGenerator_Change_SelectsTheRigSceneAndWorldAppearanceRows', () => {
   const catalog = loadCatalog(root);
   const pick = files => ids(select(catalog, {mode: 'phase-end', value: 8,

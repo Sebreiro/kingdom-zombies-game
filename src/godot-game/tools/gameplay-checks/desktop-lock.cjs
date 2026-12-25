@@ -18,6 +18,11 @@ const host = () => process.platform + ' ' + os.hostname();
 // started this long after the lock is another one. The time covers a clock that was corrected in between.
 const NewerMs = 60_000;
 
+// How long the system may take to say when a process started, and the longest time until a run is refused with the start
+// of its own process around it. Whoever waits for a refusal waits this long.
+const StartQueryMs = 20_000;
+const RefusalMs = StartQueryMs + 5000;
+
 function runs(pid) {
   try { process.kill(pid, 0); return true; } catch (error) { return error.code !== 'ESRCH'; }
 }
@@ -28,7 +33,7 @@ function startOf(pid) {
   if (process.platform !== 'win32') return null;
   const {status, stdout} = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
     '([DateTimeOffset](Get-Process -Id ' + pid + ' -ErrorAction Stop).StartTime).ToUnixTimeMilliseconds()'],
-  {encoding: 'utf8', windowsHide: true, timeout: 20_000});
+  {encoding: 'utf8', windowsHide: true, timeout: StartQueryMs});
   const at = Number(String(stdout ?? '').trim() || Number.NaN);
   return status === 0 && Number.isSafeInteger(at) ? at : null;
 }
@@ -73,7 +78,8 @@ function acquireLock(root, nonce, processes) {
   let descriptor;
   try { descriptor = fs.openSync(file, 'wx'); } catch (error) {
     if (error.code === 'EEXIST') {
-      throw new Error('DESKTOP_LOCKED: another run or interrupted-run lock; inspect recorded owner before removing');
+      throw new Error('DESKTOP_LOCKED: another run or interrupted-run lock; inspect recorded owner before removing '
+        + path.basename(file) + (fs.existsSync(file + '.takeover') ? ' and ' + path.basename(file) + '.takeover' : ''));
     }
     throw error;
   }
@@ -95,4 +101,4 @@ function clearLock(root, nonce, processes) {
   return removeGone(workspace.locations(root).locks.desktop, owner => owner.nonce === nonce, processes);
 }
 
-module.exports = {acquireLock, clearLock, ownerGone, host, NewerMs};
+module.exports = {acquireLock, clearLock, ownerGone, startOf, host, NewerMs, RefusalMs};

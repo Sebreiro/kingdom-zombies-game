@@ -3866,6 +3866,7 @@
     "pure": ["src/godot-game/core/", "src/godot-game/tests/verification/", "src/godot-game/multiplayer-abstractions/"],
     "foundation": ["src/godot-game/game/foundation/", "src/godot-game/game/assets/characters/rig/", "src/godot-game/tools/character-rig/", "src/godot-game/game/assets/ui/camp/", "src/godot-game/tools/interface-art/", "src/godot-game/game/assets/audio/", "src/godot-game/game/content/audio/", "src/godot-game/tools/character-audio/", "src/godot-game/game/project.godot", "src/godot-game/game/KingdomZombies.csproj", "src/godot-game/game/export_presets.cfg", "src/godot-game/game/.editorconfig", "src/godot-game/game/GeneratedReportAdapter.cs"],
     "solo-proof": ["src/godot-game/tools/gameplay-checks/", "src/godot-game/tools/godot-engine.cjs"],
+    "lan-runner": ["src/godot-game/tools/gameplay-checks/desktop-lock.cjs"],
     "solo-rendered": ["src/godot-game/tools/gameplay-checks/", ".planning/phases/02-playable-foundation/02-SCENARIOS.md"],
     "lan": ["src/godot-game/multiplayer-abstractions/", "src/godot-game/tools/lan-checks/", ".planning/phases/03-four-player-lan-foundation/03-SCENARIOS.md"],
     "inspection": ["src/godot-game/game/inspection/", "src/godot-game/game/assets/", "src/godot-game/game/content/", "src/godot-game/tools/character-rig/", "src/godot-game/tools/character-audio/", "src/godot-game/tools/asset-pipeline/scenarios.cjs", "src/godot-game/tools/asset-pipeline/hub-smoke.cjs", "src/godot-game/tools/asset-pipeline/rendered-contracts.cjs", ".planning/phases/04-asset-production/04-SCENARIOS.md"],

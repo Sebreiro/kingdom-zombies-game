@@ -344,7 +344,8 @@ test('DesktopLock_LivingOwner_IsNeverTaken', t => {
   // Another run takes the old lock at the same moment.
   write();
   fs.writeFileSync(file + '.takeover', '');
-  assert.throws(() => acquireLock(root, 'mine', gone), /DESKTOP_LOCKED/);
+  assert.throws(() => acquireLock(root, 'mine', gone), error => error.message.endsWith(' '
+    + path.basename(file) + ' and ' + path.basename(file) + '.takeover'));
   assert.equal(read().nonce, 'other');
   fs.unlinkSync(file + '.takeover');
   // The old lock was replaced by a new one between the first look and the removal.
@@ -353,6 +354,14 @@ test('DesktopLock_LivingOwner_IsNeverTaken', t => {
   assert.throws(() => acquireLock(root, 'mine', faster), /DESKTOP_LOCKED/);
   assert.equal(read().nonce, 'faster');
   assert.equal(fs.existsSync(file + '.takeover'), false);
+});
+
+// Without this answer a new process with the ID of a dead owner would keep the desktop for ever.
+test('DesktopLock_StartOfARealProcess_IsReadFromTheSystem', {skip: process.platform !== 'win32'}, () => {
+  const {startOf} = require('../gameplay-checks/desktop-lock.cjs');
+  const started = Date.now() - process.uptime() * 1000;
+  assert(Math.abs(startOf(process.pid) - started) < 5000, 'the start of this process');
+  assert.equal(startOf(2 ** 30 + 1), null, 'nobody has this ID');
 });
 
 test('DesktopLock_OwnerThatIsGone_IsReplaced', async t => {

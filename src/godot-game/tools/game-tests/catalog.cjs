@@ -256,7 +256,9 @@ function lanRows(manifest) {
       importance: critical ? 'Critical' : rendered || native ? 'High' : 'Normal',
       rationale: critical ? 'A host and a guest must each walk while the other observes the same state.' :
         deferred ? item.deferredReason : item.rationale,
-      tags: rendered ? ['foundation', 'lan', 'lan-rendered'] : ['foundation', 'lan', 'lan-proof'],
+      // The controls of the runner also take the lock of the desktop, which no other LAN row without a window does.
+      tags: rendered ? ['foundation', 'lan', 'lan-rendered']
+        : ['foundation', 'lan', 'lan-proof', ...(item.id.startsWith('runner.') ? ['lan-runner'] : [])],
       scenario: lanScenarios,
       setup: item.id === 'network.discovery-profile' ?
         'Use an owned pinned headless host and two successive profile processes sharing the same isolated profile root.' : item.setup,
