@@ -85,6 +85,32 @@ public sealed class CampClearingTreesTests
     }
 
     /// <summary>
+    /// A worker that chops at the oak stays when a new one stands beside it that finds no free place, whichever of them
+    /// has the lower id.
+    /// </summary>
+    [Theory]
+    [InlineData("left.clearing.1", Fourth, Second)]
+    [InlineData("right.clearing.1", Fourth, Second)]
+    [InlineData("right.clearing.1", Second, Fourth)]
+    public void NewcomerWithoutAPlace_LeavesTheOneWhoChops(string id, string chops, string comes)
+    {
+        FoundationSession session = Open();
+        Send(session: session, id: id, ordinal: 1, crew: [chops], distance: OakPlace);
+        Go(session: session, milliseconds: 500, steps: 50);
+        long middle = Clearing(session: session, id: id).XSubunits;
+        CampSafetyTests.Seed(session: session, edit: root =>
+        {
+            CampCrew.Hire(root: root, ids: comes);
+            CampSafetyTests.Move(root: root, id: comes, x: middle - (Math.Sign(value: middle) * (OakPlace + 300)));
+            CampReservesTests.DropWalk(root: root, survivorId: comes);
+        });
+        Go(session: session, milliseconds: 2000, steps: 50);
+        Distance(session: session, id: id, worker: chops).ShouldBe(expected: OakPlace / 1000.0);
+        Distance(session: session, id: id, worker: comes).ShouldBe(expected: (OakPlace + 300) / 1000.0);
+        CampSafetyTests.Activity(session: session, id: comes).TargetId.ShouldBe(expected: id);
+    }
+
+    /// <summary>
     /// The rule and the picture agree on the middle and the width of every trunk: the birch 4.75 u and the oak 1 u from
     /// the centre of the clearing, both on the side of the camp. The right side is the mirror of the left one. The
     /// wood is drawn on both sides of the middle at least as wide as the rule says.
@@ -137,6 +163,7 @@ public sealed class CampClearingTreesTests
         }
     }
 
+    private const long OakPlace = 1400;
     private const double AxeReach = WorkGround.AxeReachSubunits / 1000.0;
     private static readonly Lazy<Art> _art = new(valueFactory: CampWorldCueTests.Packaged);
 

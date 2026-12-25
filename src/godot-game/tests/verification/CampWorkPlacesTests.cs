@@ -167,6 +167,34 @@ public sealed class CampWorkPlacesTests
     }
 
     /// <summary>
+    /// A newcomer that finds no free place beside a worker that hammers stays where it is, and so does the worker,
+    /// whichever of them has the lower id or is nearer to the wall.
+    /// </summary>
+    [Theory]
+    [InlineData(Fourth, Second, 24_000, 23_700)]
+    [InlineData(Fourth, Fifth, 24_000, 23_700)]
+    [InlineData(Fourth, Second, 23_900, 24_200)]
+    [InlineData(Fourth, Fifth, 23_900, 24_200)]
+    public void NewcomerWithoutAPlace_SendsNobodyAway(string hammers, string comes, int stands, int beside)
+    {
+        FoundationSession session = Site(ids: [hammers], x: stands);
+        Go(session: session, steps: 5);
+        CampSafetyTests.Seed(session: session, edit: root =>
+        {
+            CampCrew.Hire(root: root, ids: comes);
+            CampSafetyTests.Move(root: root, id: comes, x: beside);
+            CampReservesTests.DropWalk(root: root, survivorId: comes);
+        });
+        for (int step = 0; step < 40; step++)
+        {
+            session.Step(elapsedMilliseconds: Step);
+            Positions(session: session, ids: [hammers, comes]).ShouldBe(expected: [stands, beside]);
+        }
+
+        CampSafetyTests.Activity(session: session, id: comes).Kind.ShouldBe(expected: CampActivityKind.Building);
+    }
+
+    /// <summary>
     /// The longest step of the game is shorter than 150 ms (<see cref="WorkPlaces.LongestWalkSubunits"/>). In even and
     /// uneven steps up to it nobody walks back or past the middle of the target, everybody comes to rest, and two who
     /// stand have their shoulder room.

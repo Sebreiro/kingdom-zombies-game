@@ -16,9 +16,13 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// <para>
 /// Nothing is stored. The distances of the people who stand there decide. A worker that stands keeps its place as long
 /// as nobody who goes before it stands nearer than the shoulder room. The one that has this work already goes before a
-/// newcomer, then the lower survivor id. Everybody else walks on to the first free place that lies nearer to the
-/// target, and never back; the ones on the way choose first. When there is none it stays where it is, or goes to the
-/// last tree of the clearing. The host decides this for everybody.
+/// newcomer, then the one nearer to the target, then the lower survivor id. Everybody else walks on to the first free
+/// place that lies nearer to the target, and never back; the ones on the way choose first. When there is none it stays
+/// where it is, or goes to the last tree of the clearing. The host decides this for everybody.
+/// </para>
+/// <para>
+/// So a newcomer without a free place sends nobody away, also not later, when it has the work too: a place that is
+/// free for the outer one of two people is free for the inner one as well, and the newcomer has found none.
 /// </para>
 /// <para>
 /// The places change no work: a worker counts from the edge of the full reach on, also on its way to its place.
@@ -69,6 +73,7 @@ internal static class WorkPlaces
                 side: Math.Sign(value: x - work.X));
         Spot[] spots = [.. Spots(bundle: context.Candidate, survivor: survivor, work: work, x: x)
                 .OrderBy(keySelector: spot => !spot.Held)
+                .ThenBy(keySelector: spot => spot.Distance)
                 .ThenBy(keySelector: spot => spot.Id, comparer: StringComparer.Ordinal)];
         var taken = new List<decimal>();
         ImmutableHashSet<string> settled = [.. spots.Where(predicate: spot => !spot.Walking
