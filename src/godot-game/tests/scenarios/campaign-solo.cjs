@@ -258,8 +258,9 @@ function nightWatch(state, peer, content) {
     const {drawFrame} = pictures[name]?.draw ?? run.last(peer);
     for (let frame = drawFrame - 1; frame <= drawFrame + 6; frame++) saved.add(frame);
   };
-  const watch = async (until, names = open) => {
-    const hurt = draw => draw.input.hud?.Health < 50;
+  // In front of the wall the watch ends when the player is hurt. Behind it no spitter can reach him.
+  const watch = async (until, names = open, safe = false) => {
+    const hurt = draw => !safe && draw.input.hud?.Health < 50;
     while (now() < until && names().length && !hurt(run.last(peer))) {
       const seen = await run.after(peer, draw => reading.of(draw.input).now >= until || hurt(draw)
         || names().some(name => shows(draw, name)), 'the effects of the night', 0, until - now() + 10_000);
@@ -341,14 +342,19 @@ async function mutedNight(state, peer, start, content, first) {
       side = other;
       await walk(state, peer, 0, 'the fire');
     }
-    // The archers of a tower hit a bloater from 28 u on, so it dies far in front of the wall. The player stands
-    // 5 u in front of it then, and the view reaches that far.
+    // The archers of a tower hit a bloater from 28 u on, so it dies far in front of the wall. The player goes 5 u out
+    // when it comes near, and the view reaches that far. A spitter hits him there, so he waits behind the wall before,
+    // and he goes back when he is hurt. The rest of the way of the bloater is in the view from there too.
     const bloater = next.Archetype === 'bloater';
-    await behind(bloater ? -5000 : BehindWall);
+    await behind(BehindWall);
     await fightTo(state, peer, next.Arrival - (bloater ? 24_000 : 8000), edges, {near: 1000, close: 500});
     const wanted = () => brings[next.Archetype].filter(name => open().includes(name));
-    await watch(next.Arrival + 20_000, wanted);
+    if (bloater && run.last(peer).input.hud?.Health >= 50) {
+      await behind(-5000);
+      await watch(next.Arrival + 20_000, wanted);
+    }
     await behind(BehindWall);
+    await watch(next.Arrival + 20_000, wanted, true);
   }
   if (open().length) throw new Error('CAMPAIGN_EFFECT_MISSING ' + open().join());
   requireTime(now(), NightAt, NightEnd, 'the end of the night row');

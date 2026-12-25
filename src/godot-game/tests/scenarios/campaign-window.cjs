@@ -610,8 +610,9 @@ const figuresShown = draw => [...figuresOf(draw).values()].filter(({x, y}) => x 
 
 // The crowd at the wall at night: at least three zombies stand in the view, each of them has a figure at the place of
 // the record, and the picture shows as many figures as it must. A guest draws a little later than his record, so a
-// figure can be behind, and one at the edge can be outside. The fastest zombie runs 1.5 u, or 60 pixels, in half a second.
-const LatePixels = 60;
+// figure can be behind, and one at the edge can be outside. In 9,000 figures of a guest in real time it was 10 pixels at
+// most, and the picture of the host has none.
+const LatePixels = 30;
 function crowdDrawn(draw) {
   const living = Object.entries(zombiesInView(draw));
   if (living.length < LeastCrowd) return 'only ' + living.length + ' zombies are in the view';
