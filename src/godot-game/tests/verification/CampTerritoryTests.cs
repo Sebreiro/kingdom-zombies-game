@@ -5,7 +5,6 @@ using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp.Sites;
-using KingdomZombies.Core.Camp.Territory;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 using Shouldly;
@@ -99,7 +98,7 @@ public sealed class CampTerritoryTests
         Barrier(world: root.World, id: "left.portal.1").ShouldBe(expected: (-101_000L, -6_000L, -99_000L, 64_000L));
         CampSiteRecords.Rows(root: root).Where(predicate: row => row.Kind != SiteKind.Main)
                 .Select(selector: row => row.State).Distinct().ShouldBe(expected: [SiteState.Unbuilt]);
-        CampTerritoryRecords.PortalRows(root: root).Count(predicate: row => row.Active).ShouldBe(expected: 6);
+        root.Camp.Territory.Portals.Count(predicate: portal => portal.Active).ShouldBe(expected: 6);
         root.World.CampBorders.ShouldBe(expected: (-12_000L, 12_000L));
     }
 
