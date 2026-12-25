@@ -354,7 +354,8 @@ async function orders(state) {
   assert.equal(finalStash + purses, openingStash + openingPurses - wages - tier.price - tier.repairFee,
     'carried money plus stash money');
   return evidence(state, 'camp.headless.lan.orders', peers, {identity, withdrawn, workers, wages,
-    build: {status: build.status, notice: notice.campWindow, charged}, built: site(built, wallId), shots, damaged: site(damaged, wallId), race,
+    build: {status: build.status, notice: notice.campWindow, charged}, built: site(built, wallId),
+    shots, damaged: site(damaged, wallId), race,
   host: {status: far.runAction.status, purse: [purseFar, farAfter]}, mid, closed: site(closed, wallId),
   completion: completions[0], money: {openingStash, finalStash, purses}, convergences, steps: state.steps});
 }

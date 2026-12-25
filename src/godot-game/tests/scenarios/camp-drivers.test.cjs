@@ -512,7 +512,8 @@ test('HeadlessDrivers_JobControls_AreNodesOfTheGame', () => {
   }
   for (const file of ['camp-headless.cjs', 'camp-headless-lan.cjs']) {
     const source = fs.readFileSync(path.join(__dirname, file), 'utf8');
-    assert.doesNotMatch(source, /RosterRows|DetailBody|Fireside(?:Limit|Full)|firesideCapacity|NotAtMainBuilding/, file);
+    assert.doesNotMatch(source,
+      /RosterRows|DetailBody|Fireside(?:Limit|Full)|firesideCapacity|NotAtMainBuilding/, file);
   }
 });
 

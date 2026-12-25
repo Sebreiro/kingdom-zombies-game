@@ -1818,8 +1818,9 @@ async function repairs(state) {
   const accepted = workers.length + 1 + roles.length + 4 + 1;
   assert.equal(eventsOf(rows, 'Payment').length, accepted, 'one payment per accepted purchase');
   const spent = withdrawn.carried - money(towered);
-  assert.equal(spent, workers.length * rolePrice(config, 'worker') + wallTier.price + roles.length * rolePrice(config, 'gatherer') + mainTier.repairFee
-    + wallTier.repairFee + towerTier.price + clearPrice + rolePrice(config, 'worker'), 'exact total charges');
+  assert.equal(spent, (workers.length + 1) * rolePrice(config, 'worker') + roles.length * rolePrice(config,
+    'gatherer') + wallTier.price + mainTier.repairFee + wallTier.repairFee + towerTier.price + clearPrice,
+  'exact total charges');
   // The single worker deposits and takes a hammer first, then serves main, the wall and the tower, and never the
   // clearing.
   onlyWorkersWork(rows);
