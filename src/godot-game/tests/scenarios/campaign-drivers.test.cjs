@@ -1023,9 +1023,18 @@ test('ContactLimits_TooManyOrNoStrikers_Violates', () => {
   const few = sample => { strikes(sample).splice(0, 5); sample.needs = 'structure'; };
   refuses(contactLimits, few, /no structure had two attackers/);
   assert.equal(judged(contactLimits, sample => { sample.needs = 'structure'; }), null);
-  const nobody = /^no survivor had more zombies around him than may strike him$/;
-  refuses(contactLimits, sample => { sample.rows[0].around['survivor-01'] = 3; }, nobody, 'nobody had to wait');
+  const nobody = /^no zombie had to wait 1000 ms at a survivor, only 0$/;
+  refuses(contactLimits, sample => sample.rows[0].around['survivor-01'].pop(), nobody, 'nobody had to wait');
   refuses(contactLimits, sample => strikes(sample).splice(6, 2), nobody, 'a free place that nobody took');
+  refuses(contactLimits, sample => { sample.rows[0].Until = 1999; }, /, only 999$/, 'the look ends too early');
+  const parts = (sample, next, more = {}) => {
+    const [row] = sample.rows;
+    sample.rows = [{...row, Until: 1500}, {...structuredClone(row), Elapsed: next, Until: next + 600, ...more}];
+  };
+  assert.equal(judged(contactLimits, sample => parts(sample, 1600)), null, 'one wait in two rows');
+  refuses(contactLimits, sample => parts(sample, 1800), /, only 600$/, 'nobody knows what happened in between');
+  refuses(contactLimits, sample => parts(sample, 1600, {around: {...sample.rows[0].around,
+    'survivor-01': [7, 8, 9, 10, 12].map(index => 'zombie-' + index)}}), /, only 600$/, 'another zombie waits');
   refuses(contactLimits, sample => { delete sample.rows[0].around['survivor-02']; }, /^nobody counted .* survivor-02 at/);
   refuses(contactLimits, sample => { sample.needs = 'camp'; }, /^nobody knows the need camp$/);
 });
@@ -1849,8 +1858,46 @@ test('CombatSpan_TwoVictimsAndACrowd_AreBothTold', t => {
   const told = span.read();
   assert.equal(told.impacts.size, 2, 'one spit in one moment at two people');
   assert.match(headless.oneHitPerSpit({spits: ['5'], impacts: [...told.impacts.values()]}), /^spit 5 ended twice/);
-  assert.deepEqual(told.contacts.map(({around, strikes}) => [around, strikes.length]), [[{'survivor-01': 4}, 3]]);
-  assert.equal(headless.contactLimits({needs: 'survivor', rows: told.contacts}), null);
+  assert.deepEqual(told.contacts.map(({around, strikes}) => [around['survivor-01'], strikes.length]),
+    [[[1, 2, 3, 4].map(index => 'zombie-' + index), 3]]);
+  assert.match(headless.contactLimits({needs: 'survivor', rows: told.contacts}), /^no zombie had to wait .* only 0$/);
+});
+
+// Six zombies come to a player in a game that lets `limit` of them strike at once. The reader of the fight and its judge
+// look at each record, as `crowdAround` does, until a zombie has waited long enough or a rule is broken.
+test('CrowdAround_GameWithoutTheLimit_IsAlwaysCaught', t => {
+  const content = headless.helpers.campaignContent(repository);
+  const reach = content.zombies.common.unarmedReachUnits * 1000;
+  const names = Array.from({length: 6}, (_, index) => 'zombie-' + (index + 1));
+  const played = (seed, limit) => {
+    const peer = gamePeer(t);
+    peer.record(auditRow({Zombies: names.map(Id => ({Id, TargetId: 'survivor-01', Items: []}))}));
+    peer.write(spanRecord(0));
+    const span = headless.helpers.combatSpan({nonce: 'n'}, peer, {frame: 1}, content);
+    const zombies = names.map((_, index) => ({x: (index % 2 ? -1 : 1) * (1500 + (seed * 1319 + index * 2741) % 6000),
+      speed: [150, 270, 130, 150, 100, 150][(index + seed) % 6], since: -1, until: -1}));
+    for (let now = 100; now < 15_000; now += 100) {
+      for (const zombie of zombies) {
+        const side = Math.sign(zombie.x);
+        zombie.x = side * Math.max(reach - 60, Math.abs(zombie.x) - zombie.speed);
+        const free = zombies.filter(({until}) => until > now).length < limit;
+        if (Math.abs(zombie.x) <= reach && zombie.until <= now && free) {
+          Object.assign(zombie, {since: now, until: now + 700 + 100 * seed});
+        }
+      }
+      const Strikes = zombies.flatMap(({since, until}, index) => until > now ? [[index, since, until, null]] : []);
+      peer.write(spanRecord(now, {Actors: [{Id: 'survivor-01', X: 0, Hostile: false}],
+        Hostiles: crowd(zombies.map(({x}) => x), Strikes)}));
+      const rows = span.read().contacts;
+      const found = rows.length ? headless.contactLimits({needs: 'survivor', rows}) : 'nobody strikes';
+      if (found === null || /too many/.test(found)) return found;
+    }
+    return 'nobody waited';
+  };
+  for (let seed = 0; seed < 6; seed++) {
+    assert.equal(played(seed, 3), null, 'crowd ' + seed);
+    for (const limit of [4, 6]) assert.match(played(seed, limit), /one too many at survivor-01/, limit + ' in ' + seed);
+  }
 });
 
 // Records are up to half a second apart. The first one that shows a strike can come after the death of its victim.

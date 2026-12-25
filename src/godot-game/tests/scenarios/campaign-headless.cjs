@@ -13,7 +13,7 @@ const {lines} = require('../../tools/lan-checks/rendered.cjs');
 const native = require('./survivors-headless.cjs');
 const camp = require('./camp-headless.cjs');
 const {rules, pieces} = require('./campaign-prohibitions.cjs');
-const {contains, textsOf, newsSince, placesOf: placesInRecord} = require('./campaign-records.cjs');
+const {contains, textsOf, newsSince, placesOf: placesInRecord, HalfStep} = require('./campaign-records.cjs');
 
 const {key, wait, inject, receipt, endRun, recordsAfter, framesAfter} = native.helpers;
 const {NearStepMs, FarStepMs} = camp;
@@ -340,14 +340,37 @@ function mostAttackers(rows) {
   return most;
 }
 
-// Whether in a moment more zombies stand around a survivor than may strike him, and as many as may do it.
-const limitHolds = ({strikes, around}) => Object.entries(around).some(([target, count]) => kindOf(target) === 'survivor'
-  && count > contactLimit(target) && shareOut(strikes).counts[target] === contactLimit(target));
-// `around` counts the zombies that could strike each target at that moment, whether they do or not. A limit is seen
-// at work only when more zombies stand there than may strike, and as many strike as may. `needs` names what the row
-// must have seen: 'survivor' for that, or 'structure' for two attackers at one structure.
-const contactLimits = judge({needs: 'text', rows: [{Elapsed: 'number', strikes: [{Id: 'text', Targets: ['text']}],
-  around: {}}]}, ({needs, rows}) => {
+// The longest time that a zombie had to wait at a survivor: it stood in reach of him and did not strike, while as many
+// others struck him as may. Without the limit it would strike in the next step of the game, so ten steps of the row are
+// more than it can need. Between two rows of one wait there may be a few steps without a record of a strike.
+const WaitGapMs = 250;
+const HeldMs = 1000;
+function longestWait(rows) {
+  let waits = new Map();
+  let longest = {Waited: 0};
+  let last = -Infinity;
+  for (const {Elapsed, Until, strikes, around} of rows) {
+    const {counts} = shareOut(strikes);
+    const now = new Map();
+    for (const [target, ids] of Object.entries(around)) {
+      if (kindOf(target) !== 'survivor' || counts[target] !== contactLimit(target)) continue;
+      for (const Id of ids.filter(id => !strikes.some(strike => strike.Id === id))) {
+        const From = Elapsed - last <= WaitGapMs && waits.get(Id + ' ' + target) || Elapsed;
+        now.set(Id + ' ' + target, From);
+        if (Until - From > longest.Waited) longest = {Id, Target: target, From, Waited: Until - From};
+      }
+    }
+    [waits, last] = [now, Until];
+  }
+  return longest;
+}
+const limitHolds = rows => longestWait(rows).Waited >= HeldMs;
+// A row tells what holds from `Elapsed` to `Until`. `around` names the zombies that could strike each target, whether
+// they do or not. A limit is seen at work only when a zombie waits at a survivor, longer than it can need for anything
+// else. `needs` names what the row must have seen: 'survivor' for that, or 'structure' for two attackers at one
+// structure.
+const contactLimits = judge({needs: 'text', rows: [{Elapsed: 'number', Until: 'number',
+  strikes: [{Id: 'text', Targets: ['text']}], around: {}}]}, ({needs, rows}) => {
   const broken = first(rows, ({Elapsed, strikes}) => {
     if (new Set(strikes.map(strike => strike.Id)).size < strikes.length) return 'a zombie strikes twice at ' + Elapsed;
     const {left} = shareOut(strikes);
@@ -356,13 +379,14 @@ const contactLimits = judge({needs: 'text', rows: [{Elapsed: 'number', strikes: 
   });
   if (broken) return broken;
   const lone = first(rows, ({Elapsed, strikes, around}) => {
-    const target = strikes.flatMap(({Targets}) => Targets).find(id => !(around[id] > 0));
+    const target = strikes.flatMap(({Targets}) => Targets).find(id => !around[id]?.length);
     return target ? 'nobody counted the zombies around ' + target + ' at ' + Elapsed : null;
   });
   if (lone) return lone;
   if (needs === 'structure') return mostAttackers(rows).structure >= 2 ? null : 'no structure had two attackers at once';
   if (needs !== 'survivor') return 'nobody knows the need ' + needs;
-  return rows.some(limitHolds) ? null : 'no survivor had more zombies around him than may strike him';
+  const {Waited} = longestWait(rows);
+  return Waited >= HeldMs ? null : 'no zombie had to wait ' + HeldMs + ' ms at a survivor, only ' + Waited;
 });
 
 // An impact stays in many records. One end of a shot is its shot, its time and its victim, so a shot that hits two in
@@ -856,9 +880,10 @@ Object.assign(judges, {
       [-99_000, 700, 'jump'], [-98_200, 0, 'faster'], [-99_000, 0, 'idle']]
       .map(([X, Height, Movement]) => ({X, Height, Movement}))}},
   contactLimits: {judge: contactLimits, mayBeEmpty: [],
-    good: {needs: 'survivor', rows: [{Elapsed: 1000, strikes: [...[1, 2, 3, 4, 5, 6].map(index => ({
+    good: {needs: 'survivor', rows: [{Elapsed: 1000, Until: 2000, strikes: [...[1, 2, 3, 4, 5, 6].map(index => ({
       Id: 'zombie-' + index, Targets: ['right.wall.1']})), ...[7, 8, 9, 10].map(index => ({Id: 'zombie-' + index,
-      Targets: ['survivor-01', 'survivor-02']}))], around: {'right.wall.1': 6, 'survivor-01': 5, 'survivor-02': 4}}]}},
+      Targets: ['survivor-01', 'survivor-02']}))], around: {'right.wall.1': ['zombie-1'],
+      'survivor-01': [7, 8, 9, 10, 11].map(index => 'zombie-' + index), 'survivor-02': ['zombie-10']}}]}},
   oneHitPerSpit: {judge: oneHitPerSpit, mayBeEmpty: [],
     good: {spits: ['a', 'b', 'c'], impacts: [...Array(10).fill({Id: 'a', At: 5000, Type: 'Spit', Kind: 'Defense',
       TargetId: 'right.wall.1'}), {Id: 'b', At: 6000, Type: 'Spit', Kind: 'Terrain', TargetId: 'ground'},
@@ -1379,9 +1404,11 @@ const splashReach = 3000;
 
 // What the complete records and the audit tell about a fight: the strikes in progress with everything they can reach,
 // the spits and impacts, the drawn effects, the bursts, and the places of all people. A strike without an aim is a
-// melee strike. A zombie that no longer reaches anybody does not strike any more. The first record of a strike can come
-// after the death of its victim or the fall of its wall. So a corpse with the time of the strike and a structure that
-// stood in the last record count as reached too.
+// melee strike. It takes one of the places at its target until its end, also when one of the two walks away (U-92). The
+// first record of a strike can come after the death of its victim or the fall of its wall. So a corpse with the time of
+// the strike and a structure that stood in the last record count as reached too. A strike that can have been at
+// somebody who is gone counts no more.
+// The first record of a strike comes a little later than the strike. The slack is the way of both in that time.
 const ReachSlack = 300;
 function combatSpan(state, peer, before, content) {
   const kinds = content.zombies.archetypes.map(entry => entry.archetypeId);
@@ -1397,7 +1424,7 @@ function combatSpan(state, peer, before, content) {
     for (; read < rows.length; read++) for (const zombie of rows[read].Zombies) known.set(zombie.Id, zombie);
   };
   const reachOf = id => Math.max(fists, ...blades.filter(blade => known.get(id)?.Items
-    .some(item => item.Definition === blade.itemRef)).map(blade => blade.reachUnits)) * SubunitsPerUnit + ReachSlack;
+    .some(item => item.Definition === blade.itemRef)).map(blade => blade.reachUnits)) * SubunitsPerUnit;
   let shown = '';
   let stood = [];
   // The place of each spitter in the last record and the first moment at which it could spit again.
@@ -1415,6 +1442,7 @@ function combatSpan(state, peer, before, content) {
         .map(corpse => ({Id: corpse.SurvivorId, way: Math.abs(corpse.X - x)})),
       ...[...boxes, ...at === null ? [] : gone].map(box => ({Id: box.Id, way: wayTo(box, x)}))].filter(({way}) => way <= reach)
       .sort((a, b) => a.way - b.way).map(entry => entry.Id);
+    const there = new Set([...people, ...boxes].map(({Id}) => Id));
     const active = [];
     const around = {};
     const spitters = new Map();
@@ -1430,29 +1458,31 @@ function combatSpan(state, peer, before, content) {
           if (kinds[Bits[index] >> 3 & 7] === 'spitter') told.fired.set(key, {Since: since, X: X[index] * 10});
           continue;
         }
-        const reached = inReach(X[index] * 10, reachOf(Id));
         if (!told.strikes.has(key)) {
           const own = known.get(Id)?.TargetId;
-          const met = inReach(X[index] * 10, reachOf(Id), since);
+          const met = inReach(X[index] * 10, reachOf(Id) + ReachSlack, since);
           told.strikes.set(key, {Id, Since: since, Targets: met.includes(own)
             ? [own, ...met.filter(target => target !== own)] : met});
         }
-        const Targets = told.strikes.get(key).Targets.filter(target => reached.includes(target));
-        if (now < until && Targets.length) active.push({Id, Targets});
+        const {Targets} = told.strikes.get(key);
+        if (now < until && Targets.length && Targets.every(target => there.has(target))) active.push({Id, Targets});
       }
     }
     for (const [id, last] of ready) if (!spitters.has(id) && last.From < now) told.lost.push({...last, Until: now});
     ready = spitters;
-    // Everybody whose fists or blade reach somebody could strike him, whether a place is free or not. A zombie that
-    // shoots or spits comes no nearer to strike.
+    // Everybody who strikes, and everybody whose fists or blade reach somebody: he could strike him, whether a place is
+    // free or not. A zombie stops as soon as it has the reach, and its row gives that place rounded, so half a step is
+    // allowed. A zombie that shoots or spits comes no nearer to strike.
     if (active.length) for (const {Ids, X, Bits} of world.Hostiles) {
       Ids.forEach((id, index) => {
-        if (['archer', 'spitter'].includes(kinds[Bits[index] >> 3 & 7]) && !active.some(({Id}) => Id === id)) return;
-        for (const target of inReach(X[index] * 10, reachOf(id))) around[target] = (around[target] ?? 0) + 1;
+        const strike = active.find(({Id}) => Id === id);
+        if (['archer', 'spitter'].includes(kinds[Bits[index] >> 3 & 7]) && !strike) return;
+        for (const target of strike?.Targets ?? inReach(X[index] * 10, reachOf(id) + HalfStep)) (around[target] ??= []).push(id);
       });
     }
     const text = JSON.stringify([active, around]);
-    if (active.length && text !== shown) told.contacts.push({Elapsed: now, strikes: active, around});
+    if (active.length && text === shown) told.contacts.at(-1).Until = now;
+    else if (active.length) told.contacts.push({Elapsed: now, Until: now, strikes: active, around});
     shown = text;
     for (const spit of world.Spits) told.spits.add(String(spit.Id));
     for (const {Id, X, At, Type, Kind, TargetId} of world.Impacts) {
@@ -1911,8 +1941,9 @@ async function sources(state) {
 
 // A second run in which the player waits for the defenders that his hit calls. He stands so far away that all six are
 // outside before the first one reaches him. Then he walks between them, so they come from both sides, and more stand
-// around him than may strike him. With a bow and blades the first ones can kill him before that. Then they have gathered
-// at his body and come to the camp close together. The next survivor puts on the armor and walks into their middle, so
+// around him than may strike him. The row watches until one of them has waited there for a second while three strike:
+// in a game without the limit it would strike at once. With a bow and blades the first ones can kill him before that.
+// Then they have gathered at his body and come to the camp close together. The next survivor puts on the armor and walks into their middle, so
 // they all reach him in the same moment. An archer stops 11 u away, so it does not help to wait for them.
 async function crowdAround(state) {
   const {peer} = await enterCampaign(state, 'solo', 'camp');
@@ -1931,13 +1962,13 @@ async function crowdAround(state) {
     || brief.Survivor.X >= middle(), {near: 100});
   await between();
   let next = null;
-  while (!combat.read().contacts.some(limitHolds)) {
-    requireTime(reading(peer).now, called, called + 60_000, 'more than three zombies around the player');
+  while (!limitHolds(combat.read().contacts)) {
+    requireTime(reading(peer).now, called, called + 60_000, 'a zombie that has to wait at the player');
     if (reading(peer).brief.Survivor) {
       await watchTo(state, peer, reading(peer).now + 100, {near: 100});
       continue;
     }
-    if (next) throw new Error('CAMPAIGN_CROWD ' + Id + ' and ' + next + ' died before three struck one of them');
+    if (next) throw new Error('CAMPAIGN_CROWD ' + Id + ' and ' + next + ' died before a zombie had to wait at one of them');
     await pass(state, peer, 1000, 'the respawn delay');
     await seen(state, peer, entry => entry.spectator?.CanRespawn, 'Respawn is offered');
     await camp.helpers.activate(state, peer, 'SpectatorCard/Respawn');
@@ -1951,7 +1982,7 @@ async function crowdAround(state) {
   const {contacts} = combat.read();
   combat.stop();
   requireRule('contactLimits', contactLimits({needs: 'survivor', rows: contacts}));
-  return {called, next, crowd: contacts.find(limitHolds), records: contacts.length, end: requireTime(reading(peer).now, 0,
+  return {called, next, wait: longestWait(contacts), records: contacts.length, end: requireTime(reading(peer).now, 0,
     120_000, 'the end of the second run')};
 }
 
@@ -4469,7 +4500,7 @@ module.exports = {
     stepToEnd, requireLost, ownStateOf,
     continueRun, siteOf, rallyOf, sendTerms, ownPeople, textsOf, placeRow, placeSpan},
   rules, judges, plantsRefilled, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
-  stashKept, contactLimits, warriorsHold, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, atDawn,
+  stashKept, contactLimits, warriorsHold, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, longestWait, atDawn,
   retreatSet, retreatTarget, wayOut, exitClean, noJump, holdTime, duskChange, behindBarrier, aimHeight,
   sidesBalanced, squadKept, squadDestroys, threatsFirst, firstThreat, throughDusk, rallyPlace,
   squadMakeup, borderFallback, engageRange, returnOnce, outcomeOnce, frozen, onlyDismissed, revealed,
