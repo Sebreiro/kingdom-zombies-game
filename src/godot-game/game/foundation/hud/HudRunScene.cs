@@ -168,14 +168,13 @@ internal sealed class HudRunScene : IDisposable
         return label;
     }
 
-    /// <summary>A text without a box: a thin dark shadow keeps it readable over a bright sky.</summary>
+    /// <summary>A text without a box: a dark outline keeps it readable over bright leaves and a bright sky.</summary>
     internal Label OpenText(Control parent, string name, Rect2 at)
     {
         _gateway.RequireThread();
         Label label = Text(parent: parent, name: name, at: at);
-        label.AddThemeColorOverride(name: "font_shadow_color", color: Colors.Black with { A = 0.85f });
-        label.AddThemeConstantOverride(name: "shadow_offset_x", constant: 1);
-        label.AddThemeConstantOverride(name: "shadow_offset_y", constant: 1);
+        label.AddThemeColorOverride(name: "font_outline_color", color: StylePalette.EmptySlot);
+        label.AddThemeConstantOverride(name: "outline_size", constant: 5);
         return label;
     }
 
