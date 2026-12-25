@@ -1918,7 +1918,7 @@ const placedRecord = change => {
     Bodies: [{Id: 'dead', Ids: ['zombie-2'], Targets: ['run.corpse.2'], X: [9000]}],
     Corpses: [{Id: 'run.corpse.1', X: 500}], Loot: [{Id: 'run.pile.1', X: 500}]};
   const row = {survivors: {Brief: {Elapsed: 5}, World}, campaign: {Map: {Explored: [-32_000, 101_000], Markers: []}},
-    sounds: {Played: ['zombie.step:zombie-1']}};
+    sounds: {Played: ['zombie.step:zombie-1'], Started: 1}};
   change?.(row, World);
   return row;
 };
@@ -1954,8 +1954,10 @@ test('RecordNews_NewValue_IsNamedWithItsPlace', () => {
   assert.deepEqual(news(row => { row.campaign.Map.Markers.push({Kind: 'ruin', Id: 'left.portal.1', X: 1}); }),
     ['campaign.Map.Markers[left.portal.1].Kind=ruin', 'campaign.Map.Markers[left.portal.1].Id=left.portal.1',
       'campaign.Map.Markers[left.portal.1].X=1']);
-  assert.deepEqual(news(row => row.sounds.Played.push('step.grass:survivor-01', 'portal.warning:right.portal.1')),
-    ['sounds.Played[]=portal.warning:right.portal.1'], 'the steps of people are no news');
+  const play = (...names) => row => { row.sounds.Played.push(...names); row.sounds.Started += names.length; };
+  assert.deepEqual(news(play('step.grass:survivor-01', 'land.light:survivor-02', 'effort.jump:survivor-02',
+    'portal.warning:right.portal.1')), ['sounds.Played[]=portal.warning:right.portal.1'], 'people are no news');
+  assert.deepEqual(news(play('effort.strike:survivor-01')), ['sounds.Played[]=effort.strike:survivor-01']);
   assert.deepEqual(news((row, world) => { world.Hostiles = []; }), [], 'what goes away is no news');
   for (const [reason] of records.everChanging) assert(reason.length > 10, 'every exception has its reason');
 });
@@ -2021,3 +2023,46 @@ test('CampaignDrivers_Waits_AreBoundedByState', () => {
   assert(timers("const {scheduler} = require('node:timers/promises');"), 'the check finds the timer module');
   assert(!timers("throw new Error('setTimeout(');"), 'a text is no call');
 });
+// People, animals and the own body go on in a silent game. Nothing beside their members is excused for that.
+test('RecordNews_WarningBesideAnEverydayChange_IsNews', () => {
+  const base = change => {
+    const row = placedRecord((record, world) => {
+      world.Actors = [{Id: 'survivor-02', X: 100, Facing: 1, Movement: 'idle', Hostile: false, AimX: null}];
+      world.People = [{Id: 'survivor-02', Activity: 'Idle', Reason: null, AtMainBuilding: true}];
+      world.Wildlife = [{Id: 'left.wildlife.1.d1.deer.1', X: -44_000, Facing: 1}];
+      Object.assign(record, {campArt: ['left.wildlife.1.d1.deer.1:standing', 'left.portal.1:active'], snapshot: {Revision: 1,
+        Participants: [{BindingId: 'local', Label: 'Survivor', Actor: {PositionSubunits: 0, Facing: 1}}]}});
+      record.survivors.Views = {nearby: {Header: {Count: 1}}, camp: {Revision: 1, Header: {AtMainBuilding: true},
+        Rows: [{Kind: 'camp-role', TargetId: 'survivor-02/hunter', Status: 'Accepted'}]}};
+      record.sounds = {Played: ['camp.alarm:main', 'step.ground.walk:survivor-02'], Started: 40};
+    });
+    change?.(row, row.survivors.World, row.survivors.Views);
+    return row;
+  };
+  const news = change => records.newsSince(base())(base(change));
+  assert.deepEqual(news((row, world, views) => {
+    Object.assign(world.Actors[0], {X: 900, Facing: -1, Movement: 'walk'});
+    Object.assign(world.People[0], {AtMainBuilding: false, Activity: 'CollectingEquipment', TargetId: 'foundation.stash'});
+    Object.assign(world.Wildlife[0], {X: -43_000, Facing: -1});
+    row.campArt[0] = 'left.wildlife.1.d1.deer.1:walking';
+    row.snapshot.Revision = 2;
+    Object.assign(row.snapshot.Participants[0].Actor, {PositionSubunits: 50, Facing: -1});
+    Object.assign(views, {nearby: {Header: {Count: 2}}});
+    views.camp.Header.AtMainBuilding = false;
+    views.camp.Rows[0].Status = 'NotAtMainBuilding';
+  }), [], 'an everyday change');
+  const heard = change => assert.equal(news(change).length, 1, String(change));
+  heard((row, world) => { world.People[0].Activity = 'Defending'; });
+  heard((row, world) => { world.People[0].Reason = 'RetaliationComing'; });
+  heard((row, world) => { world.People[0].TargetId = 'zombie-000001'; });
+  heard((row, world) => { world.Actors[0].AimX = -190_000; });
+  heard((row, world) => { world.Wildlife[0].Species = 'wolf'; });
+  heard((row, world, views) => { views.camp.Header.Attack = 'from the left in 60 s'; });
+  heard((row, world, views) => { views.camp.Rows[0].Status = 'Attacked'; });
+  heard(row => { row.snapshot.NextAttack = {In: 60_000}; });
+  heard(row => { row.snapshot.Participants[0].Label = 'They come'; });
+  heard(row => row.campArt.push('camp:alarm'));
+  heard(row => { row.campArt[1] = 'left.portal.1:warning'; });
+  heard(row => { row.sounds.Played.push('camp.alarm:main'); row.sounds.Started++; });
+});
+

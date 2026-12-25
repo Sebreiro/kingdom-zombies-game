@@ -201,27 +201,36 @@ function secretMember(row, names) {
 // ---------------------------------------------------------------------------------------------------------------
 // Silence.
 
-// What changes in every record of a game in which nothing happens, with the reason. Everything else that is new in a
-// record is news for the player. A row of a list is named by its ID, such as `World.Sites[left.wall.1].Health`.
+// What may change in a game in which nothing happens, with the reason. Everything else that is new in a record is news
+// for the player. A row of a list is named by its ID, such as `World.Sites[left.wall.1].Health`. A pattern is held
+// against the place of a value and against `place=value`. It names the single members and never a whole block, because
+// a warning could stand beside them.
 const everChanging = [
   ['a clock or a counter of the records', /^(?:nowMilliseconds|frame|installedRevision|focusLosses)$|(?:^|\.)(?:Revision|RootTime)$/],
   ['the host time', /^(?:World|Brief)\.Elapsed$/],
   ['the input and the requests of the test itself', /^(?:runActions?|campaignContinue|direction|inputEvents|lastInput|acceptedIntents|lastAccepted\w+|aim|polledRight)\b/],
   ['the own body, which the test moves, and the view that follows it',
-    /^(?:runPose|snapshot|spectator\.Camera$|hud\.Stamina|Brief\.Survivor\.X|Views\.status\.Header\.(?:Stamina|Hud\.(?:Rest|SprintBlock|AttackAt|AttackReady|FlinchAt)))\b/],
-  ['what lies in reach of the own body', /^(?:Views\.(?:nearby|camp)|campWindow\.(?:Reach|AtMainBuilding|Site|SiteList))\b/],
-  ['people and animals go on with their day', /^World\.(?:Actors|People|Wildlife)\b/],
-  ['the pictures of the camp and its animals', /^campArt\b/],
+    /^(?:runPose|snapshot\.Participants\[[^\]]*\]\.Actor\.(?:PositionSubunits|Facing|ElapsedMilliseconds)$|spectator\.Camera$|hud\.Stamina|Brief\.Survivor\.X|Views\.status\.Header\.(?:Stamina|Hud\.(?:Rest|SprintBlock|AttackAt|AttackReady|FlinchAt)))\b/],
+  ['what lies in reach of the own body',
+    /^(?:Views\.nearby|Views\.camp\.Header\.AtMainBuilding|campWindow\.(?:Reach|AtMainBuilding|Site|SiteList))\b/],
+  ['people walk, turn, tire, eat and reach for things on their way through the day',
+    /^World\.Actors\[[^\]]*\]\.(?:X|Y|Facing|Movement|Fatigue|EatAt|BagAt|BagOpen|ReachAt)$/],
+  ['people come to the main building and leave it, and there they can change their role',
+    /^World\.People\[[^\]]*\]\.AtMainBuilding$|^Views\.camp\.Rows\[\]\.Status=(?:Accepted|NotAtMainBuilding)$/],
+  ['a warrior fetches better gear or arrows from the stash, puts them on and goes back to his post',
+    /^World\.People\[[^\]]*\]\.(?:Activity=(?:CollectingEquipment|RestockingArrows|Guarding|Idle)|TargetId=foundation\.stash)$|^World\.Actors\[survivor-\d+\]\.Equipment\b/],
+  ['animals walk about', /^World\.Wildlife\[[^\]]*\]\.(?:X|Facing)$|^campArt\[\]=(?:left|right)\.wildlife\./],
   ['the sky moves and the drawing counts its work', /^campaign\.(?:Sky\.[XY]|Crowd|Wire)\b/],
   ['a survivor uncovers ground, and the mark of a player walks with him',
     /^(?:World\.Explored\b|campaign\.Map\.Explored\b|campaign\.Map\.Markers\[player-\d+\]\.X)/],
-  ['the loudness of the sounds and how many play; their names are judged', /^sounds\.(?:Music|Ambience|Voices|Started|LoadMilliseconds)\b/],
+  ['the loudness of the sounds and how many play; `startedSince` gives the names of the new ones',
+    /^sounds\.(?:Music|Ambience|Voices|Started|LoadMilliseconds|Played)\b/],
   ['the list of the other games in the network', /^discoveryRows\b/],
   ['the cues, the piece of music, the clock line and the notices are judged on their own',
     /^(?:campCues|sounds\.Piece|campClock\.(?:Text|Warning)|error|spectator\.(?:TransferNotice|FollowNotice)|campWindow\.Feedback|campaign\.Rally\.Message)\b/],
 ];
-// People step, turn, breathe, eat and carry things, and the two passive stand-ins of a test setup moan.
-const livingSound = /^sounds\.Played\[\]=(?:(?:step|turn|cloth|gear|breath|jump|eat|pocket|hand|equip)\.[\w.-]+:survivor-\d+|zombie\.\w+:fixture\.camp\.\w+)$/;
+// People step, jump, land, turn, breathe, eat and carry things, and the two passive stand-ins of a test setup moan.
+const livingSound = /^sounds\.Played\[\]=(?:(?:(?:step|turn|cloth|gear|breath|jump|land|eat|pocket|hand|equip)\.[\w.-]+|effort\.jump):survivor-\d+|zombie\.\w+:fixture\.camp\.\w+)$/;
 // A zombie that comes into known ground is seen and heard there. That is no notice.
 const zombieInSight = /^(?:World\.(?:Hostiles|Bodies|Spits|Impacts|Arrows)|Brief\.(?:Zombies|Bodies|Spits|Impacts))\b|^sounds\.Played\[\]=[\w.-]+:(?:zombie-\d+|run\.corpse\.\d+)$/;
 
@@ -245,13 +254,22 @@ function* valuesOf(value, place, leftOut) {
 }
 
 const changing = place => everChanging.some(([, pattern]) => pattern.test(place));
-// Gives what is new in a record since `before`: every value that has not stood there, without the ever changing ones.
-// A value that went away is no news.
+// The sounds of a record that started after another one. A record keeps the names of the newest sounds and counts all of
+// them. So a warning that played before and plays again is found too. After a new start of the count all are new.
+function startedSince(before, row) {
+  const played = row.sounds?.Played ?? [];
+  const count = row.sounds?.Started - before.sounds?.Started;
+  return played.slice(count >= 0 ? Math.max(0, played.length - count) : 0).map(name => 'sounds.Played[]=' + name);
+}
+
+// Gives what is new in a record since `before`: every value that has not stood there and every sound that started,
+// without the ever changing ones. A value that went away is no news.
 function newsSince(before) {
   const known = new Set(valuesOf(before, '', changing));
-  return row => [...new Set(valuesOf(row, '', changing))].filter(value => !known.has(value)
-    && !/=(?:null)?$/.test(value) && !livingSound.test(value));
+  return row => [...new Set([...[...valuesOf(row, '', changing)].filter(value => !known.has(value)
+    && !/=(?:null)?$/.test(value) && !changing(value)), ...startedSince(before, row)
+    .filter(value => !livingSound.test(value))])];
 }
 
 module.exports = {everChanging, newsSince, zombieInSight, publicMembers, strangeMembers, judgedPlaces, openPlaces,
-  placesOf, textsOf, contains, meantPlace, secretNames, secretMember};
+  placesOf, textsOf, contains, HalfStep, meantPlace, secretNames, secretMember};
