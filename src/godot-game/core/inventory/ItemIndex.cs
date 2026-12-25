@@ -36,6 +36,26 @@ internal sealed class ItemIndex
         }
     }
 
+    /// <summary>
+    /// Gets the gear that is worth a look in the stash: of each kind the two empty items in the best condition, for two
+    /// hands. Any other item of the kind is never better.
+    /// </summary>
+    internal ImmutableArray<InventoryItem> BestInStash
+    {
+        get
+        {
+            if (_best.IsDefault)
+            {
+                _best = [.. InStash.Where(predicate: item => !IsFilled(containerId: item.Id)).GroupBy(
+                        keySelector: item => item.DefinitionId, comparer: StringComparer.Ordinal).SelectMany(
+                                selector: kind => kind.OrderByDescending(keySelector: item => item.Condition ?? 0)
+                                        .ThenBy(keySelector: item => item.Id).Take(count: 2))];
+            }
+
+            return _best;
+        }
+    }
+
     /// <summary>Is true when two items of the list have one ID.</summary>
     internal bool RepeatsAnId => _byId.Count != _items.Length;
 
@@ -115,6 +135,7 @@ internal sealed class ItemIndex
     private HashSet<string>? _sources;
     private ILookup<long, InventoryItem>? _contents;
     private ImmutableArray<InventoryItem> _stash;
+    private ImmutableArray<InventoryItem> _best;
 
     /// <summary>Gets the items in a container cell, grouped by the ID of that container.</summary>
     private ILookup<long, InventoryItem> Contents => _contents ??= _items

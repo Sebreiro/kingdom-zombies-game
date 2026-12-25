@@ -341,6 +341,7 @@ public sealed class CampRolesTests
     public void Guard_OutermostWallOfItsSide_IsTheDestination()
     {
         FoundationSession session = Camp();
+        NothingForAGuard(session: session);
         long left = SiteX(session: session, id: LeftWall);
         long right = SiteX(session: session, id: RightWall);
         WorldDefense[] defenses =
@@ -504,6 +505,7 @@ public sealed class CampRolesTests
         CampSafetyTests.Intent(session: portal, id: Third).ShouldBe(expected: 0);
         RunCampTerritory.Passable(world: Root(session: portal).World, fromX: -95_000, toX: -105_000).ShouldBeFalse();
         FoundationSession quiet = Camp();
+        NothingForAGuard(session: quiet);
         _ = Warrior(session: quiet, id: Third);
         CampRecruitTests.Place(session: quiet, id: Third, position: RightRefuge);
         CampRecruitTests.Place(session: quiet, id: Fourth, position: RightRefuge + 5000);
@@ -604,7 +606,7 @@ public sealed class CampRolesTests
         EmptyStashWaitsWithoutCreating(role: "hunter", essentials: ["IT-07"]);
         EmptyStashWaitsWithoutCreating(role: "melee-warrior", essentials: ["IT-03", "IT-04", "IT-05", "IT-06"]);
         FoundationSession quiet = Camp();
-        Withdraw(session: quiet, definitions: ["IT-02", "IT-03", "IT-04", "IT-05", "IT-06", "IT-07"]);
+        NothingForAGuard(session: quiet);
         CampRecruitTests.Assign(session: quiet, role: "gatherer", ids: Fourth);
         _ = Warrior(session: quiet, id: Third);
         CampRecruitTests.Place(session: quiet, id: Third, position: RightRefuge);
@@ -911,6 +913,16 @@ public sealed class CampRolesTests
     }
 
     /// <summary>
+    /// Leaves only money and materials in the stash, so a guard has no reason to leave its post for it.
+    /// </summary>
+    internal static void NothingForAGuard(FoundationSession session)
+    {
+        Withdraw(session: session, definitions: session.Definitions.Items.Values.Where(predicate: rule =>
+                rule.Slot is not null || session.Definitions.Food.ContainsKey(key: rule.Id))
+                .Select(selector: rule => rule.Id));
+    }
+
+    /// <summary>
     /// Seeds a real Stage 0 hauling trip (07-19) toward a money pile at +60 000 whose stack the survivor reserves, so
     /// real hauling keeps the record Hauling while it walks there; returns the reserved item ID.
     /// </summary>
@@ -1116,6 +1128,7 @@ public sealed class CampRolesTests
     private static void GuardSpotIsInclusive()
     {
         FoundationSession session = Camp();
+        NothingForAGuard(session: session);
         CampRecruitTests.Place(session: session, id: Third, position: RightRefuge + 3000);
         CampRecruitTests.Place(session: session, id: Fourth, position: LeftRefuge - 3001);
         _ = Warrior(session: session, id: Third);

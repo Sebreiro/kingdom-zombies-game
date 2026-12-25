@@ -96,6 +96,14 @@ internal static class RoleDuty
         return new WarriorPost(id: wall?.Id, x: main + outward * (border - inward));
     }
 
+    /// <summary>Is true when the survivor stands within the local reach of the guard post of a side.</summary>
+    internal static bool AtPost(CampBundle bundle, RunSurvivor survivor, SiteSide side)
+    {
+        return Math.Abs(value: RunCampSafety.ContactX(world: bundle.World, survivor: survivor) - GuardPost(
+                sites: bundle.Camp.Sites, world: bundle.World, side: side).X)
+                <= bundle.World.Settings.LocalUnits * RunWorld.SubunitsPerUnit;
+    }
+
     /// <summary>
     /// Gets the reach a warrior closes to: null when a hand holds a usable bow (a combat weapon without reach,
     /// which shoots from where it stands), otherwise the largest reach of the usable melee weapons in its hands,
@@ -230,12 +238,12 @@ internal static class RoleDuty
             return null;
         }
 
-        decimal x = RunCampSafety.ContactX(world: bundle.World, survivor: survivor);
         WarriorPost post = GuardPost(sites: bundle.Camp.Sites, world: bundle.World, side: side);
         long reach = bundle.World.Settings.LocalUnits * RunWorld.SubunitsPerUnit;
         if (activity.Kind == CampActivityKind.Guarding
                 && StringComparer.Ordinal.Equals(x: activity.TargetId, y: post.Id)
-                && Math.Abs(value: x - post.X) <= reach && bundle.Camp.IntentFor(survivorId: survivor.Id) is null)
+                && AtPost(bundle: bundle, survivor: survivor, side: side)
+                && bundle.Camp.IntentFor(survivorId: survivor.Id) is null)
         {
             return null;
         }

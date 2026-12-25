@@ -194,11 +194,15 @@ public sealed class CampaignFixtureTests
         Quiet(session: session);
     }
 
-    /// <summary>The warriors share both sides evenly and walk to the posts behind the walls.</summary>
+    /// <summary>
+    /// The warriors share both sides evenly and walk to the posts behind the walls. The stash has nothing for them, so
+    /// nobody leaves its post again.
+    /// </summary>
     [Fact]
     public void Siege_FirstStep_BalancesTheSides()
     {
         FoundationSession session = Start(mode: "camp-siege");
+        CampRolesTests.NothingForAGuard(session: session);
         session.Step(elapsedMilliseconds: 1);
         (string?, string?)[] sides = [.. Audit(session: session).GetProperty(propertyName: "Warriors").EnumerateArray()
                 .Select(selector: row => (Text(row: row, name: "SurvivorId"), Text(row: row, name: "Side")))];

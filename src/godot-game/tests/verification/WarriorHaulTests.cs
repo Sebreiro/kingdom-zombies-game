@@ -284,6 +284,35 @@ public sealed class WarriorHaulTests
         SideAttacks.Of(campaign: RunCampaign.Empty, candidate: bundle).ShouldBe(expected: (false, false));
     }
 
+    /// <summary>Makes one span of the ground explored.</summary>
+    internal static void Explore(FoundationSession session, int from = -120_000, int to = 120_000)
+    {
+        CampSafetyTests.Seed(session: session, edit: root => CampaignRootTests.Section(root: root)["Explored"] =
+                new JsonArray(items: [new JsonObject { ["From"] = from, ["To"] = to }]));
+    }
+
+    /// <summary>Adds a weak shambler that attacks, and gives its ID.</summary>
+    internal static string Attacker(FoundationSession session, int x)
+    {
+        return ZombieArchetypeTests.Zombie(session: session, archetype: "shambler", x: x, health: 1);
+    }
+
+    /// <summary>Sends the zombie to the first left portal, or leaves it as it is.</summary>
+    internal static void Send(FoundationSession session, string id, bool home)
+    {
+        if (home)
+        {
+            CampSafetyTests.Seed(session: session, edit: root =>
+            {
+                JsonNode record = CampaignRootTests.Rows(root: root, name: "Zombies").Single(predicate: row => Same(
+                        left: row.ShouldNotBeNull()["Id"].ShouldNotBeNull().GetValue<string>(), right: id))
+                        .ShouldNotBeNull();
+                record["Mode"] = (int)ZombieMode.Retreat;
+                record["DestinationId"] = "left.portal.1";
+            });
+        }
+    }
+
     private const string Left = CampSafetyTests.Worker;
     private const string Right = "survivor-03";
 
@@ -331,40 +360,18 @@ public sealed class WarriorHaulTests
         return Kinds(session: session, steps: 25);
     }
 
+    /// <summary>
+    /// Makes a guard with a bow, half of its arrow reserve and food, so it wants nothing from the stash.
+    /// </summary>
     private static void Archer(FoundationSession session, string id, long x)
     {
         CampHaulTests.Hauler(session: session, survivorId: id, x: x, role: "warrior-archer");
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand", owner: id);
         _ = SurvivorsMeleeTests.Equip(session: session, id: CampHaulTests.Arrow, slot: "right-hand", owner: id,
                 quantity: 30);
+        _ = CampReservesTests.Carry(session: session, survivorId: id, definitionId: CampReservesTests.Berries,
+                quantity: 3);
         CampHuntTests.Record(session: session, survivorId: id, kind: CampActivityKind.Guarding, target: null);
-    }
-
-    private static void Explore(FoundationSession session, int from = -120_000, int to = 120_000)
-    {
-        CampSafetyTests.Seed(session: session, edit: root => CampaignRootTests.Section(root: root)["Explored"] =
-                new JsonArray(items: [new JsonObject { ["From"] = from, ["To"] = to }]));
-    }
-
-    private static string Attacker(FoundationSession session, int x)
-    {
-        return ZombieArchetypeTests.Zombie(session: session, archetype: "shambler", x: x, health: 1);
-    }
-
-    /// <summary>Sends the zombie to the first left portal, or leaves it as it is.</summary>
-    private static void Send(FoundationSession session, string id, bool home)
-    {
-        if (home)
-        {
-            CampSafetyTests.Seed(session: session, edit: root =>
-            {
-                JsonNode record = CampaignRootTests.Rows(root: root, name: "Zombies").Single(predicate: row => Same(
-                        left: row.ShouldNotBeNull()["Id"].ShouldNotBeNull().GetValue<string>(), right: id))
-                        .ShouldNotBeNull();
-                record["Mode"] = (int)ZombieMode.Retreat;
-                record["DestinationId"] = "left.portal.1";
-            });
-        }
     }
 
     /// <summary>Lets the player kill the zombie with one blow and go back to the camp.</summary>

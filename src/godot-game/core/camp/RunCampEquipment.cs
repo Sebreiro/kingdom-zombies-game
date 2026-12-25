@@ -23,8 +23,8 @@ internal static class RunCampEquipment
     /// Plans one decision's changes: hands first, then protection slots, then storage slots, each in
     /// <see cref="RunDefinitions.EquipmentSlots"/> order. Candidates are the survivor's equipped items, its carried
     /// storage items outside the cargo and, with <paramref name="includeStash"/>, items in direct stash cells (a stash
-    /// container only while it holds nothing); a change is planned only when strictly better than the slot's item, and
-    /// a candidate used by an earlier change is not reused.
+    /// container only while it holds nothing, and of each kind only the best two); a change is planned only when
+    /// strictly better than the slot's item, and a candidate used by an earlier change is not reused.
     /// </summary>
     internal static ImmutableArray<EquipmentChange> Plan(RunInventory inventory, RunDefinitions definitions,
             RunSurvivor survivor, ImmutableHashSet<long> cargo, bool includeStash)
@@ -76,8 +76,7 @@ internal static class RunCampEquipment
     {
         IEnumerable<InventoryItem> carried = inventory.CarriedBy(survivorId: survivorId).Where(predicate: item =>
                 item.Location is Equipment || !cargo.Contains(item: item.Id));
-        IEnumerable<InventoryItem> stash = includeStash ? inventory.InStash.Where(predicate: item =>
-                !inventory.IsFilled(containerId: item.Id)) : [];
+        ImmutableArray<InventoryItem> stash = includeStash ? inventory.BestInStash : [];
         return [.. carried.Concat(second: stash).OrderBy(keySelector: item => item.Id)];
     }
 

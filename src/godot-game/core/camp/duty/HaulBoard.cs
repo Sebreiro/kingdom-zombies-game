@@ -63,12 +63,24 @@ internal sealed class HaulBoard
                 && (side == SiteSide.Left ? _attacks.Value.left : _attacks.Value.right);
     }
 
+    /// <summary>
+    /// Is true once in a decide pass. A guard tries on what the stash has for it, and that checks the whole inventory a
+    /// few times. So only one guard does it in a step, and the next one does it in the next step.
+    /// </summary>
+    internal bool TakeTrial()
+    {
+        bool free = !_tried;
+        _tried = true;
+        return free;
+    }
+
     private readonly Dictionary<string, (ImmutableArray<InventoryItem> items, int rank)> _answers =
             new(comparer: StringComparer.Ordinal);
     private WorldAnchor[] _anchors = [];
     private CampBundle? _seen;
     private (HashSet<long> reserved, HashSet<long> holding)? _claims;
     private (bool left, bool right)? _attacks;
+    private bool _tried;
 
     /// <summary>Counts the first steps for which the condition holds; it must fail for every step after one.</summary>
     private static int Prefix(int count, Func<int, bool> holds)
