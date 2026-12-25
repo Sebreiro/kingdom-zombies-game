@@ -72,7 +72,8 @@ internal static class RunProjectiles
     /// <summary>
     /// Builds an intrinsic structural shot that spends and creates no item: a friendly arrow of kind Structure named
     /// by the guard slot, released from the origin with the common arrow speed and lifetime along the low arc that
-    /// passes the aim, or null for a zero-length aim. Only the guards slot of the camp tick calls it.
+    /// passes the aim, or null for a zero-length aim and after the last projectile number. Only the guards slot of
+    /// the camp tick calls it.
     /// </summary>
     internal static ProjectileArrow? LaunchFrom(CombatState combat, RunDefinitions definitions, long now,
             string sourceId, (decimal x, decimal y) origin, CombatAim aim, decimal damage)
@@ -80,8 +81,8 @@ internal static class RunProjectiles
         ArgumentNullException.ThrowIfNull(argument: combat);
         ArgumentNullException.ThrowIfNull(argument: definitions);
         ProjectileDefinition rule = definitions.Combat.Arrow;
-        if (ArrowLaunch.Arc(origin: origin, target: Point(aim: aim), speed: rule.Speed, gravity: rule.Gravity)
-                is not { } velocity)
+        if (combat.LastArrowId == long.MaxValue || ArrowLaunch.Arc(origin: origin, target: Point(aim: aim),
+                speed: rule.Speed, gravity: rule.Gravity) is not { } velocity)
         {
             return null;
         }

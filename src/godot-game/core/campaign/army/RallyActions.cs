@@ -45,6 +45,10 @@ internal static class RallyActions
         {
             status = CampActionStatus.StaleQuote;
         }
+        else if (status == CampActionStatus.Accepted && current.Campaign.LastOrder >= CampaignChecks.MaximumIssued)
+        {
+            status = CampActionStatus.Unavailable;
+        }
 
         return status != CampActionStatus.Accepted || offer.Next is not { } target ? Refused(status: status)
                 : RunCampPayment.Charge(current: current, payer: actor, price: offer.Price,
@@ -137,7 +141,7 @@ internal static class RallyActions
         }
 
         RunCampaign campaign = current.Campaign;
-        long number = checked(campaign.LastOrder + 1);
+        long number = campaign.LastOrder + 1;
         var order = new AssaultOrder
         {
             Id = "assault." + (offer.Side == SiteSide.Left ? "left." : "right.") + number.ToString(

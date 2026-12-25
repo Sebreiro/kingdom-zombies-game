@@ -270,6 +270,74 @@ public sealed class ReleaseQueueTests
         rest.Campaign.Zombies.ShouldHaveSingleItem().SourceId.ShouldBe(expected: "left.portal.1");
     }
 
+    /// <summary>
+    /// The most zombies that the packaged tables let wait at one time: in the first dusk of the last stage four portals
+    /// fall together, and the last one of each side is hit in every second of the night. Each save of this night loads,
+    /// and the limit of a save is more than ten times as high.
+    /// </summary>
+    [Fact]
+    public void Release_LargestQueueOfTheTables_CanBeSaved()
+    {
+        string[] last = ["left.portal.3", "right.portal.3"];
+        long dusk = (12 * 900_000) + 600_000;
+        RunPublication root = Start(at: dusk - 1000);
+        root.Campaign.Portals.Length.ShouldBe(expected: 6);
+        string[] fallen = [.. root.Campaign.Portals.Select(selector: portal => portal.Id).Except(second: last,
+                comparer: StringComparer.Ordinal)];
+        int most = 0;
+        for (int second = 0; second <= 180; second++)
+        {
+            PortalHit[] hits = [.. last.Select(selector: portal => PortalDefenseTests.Hit(portal: portal, damage: 1)),
+                .. second == 1 ? fallen.Select(selector: portal => PortalDefenseTests.Hit(portal: portal,
+                        damage: 8000)) : []];
+            root = PortalDefenseTests.Struck(root: root, now: dusk - 1000 + (second * 1000), hits: hits);
+            int waiting = root.Campaign.Waves.Sum(selector: wave => wave.Inputs.Count - wave.Released);
+            if (waiting > most || second == 180)
+            {
+                most = Math.Max(val1: most, val2: waiting);
+                Bytes(root: Restored(data: Bytes(root: root))).ShouldBe(expected: Bytes(root: root));
+            }
+        }
+
+        most.ShouldBeInRange(from: 356, to: WaveLimits.MaximumWaiting / 10);
+    }
+
+    /// <summary>
+    /// A queue at its limit takes no wave of a hit, a destruction or a dusk, whether zombies or waves fill it, so its
+    /// save still loads. With room for exactly the defenders of the hit portal they come.
+    /// </summary>
+    [Fact]
+    public void Queue_WithoutRoom_TakesNoWave()
+    {
+        foreach ((int waves, int count, int first, int total) in new[]
+        {
+            (10, 1000, 1000, 10), (10, 1000, 995, 10), (10, 1000, 994, 11), (256, 1, 1, 256), (255, 1, 1, 256),
+        })
+        {
+            RunPublication root = Queued(waves: [.. Enumerable.Range(start: 1, count: waves).Select(selector: number =>
+                    Wave(kind: WaveKind.Defense, trigger: number, count: number == 1 ? first : count, window: 1,
+                            ready: 600_000, source: "left.portal.1", number: number))]);
+            RunPublication hit = PortalDefenseTests.Struck(root: root, now: Noon + 1, hits:
+                    [PortalDefenseTests.Hit(portal: Source, damage: 1)]);
+            hit.Campaign.Waves.Length.ShouldBe(expected: total);
+            Bytes(root: Restored(data: Bytes(root: hit))).ShouldBe(expected: Bytes(root: hit));
+        }
+
+        RunPublication full = Queued(waves: [.. Enumerable.Range(start: 1, count: 10).Select(selector: number =>
+                Wave(kind: WaveKind.Defense, trigger: number, count: 1000, window: 1, ready: 600_000,
+                        source: "left.portal.1", number: number))]);
+        RunPublication fallen = PortalDefenseTests.Struck(root: full, now: Noon + 1, hits:
+                [PortalDefenseTests.Hit(portal: Source, damage: 8000)]);
+        PortalDefenseTests.Portal(root: fallen, id: Source).DestroyedAt.ShouldBe(expected: Noon + 1);
+        RunPublication night = Settle(root: fallen, now: 1_500_000);
+        night.Campaign.LastNightDay.ShouldBe(expected: 2);
+        foreach (RunPublication root in new[] { fallen, night })
+        {
+            root.Campaign.Waves.Length.ShouldBe(expected: 10);
+            Bytes(root: Restored(data: Bytes(root: root))).ShouldBe(expected: Bytes(root: root));
+        }
+    }
+
     /// <summary>A number that a body without a record already has is left out, so no two bodies share an ID.</summary>
     [Fact]
     public void Spawn_TakenNumber_IsLeftOut()

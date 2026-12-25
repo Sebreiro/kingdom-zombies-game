@@ -20,11 +20,12 @@ internal static class ZombieSpawner
     /// <summary>
     /// Gives each due spawn, in the given order, the next zombie number, a body at its portal, a contact, a record and
     /// its belongings. Type and belongings come from the stream of the wave and the place in it and from the captured
-    /// inputs of the wave, so the present stage and the living zombies have no part in them.
+    /// inputs of the wave, so the present stage and the living zombies have no part in them. When the numbers of the
+    /// zombies or of the items have run out, no more zombies come and the run goes on.
     /// </summary>
     internal static CampaignFrame Spawn(CampaignFrame frame, IReadOnlyList<DueSpawn> due)
     {
-        if (due.Count == 0)
+        if (due.Count == 0 || !InventoryBatch.HasNumbers(inventory: frame.Candidate.Inventory))
         {
             return frame;
         }
@@ -40,7 +41,11 @@ internal static class ZombieSpawner
         long number = campaign.LastZombie;
         foreach (DueSpawn spawn in due)
         {
-            string id = NextId(taken: taken, number: ref number);
+            if (NextId(taken: taken, number: ref number) is not { } id)
+            {
+                break;
+            }
+
             ReplayRandom random = SpawnRandom.For(seed: campaign.Seed, contract: campaign.RuntimeContract,
                     waveId: spawn.Wave.Id, index: spawn.Index);
             string archetype = Archetype(inputs: spawn.Wave.Inputs, random: random);
@@ -61,6 +66,11 @@ internal static class ZombieSpawner
                     quality: spawn.Wave.Inputs.Quality, random: random, zombieId: id));
         }
 
+        if (bodies.Count == 0)
+        {
+            return frame;
+        }
+
         RunPopulation people = before.Population;
         var population = new RunPopulation(survivors: people.Survivors.AddRange(items: bodies), leases: people.Leases,
                 issuedBindings: people.IssuedBindings, lastControlGeneration: people.LastControlGeneration);
@@ -76,18 +86,21 @@ internal static class ZombieSpawner
 
     /// <summary>
     /// Takes the next number that no body has. A restored run can hold a body with a higher number than the last one,
-    /// and two bodies with one ID would break the run.
+    /// and two bodies with one ID would break the run. The result is null after the highest number.
     /// </summary>
-    private static string NextId(HashSet<string> taken, ref long number)
+    private static string? NextId(HashSet<string> taken, ref long number)
     {
-        string id;
-        do
+        while (number < CampaignChecks.MaximumZombies)
         {
-            number = checked(number + 1);
-            id = FormattableString.Invariant(formattable: $"zombie-{number:D6}");
+            number++;
+            string id = FormattableString.Invariant(formattable: $"zombie-{number:D6}");
+            if (taken.Add(item: id))
+            {
+                return id;
+            }
         }
-        while (!taken.Add(item: id));
-        return id;
+
+        return null;
     }
 
     /// <summary>Draws the type. It is always the first draw of a zombie.</summary>

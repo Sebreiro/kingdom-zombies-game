@@ -15,6 +15,15 @@ namespace KingdomZombies.Core.Inventory;
 internal static class InventoryBatch
 {
     /// <summary>
+    /// Is true while the inventory has numbers for every batch that one step can add. Only a changed save has used them
+    /// up.
+    /// </summary>
+    internal static bool HasNumbers(RunInventory inventory)
+    {
+        return inventory.NextItemId < long.MaxValue - int.MaxValue;
+    }
+
+    /// <summary>
     /// Adds one lot for each new owner. The items of a lot have the local IDs 1, 2, 3 and so on, and a cell names the
     /// local ID of its container. The real IDs follow from <see cref="RunInventory.NextItemId"/> in the order of the
     /// lots. The population must already hold the owners.

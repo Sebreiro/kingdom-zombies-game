@@ -41,7 +41,8 @@ internal static class RegularWaves
                 mainX: frame.Candidate.World.MainBuilding.X).Order(comparer: StringComparer.Ordinal))
         {
             string id = FormattableString.Invariant(formattable: $"wave.regular.{day}.{source}");
-            if (!waves.Exists(match: wave => StringComparer.Ordinal.Equals(x: wave.Id, y: id)))
+            if (WaveLimits.HasRoom(waves: waves, trigger: trigger, count: inputs.Count)
+                    && !waves.Exists(match: wave => StringComparer.Ordinal.Equals(x: wave.Id, y: id)))
             {
                 waves.Add(item: new CampaignWave
                 {

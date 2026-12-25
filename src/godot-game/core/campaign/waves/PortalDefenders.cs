@@ -48,6 +48,12 @@ internal static class PortalDefenders
                 continue;
             }
 
+            WaveInputs inputs = Inputs(frame: frame, profile: profile);
+            if (!WaveLimits.HasRoom(waves: waves, trigger: trigger, count: inputs.Count))
+            {
+                continue;
+            }
+
             portal = portal with { LastDefenseAt = now, Defenses = checked(portal.Defenses + 1) };
             portals[index] = portal;
             waves.Add(item: new CampaignWave
@@ -58,7 +64,7 @@ internal static class PortalDefenders
                 Trigger = trigger,
                 TriggeredAt = now,
                 ReadyAt = now + decimal.ToInt64(d: decimal.Ceiling(d: tables.Portals.DefenseDelay)),
-                Inputs = Inputs(frame: frame, profile: profile),
+                Inputs = inputs,
                 StartedAt = null,
                 Released = 0,
             });

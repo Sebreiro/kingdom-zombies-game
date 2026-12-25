@@ -456,7 +456,8 @@ public sealed class CampaignRootTests
         (inputs.Count, inputs.WindowMs, inputs.Stage, inputs.Quality).ShouldBe(expected: (1000, 600_000L, 100,
                 "retired"));
         inputs.Weights.ShouldBe(expected: [0, 0, 0, 0, 0, 0, 100]);
-        CampOrderTests.Seed(session: session, edit: root => Many(root: root, waves: 256, spans: 64));
+        CampOrderTests.Seed(session: session, edit: root => Crowd(root: root, waves: 256, count: 39,
+                spans: 64));
         Repeats(session: session);
     }
 
@@ -576,7 +577,18 @@ public sealed class CampaignRootTests
             Input(index: 1, member: "Weights", value: new JsonArray(50, 20, 10, 10, 5, 5, 1)),
             Input(index: 1, member: "Weights", value: new JsonArray(int.MaxValue, int.MaxValue, 0, 0, 0, 0, 0)),
             root => Many(root: root, waves: 257, spans: 0),
+            root => Crowd(root: root, waves: 11, count: 1000),
         ]);
+        foreach (int released in new[] { 0, 1000 })
+        {
+            CampOrderTests.Seed(session: Full(), edit: root =>
+            {
+                Crowd(root: root, waves: 10 + (released / 1000), count: 1000);
+                Put(list: "Waves", index: 0, member: "ReadyAt", value: 900)(obj: root);
+                Put(list: "Waves", index: 0, member: "StartedAt", value: 900)(obj: root);
+                Put(list: "Waves", index: 0, member: "Released", value: released)(obj: root);
+            });
+        }
     }
 
     /// <summary>
@@ -889,6 +901,16 @@ public sealed class CampaignRootTests
                 })]);
         Section(root: root)["Explored"] = new JsonArray(items: [.. Enumerable.Range(start: 0, count: spans)
                 .Select(selector: number => new JsonObject { ["From"] = number * 10, ["To"] = (number * 10) + 5 })]);
+    }
+
+    /// <summary>Replaces the waves by valid ones of one size.</summary>
+    private static void Crowd(JsonObject root, int waves, int count, int spans = 0)
+    {
+        Many(root: root, waves: waves, spans: spans);
+        for (int index = 0; index < waves; index++)
+        {
+            Input(index: index, member: "Count", value: count)(obj: root);
+        }
     }
 
     /// <summary>

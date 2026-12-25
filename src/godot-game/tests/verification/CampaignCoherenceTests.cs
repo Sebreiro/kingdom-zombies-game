@@ -209,6 +209,27 @@ public sealed class CampaignCoherenceTests
     }
 
     /// <summary>
+    /// A portal that the tables do not have refuses the run, also when each part of the run agrees about it: after a
+    /// change of the ID in the whole run, and with tables that lost the portal. Else the first wave of this portal
+    /// would stop the run for good.
+    /// </summary>
+    [Fact]
+    public void Portal_UnknownToTheTables_RefusesTheRun()
+    {
+        const string Gate = "right.gate.1";
+        byte[] data = _baselines.Value[1];
+        byte[] renamed = Encoding.UTF8.GetBytes(s: Encoding.UTF8.GetString(bytes: data).Replace(oldValue: Last,
+                newValue: Gate, comparisonType: StringComparison.Ordinal));
+        CampCoherenceTests.Rejects(session: Empty(), data: renamed).ShouldBe(
+                expected: "RUN_SNAPSHOT_CAMPAIGN_PORTALS");
+        var tables = RunDefinitions.Load(read: (path, limit) => Encoding.UTF8.GetBytes(s: Encoding.UTF8.GetString(
+                bytes: SurvivorsLoadTests.Resource(path: path, limit: limit).ShouldNotBeNull()).Replace(oldValue: Last,
+                        newValue: Gate, comparisonType: StringComparison.Ordinal)));
+        CampCoherenceTests.Rejects(session: Empty(definitions: tables), data: data).ShouldBe(
+                expected: "RUN_SNAPSHOT_CAMPAIGN_PORTALS");
+    }
+
+    /// <summary>
     /// A run without waves, orders and zombies restores: before its first step, after a step of 0 ms, and without a
     /// camp, where the campaign has no entry at all.
     /// </summary>
@@ -459,42 +480,68 @@ public sealed class CampaignCoherenceTests
     }
 
     /// <summary>
-    /// The highest numbers that a snapshot may have still leave room: the next defense, zombie and order get the next
-    /// numbers, and nothing overflows. One more in the snapshot is refused.
+    /// A run just below its highest numbers gives out the last ones. After that it gets no wave, no zombie and no order
+    /// any more, but it goes on, and each of its saves loads again. One more in the snapshot is refused.
     /// </summary>
     [Fact]
-    public void HighestNumbers_LeaveRoomForTheNext()
+    public void HighestNumbers_AreGivenOutAndTheRunGoesOn()
     {
         const long Limit = CampaignChecks.MaximumIssued;
-        void Raise(JsonObject root)
-        {
-            foreach (string counter in new[] { "NextTrigger", "LastZombie", "LastOrder" })
-            {
-                CampaignRootTests.Section(root: root)[counter] = Limit;
-            }
+        FoundationSession run = Load(fresh: Siege, data: Edited(data: _baselines.Value[0], edit: Raised(below: 1)));
+        Hit(run: run, portal: "left.portal.1", damage: 1);
+        run.Step(elapsedMilliseconds: 12_000);
+        RunCampaign campaign = Root(session: run).Campaign;
+        campaign.Zombies.ShouldHaveSingleItem().Id.ShouldBe(expected: "zombie-999999");
+        campaign.Zombies[0].WaveId.ShouldBe(expected: "wave.defense.left.portal.1.999999999");
+        (campaign.NextTrigger, campaign.LastZombie).ShouldBe(expected: (Limit, CampaignChecks.MaximumZombies));
+        CampOrderTests.RoundTrip(session: run);
 
-            CampaignRootTests.Row(root: root, name: "Portals", index: 0)["Defenses"] = Limit - 1;
+        run = Load(fresh: Siege, data: Edited(data: _baselines.Value[1], edit: Raised(below: 0)));
+        Hit(run: run, portal: "left.portal.1", damage: 1);
+        Hit(run: run, portal: Last, damage: 10_000, sequence: 2);
+        run.Step(elapsedMilliseconds: 30_000);
+        campaign = Root(session: run).Campaign;
+        (campaign.LastNightDay, campaign.Waves.Length, campaign.Zombies.Length).ShouldBe(expected: (2, 0, 0));
+        campaign.Portals.Count(predicate: portal => portal.DestroyedAt is not null).ShouldBe(expected: 1);
+        CampOrderTests.RoundTrip(session: run);
+
+        foreach ((int below, string answer) in new[] { (1, "Accepted"), (0, "Unavailable") })
+        {
+            FoundationSession squad = Load(fresh: Empty, data: Edited(
+                    data: RallyOrderTests.Ready().CaptureRunSnapshot(), edit: Raised(below: below)));
+            Send(run: squad).ShouldBe(expected: answer);
+            squad.Step(elapsedMilliseconds: 1000);
+            Root(session: squad).Campaign.Orders.Select(selector: order => order.Id).ShouldBe(
+                    expected: below == 1 ? ["assault.left.1000000000"] : []);
+            CampOrderTests.RoundTrip(session: squad);
         }
 
-        FoundationSession run = Load(fresh: Siege, data: Edited(data: _baselines.Value[0], edit: Raise));
-        Hit(run: run, portal: "left.portal.1", damage: 1);
-        run.Step(elapsedMilliseconds: 2000);
-        RunCampaign campaign = Root(session: run).Campaign;
-        campaign.Waves.ShouldHaveSingleItem().Id.ShouldBe(expected: "wave.defense.left.portal.1.1000000000");
-        campaign.Zombies.ShouldHaveSingleItem().Id.ShouldBe(expected: "zombie-1000000001");
-        campaign.NextTrigger.ShouldBe(expected: Limit + 1);
-
-        FoundationSession squad = Load(fresh: Empty, data: Edited(data: RallyOrderTests.Ready().CaptureRunSnapshot(),
-                edit: Raise));
-        Send(run: squad).ShouldBe(expected: "Accepted");
-        squad.Step(elapsedMilliseconds: 1000);
-        Root(session: squad).Campaign.Orders.ShouldHaveSingleItem().Id.ShouldBe(expected: "assault.left.1000000001");
-
-        foreach (string counter in new[] { "NextTrigger", "LastZombie", "LastOrder" })
+        foreach ((string counter, long limit) in new[]
+        {
+            ("NextTrigger", Limit), ("LastZombie", CampaignChecks.MaximumZombies), ("LastOrder", Limit),
+        })
         {
             CampCoherenceTests.Rejects(session: run, data: Edited(data: _baselines.Value[0], edit: Set(
-                    value: Limit + 1, path: [counter]))).ShouldBe(expected: "RUN_SNAPSHOT_CAMPAIGN_COUNTERS");
+                    value: limit + 1, path: [counter]))).ShouldBe(expected: "RUN_SNAPSHOT_CAMPAIGN_COUNTERS");
         }
+    }
+
+    /// <summary>
+    /// A run whose items have used up all numbers goes on: no new zombie comes, instead of an error in each step. A
+    /// tower without a number for its arrow holds its fire.
+    /// </summary>
+    [Fact]
+    public void LastItemNumber_StopsTheZombiesAndNotTheRun()
+    {
+        FoundationSession run = Load(fresh: Siege, data: Edited(data: _baselines.Value[1], edit: root =>
+                root["Inventory"].ShouldNotBeNull()["NextItemId"] = long.MaxValue - 1));
+        run.Step(elapsedMilliseconds: 30_000);
+        Root(session: run).ElapsedMilliseconds.ShouldBe(expected: _starts[1] + 30_000);
+        Root(session: run).Campaign.Zombies.ShouldBeEmpty();
+        CampOrderTests.RoundTrip(session: run);
+        RunProjectiles.LaunchFrom(combat: new CombatState(fatalHits: [], arrows: [], impacts: [],
+                lastArrowId: long.MaxValue), definitions: _definitions.Value, now: 0, sourceId: "main",
+                origin: (0, 3000), aim: new CombatAim(x: 9000, y: 0), damage: 1).ShouldBeNull();
     }
 
     private const string First = SpitAndAcidTests.First;
@@ -625,6 +672,18 @@ public sealed class CampaignCoherenceTests
                 Set(value: long.MaxValue, path: ["LastZombie"])),
         ("34 the last order number of the range", "order", "CAMPAIGN_COUNTERS",
                 Set(value: long.MaxValue, path: ["LastOrder"])),
+        ("35 a contact of a zombie that comes later", "defense", "CAMPAIGN_ZOMBIES", Contact(id: "zombie-000006")),
+        ("35 a contact of a zombie that is gone", "exit", "CAMPAIGN_ZOMBIES", Contact(id: "zombie-000001")),
+        ("35 a blocker with the ID of a later zombie", "defense", "CAMPAIGN_ZOMBIES",
+                root => root["World"].ShouldNotBeNull()["Blockers"].ShouldNotBeNull().AsArray().Add(
+                        item: new JsonObject
+                        {
+                            ["Id"] = "zombie-000006",
+                            ["Minimum"] = new JsonObject { ["X"] = 0, ["Y"] = 9000 },
+                            ["Maximum"] = new JsonObject { ["X"] = 500, ["Y"] = 9500 },
+                        })),
+        ("36 a zombie number with seven digits", "defense", "CAMPAIGN_COUNTERS",
+                Set(value: 1_000_000, path: ["LastZombie"])),
     ];
 
     /// <summary>One real run for each kind of event. The edits start from its bytes.</summary>
@@ -1111,6 +1170,20 @@ public sealed class CampaignCoherenceTests
                         comparisonType: StringComparison.Ordinal));
     }
 
+    /// <summary>Raises every counter of the campaign to its limit, or a little below it.</summary>
+    private static Change Raised(int below)
+    {
+        return root =>
+        {
+            JsonObject campaign = CampaignRootTests.Section(root: root);
+            campaign["NextTrigger"] = CampaignChecks.MaximumIssued - below;
+            campaign["LastZombie"] = CampaignChecks.MaximumZombies - below;
+            campaign["LastOrder"] = CampaignChecks.MaximumIssued - below;
+            CampaignRootTests.Row(root: root, name: "Portals", index: 0)["Defenses"]
+                    = CampaignChecks.MaximumIssued - 2;
+        };
+    }
+
     /// <summary>Writes one value of the campaign part. The path has names and row numbers.</summary>
     private static Change Set(JsonNode? value, params object[] path)
     {
@@ -1130,6 +1203,20 @@ public sealed class CampaignCoherenceTests
             {
                 place[propertyName: (string)path[^1]] = value?.DeepClone();
             }
+        };
+    }
+
+    /// <summary>Puts one more contact into the world, at the place of the first one.</summary>
+    private static Change Contact(string id)
+    {
+        return root =>
+        {
+            JsonArray contacts = root["World"].ShouldNotBeNull()["Hostiles"].ShouldNotBeNull().AsArray();
+            contacts.Add(item: new JsonObject
+            {
+                ["Id"] = id,
+                ["Contact"] = new JsonObject { ["X"] = 200_000, ["Y"] = 0 },
+            });
         };
     }
 

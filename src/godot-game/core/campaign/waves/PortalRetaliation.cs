@@ -36,7 +36,8 @@ internal static class PortalRetaliation
                 resultSelector: (portal, source) => (portal, source)))
         {
             string id = "wave.retaliation." + destroyed + "." + source;
-            if (!waves.Exists(match: wave => StringComparer.Ordinal.Equals(x: wave.Id, y: id)))
+            if (WaveLimits.HasRoom(waves: waves, trigger: trigger, count: inputs.Count)
+                    && !waves.Exists(match: wave => StringComparer.Ordinal.Equals(x: wave.Id, y: id)))
             {
                 waves.Add(item: new CampaignWave
                 {
