@@ -38,24 +38,22 @@ public sealed class CampaignTableExtremesTests
     [InlineData(Loot, "/optional/")]
     [InlineData(Combat, "/attacks/6/")]
     [InlineData(Combat, "/projectiles/1/")]
+    [InlineData(Combat, "/projectiles/0/gravityUnitsPerSecondSquared")]
     [InlineData(Combat, "/contactLimits/")]
     public void LowestAndHighestValue_PlayAndLoad(string path, string part)
     {
         string[] fields = [.. Numbers(node: Table(path: path), at: "").Where(predicate: field =>
                 field.StartsWith(value: part, comparisonType: StringComparison.Ordinal) && !Row(field: field))];
         fields.ShouldNotBeEmpty();
-        Dictionary<string, FieldLimit> limits = path is Combat ? [] : Documented(path: path);
+        Dictionary<string, FieldLimit> limits = Documented(path: path);
         List<string> idle = [];
         foreach (string field in fields)
         {
-            decimal[][] ends = limits.TryGetValue(key: field, value: out FieldLimit? limit)
-                    ? [[limit.Lowest], [limit.Highest]] : [_lowest, _highest];
-            foreach (decimal[] values in ends)
+            foreach (decimal value in new[] { limits[key: field].Lowest, limits[key: field].Highest })
             {
-                decimal? value = Played(path: path, field: field, values: values);
-                if (value is null)
+                if (!Plays(path: path, field: field, value: value))
                 {
-                    idle.Add(item: field + " " + string.Join(separator: " ", values: values));
+                    idle.Add(item: FormattableString.Invariant(formattable: $"{field} {value}"));
                 }
             }
         }
@@ -80,14 +78,6 @@ public sealed class CampaignTableExtremesTests
     private const string Weights = "/variantWeights/";
     private const string StageId = "/stageId";
 
-    /// <summary>
-    /// The candidates for the lowest and the highest accepted value of a field of the combat table, the outermost
-    /// first. The field reference names the limits of the other tables.
-    /// </summary>
-    private static readonly decimal[] _lowest = [0, 0.001m, 1, 2, 4, 9, 10, 30];
-
-    private static readonly decimal[] _highest = [1_000_000, 10_000, 1000, 600, 100, 55, 48, 30, 25, 20, 8, 4, 1, 0];
-
     private static readonly Lazy<RunDefinitions> _tables = new(valueFactory: () => Load(edits: Mixed()));
 
     private static readonly Lazy<(byte[] dusk, byte[] fight)> _starts = new(valueFactory: Prepare);
@@ -103,19 +93,16 @@ public sealed class CampaignTableExtremesTests
                     field: FormattableString.Invariant(formattable: $"/archetypes/{index}/health"), value: 4000))];
     }
 
-    /// <summary>Plays the first of the values that loads, and gives it, or null when none of them loads.</summary>
-    private static decimal? Played(string path, string field, decimal[] values)
+    /// <summary>Plays the tables with one other value, or gives false when the loader refuses it.</summary>
+    private static bool Plays(string path, string field, decimal value)
     {
-        foreach (decimal value in values)
+        if (Tables(path: path, field: field, value: value) is not { } tables)
         {
-            if (Tables(path: path, field: field, value: value) is { } tables)
-            {
-                Play(tables: tables, name: FormattableString.Invariant(formattable: $"{field} {value}"));
-                return value;
-            }
+            return false;
         }
 
-        return null;
+        Play(tables: tables, name: FormattableString.Invariant(formattable: $"{field} {value}"));
+        return true;
     }
 
     /// <summary>Loads the tables with one other value, or gives null when the loader refuses it.</summary>

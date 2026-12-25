@@ -12,8 +12,9 @@ using static KingdomZombies.Verification.Tests.CampaignTableRuleTests;
 namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
-/// Proves that the field reference names the limits that the loader has: for every number of the campaign tables the
-/// lowest and the highest documented value load, and a value a little beyond each of them is refused.
+/// Proves that the field reference names the limits that the loader has: for every number of the campaign tables, and
+/// of the part of the combat table that belongs to the campaign, the lowest and the highest documented value load, and
+/// a value a little beyond each of them is refused.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed partial class CampaignTableLimitsTests
@@ -27,10 +28,12 @@ public sealed partial class CampaignTableLimitsTests
     [InlineData(Loot)]
     [InlineData(Progression)]
     [InlineData(Portals)]
+    [InlineData(Combat)]
     public void DocumentedLimit_IsTheLimitOfTheLoader(string path)
     {
         Dictionary<string, FieldLimit> limits = Documented(path: path);
-        limits.Keys.ShouldBe(expected: Numbers(node: Table(path: path)));
+        limits.Keys.ShouldBe(expected: Numbers(node: Table(path: path)).Where(predicate: field => Campaign(path: path,
+                field: field)));
         _ = limits.Remove(key: "/version");
         limits.SelectMany(selector: pair => Faults(path: path, field: pair.Key, limit: pair.Value)).ShouldBeEmpty();
     }
@@ -41,6 +44,7 @@ public sealed partial class CampaignTableLimitsTests
     [InlineData(Loot)]
     [InlineData(Progression)]
     [InlineData(Portals)]
+    [InlineData(Combat)]
     public void DocumentedLimit_NamesValuesThatExist(string path)
     {
         (string table, string field)[] named = [.. Documented(path: path).Values.SelectMany(selector: limit =>
@@ -51,18 +55,34 @@ public sealed partial class CampaignTableLimitsTests
         named.Where(predicate: name => At(node: Table(path: name.table), field: name.field) is null).ShouldBeEmpty();
     }
 
-    /// <summary>Reads the limits of every number of a table from the field reference that the game packages.</summary>
+    /// <summary>
+    /// Reads the limits of every number of a table from the field reference that the game packages. Of the combat table
+    /// it gives only the numbers that belong to the campaign.
+    /// </summary>
     internal static Dictionary<string, FieldLimit> Documented(string path)
     {
-        using var schema = JsonDocument.Parse(json: File.ReadAllText(path: Path.Combine(
-                path1: ProofProtocol.Root, path2: "src/godot-game/game/content/schema/fields-zombies.json")));
+        using var schema = JsonDocument.Parse(json: File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/content/schema", path3: path is Combat ? "fields-items-combat.json"
+                        : "fields-zombies.json")));
         JsonElement table = schema.RootElement.GetProperty(propertyName: "files").EnumerateArray().Single(
                 predicate: file => Text(row: file, name: "path").EndsWith(value: path,
                         comparisonType: StringComparison.Ordinal));
         return table.GetProperty(propertyName: "fields").EnumerateArray().Where(predicate: row =>
-                Text(row: row, name: "type") is "number").ToDictionary(keySelector: row => Text(row: row, name: "path"),
-                        elementSelector: row => Limit(allowed: row.GetProperty(propertyName: "allowed")),
-                        comparer: StringComparer.Ordinal);
+                Text(row: row, name: "type") is "number" && Campaign(path: path, field: Text(row: row, name: "path")))
+                .ToDictionary(keySelector: row => Text(row: row, name: "path"), elementSelector: row => Limit(
+                        allowed: row.GetProperty(propertyName: "allowed")), comparer: StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// Is true for every number of a campaign table, and in the combat table for the spit, the number of zombies that
+    /// can strike one target, and the gravity of the arrow.
+    /// </summary>
+    private static bool Campaign(string path, string field)
+    {
+        string[] parts = ["/attacks/6/", "/projectiles/1/", "/contactLimits/",
+            "/projectiles/0/gravityUnitsPerSecondSquared"];
+        return path is not Combat || parts.Any(predicate: part => field.StartsWith(value: part,
+                comparisonType: StringComparison.Ordinal));
     }
 
     private static string Text(JsonElement row, string name)
