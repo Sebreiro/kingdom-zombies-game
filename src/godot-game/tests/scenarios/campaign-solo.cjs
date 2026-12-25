@@ -309,6 +309,9 @@ async function mutedNight(state, peer, start, content, first) {
   await after(peer, row => reading.of(row).now >= CrowdUntil, 'the crowd at the wall', 0,
     Math.max(0, CrowdUntil - now()) + 10_000);
   if (!pictures.crowd) throw new Error('CAMPAIGN_VIEW_EMPTY ' + window.crowdDrawn(run.last(peer)));
+  // The game goes on while the script reads these draws, for some seconds on a slow computer or with many pictures. The
+  // zombies kill a player who stands in front of the wall for so long, so he goes behind it first.
+  await behind(BehindWall);
   const nightDraws = drawsSince(peer, nightMark, drawRow);
   const span = busiestSpan(nightDraws, CrowdFrom, CrowdUntil, 10_000);
   const crowded = window.crowdTimes(nightDraws, ...span, saved);
@@ -316,7 +319,6 @@ async function mutedNight(state, peer, start, content, first) {
 
   // A spitter of this side comes after the crowd and spits over the wall. After that there is time to go to the wall of
   // the bloater.
-  await behind(BehindWall);
   await watch(LeaveSpittersAt, () => ['spit', 'splash'].filter(name => open().includes(name)));
 
   // Then the later arrivals that can bring a missing effect, each at its wall, those on the side of the bloater first,
