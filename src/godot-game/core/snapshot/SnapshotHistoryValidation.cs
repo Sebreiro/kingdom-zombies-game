@@ -23,9 +23,10 @@ internal static class SnapshotHistoryValidation
 {
     /// <summary>
     /// Refuses a counter that a run cannot go on without when more than half of its numbers are used up: at the end of
-    /// such a counter each step fails, and no run that plays comes near the half. The other counters need no rule here:
-    /// at the end of the items, arrows, pages, recruits and controls the action is refused and the run goes on, and the
-    /// campaign checks its own counters.
+    /// such a counter each step fails, and no run that plays comes near the half. Of the movements only the number of
+    /// the host's own player counts: a guest chooses its number itself, and no step counts it on. The other counters
+    /// need no rule here: at the end of the items, arrows, pages, recruits and controls the action is refused and the
+    /// run goes on, and the campaign checks its own counters.
     /// </summary>
     internal static void ValidateCounters(RunSnapshotDocument document)
     {
@@ -35,8 +36,8 @@ internal static class SnapshotHistoryValidation
             ("CAMP_EVENT", document.Camp.NextEventSequence, long.MaxValue),
             ("LOOT_TARGET", document.Loot.LastTargetId, long.MaxValue),
             ("SUCCESSION_DRAW", document.Succession.DrawPosition, ReplayRandom.MaxDrawPosition),
-            ("INTENT", document.Intents.Select(selector: intent => intent.Sequence).DefaultIfEmpty().Max(),
-                    long.MaxValue),
+            ("INTENT", document.Intents.Where(predicate: intent => intent.BindingId is "local").Select(
+                    selector: intent => intent.Sequence).DefaultIfEmpty().Max(), long.MaxValue),
         })
         {
             Require(valid: value <= end / 2, problem: "COUNTER_" + name);

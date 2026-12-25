@@ -5,7 +5,9 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
+using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
@@ -72,6 +74,31 @@ public sealed class SavedCounterTests
         Value(root: Parsed(data: run.CaptureRunSnapshot()), path: counter).GetValue<long>().ShouldBeGreaterThan(
                 expected: limit);
         run.Population.Survivors.Single(predicate: row => row.Id is Victim).Health.ShouldBe(expected: 0);
+    }
+
+    /// <summary>
+    /// A guest chooses the number of its own movement, and the host takes any that is higher than the one before. The
+    /// save of the host loads with each such number, and the run goes on: only the guest runs out of numbers.
+    /// </summary>
+    [Theory]
+    [InlineData(5)]
+    [InlineData((long.MaxValue / 2) + 1)]
+    [InlineData(long.MaxValue)]
+    public void NumberOfAGuest_NeverSpoilsTheSave(long sequence)
+    {
+        FoundationSession run = CampaignRootTests.Authored();
+        ItemActionController guest = SurvivorsDeathTests.Join(session: run);
+        run.TryAcceptMotion(controller: guest, sequence: sequence, input: new LocomotionInput(right: true))
+                .accepted.ShouldBeTrue();
+        run.Step(elapsedMilliseconds: 250);
+        run.Step(elapsedMilliseconds: 250);
+        FoundationSession next = CampaignRootTests.Authored();
+        next.TryRestoreRunSnapshot(data: run.CaptureRunSnapshot(), error: out string? error).ShouldBeTrue(
+                customMessage: error);
+        next.CaptureRunSnapshot().ShouldBe(expected: run.CaptureRunSnapshot());
+        Walk(run: next);
+        next.Step(elapsedMilliseconds: 250);
+        CampOrderTests.RoundTrip(session: next);
     }
 
     private const string Victim = "survivor-04";
