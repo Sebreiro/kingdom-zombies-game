@@ -28,6 +28,11 @@ internal sealed record CampBundle
         return new CampBundle(camp: camp, population: Population, inventory: Inventory, world: World, combat: Combat);
     }
 
+    internal CampBundle WithPopulation(RunPopulation population)
+    {
+        return new CampBundle(camp: Camp, population: population, inventory: Inventory, world: World, combat: Combat);
+    }
+
     internal CampBundle WithInventory(RunInventory inventory)
     {
         return new CampBundle(camp: Camp, population: Population, inventory: inventory, world: World, combat: Combat);

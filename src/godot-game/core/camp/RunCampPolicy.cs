@@ -133,6 +133,7 @@ internal static class RunCampPolicy
     /// Applies a duty outcome: its bundle and activity, plus a camp intent toward its target. A target outside
     /// Guarding and Defending is gated by <see cref="RunCampSafety.Permit"/>: a refusal gives Idle with the outcome's
     /// cargo, no intent and released reservations. Duties also call Permit before committing effects at a spot.
+    /// A survivor that stands in reach of its work turns toward it (<see cref="WorkFacing"/>).
     /// </summary>
     internal static CampBundle Apply(CampPolicyContext context, RunSurvivor survivor,
             CampPolicyOutcome outcome)
@@ -157,6 +158,8 @@ internal static class RunCampPolicy
             {
                 direction = Walk(context: context with { Candidate = bundle }, survivor: survivor, targetX: target,
                         reachSubunits: outcome.ReachSubunits);
+                bundle = direction != 0 ? bundle : WorkFacing.Turned(bundle: bundle, survivor: survivor,
+                        activity: activity, targetX: target);
             }
         }
 
