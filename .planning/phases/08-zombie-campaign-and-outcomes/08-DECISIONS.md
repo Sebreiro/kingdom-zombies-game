@@ -801,3 +801,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** save the secret itself; save its SHA-256 with a fixed name in front
 - **Chosen:** The SHA-256, 64 digits. No bit of the draw is lost, every secret gets the same form, so the loader can check it, and a save does not hold the text from which the other draws come.
 - **Follow-up:** the zombies of every wave are others than before. The table in `08-SCENARIOS.md` names the new ones. The window rows of plan 08-42 show whether each of them still has the zombies it needs.
+
+## U-101: A guest's list of near things may name a corpse one message before the world shows it
+- **Step:** review (08-40, package 9)
+- **Kind:** test of hidden facts
+- **Question or problem:** The search for hidden facts failed in two LAN rows. The host sends the list of near things and the world in two messages, so for one record the list can be newer and name a corpse that the world of the guest does not show yet.
+- **Options:** send both in one message; let the test accept exactly this case
+- **Chosen:** The test accepts it. The corpse is public at that moment, only its row is on the way. Only this list is excused, only while it is newer, and the first world of its revision must show the row; else the test fails.
+- **Follow-up:** a reviewer of round 3 looks at this rule again

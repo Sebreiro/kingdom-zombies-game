@@ -1328,19 +1328,19 @@ Their complete answers stand in [08-REVIEW-ROUND-2](08-REVIEW-ROUND-2.md). **Res
 | R2-L04-04 | P3 | A wrong range of the spit is reported with a field that does not exist | 10 | open |
 | R2-L04-05 | P3 | Portals with different blockers load, and then no run starts | 10 | open |
 | R2-L04-06 | P3 | The field reference gives limits that the game refuses | 10 | open |
-| R2-L06-01 | P3 | Nothing checks that the game uses the far steps and the layer of carcasses | 9 | open |
-| R2-L06-02 | P3 | The comment on the stain layer is wrong for stumps and trees | 9 | open |
-| R2-L07-01 | P2 | The live check of three attackers mostly misses a game without that limit. It refuses the result of R1-L21-10 | 9 | open |
-| R2-L07-02 | P3 | Five exceptions of the silence rules leave out whole blocks | 9 | open |
-| R2-L07-03 | P3 | `retaliation` reads the known portals after the portal fell | 9 | open |
-| R2-L07-04 | P3 | The comment of `silence` stands above `calm` | 9 | open |
-| R2-L08-01 | P2 | A self-test of the window rows is red by chance | 9 | open |
-| R2-L08-02 | P3 | `crowdDrawn` accepts figures at wrong places | 9 | open |
-| R2-L08-03 | P3 | `keyIgnored` fails the rally row on a right game when one target is near | 9 | open |
-| R2-L08-04 | P3 | The comment on the cost of `DrawnZombies` is wrong | 9 | open |
-| R2-L09-01 | P2 | The new desktop lock makes a required older row red on a busy PC | 9 | open |
-| R2-L09-02 | P3 | In a killed group a row passes although its evidence is missing | 9 | open |
-| R2-L09-03 | P3 | The reason of a failed reset is lost when the group is killed in its cleanup | 9 | open |
+| R2-L06-01 | P3 | Nothing checks that the game uses the far steps and the layer of carcasses | 9 | Fixed, `651dce65`, `3128b6e4` |
+| R2-L06-02 | P3 | The comment on the stain layer is wrong for stumps and trees | 9 | Fixed, `651dce65` |
+| R2-L07-01 | P2 | The live check of three attackers mostly misses a game without that limit. It refuses the result of R1-L21-10 | 9 | Fixed, `66dd3e84`, `70d3ca94` |
+| R2-L07-02 | P3 | Five exceptions of the silence rules leave out whole blocks | 9 | Fixed, `cd54ee32`, `3441e37a` |
+| R2-L07-03 | P3 | `retaliation` reads the known portals after the portal fell | 9 | Fixed, `3128b6e4` |
+| R2-L07-04 | P3 | The comment of `silence` stands above `calm` | 9 | Fixed, `3128b6e4` |
+| R2-L08-01 | P2 | A self-test of the window rows is red by chance | 9 | Fixed, `5e6094a4` |
+| R2-L08-02 | P3 | `crowdDrawn` accepts figures at wrong places | 9 | Fixed, `0753d34a`, `acbe4059` |
+| R2-L08-03 | P3 | `keyIgnored` fails the rally row on a right game when one target is near | 9 | Fixed, `8c83f67b` |
+| R2-L08-04 | P3 | The comment on the cost of `DrawnZombies` is wrong | 9 | Fixed, `6efda95a` |
+| R2-L09-01 | P2 | The new desktop lock makes a required older row red on a busy PC | 9 | Fixed, `e107e202`, `1ed62841` |
+| R2-L09-02 | P3 | In a killed group a row passes although its evidence is missing | 9 | Fixed, `0b09f54a` |
+| R2-L09-03 | P3 | The reason of a failed reset is lost when the group is killed in its cleanup | 9 | Fixed, `0b09f54a` |
 
 ## Verdict
 
