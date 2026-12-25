@@ -82,6 +82,12 @@ internal static class CampaignChecks
                         + number.ToString(format: format, provider: CultureInfo.InvariantCulture) + suffix);
     }
 
+    /// <summary>Is true for each ID that the campaign can give to a zombie at some time.</summary>
+    internal static bool ZombieId(string id)
+    {
+        return Numbered(id: id, prefix: "zombie-", maximum: MaximumZombies, format: "D6");
+    }
+
     /// <summary>
     /// Refuses another random contract, a counter below its first value or above the limit, a day marker after the
     /// present day, a mark after the present time and a secret in another form. An empty campaign has no entry, no
@@ -230,12 +236,6 @@ internal static class CampaignChecks
                     && record.StopX is null or >= -RunWorld.TravelLimitSubunits and <= RunWorld.TravelLimitSubunits,
                     problem: "ZOMBIES");
         }
-    }
-
-    /// <summary>Is true for each ID that the campaign can give to a zombie at some time.</summary>
-    private static bool ZombieId(string id)
-    {
-        return Numbered(id: id, prefix: "zombie-", maximum: MaximumZombies, format: "D6");
     }
 
     private static void ValidateWarriors(RunPublication root)

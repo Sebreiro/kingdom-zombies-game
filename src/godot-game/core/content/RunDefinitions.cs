@@ -115,7 +115,8 @@ internal sealed class RunDefinitions
                 parse: root => CampStructuresReader.ReadStructures(root: root, opening: opening, jobs: jobs,
                         sites: sites));
         GuardSettings guards = Read(path: TowersPath, id: "DT-11", read: read,
-                parse: root => CampStructuresReader.ReadGuards(root: root, structures: structures));
+                parse: root => MapIdReader.CheckArchers(guards: CampStructuresReader.ReadGuards(root: root,
+                        structures: structures), sites: sites));
         var camp = new RunCampDefinitions(opening: opening, time: time, jobs: jobs, food: campFood,
                 wildlife: wildlife, sites: sites, structures: structures, guards: guards);
         return new RunDefinitions(start: start, survivors: survivors, inventory: inventory, items: items,

@@ -26,8 +26,8 @@ internal static class PortalPlaceReader
     }
 
     /// <summary>
-    /// Refuses a portal ID with which a save could not be loaded. The ID of a retaliation wave names two portals, and
-    /// each of its zombies keeps it.
+    /// Refuses a portal ID that is too long for a save. The ID of a retaliation wave names two portals, and each of its
+    /// zombies keeps it. Every other rule for the IDs of the map stands in <see cref="MapIdReader"/>.
     /// </summary>
     internal static void CheckNames(ImmutableArray<string> portals)
     {

@@ -98,8 +98,8 @@ internal static class CampWorldReader
         JsonElement zones = JsonFields.Array(parent: root, field: "wildlifeZones");
         var ids = new HashSet<string>(comparer: StringComparer.Ordinal);
         foreach (string id in portals.Concat(second: walls).Concat(second: towers).Concat(second: clearings)
-                .Concat(second: plants).Select(selector: placed => placed.Id).Concat(second: zones.EnumerateArray()
-                        .Select(selector: zone => Text(parent: zone, field: "id"))))
+                .Concat(second: plants).Select(selector: placed => placed.Id).Concat(second: MapIdReader.ReadZones(
+                        rows: zones, wildlife: wildlife)))
         {
             Require(condition: ids.Add(item: id), field: "id." + id);
         }
@@ -180,19 +180,20 @@ internal static class CampWorldReader
     private static ImmutableArray<Placed> Place(JsonElement root, string field, long left, long right)
     {
         ImmutableArray<Placed> placed = [.. JsonFields.Array(parent: root, field: field).EnumerateArray()
-                .Select(selector: row => PlaceRow(row: row, left: left, right: right))];
+                .Select(selector: (row, index) => PlaceRow(row: row, id: MapIdReader.Read(row: row, list: field,
+                        index: index), left: left, right: right))];
         Require(condition: placed.GroupBy(keySelector: item => (item.Side, Math.Abs(value: item.XSubunits)))
                 .All(predicate: group => group.Count() == 1), field: field + ".x");
         return placed;
     }
 
-    private static Placed PlaceRow(JsonElement row, long left, long right)
+    private static Placed PlaceRow(JsonElement row, string id, long left, long right)
     {
         MapSide side = ReadSide(row: row);
         long x = Subunits(parent: row, field: "x", minimum: -10000, maximum: 10000);
         Require(condition: x > left && x < right, field: "x");
         Require(condition: side is MapSide.Left ? x < 0 : x > 0, field: "side");
-        return new Placed(id: Text(parent: row, field: "id"), side: side, xSubunits: x, row: row);
+        return new Placed(id: id, side: side, xSubunits: x, row: row);
     }
 
     private static MapSide ReadSide(JsonElement row)

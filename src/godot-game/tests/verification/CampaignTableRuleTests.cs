@@ -383,6 +383,37 @@ public sealed class CampaignTableRuleTests
                 .ShouldNotBeNull();
     }
 
+    /// <summary>Gets the message with which these edits are refused, or null when they load.</summary>
+    internal static string? Message(params (string path, string field, JsonNode? value)[] edits)
+    {
+        try
+        {
+            _ = Load(edits: edits);
+            return null;
+        }
+        catch (InvalidDataException error)
+        {
+            return error.Message;
+        }
+    }
+
+    /// <summary>
+    /// Renames a portal or another place in each field of the map that names it, and on request in its own ID.
+    /// </summary>
+    internal static IEnumerable<(string, string, JsonNode?)> Renamed(string old, string name, bool own = false)
+    {
+        JsonNode map = Table(path: Map);
+        return Fields(node: map, at: "").Where(predicate: Names).SelectMany(selector: field => Set(path: Map,
+                field: field, value: name));
+
+        bool Names(string field)
+        {
+            return (own || !field.EndsWith(value: "/id", comparisonType: StringComparison.Ordinal))
+                    && At(root: map, field: field) is JsonValue value && value.TryGetValue(value: out string? text)
+                    && StringComparer.Ordinal.Equals(x: text, y: old);
+        }
+    }
+
     private const string Run = "content/config/run.json";
     private const string Time = "content/config/time.json";
     private const string Items = "content/config/items.json";
@@ -437,34 +468,6 @@ public sealed class CampaignTableRuleTests
         if (path is not null)
         {
             message.ShouldBe(expected: "RUN_DEFINITION_INVALID " + path + ": " + expected);
-        }
-    }
-
-    private static string? Message(params (string path, string field, JsonNode? value)[] edits)
-    {
-        try
-        {
-            _ = Load(edits: edits);
-            return null;
-        }
-        catch (InvalidDataException error)
-        {
-            return error.Message;
-        }
-    }
-
-    /// <summary>Renames a portal in each place of the map that names it.</summary>
-    private static IEnumerable<(string, string, JsonNode?)> Renamed(string old, string name)
-    {
-        JsonNode map = Table(path: Map);
-        return Fields(node: map, at: "").Where(predicate: Names).SelectMany(selector: field => Set(path: Map,
-                field: field, value: name));
-
-        bool Names(string field)
-        {
-            return !field.EndsWith(value: "/id", comparisonType: StringComparison.Ordinal)
-                    && At(root: map, field: field) is JsonValue value && value.TryGetValue(value: out string? text)
-                    && StringComparer.Ordinal.Equals(x: text, y: old);
         }
     }
 
