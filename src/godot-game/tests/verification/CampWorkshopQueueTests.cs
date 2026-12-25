@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -64,20 +65,21 @@ public sealed class CampWorkshopQueueTests
 
     /// <summary>
     /// The host refuses a click for another building, for a thing without a recipe, and one that is not complete or
-    /// says too much. The queue does not change.
+    /// says too much. The queue does not change. The sign @ stands for the id of the workshop.
     /// </summary>
     [Theory]
     [InlineData("{\"Site\":\"main\",\"Product\":\"IT-26\"}", false)]
     [InlineData("{\"Site\":\"right.sawmill.1\",\"Product\":\"IT-26\"}", false)]
-    [InlineData("{\"Site\":\"right.workshop.1\",\"Product\":\"IT-20\"}", false)]
-    [InlineData("{\"Site\":\"right.workshop.1\"}", true)]
-    [InlineData("{\"Site\":\"right.workshop.1\",\"Product\":\"\"}", true)]
-    [InlineData("{\"Site\":\"right.workshop.1\",\"Product\":\"IT-26\",\"Quantity\":9}", true)]
+    [InlineData("{\"Site\":\"@\",\"Product\":\"IT-20\"}", false)]
+    [InlineData("{\"Site\":\"@\"}", true)]
+    [InlineData("{\"Site\":\"@\",\"Product\":\"\"}", true)]
+    [InlineData("{\"Site\":\"@\",\"Product\":\"IT-26\",\"Quantity\":9}", true)]
     public void Click_WithWrongTerms_IsRefused(string request, bool malformed)
     {
         FoundationSession session = AtWorkshop();
-        Send(session: session, sequence: 1, kind: "camp-craft", request: request).ShouldBe(expected: (malformed
-                ? CampActionStatus.InvalidAction : CampActionStatus.NotEligible, false));
+        Send(session: session, sequence: 1, kind: "camp-craft",
+                request: request.Replace(oldValue: "@", newValue: Workshop, comparisonType: StringComparison.Ordinal))
+                .ShouldBe(expected: (malformed ? CampActionStatus.InvalidAction : CampActionStatus.NotEligible, false));
         Bench(session: session).Empty.ShouldBeTrue();
     }
 

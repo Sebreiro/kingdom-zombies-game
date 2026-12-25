@@ -95,7 +95,8 @@ public sealed class CampWorksWireTests
     }
 
     /// <summary>
-    /// A finished product has exactly an item id and a quantity from 1, and each item is there once.
+    /// A finished product has exactly an item id and a quantity from 1, and each item is there once. The sign @ stands
+    /// for the id of the axe.
     /// </summary>
     [Theory]
     [InlineData("[null]", "WIRE_OBJECT", "DefinitionId")]
@@ -108,11 +109,11 @@ public sealed class CampWorksWireTests
     [InlineData("[{\"DefinitionId\":\"IT-26\",\"Quantity\":1.5}]", "WIRE_CAMP_NUMBER", "Quantity")]
     [InlineData("[{\"DefinitionId\":\"IT-26\",\"Quantity\":0}]", "WIRE_CAMP_WORKS", "Quantity")]
     [InlineData("[{\"DefinitionId\":\"IT-26\",\"Quantity\":100000001}]", "WIRE_CAMP_WORKS", "Quantity")]
-    [InlineData("[{\"DefinitionId\":\"IT-26\",\"Quantity\":1},{\"DefinitionId\":\"IT-26\",\"Quantity\":2}]",
-            "WIRE_CAMP_WORKS", "Products")]
+    [InlineData("[{@,\"Quantity\":1},{@,\"Quantity\":2}]", "WIRE_CAMP_WORKS", "Products")]
     public void Product_Malformed_IsRefused(string value, string code, string detail)
     {
-        Both(member: "Products", value: value, code: code, detail: detail);
+        Both(member: "Products", value: value.Replace(oldValue: "@", newValue: "\"DefinitionId\":\"IT-26\"",
+                comparisonType: StringComparison.Ordinal), code: code, detail: detail);
     }
 
     /// <summary>

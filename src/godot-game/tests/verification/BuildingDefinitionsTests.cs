@@ -189,11 +189,19 @@ public sealed class BuildingDefinitionsTests
     [InlineData("tiers/0/fullValuation", "61", "tiers.barracks-1.fullValuation")]
     [InlineData("tiers/0/rebuildPrice", "59", "tiers.barracks-1.rebuildPrice")]
     [InlineData("tiers/0/rebuildWorkerSeconds", "39", "tiers.barracks-1.rebuildWorkerSeconds")]
-    [InlineData("tiers/0/repairFee", "29",
-            "tiers.barracks-1.repairFee != content/config/structures.json repair")]
     public void Reader_BrokenLevel_IsRefused(string place, string? value, string message)
     {
         Refused(place: place, value: value, message: message);
+    }
+
+    /// <summary>
+    /// The repair fee of a level follows the repair rule of the structures file, so another fee is refused.
+    /// </summary>
+    [Fact]
+    public void Reader_RepairFeeOutsideTheRule_IsRefused()
+    {
+        Refused(place: "tiers/0/repairFee", value: "29",
+                message: "tiers.barracks-1.repairFee != content/config/structures.json repair");
     }
 
     /// <summary>
