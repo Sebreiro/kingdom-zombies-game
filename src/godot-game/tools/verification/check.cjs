@@ -206,11 +206,13 @@ function reconcile(selected, results, context) {
   }
   return accepted.sort((a, b) => a.id.localeCompare(b.id, 'en'));
 }
-/** Ends a Windows process with all its descendants. On a loaded machine one taskkill can miss its 3 seconds and end
- * nothing, so it gets three tries. False when none of them finished. */
+/** Ends a Windows process with all its descendants. True only when taskkill ran and says 0 (ended) or 128 (no such
+ * process: it has already ended). On a loaded machine one taskkill can miss its 3 seconds and end nothing, and one that
+ * ran can fail while the process lives, so it gets three tries. False when none of them worked. */
 function taskkill(pid, run = spawnSync) {
   for (let attempt = 0; attempt < 3; attempt++) {
-    if (!run('taskkill.exe', ['/pid', String(pid), '/T', '/F'], { windowsHide: true, timeout: 3000 }).error) return true;
+    const { error, status } = run('taskkill.exe', ['/pid', String(pid), '/T', '/F'], { windowsHide: true, timeout: 3000 });
+    if (!error && (status === 0 || status === 128)) return true;
   }
   return false;
 }

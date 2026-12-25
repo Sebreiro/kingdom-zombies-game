@@ -116,8 +116,8 @@ test('requireGroups uses FLOORS by default', () => {
   assert.match(short.message, new RegExp(`${group} holds ${floor - 1} cases, the floor is ${floor}`));
 });
 
-test('taskkill tries again after a try that did not finish, and gives up after three', () => {
-  const late = { error: { code: 'ETIMEDOUT' } };
+test('taskkill tries again after a try that did not finish or failed, and gives up after three', () => {
+  const late = { error: { code: 'ETIMEDOUT' }, status: null }, failed = { status: 1 };
   const runs = answers => {
     const calls = [];
     const done = taskkill(42, (file, args, options) => { calls.push([file, args, options.timeout]); return answers[calls.length - 1]; });
@@ -128,6 +128,10 @@ test('taskkill tries again after a try that did not finish, and gives up after t
   assert.deepEqual(runs([{ status: 128 }]), { done: true, calls: [call] }, 'the process has already ended');
   assert.deepEqual(runs([late, { status: 0 }]), { done: true, calls: [call, call] });
   assert.deepEqual(runs([late, late, late, { status: 0 }]), { done: false, calls: [call, call, call] });
+  assert.deepEqual(runs([failed, { status: 0 }]), { done: true, calls: [call, call] }, 'an error code is no success');
+  assert.deepEqual(runs([failed, { status: 128 }]), { done: true, calls: [call, call] }, 'the first try ended it after all');
+  assert.deepEqual(runs([failed, failed, failed, { status: 0 }]), { done: false, calls: [call, call, call] });
+  assert.deepEqual(runs([{ status: null }, late, failed]), { done: false, calls: [call, call, call] }, 'killed before it said a code');
 });
 
 test('FLOORS is frozen and names the six catalog groups and the control group with positive whole numbers', () => {
