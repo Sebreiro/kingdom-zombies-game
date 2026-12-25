@@ -35,15 +35,15 @@ const caseAllowanceMs = {
   'camp.headless.main-tiers': 60_000,
   'camp.headless.guards': 60_000,
   'camp.headless.clearing': 200_000,
-  // Row 34 of 261223-m4l: estimated from the host steps of each case, not measured yet.
-  'camp.headless.places': 90_000,
-  'camp.headless.night-inside': 100_000,
-  'camp.headless.bell': 150_000,
-  'camp.headless.sawmill': 90_000,
-  'camp.headless.workshop': 400_000,
-  'camp.headless.workers': 90_000,
-  'camp.headless.foraging': 200_000,
-  'camp.headless.jobs': 150_000,
+  // Set by row 37 of 261223-m4l with the same rule. The longest of these eight took 39 s (0b81d732).
+  'camp.headless.places': 60_000,
+  'camp.headless.night-inside': 60_000,
+  'camp.headless.bell': 60_000,
+  'camp.headless.sawmill': 60_000,
+  'camp.headless.workshop': 60_000,
+  'camp.headless.workers': 60_000,
+  'camp.headless.foraging': 60_000,
+  'camp.headless.jobs': 60_000,
 };
 
 const stash = {TargetKind: 'Stash', TargetId: 'foundation.stash'};
