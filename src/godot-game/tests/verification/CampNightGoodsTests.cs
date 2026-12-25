@@ -46,7 +46,8 @@ public sealed class CampNightGoodsTests
 
     /// <summary>
     /// When a zombie is near the way to the stash, the survivor does not wait outside: it goes into the building it
-    /// can reach, with its goods. After dawn, with the way free again, it brings them to the stash.
+    /// can reach, with its goods. After dawn, with the way free again, it brings them to the stash. A hungry survivor
+    /// without food goes inside too and makes no trip for food.
     /// </summary>
     [Fact]
     public void Nightfall_WayToTheStashIsClosed_SleepsWithTheGoodsAndBringsThemAfterDawn()
@@ -56,11 +57,15 @@ public sealed class CampNightGoodsTests
         CampReservesTests.Place(session: session, survivorId: Second, x: -6700);
         long goods = Goods(session: session, id: Second);
         int stock = Stock(session: session, definition: Scraps);
+        CampReservesTests.Place(session: session, survivorId: Third, x: -6700);
         CampSafetyTests.Threat(session: session, id: "zombie", x: 8000);
+        CampSafetyTests.StepTo(session: session, elapsed: Dusk - 1);
+        CampReservesTests.Exhaust(session: session, survivorId: Third, health: 40, stamina: 100);
         CampSafetyTests.StepTo(session: session, elapsed: Dusk);
         for (int step = 0; step < 5; step++)
         {
             Inside(session: session, id: Second).ShouldBe(expected: Barracks);
+            Inside(session: session, id: Third).ShouldBe(expected: Barracks);
             CampReservesTests.Activity(session: session, survivorId: Second).Cargo.ShouldBe(expected: [goods]);
             CampHuntTests.Stepped(session: session);
         }
