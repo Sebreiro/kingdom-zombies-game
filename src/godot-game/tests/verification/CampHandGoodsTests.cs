@@ -133,7 +133,8 @@ public sealed class CampHandGoodsTests
     /// <summary>
     /// The master becomes a guard while the bow is in its hand and a zombie is near, by day or during an alarm. It
     /// gets away step by step like a survivor without a guard job, brings the bow to the stash and does not fight on
-    /// the way. Then it is an ordinary guard: it takes its weapon and stands at its post.
+    /// the way. Then it is an ordinary guard: it takes its weapon and stands at its post. The zombie is so far away
+    /// that the flight ends before the stash is in reach.
     /// </summary>
     [Theory]
     [InlineData("melee-warrior", false)]
@@ -142,7 +143,7 @@ public sealed class CampHandGoodsTests
     [InlineData("warrior-archer", true)]
     public void Guard_WithTheBowOfItsOldJob_FleesBringsItHomeAndGuards(string role, bool bell)
     {
-        const decimal Zombie = 15_000;
+        const decimal Zombie = 17_000;
         FoundationSession session = Carrying(product: Bow);
         long bow = Held(session: session, id: Second, definition: Bow).Id;
         CampSafetyTests.Threat(session: session, id: "zombie", x: Zombie);
@@ -176,6 +177,70 @@ public sealed class CampHandGoodsTests
                 && RunCombatRefill.Usable(item: item) && session.Definitions.Combat.Weapons.ContainsKey(
                         key: item.DefinitionId)).ShouldBeTrue();
         Alarmed(session: session).ShouldBe(expected: bell);
+    }
+
+    /// <summary>
+    /// The master becomes a guard beside the stash while a zombie is near and the way out is open. It does not run past
+    /// the stash with the bow: it puts the bow down in the same step, defends and strikes. That holds also when it is
+    /// hungry and carries a meal.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void Guard_AtTheStash_PutsTheBowDownAndFights(bool bell, bool hungry)
+    {
+        FoundationSession session = Carrying(product: Bow);
+        long bow = Held(session: session, id: Second, definition: Bow).Id;
+        CampReservesTests.Place(session: session, survivorId: Second, x: 3000);
+        if (hungry)
+        {
+            _ = CampReservesTests.Carry(session: session, survivorId: Second, definitionId: "IT-10", quantity: 2);
+            CampReservesTests.Exhaust(session: session, survivorId: Second, health: 50, stamina: 100);
+        }
+
+        CampSafetyTests.Threat(session: session, id: "zombie", x: 14_000);
+        if (bell)
+        {
+            Alarm(session: session);
+        }
+
+        Enlist(session: session, role: "melee-warrior", sequence: 2);
+        CampHuntTests.Stepped(session: session, elapsed: 100);
+        Fights(session: session, bow: bow);
+    }
+
+    /// <summary>
+    /// The flight of the new guard leads to the stash while the zombie is still near. As soon as the stash is in reach
+    /// the guard puts the bow down there and turns to fight. It does not run on.
+    /// </summary>
+    [Theory]
+    [InlineData("melee-warrior", false)]
+    [InlineData("melee-warrior", true)]
+    [InlineData("warrior-archer", false)]
+    [InlineData("warrior-archer", true)]
+    public void Guard_FlightReachesTheStash_PutsTheBowDownAndFights(string role, bool bell)
+    {
+        FoundationSession session = Carrying(product: Bow);
+        long bow = Held(session: session, id: Second, definition: Bow).Id;
+        CampSafetyTests.Threat(session: session, id: "zombie", x: 15_000);
+        if (bell)
+        {
+            Alarm(session: session);
+        }
+
+        Enlist(session: session, role: role, sequence: 2);
+        AtStash(session: session).ShouldBeFalse();
+        Short(session: session, done: () => AtStash(session: session), each: () =>
+        {
+            if (!AtStash(session: session))
+            {
+                Doing(session: session, id: Second).kind.ShouldBe(expected: CampActivityKind.Fleeing);
+                Hands(session: session, id: Second).ShouldBe(expected: [Bow]);
+            }
+        });
+        Fights(session: session, bow: bow);
     }
 
     /// <summary>
@@ -217,6 +282,27 @@ public sealed class CampHandGoodsTests
         CampSafetyTests.Threat(session: session, id: "left", x: CampSafetyTests.Position(session: session,
                 id: Second) - 11_000);
         Waits(session: session);
+    }
+
+    /// <summary>
+    /// Expects that the new guard has put this bow into the stash, holds no goods and defends against the zombie, and
+    /// that it strikes the zombie within ten seconds.
+    /// </summary>
+    private static void Fights(FoundationSession session, long bow)
+    {
+        AtStash(session: session).ShouldBeTrue();
+        session.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBeOfType<StashCell>();
+        CampReservesTests.Activity(session: session, survivorId: Second).Cargo.IsEmpty.ShouldBeTrue();
+        Doing(session: session, id: Second).ShouldBe(expected: (CampActivityKind.Defending, "zombie", 0));
+        CampHuntTests.Until(session: session, done: () => Struck(session: session) > 0, limit: 10);
+        Stock(session: session, definition: Bow).ShouldBe(expected: 6);
+    }
+
+    /// <summary>Is true when the master can put things into the stash from where it stands.</summary>
+    private static bool AtStash(FoundationSession session)
+    {
+        return RunCampSupplies.AtStash(world: CampSafetyTests.Root(session: session).World,
+                survivor: SurvivorsMeleeTests.Survivor(session: session, id: Second));
     }
 
     /// <summary>

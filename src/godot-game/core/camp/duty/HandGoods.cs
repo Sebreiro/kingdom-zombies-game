@@ -40,7 +40,8 @@ internal static class HandGoods
     /// Is true when the survivor gets away from a near hostile while there is a way out: its job is no guard job, or it
     /// cannot take part in a fight because of the goods in its hand (<see cref="Fights"/>), whatever its job is. The
     /// safety rules ask this in place of the job alone, and a Fleeing record belongs to such a survivor
-    /// (<see cref="RecordOwner"/>). A guard that has put the goods down fights again.
+    /// (<see cref="RecordOwner"/>). A guard that has put the goods down fights again, and at the stash
+    /// it puts them down at once (<see cref="PutDown"/>).
     /// </summary>
     internal static bool Flees(RunInventory inventory, RunDefinitions definitions, RunSurvivor survivor,
             CampActivity? activity)
@@ -49,6 +50,34 @@ internal static class HandGoods
         return RunCampSafety.IsCivilian(definitions: definitions, role: survivor.Role)
                 || !Fights(inventory: inventory, definitions: definitions, survivorId: survivor.Id,
                         activity: activity);
+    }
+
+    /// <summary>
+    /// Puts the goods of a guard down before it decides: it is at the stash, a hostile is within its danger range, and
+    /// the goods in its hand keep it out of the fight (<see cref="Fights"/>). All goods of its record go into the
+    /// stash, so it defends in the same step and does not run past the stash with them. That holds also when a flight
+    /// led the guard to the stash. The same bundle comes back for every other survivor, and when the stash refuses the
+    /// goods: then the guard still flees.
+    /// </summary>
+    internal static CampBundle PutDown(CampPolicyContext context, RunSurvivor survivor)
+    {
+        ArgumentNullException.ThrowIfNull(argument: context);
+        ArgumentNullException.ThrowIfNull(argument: survivor);
+        CampBundle bundle = context.Candidate;
+        RunDefinitions definitions = context.Interval.Definitions;
+        if (bundle.Camp.People.ActivityOf(survivorId: survivor.Id) is not { } activity
+                || RunCampSafety.IsCivilian(definitions: definitions, role: survivor.Role)
+                || !RunCampSafety.Threatened(world: bundle.World, survivor: survivor)
+                || Fights(inventory: bundle.Inventory, definitions: definitions, survivorId: survivor.Id,
+                        activity: activity))
+        {
+            return bundle;
+        }
+
+        (CampBundle free, CampActivity left) = RunCampPolicy.Deposit(candidate: bundle, definitions: definitions,
+                activity: activity);
+        return ReferenceEquals(objA: left, objB: activity) ? bundle : free.WithCamp(camp: free.Camp.WithPeople(
+                people: free.Camp.People.WithActivity(activity: left)));
     }
 
     /// <summary>
