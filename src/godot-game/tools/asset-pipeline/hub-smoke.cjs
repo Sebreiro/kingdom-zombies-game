@@ -117,7 +117,6 @@ async function run() {
   const scenarios = require('./scenarios.cjs');
   const gameplay = require('../gameplay-checks/rendered.cjs');
   const controller = new AbortController();
-  const budget = processes.timeBudget(180000, controller.signal);
   const interrupt = signals => controller.abort(new Error('HUB_SMOKE_INTERRUPTED ' + signals));
   const signals = ['SIGINT','SIGTERM','SIGBREAK'].map(signal => [signal, () => interrupt(signal)]);
   for (const [signal, handler] of signals) process.on(signal, handler);
@@ -133,6 +132,8 @@ async function run() {
     build.sourceManaged = scenarios.validateSourceProject(root, build, evidence.identifySource(root, revision),
       sourcePreparation);
     result.preparation = prepared;
+    // The import and the build above have their own limits, so a busy PC takes no time from the steps.
+    const budget = processes.timeBudget(180000, controller.signal);
     budget();
     unlock = require('../gameplay-checks/check.cjs').acquireLock(root, invocation);
     session = await scenarios.inspectionSession(root, relative + '/hub', 'G1-hub', build,
