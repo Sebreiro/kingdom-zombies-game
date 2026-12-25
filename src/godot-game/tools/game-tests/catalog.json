@@ -1089,7 +1089,7 @@
       "order": 2,
       "owner": 7,
       "tier": 2,
-      "title": "Sell stash food, withdraw money, recruit and change a job at the main building",
+      "title": "Sell stash food, meet the full camp, change jobs and recruit after a barracks",
       "requirements": [
         "ECON-01",
         "ECON-02",
@@ -1102,7 +1102,7 @@
         "A-29"
       ],
       "importance": "High",
-      "rationale": "A sale or purchase that pays the wrong party, charges twice or admits a recruit past the fireside limit corrupts the camp's physical money and population.",
+      "rationale": "A sale or purchase that pays the wrong party, charges twice or admits a recruit without a free place corrupts the camp's physical money and population.",
       "tags": [
         "camp",
         "headless"
@@ -1111,9 +1111,9 @@
       "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp fixture with ordinary Start and walk to the main building.",
       "actions": [
-        "Open the camp window with E, sell every stash food through Food sales, withdraw one money stack on the Stash tab, then recruit, recruit again over the limit, assign a gatherer and recruit once more on the People tab."
+        "Open the camp window with E, sell every stash food through Food sales and withdraw one money stack on the Stash tab. On the People tab ask for a recruit in the full camp and make a survivor a worker in the job list. Two more workers join, a barracks is ordered and built, then recruit on the People tab and take the job from the first worker."
       ],
-      "expected": "Each sale moves proceeds into the stash with one SaleProceeds event and leaves carried money unchanged; the all-stock-zero view follows; the withdrawal moves 100; recruits and the job charge their exact prices once with their events; a full fireside rejects at no charge until the role change frees a place.",
+      "expected": "Each sale moves proceeds into the stash with one SaleProceeds event and leaves carried money unchanged; the all-stock-zero view follows for all four foods; the withdrawal moves 500; a new camp has 6 people on 6 places and answers a recruit with PopulationLimit, no charge and no event; the job charges its exact price once and frees no place; the barracks gives 16 places; the recruit charges its exact price once and arrives without a job; leaving a job is free, writes no Payment and brings the hammer back to the stash.",
       "reset": "Return to the menu in the same solo process and start a distinct authority session.",
       "roles": [
         "solo"
@@ -1133,7 +1133,7 @@
       "order": 3,
       "owner": 7,
       "tier": 2,
-      "title": "Assign hunters beyond the stash bows, a warrior and a returning unassignment",
+      "title": "Assign hunters beyond the stash bows and a warrior, then change jobs far from home and for free",
       "requirements": [
         "NPC-03",
         "NPC-04"
@@ -1150,11 +1150,11 @@
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
-      "setup": "Start the camp fixture, walk to the main building and withdraw one money stack.",
+      "setup": "Start the camp fixture, walk to the main building and withdraw two money stacks.",
       "actions": [
-        "Assign hunters to one more survivor than the stash has bows and a melee warrior, try an away and a same-role change, then unassign a returning hunter."
+        "Make three workers and build a barracks for the places. Make an opening survivor a melee warrior and recruits hunters, one more than the stash has bows. Make a hunter that is away a gatherer, send the same change again and ask for the own job of the waiting hunter, then take the job from another armed hunter."
       ],
-      "expected": "Hunters with stash bows collect them and hunt, the extra hunter waits for equipment, the warrior takes a club and guards, refusals charge nothing, the returned hunter deposits its bow first and the waiting hunter then collects it.",
+      "expected": "Hunters with stash bows collect them and hunt, the extra hunter waits for equipment, the warrior takes a club and guards; the change of the away hunter is accepted and paid once, the hunter walks home, puts its bow down at the stash before any work, and the waiting hunter collects it; the repeated change is JobChanged and the own job NotEligible, both at no charge; leaving a job writes no Payment and the bow ends in the stash.",
       "reset": "Return to the menu in the same solo process and start a distinct authority session.",
       "roles": [
         "solo"
@@ -1193,9 +1193,9 @@
       "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp fixture, walk to the main building and withdraw one money stack.",
       "actions": [
-        "Recruit and assign a gatherer on the People tab, step until it delivers and gathers again at a left plant, then fire the ranged stand-in at it twice."
+        "Make an unemployed survivor at the fire a gatherer in the job list, step until it works at a left plant, then fire the ranged stand-in at it until it eats, and follow it to its first delivery."
       ],
-      "expected": "The gatherer works at a plant within 3 u, takes one item per 3 s of its own work, delivers exactly what it took, and eats within 10 s of the second hit with meals at least 6 s apart.",
+      "expected": "The gatherer works at a plant within 3 u, takes one item per 3 s of its own work and delivers what it took minus its meals and its reserve; it works on through at least three hits, eats when a decision finds it below 60 % health, before its first delivery, and its meals are at least 6 s apart.",
       "reset": "Return to the menu in the same solo process and start a distinct authority session.",
       "roles": [
         "solo"
@@ -1234,7 +1234,7 @@
       "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp fixture, walk to the main building and withdraw one money stack.",
       "actions": [
-        "Recruit and assign a hunter on the People tab, then step until its kill is emptied and it restocks arrows."
+        "Make an unemployed survivor at the fire a hunter in the job list, then step until its kill is emptied and it restocks arrows."
       ],
       "expected": "The hunter takes one stash bow and up to 30 arrows, hunts only on the right side within 60 u of the border and short of the active portal, its kill becomes a carcass that empties into the stash, and it restocks arrows at least 5 s after its last shot.",
       "reset": "Return to the menu in the same solo process and start a distinct authority session.",
@@ -1256,7 +1256,7 @@
       "order": 6,
       "owner": 7,
       "tier": 2,
-      "title": "Flee a breach, defend with a warrior and retreat at nightfall",
+      "title": "Build under a breach, flee it, defend with a warrior and sleep inside at night",
       "requirements": [
         "NPC-06",
         "NPC-03"
@@ -1275,9 +1275,9 @@
       "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp-breach fixture, walk to the main building and withdraw one money stack.",
       "actions": [
-        "Recruit a melee warrior, recruit again inside the breach and make that recruit a hunter, then step through the fight and into the night."
+        "Take a hammer out of the stash, give it to an opening survivor outside the danger, order the barracks and make that survivor a worker. Recruit a melee warrior and then a hunter inside the breach, and step through the fight and into the night."
       ],
-      "expected": "The recruit flees with reason Danger and one interruption without a jump, no work targets the danger reach, the warrior engages until both stand-ins are corpses and guards again, and the exterior hunter retreats home at nightfall with one interruption while the warrior keeps guarding.",
+      "expected": "The lone worker with the hand-given hammer builds the barracks outside the danger reach; the second recruit flees with reason Danger and one interruption without a jump, no work targets the danger reach, the warrior engages until both stand-ins are corpses and guards again; at nightfall the exterior hunter retreats with one interruption and sleeps in the main building or the barracks, while the warrior keeps guarding.",
       "reset": "Return to the menu in the same solo process and start a distinct authority session.",
       "roles": [
         "solo"
@@ -1297,7 +1297,7 @@
       "order": 7,
       "owner": 7,
       "tier": 2,
-      "title": "Haul a player corpse to the stash through a carrier's death",
+      "title": "Haul a player corpse to the stash",
       "requirements": [
         "NPC-08"
       ],
@@ -1307,7 +1307,7 @@
         "A-28"
       ],
       "importance": "High",
-      "rationale": "Hauling that duplicates, loses or relocates a corpse item outside its carrier breaks the one-place rule for possessions and money.",
+      "rationale": "Hauling that duplicates, loses or misplaces a corpse item breaks the one-place rule for possessions and money.",
       "tags": [
         "camp",
         "headless"
@@ -1316,9 +1316,9 @@
       "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp fixture, walk to the main building, withdraw one money stack and open left.wall.1's site panel.",
       "actions": [
-        "Let the ranged stand-in kill the player, respawn, kill a loaded hauler heading east, wait for the haulers, take one item from the carrier corpse and list every corpse, the stash and the own inventory."
+        "Let the ranged stand-in kill the player, respawn, wait until the haulers are done, then list the corpse, the stash, the own inventory and every hauler."
       ],
-      "expected": "The site panel closes with access at death, haulers carry corpse items toward the stash, the carrier's corpse keeps what it carried, every original item is in exactly one place and stash, carried and corpse money sum to the opening stash money.",
+      "expected": "The site panel closes with access at death, unemployed survivors carry every corpse item to the stash, every original item is in exactly one place, the stash, and stash, carried and corpse money sum to the opening stash money.",
       "reset": "Return to the menu in the same solo process and start a distinct authority session.",
       "roles": [
         "solo"
@@ -1360,9 +1360,9 @@
       "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp fixture, walk to the main building and withdraw one money stack.",
       "actions": [
-        "Order left.wall.1 from its site panel, assign a melee warrior, destroy the wall with stand-in arrows, rebuild it, then use the site selector, press Escape and leave through the in-run menu."
+        "Make three workers with hammers, order left.wall.1 from its site panel, make an unemployed survivor a melee warrior, destroy the wall with stand-in arrows, rebuild it, then use the site selector, press Escape and leave through the in-run menu."
       ],
-      "expected": "The frame starts at 25 % health, completes at full health and moves the border; the warrior guards the wall without engaging; each arrow costs the bow damage; destruction returns the border and the guard; the paid rebuild restores both; Escape closes the list and the panel, then opens and closes the in-run menu, whose Leave ends the run.",
+      "expected": "Only survivors with the worker job build; the frame starts at 25 % health, completes at full health and moves the border; the warrior guards the wall without engaging; each arrow costs the bow damage; destruction returns the border and the guard; the paid rebuild restores both; Escape closes the list and the panel, then opens and closes the in-run menu, whose Leave ends the run.",
       "reset": "Return to the menu in the same solo process and start a distinct authority session.",
       "roles": [
         "solo"
@@ -1405,9 +1405,9 @@
       "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp-works fixture, equip a stash backpack and withdraw three money stacks.",
       "actions": [
-        "Damage the main building, build and damage right.wall.1, make every survivor a gatherer, buy the main and wall repairs, the right tower and right.clearing.1, then return one gatherer to unassigned work and shoot the wall during and after its repair."
+        "Damage the main building, make three workers, build and damage right.wall.1, make every opening survivor a gatherer, the workers too, buy the main and wall repairs, the right tower and right.clearing.1, then make a gatherer that carries its harvest home a worker and shoot the wall during and after its repair."
       ],
-      "expected": "Orders wait for a worker (the clearing for danger); the single worker deposits, then serves main, the wall and the tower in that order and never the clearing; repair restores about 10 health per worker-second; the mid-order arrow is covered without a new payment; a second purchase while open is OrderInProgress; later damage needs a new fee.",
+      "expected": "Orders wait for a worker (the clearing for danger) while no survivor has that job; the new worker deposits its harvest and takes a hammer at the stash, then serves main, the wall and the tower in that order and never the clearing; repair restores about 10 health per worker-second; the mid-order arrow is covered without a new payment; a second purchase while open is OrderInProgress; later damage needs a new fee.",
       "reset": "Return to the menu in the same solo process and start a distinct authority session.",
       "roles": [
         "solo"
@@ -1440,7 +1440,7 @@
         "A-10"
       ],
       "importance": "High",
-      "rationale": "An upgrade that changes tier, health or the fireside limit before it completes, or that ignores the main tier requirement, sells capacity the camp does not have.",
+      "rationale": "An upgrade that changes tier, health or the places before it completes, or that ignores the main tier requirement, sells capacity the camp does not have.",
       "tags": [
         "camp",
         "headless"
@@ -1449,9 +1449,9 @@
       "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp-works fixture, equip a stash backpack and withdraw money before each purchase.",
       "actions": [
-        "Build right.wall.1, try its upgrade at main tier 1, buy both main upgrades from the Main building tab and the wall upgrade after main tier 2."
+        "Make three workers, build right.wall.1, try its upgrade at main tier 1, buy both main upgrades from the Main building tab and the wall upgrade after main tier 2."
       ],
-      "expected": "The early wall upgrade is TierRequired at no charge; each main upgrade keeps the old tier, health and fireside limit until completion and then gives 1 400 / 12 and 3 200 / 16; the wall completes at tier 2 with 900 health; tier 3 adds two main Guards rows with no population change and its upgrade row shows HighestTier.",
+      "expected": "The early wall upgrade is TierRequired at no charge; each main upgrade keeps the old tier, health and places until completion and then gives 1 400 / 8 and 3 200 / 10; the wall completes at tier 2 with 900 health; tier 3 adds two main Guards rows with no population change and its upgrade row shows HighestTier.",
       "reset": "Return to the menu in the same solo process and start a distinct authority session.",
       "roles": [
         "solo"
@@ -1491,9 +1491,9 @@
       "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp fixture, walk to the main building and withdraw one money stack.",
       "actions": [
-        "Order left.tower.1, destroy the frame with stand-in arrows, buy it again and let it complete, then let a stand-in shoot the tower."
+        "Order left.tower.1 while nobody is a worker, destroy the frame with stand-in arrows, make three workers, buy the tower again and let it complete, then let a stand-in shoot the tower."
       ],
-      "expected": "The frame starts at 75 / 300 and its destruction ends the order without refund; the completed tower targets the melee stand-in by stable ID, then the stand-in that attacked it, never wildlife, and null after both die; stand-in corpses hold only their kit; population, survivors and stash gear are unchanged.",
+      "expected": "The frame starts at 75 / 300, gets no work without a worker, and its destruction ends the order without refund; the completed tower targets the melee stand-in by stable ID, then the stand-in that attacked it, never wildlife, and null after both die; stand-in corpses hold only their kit; population, survivors and stash gear are unchanged.",
       "reset": "Return to the menu in the same solo process and start a distinct authority session.",
       "roles": [
         "solo"
@@ -1535,9 +1535,9 @@
       "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp-portal fixture, walk to the main building and withdraw one money stack.",
       "actions": [
-        "Clear left.clearing.1, buy left.clearing.2 shortly before nightfall, advance to the next dawn, buy left.wall.3 and walk and jump into left.portal.2."
+        "Make three workers, clear left.clearing.1, buy left.clearing.2 shortly before nightfall, advance to the next dawn, buy left.wall.3 and walk and jump into left.portal.2."
       ],
-      "expected": "The first clearing unlocks its pair, keeps its plant and adds no item; the second stops at nightfall with Reason Nightfall, waits on Night and completes after dawn with one acceptance, payment and completion; left.wall.3 is buildable; the player never passes the active portal.",
+      "expected": "Only workers clear; the first clearing unlocks its pair, keeps its plant and adds no item and no wood; the second stops at nightfall with Reason Nightfall, waits on Night and completes after dawn with one acceptance, payment and completion; left.wall.3 is buildable; the player never passes the active portal.",
       "reset": "Return to the menu in the same solo process and start a distinct authority session.",
       "roles": [
         "solo"
@@ -1557,7 +1557,7 @@
       "order": 1,
       "owner": 7,
       "tier": 2,
-      "title": "A host and one guest race for the fireside, one survivor, stale meat and one site",
+      "title": "A host and one guest race for stale meat, one survivor, the last place and one site",
       "requirements": [
         "ECON-01",
         "ECON-02",
@@ -1580,7 +1580,7 @@
       "driver": "src/godot-game/tests/scenarios/camp-headless-lan.cjs",
       "setup": "Start the camp-works fixture on a host, join one guest and withdraw one money stack on each peer.",
       "actions": [
-        "Race two recruits for the last fireside place, two role changes on one survivor, a stale meat sale after a live clamp, and two orders on one site, each between the host and the guest."
+        "Race a stale meat sale after a live clamp and two job changes on one survivor. Three workers upgrade the main building, the host recruits to one free place, then race two recruits for the last place and two orders on one site, each between the host and the guest."
       ],
       "expected": "Each race has one winner charged exactly once; the loser keeps its money and gets the answer to its own request with its specific status; the stale-sale loser gets StaleQuote and sees the corrected stock; the live clamp lowers the quantity without a click; both peers hold identical public camp collections at one host elapsed time.",
       "reset": "Return the guest to the menu, then the host, reusing the two owned processes, profiles and port.",
@@ -1626,9 +1626,9 @@
       "driver": "src/godot-game/tests/scenarios/camp-headless-lan.cjs",
       "setup": "Start the camp-works fixture on a host, join one guest and withdraw one money stack on each peer.",
       "actions": [
-        "The guest builds right.wall.1, the wall is damaged, the host tries to buy its repair from the main building, then the host and the guest try to buy it together at the wall, and the wall is hit during the repair."
+        "The host makes three workers with hammers and the guest builds right.wall.1, the wall is damaged, the host tries to buy its repair from the main building, then the host and the guest try to buy it together at the wall, and the wall is hit during the repair."
       ],
-      "expected": "Both peers see the same frame, the same dip and the same full-health closure; one repair payment; the OrderInProgress and OutOfReach requests pay nothing; carried and stash money sum to the opening total minus the accepted prices.",
+      "expected": "Both peers see the same frame, the same dip and the same full-health closure; one repair payment; the OrderInProgress and OutOfReach requests pay nothing; carried and stash money sum to the opening total minus the wages of the workers and the accepted prices.",
       "reset": "Return the guest to the menu, then the host, reusing the two owned processes, profiles and port.",
       "roles": [
         "host",
@@ -1672,7 +1672,7 @@
       "actions": [
         "guest-1 opens the People tab at the main building and is shot dead, presses E while dead, the host recruits, guest-1 respawns and presses E at the main building."
       ],
-      "expected": "guest-1 loses its window and camp scope at death and cannot reopen them while dead; the host recruits and both peers converge; after respawn E opens the window on Stash.",
+      "expected": "guest-1 loses its window and camp scope at death and cannot reopen them while dead; its death frees one place of the full camp, so the host recruits and both peers converge; after respawn E opens the window on Stash.",
       "reset": "Return the guest to the menu, then the host, reusing the two owned processes, profiles and port.",
       "roles": [
         "host",
