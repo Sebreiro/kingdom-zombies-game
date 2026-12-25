@@ -1323,11 +1323,11 @@ Their complete answers stand in [08-REVIEW-ROUND-2](08-REVIEW-ROUND-2.md). **Res
 | R2-L03-01 | P3 | A guard with better gear in its bag that it cannot put on in place never goes to the stash | 8 | Fixed, `ebd75a7e` |
 | R2-L03-02 | P3 | Three rules of the errand have no test | 8 | Fixed, `98641bc6` |
 | R2-L04-01 | P2 | A changed guest can make every save of the host unloadable with a high sequence number | 8 | Fixed, `25f3aaa0`; U-98 |
-| R2-L04-02 | P3 | The map table accepts IDs with which a run cannot start or load | 10 | open |
-| R2-L04-03 | P3 | A zombie with a weapon can still be unable to strike for ever | 10 | open |
-| R2-L04-04 | P3 | A wrong range of the spit is reported with a field that does not exist | 10 | open |
-| R2-L04-05 | P3 | Portals with different blockers load, and then no run starts | 10 | open |
-| R2-L04-06 | P3 | The field reference gives limits that the game refuses | 10 | open |
+| R2-L04-02 | P3 | The map table accepts IDs with which a run cannot start or load | 10 | Fixed, `e664699b` |
+| R2-L04-03 | P3 | A zombie with a weapon can still be unable to strike for ever | 10 | Fixed, `4b971aa7` |
+| R2-L04-04 | P3 | A wrong range of the spit is reported with a field that does not exist | 10 | Fixed, `ca6d201e` |
+| R2-L04-05 | P3 | Portals with different blockers load, and then no run starts | 10 | Fixed, `f1eba7fc` |
+| R2-L04-06 | P3 | The field reference gives limits that the game refuses | 10 | Fixed, `c77458ac`, `1abecae5` |
 | R2-L06-01 | P3 | Nothing checks that the game uses the far steps and the layer of carcasses | 9 | Fixed, `651dce65`, `3128b6e4` |
 | R2-L06-02 | P3 | The comment on the stain layer is wrong for stumps and trees | 9 | Fixed, `651dce65` |
 | R2-L07-01 | P2 | The live check of three attackers mostly misses a game without that limit. It refuses the result of R1-L21-10 | 9 | Fixed, `66dd3e84`, `70d3ca94` |
