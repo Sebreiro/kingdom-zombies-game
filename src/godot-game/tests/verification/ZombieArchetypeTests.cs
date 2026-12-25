@@ -322,6 +322,30 @@ public sealed class ZombieArchetypeTests
                 edit: root => Overkill(root: root, health: 100.001m), problem: "RUN_SNAPSHOT_FATAL_HIT");
     }
 
+    /// <summary>
+    /// The dearest attack is a blow with a bat in each hand under a severe load, here one armor of 40 kg. It takes
+    /// 30 stamina, the least that the table may give a zombie, so every zombie can strike at some time.
+    /// </summary>
+    [Theory]
+    [InlineData(30.0, true)]
+    [InlineData(29.9, false)]
+    public void DearestAttack_TakesTheLowestStaminaOfTheTable(double stamina, bool strikes)
+    {
+        FoundationSession session = CampCoherenceTests.Source(read: CampCoherenceTests.Reconfigured(edits:
+                ("content/config/items.json", "\"weightKilograms\": 7,", "\"weightKilograms\": 40,")));
+        string brute = Zombie(session: session, archetype: "brute", x: -7000);
+        foreach (string slot in new[] { "left-hand", "right-hand" })
+        {
+            _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-06", slot: slot, owner: brute);
+        }
+
+        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-20", slot: "body-armor", owner: brute);
+        CampOrderTests.Seed(session: session, edit: Forge(id: brute, member: "Stamina", value: (decimal)stamina));
+        session.AttackUncontrolled(survivorId: brute, sequence: 1).Status.ShouldBe(expected: strikes
+                ? CombatStatus.Accepted : CombatStatus.InsufficientStamina);
+        Body(session: session, id: brute).Stamina.ShouldBe(expected: strikes ? 0 : (decimal)stamina);
+    }
+
     /// <summary>A stand-in near the camp neither moves nor attacks by itself.</summary>
     [Fact]
     public void StandIn_LongRun_StaysPassive()

@@ -39,9 +39,6 @@ public sealed class CampaignTableRuleTests
                 edits: Set(path: Portals, field: Defense, value: 0));
         Refused(expected: "common.unarmedStaminaCost, value 0, must be a number from 0.001 to 10000",
                 edits: Set(path: Zombies, field: "/common/unarmedStaminaCost", value: 0));
-        Loads(edits: Set(path: Zombies, field: "/common/stamina", value: 9));
-        Refused(expected: "common.stamina, value 8.999, must be at least 9.0, the dearest natural attack with the "
-                + "heaviest load", edits: Set(path: Zombies, field: "/common/stamina", value: 8.999m));
         Loads(edits: Set(path: Zombies, field: "/targeting/threatDistanceUnits", value: 55));
         Refused(expected: "targeting.threatDistanceUnits, value 56" + Far, edits: Set(path: Zombies,
                 field: "/targeting/threatDistanceUnits", value: 56));
@@ -59,6 +56,37 @@ public sealed class CampaignTableRuleTests
                 edits: Set(path: Combat, field: "/projectiles/1/lifetimeSeconds", value: 1.999m));
         Refused(expected: "projectiles.spit.gravityUnitsPerSecondSquared, value 1, must be a whole number from 0 to 0",
                 edits: Set(path: Combat, field: "/projectiles/1/gravityUnitsPerSecondSquared", value: 1));
+    }
+
+    /// <summary>
+    /// A zombie can always get the stamina for its dearest attack with the heaviest load: with its hands, its spit, a
+    /// bow or a melee weapon in each hand. Without recovery it would strike until it is tired and then never again.
+    /// </summary>
+    [Fact]
+    public void ZombieWithoutTheStaminaToStrike_IsRefused()
+    {
+        const string Stamina = "/common/stamina";
+        Loads(edits: Set(path: Zombies, field: Stamina, value: 30));
+        foreach ((decimal stamina, string least, string attack, string field, decimal cost) in new[]
+        {
+            (29.999m, "30.0", "two weapons of content/config/combat.json", "/attacks/4/staminaCost", 10m),
+            (100m, "100.50", "two weapons of content/config/combat.json", "/attacks/1/staminaCost", 33.5m),
+            (100m, "100.5", "the bow of content/config/combat.json", "/attacks/5/staminaCost", 67m),
+            (100m, "100.5", "the spit of content/config/combat.json", "/attacks/6/staminaCost", 67m),
+        })
+        {
+            Refused(expected: FormattableString.Invariant(formattable: $"common.stamina, value {stamina}, must be at ")
+                    + "least " + least + ", the price of the dearest attack with the heaviest load: " + attack,
+                    path: Zombies, edits: [.. Set(path: Combat, field: field, value: cost),
+                        .. Set(path: Zombies, field: Stamina, value: stamina)]);
+        }
+
+        Refused(expected: "common.stamina, value 100, must be at least 151.5, the price of the dearest attack with the "
+                + "heaviest load: the hands", edits: Set(path: Zombies, field: "/common/unarmedStaminaCost",
+                        value: 101));
+        Refused(expected: "common.regenerationPerSecond, value 0, must be a number from 0.001 to 10000",
+                edits: Set(path: Zombies, field: "/common/regenerationPerSecond", value: 0));
+        Loads(edits: Set(path: Zombies, field: "/common/regenerationPerSecond", value: 0.001m));
     }
 
     /// <summary>

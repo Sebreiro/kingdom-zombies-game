@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
@@ -18,6 +19,10 @@ internal static class ZombieReader
     /// <summary>Tells that an archer would stop where no arrow reaches, and then never come closer.</summary>
     internal const string TooFar = "is farther than the arrow of content/config/combat.json flies";
 
+    /// <summary>
+    /// Reads the table. A zombie always gets the stamina for its next attack: it can hold enough for the dearest one,
+    /// and it recovers. With a recovery of 0 it would strike until it is tired and then stand at its target for ever.
+    /// </summary>
     internal static ZombieSettings ReadZombies(JsonElement root, ImmutableDictionary<string, ItemDefinition> items,
             RunCombatDefinitions combat, SpitSettings spit, (int lowest, int highest) arrows, decimal heaviest)
     {
@@ -35,22 +40,38 @@ internal static class ZombieReader
                     archetypes: archetypes.ToImmutableDictionary(keySelector: archetype => archetype.Id,
                             keyComparer: StringComparer.Ordinal),
                     stamina: Exact(parent: common, field: "stamina", minimum: 1, maximum: MaximumCount),
-                    staminaPerSecond: Exact(parent: common, field: "regenerationPerSecond", minimum: 0,
+                    staminaPerSecond: Exact(parent: common, field: "regenerationPerSecond", minimum: 0.001m,
                             maximum: MaximumCount),
                     staminaDelay: Time(parent: common, field: "regenerationDelaySeconds", minimum: 0),
                     unarmedStamina: Exact(parent: common, field: "unarmedStaminaCost", minimum: 0.001m,
                             maximum: MaximumCount),
                     unarmedReach: Distance(parent: common, field: "unarmedReachUnits"), threatRange: threat,
                     spit: spit);
-            decimal dearest = Math.Max(val1: zombies.UnarmedStamina, val2: spit.Stamina) * heaviest;
-            return zombies.Stamina >= dearest ? zombies : throw Refuse(parent: common, field: "stamina",
-                    reason: FormattableString.Invariant(formattable:
-                            $"must be at least {dearest}, the dearest natural attack with the heaviest load"));
+            (decimal cost, string attack) = Dearest(unarmed: zombies.UnarmedStamina, spit: spit.Stamina,
+                    weapons: combat.Weapons.Values);
+            return zombies.Stamina >= cost * heaviest ? zombies : throw Refuse(parent: common, field: "stamina",
+                    reason: FormattableString.Invariant(formattable: $"must be at least {cost * heaviest}, the ")
+                            + "price of the dearest attack with the heaviest load: " + attack);
         });
     }
 
     private static readonly ImmutableArray<string> _bodies =
             ["CH-02", "CH-03", "CH-04", "CH-05", "CH-06", "CH-07", "CH-08"];
+
+    /// <summary>
+    /// Finds the attack for which a zombie pays the most stamina. Any archetype can have any weapon. A bow takes both
+    /// hands, and of the other weapons a zombie can hold one in each hand and pays for both at once.
+    /// </summary>
+    private static (decimal cost, string attack) Dearest(decimal unarmed, decimal spit,
+            IEnumerable<AttackDefinition> weapons)
+    {
+        const string Table = " of content/config/combat.json";
+        return weapons.Select(selector: weapon => weapon.Reach is null
+                ? (cost: weapon.Stamina, attack: "the bow" + Table)
+                : (cost: 2 * weapon.Stamina, attack: "two weapons" + Table))
+                .Append(element: (cost: spit, attack: "the spit" + Table))
+                .Append(element: (cost: unarmed, attack: "the hands")).MaxBy(keySelector: row => row.cost);
+    }
 
     private static ImmutableArray<ArchetypeSettings> ReadArchetypes(JsonElement root, decimal strongest, string bow)
     {
