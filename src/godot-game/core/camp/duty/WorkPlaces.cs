@@ -11,13 +11,14 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// <summary>
 /// The places of the workers of one target beside each other. Without them everybody stops at the edge of the reach,
 /// so all workers from one side stand on one spot and look like one person. The first place is the edge of the reach,
-/// where a single worker always stops. Each next place lies one spacing nearer to the target.
+/// where a single worker always stops. Each next place lies one spacing nearer to the target. At a clearing the places
+/// are the spots from which the axe meets a trunk (<see cref="WorkGround"/>), so nobody chops the air.
 /// <para>
 /// Nothing is stored. The distances of the people who stand there decide. A worker that stands keeps its place as long
 /// as nobody who goes before it stands nearer than the shoulder room. The one that has this work already goes before a
 /// newcomer, then the lower survivor id. Everybody else walks on to the first free place that lies nearer to the
-/// target, and never back; the ones on the way choose first. When there is none it stays where it is. The host
-/// decides this for everybody.
+/// target, and never back; the ones on the way choose first. When there is none it stays where it is, or goes to the
+/// last tree of the clearing. The host decides this for everybody.
 /// </para>
 /// <para>
 /// The places change no work: a worker counts from the edge of the full reach on, also on its way to its place.
@@ -64,7 +65,8 @@ internal static class WorkPlaces
             return reach;
         }
 
-        ImmutableArray<WorkGround> grounds = WorkGround.Of(work: work);
+        ImmutableArray<WorkGround> grounds = WorkGround.Of(definitions: context.Interval.Definitions, work: work,
+                side: Math.Sign(value: x - work.X));
         Spot[] spots = [.. Spots(bundle: context.Candidate, survivor: survivor, work: work, x: x)
                 .OrderBy(keySelector: spot => !spot.Held)
                 .ThenBy(keySelector: spot => spot.Id, comparer: StringComparer.Ordinal)];
@@ -104,7 +106,7 @@ internal static class WorkPlaces
     /// <summary>
     /// Finds where a worker at this distance stops: here when it has reached a free place, else at the first free
     /// place that is nearer to the target. A place gives way toward the target when somebody stands too near to it.
-    /// Without a free place the worker stays.
+    /// Without a free place the worker stays, or it shares the last tree when it stands at none.
     /// </summary>
     private static decimal Place(ImmutableArray<WorkGround> grounds, List<decimal> taken, decimal distance)
     {
@@ -131,7 +133,8 @@ internal static class WorkPlaces
             }
         }
 
-        return distance;
+        return grounds.Any(predicate: ground => ground.Holds(distance: distance)) ? distance
+                : Math.Min(val1: distance, val2: grounds.LastOrDefault()?.Top ?? distance);
     }
 
     /// <summary>

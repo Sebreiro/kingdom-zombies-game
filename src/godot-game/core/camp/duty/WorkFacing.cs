@@ -8,9 +8,10 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// <summary>
 /// The side that a person at work looks to. A walk turns a survivor by itself, but one that is in reach of its work
 /// already gets no walk, so without this it would work with its back to the building. The policy asks it at the one
-/// place where every decision with a target is applied (<see cref="RunCampPolicy.Apply"/>), so no duty turns its
-/// people itself. Only the hunter that shoots is turned by its own duty (<see cref="HuntDuty.Act"/>): the target of
-/// its decision is the place to stand, not the animal.
+/// place where every decision with a target is applied (<see cref="RunCampPolicy.Apply"/>), so a duty turns its
+/// people itself only when the target of its decision is not the thing to look at: the hunter that shoots looks to the
+/// animal (<see cref="HuntDuty.Act"/>), and a worker past the last tree of a clearing looks back to that tree
+/// (<see cref="WorkGround.Passed"/>).
 /// </summary>
 internal static class WorkFacing
 {

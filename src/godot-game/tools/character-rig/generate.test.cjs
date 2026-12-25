@@ -42,6 +42,8 @@ const TREE_NODES = [
   'FullBowBack', 'FullMix', 'Lean', 'Tired', 'Flinch',
 ];
 const GAITS = ['walk', 'jog', 'run', 'back'];
+// The drawing of a body has 8 pixels for one of the world, and the world has 16 for one u.
+const RIG_PIXELS = 128;
 // The pack of the items whose only picture is their icon on the icon sheet.
 const ITEM_PACK = 'content/packs/items-25-29.json';
 
@@ -272,6 +274,23 @@ test('the two hands strike differently and a straight blow lands at the contact 
     }
   }
   assert.equal(new Set(STRIKES).size, 16);
+});
+
+test('the axe of every body meets a tree at the distance that the host counts with', () => {
+  const host = fs.readFileSync(path.join(GAME, '..', 'core', 'camp', 'duty', 'WorkGround.cs'), 'utf8');
+  const wanted = Number(/AxeReachSubunits = (\d+);/.exec(host)[1]) / 1000;
+  const at = facts(motion[0]).contact_chop;
+  for (const body of motion) {
+    const {axe} = heldArt(new Painter('axe'));
+    const {pose} = clipOf(body, 'chop').samples.find(({t}) => t >= at);
+    const world = body.solver.forward(pose);
+    const theta = (90 - axe.angle) * Math.PI / 180;
+    // The middle of the edge and the front of the head, from the grip along and across the haft.
+    const reach = Math.max(...[[56, 0], [63, 15]].map(([x, y]) => world.point('HandFront', [
+      GRIP[0] + x * Math.cos(theta) - y * Math.sin(theta), GRIP[1] + x * Math.sin(theta) + y * Math.cos(theta),
+    ].map((value) => value * body.spec.scale))[0])) / RIG_PIXELS;
+    assert.ok(reach >= wanted, body.id + ' reaches ' + reach.toFixed(2) + ' u');
+  }
 });
 
 test('the arrow line of a drawn bow runs through the point where the host lets the arrow go', () => {

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Camp.Cues;
@@ -12,15 +13,16 @@ using Art = KingdomZombies.Foundation.Camp.Cues.CampArtCatalog;
 namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
-/// Checks that the trees of the clearings stand where the workers stop, that both sides of the map are mirrored, and
+/// Checks that the workers of a clearing stop in front of its trees, that both sides of the map are mirrored, and
 /// that a felled tree falls away from its neighbour and past nothing that is built.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed class CampClearingTreesTests
 {
     /// <summary>
-    /// Three workers come from the camp and clear. Each of them stops at most 2 u from the edge of the nearest trunk,
-    /// so its axe meets a tree and not the air.
+    /// One, two and three workers come from the camp or from the far side and clear. Each of them stops where the next
+    /// trunk on the side it looks to is within the reach of its axe, so nobody chops the air. From the camp the first
+    /// stops at the edge of the clearing, the second beside it at the same tree, and the third at the other tree.
     /// </summary>
     [Theory]
     [InlineData("left.clearing.1", 1)]
@@ -29,40 +31,63 @@ public sealed class CampClearingTreesTests
     [InlineData("right.clearing.1", 1)]
     [InlineData("right.clearing.2", 2)]
     [InlineData("right.clearing.3", 3)]
-    public void Workers_StopAtATree(string id, int ordinal)
+    public void Workers_HaveATreeInFrontOfThem(string id, int ordinal)
     {
-        FoundationSession session = CampSafetyTests.Camp(destroyedPortals: ["left.portal.1", "left.portal.2",
-            "right.portal.1", "right.portal.2"]);
-        MapClearing clearing = Clearing(session: session, id: id);
-        long start = clearing.XSubunits - (Math.Sign(value: clearing.XSubunits) * 9_000L);
-        CampSafetyTests.Seed(session: session, edit: root =>
+        string[] crew = [Second, Third, Fourth];
+        foreach (int workers in (int[])[1, 2, 3])
         {
-            CampSafetyTests.Clearing(root: root, id: id)["Order"] = CampWorkerTests.ClearingOrder(ordinal: ordinal);
-            foreach (string worker in new[] { Second, Third, Fourth })
+            foreach (bool camp in (bool[])[true, false])
             {
-                CampOrderTests.Work(root: root, survivor: worker, position: start, target: id,
-                        kind: CampActivityKind.Clearing);
-            }
-        });
-        for (int step = 0; step < 60; step++)
-        {
-            session.Step(elapsedMilliseconds: 50);
-        }
+                FoundationSession session = Open();
+                Send(session: session, id: id, ordinal: ordinal, crew: crew[..workers],
+                        distance: camp ? 9_000 : -9_000);
+                Go(session: session, milliseconds: 4000, steps: 50);
+                foreach (string worker in crew[..workers])
+                {
+                    Ahead(session: session, id: id, worker: worker).ShouldBeLessThanOrEqualTo(expected: AxeReach,
+                            customMessage: worker + " of " + workers + (camp ? " from the camp" : " from afar"));
+                }
 
-        (double Left, double Right)[] trunks = [.. Trees(id: id).Select(selector: Edges)];
-        foreach (string worker in new[] { Second, Third, Fourth })
-        {
-            CampActivity activity = CampSafetyTests.Activity(session: session, id: worker);
-            (activity.Kind, activity.TargetId, activity.Stage).ShouldBe(expected: (CampActivityKind.Clearing, id, 1));
-            double x = (double)CampWorkerTests.Position(session: session, id: worker) / 1000;
-            trunks.Min(selector: trunk => Math.Max(val1: 0, val2: Math.Max(val1: trunk.Left - x,
-                    val2: x - trunk.Right))).ShouldBeLessThanOrEqualTo(expected: 2, customMessage: worker);
+                double[] places = [.. crew[..workers].Select(selector: worker => Distance(session: session, id: id,
+                        worker: worker))];
+                places.ShouldBe(expected: camp ? ((double[])[5.85, 5.25, 2.55])[..workers] : [.. places.Select(
+                        selector: _ => -0.45)], tolerance: 0.151);
+            }
         }
     }
 
     /// <summary>
-    /// The rule and the picture agree on the middle of every trunk: the birch 4.75 u and the oak 1 u from the centre
-    /// of the clearing, both on the side of the camp. The right side is the mirror of the left one.
+    /// Three workers who are anywhere in the clearing when the order comes also find a tree, in every step that the
+    /// game can make. Nobody walks past the middle of the clearing, and one who stands past the last tree turns back.
+    /// </summary>
+    [Theory]
+    [InlineData("left.clearing.1", new[] { 50 })]
+    [InlineData("right.clearing.1", new[] { 50 })]
+    [InlineData("right.clearing.1", new[] { 150 })]
+    [InlineData("left.clearing.1", new[] { 5, 150, 16 })]
+    public void Workers_InTheClearingAlready_FindATree(string id, int[] steps)
+    {
+        string[] crew = [Second, Third, Fourth];
+        FoundationSession session = Open();
+        for (long distance = -6_400; distance <= 6_400; distance += 400)
+        {
+            Send(session: session, id: id, ordinal: 1, crew: crew, distance: distance);
+            Go(session: session, milliseconds: 2500, steps: steps);
+            foreach (string worker in crew)
+            {
+                string who = worker + " from " + distance;
+                Ahead(session: session, id: id, worker: worker).ShouldBeLessThanOrEqualTo(expected: AxeReach,
+                        customMessage: who);
+                (Distance(session: session, id: id, worker: worker) * Math.Sign(value: distance))
+                        .ShouldBeGreaterThanOrEqualTo(expected: 0, customMessage: who);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The rule and the picture agree on the middle and the width of every trunk: the birch 4.75 u and the oak 1 u from
+    /// the centre of the clearing, both on the side of the camp. The right side is the mirror of the left one. The
+    /// wood is drawn on both sides of the middle at least as wide as the rule says.
     /// </summary>
     [Theory]
     [InlineData("left.clearing.1", -49, -45.25)]
@@ -77,6 +102,10 @@ public sealed class CampClearingTreesTests
         MapClearing clearing = Clearing(session: CampSafetyTests.Camp(), id: id);
         clearing.Trees.Select(selector: tree => (clearing.XSubunits + tree.OffsetSubunits) / 1000.0)
                 .ShouldBe(expected: [oak, birch]);
+        clearing.Trees.Select(selector: tree => tree.WidthSubunits / 2000.0).ShouldBe(expected: Trees(id: id)
+                .Select(selector: tree => (Middle: Middle(tree: tree), Wood: Edges(tree: tree)))
+                .Select(selector: trunk => Math.Min(val1: trunk.Middle - trunk.Wood.Left, val2: trunk.Wood.Right
+                        - trunk.Middle)));
     }
 
     /// <summary>
@@ -92,7 +121,7 @@ public sealed class CampClearingTreesTests
     [InlineData("right.clearing.3")]
     public void Trees_FallAwayFromEachOther(string id)
     {
-        Art art = CampWorldCueTests.Packaged();
+        Art art = _art.Value;
         CampArtTree[] trees = Trees(id: id);
         SiteMap sites = CampSafetyTests.Root(session: CampSafetyTests.Camp()).Definitions.Camp.Sites;
         foreach (CampArtTree tree in trees)
@@ -108,6 +137,70 @@ public sealed class CampClearingTreesTests
         }
     }
 
+    private const double AxeReach = WorkGround.AxeReachSubunits / 1000.0;
+    private static readonly Lazy<Art> _art = new(valueFactory: CampWorldCueTests.Packaged);
+
+    /// <summary>Starts a camp in which nothing bars the way to the six clearings.</summary>
+    private static FoundationSession Open()
+    {
+        return CampSafetyTests.Camp(destroyedPortals: ["left.portal.1", "left.portal.2", "right.portal.1",
+            "right.portal.2"]);
+    }
+
+    /// <summary>
+    /// Seeds the new paid order of a clearing and these workers at one spot, so far from its centre: positive on the
+    /// side of the camp.
+    /// </summary>
+    private static void Send(FoundationSession session, string id, int ordinal, string[] crew, long distance)
+    {
+        MapClearing clearing = Clearing(session: session, id: id);
+        CampSafetyTests.Seed(session: session, edit: root =>
+        {
+            CampSafetyTests.Clearing(root: root, id: id)["Order"] = CampWorkerTests.ClearingOrder(ordinal: ordinal);
+            foreach (string worker in crew)
+            {
+                CampOrderTests.Work(root: root, survivor: worker, position: clearing.XSubunits - (Math.Sign(
+                        value: clearing.XSubunits) * distance), target: id, kind: CampActivityKind.Clearing);
+            }
+        });
+    }
+
+    private static void Go(FoundationSession session, int milliseconds, params int[] steps)
+    {
+        for (int time = 0, turn = 0; time < milliseconds; time += steps[turn % steps.Length], turn++)
+        {
+            session.Step(elapsedMilliseconds: steps[turn % steps.Length]);
+        }
+    }
+
+    /// <summary>Gets the distance of a worker from the centre in u: positive on the side of the camp.</summary>
+    private static double Distance(FoundationSession session, string id, string worker)
+    {
+        long centre = Clearing(session: session, id: id).XSubunits;
+        return Math.Sign(value: centre) * (double)(centre - CampWorkerTests.Position(session: session, id: worker))
+                / 1000;
+    }
+
+    /// <summary>
+    /// Gets how far the wood of the next drawn trunk begins in front of the face of a worker that clears and stands, in
+    /// u. It is 0 for one that stands before the wood itself. A trunk whose middle lies behind the worker is not in
+    /// front of it.
+    /// </summary>
+    private static double Ahead(FoundationSession session, string id, string worker)
+    {
+        CampActivity activity = CampSafetyTests.Activity(session: session, id: worker);
+        (activity.Kind, activity.TargetId, activity.Stage).ShouldBe(expected: (CampActivityKind.Clearing, id, 1));
+        (CampSafetyTests.Root(session: session).Camp.IntentFor(survivorId: worker)?.Direction ?? 0)
+                .ShouldBe(expected: 0, customMessage: worker + " stands");
+        int side = CampSafetyTests.Find(root: CampSafetyTests.Root(session: session), id: worker).Facing;
+        double x = (double)CampWorkerTests.Position(session: session, id: worker) / 1000;
+        return Trees(id: id).Where(predicate: tree => (Middle(tree: tree) - x) * side >= 0)
+                .Select(selector: tree => Edges(tree: tree))
+                .Select(selector: edges => Math.Max(val1: 0, val2: Math.Round(value: side > 0 ? edges.Left - x
+                        : x - edges.Right, digits: 4)))
+                .DefaultIfEmpty(defaultValue: double.PositiveInfinity).Min();
+    }
+
     private static MapClearing Clearing(FoundationSession session, string id)
     {
         return CampSafetyTests.Root(session: session).Definitions.Camp.Sites.Clearings.Single(predicate: row =>
@@ -116,22 +209,25 @@ public sealed class CampClearingTreesTests
 
     private static CampArtTree[] Trees(string id)
     {
-        return [.. CampWorldCueTests.Packaged().Model.Clearings[id].Trees];
+        return [.. _art.Value.Model.Clearings[id].Trees];
     }
 
     /// <summary>Gets the middle of the drawn trunk in u.</summary>
     private static double Middle(CampArtTree tree)
     {
-        CampMapNode node = CampWorldCueTests.Packaged().MapNode(id: tree.Trunk).ShouldNotBeNull();
+        CampMapNode node = _art.Value.MapNode(id: tree.Trunk).ShouldNotBeNull();
         return (node.X + CampArtLayout.TrunkMiddle(part: node.Part)) / 8;
     }
 
-    /// <summary>Gets the edges of the wood of the drawn trunk in u, on a row without branches.</summary>
+    /// <summary>
+    /// Gets the edges of the wood of the drawn trunk in u where the axe meets it: 4 rows, half a u, over the ground.
+    /// </summary>
     private static (double Left, double Right) Edges(CampArtTree tree)
     {
-        CampMapNode node = CampWorldCueTests.Packaged().MapNode(id: tree.Trunk).ShouldNotBeNull();
-        int[] wood = PlantArtTests.Wood(part: node.Part, row: CampSafetyTests.Same(left: node.Part,
-                right: "trunk-oak") ? 100 : 62);
+        CampMapNode node = _art.Value.MapNode(id: tree.Trunk).ShouldNotBeNull();
+        int height = _art.Value.Region(pack: Art.Environment, key: node.Part).ShouldNotBeNull()
+                .Height;
+        int[] wood = PlantArtTests.Wood(part: node.Part, row: height - 1 - CampArtLayout.TreeMargin - 4);
         return ((node.X + wood[0]) / 8.0, (node.X + wood[^1] + 1) / 8.0);
     }
 }

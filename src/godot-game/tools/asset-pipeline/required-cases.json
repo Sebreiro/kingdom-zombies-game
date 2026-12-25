@@ -7672,13 +7672,13 @@
       "resources": [
         {
           "path": "src/godot-game/content/world/map.json",
-          "bytes": 122053,
-          "sha256": "4979a9d81ab1014762273644c63d8e669b71b27c5976ff888527604465d424af"
+          "bytes": 122329,
+          "sha256": "f8104257ed7d016ee046165b074bf7265fa62c0c96b98a65a666c2ef192d4574"
         },
         {
           "path": "src/godot-game/content/world/portal-assemblies.json",
           "bytes": 14147,
-          "sha256": "7b890eed9a9c095e9c146607c6fb6cd2fa2c1d88a997cdf93983e90e4c06f224"
+          "sha256": "8e461b5ef1e6f724f594bc4d9f1dac607ea267ba08a08e76076c84284f183838"
         },
         {
           "path": "src/godot-game/content/packs/effects-portals.json",

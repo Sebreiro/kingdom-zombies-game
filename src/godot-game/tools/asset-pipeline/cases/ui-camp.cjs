@@ -346,7 +346,7 @@ public sealed partial class InventoryHarness:Node{
    try{object? subject=null;var error=Failure(()=>{if(index==4){using var manifest=JsonDocument.Parse(pack.ToJsonString());subject=_type.GetMethod("ReadMap",BindingFlags.Static|BindingFlags.NonPublic)!.Invoke(null,new object[]{manifest.RootElement,inputs});}else subject=New(root,Encoding.UTF8.GetBytes(pack.ToJsonString()),inputs);});try{Check(id,expected is null?error is null&&subject is not null:error is InvalidDataException&&Eq(error.Message,expected),error?.ToString()??"accepted");Check(id+"-unattached",root.GetChildCount()==0,root.GetChildCount());}finally{if(index!=4&&subject is not null)Invoke(subject,"Close");}}finally{root.Free();}
   }
   using(var map=JsonDocument.Parse(LegacyMap())){int count=map.RootElement.GetProperty("native").GetProperty("nodes").GetArrayLength();Check("parser-production-map275",count==275,count);}
-  using(var map=JsonDocument.Parse(_inputs[4])){int count=map.RootElement.GetProperty("native").GetProperty("nodes").GetArrayLength();Check("parser-current-declared-map287",count==287&&StringComparer.Ordinal.Equals(Digest(_inputs[4]),"4979a9d81ab1014762273644c63d8e669b71b27c5976ff888527604465d424af"),count);}
+  using(var map=JsonDocument.Parse(_inputs[4])){int count=map.RootElement.GetProperty("native").GetProperty("nodes").GetArrayLength();Check("parser-current-declared-map287",count==287&&StringComparer.Ordinal.Equals(Digest(_inputs[4]),"f8104257ed7d016ee046165b074bf7265fa62c0c96b98a65a666c2ef192d4574"),count);}
   Constructor("parser-current-map287-read",4,_=>{},null);
   Constructor("parser-map512",4,x=>x["native"]!["nodes"]=Array(512),null);
   Constructor("parser-map513",4,x=>x["native"]!["nodes"]=Array(513),"CAMP_ARRAY_COUNT");

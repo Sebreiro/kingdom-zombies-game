@@ -266,18 +266,29 @@ internal static class CampWorldReader
                 extentSubunits: extent, unlocks: unlocks, trees: trees);
     }
 
-    /// <summary>Reads a tree: the middle of its trunk, in whole subunits, lies inside the clearing.</summary>
+    /// <summary>
+    /// Reads a tree: the middle of its trunk lies inside the clearing, and the wood is at most as wide as the
+    /// clearing reaches to one side.
+    /// </summary>
     private static ClearingTree ReadTree(JsonElement row, long extent)
     {
         JsonElement offset = JsonFields.Array(parent: row, field: "offset");
         Require(condition: offset.GetArrayLength() == 2, field: "offset");
-        Require(condition: offset[0].ValueKind is JsonValueKind.Number, field: "offset");
-        Require(condition: offset[0].TryGetDecimal(value: out decimal middle) && Math.Abs(value: middle) <= 1000
-                && decimal.IsInteger(value: middle * RunWorld.SubunitsPerUnit), field: "offset");
-        long x = (long)(middle * RunWorld.SubunitsPerUnit);
+        long x = ReadParts(value: offset[0], field: "offset");
+        long width = ReadParts(value: Field(parent: row, field: "width"), field: "width");
         _ = ReadInteger(value: offset[1], field: "offset", minimum: -1000, maximum: 1000);
         Require(condition: Math.Abs(value: x) <= extent, field: "offset");
-        return new ClearingTree(offsetSubunits: x, species: Text(parent: row, field: "species"));
+        Require(condition: width > 0 && width <= extent, field: "width");
+        return new ClearingTree(offsetSubunits: x, widthSubunits: width, species: Text(parent: row, field: "species"));
+    }
+
+    /// <summary>Reads a distance in u with at most three decimals, so it is a whole number of subunits.</summary>
+    private static long ReadParts(JsonElement value, string field)
+    {
+        Require(condition: value.ValueKind is JsonValueKind.Number, field: field);
+        Require(condition: value.TryGetDecimal(value: out decimal units) && Math.Abs(value: units) <= 1000
+                && decimal.IsInteger(value: units * RunWorld.SubunitsPerUnit), field: field);
+        return (long)(units * RunWorld.SubunitsPerUnit);
     }
 
     private static PlantSite ReadPlantSite(Placed placed, FoodSettings food)
