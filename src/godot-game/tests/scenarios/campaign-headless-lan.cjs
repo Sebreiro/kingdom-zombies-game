@@ -459,7 +459,8 @@ async function waves(state) {
     Array(2).fill(['Retaliation', T0, T0, T0]), 'one wave from each side, at once');
   const until = T0 + 12_000;
   await realTime(state, host, until);
-  await caughtPicture(state, peers);
+  const delays = pictureDelays(peers);
+  await caughtPicture(state, peers, LiveDelayMs);
   const notices = {};
   for (const {peer, before, span} of quiet) {
     const during = span();
@@ -491,7 +492,7 @@ async function waves(state) {
   const end = requireTime(reading(host).now, T0, T0 + 40_000, 'the last check');
   requireTime(end, 0, 200_000, 'the end');
   const files = await finish(state, 'campaign.headless.lan.waves', peers, {first: first.frame, identity, T0,
-    waves: called, notices, silent, shown, refused: refused.runAction, convergences, end});
+    waves: called, delays, notices, silent, shown, refused: refused.runAction, convergences, end});
   return files;
 }
 
@@ -507,13 +508,22 @@ async function caughtUp(state, peers) {
 }
 
 // A guest draws and hears a moment a little later than the host. After steps that go faster than real time his picture
-// is many seconds behind, and he still hears an old fight. When the steps stop it comes to the present.
-async function caughtPicture(state, peers) {
+// is many seconds behind, and he still hears an old fight. When the steps stop it comes to the present. After real time
+// there is nothing to catch up with, so `ms` is short then: a guest who stays behind fails the row.
+const LiveDelayMs = 2000;
+async function caughtPicture(state, peers, ms) {
   const {now} = reading(peers[0]);
   for (const peer of peers) {
-    await seen(state, peer, row => row.campaign?.Crowd?.Elapsed >= now, peer.role + ' draws the time ' + now);
+    await seen(state, peer, row => row.campaign?.Crowd?.Elapsed >= now, peer.role + ' draws the time ' + now, ms);
   }
 }
+
+// How much older than the present of the host the picture of each player is, in milliseconds. A picture that is ahead
+// of the last record of the host has none.
+const pictureDelays = peers => {
+  const {now} = reading(peers[0]);
+  return Object.fromEntries(peers.map(peer => [peer.role, Math.max(0, now - newest(peer).campaign.Crowd.Elapsed)]));
+};
 
 // Host time without steps. So the guests see and hear all of it.
 async function realTime(state, host, until) {
@@ -907,7 +917,8 @@ async function exploration(state) {
   assert(T0 !== null, 'the far portal is destroyed');
   const until = T0 + 10_000;
   await realTime(state, host, until);
-  await caughtPicture(state, peers);
+  const delays = pictureDelays(peers);
+  await caughtPicture(state, peers, LiveDelayMs);
   const told = {};
   for (const {peer, before, span} of quiet) {
     const rows = span();
@@ -926,7 +937,7 @@ async function exploration(state) {
   for (const span of spans) span.stop();
   const end = requireTime(reading(host).now, 0, 300_000, 'the end');
   return finish(state, 'campaign.headless.lan.exploration', peers, {identity, wide, victim, shots, deadAt,
-    followed, T0, told, hidden, convergences, end});
+    followed, T0, delays, told, hidden, convergences, end});
 }
 
 const cases = tracked({
