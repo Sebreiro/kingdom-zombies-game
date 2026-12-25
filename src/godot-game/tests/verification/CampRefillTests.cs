@@ -259,8 +259,9 @@ public sealed class CampRefillTests
     internal const string Arrows = CampReservesTests.Arrows;
 
     /// <summary>
-    /// Runs the defending-archer drop: the bow lies in an adopted Ground pile after one Step, the next strike uses
-    /// fists, the session restores, and the pile still holds the bow after 60 s of Steps.
+    /// Runs the defending-archer drop: the bow lies in an adopted Ground pile after one Step, the first strike uses
+    /// fists as soon as they reach the hostile, the session restores, and the pile still holds the bow after 60 s of
+    /// Steps.
     /// </summary>
     /// <remarks>
     /// The right side keeps the archer away from the second hostile, and the margin is thin. The archer fights the
@@ -285,8 +286,14 @@ public sealed class CampRefillTests
                 expected: new Ground(pileId: Pile));
         CampReservesTests.Root(session: session).Loot.Targets.ShouldContainKey(key: Pile);
         LootIds(session: session).Contains(value: Pile, comparer: StringComparer.Ordinal).ShouldBeTrue();
-        session.Step(elapsedMilliseconds: 1000);
         RunSurvivor striker = CampReservesTests.Survivor(session: session, id: Worker);
+        for (int step = 0; step < 10 && striker.StrikeAt is null; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            striker = CampReservesTests.Survivor(session: session, id: Worker);
+        }
+
+        CampReservesTests.Survivor(session: session, id: "hostile-1").Health.ShouldBe(expected: 92);
         striker.StrikeAt.ShouldBe(expected: CampReservesTests.Now(session: session));
         (striker.AttackAvailableAt - striker.StrikeAt).ShouldBe(expected: session.Definitions.Combat.Fists.Interval);
         Hands(inventory: session.Inventory, id: Worker).ShouldBe(expected: [null, null]);

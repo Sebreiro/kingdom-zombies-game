@@ -349,17 +349,20 @@ public sealed class WarriorAllocationTests
 
     /// <summary>
     /// Somebody else kills the target of a survivor in the same step. The survivor then strikes at the next hostile
-    /// only when it answers that one: an archer up to 16 u, a melee warrior up to 15 u and a cornered civilian up to
-    /// 12 u away. Otherwise it keeps its arrow and its stamina and does not turn.
+    /// only when it answers that one: an archer up to 16 u and a cornered civilian up to 12 u away. A melee warrior
+    /// answers up to 15 u away and turns there, but it strikes only what its club reaches. Without a strike everybody
+    /// keeps the arrow and the stamina, and without an answer nobody turns.
     /// </summary>
     [Theory]
-    [InlineData("bow", 16_000, true)]
-    [InlineData("bow", 16_001, false)]
-    [InlineData("melee", 15_000, true)]
-    [InlineData("melee", 15_001, false)]
-    [InlineData("civilian", 12_000, true)]
-    [InlineData("civilian", 12_001, false)]
-    public void Strike_TargetDiedInTheStep_HitsOnlyWithinReach(string kind, int distance, bool strikes)
+    [InlineData("bow", 16_000, true, 1)]
+    [InlineData("bow", 16_001, false, -1)]
+    [InlineData("melee", 1400, true, 1)]
+    [InlineData("melee", 1401, false, 1)]
+    [InlineData("melee", 15_000, false, 1)]
+    [InlineData("melee", 15_001, false, -1)]
+    [InlineData("civilian", 12_000, true, 1)]
+    [InlineData("civilian", 12_001, false, -1)]
+    public void Strike_TargetDiedInTheStep_HitsOnlyWithinReach(string kind, int distance, bool strikes, int facing)
     {
         FoundationSession session = CampRolesTests.Camp();
         Armed(session: session, kind: kind);
@@ -374,9 +377,45 @@ public sealed class WarriorAllocationTests
         CampRolesTests.Activity(session: session, id: Third).Kind.ShouldBe(expected: CampActivityKind.Defending);
         CampRolesTests.Activity(session: session, id: Third).TargetId.ShouldBe(expected: "hostile-1");
         RunSurvivor survivor = CampSafetyTests.Find(root: Root(session: session), id: Third);
-        (survivor.StrikeAt is not null, survivor.Facing).ShouldBe(expected: strikes ? (true, 1) : (false, -1));
+        (survivor.StrikeAt is not null, survivor.Facing).ShouldBe(expected: (strikes, facing));
+        (survivor.Stamina < 100).ShouldBe(expected: strikes);
+        CampSafetyTests.Find(root: Root(session: session), id: "hostile-2").Health.ShouldBe(expected: distance == 1400
+                ? 82 : 100);
         Root(session: session).Combat.LastArrowId.ShouldBe(expected: strikes && CampSafetyTests.Same(left: kind,
                 right: "bow") ? 1 : 0);
+    }
+
+    /// <summary>
+    /// A melee warrior walks to a zombie that stands 14 u away. It strikes nothing on its way and comes with all of its
+    /// stamina. In the first step in which its longest weapon reaches the zombie it strikes, without a wait.
+    /// </summary>
+    [Theory]
+    [InlineData("IT-03", null, 1100, 96)]
+    [InlineData("IT-04", null, 1400, 93)]
+    [InlineData("IT-06", "IT-03", 1600, 86)]
+    public void Strike_OnTheWayToAZombie_WaitsForTheReach(string weapon, string? other, int reach, int stamina)
+    {
+        FoundationSession session = CampRolesTests.Camp();
+        _ = SurvivorsMeleeTests.Equip(session: session, id: weapon, slot: "left-hand", owner: Third);
+        if (other is not null)
+        {
+            _ = SurvivorsMeleeTests.Equip(session: session, id: other, slot: "right-hand", owner: Third);
+        }
+
+        CampRecruitTests.Assign(session: session, role: "melee-warrior", ids: Third);
+        CampReservesTests.Place(session: session, survivorId: Third, x: CampRolesTests.RightRefuge);
+        CampSafetyTests.Threat(session: session, id: "hostile-1", x: CampRolesTests.RightRefuge + 14_000);
+        bool near = false;
+        for (int step = 0; step < 600 && !near; step++)
+        {
+            session.Step(elapsedMilliseconds: 16);
+            RunSurvivor warrior = CampSafetyTests.Find(root: Root(session: session), id: Third);
+            near = CampRolesTests.RightRefuge + 14_000 - warrior.PositionSubunitsExact <= reach;
+            (warrior.Strikes, warrior.Stamina).ShouldBe(expected: near ? (1, stamina) : (0, 100));
+        }
+
+        near.ShouldBeTrue();
+        CampSafetyTests.Find(root: Root(session: session), id: "hostile-1").Health.ShouldBeLessThan(expected: 100);
     }
 
     /// <summary>
