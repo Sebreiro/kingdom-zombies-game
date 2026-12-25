@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using Godot;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
@@ -28,8 +29,8 @@ internal sealed class HudPaneActions
         parent.AddChild(node: row);
         _row = row;
         row.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.BottomWide);
-        row.OffsetTop = -72;
-        row.OffsetBottom = -24;
+        row.OffsetTop = -ViewPlaces.ActionsTop;
+        row.OffsetBottom = -ViewPlaces.ActionsBottom;
         _left = AddTile(parent: row, label: "Left hand", x: 24, width: 106);
         _right = AddTile(parent: row, label: "Right hand", x: 138, width: 106);
         _ammo = AddTile(parent: row, label: "Ready arrows", x: 252, width: 108);

@@ -40,6 +40,8 @@ internal sealed class MapStrip : IDisposable
         Control strip = _strip ??= Build();
         strip.Visible = MapModel.ShowsStrip(inventory: Covers(layer: "InventoryWorkspace"),
                 camp: Covers(layer: "CampWindow"), defeated: frame.World.Defeated);
+        InventoryModelRect place = ViewPlaces.Strip(view: frame.View);
+        strip.Position = new Vector2(x: place.X, y: place.Y);
         if (content != _content)
         {
             _content = content;
@@ -59,14 +61,13 @@ internal sealed class MapStrip : IDisposable
         }
     }
 
-    private const float Left = 24;
-    private const float Top = 700;
-    private const float Width = 1232;
-    private const float Height = 16;
-
     /// <summary>The height of the mark at the true place of a player. It lies over the tokens, above their digits.
     /// </summary>
     private const float TickHeight = 3;
+
+    /// <summary>The place in the smallest view. The painter counts the ground and the tokens from its left edge.
+    /// </summary>
+    private static readonly InventoryModelRect _place = ViewPlaces.Strip(view: (ViewPlaces.Width, ViewPlaces.Height));
 
     private readonly SurfaceContext _context;
     private readonly MapPainter _painter;
@@ -82,8 +83,7 @@ internal sealed class MapStrip : IDisposable
         var strip = new Control
         {
             Name = "MapStrip",
-            Position = new Vector2(x: Left, y: Top),
-            Size = new Vector2(x: Width, y: Height),
+            Size = new Vector2(x: _place.Width, y: _place.Height),
             ClipContents = true,
             MouseFilter = Control.MouseFilterEnum.Ignore,
             FocusMode = Control.FocusModeEnum.None,
@@ -111,19 +111,20 @@ internal sealed class MapStrip : IDisposable
             return;
         }
 
-        _painter.Land(target: strip, area: new Rect2(x: 0, y: 0, width: Width, height: Height), content: _content,
-                sizes: MapSizes.Strip);
+        _painter.Land(target: strip, area: new Rect2(x: 0, y: 0, width: _place.Width, height: _place.Height),
+                content: _content, sizes: MapSizes.Strip);
         ImmutableArray<MapToken> tokens = MapModel.Tokens(players: [.. _content.Markers.Where(predicate: marker =>
-                marker.Kind is MapModel.Player)], left: Left, right: Left + Width);
+                marker.Kind is MapModel.Player)], left: _place.X, right: _place.X + _place.Width);
         foreach (MapToken token in tokens)
         {
-            _painter.Token(target: strip, center: new Vector2(x: (float)token.Center - Left, y: Height / 2),
+            _painter.Token(target: strip, center: new Vector2(x: (float)token.Center - _place.X,
+                    y: _place.Height / 2f),
                     slot: token.Slot, own: token.Own);
         }
 
         foreach (MapToken token in tokens)
         {
-            strip.DrawRect(rect: new Rect2(x: (float)token.Tick - Left - (MapPainter.Line / 2), y: 0,
+            strip.DrawRect(rect: new Rect2(x: (float)token.Tick - _place.X - (MapPainter.Line / 2), y: 0,
                     width: MapPainter.Line, height: TickHeight), color: StylePalette.Text);
         }
     }

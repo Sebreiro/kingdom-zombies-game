@@ -43,10 +43,10 @@ internal sealed class DefeatScreen : IDisposable
         }
 
         Panel screen = _screen ??= Build();
-        bool fresh = view != _drawn;
+        bool fresh = view != _drawn || frame.View != _size;
         if (fresh)
         {
-            _drawn = view;
+            (_drawn, _size) = (view, frame.View);
             Fill(screen: screen, view: view);
         }
 
@@ -104,6 +104,9 @@ internal sealed class DefeatScreen : IDisposable
     private Panel? _screen;
     private Panel? _surface;
     private OutcomeView _drawn = new();
+
+    /// <summary>The size of the view that the rows were placed for.</summary>
+    private (int width, int height) _size;
     private (long? seen, bool open, bool focus) _guard;
 
     private Panel Build()
@@ -127,13 +130,14 @@ internal sealed class DefeatScreen : IDisposable
         _rows.Fill(parent: screen, view: view, titleSize: TitleSize);
         ImmutableArray<int> lines = _rows.Wrap(width: OutcomeLayout.DefeatInner);
         var places = OutcomeLayout.Defeat(lines: lines, causes: view.Causes.Length, buttons: _rows.ButtonWidths);
+        InventoryModelRect at = ViewPlaces.Middle(frame: places.Frame, view: _size);
         if (_surface is not null)
         {
-            _rows.Layout.Put(control: _surface, frame: places.Frame);
+            _rows.Layout.Put(control: _surface, frame: at);
             _surface.GetNode<Control>(path: "PanelBacking").Size = _surface.Size;
         }
 
-        _rows.Place(places: places, lines: lines, offset: new Vector2I(x: places.Frame.X, y: places.Frame.Y));
+        _rows.Place(places: places, lines: lines, offset: new Vector2I(x: at.X, y: at.Y));
         Wrap(buttons: _rows.Buttons);
     }
 

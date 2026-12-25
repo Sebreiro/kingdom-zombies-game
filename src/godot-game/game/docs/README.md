@@ -49,6 +49,8 @@ The diagnostics of a test run have a `sounds` record: the last 32 character soun
 | Strip at the bottom and the map (M) | [MapStrip](../foundation/campaign/surfaces/MapStrip.cs), [MapWindow](../foundation/campaign/surfaces/MapWindow.cs) | [MapModel](../foundation/campaign/MapModel.cs) |
 | Victory card and defeat screen | [OutcomeCard](../foundation/campaign/surfaces/OutcomeCard.cs), [DefeatScreen](../foundation/campaign/surfaces/DefeatScreen.cs) | [OutcomeState](../foundation/campaign/OutcomeState.cs) |
 
+The layouts are made for a view of 1280 to 720 px. [ViewPlaces](../foundation/campaign/ViewPlaces.cs) moves the surfaces to their places in a window that is not 16:9.
+
 [CampaignWorkspace](../foundation/campaign/CampaignWorkspace.cs) decides who gets a key: a lost run first, then the open map, then an open panel, then the world. The in-run menu stands before all of them.
 
 **Figures.** Only characters within 28 units of the camera have a rig. [FoundationAppearanceCrowd](../foundation/world/FoundationAppearanceCrowd.cs) builds the nearest first and, above 60 rigs, moves them in turns. Characters without a rig are still heard up to 48 units: [CrowdSteps](../foundation/campaign/CrowdSteps.cs) moves only their legs. [RigBodies](../foundation/rig/RigBodies.cs) gives each kind of zombie its body, and all bodies load while a run is prepared.

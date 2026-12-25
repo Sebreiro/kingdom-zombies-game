@@ -5,7 +5,8 @@ namespace KingdomZombies.Foundation.Campaign;
 
 /// <summary>
 /// Places the rows of the rally prompt. The lower edge of the panel never moves; each more line of text makes the
-/// panel one line higher. All places except <see cref="Panel"/> count from the upper left corner of the panel.
+/// panel one line higher. All places except <see cref="Panel"/> count from the upper left corner of the panel. It
+/// is the one in a view of 1280 to 720 px; <see cref="ViewPlaces"/> moves it to its place in a view of another size.
 /// </summary>
 internal sealed record RallyLayout
 {

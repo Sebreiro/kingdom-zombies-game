@@ -23,8 +23,10 @@ internal sealed class MapBody : IDisposable
         _scroll.QueueFree();
     }
 
-    /// <summary>Adds the empty scroll area to the frame. It takes the mouse wheel and never the focus.</summary>
-    internal MapBody(SurfaceContext context, FoundationCampLayout layout, MapPainter painter, Control frame)
+    /// <summary>
+    /// Adds the empty scroll area to the frame at a left edge. It takes the mouse wheel and never the focus.
+    /// </summary>
+    internal MapBody(SurfaceContext context, FoundationCampLayout layout, MapPainter painter, Control frame, int left)
     {
         context.Gateway.RequireThread();
         _context = context;
@@ -36,7 +38,7 @@ internal sealed class MapBody : IDisposable
             FocusMode = Control.FocusModeEnum.None,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
-        layout.Put(control: _scroll, frame: MapLayout.Body);
+        layout.Put(control: _scroll, frame: MapLayout.Body with { X = left });
         frame.AddChild(node: _scroll);
         _scroll.GetVScrollBar().FocusMode = Control.FocusModeEnum.None;
         _picture = new Control

@@ -79,13 +79,15 @@ internal sealed class RootCampaign : IDisposable
     internal void Observe(CampaignViewFrame frame, Node2D world)
     {
         _context.Gateway.RequireThread();
-        float width = world.GetViewportRect().Size.X;
+        Vector2 size = world.GetViewportRect().Size;
+        float width = size.X;
         CampaignViewFrame shown = frame with
         {
             Elapsed = frame.Equipment?.Elapsed ?? frame.World.Elapsed,
             Camera = frame.World.Origin + WorldCamera.At(worldOffsetX: world.Position.X, viewportWidth: width)
                     * 1_000 / FoundationSpectator.PixelsPerUnit,
             ViewportWidth = width,
+            View = ((int)size.X, (int)size.Y),
             MapOpen = Workspace.MapOpen,
         };
         _backdrop.Observe(frame: shown);

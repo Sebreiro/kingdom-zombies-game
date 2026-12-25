@@ -64,7 +64,8 @@ internal sealed class OutcomeCard : IDisposable
             Fill(panel: _surface, view: view);
         }
 
-        _surface.Position = new Vector2(x: _surface.Position.X, y: Top(right: (int)_surface.GetRect().End.X));
+        int left = ViewPlaces.CardLeft(width: (int)_surface.Size.X, view: frame.View, spectator: _spectator);
+        _surface.Position = new Vector2(x: left, y: Top(right: left + (int)_surface.Size.X));
         _surface.Show();
         _context.KeepInFront(surface: _surface);
     }

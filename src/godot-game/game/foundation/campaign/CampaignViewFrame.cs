@@ -48,6 +48,9 @@ internal sealed record CampaignViewFrame
 
     internal float ViewportWidth { get; init; }
 
+    /// <summary>Gets the size of the view in whole pixels, for the surfaces that keep a place in it.</summary>
+    internal (int width, int height) View { get; init; } = (ViewPlaces.Width, ViewPlaces.Height);
+
     /// <summary>Gets the clock of this computer in milliseconds.</summary>
     internal long Now { get; init; }
 

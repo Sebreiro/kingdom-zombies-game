@@ -270,6 +270,12 @@ Warriors at a wall or at the main refuge keep the delivered "Guarding {post}".
 | Damage tint | 14 px screen edges | z 58 | delivered |
 | **Defeat screen** | full view, card (344, 204, 592, up to 312) | z 59 | new |
 
+A window that is not 16:9 has a wider or a higher view. The new elements follow it (U-89); at 16:9 they stand exactly at the places above:
+
+- The minimap strip, the rally prompt and the content of the map stay in the middle. The strip stays 4 px and the prompt 80 px above the lower edge, so both keep their distance to the action row.
+- The victory card stays in the middle and keeps its distance to the upper edge. For a spectator it never starts left of x 512, so it stays clear of the spectator card.
+- The defeat screen stays in the middle in both directions.
+
 While a full screen is open, the action row, the money, the load text, the load effects and the movement notice of the HUD are hidden, and the hint and the roster are transparent. The minimap strip is hidden too (U-49). The map and the construction site panel change nothing at the HUD.
 
 Calculated separation:
@@ -509,7 +515,7 @@ A `Surface` at (424, 160, 432, 192), with 16 px padding and 400 px of text width
 - **Above a panel.** The open panel stays open and keeps its input and focus. The card covers part of its content but not its tabs or the panel's own Close button, also over a full screen, where the card lies on the middle of the panels. A bag window can lie under it (see the bands above). On the map it covers the centre, so a guest may see the camp only on the strip, which stays visible with the map, until the host continues.
 - **Escape.** With a panel or the map open, Escape belongs to that panel. With only the card open, Escape opens the in-run menu. The card stays under it and is there again when the menu closes. Escape never closes the card and never leaves the run by itself.
 - **Main menu.** Solo ends the run. Host ends the session. Guest leaves alone. The button opens the leave question of the in-run menu. "Keep playing" and Escape there go back to the card, not to the first page of the menu.
-- With longer text the card grows downward and may widen to 560 px, centred on x 640. For a spectator it keeps its left edge at x 512, widens to the right, and starts 8 px below the roster when it gets under it. Buttons that no longer fit side by side stack.
+- With longer text the card grows downward and may widen to 560 px, centred on the middle of the view (x 640 at 16:9). For a spectator it keeps its left edge at x 512 at 16:9, widens to the right, and starts 8 px below the roster when it gets under it. Buttons that no longer fit side by side stack.
 - If the hint is taller than normal, the card starts 8 px below it. While the transfer notice shows, the card starts 8 px below the notice.
 
 ### Defeat screen (UA-14, UA-15)

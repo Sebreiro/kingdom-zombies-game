@@ -1,0 +1,147 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Inventory;
+using Shouldly;
+using Xunit;
+
+namespace KingdomZombies.Verification.Tests;
+
+/// <summary>
+/// Proves that the strip, the rally prompt, the victory card, the defeat screen and the map keep their places in a
+/// window of any shape (U-89). At 16:9 every place is the one of the layouts.
+/// </summary>
+[Trait("Tier", "1")]
+public sealed class ViewPlacesTests
+{
+    /// <summary>At 16:9 nothing moves, whatever the texts need.</summary>
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(1920, 1080)]
+    [InlineData(2560, 1440)]
+    public void Places_At16To9_AreThoseOfTheLayouts(int width, int height)
+    {
+        (int width, int height) view = View(width: width, height: height);
+        view.ShouldBe(expected: (1280, 720));
+        ViewPlaces.Strip(view: view).ShouldBe(expected: Rect(x: 24, y: 700, width: 1232, height: 16));
+        Prompt(message: 0, view: view).ShouldBe(expected: Rect(x: 320, y: 544, width: 640, height: 96));
+        Prompt(message: 1, view: view).ShouldBe(expected: Rect(x: 320, y: 520, width: 640, height: 120));
+        ViewPlaces.CardLeft(width: 432, view: view, spectator: false).ShouldBe(expected: 424);
+        ViewPlaces.CardLeft(width: 473, view: view, spectator: false).ShouldBe(expected: 404);
+        ViewPlaces.CardLeft(width: 560, view: view, spectator: false).ShouldBe(expected: 360);
+        ViewPlaces.CardLeft(width: 416, view: view, spectator: true).ShouldBe(expected: 512);
+        ViewPlaces.CardLeft(width: 560, view: view, spectator: true).ShouldBe(expected: 512);
+        Defeat(lines: 1, view: view).ShouldBe(expected: Rect(x: 344, y: 204, width: 592, height: 312));
+        ViewPlaces.MapLeft(frame: view.width - 48).ShouldBe(expected: 0);
+    }
+
+    /// <summary>
+    /// In a window of any shape no surface leaves the view, none touches the action row, and the strip, the prompt, the
+    /// card and the defeat screen are in the middle. The strip keeps its 4 px below the row and above the edge.
+    /// </summary>
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(1920, 1080)]
+    [InlineData(1920, 1129)]
+    [InlineData(1920, 1200)]
+    [InlineData(1600, 1200)]
+    [InlineData(2560, 1080)]
+    [InlineData(3440, 1440)]
+    public void Places_EveryWindow_StayInTheViewAndClearOfTheActions(int width, int height)
+    {
+        (int width, int height) view = View(width: width, height: height);
+        InventoryModelRect actions = Rect(x: 0, y: view.height - ViewPlaces.ActionsTop, width: view.width,
+                height: ViewPlaces.ActionsTop - ViewPlaces.ActionsBottom);
+        InventoryModelRect strip = ViewPlaces.Strip(view: view);
+        (strip.Y - actions.Y - actions.Height).ShouldBe(expected: 4);
+        (view.height - strip.Y - strip.Height).ShouldBe(expected: 4);
+        (24 + ViewPlaces.MapLeft(frame: view.width - 48)).ShouldBeInRange(from: strip.X - 1, to: strip.X + 1);
+        var middle = new Dictionary<string, InventoryModelRect>(comparer: StringComparer.Ordinal)
+        {
+            ["strip"] = strip,
+            ["prompt"] = Prompt(message: 0, view: view),
+            ["prompt with a message"] = Prompt(message: 1, view: view),
+            ["card"] = Card(width: 432, height: 192, view: view, spectator: false),
+            ["wide card"] = Card(width: 560, height: 424, view: view, spectator: false),
+            ["defeat"] = Defeat(lines: 1, view: view),
+            ["long defeat"] = Defeat(lines: 2, view: view),
+        };
+        foreach ((string name, InventoryModelRect at) in middle)
+        {
+            Inside(name: name, at: at, view: view, actions: actions);
+            ((2 * at.X) + at.Width).ShouldBeInRange(from: view.width - 2, to: view.width + 2, customMessage: name);
+        }
+
+        foreach (int need in new[] { 416, 560 })
+        {
+            InventoryModelRect card = Card(width: need, height: 424, view: view, spectator: true);
+            Inside(name: "card of a spectator", at: card, view: view, actions: actions);
+            card.X.ShouldBeGreaterThanOrEqualTo(expected: 512);
+        }
+
+        InventoryModelRect defeat = middle[key: "defeat"];
+        ((2 * defeat.Y) + defeat.Height).ShouldBeInRange(from: view.height - 2, to: view.height + 2);
+        InventoryModelRect prompt = middle[key: "prompt"];
+        (actions.Y - prompt.Y - prompt.Height).ShouldBe(expected: 8);
+    }
+
+    private static void Inside(string name, InventoryModelRect at, (int width, int height) view,
+            InventoryModelRect actions)
+    {
+        at.X.ShouldBeGreaterThanOrEqualTo(expected: 0, customMessage: name);
+        at.Y.ShouldBeGreaterThanOrEqualTo(expected: 0, customMessage: name);
+        (at.X + at.Width).ShouldBeLessThanOrEqualTo(expected: view.width, customMessage: name);
+        (at.Y + at.Height).ShouldBeLessThanOrEqualTo(expected: view.height, customMessage: name);
+        if (!name.EndsWith(value: "defeat", comparisonType: StringComparison.Ordinal))
+        {
+            at.Intersects(other: actions).ShouldBeFalse(customMessage: name);
+        }
+    }
+
+    /// <summary>
+    /// Gets the view that the engine makes for a window: 1280 to 720 px, scaled to fit and longer in one direction.
+    /// </summary>
+    private static (int width, int height) View(int width, int height)
+    {
+        ProjectSetting(name: "window/size/viewport_width").ShouldBe(expected: "1280");
+        ProjectSetting(name: "window/size/viewport_height").ShouldBe(expected: "720");
+        ProjectSetting(name: "window/stretch/aspect").ShouldBe(expected: "\"expand\"");
+        double scale = Math.Min(val1: width / 1280.0, val2: height / 720.0);
+        return ((int)Math.Round(value: width / scale, digits: 6), (int)Math.Round(value: height / scale, digits: 6));
+    }
+
+    private static string ProjectSetting(string name)
+    {
+        string[] lines = System.IO.File.ReadAllLines(path: System.IO.Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/project.godot"));
+        return Array.Find(array: lines, match: line => line.StartsWith(value: name + "=",
+                comparisonType: StringComparison.Ordinal)).ShouldNotBeNull(customMessage: string.Create(
+                        provider: CultureInfo.InvariantCulture, handler: $"project.godot has no {name}"))[
+                                (name.Length + 1)..];
+    }
+
+    private static InventoryModelRect Prompt(int message, (int width, int height) view)
+    {
+        return ViewPlaces.Low(frame: RallyLayout.Of(title: 1, squad: 1, message: message, offer: 1, reason: 0,
+                beside: true).Panel, view: view);
+    }
+
+    private static InventoryModelRect Card(int width, int height, (int width, int height) view, bool spectator)
+    {
+        return Rect(x: ViewPlaces.CardLeft(width: width, view: view, spectator: spectator),
+                y: OutcomeLayout.CardTop(right: 0, hint: 157, notice: 207, roster: (932, 172)), width: width,
+                height: height);
+    }
+
+    private static InventoryModelRect Defeat(int lines, (int width, int height) view)
+    {
+        return ViewPlaces.Middle(frame: OutcomeLayout.Defeat(lines: [lines, lines, lines, lines, lines, lines, lines],
+                causes: 2, buttons: [104, 104]).Frame, view: view);
+    }
+
+    private static InventoryModelRect Rect(int x, int y, int width, int height)
+    {
+        return new InventoryModelRect(x: x, y: y, width: width, height: height);
+    }
+}

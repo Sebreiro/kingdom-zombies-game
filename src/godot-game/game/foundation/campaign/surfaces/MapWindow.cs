@@ -14,13 +14,7 @@ internal sealed class MapWindow : IDisposable
     public void Dispose()
     {
         _context.Gateway.RequireThread();
-        _body?.Dispose();
-        _body = null;
-        _layout.Retire(node: _surface);
-        _surface = null;
-        _close = null;
-        _art?.Dispose();
-        _art = null;
+        Clear();
     }
 
     internal MapWindow(SurfaceContext context)
@@ -43,6 +37,12 @@ internal sealed class MapWindow : IDisposable
             return;
         }
 
+        if (_surface is not null && frame.View != _size)
+        {
+            Clear();
+        }
+
+        _size = frame.View;
         bool opens = _surface?.Visible != true;
         _surface ??= Build();
         _body?.Show(content: _content, slot: frame.Slot);
@@ -98,6 +98,22 @@ internal sealed class MapWindow : IDisposable
     private Button? _close;
     private MapContent _content = new();
 
+    /// <summary>The size of the view that the window was built for.</summary>
+    private (int width, int height) _size;
+
+    /// <summary>Takes the window away. The next look at an open map builds it again for the size of the view.</summary>
+    private void Clear()
+    {
+        _context.Gateway.RequireThread();
+        _body?.Dispose();
+        _body = null;
+        _layout.Retire(node: _surface);
+        _surface = null;
+        _close = null;
+        _art?.Dispose();
+        _art = null;
+    }
+
     /// <summary>
     /// Builds the frame with its title, the Close button and the empty body, in the look of the screens inside a run.
     /// The button is its own neighbour, so Tab and the arrows stay on it.
@@ -128,7 +144,8 @@ internal sealed class MapWindow : IDisposable
         close.FocusNeighborBottom = close.GetPath();
         _layout.BoundedHeading(parent: panel, text: _context.Copy.Text(id: "campaign.map.title"), left: TitleLeft,
                 top: MapLayout.HeaderTop, limit: left - HeaderMargin).Name = "Title";
-        _body = new MapBody(context: _context, layout: _layout, painter: _painter, frame: panel);
+        _body = new MapBody(context: _context, layout: _layout, painter: _painter, frame: panel,
+                left: ViewPlaces.MapLeft(frame: frame.Width));
         _close = close;
         return panel;
     }

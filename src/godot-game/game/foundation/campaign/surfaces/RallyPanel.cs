@@ -57,6 +57,8 @@ internal sealed class RallyPanel : IDisposable
         _prompt.Resolve(feedback: _context.Coordinator()?.CampActionFeedback is { } answer
                 ? (answer.sequence, answer.status, answer.replayed) : null, now: _now);
         Draw(view: _shown ? _prompt.Show(now: _now) : null);
+        InventoryModelRect place = ViewPlaces.Low(frame: _frame, view: frame.View);
+        _surface?.Position = new Vector2(x: place.X, y: place.Y);
         Report = _shown ? _prompt.Report(now: _now) : null;
         DrawNotice();
     }
@@ -86,6 +88,9 @@ internal sealed class RallyPanel : IDisposable
     private Panel? _surface;
     private Label? _notice;
     private RallyView? _drawn;
+
+    /// <summary>The frame for the shown texts in the smallest view.</summary>
+    private InventoryModelRect _frame;
     private string? _rally;
     private bool _shown;
     private long _now;
@@ -175,7 +180,8 @@ internal sealed class RallyPanel : IDisposable
                 squad: Math.Max(val1: counts.GetLineCount(), val2: squad.GetLineCount()),
                 message: message?.GetLineCount() ?? 0, offer: offer.GetLineCount(),
                 reason: reason?.GetLineCount() ?? 0, beside: beside);
-        _layout.Put(control: panel, frame: at.Panel);
+        _frame = at.Panel;
+        _layout.Put(control: panel, frame: _frame);
         panel.GetNode<Control>(path: "PanelBacking").Size = panel.Size;
         _layout.Put(control: line, frame: at.Action);
         Place(label: title, left: RallyLayout.ColumnLeft, top: RallyLayout.TitleTop);

@@ -8,7 +8,8 @@ namespace KingdomZombies.Foundation.Campaign;
 /// <summary>
 /// Places the victory card and the defeat screen from their measured texts. The card grows downward with more lines and
 /// may get wider for long texts; the surface of the defeat keeps its width and its middle. All places except
-/// <see cref="Frame"/> count from the upper left corner of the frame.
+/// <see cref="Frame"/> count from the upper left corner of the frame. A frame is the one in a view of 1280 to 720 px;
+/// <see cref="ViewPlaces"/> moves it to its place in a view of another size.
 /// </summary>
 internal sealed record OutcomeLayout
 {
@@ -61,8 +62,8 @@ internal sealed record OutcomeLayout
     }
 
     /// <summary>
-    /// Places the card for the line counts of its texts at a width. It is centred on the screen; for a spectator its
-    /// left edge stays beside the spectator card.
+    /// Places the card for the line counts of its texts at a width. It is centred; for a spectator its left edge stays
+    /// beside the spectator card.
     /// </summary>
     internal static OutcomeLayout Card(ImmutableArray<int> lines, ImmutableArray<double> buttons, int width, int top,
             bool spectator)
@@ -81,7 +82,8 @@ internal sealed record OutcomeLayout
         {
             Left = CardPadding,
             TitleLine = CardTitle,
-            Frame = new InventoryModelRect(x: spectator ? SpectatorLeft : Middle - (width / 2), y: top, width: width,
+            Frame = new InventoryModelRect(x: ViewPlaces.CardLeft(width: width, view: (ViewPlaces.Width,
+                    ViewPlaces.Height), spectator: spectator), y: top, width: width,
                     height: row[^1].Y + ButtonHeight + CardPadding),
             Tops = tops.MoveToImmutable(),
             Buttons = row,
@@ -110,7 +112,7 @@ internal sealed record OutcomeLayout
         {
             Left = DefeatPadding,
             TitleLine = DefeatTitle,
-            Frame = new InventoryModelRect(x: Middle - (DefeatWidth / 2), y: (ScreenHeight - height) / 2,
+            Frame = new InventoryModelRect(x: (ViewPlaces.Width - DefeatWidth) / 2, y: (ViewPlaces.Height - height) / 2,
                     width: DefeatWidth, height: height),
             Tops = tops.MoveToImmutable(),
             Buttons = row,
@@ -121,12 +123,9 @@ internal sealed record OutcomeLayout
     private const int DefeatTitle = 40;
     private const int DefeatWidth = 592;
     private const int DefeatPadding = 24;
-    private const int ScreenHeight = 720;
     private const int PlayerWidth = 432;
     private const int SpectatorWidth = 416;
     private const int WidestCard = 560;
-    private const int SpectatorLeft = 512;
-    private const int Middle = 640;
     private const int NormalTop = 160;
     private const int WarningText = 2;
 
