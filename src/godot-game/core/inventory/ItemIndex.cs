@@ -36,6 +36,9 @@ internal sealed class ItemIndex
         }
     }
 
+    /// <summary>Is true when two items of the list have one ID.</summary>
+    internal bool RepeatsAnId => _byId.Count != _items.Length;
+
     internal InventoryItem? Find(long itemId)
     {
         return _byId.GetValueOrDefault(key: itemId);

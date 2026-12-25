@@ -32,6 +32,9 @@ internal sealed class RunInventory
     /// <summary>Gets the items that lie directly in a stash cell, in the order of <see cref="Items"/>.</summary>
     internal ImmutableArray<InventoryItem> InStash => Index.InStash;
 
+    /// <summary>Is true when two items have one ID, which only an unchecked candidate can have.</summary>
+    internal bool RepeatsAnId => Index.RepeatsAnId;
+
     internal static RunInventory Create(RunDefinitions definitions, RunPopulation population)
     {
         return population.CreateInitialInventory(definitions: definitions);
