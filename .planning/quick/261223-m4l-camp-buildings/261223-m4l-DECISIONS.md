@@ -393,3 +393,19 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** move the place (it changes the HUD that the zombie campaign works on, and the pictures of every case with a window); shorten the sentence to about 30 letters (it can then no longer say what the alarm does); or leave it.
 - **Chosen:** Leave it. The steady sign "Alarm is on" lies below the notice place and covers nothing.
 - **Follow-up:** If a long notice shall not cover the status lines, the notice place must move. That is a change of the HUD for a task of its own.
+
+## U-50: The game is made fast for 40 people in this task
+- **Step:** after verification 4a (row 38a); fix row J
+- **Kind:** scope
+- **Question or problem:** This task lets a camp have 40 people, where it had about 6. The first window run showed frames of 29 ms with 40 people. A measurement of the game alone, without any test recording, confirmed it: a day frame took about 20 ms with 40 people and about 5 ms with 6 (Debug build, quiet PC). 60 frames a second need 16.7 ms. Most of the time went into code that is older than this task: the inventory was searched from its start for every person many times a frame.
+- **Options:** leave it to Phase 10, which owns the measured performance of the release; or repair now what grows faster than the number of people.
+- **Chosen:** Repair now. A task that brings 40 people must not bring a game that stutters with them. Fix row J changed four places and no behaviour: the inventory sorts its items once (`RunInventoryIndex`), the rows of the work poses are read once per frame, a host without guests builds no message for guests and a host with guests builds the public world once instead of twice, and a gatherer remembers whether a food fits. Measured before and after in the same hour (median of a frame): day 19.4 to 12.0 ms, night 9.9 to 4.5 ms, alarm 23.5 to 15.6 ms, with 6 people unchanged at about 4.5 ms.
+- **Follow-up:** Phase 10 measures a release build, a host with guests and Linux. Two things remain that grow with the people, not faster: the drawing of the figures (about half of an alarm frame) and the equipment choice of idle people near evening (up to 1.3 ms). In the Debug build the slowest 5 % of frames are still a little over 16.7 ms in the alarm and with the People tab open. `RunInventory.cs`, `SessionAuthority.cs` and `FoundationRunPublisher.cs` are three more shared files for the merge with the zombie campaign.
+
+## U-51: The frame budget test of the 100-survivor camp stays as it is
+- **Step:** fix row K (review of the performance row)
+- **Kind:** process
+- **Question or problem:** In one run of the pull-request checks the test `Convergence_HundredSurvivorScope_FitsFrameBudget` measured 17.2 ms against its limit of 16 ms. The run right after it, on the same code, measured 5.9 ms. The 26 other runs of this day measured 5.8 to 12.0 ms, with no rise after the performance row. The other session was building and testing on the same PC at that moment.
+- **Options:** give the test a softer way to measure; or leave it and repeat it alone when it fails on a busy PC, as the testing rules say for a failure on time only.
+- **Chosen:** Leave it. The limit is a rule of the game (C-10), and a softer measurement would hide a real slowdown. The cause is the load of the PC, not this task.
+- **Follow-up:** none. The final pass repeats the test alone if it fails on time.
