@@ -186,6 +186,69 @@ public sealed class GuardErrandTests
     }
 
     /// <summary>
+    /// Only one guard looks in a step. The first one has no room for the food that it wants. It waits before it looks
+    /// again, so the guard of the other side gets its turn and its food.
+    /// </summary>
+    [Fact]
+    public void Errand_LookInVain_LeavesTheTurnToTheNextGuard()
+    {
+        FoundationSession session = Posted(wall: false, stash: Stack(id: Berries, quantity: 9));
+        Guard(session: session, id: First, arrows: null, food: false);
+        Guard(session: session, id: Second, arrows: null, food: false, x: CampRolesTests.RightRefuge);
+        Fill(session: session, id: First, heavy: false);
+        Leaves(session: session, seconds: 1).ShouldBe(expected: [Second]);
+        Leaves(session: session, seconds: 60).ShouldBeEmpty();
+        Units(session: session, id: Second, definition: Berries).ShouldBe(expected: 3);
+    }
+
+    /// <summary>
+    /// A player takes over the first guard on its trip. It does not count as away then, so the second guard of the side
+    /// leaves for the bat at once. Later it would go in any case, because it gets the empty side after 20 s.
+    /// </summary>
+    [Fact]
+    public void Errand_PlayerTakesOverTheFirstGuard_TheSecondGoes()
+    {
+        FoundationSession session = Posted(wall: false, stash: Stack(id: Berries, quantity: 9));
+        Guard(session: session, id: First, arrows: null, food: false);
+        Guard(session: session, id: Second, arrows: null, food: true);
+        WarriorAllocationTests.Rows(session: session, sides: [(First, SiteSide.Left), (Second, SiteSide.Left)]);
+        Leaves(session: session, seconds: 1).ShouldBe(expected: [First]);
+        session.AddParticipant(bindingId: "guest", playerId: "guest", actorId: "actor-guest", label: "Guest")
+                .ShouldBeTrue();
+        session.MarkReady(bindingId: "guest").ShouldBeTrue();
+        session.Population.FindLivingControl(bindingId: "guest").ShouldNotBeNull().SurvivorId.ShouldBe(
+                expected: First);
+        CampRolesTests.Stock(session: session, definition: Bat, quantity: 1);
+        Leaves(session: session, seconds: 15).ShouldBe(expected: [Second]);
+        Trip(session: session, id: First).ShouldBeTrue();
+        Holds(session: session, id: Second, definition: Bat).ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// A zombie attacks the side of a guard that is on its way to a bat. The guard turns round, stands at its post
+    /// without the bat, and fetches it after the attack. An attack on the other side does not stop it.
+    /// </summary>
+    [Theory]
+    [InlineData(-90_000, true)]
+    [InlineData(90_000, false)]
+    public void Errand_AttackOnTheWayToGear_SendsTheGuardBack(int zombie, bool back)
+    {
+        FoundationSession session = Posted(wall: true, stash: Stack(id: Bat, quantity: 1));
+        Guard(session: session, id: First, arrows: null, food: true);
+        WarriorHaulTests.Explore(session: session);
+        Leaves(session: session, seconds: 2.5).ShouldBe(expected: [First]);
+        AtPost(session: session, id: First).ShouldBeFalse();
+        Holds(session: session, id: First, definition: Bat).ShouldBeFalse();
+        string id = WarriorHaulTests.Attacker(session: session, x: zombie);
+        Leaves(session: session, seconds: 10).ShouldBeEmpty();
+        AtPost(session: session, id: First).ShouldBeTrue();
+        Holds(session: session, id: First, definition: Bat).ShouldBe(expected: !back);
+        WarriorHaulTests.Send(session: session, id: id, home: true);
+        Leaves(session: session, seconds: 40).ShouldBe(expected: back ? [First] : []);
+        Holds(session: session, id: First, definition: Bat).ShouldBeTrue();
+    }
+
+    /// <summary>
     /// A look at the stash compares only the two best items of each kind. Of equal ones the first comes first, and a
     /// container with something inside does not count.
     /// </summary>
