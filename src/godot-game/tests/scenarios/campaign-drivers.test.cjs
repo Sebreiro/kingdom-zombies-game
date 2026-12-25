@@ -1632,6 +1632,14 @@ test('HiddenPlace_UnknownPlace_Violates', () => {
   assert.equal(judged(hiddenPlace, sample => seen(sample, 3, 'solo')), null, 'a zombie that he saw before');
   refuses(hiddenPlace, sample => seen(sample, 9, 'solo'), /names zombie-000009/, 'he sees it only later');
   refuses(hiddenPlace, sample => seen(sample, 3, 'guest-1'), /names zombie-000009/, 'another player saw it');
+  const listed = (revision, from) => ({frames}) => {
+    frames[7].early.push({Id: 'run.corpse.4', Revision: revision});
+    frames.slice(from).forEach(({shown}) => shown.push('run.corpse.4'));
+  };
+  assert.equal(judged(hiddenPlace, listed(8, 8)), null, 'the row comes with the next world');
+  refuses(hiddenPlace, listed(8, 9), /^solo record 8 names run\.corpse\.4, which has no row/, 'the row comes a world too late');
+  refuses(hiddenPlace, listed(8, 201), /names run\.corpse\.4/, 'the row never comes');
+  refuses(hiddenPlace, listed(900, 8), /names run\.corpse\.4/, 'no world of that revision comes');
   refuses(hiddenPlace, one(({texts}) => texts.push('7:Campaign:left.portal.3')), /names left.portal.3/);
   refuses(hiddenPlace, one(({texts}) => texts.push('Next: Portal 3 (left)')), /names left.portal.3/);
   refuses(hiddenPlace, one(frame => { frame.explored = [-32_000, 99_000]; }), /marks portal right.portal.1/);
@@ -1983,7 +1991,7 @@ const placedRecord = change => {
     Explored: [{Id: 'ground', Spans: [-32_000, 101_000]}], Hostiles: [{Id: 'live', Ids: ['zombie-1'], X: [9000]}],
     Bodies: [{Id: 'dead', Ids: ['zombie-2'], Targets: ['run.corpse.2'], X: [9000]}],
     Corpses: [{Id: 'run.corpse.1', X: 500}], Loot: [{Id: 'run.pile.1', X: 500}]};
-  const row = {survivors: {Brief: {Elapsed: 5}, World}, campaign: {Map: {Explored: [-32_000, 101_000], Markers: []}},
+  const row = {snapshot: {Revision: 1}, survivors: {Brief: {Elapsed: 5}, World}, campaign: {Map: {Explored: [-32_000, 101_000], Markers: []}},
     sounds: {Played: ['zombie.step:zombie-1'], Started: 1}};
   change?.(row, World);
   return row;
@@ -2009,6 +2017,12 @@ test('RecordPlaces_EveryMemberWithAPlace_IsJudgedOrNamed', () => {
     ['World.Hostiles[].Health', 'World.Traps', 'campaign.Wave']);
   const {named, shown} = of((row, world) => { world.Guards = [{Id: 'a', TargetId: 'zombie-7'}]; });
   assert.deepEqual(named.filter(id => !shown.includes(id)), ['zombie-7'], 'a guard names a zombie that nobody sees');
+  const list = Revision => of(row => {
+    row.survivors.Views = {nearby: {Revision, Rows: [{Id: 'run.corpse.9'}]}, own: {Revision, Rows: [{Id: 'run.pile.8'}]}};
+  });
+  assert.deepEqual([list(2).early, list(2).heard], [[{Id: 'run.corpse.9', Revision: 2}], ['run.pile.8', 'zombie-1']],
+    'only the list of near things may be ahead of the world');
+  assert.deepEqual([list(1).early, list(1).heard], [[], ['run.corpse.9', 'run.pile.8', 'zombie-1']]);
 });
 
 test('RecordNews_NewValue_IsNamedWithItsPlace', () => {

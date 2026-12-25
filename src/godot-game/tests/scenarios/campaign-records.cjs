@@ -133,14 +133,21 @@ function textsOf(value) {
 
 // What a complete record tells about places: the undecided members, everything of the world that stands at a place, the
 // zombies, corpses and piles with a row, those that the world names, and those that the rest of the record names.
+//
+// The host sends a guest the list of near things and the world in two messages. So the list can be newer than the world
+// for a record. `early` holds the names of such a list with its revision, because their rows come with the next world.
 function placesOf(row, world) {
   const explored = world.Explored.flatMap(chunk => chunk.Spans);
-  const rest = {...row, survivors: {...row.survivors, World: null}};
+  const {nearby, ...views} = row.survivors.Views ?? {};
+  const revision = row.snapshot.Revision;
+  const ahead = nearby?.Revision > revision;
+  const rest = {...row, survivors: {...row.survivors, World: null, Views: ahead ? views : row.survivors.Views}};
   const [inWorld, elsewhere] = [textsOf(world), textsOf(rest)];
   const names = texts => [...new Set(texts.flatMap(namesIn))];
-  return {explored, map: row.campaign.Map.Explored, strange: strangeMembers(row), places: placesIn(world, explored),
+  return {revision, early: ahead ? names(textsOf(nearby)).map(Id => ({Id, Revision: nearby.Revision})) : [],
+    explored, map: row.campaign.Map.Explored, strange: strangeMembers(row), places: placesIn(world, explored),
     shown: shownIn(world), named: names(inWorld), heard: names(elsewhere),
-    texts: ['record', ...new Set([...inWorld, ...elsewhere].filter(text => /portal/i.test(text)))]};
+    texts: ['record', ...new Set([...inWorld, ...elsewhere, ...textsOf(nearby)].filter(text => /portal/i.test(text)))]};
 }
 
 // ---------------------------------------------------------------------------------------------------------------

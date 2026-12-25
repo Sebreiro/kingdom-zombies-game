@@ -4372,9 +4372,9 @@ Object.assign(judges, {
   revealed: {judge: revealed, mayBeEmpty: [], good: {edges: [-300_000, 300_000], rows: [
     groundSample(1000, -8000, 16_000), groundSample(2000, 23_000, 47_000), groundSample(3000, 20_000, 47_000)]}},
   hiddenPlace: {judge: rules.hiddenPlace,
-    mayBeEmpty: ['strange', 'shown', 'named', 'heard'].map(name => 'frames.' + name),
+    mayBeEmpty: ['strange', 'shown', 'named', 'heard', 'early'].map(name => 'frames.' + name),
     good: {portals: [{Id: 'right.portal.1', X: 100_000}, {Id: 'left.portal.3', X: -280_000}],
-      frames: Array.from({length: HiddenFrames + 1}, () => ({role: 'solo', explored: [-32_000, 101_000],
+      frames: Array.from({length: HiddenFrames + 1}, (_, index) => ({role: 'solo', revision: index, early: [], explored: [-32_000, 101_000],
         markers: [{Kind: 'portal', Id: 'right.portal.1', X: 100_000}], map: [-32_000, 101_000],
         places: [{Member: 'Portals', Id: 'right.portal.1', X: 100_000},
           {Member: 'Hostiles', Id: 'zombie-000001', X: 90_000}],

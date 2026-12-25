@@ -106,15 +106,19 @@ const HiddenFrames = 200;
 // Nothing that a player gets tells of a place outside the ground that was explored in the moment of the record.
 // `places` holds everything of the world that unexplored ground hides, and `strange` the members of the record that
 // nobody has decided about (campaign-records.cjs). A zombie, a corpse or a pile that the world names has a row in the
-// same world. The sounds and windows can still name one that had a row before.
+// same world. The sounds and windows can still name one that had a row before. A list that is newer than the world
+// (`early`) can name one whose row comes with the first world of its revision, and not later.
 const hiddenPlace = judge({portals: [{Id: 'text', X: 'number'}],
   frames: [{role: 'text', explored: spanShape(), markers: [{Kind: 'text', Id: 'text', X: 'number'}], map: spanShape(),
     places: [{Member: 'text', Id: 'text', X: 'number'}], strange: maybeEmpty('text'), shown: maybeEmpty('text'),
-    named: maybeEmpty('text'), heard: maybeEmpty('text'), texts: ['text']}]}, ({portals, frames}) => {
+    named: maybeEmpty('text'), heard: maybeEmpty('text'), texts: ['text'], revision: 'number',
+    early: maybeEmpty({Id: 'text', Revision: 'number'})}]}, ({portals, frames}) => {
   if (frames.length <= HiddenFrames) return frames.length + ' records are not enough';
   if (frames.every(({explored}) => portals.every(({X}) => contains(explored, X)))) return 'every portal is known';
   const known = new Map();
-  return first(frames, ({role, explored, markers, map, places, strange, shown, named, heard, texts}, index) => {
+  const comesAtOnce = (role, index, {Id, Revision}) => frames.slice(index + 1)
+    .find(frame => frame.role === role && frame.revision >= Revision)?.shown.includes(Id);
+  return first(frames, ({role, explored, markers, map, places, strange, shown, named, heard, texts, early}, index) => {
     const seenAt = x => contains(explored, x);
     const where = role + ' record ' + (index + 1);
     if (strange.length) return where + ' has the undecided member ' + strange[0];
@@ -126,7 +130,8 @@ const hiddenPlace = judge({portals: [{Id: 'text', X: 'number'}],
     if (place) return where + ' has ' + place.Id + ' of ' + place.Member + ' at ' + place.X;
     const own = known.get(role) ?? known.set(role, new Set()).get(role);
     for (const id of shown) own.add(id);
-    const hidden = named.find(id => !shown.includes(id)) ?? heard.find(id => !own.has(id));
+    const hidden = named.find(id => !shown.includes(id)) ?? heard.find(id => !own.has(id))
+      ?? early.find(entry => !own.has(entry.Id) && !comesAtOnce(role, index, entry))?.Id;
     if (hidden) return where + ' names ' + hidden + ', which has no row';
     const portal = portals.find(({Id, X}) => !seenAt(X) && texts.some(text => text.includes(Id)
       || text.toLowerCase().includes(portalName(Id).toLowerCase())));
