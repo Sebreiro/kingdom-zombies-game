@@ -10,6 +10,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const {spawnSync} = require('node:child_process');
 const zlib = require('node:zlib');
 const dgram = require('node:dgram');
 const Module = require('node:module');
@@ -1369,17 +1370,51 @@ test('EnterRun_SoundLeftOff_IsTurnedOn', async () => {
   assert.equal(calls.length, length, 'a run with its sound gets no key');
 });
 
-test('MouseRelease_WindowWithoutFocus_FreesTheButton', () => {
-  const script = fs.readFileSync(path.join(repository, 'src/godot-game/tools/lan-checks/windows-input.ps1'), 'utf8');
-  const from = script.indexOf("'pointer' {");
-  const branch = script.slice(from, script.indexOf("'focus-sink' {", from));
-  assert.match(branch, /try \{ Move-OwnedPointer [^}]*\}\s*catch \{/);
-  const failed = branch.slice(branch.indexOf('catch {')).replace(/\s+/g, ' ');
-  for (const part of [
-    "$release -and $request.button -eq 'left' -and $mouseHeld) { [LanDesktop]::MouseButton($false);$mouseHeld=$false }",
-    "$release -and $request.button -eq 'right' -and $rightHeld) { [LanDesktop]::MouseButton($false,$true);"
-      + '$rightHeld=$false } throw }',
-  ]) assert(failed.includes(part), part);
+const inputScript = () => fs.readFileSync(path.join(repository, 'src/godot-game/tools/lan-checks/windows-input.ps1'),
+  'utf8').replace(/\r\n/g, '\n');
+
+// The real function of the driver with a desktop that only writes down what it gets.
+test('DropHeld_FailedRelease_FreesOnlyWhatIsHeld', {skip: process.platform !== 'win32'}, () => {
+  const script = inputScript();
+  const from = script.indexOf('function Drop-Held(');
+  const source = script.slice(from, script.indexOf('\n}\n', from) + 3);
+  const ask = (request, held) => '[LanDesktop]::Sent=@(); ' + held + '; Drop-Held (\'' + JSON.stringify(request)
+    + '\' | ConvertFrom-Json); "$([LanDesktop]::Sent -join \',\') $mouseHeld $rightHeld $($held.Count)"';
+  const down = '$mouseHeld=$true; $rightHeld=$true; $held=@{\'7/physical-SendInput/69\'=1}';
+  const none = '$mouseHeld=$false; $rightHeld=$false; $held=@{}';
+  const pointer = {pid: 7, action: 'pointer', method: 'physical-SendInput', x: 1, y: 1, pressed: false};
+  const key = {pid: 7, action: 'key', method: 'physical-SendInput', key: 69, pressed: false};
+  const cases = [
+    [{...pointer, button: 'left'}, down, 'left up False True 1'],
+    [{...pointer, button: 'right'}, down, 'right up True False 1'],
+    [key, down, '69 up True True 0'],
+    [{...key, key: 70}, down, ' True True 1'],
+    [{...pointer, button: 'left', pressed: true}, down, ' True True 1'],
+    [{...pointer, pressed: undefined}, down, ' True True 1'],
+    [{pid: 7, action: 'probe'}, down, ' True True 1'],
+    [{...pointer, button: 'left'}, none, ' False False 0'],
+    [key, none, ' False False 0'],
+  ];
+  const program = ['class LanDesktop { static [string[]]$Sent=@()',
+    'static [void] MouseButton([bool]$down) { [LanDesktop]::MouseButton($down,$false) }',
+    'static [void] MouseButton([bool]$down,[bool]$right) { [LanDesktop]::Sent+=$(if ($right) {"right"} else {"left"})'
+      + '+$(if ($down) {" down"} else {" up"}) }',
+    'static [void] Key([int]$code,[bool]$down) { [LanDesktop]::Sent+="$code"+$(if ($down) {" down"} else {" up"}) } }',
+    source, ...cases.map(([request, held]) => ask(request, held))].join('\n');
+  const {stdout, stderr, status} = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand',
+    Buffer.from(program, 'utf16le').toString('base64')], {encoding: 'utf8', windowsHide: true});
+  assert.equal(status, 0, stderr);
+  assert.deepEqual(stdout.split(/\r?\n/).slice(0, -1), cases.map(([, , expected]) => expected));
+});
+
+// The checks of the window come first, so the release stands where every failed request ends.
+test('InputDriver_EachFailedRequest_DropsWhatIsHeld', () => {
+  const script = inputScript();
+  const failed = script.slice(script.lastIndexOf('} catch {\n            $reason='));
+  assert.match(failed, /^\} catch \{\s*\$reason=\$_\.Exception\.Message\s*if \(\$null -ne \$known\) \{ try \{ Drop-Held \$known \}/);
+  const known = script.indexOf('$known=$request');
+  assert(known > script.indexOf("throw 'DRIVER_REQUEST_IDENTITY'"), 'only a request of the own runner');
+  assert(known < script.indexOf('$window=Get-OwnedWindow $subjectId'), 'also when the window is gone');
 });
 
 // ---------------------------------------------------------------------------------------------------------------
