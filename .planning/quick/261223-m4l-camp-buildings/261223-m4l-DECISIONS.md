@@ -343,8 +343,8 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Kind:** technical
 - **Question or problem:** The check `runner.process.timeout` failed once. The runner gave the Windows command that stops a timed-out check one try of 3 seconds. When that try did not finish on a loaded machine, nothing was stopped and the runner waited for ever. The fault is older than this task.
 - **Options:** only report it; or repair it here.
-- **Chosen:** Repair it here. The runner now tries three times with the same 3 seconds and then stops at least the check itself. A new self-test proves the three tries. No time limit was raised. The failed run has no line that proves the slow stop command; the same hang was reproduced on a copy with one abandoned try.
-- **Follow-up:** `tools/verification/check.cjs` is a shared file. The merge with the zombie campaign branch must keep this repair.
+- **Chosen:** Repair it here. The runner now tries three times with the same 3 seconds and then stops at least the check itself. A new self-test proves the three tries. No time limit was raised. The failed run has no line that proves the slow stop command; the same hang was reproduced on a copy with one abandoned try. Fix row I added: a stop command that ran but ended with an error code is a failed try too (only the codes for "ended" and "no such process" count as done).
+- **Follow-up:** `tools/verification/check.cjs` is a shared file. The merge with the zombie campaign branch must keep this repair. Five other tools stop a process tree with one try of the same command (`verification/bootstrap.cjs`, `asset-pipeline/check.cjs`, `asset-pipeline/rendered-process.cjs`, `gameplay-checks/rendered.cjs`, `lan-checks/processes.cjs`). They are older than this task and were left as they are; a task of its own should give them the same repair.
 
 ## U-44: The time limits of the new camp cases come from a measurement
 - **Step:** verification 3 (row 37) and fix row H
@@ -368,4 +368,12 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Question or problem:** A survivor that brought its own things to the stash to make room used the record of a goods walk. So its own club counted as goods: a cornered survivor did not strike with it, and at the bell it put the club away before it took a weapon.
 - **Options:** a new field on the record; or a stage of its own in the existing haul record.
 - **Chosen:** A stage of its own (stage 2 of the haul record). The walk ends at nightfall, at the bell, with a hostile near and at a job change; then the things are the survivor's own again. No new field, no new version of the saved run or the wire; older saved runs of this branch load. A guest gets nothing new.
-- **Follow-up:** One mixed walk keeps the old mark: a survivor that already carries goods of its job and adds spare own things to the same walk. Its best weapon is never on that list, so it still fights; nothing is lost.
+- **Follow-up:** none. One mixed walk keeps the mark of a goods walk: a survivor that already carries goods and adds spare own things to the same walk. Fix row I (review I, finding I-02) closed its weak point: beside goods of the record a thing in a hand stays off the walk, so the survivor can always fight with what it holds. Section 17.9 says it.
+
+## U-47: A new guard at the stash puts its goods down at once and fights
+- **Step:** fix row I (review I, finding I-01)
+- **Kind:** design
+- **Question or problem:** After fix row H a new guard with goods in its hand fled from a near zombie and brought the goods home first. Beside the stash that made it run away with a bow that it could have put down at once, and it was missing in the fight.
+- **Options:** let it flee everywhere; or let it put the goods down when it is within reach of the stash, also when its flight leads it there.
+- **Chosen:** At the stash a guard puts the goods down at once and defends in the same step. Away from the stash it flees and brings them home, as fix row H decided. If the stash refuses the goods, it still flees. A survivor without a guard job flees with its goods as before. Section 17.9 (Bell) says it.
+- **Follow-up:** none.
