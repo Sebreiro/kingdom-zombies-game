@@ -1026,6 +1026,10 @@ test('AcidSample_LossInTheStain_IsExplainedByHitsOnly', () => {
   assert.deepEqual(sample.control.before.map(member => member.Id), ['survivor-02']);
   assert.deepEqual(sample.explained, [{Id: 'survivor-01', Health: 8, Wear: 1}]);
   assert.equal(rules.acidEffect(sample), null);
+  // On a busy computer the game does more than one step between two records, so an audit row can have no record of its
+  // own moment. The record before it then tells where everybody stood.
+  told.places[0].at = -40;
+  assert.deepEqual(acidSample(content, rows, told, burst), sample);
   told.strikes.clear();
   assert.match(rules.acidEffect(acidSample(content, rows, told, burst)), /survivor-01 lost 8 health, explained 0/);
 });

@@ -1416,7 +1416,9 @@ function healedBy(gain, {rest, raw, meals, full}) {
 function acidSample(content, rows, told, burst, speeds = {}) {
   const until = burst.At + effectLife.Stains;
   const span = rows.filter((row, index) => row.Elapsed <= until && (rows[index + 1]?.Elapsed ?? Infinity) >= burst.At);
-  const places = told.places.filter(row => row.at >= span[0].Elapsed && row.at <= until);
+  // The first audit row can lie between two records. Then the places begin with the record before it.
+  const opening = told.places.findLastIndex(row => row.at <= span[0].Elapsed);
+  const places = told.places.slice(Math.max(0, opening)).filter(row => row.at <= until);
   const zombies = new Map(rows.flatMap(row => row.Zombies.map(zombie => [zombie.Id, zombie])));
   const inside = new Set(places.filter(row => row.at >= burst.At).flatMap(row => row.people
     .filter(person => Math.abs(person.X - burst.X) <= splashReach).map(person => person.Id)));
