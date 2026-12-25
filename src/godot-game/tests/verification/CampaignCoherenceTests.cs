@@ -819,8 +819,8 @@ public sealed class CampaignCoherenceTests
     /// <summary>
     /// Plays the siege once and keeps the bytes of its four starts. The stash has nothing for the guards, so they stay
     /// at their posts. Around every dusk and dawn the steps are small.
-    /// In the third night they are 5 s long, so the camp holds until its end. Two hits 60 s before the last start bring
-    /// defenders to both sides, because the zombies of that night are dead.
+    /// In the third night they are 5 s long, so the camp holds until its end. Two hits 20 s before the third start and
+    /// two more 40 s before the last one bring defenders to both sides, because the zombies of that night can be dead.
     /// </summary>
     private static ImmutableArray<byte[]> Prepare()
     {

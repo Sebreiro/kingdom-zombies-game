@@ -118,6 +118,8 @@ internal static class UpkeepDuty
     /// plan over gear it already carries decides in place (Stage 1). A guard that may leave its post decides in place
     /// only when that works, and else may start a trip (<see cref="GuardErrand"/>). A warrior whose side is attacked
     /// goes on only for missing essentials. Every decision stamps DecidedAt with Now.
+    /// An Idle, waiting or guarding survivor that lacks an essential which the stash does not have gets no decision
+    /// here, also not over gear in its bag: the duty of its role answers first and lets it wait.
     /// A survivor that waits at the fire (<see cref="Waits"/>, D-26) gets no equipment decision.
     /// </summary>
     internal static CampPolicyOutcome? Equipment(CampPolicyContext context,
