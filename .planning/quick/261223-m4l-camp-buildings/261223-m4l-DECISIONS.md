@@ -313,3 +313,27 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** lock the queue strip on the client until the world shows the change; or let the request name the state of the queue the player saw.
 - **Chosen:** The request names it. Each workshop keeps a count of the changes of its queue; the request to take an order back carries the count the player saw, and the host changes nothing when the count is older. A building row on the wire and in the saved run has one more member for it (15 in place of 14). Protocol 6 and snapshot 2 stay, because neither has been released.
 - **Follow-up:** Runs saved earlier on this branch no longer load (old saves need no support, by the creator's decision).
+
+## U-40: A workshop master puts away both hand items to carry a new bow
+- **Step:** verification 2 (row 36)
+- **Kind:** design
+- **Question or problem:** Section 17.9 said that a survivor never gives away its best weapon. It also said that a thing in a hand that is in the way of goods goes into the pack, or else to the stash. Beside a bow a hand may hold only arrows (section 4.2). So a master with two clubs of its own cannot carry a new bow without giving both clubs to the stash, and the two sentences disagreed.
+- **Options:** keep the best weapon, so the bow stays on the bench for ever; or put away what both hands hold.
+- **Chosen:** The master puts away what both hands hold, into the pack and else to the stash, also when that is its best weapon. The clubs are not lost: they lie in the shared stash, and at the bell an unarmed survivor takes a weapon from there. Section 17.9 now names this one exception, and the tests state it.
+- **Follow-up:** none.
+
+## U-41: Two speed repairs are taken word for word from the zombie campaign branch
+- **Step:** verification 2 (row 36)
+- **Kind:** technical
+- **Question or problem:** The pure tests were stopped at their limit of 240 seconds. Two causes: each analyzer proof started the build tool again, and each start of a run compared every stash cell with every item (28 ms for the bigger starting stash of this task).
+- **Options:** raise the limit; write new repairs here; or take the two repairs that the zombie campaign branch already has.
+- **Chosen:** Take them word for word (`AnalyzerVerifier.cs`, `InventoryCellSearch.cs` and its test `FreeCellTests.cs`). The limit stays at 240 seconds, the tests now need about 85 seconds, and the later merge finds equal text on both sides.
+- **Follow-up:** none.
+
+## U-42: The final test selection is the runner's phase-end selection against `dev`
+- **Step:** verification 2 (row 36), before rows 37 and 38
+- **Kind:** process
+- **Question or problem:** The plan named "tier 2" for row 37 and "tier 3" for row 38. Those two lists leave out tier 1 cases that are not pure tests (the six verification groups and the core checks of gameplay and LAN). This branch added helper files to the verification tests, and by the local testing rules such a change selects all six verification groups.
+- **Options:** keep the tier lists; or take the selection that the runner itself computes for a phase end against `origin/dev` with phase 7, as quick task 261222-i0x did.
+- **Chosen:** The runner's selection: 157 cases, 90 without and 67 with a game window. Rows 37 and 38 repair on smaller lists first, and the final pass runs all 157 on the final commit.
+- **Follow-up:** none.
