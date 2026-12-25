@@ -1379,7 +1379,9 @@ const splashReach = 3000;
 
 // What the complete records and the audit tell about a fight: the strikes in progress with everything they can reach,
 // the spits and impacts, the drawn effects, the bursts, and the places of all people. A strike without an aim is a
-// melee strike. A zombie that no longer reaches anybody does not strike any more.
+// melee strike. A zombie that no longer reaches anybody does not strike any more. The first record of a strike can come
+// after the death of its victim or the fall of its wall. So a corpse with the time of the strike and a structure that
+// stood in the last record count as reached too.
 const ReachSlack = 300;
 function combatSpan(state, peer, before, content) {
   const kinds = content.zombies.archetypes.map(entry => entry.archetypeId);
@@ -1397,14 +1399,19 @@ function combatSpan(state, peer, before, content) {
   const reachOf = id => Math.max(fists, ...blades.filter(blade => known.get(id)?.Items
     .some(item => item.Definition === blade.itemRef)).map(blade => blade.reachUnits)) * SubunitsPerUnit + ReachSlack;
   let shown = '';
+  let stood = [];
   const pull = stream(state, peer, before, row => {
     learn();
     const {world, now} = reading.of(row);
     told.count++;
     const people = world.Actors.filter(actor => !actor.Hostile);
     const boxes = world.Defenses.filter(defense => defense.Living).map(defense => boxOf(content, defense.Id));
-    const inReach = (x, reach) => [...people.map(actor => ({Id: actor.Id, way: Math.abs(actor.X - x)})),
-      ...boxes.map(box => ({Id: box.Id, way: wayTo(box, x)}))].filter(({way}) => way <= reach)
+    const gone = stood.filter(({Id}) => !boxes.some(box => box.Id === Id));
+    stood = boxes;
+    const inReach = (x, reach, at = null) => [...people.map(actor => ({Id: actor.Id, way: Math.abs(actor.X - x)})),
+      ...at === null ? [] : world.Corpses.filter(corpse => !corpse.Hostile && Math.abs(corpse.At - at) < 1)
+        .map(corpse => ({Id: corpse.SurvivorId, way: Math.abs(corpse.X - x)})),
+      ...[...boxes, ...at === null ? [] : gone].map(box => ({Id: box.Id, way: wayTo(box, x)}))].filter(({way}) => way <= reach)
       .sort((a, b) => a.way - b.way).map(entry => entry.Id);
     const active = [];
     const around = {};
@@ -1419,8 +1426,9 @@ function combatSpan(state, peer, before, content) {
         const reached = inReach(X[index] * 10, reachOf(Id));
         if (!told.strikes.has(key)) {
           const own = known.get(Id)?.TargetId;
-          told.strikes.set(key, {Id, Since: since, Targets: reached.includes(own)
-            ? [own, ...reached.filter(target => target !== own)] : reached});
+          const met = inReach(X[index] * 10, reachOf(Id), since);
+          told.strikes.set(key, {Id, Since: since, Targets: met.includes(own)
+            ? [own, ...met.filter(target => target !== own)] : met});
         }
         const Targets = told.strikes.get(key).Targets.filter(target => reached.includes(target));
         if (now < until && Targets.length) active.push({Id, Targets});

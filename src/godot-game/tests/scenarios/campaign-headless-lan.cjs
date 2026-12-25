@@ -446,6 +446,8 @@ async function waves(state) {
   }
   const convergences = [await converge(state, peers, 'one known portal')];
   assert.deepEqual(convergences[0].portals, [right], 'only this portal is known');
+  // At the main building no zombie of the wave can reach him before the end of the row, not even a runner.
+  await walk(state, scout, 0, 'home again', null, {host});
 
   await caughtPicture(state, peers);
   for (const peer of peers) await calm(state, peer);
@@ -455,8 +457,6 @@ async function waves(state) {
   const called = [hidden, right].map(source => waveOf(blow.audit, 'wave.retaliation.' + left + '.' + source));
   assert.deepEqual(called.map(wave => [wave?.Kind, wave?.TriggeredAt, wave?.ReadyAt, wave?.StartedAt]),
     Array(2).fill(['Retaliation', T0, T0, T0]), 'one wave from each side, at once');
-  // Without steps the walk goes in real time.
-  await walk(state, scout, 45_000, 'away from the portal', null, {host, near: 0});
   const until = T0 + 12_000;
   await realTime(state, host, until);
   await caughtPicture(state, peers);

@@ -1811,7 +1811,7 @@ test('PlaceRow_RoundedZombie_IsMeantInside', () => {
 
 const spanRecord = (Elapsed, world = {}, more = {}) => ({provenance: 'read-only-state-observation', campaign: {Effect: {},
   Map: {}, Outcome: {}}, survivors: {Brief: {Elapsed, Zombies: 0, Survivor: {Id: 'survivor-01', X: 0}}, World: {Elapsed,
-  CampLeft: -12_000, CampRight: 12_000, ...Object.fromEntries(['Actors', 'Hostiles', 'Bodies', 'Defenses', 'Sites', 'Plants',
+  CampLeft: -12_000, CampRight: 12_000, ...Object.fromEntries(['Actors', 'Hostiles', 'Corpses', 'Bodies', 'Defenses', 'Sites', 'Plants',
     'People', 'CampEvents', 'Spits', 'Impacts'].map(name => [name, []])), ...world}}, ...more});
 const crowd = (X, Strikes = []) => [{Ids: X.map((_, index) => 'zombie-' + (index + 1)), X: X.map(x => x / 10),
   Bits: X.map(() => 0), Strikes}];
@@ -1831,6 +1831,26 @@ test('CombatSpan_TwoVictimsAndACrowd_AreBothTold', t => {
   assert.match(headless.oneHitPerSpit({spits: ['5'], impacts: [...told.impacts.values()]}), /^spit 5 ended twice/);
   assert.deepEqual(told.contacts.map(({around, strikes}) => [around, strikes.length]), [[{'survivor-01': 4}, 3]]);
   assert.equal(headless.contactLimits({needs: 'survivor', rows: told.contacts}), null);
+});
+
+// Records are up to half a second apart. The first one that shows a strike can come after the death of its victim.
+test('CombatSpan_StrikeThatKilledBetweenTwoRecords_KeepsItsVictim', t => {
+  const peer = gamePeer(t);
+  const content = headless.helpers.campaignContent(repository);
+  const wall = 'left.wall.1';
+  const face = headless.helpers.boxOf(content, wall).left;
+  peer.record(auditRow({Zombies: [1, 2, 3].map(index => ({Id: 'zombie-' + index, TargetId: null, Items: []}))}));
+  peer.write(spanRecord(100));
+  const span = headless.helpers.combatSpan({nonce: 'n'}, peer, {frame: 1}, content);
+  const defense = Living => [{Id: wall, Living}];
+  const corpse = (SurvivorId, X, At) => ({Id: 'run.corpse.' + SurvivorId, SurvivorId, X, At, Hostile: false});
+  peer.write(spanRecord(120, {Actors: [{Id: 'survivor-02', X: 9000, Hostile: false}], Defenses: defense(true)}),
+    spanRecord(500, {Defenses: defense(false), Corpses: [corpse('survivor-02', 5000, 310.4), corpse('survivor-03', 5000, 200)],
+      Hostiles: crowd([5900, 5900, face - 500], [[0, 310, 900, null], [1, 320, 900, null], [2, 310, 900, null]])}));
+  const told = span.read();
+  assert.deepEqual([...told.strikes.values()].map(({Id, Targets}) => [Id, Targets]), [['zombie-1', ['survivor-02']],
+    ['zombie-2', []], ['zombie-3', [wall]]], 'the dead one of the same moment and the wall that just fell');
+  assert.deepEqual(told.contacts.filter(({strikes}) => strikes.length), [], 'nobody strikes what is gone');
 });
 
 test('Chronicle_WallLosesHealth_NamesWhoCouldReachIt', t => {
