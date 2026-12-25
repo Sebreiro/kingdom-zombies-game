@@ -157,6 +157,36 @@ public sealed class CampaignFixtureTests
     }
 
     /// <summary>
+    /// A host without a living survivor gets the answer of a lost control to each hit that shows its refusal, so the
+    /// request of a driver ends. The other fixture actions still fail.
+    /// </summary>
+    [Fact]
+    public void Hits_HostWithoutASurvivor_AnswerAccessLost()
+    {
+        var room = new SurvivorsPublicationTests.Room(read: SurvivorsLoadTests.Resource, fixture: "camp-siege");
+        FoundationSession session = room.Host.Session.ShouldNotBeNull();
+        CampDefeatTests.Slay(session: session, victims: [room.Host.LocalRunControl.ShouldNotBeNull().survivorId]);
+        room.Host.LocalRunControl.ShouldNotBeNull().generation.ShouldBe(expected: 0);
+        RunPublication before = Root(session: session);
+        long sequence = room.Host.Requests.Sequence;
+        foreach (string action in new[] { Action, "fixture-structure-attack" })
+        {
+            room.Host.FixtureAction(action: action, request: JsonSerializer.SerializeToElement(value: new
+            {
+                Target = Last,
+                Damage = 1m,
+            })).ShouldBeTrue(customMessage: action);
+            room.Host.RunActionFeedback.ShouldBe(expected: (++sequence, action, "AccessLost", false));
+        }
+
+        room.Host.FixtureAction(action: "fixture-attack", request: JsonSerializer.SerializeToElement(value: new
+        {
+            Target = Last,
+        })).ShouldBeFalse();
+        Root(session: session).ShouldBeSameAs(expected: before);
+    }
+
+    /// <summary>
     /// The siege camp has both first walls and the first left tower with full health, six armed warriors, all six
     /// portals and no stand-in. The host controls the first survivor. That one and the last one have no job.
     /// </summary>
