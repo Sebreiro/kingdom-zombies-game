@@ -13,13 +13,14 @@ const {lines} = require('../../tools/lan-checks/rendered.cjs');
 const native = require('./survivors-headless.cjs');
 const camp = require('./camp-headless.cjs');
 const {rules, pieces} = require('./campaign-prohibitions.cjs');
+const {contains, textsOf, newsSince, placesOf: placesInRecord} = require('./campaign-records.cjs');
 
 const {key, wait, inject, receipt, endRun, recordsAfter, framesAfter} = native.helpers;
 const {NearStepMs, FarStepMs} = camp;
 const {nextStep, step, advance, sample, enter, campAction, withdraw, hold, toMain, header, money, rolePrice,
   recruitPrice, unassigned, tracked} = camp.helpers;
-const {arrows, cueName, nullable, maybeEmpty, lacks, judge, first, SeenWithinMs, lateSpawn, newTexts, contains, spanShape,
-  HiddenFrames, arrowsIn, itemShape, Rounding} = pieces;
+const {arrows, cueName, nullable, maybeEmpty, lacks, judge, first, SeenWithinMs, lateSpawn, spanShape, HiddenFrames,
+  arrowsIn, itemShape, Rounding} = pieces;
 
 const sessionAllowanceMs = 60_000;
 const resetAllowanceMs = 20_000;
@@ -80,6 +81,19 @@ function quietRow(row) {
     hud: texts([campClock?.Text, campClock?.Warning ? 'warning' : null])};
 }
 
+// Whether danger music would be right in a record: a zombie or a stand-in is within the distance at which it can start
+// (MusicDanger), or it is at the camp. A short record names no places, so there every zombie counts.
+const DangerSubunits = 16_000;
+const CampMargin = 4000;
+function threatened(row) {
+  const {brief, world} = reading.of(row);
+  if (!world) return brief.Zombies > 0;
+  const place = brief.Survivor?.X ?? (row.spectator?.Camera ?? 0) * SubunitsPerUnit;
+  return [...world.Hostiles.flatMap(chunk => chunk.X.map(x => x * 10)), ...world.Actors.filter(actor => actor.Hostile)
+    .map(actor => actor.X)].some(x => Math.abs(x - place) <= DangerSubunits
+    || x >= world.CampLeft - CampMargin && x <= world.CampRight + CampMargin);
+}
+
 // The complete records of a peer after `before`, reduced as they come. It is an open stream of the state, so the
 // shared waits keep pulling it; `stop` ends it.
 function stream(state, peer, before, reduce = row => row) {
@@ -104,9 +118,9 @@ function stream(state, peer, before, reduce = row => row) {
 
 // Every record of a run after `before`, also the short ones. The returned reader fails on a gap. It is an open stream
 // of the state, so the shared waits keep pulling it; `stop` ends it.
-function quietSpan(state, peer, before) {
+function quietSpan(state, peer, before, reduce = quietRow) {
   const frames = framesAfter(peer, before);
-  const pull = () => frames().filter(row => row.survivors?.Brief).map(quietRow);
+  const pull = () => frames().filter(row => row.survivors?.Brief).map(row => reduce(row));
   (state.streams ??= new Set()).add(frames);
   pull.stop = () => state.streams.delete(frames);
   frames.stop = pull.stop;
@@ -608,6 +622,9 @@ harm: [{Subject: 'text', At: 'number'}]}, ({wave, spawnX, faceX, speeds, zombies
 
 const quietSample = (Elapsed, more = {}) => ({Elapsed, cues: ['7:Dawn:day'], music: 'music.day',
   notices: ['Work ends'], hud: ['Day 1'], ...more});
+const spanSample = (Elapsed, more = {}) => ({...quietSample(Elapsed), threat: false, news: [], ...more});
+const silentSamples = (from, to, more = {}) => Array.from({length: (to - from) / 500 + 1}, (_, index) =>
+  spanSample(from + index * 500, structuredClone(more)));
 const itemSample = (Id, more = {}) => ({Id, Definition: 'IT-01', Quantity: 2, Durability: 100, ...more});
 
 const zombieSample = (Id, more = {}) => ({Id, Archetype: 'shambler', Maximum: 65, Health: 65,
@@ -617,15 +634,17 @@ const zombieSample = (Id, more = {}) => ({Id, Archetype: 'shambler', Maximum: 65
 // empties every other list and removes every field of the sample, and each time the judge must find a violation.
 const judges = {
   defenderCue: {judge: rules.defenderCue,
-    mayBeEmpty: ['before.cues', 'before.notices', 'during.cues', 'during.notices'],
-    good: {hitAt: 1000, firstSpawnAt: 3000, before: quietSample(900), during: [quietSample(1000), quietSample(2000),
-      quietSample(3010, {music: 'music.tension'})]}},
+    mayBeEmpty: ['before.cues', 'before.notices', 'during.cues', 'during.notices', 'during.news'],
+    good: {portal: 'right.portal.1', hitAt: 1000, firstSpawnAt: 3000, before: quietSample(900), during: [
+      ...silentSamples(1000, 2500, {news: ['World.Portals[right.portal.1].Health=2490']}),
+      spanSample(3010, {music: 'music.tension'})]}},
   retaliationNotice: {judge: rules.retaliationNotice,
-    mayBeEmpty: ['before.cues', 'before.notices', 'during.cues', 'during.notices'],
-    good: {destroyedAt: 1000, near: true, waves: [{Id: 'wave.retaliation.a.b', TriggeredAt: 1000, ReadyAt: 1000}],
-      before: quietSample(900), during: [quietSample(1000), quietSample(2000,
-        {cues: ['7:Dawn:day', '1000:Campaign:portal.destroy.permanent-destruction']})]}},
-  livingCount: {judge: rules.livingCount, mayBeEmpty: ['kept.after'],
+    mayBeEmpty: ['before.cues', 'before.notices', 'during.cues', 'during.notices', 'during.news'],
+    good: {portal: 'left.portal.1', known: true, near: true, destroyedAt: 1000, until: 11_000,
+      waves: [{Id: 'wave.retaliation.a.b', TriggeredAt: 1000, ReadyAt: 1000}], before: quietSample(900),
+      during: silentSamples(1000, 11_000, {cues: ['7:Dawn:day', '1000:Campaign:portal.destroy.permanent-destruction'],
+        news: ['campaign.Map.Markers[left.portal.1].Kind=ruin', 'Brief.Zombies=1']})}},
+  livingCount: {judge: rules.livingCount, mayBeEmpty: [],
     good: {releases: [{living: 0, windowMs: 6000, count: 2, spawnAt: [300, 3900]},
       {living: 4, windowMs: 6000, count: 2, spawnAt: [900, 3000]}],
     kept: {before: [{Id: 'zombie-1', Items: [itemSample(1)]}, {Id: 'zombie-2', Items: [itemSample(2)]}],
@@ -1569,9 +1588,17 @@ function nightOf(content, rows, day, expected) {
 }
 
 // The newest record as the state before an event, with an open span of everything after it.
+// The last fight must be over for the ears too: danger music leaves only after some calm seconds.
+async function calm(state, peer) {
+  await seen(state, peer, row => row.sounds?.Piece && row.sounds.Piece !== 'music.tension', peer.role
+    + ' hears no danger music');
+}
+
 function silence(state, peer) {
-  const row = newest(peer);
-  return {before: quietRow(row), span: quietSpan(state, peer, row)};
+  const {row} = reading(peer);
+  const news = newsSince(row);
+  return {before: quietRow(row), span: quietSpan(state, peer, row, entry => ({...quietRow(entry),
+    threat: threatened(entry), news: news(entry)}))};
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1800,7 +1827,7 @@ async function defenders(state) {
   const heard = quiet.span();
   quiet.span.stop();
   assert.equal(firstSpawnAt, T + 2000, 'two silent seconds');
-  const cueSubject = {hitAt: T, firstSpawnAt, before: quiet.before, during: heard};
+  const cueSubject = {portal, hitAt: T, firstSpawnAt, before: quiet.before, during: heard};
   requireRule('defenderCue', rules.defenderCue(cueSubject));
 
   await walk(state, peer, 6000, 'home', null, near);
@@ -1845,10 +1872,11 @@ async function retaliation(state) {
   assert.deepEqual(blow.audit.Waves.map(wave => [wave.Id, wave.Kind, wave.ReadyAt, wave.StartedAt, wave.Inputs.Count,
     wave.Inputs.WindowMs]), [two, right].map(source => [id(one, source), 'Retaliation', T0, T0, 6, 60_000]),
   'one wave at the nearest living portal of each side, at once');
-  await watchTo(state, peer, T0 + 10_000);
+  await watchTo(state, peer, T0 + 10_000, {near: 500});
   const heard = quiet.span();
   quiet.span.stop();
-  const noticeSubject = {destroyedAt: T0, near: false, waves: blow.audit.Waves
+  const known = reading(peer).world.Portals.some(portal => portal.Id === one);
+  const noticeSubject = {portal: one, known, near: false, destroyedAt: T0, until: T0 + 10_000, waves: blow.audit.Waves
     .map(({Id, TriggeredAt, ReadyAt}) => ({Id, TriggeredAt, ReadyAt})), before: quiet.before, during: heard};
   requireRule('retaliationNotice', rules.retaliationNotice(noticeSubject));
 
@@ -3898,7 +3926,7 @@ async function victoryRun(state) {
   assert(reading(peer).now > from.now, 'host time runs on');
   const texts = silent.span();
   silent.span.stop();
-  const extra = texts.flatMap(row => newTexts(silent.before, row, 'notices'));
+  const extra = texts.flatMap(row => row.notices.filter(text => !silent.before.notices.includes(text)));
   assert.deepEqual([...new Set(extra)], [], 'no notice of a destruction');
 
   const before = await ownStateOf(state, peer);
@@ -3993,50 +4021,38 @@ const groundSample = (Elapsed, X, to) => ({Elapsed, Spans: [-32_000, to], People
 Object.assign(judges, {
   revealed: {judge: revealed, mayBeEmpty: [], good: {edges: [-300_000, 300_000], rows: [
     groundSample(1000, -8000, 16_000), groundSample(2000, 23_000, 47_000), groundSample(3000, 20_000, 47_000)]}},
-  hiddenPlace: {judge: rules.hiddenPlace, mayBeEmpty: ['frames.portals', 'frames.hostiles'], good: {
-    portals: [{Id: 'right.portal.1', X: 100_000}, {Id: 'left.portal.3', X: -280_000}],
-    frames: Array.from({length: HiddenFrames + 1}, () => ({role: 'solo', explored: [-32_000, 101_000],
-      markers: [{Kind: 'portal', Id: 'right.portal.1', X: 100_000}], portals: [{Id: 'right.portal.1', X: 100_000}],
-      hostiles: [90_000], texts: ['right.portal.1', 'Next: Portal 1 (right)']}))}},
+  hiddenPlace: {judge: rules.hiddenPlace,
+    mayBeEmpty: ['strange', 'shown', 'named', 'heard'].map(name => 'frames.' + name),
+    good: {portals: [{Id: 'right.portal.1', X: 100_000}, {Id: 'left.portal.3', X: -280_000}],
+      frames: Array.from({length: HiddenFrames + 1}, () => ({role: 'solo', explored: [-32_000, 101_000],
+        markers: [{Kind: 'portal', Id: 'right.portal.1', X: 100_000}], map: [-32_000, 101_000],
+        places: [{Member: 'Portals', Id: 'right.portal.1', X: 100_000},
+          {Member: 'Hostiles', Id: 'zombie-000001', X: 90_000}],
+        strange: [], shown: ['zombie-000001'], named: ['zombie-000001'], heard: ['zombie-000001'],
+        texts: ['right.portal.1', 'Next: Portal 1 (right)']}))}},
 });
-
-// Every text of a record with its place in it. The whole record is searched, not a chosen part of it.
-function textsOf(value) {
-  if (typeof value === 'string') return value ? [value] : [];
-  return value && typeof value === 'object' ? Object.values(value).flatMap(textsOf) : [];
-}
-const aboutPortals = row => [...new Set(textsOf(row).filter(text => /portal/i.test(text)))];
-
-// The place of a zombie in a public row is rounded to steps of 10 subunits. The game shows it by its exact place. So a
-// zombie that has just come into the known ground can stand up to half a step before the border in the row. It is then
-// taken for the nearest place that the row can mean.
-const HalfStep = 5;
-function meantPlace(x, explored) {
-  return [x, x - HalfStep, x + HalfStep].find(place => contains(explored, place)) ?? x;
-}
 
 // What a player gets about places in one complete record, or null for a short one.
 function placeRow(role, row) {
   const {world, now} = reading.of(row);
-  const explored = world?.Explored.flatMap(chunk => chunk.Spans);
-  return world && {Elapsed: now, role, explored,
-    People: ownPeople(world).map(({Id, X}) => ({Id, X})), markers: row.campaign.Map.Markers,
-    portals: world.Portals.map(({Id, X}) => ({Id, X})), hostiles: world.Hostiles.flatMap(chunk =>
-      chunk.X.map(X => meantPlace(X * 2 * HalfStep, explored))), zombies: [...world.Hostiles, ...world.Bodies].flatMap(chunk => chunk.Ids),
-    texts: ['record', ...aboutPortals(row)]};
+  return world && {Elapsed: now, role, People: ownPeople(world).map(({Id, X}) => ({Id, X})),
+    markers: row.campaign.Map.Markers, zombies: [...world.Hostiles, ...world.Bodies].flatMap(chunk => chunk.Ids),
+    ...placesInRecord(row, world)};
 }
 
 // The same in each complete record. One reader serves a role of any driver.
 function placeSpan(state, peer, before) {
   const rows = [];
   const pull = stream(state, peer, before, row => {
-    const place = placeRow(peer.role, row);
-    if (place.Elapsed === rows.at(-1)?.Elapsed) rows.pop();
-    rows.push(place);
+    rows.push(placeRow(peer.role, row));
     return undefined;
   });
   return {rows: () => { pull(); return rows; }, stop: pull.stop};
 }
+
+// The retaliation waves for one portal, as `retaliationNotice` reads them.
+const calledBy = (row, portal) => row.Waves.filter(wave => wave.Id.startsWith('wave.retaliation.' + portal + '.'))
+  .map(({Id, TriggeredAt, ReadyAt}) => ({Id, TriggeredAt, ReadyAt}));
 
 const hunterRole = 'hunter';
 async function exploration(state) {
@@ -4120,21 +4136,28 @@ async function exploration(state) {
   await camp.helpers.activate(state, peer, 'SpectatorCard/Respawn');
   await seen(state, peer, row => reading.of(row).brief?.Survivor && !row.spectator?.Visible, 'the successor');
 
-  // A known portal becomes a ruin. An unknown one falls in silence.
+  // A known portal becomes a ruin. An unknown one falls in silence, so the known one must have fallen down first.
   await portalHit(state, peer, near, lethal);
   await seen(state, peer, row => row.campaign.Map.Markers.some(marker => marker.Kind === 'ruin' && marker.Id === near),
     'the ruin on the map');
   assert.deepEqual([known(), markersOf('portal')], [[near], []], 'one ruin and no portal');
-  await pass(state, peer, 2000, 'the sound of the ruin ends');
+  const fallenAt = reading(peer).now;
+  while (newest(peer).campaign.Portal.find(({Id}) => Id === near)?.Stage !== 'Ruin') {
+    requireTime(reading(peer).now, fallenAt, fallenAt + 10_000, 'the known portal has fallen down');
+    await pass(state, peer, 500, 'the known portal falls down');
+  }
+  await pass(state, peer, 500, 'the sound of the ruin ends');
+  await calm(state, peer);
   const quiet = silence(state, peer);
   const blow = await portalHit(state, peer, far, lethal);
   assert(portalOf(blow.audit, far).DestroyedAt !== null, 'the far portal is destroyed');
-  await watchTo(state, peer, reading(peer).now + 10_000);
+  const fallAt = portalOf(blow.audit, far).DestroyedAt;
+  await watchTo(state, peer, fallAt + 10_000, {near: 500});
   const heard = quiet.span();
   quiet.span.stop();
-  const told = heard.flatMap(row => [...newTexts(quiet.before, row, 'cues', cueName).filter(cue =>
-    cue.startsWith('Campaign:')), ...newTexts(quiet.before, row, 'notices')]);
-  assert.deepEqual([...new Set(told)], [], 'nobody hears of the far portal');
+  const unheard = {portal: far, known: false, near: false, destroyedAt: fallAt, until: fallAt + 10_000,
+    waves: calledBy(blow.audit, far), before: quiet.before, during: heard};
+  requireRule('retaliationNotice', rules.retaliationNotice(unheard));
   assert.deepEqual([known(), markersOf('portal'), markersOf('ruin')], [[near], [], [near]], 'nothing new on the map');
   requireRule('revealed', revealed(ground()));
   const last = await freshAudit(state, peer);
@@ -4149,7 +4172,7 @@ async function exploration(state) {
   await camp.helpers.tap(state, peer, MapKey);
   const left = await leaveFrom(state, peer, 'map');
   return campaignEvidence(state, 'campaign.headless.exploration', peer, {opening: opening.frame, byHunter, stops,
-    watched, ground: rows.at(-1).explored, beyond, records: rows.length, left,
+    watched, unheard: {fallAt, records: heard.length}, ground: rows.at(-1).explored, beyond, records: rows.length, left,
     end: requireTime(last.Elapsed, 0, 400_000, 'the end')});
 }
 
@@ -4185,16 +4208,18 @@ function budgetMs(ids) {
 module.exports = {
   open: native.open, reset: state => resetRun(state), close: state => closeCampaign(state), budgetMs, cases,
   caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs,
-  helpers: {newest, reading, stream, framesAfter, gather, quietRow, quietSpan, auditRows, audit, freshAudit, seen, campaignContent, requireRunning, pass,
+  helpers: {newest, reading, stream, framesAfter, gather, quietRow, quietSpan, auditRows, audit, freshAudit, seen,
+    campaignContent, requireRunning, pass,
     passTo, watchTo, waitAudit, requireTime, clockEdges, campaignEdges, requireBodies, enterCampaign, surfaceOf, headlessIo,
     resetRun, closeCampaign, walk, portalHit, armed, moreDefenders, equip, orderSite, orderMain, waitWorks, shootAt,
     portalOf, waveOf, wavesOf, spawnsOf, endsOf, wentHome, standing, finishOff, fallenSpan, chronicle, remains,
     livesOf, combatSpan, mostAttackers, flownSpits, speedsAt, healedBy, acidSample, siegeFacts, boxOf, clearWay,
-    postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, firstStage, nightOf, silence, requireRule, lacks,
+    postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, firstStage, nightOf, silence, calm, requireRule, lacks,
     campaignEvidence, reachWith, armySpan, marksOf, keptOf, threatRows, portalBox, nextRoles, readySide, purseOf,
     rallyCommand, readyPrompt, pressRally, depositMoney, atRally, strikeSite, fallbackRows, guardTrails, returnRows, settle,
-    leaveFrom, clickOn, leaveByCard, clearForMain, endRows, meantPlace, outcomeCues, stepToEnd, requireLost, ownStateOf, continueRun, siteOf,
-    rallyOf, sendTerms, ownPeople, textsOf, placeRow, placeSpan},
+    calledBy, leaveFrom, clickOn, leaveByCard, clearForMain, endRows, outcomeCues,
+    stepToEnd, requireLost, ownStateOf,
+    continueRun, siteOf, rallyOf, sendTerms, ownPeople, textsOf, placeRow, placeSpan},
   rules, judges, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
   stashKept, contactLimits, warriorsHold, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, atDawn,
   retreatSet, retreatTarget, wayOut, exitClean, noJump, holdTime, duskChange, behindBarrier, aimHeight,

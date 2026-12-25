@@ -51,10 +51,11 @@ async function session(state, mode) {
 // Looks for hidden facts in every draw of every guest and writes the evidence.
 async function finish(state, id, start, observations, pictures) {
   const {Seed} = await base.freshAudit(state, state.peers[0]);
+  const names = lan.hiddenNames(base.auditRows(state.peers[0]));
   const searched = {};
   for (const [guest, mark] of state.marks) {
     searched[guest.role] = drawsSince(guest, mark, draw => {
-      lan.hiddenFacts(guest.role, draw.input, [String(Seed), 'wave.']);
+      lan.hiddenFacts(guest.role, draw.input, names, [String(Seed), 'wave.']);
       return 1;
     }).length;
     assert(searched[guest.role] > 0, guest.role + ' has draws');

@@ -12,6 +12,7 @@ const path = require('node:path');
 const inspection = require('./campaign-inspection.cjs');
 const headless = require('./campaign-headless.cjs');
 const lan = require('./campaign-headless-lan.cjs');
+const records = require('./campaign-records.cjs');
 const survivors = require('./survivors-inspection.cjs');
 const handoff = require('../../tools/asset-pipeline/handoff.json')['8'];
 const {loadCatalog, select} = require('../../tools/game-tests/catalog.cjs');
@@ -767,21 +768,38 @@ const refuses = (judge, edit, violation, message) => assert.match(judged(judge, 
 test('DefenderCue_AnythingNewBeforeTheFirstSpawn_Violates', () => {
   assert.equal(rules.defenderCue(judges.defenderCue.good), null, 'danger music after the first spawn is allowed');
   const during = (index, more) => sample => Object.assign(sample.during[index], more);
-  refuses(rules.defenderCue, during(1, {cues: ['2000:Portal:portal.warning']}), /^cue .*portal\.warning at 2000$/);
-  refuses(rules.defenderCue, during(1, {notices: ['Work ends', 'Defenders!']}), /^text Defenders! at 2000$/);
-  refuses(rules.defenderCue, during(1, {hud: ['Day 1', 'warning']}), /^text warning at 2000$/);
-  refuses(rules.defenderCue, during(1, {music: 'music.tension'}), /^danger music at 2000$/);
-  assert.equal(judged(rules.defenderCue, during(1, {cues: ['9:Dawn:day']})), null,
-    'a sound that already ran is not new');
-  refuses(rules.defenderCue, sample => sample.during.splice(1), /^the records cover 1000 to 1000/);
+  refuses(rules.defenderCue, during(2, {cues: ['2000:Portal:portal.warning']}), /^cue .*portal\.warning at 2000$/);
+  refuses(rules.defenderCue, during(2, {notices: ['Work ends', 'Defenders!']}), /^text Defenders! at 2000$/);
+  refuses(rules.defenderCue, during(2, {hud: ['Day 1', 'warning']}), /^text warning at 2000$/);
+  refuses(rules.defenderCue, during(2, {music: 'music.tension'}), /^danger music at 2000$/);
+  assert.equal(judged(rules.defenderCue, during(2, {music: 'music.tension', threat: true})), null, 'a zombie is near');
+  refuses(rules.defenderCue, sample => { sample.before.music = 'music.tension'; }, /^danger music played before$/);
+  refuses(rules.defenderCue, during(2, {cues: ['9:Dawn:day']}), /^cue 9:Dawn:day at 2000$/,
+    'a known sound that comes again is new');
+  assert.equal(judged(rules.defenderCue, during(2, {cues: ['9:Work:work.build']})), null, 'the camp works on');
+  refuses(rules.defenderCue, during(2, {news: ['World.Portals[left.portal.1].Health=9']}),
+    /^news World\.Portals\[left\.portal\.1\]\.Health=9 at 2000$/, 'another portal');
+  refuses(rules.defenderCue, during(2, {news: ['sounds.Played[]=portal.warning:x']}), /^news sounds\.Played/);
+  refuses(rules.defenderCue, during(2, {news: ['Brief.Zombies=1']}), /^news Brief\.Zombies=1 at 2000$/);
+  refuses(rules.defenderCue, sample => sample.during.splice(1), /^no record between 1000 and 3000$/);
+  refuses(rules.defenderCue, sample => sample.during.splice(1, 1), /^no record between 1000 and 2000$/,
+    'a warning can come and go in a gap');
   refuses(rules.defenderCue, sample => { sample.before.Elapsed = 1500; }, /^the record before the hit is from 1500$/);
   refuses(rules.defenderCue, sample => { sample.firstSpawnAt = 1000; }, /^the first defender came at 1000/);
 });
 
 test('RetaliationNotice_CueNoticeOrDelay_Violates', () => {
   const sound = '1000:Campaign:portal.destroy.permanent-destruction';
-  assert.equal(judged(rules.retaliationNotice, sample => { sample.near = false; sample.during[1].cues = []; }), null);
+  const silent = sample => sample.during.forEach(row => { row.cues = []; });
+  assert.equal(judged(rules.retaliationNotice, sample => { sample.near = false; silent(sample); }), null);
   refuses(rules.retaliationNotice, sample => { sample.near = false; }, /^cue 1000:Campaign:portal\.destroy/);
+  refuses(rules.retaliationNotice, sample => { sample.known = false; },
+    /^news campaign\.Map\.Markers\[left\.portal\.1\]\.Kind=ruin at 1000$/, 'an unknown portal shows no ruin');
+  refuses(rules.retaliationNotice, sample => sample.during[1].news.push('campClock.Wave=1'), /^news campClock\.Wave=1/);
+  refuses(rules.retaliationNotice, sample => sample.during[1].cues.push('9:Dawn:day'), /^cue 9:Dawn:day at 1500$/);
+  refuses(rules.retaliationNotice, sample => { sample.during[1].music = 'music.tension'; }, /^danger music at 1500$/);
+  assert.equal(judged(rules.retaliationNotice, sample => { sample.during[1].threat = true;
+    sample.during[9].music = 'music.tension'; }), null, 'a zombie came near before the music');
   refuses(rules.retaliationNotice, sample => sample.during[1].cues.push('1900:Campaign:retaliation.warning'),
     /^cue 1900:Campaign:retaliation\.warning/);
   refuses(rules.retaliationNotice, sample => sample.during[1].cues.push(sound.replace('1000', '1900')),
@@ -790,8 +808,10 @@ test('RetaliationNotice_CueNoticeOrDelay_Violates', () => {
   refuses(rules.retaliationNotice, sample => sample.during[1].hud.push('Portal lost'), /^text Portal lost/);
   refuses(rules.retaliationNotice, sample => { sample.waves[0].ReadyAt = 11_000; }, /is ready 10000 ms later$/);
   refuses(rules.retaliationNotice, sample => { sample.waves[0].TriggeredAt = 900; }, /was triggered at 900/);
-  refuses(rules.retaliationNotice, sample => sample.during.forEach(row => { row.Elapsed += 5000; }),
-    /^the records start at 6000/);
+  refuses(rules.retaliationNotice, sample => sample.during.splice(0, 2), /^no record between 1000 and 2000$/);
+  refuses(rules.retaliationNotice, sample => sample.during.splice(-2), /^no record between 10000 and 11000$/);
+  refuses(rules.retaliationNotice, sample => sample.during.splice(4, 1), /^no record between 2500 and 3500$/);
+  refuses(rules.retaliationNotice, sample => { sample.until = 10_000; }, /^only 9000 ms were watched$/);
 });
 
 test('LivingCount_DelayedOrMissingZombie_Violates', () => {
@@ -1496,9 +1516,21 @@ test('HiddenPlace_UnknownPlace_Violates', () => {
   const one = change => ({frames}) => change(frames[7]);
   refuses(hiddenPlace, one(({markers}) => markers.push({Kind: 'portal', Id: 'left.portal.3', X: -280_000})),
     /^solo record 8 marks portal left.portal.3 at -280000/);
-  refuses(hiddenPlace, one(({portals}) => portals.push({Id: 'left.portal.3', X: -280_000})),
-    /has a row for left.portal.3/);
-  refuses(hiddenPlace, one(({hostiles}) => hostiles.push(101_001)), /has a zombie at 101001/);
+  for (const Member of ['Portals', 'Hostiles', 'Bodies', 'Corpses', 'Loot', 'Arrows', 'Spits', 'Impacts', 'Actors']) {
+    refuses(hiddenPlace, one(({places}) => places.push({Member, Id: 'other', X: 101_001})),
+      new RegExp('^solo record 8 has other of ' + Member + ' at 101001$'));
+  }
+  refuses(hiddenPlace, one(({strange}) => strange.push('World.Traps')), /^solo record 8 has the undecided member World\.Traps/);
+  refuses(hiddenPlace, one(({map}) => { map[1] = 190_000; }), /^solo record 8 shows ground up to 190000 on the map$/);
+  refuses(hiddenPlace, one(({named}) => named.push('run.corpse.4')), /^solo record 8 names run\.corpse\.4, which has no row/);
+  refuses(hiddenPlace, one(({heard}) => heard.push('zombie-000009')), /^solo record 8 names zombie-000009, which has no/);
+  const seen = ({frames}, from, role) => {
+    frames[from].shown.push('zombie-000009');
+    Object.assign(frames[7], {role, heard: ['zombie-000009']});
+  };
+  assert.equal(judged(hiddenPlace, sample => seen(sample, 3, 'solo')), null, 'a zombie that he saw before');
+  refuses(hiddenPlace, sample => seen(sample, 9, 'solo'), /names zombie-000009/, 'he sees it only later');
+  refuses(hiddenPlace, sample => seen(sample, 3, 'guest-1'), /names zombie-000009/, 'another player saw it');
   refuses(hiddenPlace, one(({texts}) => texts.push('7:Campaign:left.portal.3')), /names left.portal.3/);
   refuses(hiddenPlace, one(({texts}) => texts.push('Next: Portal 3 (left)')), /names left.portal.3/);
   refuses(hiddenPlace, one(frame => { frame.explored = [-32_000, 99_000]; }), /marks portal right.portal.1/);
@@ -1581,29 +1613,46 @@ const guestRecord = change => {
   const row = {survivors: {Brief: {Elapsed: 5, Survivor: {Id: 'survivor-02', X: 0}, People: 4, Zombies: 1, Bodies: 0},
     World: {Elapsed: 5, Actors: [{Id: 'survivor-02', X: 0, Hostile: false}], Hostiles: [{Id: 'live', Ids: ['zombie-1']}],
       Portals: [{Id: 'right.portal.1', X: 100_000, Health: 2500, Maximum: 2500}], Sites: [{Id: 'main', Health: 600}]},
-    Views: {own: {Rows: [{Id: 'item-1', Items: 1, Stamp: 3, Health: 5}]}}}, campaign: {Map: {Explored: [], Markers: []}}};
+    Views: {own: {Rows: [{Id: 'item-1', Quantity: 1, Stamp: 3}]}}}, campaign: {Map: {Explored: [], Markers: []}}};
   change?.(row);
   return row;
 };
 
 test('LanFacts_HiddenWord_NamesRoleAndWord', () => {
-  const check = (change, secrets) => lan.helpers.hiddenFacts('guest-2', guestRecord(change), secrets);
+  const audit = {...auditRow({Seed: 4711, RuntimeContract: 8, PortalHits: [], StashFunds: 0,
+    Waves: [{Id: 'wave.a', ReadyAt: 1, TriggeredAt: 1, Released: 0, Inputs: {Stage: 1}}],
+    Zombies: [{Id: 'zombie-1', Archetype: 'brute', Health: 65, Items: [{Definition: 'IT-01'}]}],
+    Portals: [{Id: 'right.portal.1', LastDefenseAt: 5}]})};
+  const names = lan.helpers.hiddenNames([audit]);
+  const check = (change, secrets) => lan.helpers.hiddenFacts('guest-2', guestRecord(change), names, secrets);
   assert.doesNotThrow(() => check(undefined, ['4711', 'wave.']));
   assert.doesNotThrow(() => check(row => { row.survivors.World = null; }));
-  assert.doesNotThrow(() => lan.helpers.hiddenFacts('guest-2', {survivors: null, campaign: null}), 'the menu');
-  const places = {world: row => row.survivors.World, zombie: row => row.survivors.World.Hostiles[0],
-    view: row => row.survivors.Views.own, campaign: row => row.campaign};
-  for (const word of ['Seed', 'Waves', 'ReadyAt', 'TriggeredAt', 'Released', 'LastDefenseAt', 'NextTrigger', 'Zombies']) {
+  assert.doesNotThrow(() => lan.helpers.hiddenFacts('guest-2', {survivors: null, campaign: null}, names), 'the menu');
+  const places = {World: row => row.survivors.World, 'World.Hostiles[]': row => row.survivors.World.Hostiles[0],
+    Brief: row => row.survivors.Brief, 'survivors.Views.own': row => row.survivors.Views.own,
+    'survivors.Views.own.Rows[]': row => row.survivors.Views.own.Rows[0], hud: row => (row.hud = {}),
+    campaign: row => row.campaign, 'campaign.Map': row => row.campaign.Map};
+  for (const word of ['Seed', 'Waves', 'ReadyAt', 'TriggeredAt', 'Released', 'LastDefenseAt', 'NextTrigger', 'Zombies',
+    'Archetype', 'Items', 'Inputs', 'StashFunds']) {
     for (const [name, place] of Object.entries(places)) {
-      assert.throws(() => check(row => { place(row)[word] = null; }),
-        {message: 'CAMPAIGN_LEAK guest-2 ' + word}, name + ' ' + word);
+      if (name + '.' + word === 'Brief.Zombies') continue;
+      assert.throws(() => check(row => { place(row)[word] = 1; }),
+        {message: 'CAMPAIGN_LEAK guest-2 ' + name + '.' + word}, name + ' ' + word);
     }
   }
-  for (const word of ['Items', 'Stamp', 'StashMoney', 'Health', 'Quick']) {
-    assert.throws(() => check(row => { places.zombie(row)[word] = 1; }), {message: 'CAMPAIGN_LEAK guest-2 ' + word});
+  // Here a new member needs a decision, whatever its name.
+  for (const word of ['Stamp', 'StashMoney', 'Health', 'Quick', 'Plan']) {
+    for (const name of ['World.Hostiles[]', 'Brief', 'campaign']) {
+      assert.throws(() => check(row => { places[name](row)[word] = 1; }),
+        {message: 'CAMPAIGN_LEAK guest-2 ' + name + '.' + word});
+    }
   }
   assert.throws(() => check(row => { row.survivors.World = null; row.campaign.Rally = {Waves: 1}; }),
-    {message: 'CAMPAIGN_LEAK guest-2 Waves'}, 'a short record is searched too');
+    {message: 'CAMPAIGN_LEAK guest-2 campaign.Rally.Waves'}, 'a short record is searched too');
+  assert.throws(() => lan.helpers.hiddenNames([]), /^Error: CAMPAIGN_SECRETS the audit has no Seed$/);
+  assert(lan.helpers.hiddenNames([auditRow({Seed: 1})]).has('ReadyAt'), 'a run without a wave');
+  assert.throws(() => lan.helpers.hiddenNames([{...audit, Waves: undefined}].map(row =>
+    JSON.parse(JSON.stringify(row)))), /^Error: CAMPAIGN_SECRETS the audit has no Waves$/);
   assert.throws(() => check(row => { row.hud = {text: 'wave.regular.2'}; }, ['wave.']),
     {message: 'CAMPAIGN_LEAK guest-2 wave.'});
 });
@@ -1680,13 +1729,84 @@ test('PostBehind_Shooter_KeepsOutOfItsReach', () => {
 });
 
 test('PlaceRow_RoundedZombie_IsMeantInside', () => {
-  const {meantPlace} = headless.helpers;
+  const {meantPlace} = records;
   const ground = [-101_087, 101_176];
   assert.equal(meantPlace(101_170, ground), 101_170);
   assert.equal(meantPlace(101_180, ground), 101_175);
   assert.equal(meantPlace(-101_090, ground), -101_085);
   assert.equal(meantPlace(101_190, ground), 101_190, 'more than half a step outside stays outside');
   assert.equal(meantPlace(-101_100, ground), -101_100);
+});
+
+const spanRecord = (Elapsed, world = {}, more = {}) => ({provenance: 'read-only-state-observation', campaign: {Effect: {},
+  Map: {}, Outcome: {}}, survivors: {Brief: {Elapsed, Zombies: 0, Survivor: {Id: 'survivor-01', X: 0}}, World: {Elapsed,
+  CampLeft: -12_000, CampRight: 12_000, ...Object.fromEntries(['Actors', 'Hostiles', 'Bodies', 'Defenses', 'Sites', 'Plants',
+    'People', 'CampEvents', 'Spits', 'Impacts'].map(name => [name, []])), ...world}}, ...more});
+const crowd = (X, Strikes = []) => [{Ids: X.map((_, index) => 'zombie-' + (index + 1)), X: X.map(x => x / 10),
+  Bits: X.map(() => 0), Strikes}];
+
+test('Silence_ZombieNearOrNewValue_IsMarked', t => {
+  const peer = gamePeer(t);
+  peer.write(spanRecord(100));
+  const {before, span} = headless.helpers.silence({nonce: 'n'}, peer);
+  assert.equal(before.Elapsed, 100);
+  const short = spanRecord(700);
+  Object.assign(short.survivors, {World: null, Brief: {...short.survivors.Brief, Zombies: 1}});
+  peer.write(spanRecord(200), spanRecord(300, {Hostiles: crowd([90_000])}), spanRecord(400, {Hostiles: crowd([15_990])}),
+    spanRecord(500, {}, {campClock: {Text: 'Day 1', Wave: 3}}), short);
+  assert.deepEqual(span().map(({Elapsed, threat}) => [Elapsed, threat]), [[200, false], [300, false], [400, true],
+    [500, false], [700, true]]);
+  assert.deepEqual(span()[3].news, ['campClock.Wave=3']);
+});
+
+// A complete record in which everything stands on known ground.
+const placedRecord = change => {
+  const World = {...Object.fromEntries(Object.entries(records.publicMembers.World)
+    .filter(([, known]) => Array.isArray(known)).map(([name]) => [name, []])),
+    Explored: [{Id: 'ground', Spans: [-32_000, 101_000]}], Hostiles: [{Id: 'live', Ids: ['zombie-1'], X: [9000]}],
+    Bodies: [{Id: 'dead', Ids: ['zombie-2'], Targets: ['run.corpse.2'], X: [9000]}],
+    Corpses: [{Id: 'run.corpse.1', X: 500}], Loot: [{Id: 'run.pile.1', X: 500}]};
+  const row = {survivors: {Brief: {Elapsed: 5}, World}, campaign: {Map: {Explored: [-32_000, 101_000], Markers: []}},
+    sounds: {Played: ['zombie.step:zombie-1']}};
+  change?.(row, World);
+  return row;
+};
+
+test('RecordPlaces_EveryMemberWithAPlace_IsJudgedOrNamed', () => {
+  const {World} = records.publicMembers;
+  assert.deepEqual([...Object.keys(records.judgedPlaces), ...Object.keys(records.openPlaces)].sort(),
+    Object.keys(World).sort(), 'every member is decided once');
+  const of = change => {
+    const row = placedRecord(change);
+    return records.placesOf(row, headless.helpers.reading.of(row).world);
+  };
+  const good = of();
+  assert.deepEqual([good.strange, good.named.sort(), good.heard, good.places.map(({X}) => X)], [[],
+    ['run.corpse.1', 'run.corpse.2', 'run.pile.1', 'zombie-1', 'zombie-2'], ['zombie-1'], [90_000, 90_000, 500, 500]]);
+  assert(good.named.every(id => good.shown.includes(id)), 'every name has a row');
+  for (const name of ['Corpses', 'Loot', 'Arrows', 'Spits', 'Impacts', 'Portals', 'Actors']) {
+    const {places} = of((row, world) => { world[name] = [{Id: 'x', X: 190_000}]; });
+    assert(places.some(({Member, X}) => Member === name && X === 190_000), name);
+  }
+  assert.deepEqual(of((row, world) => { world.Traps = []; world.Hostiles[0].Health = [1]; row.campaign.Wave = 1; }).strange,
+    ['World.Hostiles[].Health', 'World.Traps', 'campaign.Wave']);
+  const {named, shown} = of((row, world) => { world.Guards = [{Id: 'a', TargetId: 'zombie-7'}]; });
+  assert.deepEqual(named.filter(id => !shown.includes(id)), ['zombie-7'], 'a guard names a zombie that nobody sees');
+});
+
+test('RecordNews_NewValue_IsNamedWithItsPlace', () => {
+  const {newsSince} = records;
+  const news = change => newsSince(placedRecord())(placedRecord(change));
+  assert.deepEqual(news(), []);
+  assert.deepEqual(news(row => { row.survivors.Brief.Elapsed = 90; row.frame = 4; }), [], 'the time goes on');
+  assert.deepEqual(news(row => { row.campClock = {Wave: 2}; }), ['campClock.Wave=2'], 'a member that nobody knew');
+  assert.deepEqual(news(row => { row.campaign.Map.Markers.push({Kind: 'ruin', Id: 'left.portal.1', X: 1}); }),
+    ['campaign.Map.Markers[left.portal.1].Kind=ruin', 'campaign.Map.Markers[left.portal.1].Id=left.portal.1',
+      'campaign.Map.Markers[left.portal.1].X=1']);
+  assert.deepEqual(news(row => row.sounds.Played.push('step.grass:survivor-01', 'portal.warning:right.portal.1')),
+    ['sounds.Played[]=portal.warning:right.portal.1'], 'the steps of people are no news');
+  assert.deepEqual(news((row, world) => { world.Hostiles = []; }), [], 'what goes away is no news');
+  for (const [reason] of records.everChanging) assert(reason.length > 10, 'every exception has its reason');
 });
 
 test('LanAudit_GuestFile_Rejected', t => {
@@ -1698,10 +1818,10 @@ test('LanAudit_GuestFile_Rejected', t => {
   assert.throws(() => lan.helpers.noGuestAudit([host, guest]), {message: 'CAMPAIGN_AUDIT_LEAK guest-1'});
 });
 
-const publicSample = (Elapsed, change = {}) => ({frame: Elapsed, Elapsed, Clock: {Stage: 0}, Outcome: null,
-  ...Object.fromEntries(['Explored', 'Portals', 'Rallies', 'Sites', 'Plants', 'Wildlife', 'People', 'Guards', 'Hostiles',
-    'Bodies', 'Spits', 'Impacts', 'CampEvents', 'Ground', 'Markers'].map(name => [name, []])),
-  Hostiles: [{Ids: ['zombie-1'], X: [Elapsed]}], ...change});
+const publicSample = (Elapsed, change = {}, more = {}) => ({frame: Elapsed, Elapsed, Revision: 1, ...more,
+  World: {Clock: {Stage: 0}, Outcome: null, ...Object.fromEntries(Object.keys(records.publicMembers.World)
+    .filter(name => !['Clock', 'Outcome'].includes(name)).map(name => [name, []])),
+  Hostiles: [{Ids: ['zombie-1'], X: [Elapsed]}], ...change}, Map: {Ground: [], Markers: [], ...more.Map}});
 
 test('LanConverge_FirstDifference_IsNamed', () => {
   const {agreement} = lan.helpers;
@@ -1710,12 +1830,18 @@ test('LanConverge_FirstDifference_IsNamed', () => {
   assert.deepEqual([good.Elapsed, good.zombies], [120, ['zombie-1']], 'the newest shared time');
   assert.equal(agreement({host: [one], 'guest-1': [two]}), null, 'no shared time proves nothing');
   assert.throws(() => agreement({host: [one]}), /CAMPAIGN_CONVERGE_ROLES host/);
-  const differs = (change, member) => assert.throws(() => agreement({host: [two], 'guest-1': [two],
-    'guest-2': [publicSample(120, change)]}), error => error.message.startsWith(
+  const differs = (change, member, more) => assert.throws(() => agreement({host: [two], 'guest-1': [two],
+    'guest-2': [publicSample(120, change, more)]}), error => error.message.startsWith(
     'CAMPAIGN_CONVERGE ' + member + ' guest-2 at 120: '), member);
   differs({Clock: {Stage: 1}, Bodies: [{Ids: ['zombie-2']}]}, 'Clock');
   differs({Hostiles: [{Ids: ['zombie-1'], X: [121]}]}, 'Hostiles');
-  differs({Markers: [{Id: 'left.portal.1'}]}, 'Markers');
+  for (const name of Object.keys(records.publicMembers.World)) differs({[name]: ['other']}, name);
+  differs({}, 'Markers', {Map: {Markers: [{Id: 'left.portal.1'}]}});
+  differs({}, 'Ground', {Map: {Ground: [0, 1]}});
+  assert.throws(() => agreement({host: [two], 'guest-1': [publicSample(120, {Traps: []})]}),
+    /^Error: CAMPAIGN_CONVERGE Traps host at 120: undefined/, 'a member that only one of them has');
+  const later = publicSample(120, {Clock: {Stage: 1}}, {Revision: 2});
+  assert.equal(agreement({host: [one, two], 'guest-1': [one, later]}).Elapsed, 100, 'the world changed at this time');
   differs({Spits: undefined}, 'Spits');
 });
 

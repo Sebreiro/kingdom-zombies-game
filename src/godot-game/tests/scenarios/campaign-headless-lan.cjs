@@ -12,16 +12,18 @@ const native = require('./survivors-headless.cjs');
 const camp = require('./camp-headless.cjs');
 const solo = require('./campaign-headless.cjs');
 
-const {key, wait, launch, inject, receipt, publicWorld} = native.helpers;
+const {key, wait, launch, inject, receipt} = native.helpers;
 const {join, sample, tracked, hold, tap, activate, money, standAt, shoot, volley, toMain, withdraw, openCamp, closeCamp, campAction,
   stash, stashIds} = camp.helpers;
-const {newest, reading, stream, framesAfter, gather, seen, freshAudit, auditRows, campaignContent, clockEdges, enterCampaign, walk, watchTo, fightTo,
-  firstStage, nightOf, portalHit, portalOf, waveOf, wavesOf, silence, requireTime, requireRule, resetRun, closeCampaign,
+const {newest, reading, stream, framesAfter, gather, seen, freshAudit, auditRows, campaignContent, clockEdges,
+  enterCampaign, walk, fightTo,
+  firstStage, nightOf, portalHit, portalOf, waveOf, wavesOf, silence, calm, requireTime, requireRule, resetRun, closeCampaign,
   placeRow, placeSpan, surfaceOf, readySide, moreDefenders, readyPrompt, pressRally, rallyOf, sendTerms, ownPeople, pass,
   waitAudit, clearForMain, strikeSite, stepToEnd, requireLost, endRows, outcomeCues, ownStateOf, continueRun,
-  leaveByCard, siteOf} = solo.helpers;
+  leaveByCard, siteOf, calledBy} = solo.helpers;
 const {rules, nightWaves, revealed, outcomeOnce, onlyDismissed} = solo;
-const {unequalWaves, pieces: {judge, first, waveInputs, newTexts, cueName}} = require('./campaign-prohibitions.cjs');
+const {unequalWaves, pieces: {judge, first, waveInputs}} = require('./campaign-prohibitions.cjs');
+const {secretNames, secretMember} = require('./campaign-records.cjs');
 const {judgeRace, concurrently} = require('./camp-headless-lan.cjs').helpers;
 
 const guestRoles = ['guest-1', 'guest-2', 'guest-3'];
@@ -121,29 +123,26 @@ const takenOver = judge({taken: 'text', before: ['text'], rows: [{Elapsed: 'numb
 // ---------------------------------------------------------------------------------------------------------------
 // What a guest may not know.
 
-// Members of the hidden campaign state, and members of private rows that no public row has.
-const hiddenMembers = new Set(['Seed', 'RuntimeContract', 'Waves', 'ReadyAt', 'TriggeredAt', 'Released',
-  'LastDefenseAt', 'NextTrigger', 'Zombies', 'PortalHits', 'StashFunds']);
-const privateMembers = new Set([...hiddenMembers, 'Items', 'Stamp', 'StashMoney', 'Foods', 'ItemId', 'Quick',
-  'Quantity', 'RootTime', 'Health', 'Stamina']);
+// Members of the hidden campaign state. They stand here so that a run without a wave searches for the members of a wave
+// too, and so that a changed audit file cannot make the list shorter.
+const alwaysThere = ['Seed', 'Waves', 'Zombies', 'NextTrigger'];
+const hiddenMembers = ['Seed', 'RuntimeContract', 'Waves', 'ReadyAt', 'TriggeredAt', 'Released', 'LastDefenseAt',
+  'NextTrigger', 'Zombies', 'PortalHits', 'StashFunds'];
 
-function memberIn(value, names) {
-  if (value === null || typeof value !== 'object') return null;
-  for (const [name, inner] of Object.entries(value)) {
-    if (!Array.isArray(value) && names.has(name)) return name;
-    const found = memberIn(inner, names);
-    if (found) return found;
-  }
-  return null;
+// The names of all hidden facts of a run: every member that the audit of the host has.
+function hiddenNames(rows) {
+  const names = secretNames(rows);
+  const missing = alwaysThere.find(name => !names.has(name));
+  if (missing) throw new Error('CAMPAIGN_SECRETS the audit has no ' + missing);
+  return new Set([...names, ...hiddenMembers]);
 }
 
-// Fails when a record of a guest, complete or short, has a hidden fact. The health of a known portal and of a site is
-// public. `secrets` are texts that must stand nowhere in the record, such as the seed of the run.
-function hiddenFacts(role, row, secrets = []) {
-  const {survivors, campaign} = row;
-  const word = memberIn(survivors ? publicWorld(row) : null, privateMembers)
-    ?? memberIn(survivors?.Views, hiddenMembers) ?? memberIn(campaign, hiddenMembers);
-  if (word) throw new Error('CAMPAIGN_LEAK ' + role + ' ' + word);
+// Fails when a record of a guest, complete or short, has a hidden fact. In the world, the short facts and the campaign
+// block every member needs a decision (campaign-records.cjs), and nowhere else may a member have the name of a hidden
+// fact. `secrets` are texts that must stand nowhere in the record, such as the seed of the run.
+function hiddenFacts(role, row, names, secrets = []) {
+  const place = secretMember(row, names);
+  if (place) throw new Error('CAMPAIGN_LEAK ' + role + ' ' + place);
   const text = secrets.length ? JSON.stringify(row) : '';
   const secret = secrets.find(entry => text.includes(entry));
   if (secret) throw new Error('CAMPAIGN_LEAK ' + role + ' ' + secret);
@@ -184,44 +183,45 @@ function* recordsFrom(peer, offset) {
 // ---------------------------------------------------------------------------------------------------------------
 // One run on four peers.
 
-const publicMembers = ['Clock', 'Outcome', 'Explored', 'Portals', 'Rallies', 'Sites', 'Plants', 'Wildlife', 'People',
-  'Guards', 'Hostiles', 'Bodies', 'Spits', 'Impacts', 'CampEvents'];
 const mapKinds = ['border', 'camp', 'tower', 'wall', 'portal', 'ruin'];
 
-// What every player sees of the campaign and the camp in a complete record, and the fixed marks on his map.
+// The whole public world of a complete record, and the known ground and the fixed marks on the map of the player.
 function publicRow(row) {
   const {world, now} = reading.of(row);
   if (!world) return undefined;
   const {Explored, Markers} = row.campaign.Map;
-  return {frame: row.frame, Elapsed: now, Ground: Explored, Markers: Markers.filter(({Kind}) => mapKinds.includes(Kind)),
-    ...Object.fromEntries(publicMembers.map(name => [name, world[name]]))};
+  return {frame: row.frame, Elapsed: now, Revision: row.survivors.Revision, World: world,
+    Map: {Ground: Explored, Markers: Markers.filter(({Kind}) => mapKinds.includes(Kind))}};
 }
 
-// The newest host time that every role has a record of, or null. The first member that differs there, or that a role
-// lacks, fails.
+// The newest state of the run that every role has a record of, or null. The world can change twice at one host time, so
+// a state is a time with its revision. Every member of the world is compared, whatever its name. The first one that
+// differs, or that a role lacks, fails.
+const momentOf = ({Elapsed, Revision}) => Elapsed + ' ' + Revision;
 function agreement(rowsByRole) {
   const names = Object.keys(rowsByRole);
   if (names.length < 2) throw new Error('CAMPAIGN_CONVERGE_ROLES ' + names.join());
-  const known = names.map(role => new Map(rowsByRole[role].map(row => [row.Elapsed, row])));
-  const common = [...known[0].keys()].filter(at => known.every(rows => rows.has(at)));
-  if (!common.length) return null;
-  const Elapsed = Math.max(...common);
-  const rows = known.map(entry => entry.get(Elapsed));
-  for (const member of [...publicMembers, 'Ground', 'Markers']) {
-    const first = JSON.stringify(rows[0][member]);
-    const other = names.find((role, index) => rows[index][member] === undefined
-      || JSON.stringify(rows[index][member]) !== first);
-    if (other) {
-      throw new Error('CAMPAIGN_CONVERGE ' + member + ' ' + other + ' at ' + Elapsed + ': '
-        + JSON.stringify(rows[names.indexOf(other)][member])?.slice(0, 600) + ' | ' + first?.slice(0, 600));
+  const known = names.map(role => new Map(rowsByRole[role].map(row => [momentOf(row), row])));
+  const moment = rowsByRole[names[0]].map(momentOf).findLast(at => known.every(rows => rows.has(at)));
+  if (moment === undefined) return null;
+  const rows = known.map(entry => entry.get(moment));
+  const {Elapsed, Revision, World, Map: {Ground}} = rows[0];
+  for (const block of ['World', 'Map']) {
+    for (const member of new Set(rows.flatMap(row => Object.keys(row[block])))) {
+      const texts = rows.map(row => JSON.stringify(row[block][member]));
+      const index = texts.findIndex(text => text === undefined || text !== texts[0]);
+      if (index >= 0) {
+        throw new Error('CAMPAIGN_CONVERGE ' + member + ' ' + names[index] + ' at ' + Elapsed + ': '
+          + texts[index]?.slice(0, 600) + ' | ' + texts[0]?.slice(0, 600));
+      }
     }
   }
-  return {Elapsed, frames: Object.fromEntries(names.map((role, index) => [role, rows[index].frame])),
-    zombies: rows[0].Hostiles.flatMap(chunk => chunk.Ids), bodies: rows[0].Bodies.flatMap(chunk => chunk.Ids),
-    portals: rows[0].Portals.map(portal => portal.Id), explored: rows[0].Ground, outcome: rows[0].Outcome};
+  return {Elapsed, Revision, frames: Object.fromEntries(names.map((role, index) => [role, rows[index].frame])),
+    zombies: World.Hostiles.flatMap(chunk => chunk.Ids), bodies: World.Bodies.flatMap(chunk => chunk.Ids),
+    portals: World.Portals.map(portal => portal.Id), explored: Ground, outcome: World.Outcome};
 }
 
-// Above this number most records are short, and the complete ones of four processes rarely share one host time.
+// Above this number most records are short, and the complete ones of four processes rarely share one state.
 const CompleteBodies = 64;
 const ConvergeMs = 15_000;
 
@@ -237,7 +237,7 @@ async function converge(state, peers, label) {
       const rows = streams.map(pull => pull().filter(row => row.Elapsed > now || DefeatAt !== null));
       return rows.every(list => list.length)
         && agreement(Object.fromEntries(peers.map((peer, index) => [peer.role, rows[index]])));
-    }, 'one host time on all peers: ' + label, ConvergeMs);
+    }, 'one state on all peers: ' + label, ConvergeMs);
     return {label, ...result};
   } finally {
     for (const pull of streams) pull.stop();
@@ -282,6 +282,7 @@ async function searchRun(state, peers) {
     ? {...row, markers: row.markers.filter(({Kind}) => !ownCampKinds.includes(Kind))} : row;
   const {Seed, Portals} = await freshAudit(state, host);
   const portals = Portals.map(({Id, X}) => ({Id, X}));
+  const names = hiddenNames(auditRows(host));
   const searched = {};
   for (const peer of peers) {
     const places = [];
@@ -289,11 +290,10 @@ async function searchRun(state, peers) {
     let records = 0;
     for (const row of recordsFrom(peer, state.marks.get(peer.role) ?? 0)) {
       records++;
-      if (peer !== host) hiddenFacts(peer.role, row, [String(Seed), 'wave.']);
+      if (peer !== host) hiddenFacts(peer.role, row, names, [String(Seed), 'wave.']);
       const place = row.survivors ? placeRow(peer.role, row) : null;
       if (!place) continue;
       for (const shown of place.zombies) zombies.add(shown);
-      if (place.Elapsed === places.at(-1)?.Elapsed) places.pop();
       places.push(judged(place));
     }
     requireRule('hiddenPlace', rules.hiddenPlace({portals, frames: places}));
@@ -447,22 +447,27 @@ async function waves(state) {
   const convergences = [await converge(state, peers, 'one known portal')];
   assert.deepEqual(convergences[0].portals, [right], 'only this portal is known');
 
+  await caughtPicture(state, peers);
+  for (const peer of peers) await calm(state, peer);
   const quiet = peers.map(peer => ({peer, ...silence(state, peer)}));
   const blow = await portalHit(state, host, left, lethal);
   const T0 = portalOf(blow.audit, left).DestroyedAt;
   const called = [hidden, right].map(source => waveOf(blow.audit, 'wave.retaliation.' + left + '.' + source));
   assert.deepEqual(called.map(wave => [wave?.Kind, wave?.TriggeredAt, wave?.ReadyAt, wave?.StartedAt]),
     Array(2).fill(['Retaliation', T0, T0, T0]), 'one wave from each side, at once');
-  await walk(state, scout, 45_000, 'away from the portal', null, {host, near: 500, watch: true});
-  await watchTo(state, host, T0 + 12_000, {near: 500});
+  // Without steps the walk goes in real time.
+  await walk(state, scout, 45_000, 'away from the portal', null, {host, near: 0});
+  const until = T0 + 12_000;
+  await realTime(state, host, until);
+  await caughtPicture(state, peers);
   const notices = {};
   for (const {peer, before, span} of quiet) {
     const during = span();
     span.stop();
     const own = reading(peer).brief.Survivor.X;
     const near = Math.abs(own - portalOf(blow.audit, left).X) <= HearSubunits;
-    requireRule('retaliationNotice', rules.retaliationNotice({destroyedAt: T0, near, before, during,
-      waves: called.map(({Id, TriggeredAt, ReadyAt}) => ({Id, TriggeredAt, ReadyAt}))}));
+    requireRule('retaliationNotice', rules.retaliationNotice({portal: left, known: false, near, destroyedAt: T0,
+      until, before, during, waves: called.map(({Id, TriggeredAt, ReadyAt}) => ({Id, TriggeredAt, ReadyAt}))}));
     notices[peer.role] = {near, own, records: during.length};
   }
 
@@ -499,6 +504,24 @@ async function caughtUp(state, peers) {
   for (const peer of peers) {
     await seen(state, peer, row => row.survivors?.Brief?.Elapsed >= now, peer.role + ' has the time ' + now);
   }
+}
+
+// A guest draws and hears a moment a little later than the host. After steps that go faster than real time his picture
+// is many seconds behind, and he still hears an old fight. When the steps stop it comes to the present.
+async function caughtPicture(state, peers) {
+  const {now} = reading(peers[0]);
+  for (const peer of peers) {
+    await seen(state, peer, row => row.campaign?.Crowd?.Elapsed >= now, peer.role + ' draws the time ' + now);
+  }
+}
+
+// Host time without steps. So the guests see and hear all of it.
+async function realTime(state, host, until) {
+  while (reading(host).now < until) {
+    const next = Math.min(until, reading(host).now + 2000);
+    await seen(state, host, row => row.survivors?.Brief?.Elapsed >= next, 'real time until ' + next);
+  }
+  await caughtUp(state, [host]);
 }
 
 // The money of all players and of the stash at one time.
@@ -870,20 +893,22 @@ async function exploration(state) {
   requireNear('nothing new for a spectator');
 
   // Nobody learns that an unknown portal fell.
+  await caughtPicture(state, peers);
+  for (const peer of peers) await calm(state, peer);
   const quiet = peers.map(peer => ({peer, ...silence(state, peer)}));
   const blow = await portalHit(state, host, far, lethal);
   const T0 = portalOf(blow.audit, far).DestroyedAt;
   assert(T0 !== null, 'the far portal is destroyed');
-  await watchTo(state, host, T0 + 10_000);
-  await caughtUp(state, peers);
+  const until = T0 + 10_000;
+  await realTime(state, host, until);
+  await caughtPicture(state, peers);
   const told = {};
   for (const {peer, before, span} of quiet) {
     const rows = span();
     span.stop();
-    told[peer.role] = {records: rows.length, texts: [...new Set(rows.flatMap(row => [...newTexts(before, row, 'cues',
-      cueName).filter(cue => cue.startsWith('Campaign:')), ...newTexts(before, row, 'notices')]))]};
-    assert.deepEqual(told[peer.role].texts, [], peer.role + ' hears of the far portal');
-    assert(rows.length > 0, peer.role + ' has records');
+    requireRule('retaliationNotice ' + peer.role, rules.retaliationNotice({portal: far, known: false, near: false,
+      destroyedAt: T0, until, waves: calledBy(blow.audit, far), before, during: rows}));
+    told[peer.role] = {records: rows.length};
   }
   requireNear('no far portal');
   const last = await freshAudit(state, host);
@@ -941,6 +966,6 @@ const judges = {
 module.exports = {
   open: native.open, reset: state => resetRun(state), close: state => closeCampaign(state), budgetMs, cases,
   caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs, roles, judges,
-  helpers: {session, identities, converge, agreement, publicRow, hiddenFacts, noGuestAudit, recordsFrom,
+  helpers: {session, identities, converge, agreement, publicRow, hiddenNames, hiddenFacts, noGuestAudit, recordsFrom,
     searchRun, finish, caughtUp, purses, watchAll, heldTab, askToJoin, together, takenOver},
 };

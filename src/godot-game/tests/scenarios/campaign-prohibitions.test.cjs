@@ -24,11 +24,11 @@ const changedPlace = {
   'death-loot': 'corpse.Items.2.Quantity',
   'acid-effect': 'exposed.after.1.Health',
   difficulty: 'runs.1.waves.0.Count',
-  'defender-cue': 'during.1.cues.0',
-  'retaliation-notice': 'during.0.notices.0',
+  'defender-cue': 'during.2.cues.0',
+  'retaliation-notice': 'during.1.notices.0',
   'living-count': 'releases.1',
   'rally-charge': 'orders.0.after.carried.solo',
-  'hidden-place': 'frames.100.markers.1',
+  'hidden-place': 'frames.100.markers.5',
 };
 
 function readSubject(file) {

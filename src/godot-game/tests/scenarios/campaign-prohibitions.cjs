@@ -4,7 +4,7 @@
 // returns null or the first violation as text. The headless drivers use them on what they see in the running game.
 // campaign-prohibitions.test.cjs proves for each one that it finds a broken subject and passes a good one.
 
-const {NearStepMs} = require('./camp-headless.cjs');
+const {contains, zombieInSight} = require('./campaign-records.cjs');
 
 const arrows = 'IT-02';
 const cueName = entry => entry.split(':').slice(1).join(':');
@@ -56,43 +56,81 @@ const lateSpawn = (at, index, windowMs, count) => at >= due(index, windowMs, cou
     + due(index, windowMs, count);
 
 const quietShape = {cues: maybeEmpty('text'), music: 'anyText', notices: maybeEmpty('text'), hud: ['text']};
-const momentShape = {Elapsed: 'number', ...quietShape};
+const beforeShape = {Elapsed: 'number', ...quietShape};
+// `threat` says that a zombie is near enough for danger music, and `news` names every other value of the record that
+// has not stood in the record before the event.
+const momentShape = {Elapsed: 'number', ...quietShape, threat: 'flag', news: maybeEmpty('text')};
 
-// What is new in a span: cues by their name, so that a work sound that already ran is not new.
-const newTexts = (before, row, member, name = text => text) => {
-  const known = new Set(before[member].map(name));
-  return row[member].filter(text => !known.has(name(text)));
+const newTexts = (before, row, member) => row[member].filter(text => !before[member].includes(text));
+// Whether the records reach over a span of host time without a gap in which something could come and go. The rows step
+// at most 500 ms while they listen. Measured: 521 ms between two records.
+const SilentGapMs = 700;
+const covers = (rows, from, to) => {
+  const times = [from, ...rows.map(row => row.Elapsed).filter(at => at > from && at < to), to];
+  const gap = times.findIndex((at, index) => index > 0 && at - times[index - 1] > SilentGapMs);
+  return gap < 0 ? null : 'no record between ' + times[gap - 1] + ' and ' + times[gap];
 };
-// Whether the records reach over a span of host time: the first and the last one are at most a near step inside it.
-const covers = (rows, from, to) => rows[0].Elapsed <= from + NearStepMs && rows.at(-1).Elapsed >= to - NearStepMs ? null
-  : 'the records cover ' + rows[0].Elapsed + ' to ' + rows.at(-1).Elapsed + ', not ' + from + ' to ' + to;
+
+const danger = 'music.tension';
+// The sounds of the work that goes on in the camp are no warning. Each cue has a number, so a known sound that comes
+// again is new.
+const workCue = cue => cueName(cue).startsWith('Work:');
+// The health and the look of a portal that everybody knows.
+const lookOf = portal => value => ['World.Portals[', 'campaign.Portal[', 'campaign.Map.Markers[']
+  .some(list => value.startsWith(list + portal + '].'));
+// The first thing in the records that a player did not hear, read or see before. `cue` and `news` name what may be new.
+// Danger music is right as soon as a zombie was near the player.
+const firstNews = (before, during, {cue = () => false, news}) => {
+  // Danger music that plays already would hide a new one.
+  if (before.music === danger) return 'danger music played before';
+  let threatened = false;
+  return first(during, row => {
+    threatened ||= row.threat;
+    const sound = newTexts(before, row, 'cues').find(entry => !workCue(entry) && !cue(entry));
+    const text = [...newTexts(before, row, 'notices'), ...newTexts(before, row, 'hud')][0];
+    const other = row.news.find(value => !news(value));
+    return sound ? 'cue ' + sound + ' at ' + row.Elapsed
+      : text ? 'text ' + text + ' at ' + row.Elapsed
+        : row.music === danger && !threatened ? 'danger music at ' + row.Elapsed
+          : other ? 'news ' + other + ' at ' + row.Elapsed : null;
+  });
+};
 
 const spanShape = () => ['number'];
-const contains = (spans, x) => spans.some((from, index) => index % 2 === 0 && x >= from && x <= spans[index + 1]);
 
 const portalName = Id => {
   const [side, , number] = Id.split('.');
   return 'Portal ' + number + ' (' + side + ')';
 };
 const HiddenFrames = 200;
-// Nothing that a player gets names a place outside the ground that was explored in the moment of the record.
+// Nothing that a player gets tells of a place outside the ground that was explored in the moment of the record.
+// `places` holds everything of the world that unexplored ground hides, and `strange` the members of the record that
+// nobody has decided about (campaign-records.cjs). A zombie, a corpse or a pile that the world names has a row in the
+// same world. The sounds and windows can still name one that had a row before.
 const hiddenPlace = judge({portals: [{Id: 'text', X: 'number'}],
-  frames: [{role: 'text', explored: spanShape(), markers: [{Kind: 'text', Id: 'text', X: 'number'}],
-    portals: maybeEmpty({Id: 'text', X: 'number'}), hostiles: maybeEmpty('number'), texts: ['text']}]}, ({portals, frames}) => {
+  frames: [{role: 'text', explored: spanShape(), markers: [{Kind: 'text', Id: 'text', X: 'number'}], map: spanShape(),
+    places: [{Member: 'text', Id: 'text', X: 'number'}], strange: maybeEmpty('text'), shown: maybeEmpty('text'),
+    named: maybeEmpty('text'), heard: maybeEmpty('text'), texts: ['text']}]}, ({portals, frames}) => {
   if (frames.length <= HiddenFrames) return frames.length + ' records are not enough';
   if (frames.every(({explored}) => portals.every(({X}) => contains(explored, X)))) return 'every portal is known';
-  return first(frames, ({role, explored, markers, portals: rows, hostiles, texts}, index) => {
+  const known = new Map();
+  return first(frames, ({role, explored, markers, map, places, strange, shown, named, heard, texts}, index) => {
     const seenAt = x => contains(explored, x);
     const where = role + ' record ' + (index + 1);
+    if (strange.length) return where + ' has the undecided member ' + strange[0];
     const marker = markers.find(entry => !seenAt(entry.X));
     if (marker) return where + ' marks ' + marker.Kind + ' ' + marker.Id + ' at ' + marker.X;
-    const row = rows.find(entry => !seenAt(entry.X));
-    if (row) return where + ' has a row for ' + row.Id;
-    const hostile = hostiles.find(x => !seenAt(x));
-    if (hostile !== undefined) return where + ' has a zombie at ' + hostile;
-    const named = portals.find(({Id, X}) => !seenAt(X) && texts.some(text => text.includes(Id)
+    const border = map.find(x => !seenAt(x));
+    if (border !== undefined) return where + ' shows ground up to ' + border + ' on the map';
+    const place = places.find(entry => !seenAt(entry.X));
+    if (place) return where + ' has ' + place.Id + ' of ' + place.Member + ' at ' + place.X;
+    const own = known.get(role) ?? known.set(role, new Set()).get(role);
+    for (const id of shown) own.add(id);
+    const hidden = named.find(id => !shown.includes(id)) ?? heard.find(id => !own.has(id));
+    if (hidden) return where + ' names ' + hidden + ', which has no row';
+    const portal = portals.find(({Id, X}) => !seenAt(X) && texts.some(text => text.includes(Id)
       || text.toLowerCase().includes(portalName(Id).toLowerCase())));
-    return named ? where + ' names ' + named.Id : null;
+    return portal ? where + ' names ' + portal.Id : null;
   });
 });
 
@@ -114,38 +152,35 @@ const rallyCharge = judge({orders: [{kind: 'text', status: 'text', price: 'numbe
 }) ?? (orders.some(order => order.status !== 'Accepted' && sumOf(order.before.carried) >= order.price)
   ? null : 'no refused order of somebody who had the money'));
 
-const danger = 'music.tension';
+const QuietMs = 10_000;
+const portalFall = cue => cueName(cue) === 'Campaign:portal.destroy.permanent-destruction';
 const rules = {
-  // Between a hit and the first defender a player hears, reads and sees nothing new.
-  defenderCue: judge({hitAt: 'number', firstSpawnAt: 'number', before: momentShape, during: [momentShape]},
-    ({hitAt, firstSpawnAt, before, during}) => {
-      if (before.Elapsed > hitAt) return 'the record before the hit is from ' + before.Elapsed;
-      if (firstSpawnAt <= hitAt) return 'the first defender came at ' + firstSpawnAt + ', the hit at ' + hitAt;
-      return covers(during, hitAt, firstSpawnAt) ?? first(during.filter(row => row.Elapsed < firstSpawnAt), row => {
-        const cue = newTexts(before, row, 'cues', cueName)[0];
-        const text = [...newTexts(before, row, 'notices'), ...newTexts(before, row, 'hud')][0];
-        if (cue) return 'cue ' + cue + ' at ' + row.Elapsed;
-        if (text) return 'text ' + text + ' at ' + row.Elapsed;
-        return row.music === danger && before.music !== danger ? 'danger music at ' + row.Elapsed : null;
-      });
-    }),
+  // Between a hit and the first defender a player hears, reads and sees nothing new but the health of the portal.
+  defenderCue: judge({portal: 'text', hitAt: 'number', firstSpawnAt: 'number', before: beforeShape,
+    during: [momentShape]}, ({portal, hitAt, firstSpawnAt, before, during}) => {
+    if (before.Elapsed > hitAt) return 'the record before the hit is from ' + before.Elapsed;
+    if (firstSpawnAt <= hitAt) return 'the first defender came at ' + firstSpawnAt + ', the hit at ' + hitAt;
+    return covers(during, hitAt, firstSpawnAt) ?? firstNews(before, during.filter(row => row.Elapsed < firstSpawnAt),
+      {news: lookOf(portal)});
+  }),
 
-  // A retaliation is ready when it is triggered. Only a survivor near the portal hears it fall, once.
-  retaliationNotice: judge({destroyedAt: 'number', near: 'flag',
-    waves: [{Id: 'text', TriggeredAt: 'number', ReadyAt: 'number'}], before: momentShape, during: [momentShape]},
-  ({destroyedAt, near, waves, before, during}) => first(waves, wave => wave.TriggeredAt !== destroyedAt
-    ? wave.Id + ' was triggered at ' + wave.TriggeredAt + ', the portal fell at ' + destroyedAt
-    : wave.ReadyAt === wave.TriggeredAt ? null
-      : wave.Id + ' is ready ' + (wave.ReadyAt - wave.TriggeredAt) + ' ms later')
+  // A retaliation is ready when it is triggered, and nothing tells of it until `until`. A survivor near the portal can
+  // hear it fall, once at most. Everybody who knows the portal sees its ruin, and a zombie on known ground is seen.
+  retaliationNotice: judge({portal: 'text', known: 'flag', near: 'flag', destroyedAt: 'number', until: 'number',
+    waves: [{Id: 'text', TriggeredAt: 'number', ReadyAt: 'number'}], before: beforeShape, during: [momentShape]},
+  ({portal, known, near, destroyedAt, until, waves, before, during}) => first(waves, wave =>
+    wave.TriggeredAt !== destroyedAt
+      ? wave.Id + ' was triggered at ' + wave.TriggeredAt + ', the portal fell at ' + destroyedAt
+      : wave.ReadyAt === wave.TriggeredAt ? null
+        : wave.Id + ' is ready ' + (wave.ReadyAt - wave.TriggeredAt) + ' ms later')
     ?? (before.Elapsed > destroyedAt ? 'the record before the destruction is from ' + before.Elapsed : null)
-    ?? (during[0].Elapsed > destroyedAt + NearStepMs ? 'the records start at ' + during[0].Elapsed : null)
+    ?? (until < destroyedAt + QuietMs ? 'only ' + (until - destroyedAt) + ' ms were watched' : null)
+    ?? covers(during, destroyedAt, until)
+    ?? firstNews(before, during, {cue: cue => near && portalFall(cue),
+      news: value => zombieInSight.test(value) || known && lookOf(portal)(value)})
     ?? first(during, row => {
-      const cues = newTexts(before, row, 'cues', cueName);
-      const allowed = cues.filter(cue => near && cueName(cue) === 'Campaign:portal.destroy.permanent-destruction');
-      const text = [...newTexts(before, row, 'notices'), ...newTexts(before, row, 'hud')][0];
-      if (cues.length > allowed.length) return 'cue ' + cues.find(cue => !allowed.includes(cue)) + ' at ' + row.Elapsed;
-      if (new Set(allowed).size > 1) return 'the portal was heard ' + new Set(allowed).size + ' times';
-      return text ? 'text ' + text + ' at ' + row.Elapsed : null;
+      const falls = newTexts(before, row, 'cues').filter(portalFall).length;
+      return falls > 1 ? 'the portal was heard ' + falls + ' times' : null;
     })),
 
   // Living zombies neither delay a release nor disappear for it. `spawnAt` counts from the start of the release.
@@ -292,6 +327,6 @@ function judgeSubject(subject) {
 module.exports = {
   rules, ruleNames: Object.keys(byName), judge: judgeSubject, unequalWaves,
   // What the judges of the drivers are built from too.
-  pieces: {arrows, cueName, nullable, maybeEmpty, lacks, judge, first, SeenWithinMs, lateSpawn, newTexts, contains,
+  pieces: {arrows, cueName, nullable, maybeEmpty, lacks, judge, first, SeenWithinMs, lateSpawn, covers,
     spanShape, HiddenFrames, arrowsIn, waveInputs, itemShape, Rounding},
 };
