@@ -1433,6 +1433,14 @@ test('KeyIgnored_SquadOrMoneyAfterTheKey_IsAViolation', () => {
   assert.match(judge({Money: undefined}), /Money/);
   const out = {...before, State: 'Out'};
   assert.match(window.keyIgnored({before: out, after: out}), /before the key/);
+  // Which requests of the record count: a single thing nearby is chosen by the same key.
+  const requests = runActions => window.rallyFacts({runActions, survivors: {Brief: {Elapsed: 1000}, World: {Rallies: [{Id: 'left.rally',
+    State: 'None', Order: null}]}, Views: {}}}, 'left.rally').Request;
+  assert.equal(requests([]), 0);
+  assert.equal(requests([{sequence: 71, kind: 'camp-assault'}, {sequence: 72, kind: 'select'}]), 71);
+  for (const kind of ['camp-assault', 'camp-recall']) {
+    assert.equal(requests([{sequence: 71, kind: 'camp-assault'}, {sequence: 72, kind}]), 72, kind);
+  }
 });
 
 test('ClipSeen_FewPicturesOrAGap_IsAViolation', () => {

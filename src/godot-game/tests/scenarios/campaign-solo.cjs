@@ -141,6 +141,8 @@ const [CrowdFrom, CrowdUntil] = [1_525_000, 1_541_000];
 const HitLateMs = 3500;
 // Nine more archers: nobody more would get a bow. No more warriors with clubs, because those who live through the crowd
 // walk up to 75 u out and kill the spitters there, far outside the view.
+// The arrows of the stash are enough for nine archers with 60 each, and the three of the start have theirs: a guard
+// fetches new ones only below 30. So the bows must be bought before the first fight.
 const [NightWarriors, NightArchers] = [15, 9];
 // From here the view reaches 8 u beyond the wall, and a spitter in front of it cannot reach the player.
 const BehindWall = 4000;
@@ -539,7 +541,7 @@ async function rallyCase(state) {
   await solo.closeCamp(state, peer);
   await toRally();
 
-  // The open inventory hides the prompt, and the key E does nothing at the rally then.
+  // The open inventory hides the prompt. The key E then opens the things nearby and sends no squad.
   const ready = await prompt('ready', (rally, draw) => takesKey(draw));
   const carried = () => money(run.last(peer).input);
   const purse = carried();

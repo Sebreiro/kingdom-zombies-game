@@ -1271,10 +1271,13 @@ const dropKept = judge({cell: 'text', before: 'text', under: 'text', later: 'tex
   return later === cell ? null : 'without the card the item is in ' + later + ' and not in ' + cell;
 });
 
-// The key E at a rally while a panel is open: no squad, no money, no request.
+// The key E at a rally while a panel is open: no squad, no money, no request for a squad. In the open inventory E opens
+// the things nearby, and the choice of a single one is a request too, which has nothing to do with the rally.
+const RallyKinds = ['camp-assault', 'camp-recall'];
 const rallyFacts = (row, rally) => {
   const {State, Order} = base.rallyOf(reading.of(row).world, rally);
-  return {State, Order: Order ?? 'none', Money: money(row) ?? 0, Request: row.runAction?.sequence ?? 0};
+  const sent = (row.runActions ?? [row.runAction]).filter(entry => RallyKinds.includes(entry?.kind));
+  return {State, Order: Order ?? 'none', Money: money(row) ?? 0, Request: Math.max(0, ...sent.map(({sequence}) => sequence))};
 };
 const factsShape = {State: 'text', Order: 'text', Money: 'number', Request: 'number'};
 const keyIgnored = judge({before: factsShape, after: factsShape}, ({before, after: later}) => {
