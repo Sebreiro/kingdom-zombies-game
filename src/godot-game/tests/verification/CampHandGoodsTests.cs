@@ -22,7 +22,7 @@ public sealed class CampHandGoodsTests
     /// <summary>
     /// A workshop master walks to the stash with a new bow in its hand when a zombie comes near. It flees with the bow
     /// in its hand, also when it has arrows in its pockets, and brings the bow to the stash afterwards. Nothing falls
-    /// to the ground.
+    /// to the ground. The stash is one second away, so the first step is a short one.
     /// </summary>
     [Theory]
     [InlineData(false)]
@@ -33,8 +33,9 @@ public sealed class CampHandGoodsTests
         long bow = Held(session: session, id: Second, definition: Bow).Id;
         CampSafetyTests.Threat(session: session, id: "zombie", x: CampSafetyTests.Position(session: session,
                 id: Second) + 10_000);
-        CampHuntTests.Stepped(session: session);
+        session.Step(elapsedMilliseconds: 100);
         Doing(session: session, id: Second).kind.ShouldBe(expected: CampActivityKind.Fleeing);
+        Hands(session: session, id: Second).ShouldBe(expected: [Bow]);
         CampHuntTests.Until(session: session, done: () =>
         {
             bool home = Stock(session: session, definition: Bow) == 6;
@@ -47,7 +48,7 @@ public sealed class CampHandGoodsTests
 
     /// <summary>
     /// With a zombie on both sides there is no way out. The master stands and keeps the bow, and it does not defend,
-    /// because it has no weapon in its other hand.
+    /// because it has no weapon in its other hand. The steps are short, because the stash is one second away.
     /// </summary>
     [Fact]
     public void Day_NoWayOut_MasterKeepsTheBowAndDoesNotFight()
@@ -56,9 +57,9 @@ public sealed class CampHandGoodsTests
         decimal here = CampSafetyTests.Position(session: session, id: Second);
         CampSafetyTests.Threat(session: session, id: "left", x: here - 11_000);
         CampSafetyTests.Threat(session: session, id: "right", x: here + 9000);
-        for (int step = 0; step < 5; step++)
+        for (int step = 0; step < 50; step++)
         {
-            CampHuntTests.Stepped(session: session);
+            session.Step(elapsedMilliseconds: 100);
             Doing(session: session, id: Second).kind.ShouldBe(expected: CampActivityKind.Idle);
             Hands(session: session, id: Second).ShouldBe(expected: [Bow]);
         }

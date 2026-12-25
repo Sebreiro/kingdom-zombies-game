@@ -376,7 +376,8 @@ public sealed class CampRepairTests
 
     /// <summary>
     /// A destroyed main building ends its upgrade without completion or revival: it keeps its dead row and last
-    /// tier, refuses repair, upgrade and rebuild without charge, accrues nothing and has no eligibility row.
+    /// tier, refuses repair, upgrade and rebuild without charge, accrues nothing and has no eligibility row but the
+    /// bell.
     /// </summary>
     [Fact]
     public void MainDestruction_UpgradingMain_EndsWorkWithoutRevival()
@@ -415,7 +416,8 @@ public sealed class CampRepairTests
         CampOrderTests.Defense(session: session, id: RunCampSites.MainId).ShouldBe(expected: body);
         RunCampActions.Eligibilities(root: CampOrderTests.Root(session: session),
                 actor: SurvivorsMeleeTests.Survivor(session: session)).Where(predicate: row => CampOrderTests.Same(
-                        left: row.TargetId, right: RunCampSites.MainId)).ShouldBeEmpty();
+                        left: row.TargetId, right: RunCampSites.MainId)).Select(selector: row => row.Kind)
+                .ShouldBe(expected: ["camp-bell"]);
     }
 
     internal const string Wall = "left.wall.1";

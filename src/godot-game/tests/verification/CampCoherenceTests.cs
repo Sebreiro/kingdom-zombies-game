@@ -952,10 +952,18 @@ public sealed class CampCoherenceTests
     {
         foreach (string id in Dressed)
         {
-            _ = CampReservesTests.Wear(session: session, survivorId: id, slot: "torso-clothing",
-                    definitionId: "IT-11");
-            _ = CampReservesTests.Wear(session: session, survivorId: id, slot: "legs", definitionId: "IT-12");
+            Dress(session: session, survivorId: id);
         }
+    }
+
+    /// <summary>
+    /// Dresses one grown survivor in a shirt and trousers. Their pockets are its only room for goods.
+    /// </summary>
+    private static void Dress(FoundationSession session, string survivorId)
+    {
+        _ = CampReservesTests.Wear(session: session, survivorId: survivorId, slot: "torso-clothing",
+                definitionId: "IT-11");
+        _ = CampReservesTests.Wear(session: session, survivorId: survivorId, slot: "legs", definitionId: "IT-12");
     }
 
     /// <summary>Submits a recruit and a food sale at the main building through the real camp command.</summary>
@@ -1002,12 +1010,13 @@ public sealed class CampCoherenceTests
     }
 
     /// <summary>
-    /// Makes an unemployed survivor a hunter with its gear at the fire, then pays its change to gatherer and takes one
-    /// Step, so the obsolete gear keeps the JobChanges marker until the deposit.
+    /// Makes an unemployed survivor a hunter with its gear away from the stash, then pays its change to gatherer and
+    /// takes one Step. It still walks home with the bow, so it keeps the JobChanges marker until the deposit.
     /// </summary>
     private static void JobChange(FoundationSession session)
     {
-        _ = CampHuntTests.Hunter(session: session, survivorId: Changed, x: CampSafetyTests.FireX);
+        Dress(session: session, survivorId: Changed);
+        _ = CampHuntTests.Hunter(session: session, survivorId: Changed, x: -20_000);
         Role(session: session, survivor: Changed, role: "gatherer", price: 8, sequence: 100);
         session.Step(elapsedMilliseconds: 1000);
     }
@@ -1032,6 +1041,7 @@ public sealed class CampCoherenceTests
     /// <summary>Makes a hunter mid-hunt, a carcass pile and a corpse pile an idle survivor hauls.</summary>
     private static void Wildlife(FoundationSession session)
     {
+        Dress(session: session, survivorId: HunterId);
         _ = CampHuntTests.Hunter(session: session, survivorId: HunterId, x: -35_000);
     }
 

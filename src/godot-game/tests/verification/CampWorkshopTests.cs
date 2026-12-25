@@ -147,7 +147,8 @@ public sealed class CampWorkshopTests
 
     /// <summary>
     /// The workshop makes nothing at night. A step over nightfall counts only its ten seconds of daylight, and in the
-    /// morning the master goes on with the same product.
+    /// morning the master goes on with the same product. It walks to bed second by second, because a figure walks on
+    /// for the whole of one long step.
     /// </summary>
     [Fact]
     public void Night_StopsTheWorkUntilTheMorning()
@@ -157,6 +158,7 @@ public sealed class CampWorkshopTests
         Put(session: session, wood: 10, queue: [Axe]);
         CampSafetyTests.StepTo(session: session, elapsed: Dusk + 60_000);
         Bench(session: session).Work.ShouldBe(expected: 10_000);
+        CampHuntTests.Until(session: session, done: () => Inside(session: session, id: Second) is not null, limit: 5);
         CampSafetyTests.StepTo(session: session, elapsed: Dawn - 1);
         Bench(session: session).Work.ShouldBe(expected: 10_000);
         CampHuntTests.Until(session: session, done: () => Bench(session: session).Work > 10_000, limit: 15);

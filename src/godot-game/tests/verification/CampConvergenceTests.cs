@@ -138,7 +138,8 @@ public sealed class CampConvergenceTests
     /// 07-18: across a populated camp's continuation through nightfall and dawn, every People row resolves through
     /// FoundationCampRoster without CAMP_ROSTER_TARGET, every target-bearing kind of the 07-18 table (Gathering,
     /// Building, Repairing and Guarding) included, people sleep in the buildings at night, and every delivered
-    /// activity kind has its roster text.
+    /// activity kind has its roster text. The walk starts with the camp as it is, because the repair ends in the first
+    /// long step.
     /// </summary>
     [Fact]
     public void Convergence_RosterTargets_ResolveEveryActivity()
@@ -147,7 +148,7 @@ public sealed class CampConvergenceTests
         FoundationCampCopy copy = Copy();
         var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
         foreach (long step in CampCoherenceTests.Schedule(from: CampCoherenceTests.Elapsed(session: session),
-                to: 901_000))
+                to: 901_000).Prepend(element: 0))
         {
             session.Step(elapsedMilliseconds: step);
             JsonElement world = session.ReadRunPublic().ShouldNotBeNull().world;

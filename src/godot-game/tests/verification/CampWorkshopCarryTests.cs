@@ -92,33 +92,42 @@ public sealed class CampWorkshopCarryTests
     }
 
     /// <summary>
-    /// A master with two knives in its hands puts one into its pockets, and the bow comes into the free hand (U-22).
+    /// A master with two knives in its hands puts one into its pockets, and the axe comes into the free hand (U-22).
+    /// A bow needs both hands, so both knives go into the pockets.
     /// </summary>
-    [Fact]
-    public void FullHands_OneThingGoesIntoThePack()
+    [Theory]
+    [InlineData(Axe, 10, "IT-03 IT-26")]
+    [InlineData(Bow, 5, "IT-07")]
+    public void FullHands_TheThingsInTheWayGoIntoThePack(string product, int stock, string hands)
     {
-        FoundationSession session = InTheEvening((Bow, 1));
+        FoundationSession session = InTheEvening((product, 1));
         _ = CampReservesTests.Wear(session: session, survivorId: Second, slot: "left-hand", definitionId: "IT-03");
         _ = CampReservesTests.Wear(session: session, survivorId: Second, slot: "right-hand", definitionId: "IT-03");
         CampHuntTests.Stepped(session: session);
-        Hands(session: session, id: Second).ShouldBe(expected: ["IT-03", Bow]);
+        Hands(session: session, id: Second).ShouldBe(expected: hands.Split(separator: ' '));
         Carried(session: session, id: Second, definition: "IT-03").ShouldBe(expected: 2);
-        CampHuntTests.Until(session: session, done: () => Stock(session: session, definition: Bow) == 6, limit: 5);
+        Stock(session: session, definition: product).ShouldBe(expected: stock);
+        CampHuntTests.Until(session: session, done: () => Stock(session: session, definition: product) == stock + 1,
+                limit: 5);
+        Stock(session: session, definition: "IT-03").ShouldBe(expected: 5);
     }
 
     /// <summary>
     /// A master with two clubs, which fit into no pocket, brings one to the stash and keeps the other. Then it carries
-    /// the bow in the free hand (U-22).
+    /// the axe in the free hand (U-22). A bow needs both hands, so both clubs go to the stash.
     /// </summary>
-    [Fact]
-    public void FullHands_OneThingGoesToTheStash()
+    [Theory]
+    [InlineData(Axe, 10, 1)]
+    [InlineData(Bow, 5, 0)]
+    public void FullHands_TheThingsInTheWayGoToTheStash(string product, int stock, int kept)
     {
-        FoundationSession session = InTheEvening((Bow, 1));
+        FoundationSession session = InTheEvening((product, 1));
         _ = CampReservesTests.Wear(session: session, survivorId: Second, slot: "left-hand", definitionId: Club);
         _ = CampReservesTests.Wear(session: session, survivorId: Second, slot: "right-hand", definitionId: Club);
-        CampHuntTests.Until(session: session, done: () => Stock(session: session, definition: Bow) == 6, limit: 15);
-        Stock(session: session, definition: Club).ShouldBe(expected: 6);
-        Hands(session: session, id: Second).ShouldBe(expected: [Club]);
+        CampHuntTests.Until(session: session, done: () => Stock(session: session, definition: product) == stock + 1,
+                limit: 15);
+        Stock(session: session, definition: Club).ShouldBe(expected: 7 - kept);
+        Hands(session: session, id: Second).ShouldBe(expected: Enumerable.Repeat(element: Club, count: kept));
     }
 
     /// <summary>
@@ -147,8 +156,8 @@ public sealed class CampWorkshopCarryTests
     /// <summary>
     /// One whole workshop day from the fire, with 15 wood in the stash. The master fetches wood three times, five at a
     /// time. The axe is ready at second 63, the hammer at 103, the bow at 165, the arrows at 195 and the club at 237.
-    /// They use 11 wood, and 4 stay on the bench. In the evening the axe and the bow go in the hands and the hammer
-    /// and the arrows in the pockets. The club goes with a second trip.
+    /// They use 11 wood, and 4 stay on the bench. In the evening the axe and the club go in the hands and the hammer
+    /// and the arrows in the pockets. The bow needs both hands, so it goes with a second trip.
     /// </summary>
     [Fact]
     public void FullDay_FiveProductsFromFifteenWood()
@@ -171,12 +180,12 @@ public sealed class CampWorkshopCarryTests
         (Bench(session: session).Wood, Stock(session: session, definition: Wood)).ShouldBe(expected: (4, 0));
         CampSafetyTests.StepTo(session: session, elapsed: Evening - 1);
         CampHuntTests.Stepped(session: session);
-        Finished(session: session).ShouldBe(expected: [(Club, 1)]);
-        Hands(session: session, id: Second).ShouldBe(expected: [Bow, Axe]);
+        Finished(session: session).ShouldBe(expected: [(Bow, 1)]);
+        Hands(session: session, id: Second).ShouldBe(expected: [Club, Axe]);
         (Carried(session: session, id: Second, definition: Hammer), Carried(session: session, id: Second,
                 definition: Arrows)).ShouldBe(expected: (1, 10));
-        CampHuntTests.Until(session: session, done: () => Stock(session: session, definition: Club) == 6, limit: 10);
-        ((string[])[Axe, Hammer, Bow, Arrows]).Select(selector: id => Stock(session: session, definition: id))
+        CampHuntTests.Until(session: session, done: () => Stock(session: session, definition: Bow) == 6, limit: 10);
+        ((string[])[Axe, Hammer, Club, Arrows]).Select(selector: id => Stock(session: session, definition: id))
                 .ShouldBe(expected: [11, 11, 6, 250]);
         Bench(session: session).Wood.ShouldBe(expected: 4);
     }

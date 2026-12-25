@@ -46,7 +46,8 @@ public sealed class CampBellTests
 
     /// <summary>
     /// A guest rings the bell as the host does, and the world that both players get has the sign and one ring. A ring
-    /// of the host in the same alarm is refused. The end of the alarm is in that world too.
+    /// of the host in the same alarm is refused. The end of the alarm is in that world too. The world tells an event
+    /// for 10 seconds, so the ring is gone from it when the alarm ends after 20 seconds.
     /// </summary>
     [Fact]
     public void Ring_ByAGuest_BothPlayersGetTheAlarm()
@@ -64,7 +65,7 @@ public sealed class CampBellTests
         Heard(session: session).ShouldBe(expected: ["AlarmRung"]);
         Calm(session: session);
         Sign(session: session).ShouldBeFalse();
-        Heard(session: session).ShouldBe(expected: ["AlarmRung", "AlarmEnded"]);
+        Heard(session: session).ShouldBe(expected: ["AlarmEnded"]);
     }
 
     /// <summary>Two players ring at the same moment: one of them starts the alarm, and the bell rings once.</summary>
@@ -229,7 +230,8 @@ public sealed class CampBellTests
 
     /// <summary>
     /// A hungry survivor eats the food it carries during the alarm. Without food it does not go to the stash for
-    /// some, but stays with the others.
+    /// some, but stays with the others. Rest heals 2 a second after five safe seconds, so in the sixth second it gains
+    /// 2 health and nothing more.
     /// </summary>
     [Fact]
     public void Alarm_HungrySurvivor_EatsWhatItCarriesAndFetchesNothing()
@@ -251,7 +253,7 @@ public sealed class CampBellTests
             CampHuntTests.Stepped(session: session);
         }
 
-        SurvivorsMeleeTests.Survivor(session: session, id: Third).Health.ShouldBe(expected: 40);
+        SurvivorsMeleeTests.Survivor(session: session, id: Third).Health.ShouldBe(expected: 42);
         Stock(session: session, definition: "IT-10").ShouldBe(expected: meat);
     }
 

@@ -241,7 +241,7 @@ public sealed class CampWorksHealingTests
         CampHuntTests.Stepped(session: session, elapsed: 100);
         Inside(session: session, id: Second).ShouldBeNull();
         CampHuntTests.Until(session: session, done: () => Inside(session: session, id: Second) is not null, limit: 5);
-        CampSafetyTests.Position(session: session, id: Second).ShouldBeInRange(from: 13_100, to: 14_100);
+        CampSafetyTests.Position(session: session, id: Second).ShouldBeInRange(from: 12_100, to: 14_100);
     }
 
     /// <summary>

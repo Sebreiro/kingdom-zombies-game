@@ -75,7 +75,7 @@ public sealed class CampNightRestTests
 
     /// <summary>
     /// A hungry sleeper sleeps on and does not eat, although it has food. In the morning it is outside, where it lay
-    /// down, and eats.
+    /// down, and eats. The hunger comes three seconds before dawn, because the rest of a whole night heals it.
     /// </summary>
     [Fact]
     public void Dawn_EverybodyIsOutsideAgainAndAHungrySleeperEats()
@@ -83,8 +83,10 @@ public sealed class CampNightRestTests
         FoundationSession session = Camp();
         _ = CampReservesTests.Carry(session: session, survivorId: Second, definitionId: "IT-10", quantity: 2);
         CampSafetyTests.StepTo(session: session, elapsed: Dusk);
+        CampSafetyTests.StepTo(session: session, elapsed: Dawn - 3000);
         CampReservesTests.Exhaust(session: session, survivorId: Second, health: 40, stamina: 100);
-        CampSafetyTests.StepTo(session: session, elapsed: Dusk + 60_000);
+        CampHuntTests.Stepped(session: session);
+        CampHuntTests.Stepped(session: session);
         CampSafetyTests.StepTo(session: session, elapsed: Dawn - 1);
         foreach (string id in _others)
         {

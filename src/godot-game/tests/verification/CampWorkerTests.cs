@@ -1518,11 +1518,13 @@ public sealed class CampWorkerTests
     /// <summary>
     /// Races a Respawn request that leases a main-upgrade builder against a Step, in the given task start order: the
     /// leased survivor never counts after its lease, the next idle worker takes its slot, and the order keeps
-    /// one acceptance, no new payment and a work total that never decreases.
+    /// one acceptance, no new payment and a work total that never decreases. The stash has no better clothes, for
+    /// which the next worker would stop first.
     /// </summary>
     private static async Task Lease(bool stepFirst)
     {
         FoundationSession session = CampSafetyTests.Camp();
+        CampRolesTests.NoUpgrades(session: session);
         CampRecruitTests.Place(session: session, id: CampSafetyTests.Owner, position: -60_000);
         CampRecruitTests.Kill(session: session);
         session.Step(elapsedMilliseconds: 1000);

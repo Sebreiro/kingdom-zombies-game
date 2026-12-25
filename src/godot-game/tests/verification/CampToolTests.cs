@@ -76,7 +76,7 @@ public sealed class CampToolTests
     [InlineData("IT-07", "IT-02", "IT-25", "IT-02")]
     [InlineData("IT-25?", "", "IT-25", "")]
     [InlineData("", "IT-25?", "", "IT-25")]
-    [InlineData("IT-25?", "IT-07", "IT-25", "")]
+    [InlineData("IT-04", "IT-25?", "IT-04", "IT-25")]
     [InlineData("IT-04", "", "IT-04", "IT-25")]
     [InlineData("IT-04", "IT-03", "IT-25", "IT-03")]
     [InlineData("IT-04", "IT-02", "IT-04", "IT-25")]
