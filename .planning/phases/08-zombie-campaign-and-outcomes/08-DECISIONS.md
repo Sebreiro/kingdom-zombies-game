@@ -761,3 +761,35 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** leave it and repeat red runs; a longer limit for all three; the normal limit only where a check ends as soon as the right picture comes
 - **Chosen:** The two checks that wait for a right focus get the normal 12 s. They end at once when it comes, and they still compare the exact frame. The check that must never get a focus keeps 400 ms, because it always waits until its limit.
 - **Follow-up:** none
+
+## U-96: The campaign keeps its long secret instead of a short seed
+- **Step:** review (08-40, round 2)
+- **Kind:** hidden facts and saved format
+- **Question or problem:** The secret of a run (U-82) has 128 bits, but the campaign cuts it down to a seed of 32 bits. A reviewer proved that a changed guest client can try all of them: from the look of 11 zombies it found the seed in 26 minutes and predicted type and gear of all 24 zombies of a later night.
+- **Options:** accept the risk, because a guest is a friend in the same network; a longer seed; keep the whole secret and start each zombie from a real hash of secret, wave and place
+- **Chosen:** The whole secret, with SHA-256 for the start of each zombie. One zombie then says nothing about another one. The saved campaign holds the secret instead of the number. The save version stays 1, because no released game has a campaign in its saves. Tests that name exact zombies or digests of this phase get new values, each with this entry.
+- **Follow-up:** the seeds of the animals and of the next survivor are older and still have 32 bits. They come from the secret by another way, tell nothing about the zombies, and stay as they are.
+
+## U-97: Arrows end for the viewer one unit before the border of the explored ground
+- **Step:** review (08-40, round 2)
+- **Kind:** hidden facts
+- **Question or problem:** U-83 hides an arrow over unexplored ground. But the front of a hidden portal or zombie can stand in the last unit of explored ground. Then an arrow disappears in the air there, or an impact without a name is shown, and both say that something stands behind the border.
+- **Options:** accept it, because the place is outside the picture; end every arrow 1 u before the border
+- **Chosen:** An arrow and its impact are public only where the ground is explored 1 u further on both sides. An impact on a target that the viewer has in his world stays public. So every flight ends in the same way, with or without a hidden target.
+- **Follow-up:** none
+
+## U-98: The limit of the older counters does not judge the number of a guest
+- **Step:** review (08-40, round 2)
+- **Kind:** saved format
+- **Question or problem:** U-91 refuses a save whose counters are above half of their range. One of them is the number of the last movement, and a guest chooses that number himself. A changed guest can make every save of the host unloadable.
+- **Options:** refuse high numbers from the network; judge only the counters that the host counts himself
+- **Chosen:** Judge only the row of the host's own player. A high number of a guest harms nobody but him.
+- **Follow-up:** none
+
+## U-99: The spectator card also follows the height of the window
+- **Step:** review (08-40, round 2)
+- **Kind:** screen behaviour
+- **Question or problem:** The card of a spectator takes the height of the window only once. In a window that becomes lower it can stand partly below the edge. The code is older than this phase, but U-89 fixes exactly this for all surfaces of the campaign.
+- **Options:** leave it to a later phase; repair it in the same way as the others
+- **Chosen:** Repair it with the helper that the campaign surfaces use.
+- **Follow-up:** look at it in the window run of 08-42

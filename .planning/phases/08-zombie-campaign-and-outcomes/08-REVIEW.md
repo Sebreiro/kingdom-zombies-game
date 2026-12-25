@@ -1144,7 +1144,7 @@ Every test file and driver that existed at the merge base and changed on this br
 
 | Test or driver | Old value | New value | Entry | Commit |
 | --- | --- | --- | --- | --- |
-| `CampRefillTests.ArcherDropPersists` | A zombie that a melee warrior reaches at 15 u | It stands where the weapon reaches it | U-85 | `1a463523` |
+| `CampRefillTests.ArcherDropPersists` | An archer without his bow strikes a zombie with his fists from 15 u | The zombie stands where the fists reach it | U-85 | `1a463523` |
 | `CampRolesTests`, four tests | A guard never leaves his post for the stash | He goes for better gear and arrows | U-84 | `0eceb68a` |
 | `CampFixtureTests`, two tests | An arrow is public everywhere | Only over explored ground | U-83 | `15169b0f`, `65e7a352` |
 | `CampSeamTests`, `CampTerritoryTests` | Portals from a list that nobody shows | From the camp itself | U-93 | `a37cf3e3` |
@@ -1152,7 +1152,7 @@ Every test file and driver that existed at the merge base and changed on this br
 | `survivors-rendered.cjs`, `builtAppearance` | Asks for the figures of survivors and corpses | Also for zombies and their bodies near the camera | none needed, stricter | `3d36196d` |
 | `camp-drivers.test.cjs`, `focusPeer` | 400 ms for three checks | 12 s for the two that end early | U-95 | `c59bb8a3` |
 | `catalog.test.cjs` | 14 of 18 headless rows pinned | All 18, and a missing row fails | none needed, stricter | `78d91d25` |
-| `runner.test.cjs` | — | Only added tests | none needed | `5898b31a` |
+| `runner.test.cjs`, `FoundationLanAdmissionTests`, `SurvivorsBowTests`, `SurvivorsUiStateTests`, `TrajectoryTests`, `SoundStage` | — | Only added tests or helpers | none needed | several |
 
 **Changed values that U-81 decides.**
 
@@ -1314,6 +1314,34 @@ Commit `c59bb8a34f224eed86b68946665f4401e7507f48`. Scope: every file outside `.p
 | L09 | Runner, desktop lock, content tools, pages and bindings | 32 | 8 |
 | L10 | The whole change again, at the seams | — | — |
 
+Their complete answers stand in [08-REVIEW-ROUND-2](08-REVIEW-ROUND-2.md). **Results of round 1:** 94 of 95 accepted. R1-L21-10 was refused; its repair goes on as R2-L07-01. **New findings:** 23, with 0 P0, 0 P1, 5 P2 and 18 P3. L05 and L10 are clean. Packages 8 to 10 repair them; they also take the suggestions of the reviewers that are small and safe.
+
+| Finding | Severity | Subject | Package | Result |
+| --- | --- | --- | --- | --- |
+| R2-L01-01 | P2 | A guest can find the short seed of the campaign from the look of the first zombies | 8 | open |
+| R2-L02-01 | P3 | In the last 1 u of explored ground an arrow still tells of a hidden portal or zombie | 8 | open |
+| R2-L03-01 | P3 | A guard with better gear in its bag that it cannot put on in place never goes to the stash | 8 | open |
+| R2-L03-02 | P3 | Three rules of the errand have no test | 8 | open |
+| R2-L04-01 | P2 | A changed guest can make every save of the host unloadable with a high sequence number | 8 | open |
+| R2-L04-02 | P3 | The map table accepts IDs with which a run cannot start or load | 10 | open |
+| R2-L04-03 | P3 | A zombie with a weapon can still be unable to strike for ever | 10 | open |
+| R2-L04-04 | P3 | A wrong range of the spit is reported with a field that does not exist | 10 | open |
+| R2-L04-05 | P3 | Portals with different blockers load, and then no run starts | 10 | open |
+| R2-L04-06 | P3 | The field reference gives limits that the game refuses | 10 | open |
+| R2-L06-01 | P3 | Nothing checks that the game uses the far steps and the layer of carcasses | 9 | open |
+| R2-L06-02 | P3 | The comment on the stain layer is wrong for stumps and trees | 9 | open |
+| R2-L07-01 | P2 | The live check of three attackers mostly misses a game without that limit. It refuses the result of R1-L21-10 | 9 | open |
+| R2-L07-02 | P3 | Five exceptions of the silence rules leave out whole blocks | 9 | open |
+| R2-L07-03 | P3 | `retaliation` reads the known portals after the portal fell | 9 | open |
+| R2-L07-04 | P3 | The comment of `silence` stands above `calm` | 9 | open |
+| R2-L08-01 | P2 | A self-test of the window rows is red by chance | 9 | open |
+| R2-L08-02 | P3 | `crowdDrawn` accepts figures at wrong places | 9 | open |
+| R2-L08-03 | P3 | `keyIgnored` fails the rally row on a right game when one target is near | 9 | open |
+| R2-L08-04 | P3 | The comment on the cost of `DrawnZombies` is wrong | 9 | open |
+| R2-L09-01 | P2 | The new desktop lock makes a required older row red on a busy PC | 9 | open |
+| R2-L09-02 | P3 | In a killed group a row passes although its evidence is missing | 9 | open |
+| R2-L09-03 | P3 | The reason of a failed reset is lost when the group is killed in its cleanup | 9 | open |
+
 ## Verdict
 
-Open. Round 2 is running.
+Open. Round 2 has findings.
