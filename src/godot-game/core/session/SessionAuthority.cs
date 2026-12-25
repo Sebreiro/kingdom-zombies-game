@@ -30,9 +30,28 @@ internal sealed class SessionAuthority
                 identity: identity));
     }
 
+    /// <summary>
+    /// Reads the public world of the current publication. A publication never changes, so it is built once for all
+    /// that ask: a host sends it to its guests and draws it itself.
+    /// </summary>
     internal (FoundationSnapshot roster, JsonElement world)? ReadRunPublic()
     {
-        return UnderInventoryAuthority(action: RunProjections.Public);
+        lock (Gate)
+        {
+            RunPublication root = Publication;
+            if (!Active)
+            {
+                return null;
+            }
+
+            if (!ReferenceEquals(objA: _publicRoot, objB: root))
+            {
+                _publicWorld = RunProjections.Public(root: root);
+                _publicRoot = root;
+            }
+
+            return _publicWorld;
+        }
     }
 
     internal (long revision, ImmutableArray<(string scope, long generation, long token, JsonElement header,
@@ -256,6 +275,8 @@ internal sealed class SessionAuthority
     }
 
     private readonly FoundationSession _owner;
+    private RunPublication? _publicRoot;
+    private (FoundationSnapshot roster, JsonElement world)? _publicWorld;
     private RunInventory? _announcedInventory;
     private long _announcedInventoryVersion;
     private Lock Gate => _owner.Gate;
