@@ -90,6 +90,9 @@ internal sealed class CampSiteStage
 
     private static readonly Vector2 _gameScreen = new(x: 1280, y: 720);
 
+    /// <summary>The place of the site panel on that screen. A wider window docks it further right.</summary>
+    private static readonly Vector2 _panelAt = new(x: 808, y: 112);
+
     private readonly MainThreadGateway _gateway;
     private readonly JsonElement _definitions;
     private readonly CampWidgets _widgets;
@@ -156,6 +159,7 @@ internal sealed class CampSiteStage
         Control? focus = viewport.GuiGetFocusOwner();
         _site.Open(theme: _frame.GameTheme);
         screen.GetNode<Control>(path: "SitePanel").MouseFilter = Control.MouseFilterEnum.Ignore;
+        screen.GetNode<Control>(path: "SitePanel/SitePanels").Position = _panelAt;
         _site.Apply(view: view, choices: [(sample.Id, view.Title)], list: false, pending: false);
         viewport.GuiReleaseFocus();
         focus?.GrabFocus();
