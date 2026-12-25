@@ -1252,27 +1252,27 @@ Commit `8bea977d26d82b14d203f50d7691c26270dd0677`, 23 lanes, 23 fresh reviewers 
 | R1-L20-04 | P3 | The core page gives one form for all rules, and many have another | 7 | open |
 | R1-L20-05 | P3 | The linked record of the sound defect holds no evidence | 7 | open |
 | R1-L20-06 | P3 | Four headless rows are missing in the fixed table of the catalog test | 7 | open |
-| R1-L21-01 | P2 | `oneHitPerSpit` accepts a spit that hits two targets in one moment | 5 | open |
-| R1-L21-02 | P2 | `nights` says that the dawn refills the plants, but no plant ever lost anything | 5 | open |
-| R1-L21-03 | P2 | The three requests after a defeat would be refused in a living run too | 5 | open |
-| R1-L21-04 | P2 | In `nights` the harm of another wave counts as the harm of the Regular wave | 5 | open |
-| R1-L21-05 | P3 | `hiddenFacts` misses several hidden members and does not search `Brief` | 5 | open |
-| R1-L21-06 | P3 | `barriers` does not check that the jump and the sprint happened, and never touches the left barrier | 5 | open |
-| R1-L21-07 | P3 | `frozen` cannot see a change of health inside a span, although its comment says so | 5 | open |
-| R1-L21-08 | P3 | Four rows write no steps of host time, three more only those of their second run | 5 | open |
-| R1-L21-09 | P3 | Two judges of places accept a wrong state | 5 | open |
-| R1-L21-10 | P3 | The limit of three attackers at one survivor was never near its case | 5 | open |
-| R1-L21-11 | P3 | The threat table says that a wrong target is sent for real, but no row does it | 5 | open |
-| R1-L22-01 | P2 | The rule for hidden places does not see corpses, piles, spits, zombie arrows, impacts and targets | 5 | open |
-| R1-L22-02 | P2 | The two rules for silence read only a few chosen fields of a record | 5 | open |
-| R1-L22-03 | P2 | The comparison of four peers leaves out five public members, and the page says that the public world is compared | 5 | open |
-| R1-L22-04 | P3 | `retaliationNotice` never judges the music, and one record is enough for it | 5 | open |
-| R1-L22-05 | P3 | `defenderCue` accepts one record for two silent seconds, and a repeated cue | 5 | open |
-| R1-L22-06 | P3 | `oneHitPerSpit` does not see one spit with two victims in the same moment | 5 | open |
-| R1-L22-07 | P3 | `outcomeOnce` accepts a victory after a defeat | 5 | open |
-| R1-L22-08 | P3 | `livingCount` passes when no zombie was kept | 5 | open |
-| R1-L22-09 | P3 | `deathLoot` accepts any loss of condition | 5 | open |
-| R1-L22-10 | P3 | The comment of `stillRecords` is wrong about the health | 5 | open |
+| R1-L21-01 | P2 | `oneHitPerSpit` accepts a spit that hits two targets in one moment | 5 | Fixed, `634e56ef` |
+| R1-L21-02 | P2 | `nights` says that the dawn refills the plants, but no plant ever lost anything | 5 | Fixed, `3ea8c81e` |
+| R1-L21-03 | P2 | The three requests after a defeat would be refused in a living run too | 5 | Fixed, `3ea8c81e`; proven by the live rows only |
+| R1-L21-04 | P2 | In `nights` the harm of another wave counts as the harm of the Regular wave | 5 | Fixed, `3ea8c81e` |
+| R1-L21-05 | P3 | `hiddenFacts` misses several hidden members and does not search `Brief` | 5 | Fixed, `b8997851` |
+| R1-L21-06 | P3 | `barriers` does not check that the jump and the sprint happened, and never touches the left barrier | 5 | Fixed, `3ea8c81e` |
+| R1-L21-07 | P3 | `frozen` cannot see a change of health inside a span, although its comment says so | 5 | Fixed, `634e56ef` |
+| R1-L21-08 | P3 | Four rows write no steps of host time, three more only those of their second run | 5 | Fixed, `fa7a28cb` |
+| R1-L21-09 | P3 | Two judges of places accept a wrong state | 5 | Fixed, `634e56ef` |
+| R1-L21-10 | P3 | The limit of three attackers at one survivor was never near its case | 5 | Fixed, `3ea8c81e` |
+| R1-L21-11 | P3 | The threat table says that a wrong target is sent for real, but no row does it | 5 | Fixed, `3ea8c81e`; proven by the live rows only |
+| R1-L22-01 | P2 | The rule for hidden places does not see corpses, piles, spits, zombie arrows, impacts and targets | 5 | Fixed, `b8997851` |
+| R1-L22-02 | P2 | The two rules for silence read only a few chosen fields of a record | 5 | Fixed, `b8997851` |
+| R1-L22-03 | P2 | The comparison of four peers leaves out five public members, and the page says that the public world is compared | 5 | Fixed, `b8997851` |
+| R1-L22-04 | P3 | `retaliationNotice` never judges the music, and one record is enough for it | 5 | Fixed, `b8997851` |
+| R1-L22-05 | P3 | `defenderCue` accepts one record for two silent seconds, and a repeated cue | 5 | Fixed, `b8997851` |
+| R1-L22-06 | P3 | `oneHitPerSpit` does not see one spit with two victims in the same moment | 5 | The same fault as R1-L21-01, fixed with it, `634e56ef` |
+| R1-L22-07 | P3 | `outcomeOnce` accepts a victory after a defeat | 5 | Fixed, `634e56ef` |
+| R1-L22-08 | P3 | `livingCount` passes when no zombie was kept | 5 | Fixed, `634e56ef` |
+| R1-L22-09 | P3 | `deathLoot` accepts any loss of condition | 5 | Fixed, `634e56ef` |
+| R1-L22-10 | P3 | The comment of `stillRecords` is wrong about the health | 5 | Fixed, `634e56ef` |
 | R1-L23-01 | P1 | The night picture passes when not one zombie is drawn | 6 | open |
 | R1-L23-02 | P2 | Six loops have no limit | 6 | open |
 | R1-L23-03 | P2 | The limit of a row does not exist; one slow row loses the results of the whole group | 6 | open |
