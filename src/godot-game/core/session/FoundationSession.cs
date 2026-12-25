@@ -38,6 +38,15 @@ public sealed class FoundationSession
     public FoundationActorState Actor => Snapshot.Participants[0].Actor;
     /// <summary>Gets one complete immutable publication.</summary>
     public FoundationSnapshot Snapshot => _publication.Snapshot;
+    /// <summary>Gets whether the run is lost.</summary>
+    public bool Ended => _publication.Campaign.Ended;
+
+    /// <summary>
+    /// Gets whether a new participant gets a place now: the run is not lost, and a player number and a living survivor
+    /// without a player are free.
+    /// </summary>
+    public bool HasPlace => !Ended && Roster.HasPlace;
+
     /// <summary>Gets the exact resource paths and per-file size limit used by the guarded native reader.</summary>
     public static (ImmutableArray<string> paths, int maximumBytes) RequiredRunResources =>
             (RunDefinitions.DocumentPaths, RunDefinitions.MaximumDocumentBytes);
@@ -117,7 +126,7 @@ public sealed class FoundationSession
     {
         lock (_gate)
         {
-            return !_publication.Campaign.Ended && Roster.AddParticipant(bindingId: bindingId, playerId: playerId,
+            return !Ended && Roster.AddParticipant(bindingId: bindingId, playerId: playerId,
                     actorId: actorId, label: label);
         }
     }

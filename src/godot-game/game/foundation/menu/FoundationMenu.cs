@@ -283,7 +283,7 @@ internal sealed class FoundationMenu
 
     private void Advertise()
     {
-        if (_runtime.Hosting && _coordinator()?.Snapshot is FoundationSnapshot snapshot
+        if (_runtime.Hosting && _coordinator() is { Snapshot: FoundationSnapshot snapshot } host
                 && _services.Identity.Selected is PlayerProfile profile)
         {
             int count = snapshot.Participants.Length;
@@ -294,7 +294,7 @@ internal sealed class FoundationMenu
             _services.Discovery.Advertise(advertisement: new SessionAdvertisement(sessionId: snapshot.SessionId,
                     sessionName: FoundationDisplay.Label(value: profile.DisplayName + "'s camp"),
                     hostLabel: FoundationDisplay.Label(value: profile.DisplayName), address: "",
-                    port: port, occupied: count, availability: count >= 4 ? "Full" : "Available",
+                    port: port, occupied: count, availability: host.Admission.Availability,
                     protocol: FoundationProtocol.Version,
                     content: FoundationProtocol.Content));
         }
