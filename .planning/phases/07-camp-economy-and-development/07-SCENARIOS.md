@@ -57,7 +57,7 @@ Quick task 261223-m4l adds these cases. The IDs of this document begin with `cam
 | `camp.solo` | `node src/godot-game/tools/game-tests/check.cjs --group camp.solo --review <file>` | Orders 9 and 10, after the eight older cases | One game window |
 | `camp.lan` | `node src/godot-game/tools/game-tests/check.cjs --group camp.lan --review <file>` | Order 4, after the three older cases | Two game windows, one after the other in front |
 
-One case alone: `node src/godot-game/tools/game-tests/check.cjs --case camp.headless.<name>`. The eight cases without a window need about 10 minutes of real time together. This is an estimate from their host steps (0.15 to 0.3 s for one step of 1 s), not a measurement. The time limits of the driver add up to 1270 s for them.
+One case alone: `node src/godot-game/tools/game-tests/check.cjs --case camp.headless.<name>`. The eight cases without a window need about 3 minutes of real time together (170 to 190 s, measured in four runs of the whole group in row 37 of 261223-m4l). The time limits of the driver add up to 490 s for them.
 
 ### Cases without a window
 

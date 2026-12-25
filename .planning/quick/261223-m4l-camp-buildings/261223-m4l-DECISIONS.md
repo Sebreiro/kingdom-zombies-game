@@ -337,3 +337,19 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** keep the tier lists; or take the selection that the runner itself computes for a phase end against `origin/dev` with phase 7, as quick task 261222-i0x did.
 - **Chosen:** The runner's selection: 157 cases, 90 without and 67 with a game window. Rows 37 and 38 repair on smaller lists first, and the final pass runs all 157 on the final commit.
 - **Follow-up:** none.
+
+## U-43: An old fault of the verification runner is repaired in this task
+- **Step:** verification 3 (row 37)
+- **Kind:** technical
+- **Question or problem:** The check `runner.process.timeout` failed once. The runner gave the Windows command that stops a timed-out check one try of 3 seconds. When that try did not finish on a loaded machine, nothing was stopped and the runner waited for ever. The fault is older than this task.
+- **Options:** only report it; or repair it here.
+- **Chosen:** Repair it here. The runner now tries three times with the same 3 seconds and then stops at least the check itself. A new self-test proves the three tries. No time limit was raised. The failed run has no line that proves the slow stop command; the same hang was reproduced on a copy with one abandoned try.
+- **Follow-up:** `tools/verification/check.cjs` is a shared file. The merge with the zombie campaign branch must keep this repair.
+
+## U-44: The time limits of the new camp cases come from a measurement
+- **Step:** verification 3 (row 37) and fix row H
+- **Kind:** process
+- **Question or problem:** Row 34 estimated the limits of the eight new cases without a window (90 to 400 seconds each). Four runs of the whole group measured 8 to 44 seconds for each of them.
+- **Options:** keep the estimates; or set the limits by the rule of the driver file (1.4 times the slowest measured run, rounded up to 10 seconds, at least 60 seconds).
+- **Chosen:** The rule. The eight cases get 60 seconds each, and `workers` gets 70. The same rule gives two older cases a little more, because the game does more work in them now: `repairs` 100 seconds (before 90) and `lan.orders` 70 seconds (before 60). No limit was reached in any run. The measurements are from group runs beside another session, so they are on the slow side.
+- **Follow-up:** none.
