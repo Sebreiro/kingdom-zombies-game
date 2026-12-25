@@ -266,8 +266,8 @@ public sealed class CampaignWireTests
 
     /// <summary>
     /// A spit has its row among the spits, and its end has one with the type for 1,000 ms, or for 3,000 ms in terrain.
-    /// What a zombie shoots, and every end of a shot, has a row only on explored ground. The arrow of a survivor or of
-    /// a stand-in has one everywhere. The typed frame has both, each with its type.
+    /// Every shot, whoever sent it, and every end of a shot has a row only on explored ground. The end at a portal has
+    /// one only while the portal has one. The typed frame has both, each with its type.
     /// </summary>
     [Fact]
     public void Spits_AndImpacts_AreSplitAndFiltered()
@@ -286,9 +286,9 @@ public sealed class CampaignWireTests
         RunPublication flying = With(root: quiet, combat: CombatState.Empty.WithFlight(arrows: [.. shots],
                 impacts: []));
         Numbers(root: flying, collection: "Spits").ShouldBe(expected: [1]);
-        Numbers(root: flying, collection: "Arrows").ShouldBe(expected: [3, 5, 6]);
+        Numbers(root: flying, collection: "Arrows").ShouldBe(expected: [3]);
         FoundationEquipmentProjection.Read(revision: 1, world: World(root: flying)).Arrows.Select(selector: row =>
-                (row.Id, row.Type)).ShouldBe(expected: [(3, "Arrow"), (5, "Arrow"), (6, "Arrow"), (1, "Spit")]);
+                (row.Id, row.Type)).ShouldBe(expected: [(3, "Arrow"), (1, "Spit")]);
 
         ProjectileMark[] marks =
         [
@@ -320,6 +320,53 @@ public sealed class CampaignWireTests
             session.Step(elapsedMilliseconds: wait);
             Numbers(root: Root(session: session), collection: "Impacts").ShouldBe(expected: rows);
         }
+    }
+
+    /// <summary>
+    /// A survivor shoots at the first right portal, whose front face is 1 u before its center. The face can be explored
+    /// while the center is not. As long as the portal has no row, the arrow has one only over explored ground, and
+    /// nothing says that it hit something. From 76 u on everybody knows the portal and the hit.
+    /// </summary>
+    [Theory]
+    [InlineData(60_000, 6000, false)]
+    [InlineData(75_000, 2000, false)]
+    [InlineData(75_999, 2000, false)]
+    [InlineData(76_000, 2000, true)]
+    public void Arrow_AtAPortal_TellsNothingAboutAHiddenOne(int from, int rise, bool known)
+    {
+        FoundationSession session = CampaignRootTests.Authored();
+        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "right-hand", owner: "survivor-02");
+        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-02", slot: "left-hand", owner: "survivor-02");
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            CampSafetyTests.Move(root: root, id: "survivor-02", x: CampOrderTests.Relative(session: session, x: from));
+            CampSafetyTests.Survivor(root: root, id: "survivor-02")["Facing"] = 1;
+        });
+        session.AttackUncontrolled(survivorId: "survivor-02", sequence: Root(session: session).Snapshot.Revision + 1,
+                aim: new CombatAim(x: from + 10_000, y: 1500 + rise)).Status.ShouldBe(expected: CombatStatus.Accepted);
+        List<string> ends = [];
+        int flying = 0;
+        while (ends.Count == 0 && Root(session: session).Combat.Arrows.Length > 0)
+        {
+            session.Step(elapsedMilliseconds: 16);
+            RunPublication root = Root(session: session);
+            JsonElement world = World(root: root);
+            world.GetProperty(propertyName: "Portals").GetArrayLength().ShouldBe(expected: known ? 1 : 0);
+            decimal border = root.Campaign.Explored[^1].To;
+            foreach (JsonElement row in world.GetProperty(propertyName: "Arrows").EnumerateArray())
+            {
+                row.GetProperty(propertyName: "X").GetDecimal().ShouldBeLessThanOrEqualTo(expected: border);
+                flying++;
+            }
+
+            ends.AddRange(collection: world.GetProperty(propertyName: "Impacts").EnumerateArray().Select(selector:
+                    row => row.GetProperty(propertyName: "TargetId").GetString().ShouldNotBeNull()));
+        }
+
+        flying.ShouldBeGreaterThan(expected: 10);
+        ends.ShouldBe(expected: known ? ["right.portal.1"] : []);
+        PortalDefenseTests.Portal(root: Root(session: session), id: "right.portal.1").Health.ShouldBeLessThan(
+                expected: 2500, customMessage: "the arrow hit the portal");
     }
 
     /// <summary>

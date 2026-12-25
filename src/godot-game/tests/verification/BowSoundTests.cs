@@ -121,6 +121,20 @@ public sealed class BowSoundTests
     }
 
     /// <summary>
+    /// An arrow that flies on over unexplored ground is only gone. Nobody hears an end.
+    /// </summary>
+    [Fact]
+    public void Arrow_GoneWithoutAnEnd_IsSilent()
+    {
+        var stage = new SoundStage();
+        _ = stage.Play();
+        stage.Arrows.Add(item: new EquipmentProjectionArrow(id: 3, at: (9_000, 2_000), velocity: (30, 0)));
+        stage.Play().Take().ShouldBe(expected: ["bow.release.full"]);
+        stage.Arrows.Clear();
+        stage.Play(milliseconds: 900).Take().ShouldBeEmpty();
+    }
+
+    /// <summary>
     /// A spit that appears, passes close by and ends has no sound of a bow or an arrow, only its splash. The arrow that
     /// does the same beside it has all of its own.
     /// </summary>

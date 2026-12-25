@@ -83,8 +83,8 @@ internal static class RunProjections
             Loot = Loot(root: root, bodies: bodies),
             Arrows = Shots(root: root, type: ProjectileType.Arrow),
             Spits = Shots(root: root, type: ProjectileType.Spit),
-            Impacts = root.Combat.Marks.Where(predicate: mark => CampaignProjections.Visible(root: root,
-                    x: mark.Position.x)).Select(selector: mark => Impact(root: root, mark: mark)),
+            Impacts = root.Combat.Marks.Where(predicate: mark => CampaignProjections.Seen(root: root, mark: mark))
+                    .Select(selector: mark => Impact(root: root, mark: mark)),
             Explored = CampaignProjections.Explored(root: root),
             Portals = CampPortals(root: root),
             Rallies = CampaignProjections.Rallies(root: root),

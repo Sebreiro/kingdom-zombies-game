@@ -17,7 +17,7 @@ namespace KingdomZombies.Core.Projections;
 
 /// <summary>
 /// Builds the public rows of the campaign and decides what the explored ground lets everybody know. A zombie, its
-/// corpse, a shot of a zombie, the end of a shot and a portal are public only on ground that a survivor has seen.
+/// corpse, a shot, the end of a shot and a portal are public only on ground that a survivor has seen.
 /// </summary>
 internal static class CampaignProjections
 {
@@ -80,13 +80,24 @@ internal static class CampaignProjections
     }
 
     /// <summary>
-    /// Is true when everybody may see a shot in its flight. A spit or an arrow of a zombie would show where the zombie
-    /// stands, so it is public only on explored ground. Every other arrow is public everywhere.
+    /// Is true when everybody may see a shot in its flight, which is only over explored ground. The shot of a zombie
+    /// would show where the zombie stands. The arrow of a survivor would show what it hits there, because it would
+    /// disappear in the air.
     /// </summary>
     internal static bool Seen(RunPublication root, ProjectileArrow shot)
     {
-        return !FromZombie(root: root, shot: shot)
-                || Visible(root: root, x: shot.At(now: root.ElapsedMilliseconds).x);
+        return Visible(root: root, x: shot.At(now: root.ElapsedMilliseconds).x);
+    }
+
+    /// <summary>
+    /// Is true when everybody may see the end of a shot: on explored ground, and at a portal only while the portal has
+    /// a row. The front of a portal can be explored a little earlier than its center.
+    /// </summary>
+    internal static bool Seen(RunPublication root, ProjectileMark mark)
+    {
+        return Visible(root: root, x: mark.Position.x) && (mark.Kind != ProjectileKind.Portal
+                || root.Camp.Territory.Portals.Any(predicate: portal => StringComparer.Ordinal.Equals(x: portal.Id,
+                        y: mark.TargetId) && Visible(root: root, x: portal.X)));
     }
 
     /// <summary>
@@ -131,19 +142,6 @@ internal static class CampaignProjections
                     outcome.MainDestroyed,
                     outcome.NoSurvivors,
                 });
-    }
-
-    /// <summary>
-    /// Is true for a shot of a zombie, also when the zombie has died or left the run since. A test stand-in is no
-    /// zombie.
-    /// </summary>
-    private static bool FromZombie(RunPublication root, ProjectileArrow shot)
-    {
-        return shot.Type == ProjectileType.Spit || shot.Hostile
-                && (SnapshotPopulationValidation.IssuedZombie(root: root, id: shot.SourceId)
-                        || root.Population.Survivors.Any(predicate: survivor => StringComparer.Ordinal.Equals(
-                                x: survivor.Id, y: shot.SourceId) && HostileProjections.IsZombie(
-                                        definitions: root.Definitions, survivor: survivor)));
     }
 
     private static JsonElement Portal(RunPublication root, CampaignPortal portal, long x)
