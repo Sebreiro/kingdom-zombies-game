@@ -461,7 +461,7 @@ Other rules:
 - The reason for a missing target never tells whether an unknown portal exists.
 - The stash is not mentioned. Only the money the player carries counts.
 - "Returning" stays until every living member can be allocated again, even when other warriors are ready. If nobody is left, the line goes straight to the normal state. It does so too when a recall comes while all members are still inside the border: the order ends at once and the money stays spent.
-- **Access lost.** Walking away removes the prompt without a message. If a request was in flight and is rejected, the message appears in the notice slot (24, 76, 580, 36) for 2 s. The slot may grow to two lines, y 76–136, and to three with the expanded catalog. An accepted request needs no notice; the prompt shows it on return.
+- **Access lost.** Walking away removes the prompt without a message. If a request was in flight and is rejected, the message appears in the notice slot (24, 76, 580, 36) for 2 s. The slot may grow to two lines, y 76–136, and up to five lines with the expanded test texts, y 76–199. An accepted request needs no notice; the prompt shows it on return.
 - If the border moves, the prompt follows the new position and closes when it is out of reach.
 - If two players press at once, one order is accepted. The other player reads "Squad not sent: A squad is already out on this side. No money was spent." above the Recall offer.
 

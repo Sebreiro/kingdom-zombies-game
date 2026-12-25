@@ -268,23 +268,14 @@ internal sealed class RallyPanel : IDisposable
         }
     }
 
-    /// <summary>
-    /// Adds a notice as wide as its text. It enters the tree unwrapped, so its width is known at once and a text that
-    /// is wider than the slot wraps.
-    /// </summary>
+    /// <summary>Adds a notice as wide as its text; a text that is wider than the slot wraps.</summary>
     private Label Notice(string text)
     {
         _context.Gateway.RequireThread();
-        Label label = _layout.Caption(parent: _context.Root, text: text, height: _slot.Height);
+        Label label = _layout.LabelAt(parent: _context.Root, text: text, at: _slot);
         label.Name = "RallyNotice";
         label.ZIndex = 52;
-        _layout.Put(control: label, frame: _slot);
         StyleDecor.Notice(gateway: _context.Gateway, label: label, theme: Art().Theme);
-        if (label.Size.X > _slot.Width)
-        {
-            Wrap(label: label, width: _slot.Width);
-        }
-
         return label;
     }
 
