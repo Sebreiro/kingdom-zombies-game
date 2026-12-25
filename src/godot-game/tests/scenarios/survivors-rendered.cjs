@@ -128,17 +128,20 @@ function escaping(shown, draw) {
 
 // FoundationAppearanceCrowd builds the figures near the camera over several frames, the player's own first, so for a few
 // frames of a new world some characters are missing (as in Run 3 combat-ready-14 and combat-fired-15). A settled world
-// view draws every world actor and corpse near the camera with its visible authored node. A row 27 u or more from the
-// camera needs no figure: figures reach 28 u, the drawn state is up to 100 ms behind, and the view ends at 16 u. A row
-// without a place counts as near.
+// view draws every world actor, corpse and zombie near the camera, living or dead, with its visible authored node. A row
+// 27 u or more from the camera needs no figure: figures reach 28 u, the drawn state is up to 100 ms behind, and the view
+// ends at 16 u. A row without a place counts as near. The public chunks of the zombies hold places in steps of 10.
+const zombiesOf = (world, kind) => (world[kind] ?? []).flatMap(({Ids, X}) => Ids.map((Id, index) => ({Id,
+  X: X[index] * 10})));
 function builtAppearance(draw) {
   const world = draw?.input?.survivors?.World;
   if (!world || typeof world !== 'object') return true;
   const far = entry => Math.abs((entry.X - (world.OriginX ?? 0)) * 16 / 1000 - draw.cameraX) >= 27 * 16;
-  const drawn = (kind, id) => (draw.appearance ?? []).some(art => art.kind === kind && String(art.id) === String(id)
-    && art.visible === true);
-  return (world.Actors ?? []).every(entry => far(entry) || drawn('Actors', entry.Id))
-    && (world.Corpses ?? []).every(entry => far(entry) || drawn('Corpses', entry.Id));
+  const drawn = new Set((draw.appearance ?? []).filter(art => art.visible === true)
+    .map(art => art.kind + ' ' + art.id));
+  const built = (kind, rows) => rows.every(entry => far(entry) || drawn.has(kind + ' ' + entry.Id));
+  return ['Actors', 'Corpses'].every(kind => built(kind, world[kind] ?? []))
+    && ['Hostiles', 'Bodies'].every(kind => built(kind, zombiesOf(world, kind)));
 }
 
 // The bands of the two full-screen layers, the inventory and the camp window, at 1280x720 (spec 17.6,

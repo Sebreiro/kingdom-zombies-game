@@ -554,7 +554,6 @@ const arrivesAtNight = zombies => zombies.filter(({Archetype}) => ['spitter', 'b
   .map(zombie => ({...zombie, Arrival: Math.round(zombie.At + zombie.Way / zombie.Speed * 1000)}))
   .filter(zombie => zombie.Arrival >= NightWatchFrom).sort((a, b) => a.Arrival - b.Arrival);
 
-// The draws of a peer from a mark in their file on, one by one, because a long span does not fit into one text.
 // The sound of nightfall: a new one that no earlier night left in the list, and not before the night begins. `known` is
 // the list of a moment well before nightfall, because a slow PC can need more than a second for one step.
 const cueRow = draw => ({at: reading.of(draw.input).now, cues: draw.input.campCues ?? []});
@@ -565,6 +564,7 @@ function nightSound(rows, known, nightAt) {
   return sounded.at >= nightAt ? null : 'the night sounds at ' + sounded.at + ', before ' + nightAt;
 }
 
+// The draws of a peer from a mark in their file on, one by one, because a long span does not fit into one text.
 const drawMark = peer => fs.statSync(path.join(peer.directory, 'draws.ndjson')).size;
 function drawsSince(peer, mark, reduce) {
   const ChunkBytes = 16 * 1024 * 1024;
@@ -598,6 +598,25 @@ function zombiesInView(draw) {
     .filter(([, x]) => inView(draw, x)));
 }
 
+// The zombies whose figures the picture shows. The state alone does not say that anything of them is drawn.
+const LeastCrowd = 3;
+const figuresOf = draw => new Map((draw.appearance ?? []).filter(({kind, visible: shows}) => kind === 'Hostiles' && shows)
+  .map(({id, screenX}) => [id, screenX]));
+const figuresShown = draw => [...figuresOf(draw).values()].filter(x => x > 0 && x < draw.width).length;
+
+// The crowd at the wall at night: at least three zombies stand in the view, each of them has a figure, and the picture
+// shows as many figures as it must. A guest draws a little later than his record, so one at the edge can be outside.
+function crowdDrawn(draw) {
+  const living = Object.keys(zombiesInView(draw));
+  if (living.length < LeastCrowd) return 'only ' + living.length + ' zombies are in the view';
+  const figures = figuresOf(draw);
+  const missing = living.find(id => !figures.has(id));
+  if (missing) return missing + ' has no figure';
+  const shown = figuresShown(draw);
+  if (shown < LeastCrowd) return 'the picture shows only ' + shown + ' zombies';
+  return draw.input.campaign?.Sky?.Body === 'moon' ? null : 'the moon does not shine';
+}
+
 // Whether an effect of the acid shows in the view: the view reports it, and its place in the record lies inside. The
 // lengths are those of EffectLedger, and a public body does not say that it was a bloater, so the audit names them.
 const [SplashMs, BurstMs] = [240, 600];
@@ -616,7 +635,7 @@ function effectShows(draw, kind, bloaters = new Set(), stainMs = 0) {
 
 // What the two measurements need of one draw.
 const drawRow = draw => ({drawFrame: draw.drawFrame, us: Number(draw.drawMicroseconds), at: reading.of(draw.input).now,
-  zombies: zombiesInView(draw), crowd: draw.input.campaign?.Crowd ?? null});
+  zombies: zombiesInView(draw), figures: figuresShown(draw), crowd: draw.input.campaign?.Crowd ?? null});
 
 const LeastPictures = 120;
 function spanOf(draws, from, to) {
@@ -654,7 +673,19 @@ function frameTimes(draws, from, to, skip = new Set()) {
   const crowd = row => Object.keys(row.zombies).length;
   const most = rows.reduce((best, row) => crowd(row) > crowd(best) ? row : best);
   return {from, to, count: times.length, skipped: rows.length - 1 - times.length, medianMs: share(0.5),
-    p95Ms: share(0.95), slowestMs: times.at(-1), zombies: Object.keys(most.zombies).length, crowd: most.crowd};
+    p95Ms: share(0.95), slowestMs: times.at(-1), zombies: Object.keys(most.zombies).length, figures: most.figures,
+    crowd: most.crowd};
+}
+
+// The time with a crowd says something only when a crowd was drawn. In the run that set the limit every picture of the
+// span showed one.
+function crowdTimes(draws, from, to, skip) {
+  const rows = spanOf(draws, from, to);
+  const full = rows.filter(({figures}) => figures >= LeastCrowd).length;
+  if (full < rows.length * 0.75) {
+    throw new Error('CAMPAIGN_FRAMES a crowd is drawn in only ' + full + ' of ' + rows.length + ' pictures');
+  }
+  return {...frameTimes(draws, from, to, skip), crowdPictures: full};
 }
 
 // How much faster the legs of the walking zombies turn than their way needs. Below 0.2 u/s and above 14 u/s RigGait
@@ -1313,7 +1344,7 @@ module.exports = {
   middle, above, reachable, cardAbove, openFacts, defeatTakesInput, paths, sources, eye, windowIo, MapKey,
   SubunitsPerUnit, Strip, Band, visible, found, extent, fullScreen, surface, survivorOf, pixelsOf, mapX, uncovered,
   textFits, markersOf, stripMarks, mapMarks, sideBySide, skyOf, skyRow, clickedOnly, ownFacts, promptState,
-  takesKey, offersOf, stageLook, quietDestruction, arrivesAtNight, busiestSpan, frameTimes, legPace, drawMark,
+  takesKey, offersOf, stageLook, quietDestruction, arrivesAtNight, busiestSpan, frameTimes, crowdTimes, crowdDrawn, legPace, drawMark,
   drawsSince, drawRow, inView, zombiesInView, effectShows, fastFrames, prepareFrames, expandedText, prepareExpanded,
   longestRejection, noticeBox, enter, shot, picturePixels, after, settled, holdFor, walk, foodInSlot, campTab,
   buyWarriors, readyWarriors, buyWorkers, depositMoney, orderWork, takeItem, carriedRows, inSlot, dropFrom,

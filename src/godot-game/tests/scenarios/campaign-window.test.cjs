@@ -458,6 +458,52 @@ test('LegPace_ZombieThatStepsEverySecondPicture_IsMeasured', () => {
   assert.throws(() => window.legPace(twice.map(row => ({...row, zombies: {}})), 0, 2000), /no zombie walks/);
 });
 
+test('CrowdDrawn_ZombieWithoutAFigure_IsAViolation', () => {
+  const verdict = change => window.crowdDrawn(changed('nightCrowd', change));
+  assert.equal(window.crowdDrawn(recorded.nightCrowd), null);
+  const inside = Object.keys(window.zombiesInView(recorded.nightCrowd));
+  assert.equal(inside.length, 3, 'the sample has the least crowd');
+  assert.match(verdict(draw => { draw.appearance = []; }), /has no figure$/, 'an empty night');
+  assert.match(verdict(draw => { delete draw.appearance; }), /has no figure$/, 'a record without figures');
+  for (const id of inside) {
+    const lost = change => verdict(draw => change(draw, draw.appearance.find(figure => figure.id === id)));
+    assert.equal(lost((draw, figure) => { draw.appearance.splice(draw.appearance.indexOf(figure), 1); }),
+      id + ' has no figure');
+    assert.equal(lost((draw, figure) => { figure.visible = false; }), id + ' has no figure');
+    assert.equal(lost((draw, figure) => { figure.screenX = -400; }), 'the picture shows only 2 zombies');
+  }
+  assert.equal(verdict(draw => { draw.cameraX += 1000; }), 'only 0 zombies are in the view');
+  assert.equal(verdict(draw => { draw.input.campaign.Sky.Body = 'sun'; }), 'the moon does not shine');
+});
+
+test('SettledView_ZombieNearTheCameraWithoutAFigure_IsNotSettled', () => {
+  assert.equal(rendered.settledView(recorded.nightCrowd), true);
+  for (const kind of ['Hostiles', 'Bodies']) {
+    // One unit covers 40 pixels of the screen, and a figure 27 u or more from its middle may be missing.
+    const near = recorded.nightCrowd.appearance.filter(figure => figure.kind === kind
+      && Math.abs(figure.screenX - 640) < 27 * 40).map(({id}) => id);
+    assert(near.length > 3, kind);
+    for (const id of near) {
+      assert.equal(rendered.settledView(changed('nightCrowd', draw => {
+        draw.appearance = draw.appearance.filter(figure => figure.id !== id);
+      })), false, kind + ' ' + id);
+    }
+  }
+  // Farther than 27 u nobody needs a figure.
+  assert.equal(rendered.settledView(changed('nightCrowd', draw => { draw.cameraX -= 2000; draw.appearance = []; })), true);
+});
+
+test('CrowdTimes_SpanWithoutADrawnCrowd_IsRefused', () => {
+  const shown = figures => spans.night.map((row, index) => ({...row, figures: figures(index)}));
+  const times = rows => window.crowdTimes(rows, NightFrom, NightTo, new Set());
+  assert.equal(times(shown(() => 3)).crowdPictures, spans.night.length);
+  assert.throws(() => times(shown(() => 0)), /a crowd is drawn in only 0 of 130 pictures/);
+  assert.throws(() => times(shown(() => 2)), /a crowd is drawn in only 0 of/, 'one figure too few');
+  assert.throws(() => times(shown(index => index % 2 ? 9 : 0)), /a crowd is drawn in only 65 of/);
+  assert.throws(() => times(spans.night), /a crowd is drawn in only 0 of/, 'a record without figures');
+  assert.equal(window.drawRow(recorded.nightCrowd).figures, 3);
+});
+
 test('BusiestSpan_CrowdInTheMiddle_IsFound', () => {
   const rows = Array.from({length: 100}, (_, index) => ({at: index * 100,
     zombies: index >= 40 && index < 60 ? {a: 1, b: 2} : {}}));

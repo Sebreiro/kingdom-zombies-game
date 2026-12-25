@@ -108,60 +108,8 @@ internal sealed class FoundationDrawObserver
         {
             if (participant.GetProperty(propertyName: "Ready").GetBoolean()) { ObserveActor(participant: participant); }
         }
-        ObserveAppearance();
-    }
-
-    private void ObserveAppearance()
-    {
-        _gateway.RequireThread();
-        if (_world is null || !_sample.TryGetProperty(propertyName: "survivors", value: out JsonElement phase)
-                || phase.ValueKind is not JsonValueKind.Object
-                || !phase.TryGetProperty(propertyName: "World", value: out JsonElement state)
-                || state.ValueKind is not JsonValueKind.Object
-                || _world.GetNodeOrNull<Node2D>(path: "RunAppearance") is not { } native)
-        {
-            return;
-        }
-
-        if (_world.GetNodeOrNull<Polygon2D>(path: "NearbySelection") is { } selection
-                && selection.GetNodeOrNull<Line2D>(path: "NearbyOutline") is { } outline)
-        {
-            Vector2 screen = outline.GetGlobalTransformWithCanvas().Origin;
-            _appearance.Add(item: new
-            {
-                id = selection.GetMeta(name: "subject").AsString(),
-                kind = "NearbySelection",
-                screenX = screen.X,
-                screenY = screen.Y,
-                visible = selection.IsVisibleInTree(),
-                outlined = outline.IsVisibleInTree() && outline.Closed && outline.Points.Length >= 3
-            });
-        }
-
-        foreach (string kind in new[] { "Actors", "Corpses", "Arrows" })
-        {
-            foreach (JsonElement row in state.GetProperty(propertyName: kind).EnumerateArray())
-            {
-                string id = row.GetProperty(propertyName: "Id").ToString();
-                string name = kind is "Arrows" ? "Arrow_" + id : FoundationActorNode.Name(actorId: id);
-                if (native.GetNodeOrNull<Node2D>(path: name) is { } found)
-                {
-                    Vector2 screen = found.GetGlobalTransformWithCanvas().Origin;
-                    _appearance.Add(item: new
-                    {
-                        id,
-                        kind,
-                        screenX = screen.X,
-                        screenY = screen.Y,
-                        visible = found.IsVisibleInTree(),
-                        crown = found.GetNodeOrNull<CanvasItem>(path: "Rig/Art/Crown")
-                                ?.IsVisibleInTree() == true,
-                        bowStage = found.GetMeta(
-                                name: "bow_stage", @default: "inactive").AsString()
-                    });
-                }
-            }
-        }
+        _appearance.AddRange(collection: FoundationDrawFigures.Observe(world: _world, sample: _sample,
+                gateway: _gateway));
     }
 
     private void ObserveActor(JsonElement participant)

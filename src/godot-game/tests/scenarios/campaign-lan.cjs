@@ -100,7 +100,7 @@ async function approach(state, target, edges) {
 
 // The largest crowd in the view of one player. The picture can come late once, then the next draw gives it.
 async function crowdPicture(state, peer, until) {
-  const crowd = draw => Object.keys(window.zombiesInView(draw)).length >= 3 && draw.input.campaign.Sky.Body === 'moon';
+  const crowd = draw => window.crowdDrawn(draw) === null;
   const saved = new Set();
   let picture = null;
   while (!picture && reading.of(run.last(peer).input).now < until) {
@@ -111,7 +111,7 @@ async function crowdPicture(state, peer, until) {
     const {drawFrame} = picture?.draw ?? run.last(peer);
     for (let frame = drawFrame - 1; frame <= drawFrame + 6; frame++) saved.add(frame);
   }
-  if (!picture) throw new Error('CAMPAIGN_VIEW_EMPTY ' + peer.role);
+  if (!picture) throw new Error('CAMPAIGN_VIEW_EMPTY ' + peer.role + ' ' + window.crowdDrawn(run.last(peer)));
   return {picture, saved};
 }
 
@@ -215,7 +215,7 @@ async function night(state, id) {
     CrowdUntil - CrowdFrom + 20_000));
   const draws = new Map(peers.map(peer => [peer, drawsSince(peer, marks.get(peer), drawRow)]));
   const span = window.busiestSpan(draws.get(host), CrowdFrom, CrowdUntil, 10_000);
-  const crowded = Object.fromEntries(peers.map((peer, index) => [peer.role, window.frameTimes(draws.get(peer), ...span,
+  const crowded = Object.fromEntries(peers.map((peer, index) => [peer.role, window.crowdTimes(draws.get(peer), ...span,
     crowds[index].saved)]));
   const same = sameNight(state, marks, span);
   return finish(state, id, start, {first: first.drawFrame, identity, roster, kept: kept.length, camped, evening, hits, cues,

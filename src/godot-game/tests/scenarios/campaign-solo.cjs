@@ -16,7 +16,7 @@ const {key, copy} = run;
 const {campaignContent, clockEdges, passTo, fightTo, reading, requireRule, requireTime, resetRun, closeCampaign, stream,
   auditRows, portalHit, siteOf, waitWorks} = base;
 const {paths, MapKey, windowIo, enter, shot, found, extent, visible, after, walk, foodInSlot, ownFacts, clickedOnly,
-  textFits, markersOf, sideBySide, skyOf, skyRow, picturePixels, muteSound, buyWarriors, arrivesAtNight, zombiesInView,
+  textFits, markersOf, sideBySide, skyOf, skyRow, picturePixels, muteSound, buyWarriors, arrivesAtNight,
   drawMark, drawsSince, drawRow, busiestSpan, frameTimes, legPace, effectShows, promptState, takesKey, stageLook,
   cardAbove, above, quietDestruction, takeItem, inSlot, dropFrom, slotNode, openInventory, closeInventory} = window;
 
@@ -237,7 +237,7 @@ function nightWatch(state, peer, content) {
   const stainMs = content.zombies.bloater.lifetimeSeconds * 1000;
   const effect = kind => draw => effectShows(draw, kind, bloaters, stainMs);
   const wanted = {
-    crowd: draw => Object.keys(zombiesInView(draw)).length >= 3 && draw.input.campaign.Sky.Body === 'moon',
+    crowd: draw => window.crowdDrawn(draw) === null,
     spit: effect('Spits'),
     splash: effect('Splashes'),
     burst: effect('Bursts'),
@@ -302,10 +302,10 @@ async function mutedNight(state, peer, start, content, first) {
   const nightMark = drawMark(peer);
   await watch(CrowdUntil);
   await after(peer, row => reading.of(row).now >= CrowdUntil, 'the crowd at the wall', 0);
-  if (!pictures.crowd) throw new Error('CAMPAIGN_VIEW_EMPTY');
+  if (!pictures.crowd) throw new Error('CAMPAIGN_VIEW_EMPTY ' + window.crowdDrawn(run.last(peer)));
   const nightDraws = drawsSince(peer, nightMark, drawRow);
   const span = busiestSpan(nightDraws, CrowdFrom, CrowdUntil, 10_000);
-  const crowded = frameTimes(nightDraws, ...span, saved);
+  const crowded = window.crowdTimes(nightDraws, ...span, saved);
   const legs = legPace(nightDraws, ...span);
 
   // Two spitters of this side come after the crowd and spit over the wall. After that there is time for the way to the
