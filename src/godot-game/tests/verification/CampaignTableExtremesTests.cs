@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -9,6 +8,8 @@ using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Session;
 using Shouldly;
 using Xunit;
+using static KingdomZombies.Verification.Tests.CampaignTableLimitsTests;
+using static KingdomZombies.Verification.Tests.CampaignTableNumbers;
 using static KingdomZombies.Verification.Tests.CampaignTableRuleTests;
 
 namespace KingdomZombies.Verification.Tests;
@@ -43,24 +44,23 @@ public sealed class CampaignTableExtremesTests
         string[] fields = [.. Numbers(node: Table(path: path), at: "").Where(predicate: field =>
                 field.StartsWith(value: part, comparisonType: StringComparison.Ordinal) && !Row(field: field))];
         fields.ShouldNotBeEmpty();
-        int played = 0;
+        Dictionary<string, FieldLimit> limits = path is Combat ? [] : Documented(path: path);
+        List<string> idle = [];
         foreach (string field in fields)
         {
-            foreach (decimal[] values in new[] { _lowest, _highest })
+            decimal[][] ends = limits.TryGetValue(key: field, value: out FieldLimit? limit)
+                    ? [[limit.Lowest], [limit.Highest]] : [_lowest, _highest];
+            foreach (decimal[] values in ends)
             {
-                foreach (decimal value in values)
+                decimal? value = Played(path: path, field: field, values: values);
+                if (value is null)
                 {
-                    if (Tables(path: path, field: field, value: value) is { } tables)
-                    {
-                        Play(tables: tables, name: FormattableString.Invariant(formattable: $"{field} {value}"));
-                        played++;
-                        break;
-                    }
+                    idle.Add(item: field + " " + string.Join(separator: " ", values: values));
                 }
             }
         }
 
-        played.ShouldBeGreaterThanOrEqualTo(expected: fields.Length);
+        idle.ShouldBeEmpty();
     }
 
     /// <summary>The run of the fight has zombies of all kinds, and they reach and strike the camp.</summary>
@@ -80,20 +80,13 @@ public sealed class CampaignTableExtremesTests
     private const string Weights = "/variantWeights/";
     private const string StageId = "/stageId";
 
-    /// <summary>The candidates for the lowest and the highest accepted value of a field, the outermost first.</summary>
+    /// <summary>
+    /// The candidates for the lowest and the highest accepted value of a field of the combat table, the outermost
+    /// first. The field reference names the limits of the other tables.
+    /// </summary>
     private static readonly decimal[] _lowest = [0, 0.001m, 1, 2, 4, 9, 10, 30];
 
     private static readonly decimal[] _highest = [1_000_000, 10_000, 1000, 600, 100, 55, 48, 30, 25, 20, 8, 4, 1, 0];
-
-    /// <summary>The numbers of a rally that stand in two tables.</summary>
-    private static readonly Dictionary<string, string> _shared = new(comparer: StringComparer.Ordinal)
-    {
-        ["/rally/price"] = "/army/assaultPrice",
-        ["/rally/locationInsideWallUnits"] = "/army/rallyInsideWallUnits",
-        ["/rally/threatEngagementUnits"] = "/army/threatEngagementUnits",
-        ["/rally/archerFiringUnits"] = "/army/archerFiringUnits",
-        ["/rally/rebalanceSeconds"] = "/army/rebalanceIntervalSeconds",
-    };
 
     private static readonly Lazy<RunDefinitions> _tables = new(valueFactory: () => Load(edits: Mixed()));
 
@@ -110,28 +103,26 @@ public sealed class CampaignTableExtremesTests
                     field: FormattableString.Invariant(formattable: $"/archetypes/{index}/health"), value: 4000))];
     }
 
+    /// <summary>Plays the first of the values that loads, and gives it, or null when none of them loads.</summary>
+    private static decimal? Played(string path, string field, decimal[] values)
+    {
+        foreach (decimal value in values)
+        {
+            if (Tables(path: path, field: field, value: value) is { } tables)
+            {
+                Play(tables: tables, name: FormattableString.Invariant(formattable: $"{field} {value}"));
+                return value;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Loads the tables with one other value, or gives null when the loader refuses it.</summary>
     private static RunDefinitions? Tables(string path, string field, decimal value)
     {
-        List<(string path, string field, JsonNode? value)> edits = [.. Mixed(), (path, field, value)];
-        if (path is Portals && _shared.TryGetValue(key: field, value: out string? copy))
-        {
-            edits.Add(item: (Jobs, copy, value));
-        }
-
-        if (field is "/regular/releaseSeconds")
-        {
-            edits.Add(item: (Progression, field, value));
-        }
-
-        if (path is Loot && field.StartsWith(value: "/guarantees/archer/arrows/",
-                comparisonType: StringComparison.Ordinal))
-        {
-            string text = field[^1] is '0' ? FormattableString.Invariant(formattable: $"{value}-48")
-                    : FormattableString.Invariant(formattable: $"24-{value}");
-            edits.Add(item: (Zombies, "/archetypes/5/guarantee", "usable-bow-and-" + text + "-arrows"));
-        }
-
+        List<(string path, string field, JsonNode? value)> edits = [.. Mixed(), .. Together(path: path, field: field,
+                value: value)];
         try
         {
             return Load(edits: [.. edits]);
@@ -213,18 +204,5 @@ public sealed class CampaignTableExtremesTests
     {
         return new[] { Days, Weights, StageId }.Any(predicate: part => field.Contains(value: part,
                 comparisonType: StringComparison.Ordinal));
-    }
-
-    /// <summary>Lists every number below a node, by the steps to it.</summary>
-    private static IEnumerable<string> Numbers(JsonNode? node, string at)
-    {
-        return node switch
-        {
-            JsonObject part => part.SelectMany(selector: pair => Numbers(node: pair.Value, at: at + "/" + pair.Key)),
-            JsonArray list => list.Index().SelectMany(selector: row => Numbers(node: row.Item, at: at + "/"
-                    + row.Index.ToString(provider: CultureInfo.InvariantCulture))),
-            JsonValue value when value.GetValueKind() is JsonValueKind.Number => [at],
-            _ => [],
-        };
     }
 }
