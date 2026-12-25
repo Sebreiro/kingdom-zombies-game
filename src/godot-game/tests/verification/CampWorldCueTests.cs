@@ -18,6 +18,7 @@ using Art = KingdomZombies.Foundation.Camp.Cues.CampArtCatalog;
 using CampAudio = KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio;
 using Cue = KingdomZombies.Foundation.Camp.Cues.CampCue;
 using CueKind = KingdomZombies.Foundation.Camp.Cues.CampCueKind;
+using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
 using State = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState;
 
 namespace KingdomZombies.Verification.Tests;
@@ -209,6 +210,29 @@ public sealed class CampWorldCueTests
             Inside(cue: cue);
             (cue.Frame.Y + cue.Frame.Height).ShouldBeLessThan(expected: 648);
         }
+    }
+
+    /// <summary>
+    /// The frame of a workshop is lower than the name of a player in front of it (y 387 to 419), so its sign and its
+    /// work bar move up over that name with 4 px between them. A name beside them moves neither.
+    /// </summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void WorldCueBox_NameOfAPlayer_StaysReadable(int workers)
+    {
+        object site = Site(id: "left.workshop.1", kind: "Workshop", side: "Left", x: 0, tier: 0, state: "Frame",
+                health: 75, maximum: 300, order: "Construction", orderTier: 1, done: 1, total: 50, workers: workers);
+        JsonElement world = World(sites: [site], actorX: 0);
+        FoundationCampCopy copy = CampTabTests.English();
+        Art art = Packaged();
+        var name = new Rect(x: 592, y: 387, width: 96, height: 32);
+        Cue alone = Cues(copy: copy, art: art, world: world).ShouldHaveSingleItem();
+        alone.Frame.Intersects(other: name).ShouldBeTrue(customMessage: "the picture is lower than the name");
+        Cue over = Cues(copy: copy, art: art, world: world, names: name).ShouldHaveSingleItem();
+        over.Frame.ShouldBe(expected: alone.Frame with { Y = 387 - 4 - alone.Frame.Height });
+        Cues(copy: copy, art: art, world: world, names: name with { X = 700 }).ShouldHaveSingleItem()
+                .Frame.ShouldBe(expected: alone.Frame);
     }
 
     /// <summary>
@@ -910,14 +934,14 @@ public sealed class CampWorldCueTests
             Art art)
     {
         return state.Build(copy: copy, world: readback.World, local: Owner, worldOffsetX: Offset(readback: readback),
-                viewportWidth: 1280, sessionId: readback.Roster.SessionId, art: art);
+                viewportWidth: 1280, sessionId: readback.Roster.SessionId, art: art, names: []);
     }
 
     private static ImmutableArray<Cue> Cues(FoundationCampCopy copy, Art art, JsonElement? world,
-            string? local = Owner)
+            string? local = Owner, params Rect[] names)
     {
         return new State().Build(copy: copy, world: world, local: local, worldOffsetX: 640, viewportWidth: 1280,
-                sessionId: "seeded", art: art);
+                sessionId: "seeded", art: art, names: [.. names]);
     }
 
     private static CampCueSite Row(FoundationRunReadback readback)
@@ -1030,7 +1054,7 @@ public sealed class CampWorldCueTests
     private static ImmutableArray<Cue> Build(State state, FoundationCampCopy copy, Art art, JsonElement world)
     {
         return state.Build(copy: copy, world: world, local: Owner, worldOffsetX: 640, viewportWidth: 1280,
-                sessionId: "seeded", art: art);
+                sessionId: "seeded", art: art, names: []);
     }
 
     /// <summary>Builds a spectator's interruption cues with the camera centred on survivor-02.</summary>
@@ -1042,7 +1066,7 @@ public sealed class CampWorldCueTests
                 StringComparer.Ordinal.Equals(x: actor.GetProperty(propertyName: "Id").GetString(), y: Second))
                 .GetProperty(propertyName: "X").GetDecimal();
         return [.. state.Build(copy: copy, world: world, local: null, worldOffsetX: 640 - ((double)(x - origin) * 16
-                / 1000 * Zoom), viewportWidth: 1280, sessionId: sessionId, art: art).Where(predicate: cue =>
+                / 1000 * Zoom), viewportWidth: 1280, sessionId: sessionId, art: art, names: []).Where(predicate: cue =>
                         cue.Kind is CueKind.Danger or CueKind.Nightfall)];
     }
 

@@ -66,11 +66,12 @@ internal sealed class FoundationCampCues : IDisposable
         ImmutableArray<Inside> labels;
         try
         {
+            ImmutableArray<Rect> names = Names(world: world);
             cues = _state.Build(copy: _copy, world: data, local: local, worldOffsetX: world.Position.X,
-                    viewportWidth: viewportWidth, sessionId: readback.Roster.SessionId, art: art);
+                    viewportWidth: viewportWidth, sessionId: readback.Roster.SessionId, art: art, names: names);
             labels = Inside.Build(copy: _copy, world: data, worldOffsetX: world.Position.X,
                     viewportWidth: viewportWidth, art: art, taken: cues.Select(selector: cue => cue.Frame)
-                            .Concat(second: Names(world: world)));
+                            .Concat(second: names));
         }
         catch (InvalidDataException)
         {
@@ -239,8 +240,8 @@ internal sealed class FoundationCampCues : IDisposable
     }
 
     /// <summary>
-    /// Gets the screen frames of the names over the players, which the world draws below this layer: a label of the
-    /// people inside must not hide one.
+    /// Gets the screen frames of the names over the players, which the world draws below this layer: neither a cue nor
+    /// a label of the people inside may hide one.
     /// </summary>
     private ImmutableArray<Rect> Names(Node2D world)
     {

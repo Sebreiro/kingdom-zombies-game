@@ -37,11 +37,13 @@ internal sealed class FoundationCampCueState
     /// <summary>
     /// Builds the visible world cues of one public world: a work bar or waiting marker for each ordered site within
     /// 20 u of the local living survivor, and a 2 s interruption cue for each fresh committed interruption whose
-    /// survivor is in the camera view, stacked in ordinal (Kind, Subject) order and clamped into
-    /// <see cref="CampCueStyle.Box"/>. Each interruption is handled once per session, keyed by (Id, Kind, At).
+    /// survivor is in the camera view, stacked in ordinal (Kind, Subject) order over each other and over every frame
+    /// in <paramref name="names"/>, the names of the players, and clamped into <see cref="CampCueStyle.Box"/>. Each
+    /// interruption is handled once per session, keyed by (Id, Kind, At).
     /// </summary>
     internal ImmutableArray<CampCue> Build(FoundationCampCopy copy, JsonElement? world, string? local,
-            double worldOffsetX, double viewportWidth, string sessionId, CampArtCatalog art)
+            double worldOffsetX, double viewportWidth, string sessionId, CampArtCatalog art,
+            ImmutableArray<Rect> names)
     {
         if (!StringComparer.Ordinal.Equals(x: _session, y: sessionId))
         {
@@ -77,7 +79,7 @@ internal sealed class FoundationCampCueState
 
         cues.AddRange(collection: Interrupts(copy: copy, events: events, actors: actors, scene: scene,
                 elapsed: elapsed));
-        return Arrange(cues: cues);
+        return Arrange(cues: cues, names: names);
     }
 
     /// <summary>
@@ -228,11 +230,14 @@ internal sealed class FoundationCampCueState
 
     /// <summary>
     /// Stacks overlapping cues upward by their height plus <see cref="CampCueStyle.StackGapPixels"/> in ordinal
-    /// (Kind, Subject) order, then clamps every frame into <see cref="CampCueStyle.Box"/>.
+    /// (Kind, Subject) order, also over the names of the players, then clamps every frame into
+    /// <see cref="CampCueStyle.Box"/>. The frame of a new barracks, sawmill or workshop is lower than the name of a
+    /// player in front of it, so its sign would hide that name.
     /// </summary>
-    private static ImmutableArray<CampCue> Arrange(List<CampCue> cues)
+    private static ImmutableArray<CampCue> Arrange(List<CampCue> cues, ImmutableArray<Rect> names)
     {
         List<CampCue> placed = [];
+        List<Rect> taken = [.. names];
         foreach (CampCue cue in cues.OrderBy(keySelector: item => item.Kind).ThenBy(keySelector: item => item.Subject,
                 comparer: StringComparer.Ordinal))
         {
@@ -241,14 +246,15 @@ internal sealed class FoundationCampCueState
             while (moved)
             {
                 moved = false;
-                foreach (CampCue other in placed.Where(predicate: other => other.Frame.Intersects(other: frame)))
+                foreach (Rect other in taken.Where(predicate: other => other.Intersects(other: frame)))
                 {
-                    frame = frame with { Y = other.Frame.Y - StackGapPixels - frame.Height };
+                    frame = frame with { Y = other.Y - StackGapPixels - frame.Height };
                     moved = true;
                 }
             }
 
             placed.Add(item: cue with { Frame = frame });
+            taken.Add(item: frame);
         }
 
         return [.. placed.Select(selector: cue => cue with { Frame = Clamp(frame: cue.Frame) })];
