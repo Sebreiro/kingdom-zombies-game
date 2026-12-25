@@ -503,6 +503,82 @@ public sealed class CampDefeatTests
                 .ShouldBeTrue();
     }
 
+    /// <summary>
+    /// Starts a run at the main building with three players. The host has a bow, food and money and is hurt. The guest
+    /// holds a drawn bow or an open bag. The third player is dead, and the wait for a respawn is over.
+    /// </summary>
+    internal static FoundationSession Room(bool bag)
+    {
+        FoundationSession session = CampaignRootTests.Authored();
+        ItemActionController guest = SurvivorsDeathTests.Join(session: session);
+        _ = SurvivorsDeathTests.Join(session: session, binding: "third");
+        foreach (string owner in new[] { SurvivorsMeleeTests.Owner, "survivor-02" })
+        {
+            _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "right-hand", owner: owner);
+            _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-02", slot: "left-hand", owner: owner,
+                    quantity: 9);
+        }
+
+        _ = CampRecruitTests.Fund(session: session, amount: 100);
+        _ = CampSaleTests.Carry(session: session, definitionId: "IT-08", quantity: 1, x: 1);
+        Slay(session: session, victims: "survivor-03");
+        session.Step(elapsedMilliseconds: (long)session.Definitions.RespawnDelay);
+        session.TryUpdateVitals(survivorId: SurvivorsMeleeTests.Owner, health: 50, stamina: 100).ShouldBeTrue();
+        if (bag)
+        {
+            session.Postures.Bag(controller: guest, open: true).ShouldBeTrue();
+        }
+        else
+        {
+            session.Postures.Draw(controller: guest, sequence: 1, drawn: true, aim: _aim).ShouldBe(
+                    expected: CombatStatus.Accepted);
+        }
+
+        return session;
+    }
+
+    /// <summary>Uses one entry of the session and writes its answer.</summary>
+    internal static string Act(FoundationSession session, string entry)
+    {
+        const string Free = "survivor-05";
+        ItemActionController host = SurvivorsMeleeTests.Control();
+        RunPublication root = Root(session: session);
+        return entry switch
+        {
+            "attack" => session.Attack(controller: host, sequence: 1, aim: _aim).Status.ToString(),
+            "attack-guest" => session.Attack(controller: new ItemActionController(sessionId: "combat",
+                    bindingId: "guest", generation: session.Population.FindLease(bindingId: "guest").ShouldNotBeNull()
+                            .Generation), sequence: 2, aim: _aim).Status.ToString(),
+            "attack-free" => session.AttackUncontrolled(survivorId: Free, sequence: 1).Status.ToString(),
+            "food" => session.ConsumeFood(controller: host, sequence: 1, request: new FoodRequest(
+                    expected: session.Inventory.PathTo(itemId: Food(root: root).Id).ShouldNotBeNull())).Status
+                    .ToString(),
+            "camp" => CampRecruitTests.Recruit(session: session, sequence: 1).Item1.ToString(),
+            "rally" => RallyOrderTests.Send(session: session, sequence: 1).status.ToString(),
+            "recall" => RallyOrderTests.Recall(session: session, sequence: 1, rally: "left.rally",
+                    order: "assault.left.1").status.ToString(),
+            "motion" => session.TryAcceptMotion(controller: host, sequence: 1, input: new LocomotionInput(left: false,
+                    right: true, sprint: false, jump: true)).accepted.ToString(),
+            "view" => session.ReadBow(controller: host, aim: _aim) is null ? "None" : "Some",
+            "draw" => session.Postures.Draw(controller: host, sequence: 1, drawn: true, aim: _aim).ToString(),
+            "bag" => session.Postures.Bag(controller: host, open: true).ToString(),
+            "edit" => session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(
+                    items: inventory.Items.Remove(item: Food(root: root)), nextItemId: inventory.NextItemId))
+                    .ToString(),
+            "respawn" => Respawn(session: session, binding: "third").ToString(),
+            "wire-respawn" => session.DispatchRunRespawns(session: "combat", requests: [("third", "third-player",
+                    session.ReadSuccession(bindingId: "third").ShouldNotBeNull().DeathGeneration.GetValueOrDefault(),
+                    1)]).Single().status,
+            "hostile" => session.TryAddHostile(id: "new", position: 0, facing: 1, health: 1).ToString(),
+            "vitals" => session.TryUpdateVitals(survivorId: Free, health: 1, stamina: 1).ToString(),
+            "world" => session.TryReplaceRunWorld(candidate: root.World).ToString(),
+            "join" => session.AddParticipant(bindingId: "new", playerId: "new-player", actorId: "new-actor",
+                    label: "new").ToString(),
+            _ => entry.StartsWith(value: "wire-", comparisonType: StringComparison.Ordinal)
+                    ? Wire(session: session, kind: entry["wire-".Length..]) : Quiet(session: session, entry: entry),
+        };
+    }
+
     /// <summary>Gives the world with this health of the main building.</summary>
     internal static RunWorld WithMain(RunWorld world, decimal health)
     {
@@ -589,82 +665,6 @@ public sealed class CampDefeatTests
                 .GetValueOrDefault();
         return session.RequestRespawns(requests: [new SuccessionRequest(sessionId: "combat", bindingId: binding,
                 deathGeneration: death, sequence: 1)]).Single().Status;
-    }
-
-    /// <summary>
-    /// Starts a run at the main building with three players. The host has a bow, food and money and is hurt. The guest
-    /// holds a drawn bow or an open bag. The third player is dead, and the wait for a respawn is over.
-    /// </summary>
-    private static FoundationSession Room(bool bag)
-    {
-        FoundationSession session = CampaignRootTests.Authored();
-        ItemActionController guest = SurvivorsDeathTests.Join(session: session);
-        _ = SurvivorsDeathTests.Join(session: session, binding: "third");
-        foreach (string owner in new[] { SurvivorsMeleeTests.Owner, "survivor-02" })
-        {
-            _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "right-hand", owner: owner);
-            _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-02", slot: "left-hand", owner: owner,
-                    quantity: 9);
-        }
-
-        _ = CampRecruitTests.Fund(session: session, amount: 100);
-        _ = CampSaleTests.Carry(session: session, definitionId: "IT-08", quantity: 1, x: 1);
-        Slay(session: session, victims: "survivor-03");
-        session.Step(elapsedMilliseconds: (long)session.Definitions.RespawnDelay);
-        session.TryUpdateVitals(survivorId: SurvivorsMeleeTests.Owner, health: 50, stamina: 100).ShouldBeTrue();
-        if (bag)
-        {
-            session.Postures.Bag(controller: guest, open: true).ShouldBeTrue();
-        }
-        else
-        {
-            session.Postures.Draw(controller: guest, sequence: 1, drawn: true, aim: _aim).ShouldBe(
-                    expected: CombatStatus.Accepted);
-        }
-
-        return session;
-    }
-
-    /// <summary>Uses one entry of the session and writes its answer.</summary>
-    private static string Act(FoundationSession session, string entry)
-    {
-        const string Free = "survivor-05";
-        ItemActionController host = SurvivorsMeleeTests.Control();
-        RunPublication root = Root(session: session);
-        return entry switch
-        {
-            "attack" => session.Attack(controller: host, sequence: 1, aim: _aim).Status.ToString(),
-            "attack-guest" => session.Attack(controller: new ItemActionController(sessionId: "combat",
-                    bindingId: "guest", generation: session.Population.FindLease(bindingId: "guest").ShouldNotBeNull()
-                            .Generation), sequence: 2, aim: _aim).Status.ToString(),
-            "attack-free" => session.AttackUncontrolled(survivorId: Free, sequence: 1).Status.ToString(),
-            "food" => session.ConsumeFood(controller: host, sequence: 1, request: new FoodRequest(
-                    expected: session.Inventory.PathTo(itemId: Food(root: root).Id).ShouldNotBeNull())).Status
-                    .ToString(),
-            "camp" => CampRecruitTests.Recruit(session: session, sequence: 1).Item1.ToString(),
-            "rally" => RallyOrderTests.Send(session: session, sequence: 1).status.ToString(),
-            "recall" => RallyOrderTests.Recall(session: session, sequence: 1, rally: "left.rally",
-                    order: "assault.left.1").status.ToString(),
-            "motion" => session.TryAcceptMotion(controller: host, sequence: 1, input: new LocomotionInput(left: false,
-                    right: true, sprint: false, jump: true)).accepted.ToString(),
-            "view" => session.ReadBow(controller: host, aim: _aim) is null ? "None" : "Some",
-            "draw" => session.Postures.Draw(controller: host, sequence: 1, drawn: true, aim: _aim).ToString(),
-            "bag" => session.Postures.Bag(controller: host, open: true).ToString(),
-            "edit" => session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(
-                    items: inventory.Items.Remove(item: Food(root: root)), nextItemId: inventory.NextItemId))
-                    .ToString(),
-            "respawn" => Respawn(session: session, binding: "third").ToString(),
-            "wire-respawn" => session.DispatchRunRespawns(session: "combat", requests: [("third", "third-player",
-                    session.ReadSuccession(bindingId: "third").ShouldNotBeNull().DeathGeneration.GetValueOrDefault(),
-                    1)]).Single().status,
-            "hostile" => session.TryAddHostile(id: "new", position: 0, facing: 1, health: 1).ToString(),
-            "vitals" => session.TryUpdateVitals(survivorId: Free, health: 1, stamina: 1).ToString(),
-            "world" => session.TryReplaceRunWorld(candidate: root.World).ToString(),
-            "join" => session.AddParticipant(bindingId: "new", playerId: "new-player", actorId: "new-actor",
-                    label: "new").ToString(),
-            _ => entry.StartsWith(value: "wire-", comparisonType: StringComparison.Ordinal)
-                    ? Wire(session: session, kind: entry["wire-".Length..]) : Quiet(session: session, entry: entry),
-        };
     }
 
     /// <summary>Uses an entry that gives no answer, and says whether the root is still the same.</summary>

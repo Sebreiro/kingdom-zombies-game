@@ -1,0 +1,145 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using System.Text.Json.Nodes;
+using KingdomZombies.Core.Session;
+using Shouldly;
+using Xunit;
+
+namespace KingdomZombies.Verification.Tests;
+
+/// <summary>
+/// Proves that the counters of a changed save cannot stop a run. The run shoots, recruits, moves, loses a survivor to a
+/// zombie and gives a dead player a new one, so every counter is used.
+/// </summary>
+[Trait("Tier", "1")]
+public sealed class SavedCounterTests
+{
+    /// <summary>A save with a counter at its end is refused, or its run goes on and can be saved again.</summary>
+    [Theory]
+    [InlineData("Revision")]
+    [InlineData("Elapsed")]
+    [InlineData("Camp/NextEventSequence")]
+    [InlineData("Camp/People/NextRecruitOrdinal")]
+    [InlineData("Population/LastControlGeneration")]
+    [InlineData("Inventory/NextItemId")]
+    [InlineData("Combat/LastArrowId")]
+    [InlineData("Loot/LastTargetId")]
+    [InlineData("Intents/0/Sequence")]
+    [InlineData("Inventory/StashPageCount", int.MaxValue)]
+    [InlineData("Succession/DrawPosition", 1_000_000)]
+    [InlineData("Camp/Resources/WildlifeDraw", 1_000_000)]
+    public void CounterAtItsEnd_NeverStopsTheRun(string counter, long end = long.MaxValue)
+    {
+        for (int below = 0; below < 3; below++)
+        {
+            byte[] data = Changed(counter: counter, value: end - below);
+            FoundationSession run = CampaignRootTests.Authored();
+            if (run.TryRestoreRunSnapshot(data: data, error: out string? error))
+            {
+                _ = Played(run: run);
+                CampOrderTests.RoundTrip(session: run);
+            }
+            else
+            {
+                error.ShouldStartWith(expected: "RUN_SNAPSHOT_COUNTER_");
+            }
+        }
+    }
+
+    /// <summary>
+    /// A counter that a run cannot go on without keeps half of its numbers free. The last value with this room loads,
+    /// and every action and step goes on from there.
+    /// </summary>
+    [Theory]
+    [InlineData("Revision", "REVISION")]
+    [InlineData("Elapsed", "ELAPSED")]
+    [InlineData("Camp/NextEventSequence", "CAMP_EVENT")]
+    [InlineData("Loot/LastTargetId", "LOOT_TARGET")]
+    [InlineData("Intents/0/Sequence", "INTENT")]
+    [InlineData("Succession/DrawPosition", "SUCCESSION_DRAW", 500_000)]
+    public void CounterWithRoom_LoadsAndGoesOn(string counter, string name, long limit = long.MaxValue / 2)
+    {
+        FoundationSession run = CampaignRootTests.Authored();
+        CampCoherenceTests.Rejects(session: run, data: Changed(counter: counter, value: limit + 1)).ShouldBe(
+                expected: "RUN_SNAPSHOT_COUNTER_" + name);
+        run.TryRestoreRunSnapshot(data: Changed(counter: counter, value: limit), error: out string? error).ShouldBeTrue(
+                customMessage: error);
+        Played(run: run).ShouldBe(expected: ["Accepted", "Accepted", "Assigned"]);
+        Value(root: Parsed(data: run.CaptureRunSnapshot()), path: counter).GetValue<long>().ShouldBeGreaterThan(
+                expected: limit);
+        run.Population.Survivors.Single(predicate: row => row.Id is Victim).Health.ShouldBe(expected: 0);
+    }
+
+    private const string Victim = "survivor-04";
+    private static readonly ImmutableArray<string> _actions = ["camp", "attack", "respawn"];
+
+    /// <summary>A run with three players at the main building, and a zombie at a survivor with one health.</summary>
+    private static readonly Lazy<ImmutableArray<byte>> _start = new(valueFactory: Prepare);
+
+    private static ImmutableArray<byte> Prepare()
+    {
+        FoundationSession run = CampDefeatTests.Room(bag: false);
+        Walk(run: run);
+        _ = ZombieArchetypeTests.Zombie(session: run, archetype: "runner", x: CampOrderTests.Relative(session: run,
+                x: 1500));
+        CampOrderTests.Seed(session: run, edit: root =>
+        {
+            CampSafetyTests.Survivor(root: root, id: Victim)["Health"] = 1;
+            CampSafetyTests.Move(root: root, id: Victim, x: CampOrderTests.Relative(session: run, x: 1400));
+        });
+        return [.. run.CaptureRunSnapshot()];
+    }
+
+    /// <summary>Recruits, shoots, replaces a dead player, moves and steps until the zombie has killed.</summary>
+    private static ImmutableArray<string> Played(FoundationSession run)
+    {
+        ImmutableArray<string> answers = [.. _actions.Select(selector: action => CampDefeatTests.Act(session: run,
+                entry: action))];
+        Walk(run: run);
+        for (int second = 0; second < 4; second++)
+        {
+            run.Step(elapsedMilliseconds: 1000);
+        }
+
+        return answers;
+    }
+
+    private static void Walk(FoundationSession run)
+    {
+        run.Advance(command: new FoundationMovementCommand(sessionId: "combat", playerId: "host", actorId: "actor",
+                direction: 1), elapsedMilliseconds: 16);
+    }
+
+    /// <summary>Changes one counter. The time of the run takes its day with it.</summary>
+    private static byte[] Changed(string counter, long value)
+    {
+        JsonNode root = Parsed(data: [.. _start.Value]);
+        int last = counter.LastIndexOf(value: '/');
+        Value(root: root, path: counter[..Math.Max(val1: last, val2: 0)])[counter[(last + 1)..]] = value;
+        if (counter is "Elapsed")
+        {
+            JsonNode clock = Value(root: root, path: "Camp/Clock");
+            clock["PhaseStartedAt"] = value - 1000;
+            clock["PhaseEndsAt"] = long.MaxValue;
+        }
+
+        return Encoding.UTF8.GetBytes(s: root.ToJsonString());
+    }
+
+    private static JsonNode Parsed(byte[] data)
+    {
+        return JsonNode.Parse(utf8Json: data).ShouldNotBeNull();
+    }
+
+    private static JsonNode Value(JsonNode root, string path)
+    {
+        IEnumerable<string> steps = path.Split(separator: '/').Where(predicate: step => step.Length > 0);
+        return steps.Aggregate(seed: root, func: (node, step) => (int.TryParse(s: step,
+                provider: CultureInfo.InvariantCulture, result: out int index) ? node[index] : node[step])
+                .ShouldNotBeNull());
+    }
+}

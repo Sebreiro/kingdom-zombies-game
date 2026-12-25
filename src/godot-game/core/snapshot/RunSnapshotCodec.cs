@@ -137,6 +137,7 @@ internal static class RunSnapshotCodec
 
     private static void ValidateRun(RunPublication root, RunSnapshotDocument document)
     {
+        ValidateCounters(document: document);
         var survivors = root.Population.Survivors
                 .ToDictionary(keySelector: survivor => survivor.Id, comparer: StringComparer.Ordinal);
         ValidatePopulation(root: root, survivors: survivors, issued: document.Population.IssuedBindings);
