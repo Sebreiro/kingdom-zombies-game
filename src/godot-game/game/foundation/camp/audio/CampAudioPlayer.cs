@@ -107,7 +107,7 @@ internal sealed class CampAudioPlayer : IDisposable
     }
 
     /// <summary>
-    /// Plays the readback's committed work progress (07-25 interpretation 3) and the sounds of the campaign through the
+    /// Plays the readback's committed work progress and the sounds of the campaign through the
     /// one player.
     /// </summary>
     internal void ObserveWork(FoundationRunReadback? readback, string? local, Node parent)

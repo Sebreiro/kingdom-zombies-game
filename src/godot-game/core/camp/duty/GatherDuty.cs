@@ -170,7 +170,7 @@ internal static class GatherDuty
 
         /// <summary>
         /// Is true when one unit of the food fits the survivor's carried storage now, topping up only a cargo stack
-        /// (the collection rule of RunCampResources.Plants, 07-29 1B-WR-01). Nothing fits into a broken inventory: an
+        /// (the collection rule of RunCampResources.Plants). Nothing fits into a broken inventory: an
         /// earlier deposit of this pass is not checked before the end of the step.
         /// </summary>
         private bool Fits(string food, ImmutableArray<long> cargo)

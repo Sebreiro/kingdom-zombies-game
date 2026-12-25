@@ -579,7 +579,7 @@ public sealed class CampSeamTests
     }
 
     /// <summary>
-    /// The eligibility rows name only the ten camp kinds and none reports Unavailable (07-29 1A-IN-03: the stub
+    /// The eligibility rows name only the ten camp kinds and none reports Unavailable (the stub
     /// rows are gone); every priced row carries a non-negative price.
     /// </summary>
     [Fact]

@@ -207,7 +207,7 @@ internal sealed class FoundationCampInteraction
     /// Routes E, I and Escape for the site panel before <see cref="Decide"/> (UA-3). Open, the panel answers every
     /// command: E is consumed, I closes and Escape steps. Closed, E opens it only away from the main building, with
     /// the camp window and the own workspace closed, at least one site in reach and no rally that wins over it; every
-    /// other case gives None, so the window's route (main building, then the Phase 6 nearby workspace) keeps the rest.
+    /// other case gives None, so the window's route (main building, then the nearby workspace) keeps the rest.
     /// </summary>
     internal CampWindowSiteRoute DecideSite(InputWorkspaceCommand command, bool workspaceOpen)
     {

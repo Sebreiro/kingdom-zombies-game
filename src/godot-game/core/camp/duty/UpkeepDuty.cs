@@ -71,7 +71,8 @@ internal static class UpkeepDuty
     /// hunger, with stash food, where a D-26 meal trip counts hunger only; arrows below the role's target, with
     /// stash arrows) and otherwise becomes Idle; a bow-role survivor outside
     /// danger that carries a usable bow but no arrows starts a RestockingArrows trip when the stash has arrows (a
-    /// missing bow stays with 07-14's Roles and the Equipment hook); otherwise null, always for a member of a squad.
+    /// missing bow stays with the duty of the role and the Equipment hook); otherwise null, always for a member of a
+    /// squad.
     /// A warrior whose side is attacked ends a trip that is not urgent: it still has an arrow, or it is not hungry.
     /// </summary>
     internal static CampPolicyOutcome? EssentialRestocking(CampPolicyContext context,
@@ -110,7 +111,7 @@ internal static class UpkeepDuty
 
     /// <summary>
     /// Decides equipment (AC-17) for an Idle, WaitingForEquipment, Guarding or CollectingEquipment survivor, after
-    /// 07-14's Roles yields: a CollectingEquipment stash trip continues while the stash still supplies a missing
+    /// the duty of the role yields: a CollectingEquipment stash trip continues while the stash still supplies a missing
     /// group or a stash plan exists, else becomes Idle; outside danger, missing essentials the stash supplies start
     /// a trip at once (an acquisition, not delayed by the interval); with the 20 s upgrade gate open, a survivor
     /// at the stash with a stash plan or carried broken gear decides there (Stage 0), and one away from it with a
