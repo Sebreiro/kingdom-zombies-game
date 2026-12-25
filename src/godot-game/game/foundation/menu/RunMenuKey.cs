@@ -7,6 +7,7 @@ internal enum RunMenuKey
     Next,
     Lower,
     Raise,
+    Clear,
     Accept,
     Escape,
 }

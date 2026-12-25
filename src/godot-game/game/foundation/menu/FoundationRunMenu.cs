@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Sound;
 using KingdomZombies.Proofs;
@@ -10,7 +11,8 @@ namespace KingdomZombies.Foundation.Menu;
 /// Runs the in-run menu over the world and its panels. Escape opens it when no panel is open; the world keeps
 /// running (section 3.2) but takes no input, because the menu wraps the panels as one input workspace. It uses every
 /// key itself before the engine's controls see one, so the arrows, Tab, Enter and Escape always act on the model. The
-/// start menu opens its sound page alone.
+/// start menu opens its sound page or its controls page alone. A field of the controls page that waits for its new
+/// button gets the next key or mouse button before anything else.
 /// </summary>
 internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
 {
@@ -29,18 +31,20 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     }
 
     internal FoundationRunMenu(Control root, MainThreadGateway gateway, FoundationInput input, SoundSettings sound,
-            IInputWorkspace panels, Func<FoundationCoordinator?> coordinator, Action leave, Action quit)
+            ControlNames names, IInputWorkspace panels, Func<FoundationCoordinator?> coordinator, Action leave,
+            Action quit)
     {
         gateway.RequireThread();
         _root = root;
         _gateway = gateway;
         _input = input;
         _sound = sound;
+        _names = names;
         _panels = panels;
         _coordinator = coordinator;
         _leave = leave;
         _quit = quit;
-        _model = new RunMenuModel(sound: sound);
+        _model = new RunMenuModel(sound: sound, controls: input.Controls);
     }
 
     internal bool Open => _model.Open;
@@ -71,10 +75,28 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
         }
     }
 
-    /// <summary>Uses a key while the menu is open. Mouse events go on to the menu's own controls.</summary>
+    /// <summary>Opens the controls page over the start menu.</summary>
+    internal void OpenControls()
+    {
+        _gateway.RequireThread();
+        if (_coordinator() is null)
+        {
+            Begin(show: _model.ShowControls);
+        }
+    }
+
+    /// <summary>
+    /// Uses a key while the menu is open. Mouse events go on to the menu's own controls, except a button that a waiting
+    /// field takes.
+    /// </summary>
     internal bool Route(InputEvent input)
     {
         _gateway.RequireThread();
+        if (input is InputEventMouseButton mouse)
+        {
+            return Take(mouse: mouse);
+        }
+
         if (_model.Open && input is InputEventMouseMotion)
         {
             _pointing = true;
@@ -92,10 +114,25 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
             _input.Set(key: (int)key.PhysicalKeycode, pressed: key.Pressed);
         }
 
-        if (key.Pressed && Command(key: key) is { } command
-                && (key.Echo ? command is not (RunMenuKey.Accept or RunMenuKey.Escape) : _input.FreshPress))
+        int code = (int)key.PhysicalKeycode;
+        if (!key.Pressed || (key.Echo && code == _taken))
         {
-            Apply(action: _model.Press(key: command, now: Now()));
+            return true;
+        }
+
+        _taken = null;
+        RunMenuKey? command = Command(key: key);
+        if (_model.Controls.Listening && command is not RunMenuKey.Escape)
+        {
+            if (_input.FreshPress && !key.Echo)
+            {
+                Capture(code: code);
+            }
+        }
+        else if (command is { } used && (key.Echo ? used is not (RunMenuKey.Accept or RunMenuKey.Escape
+                or RunMenuKey.Clear) : _input.FreshPress))
+        {
+            Apply(action: _model.Press(key: used, now: Now()));
         }
 
         return true;
@@ -120,7 +157,7 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     {
         _gateway.RequireThread();
         return new RunMenuObservation(model: _model, sound: _sound, buses: SoundBuses.Read(gateway: _gateway),
-                area: _model.Open ? _panel?.Area(entry: _model.Focused) : null,
+                area: _model.Open ? _panel?.Area(model: _model) : null,
                 role: _coordinator() is null ? null : Role());
     }
 
@@ -137,6 +174,7 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     private readonly MainThreadGateway _gateway;
     private readonly FoundationInput _input;
     private readonly SoundSettings _sound;
+    private readonly ControlNames _names;
     private readonly IInputWorkspace _panels;
     private readonly Func<FoundationCoordinator?> _coordinator;
     private readonly Action _leave;
@@ -145,6 +183,9 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     private RunMenuPanel? _panel;
     private Control? _returnTo;
     private bool _pointing;
+
+    /// <summary>The button a field has just taken: its repeats and its release do nothing else.</summary>
+    private int? _taken;
 
     private static long Now()
     {
@@ -162,9 +203,45 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
             Key.Left => RunMenuKey.Lower,
             Key.Right => RunMenuKey.Raise,
             Key.Enter or Key.KpEnter or Key.Space => RunMenuKey.Accept,
+            Key.Delete or Key.Backspace => RunMenuKey.Clear,
             Key.Escape => RunMenuKey.Escape,
             _ => null,
         };
+    }
+
+    /// <summary>
+    /// Gives a waiting field the pressed mouse button. The press and its release are used up, so nothing under the
+    /// pointer is clicked. The second press of a double click is used up without an effect: its first press chose the
+    /// field, and the player did not mean the button itself.
+    /// </summary>
+    private bool Take(InputEventMouseButton mouse)
+    {
+        _gateway.RequireThread();
+        int button = ControlInput.Code(mouse: mouse);
+        bool taken = mouse.Pressed ? _model.Controls.Listening : button == _taken;
+        _taken = button == _taken ? null : _taken;
+        if (mouse.Pressed && taken)
+        {
+            if (mouse.DoubleClick)
+            {
+                _taken = button;
+            }
+            else
+            {
+                Capture(code: button);
+            }
+        }
+
+        return taken;
+    }
+
+    private void Capture(int code)
+    {
+        _gateway.RequireThread();
+        _pointing = false;
+        _taken = code;
+        _model.Controls.Capture(code: code);
+        Present();
     }
 
     /// <summary>
@@ -223,7 +300,19 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
         if (_model.Open)
         {
             _panel ??= new RunMenuPanel(root: _root, gateway: _gateway, focus: Focus, use: Use,
-                    turn: (bus, percent) => _model.Turn(bus: bus, percent: percent, now: Now()));
+                    turn: (bus, percent) => _model.Turn(bus: bus, percent: percent, now: Now()), names: _names,
+                    focusField: (spot, hovered) =>
+                    {
+                        if (!hovered || _pointing)
+                        {
+                            _model.Controls.Focus(spot: spot);
+                        }
+                    },
+                    useField: spot =>
+                    {
+                        _model.Controls.Focus(spot: spot);
+                        Use(entry: spot.Entry);
+                    });
             if (owner is not null && !_panel.Owns(control: owner))
             {
                 _returnTo = owner;

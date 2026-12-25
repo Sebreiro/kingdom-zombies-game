@@ -1110,3 +1110,16 @@ Requested by the creator. It changes how the screens inside a run look and where
 - **Names of nearby inventories.** The stash is always "Camp stash". A survivor has the number of the People tab, for example "Survivor 7". Corpses and loot piles are numbered in the order the player first sees their names, for example "Corpse 1" and "Loot pile 2"; two players can have different numbers for the same pile. A name stays the same while the list changes, two inventories never share one, and no name shows an internal id.
 - **Unchanged.** Item rules, transfers, controls, all other wording, keyboard focus order, saves and network data. The stash filter of section 13.1 is still later work.
 - **Open.** At an interface scale of 150% in a 1280×720 window the three panels do not fit. The game has no interface scale setting yet; Phase 9 adds it and solves this case.
+
+### 17.10 Clicks in the inventory and changeable controls (2026-12-25)
+
+Requested by the creator. It changes how the player gives commands. It changes no item rule, no save and no network data.
+
+- **Left click.** A left click on a container opens it, whether the survivor carries it or it lies in the other open inventory. A left click on carried food eats one unit. A click on any other item does nothing. A press that becomes a drag is not a click. The right-click menu keeps all its entries.
+- **Ctrl + click.** This replaces "Quick transfer between open inventories" in section 13.2. With another inventory open, Ctrl + click takes an item out of it, or puts a carried item into the stash or into the open loot pile. In every other case it equips a carried item in a free slot that fits, the right hand before the left. When the item can go nowhere, the inventory says why. It never replaces an item that is already worn.
+- **Controls page.** The in-run menu and the start menu have a controls page. Each action has two fields, and each field takes one key or one mouse button (left, right, middle, fourth or fifth). The actions are the ones of the table in section 13.2 that exist in the game; quick transfer and splitting are held together with a click or a drag. The map key joins the page together with the map.
+- **Fixed inputs.** Escape, the keys inside menus, plain clicks and drags, and the right-click menu cannot be changed. Combinations of keys cannot be assigned.
+- **One button, one meaning.** A new button is taken away from every other action that listens in the same place, so a press never means two things. An action of the world and an action of the inventory can share a button, as Sprint and splitting share Shift. A mouse button given to a world action works only while no window is open.
+- **Safety.** A field can be cleared. The page names every action without a button, and "Reset to defaults" restores all of them. The menu always opens with Escape, so the page can always be reached. This is how section 13.2's "Rebinding cannot make an essential action permanently inaccessible" is met.
+- **Saving.** The controls are saved at once on this computer in their own file, separate from saves and from the host. A missing or damaged file gives the defaults.
+- **Hints.** The texts on the screen that name a key show the current one.

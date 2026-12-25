@@ -6,6 +6,7 @@ using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Camp.Audio;
 using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Camp.Tabs;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Menu;
@@ -42,10 +43,13 @@ internal sealed class RootScene : IDisposable
     {
         _gateway = gateway;
         _workspace = workspace;
+        _controls = input.Controls;
+        _names = new ControlNames(gateway: gateway, settings: _controls);
         _spectator = new FoundationSpectatorPanel(root: root, gateway: gateway, authority: coordinator);
         _worldInput = new FoundationWorldInput(root: root, gateway: gateway, input: input,
                 coordinator: coordinator, workspace: workspace, controlVisible: () => _spectator.State.CanDrive);
-        _inventory = new FoundationInventoryWorkspace(root: root, gateway: gateway, coordinator: coordinator);
+        _inventory = new FoundationInventoryWorkspace(root: root, gateway: gateway, coordinator: coordinator,
+                controls: _controls, names: _names);
         FoundationCampCopy copy = CampCopyLoader.Load(gateway: gateway);
         _camp = new FoundationCampWindow(root: root, gateway: gateway, coordinator: coordinator,
                 inventory: _inventory, copy: copy);
@@ -56,7 +60,7 @@ internal sealed class RootScene : IDisposable
         _campCues = new FoundationCampCues(root: root, gateway: gateway, copy: copy);
         _bag = new FoundationBagWorkspace(panels: _camp, halt: _worldInput.Halt,
                 submit: open => _ = coordinator()?.SubmitBag(open: open));
-        _hud = new FoundationHud(root: root, gateway: gateway, copy: copy, open: () =>
+        _hud = new FoundationHud(root: root, gateway: gateway, copy: copy, names: _names, open: () =>
         {
             if (_bag.Handle(command: InputWorkspaceCommand.Inventory))
             {
@@ -64,13 +68,13 @@ internal sealed class RootScene : IDisposable
                 _worldInput.Move();
             }
         });
-        _runMenu = new FoundationRunMenu(root: root, gateway: gateway, input: input, sound: Sound, panels: _bag,
-                coordinator: coordinator, leave: leave, quit: quit);
+        _runMenu = new FoundationRunMenu(root: root, gateway: gateway, input: input, sound: Sound, names: _names,
+                panels: _bag, coordinator: coordinator, leave: leave, quit: quit);
     }
 
     internal bool CanDrive => _spectator.State.CanDrive;
 
-    internal string? ReachHint => _camp.ReachHint;
+    internal string? ReachHint => _names.Reach(hint: _camp.ReachHint);
 
     /// <summary>Gets the volumes of this computer; every player of sounds or music uses its buses.</summary>
     internal SoundSettings Sound { get; }
@@ -118,6 +122,11 @@ internal sealed class RootScene : IDisposable
         return _runMenu.TryOpen();
     }
 
+    internal void OpenControls()
+    {
+        _runMenu.OpenControls();
+    }
+
     internal void OpenSound()
     {
         _runMenu.OpenSound();
@@ -129,7 +138,7 @@ internal sealed class RootScene : IDisposable
             long now)
     {
         FoundationHud.Project(root: root, snapshot: snapshot, bindingId: coordinator.BindingId, hosting: hosting,
-                waitingForHost: coordinator.WaitingForHost, gateway: _gateway);
+                waitingForHost: coordinator.WaitingForHost, instructions: _names.WorldHint, gateway: _gateway);
         string? local = _spectator.State.CanDrive ? control?.survivorId : null;
         _campCues.Observe(readback: readback, world: world, local: local, art: _appearance?.Art,
                 viewportWidth: viewportWidth);
@@ -219,6 +228,13 @@ internal sealed class RootScene : IDisposable
         _appearance = null;
     }
 
+    /// <summary>Restores the volumes and the buttons of this computer.</summary>
+    internal void Restore(string directory)
+    {
+        Sound.Restore(file: new SoundPreferenceFile(directory: directory));
+        _controls.Restore(file: new ControlBindingFile(directory: directory));
+    }
+
     internal bool Route(InputEvent input)
     {
         _worldInput.Notice(input: input);
@@ -227,6 +243,8 @@ internal sealed class RootScene : IDisposable
 
     private readonly MainThreadGateway _gateway;
     private readonly Func<IInputWorkspace?> _workspace;
+    private readonly ControlSettings _controls;
+    private readonly ControlNames _names;
     private readonly FoundationWorldInput _worldInput;
     private readonly FoundationInventoryWorkspace _inventory;
     private readonly FoundationCampWindow _camp;

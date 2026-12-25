@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Godot;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
@@ -15,13 +16,14 @@ namespace KingdomZombies.Foundation.Inventory;
 internal sealed class InventoryPaneScreen
 {
     internal InventoryPaneScreen(FoundationInventoryWorkspace owner, MainThreadGateway gateway, Control root,
-            Func<FoundationCoordinator?> coordinator, InventoryPaneLayout layout)
+            Func<FoundationCoordinator?> coordinator, InventoryPaneLayout layout, ControlNames names)
     {
         _owner = owner;
         _gateway = gateway;
         _root = root;
         _coordinator = coordinator;
         _layout = layout;
+        _names = names;
     }
 
     /// <summary>Gets the places of everything on the screen, measured by the last <see cref="Begin"/>.</summary>
@@ -146,13 +148,11 @@ internal sealed class InventoryPaneScreen
         _layout.Put(control: hints, frame: row);
         parent.AddChild(node: hints);
         float left = 0;
-        foreach ((string keys, string text) in _hints)
+        foreach ((string keys, string text) in _names.InventoryHints)
         {
             Label box = _layout.Caption(parent: hints, text: keys, height: row.Height);
             box.AddThemeStyleboxOverride(name: "normal", stylebox: KeyBox());
-            box.AddThemeFontSizeOverride(name: "font_size", fontSize: HintText);
             Label caption = Quiet(parent: hints, text: text, height: row.Height);
-            caption.AddThemeFontSizeOverride(name: "font_size", fontSize: HintText);
             float middle = left + box.GetCombinedMinimumSize().X + KeyGap;
             float end = middle + caption.GetCombinedMinimumSize().X;
             if (end > row.Width)
@@ -170,22 +170,14 @@ internal sealed class InventoryPaneScreen
 
     private const float NoteGap = 12;
     private const float KeyGap = 6;
-    private const float HintGap = 12;
-    /// <summary>The font size of the key hints. It is small enough for all of them to fit their row.</summary>
-    private const int HintText = 13;
-
-    /// <summary>The keys and what they do, the most important first.</summary>
-    private static readonly (string keys, string text)[] _hints =
-    [
-        ("Click", "Open / use"), ("Ctrl + click", "Move / equip"), ("Right click", "Actions"),
-        ("Shift + drag", "Split"), ("R", "Rotate"),
-    ];
+    private const float HintGap = 16;
 
     private readonly FoundationInventoryWorkspace _owner;
     private readonly MainThreadGateway _gateway;
     private readonly Control _root;
     private readonly Func<FoundationCoordinator?> _coordinator;
     private readonly InventoryPaneLayout _layout;
+    private readonly ControlNames _names;
     private StyleDecor? _decor;
     private Control? _layer;
     private Control[] _backing = [];

@@ -12,8 +12,8 @@ namespace KingdomZombies.Foundation.Inventory;
 internal static class InventoryInputRules
 {
     /// <summary>
-    /// Gets whether an item press is modified. A held key counts even when the platform click carries no modifier
-    /// flag, so a physical Ctrl or Shift held across the click still selects quick transfer or a split.
+    /// Gets whether an item press is modified. A held button counts even when the platform click carries no modifier
+    /// flag, so a physical Ctrl or Shift held across the click still selects a quick move or a split.
     /// </summary>
     internal static bool Modifier(bool flagged, bool held)
     {
@@ -22,10 +22,10 @@ internal static class InventoryInputRules
 
     /// <summary>
     /// Chooses what a left or right item press does: a pending request or a stale drawn external token drops it
-    /// silently, right opens the menu, and a left press without Ctrl starts a split or plain drag press. A Ctrl press
-    /// moves the item to the other inventory: an external item to the survivor, an own item into an open stash or loot
-    /// pile. Without such an inventory it equips an own item that is not worn yet in a free slot. When nothing can
-    /// move, the press still starts a drag press.
+    /// silently, right opens the menu, and a left press without the quick-move button starts a split or plain
+    /// drag press. A quick-move press moves the item to the other inventory: an external item to the survivor, an own
+    /// item into an open stash or loot pile. Without such an inventory it equips an own item that is not worn yet in a
+    /// free slot. When nothing can move, the press still starts a drag press.
     /// </summary>
     internal static InventoryModelItemPressBranch PressBranch(InventoryModelItemPress press)
     {
@@ -60,8 +60,9 @@ internal static class InventoryInputRules
     }
 
     /// <summary>
-    /// Chooses what a left click does from the item and the branch its press took. Only a press without Ctrl and Shift
-    /// opens a container or consumes one piece of own food. A Ctrl press that could move nothing reports why.
+    /// Chooses what a left click does from the item and the branch its press took. Only a press without the quick-move
+    /// and split buttons opens a container or consumes one piece of own food. A quick-move press that could
+    /// move nothing reports why.
     /// </summary>
     internal static InventoryModelItemClickAction Click(InventoryModelItem item, bool external,
             InventoryModelItemPressBranch branch)

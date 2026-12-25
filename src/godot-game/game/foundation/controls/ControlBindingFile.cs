@@ -1,0 +1,74 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+
+namespace KingdomZombies.Foundation.Controls;
+
+/// <summary>
+/// Keeps the buttons of this computer in <c>controls.json</c> beside the volumes, as two codes or null for each action.
+/// Reading never fails: a missing, oversized, corrupt or newer file gives the shipped buttons, and an action with a
+/// missing or invalid entry gets its own defaults. The result is always valid, whatever the file says.
+/// </summary>
+internal sealed class ControlBindingFile
+{
+    internal const string FileName = "controls.json";
+    internal const int Schema = 1;
+
+    internal ControlBindingFile(string directory, Action<string, string>? publish = null)
+    {
+        _file = new LocalSettingsFile(directory: directory, name: FileName, schema: Schema, publish: publish);
+    }
+
+    internal ControlBindings Read()
+    {
+        return _file.Read(section: "bindings", read: Bindings, fallback: ControlBindings.Defaults);
+    }
+
+    /// <summary>Replaces the file. Returns false when the computer refuses it; the file then stays as it was.</summary>
+    internal bool Write(ControlBindings bindings)
+    {
+        return _file.Write(content: new
+        {
+            schema = Schema,
+            bindings = Codes(bindings: bindings),
+        });
+    }
+
+    /// <summary>Gets the two codes of every action by its name, as the file and the diagnostics show them.</summary>
+    internal static IReadOnlyDictionary<string, int?[]> Codes(ControlBindings bindings)
+    {
+        return ControlBindings.Actions.ToDictionary(keySelector: action => action.ToString(), elementSelector: action =>
+                new[] { bindings.Of(action: action).Primary, bindings.Of(action: action).Secondary },
+                comparer: StringComparer.Ordinal);
+    }
+
+    private readonly LocalSettingsFile _file;
+
+    private static ControlBindings Bindings(JsonElement section)
+    {
+        var stored = new Dictionary<ControlAction, ControlBinding>();
+        foreach (ControlAction action in ControlBindings.Actions)
+        {
+            if (section.TryGetProperty(propertyName: action.ToString(), value: out JsonElement entry)
+                    && entry.ValueKind is JsonValueKind.Array && entry.GetArrayLength() == 2
+                    && Valid(code: entry[0]) && Valid(code: entry[1]))
+            {
+                stored[action] = new ControlBinding(primary: Code(code: entry[0]), secondary: Code(code: entry[1]));
+            }
+        }
+
+        return ControlBindings.Repair(stored: stored);
+    }
+
+    private static bool Valid(JsonElement code)
+    {
+        return code.ValueKind is JsonValueKind.Null || (code.ValueKind is JsonValueKind.Number
+                && code.TryGetInt32(value: out int value) && ControlButton.Assignable(code: value));
+    }
+
+    private static int? Code(JsonElement code)
+    {
+        return code.ValueKind is JsonValueKind.Null ? null : code.GetInt32();
+    }
+}

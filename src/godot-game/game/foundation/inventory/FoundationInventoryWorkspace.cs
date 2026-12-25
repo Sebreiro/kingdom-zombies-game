@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
@@ -56,14 +57,15 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     }
 
     internal FoundationInventoryWorkspace(Control root, MainThreadGateway gateway,
-            Func<FoundationCoordinator?> coordinator)
+            Func<FoundationCoordinator?> coordinator, ControlSettings controls, ControlNames names)
     {
         _root = root;
         _gateway = gateway;
         _coordinator = coordinator;
+        Controls = controls;
         PaneLayout = new InventoryPaneLayout(owner: this, gateway: gateway);
         PaneScreen = new InventoryPaneScreen(owner: this, gateway: gateway, root: root, coordinator: coordinator,
-                layout: PaneLayout);
+                layout: PaneLayout, names: names);
         PaneScroll = new InventoryPaneScroll(owner: this, gateway: gateway, layout: PaneLayout);
         PanePopup = new InventoryPanePopup(owner: this, gateway: gateway, root: root, layout: PaneLayout);
         PaneSend = new InventoryPaneSend(owner: this, gateway: gateway, coordinator: coordinator);
@@ -93,6 +95,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     internal FoundationInventoryArt? Art => _art;
     internal Control? Layer => _layer;
     internal Control? Content => _content;
+    internal ControlSettings Controls { get; }
     internal InventoryPaneLayout PaneLayout { get; }
     internal InventoryPaneScreen PaneScreen { get; }
     internal InventoryPaneScroll PaneScroll { get; }
@@ -236,7 +239,8 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
             return Escape();
         }
 
-        if (input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.R } && _model.Rotate())
+        if (ControlInput.Pressed(input: input) is { } button
+                && Controls.Current.Of(action: ControlAction.Rotate).Has(code: button) && _model.Rotate())
         {
             PanePointer.PaintPreview(point: _root.GetViewport().GetMousePosition());
             return true;

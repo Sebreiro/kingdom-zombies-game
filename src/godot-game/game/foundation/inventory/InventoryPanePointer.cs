@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
@@ -222,15 +223,19 @@ internal sealed class InventoryPanePointer
             InputEventMouseButton mouse)
     {
         _gateway.RequireThread();
+        ControlBinding move = _owner.Controls.Current.Of(action: ControlAction.QuickMove);
+        ControlBinding split = _owner.Controls.Current.Of(action: ControlAction.Split);
         FoundationRunView? target = _owner.External;
         string? slot = external ? null : InventoryInputRules.FreeSlot(item: item, free: _targets.Where(
                 predicate: region => region.Kind is "equipment" && region.Token == 0 && region.Occupied is null)
                 .Select(selector: region => region.Slot).OfType<string>());
         return new InventoryModelItemPress(sequence: (LastPress?.Sequence ?? 0) + 1, item: item.Id,
                 external: external,
-                right: mouse.ButtonIndex == MouseButton.Right, ctrlFlag: mouse.CtrlPressed,
-                ctrlHeld: Godot.Input.IsKeyPressed(keycode: Key.Ctrl), shiftFlag: mouse.ShiftPressed,
-                shiftHeld: Godot.Input.IsKeyPressed(keycode: Key.Shift), drawnToken: token,
+                right: mouse.ButtonIndex == MouseButton.Right,
+                ctrlFlag: ControlInput.Flagged(binding: move, mouse: mouse),
+                ctrlHeld: ControlInput.Held(binding: move),
+                shiftFlag: ControlInput.Flagged(binding: split, mouse: mouse),
+                shiftHeld: ControlInput.Held(binding: split), drawnToken: token,
                 externalToken: target?.Token, pending: _send.Pending,
                 externalPending: _owner.PaneExternal.ExternalPending,
                 externalKind: target is null ? null : InventoryReadback.ExternalTarget(header: target.Header).kind,
