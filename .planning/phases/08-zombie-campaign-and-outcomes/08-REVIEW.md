@@ -1231,8 +1231,8 @@ Commit `8bea977d26d82b14d203f50d7691c26270dd0677`, 23 lanes, 23 fresh reviewers 
 | R1-L13-03 | P3 | No test covers the refusal of a wrong singular (H-43) | 3 | Fixed, `b88c5c32` |
 | R1-L13-04 | P3 | With the expanded catalog the map cuts a text that is no player name | 4 | Fixed, `5e0280b1` |
 | R1-L14-01 | P2 | "Returning" counts warriors that are already home | 2 | Fixed, `92e7d611` |
-| R1-L14-02 | P3 | The window case reads the rally after E under the inventory and never compares it | 6 | open |
-| R1-L15-01 | P1 | The only check of a real drag onto the card cannot fail | 6 | open |
+| R1-L14-02 | P3 | The window case reads the rally after E under the inventory and never compares it | 6 | Fixed, `d316d220` |
+| R1-L15-01 | P1 | The only check of a real drag onto the card cannot fail | 6 | Fixed, `d316d220` |
 | R1-L15-02 | P3 | Slots can be marked as targets while the pointer is over the card | 4 | Fixed, `4a3e8385` |
 | R1-L15-03 | P3 | The card and the defeat screen are not in the middle of a window that is not 16:9 | 4 | Fixed, `fe61a445` |
 | R1-L15-04 | P3 | Wrong comment about the layer of the drag outline | 4 | Fixed, `4a3e8385` |
@@ -1273,13 +1273,13 @@ Commit `8bea977d26d82b14d203f50d7691c26270dd0677`, 23 lanes, 23 fresh reviewers 
 | R1-L22-08 | P3 | `livingCount` passes when no zombie was kept | 5 | Fixed, `634e56ef` |
 | R1-L22-09 | P3 | `deathLoot` accepts any loss of condition | 5 | Fixed, `634e56ef` |
 | R1-L22-10 | P3 | The comment of `stillRecords` is wrong about the health | 5 | Fixed, `634e56ef` |
-| R1-L23-01 | P1 | The night picture passes when not one zombie is drawn | 6 | open |
-| R1-L23-02 | P2 | Six loops have no limit | 6 | open |
-| R1-L23-03 | P2 | The limit of a row does not exist; one slow row loses the results of the whole group | 6 | open |
-| R1-L23-04 | P3 | A hurt player waits in front of the wall, and the wait can fail for no reason | 6 | open |
-| R1-L23-05 | P3 | The clip of the falling portal can pass without a picture | 6 | open |
-| R1-L23-06 | P3 | The scenario page puts the roster at the wrong side | 6 | open |
-| R1-L23-07 | P3 | A comment stands above the wrong function | 6 | open |
+| R1-L23-01 | P1 | The night picture passes when not one zombie is drawn | 6 | Fixed, `3d36196d` |
+| R1-L23-02 | P2 | Six loops have no limit | 6 | Fixed, `d316d220` |
+| R1-L23-03 | P2 | The limit of a row does not exist; one slow row loses the results of the whole group | 6 | Fixed, `5898b31a`, `ac34f1fa`, `d316d220` |
+| R1-L23-04 | P3 | A hurt player waits in front of the wall, and the wait can fail for no reason | 6 | Fixed, `d316d220`; proven by a run without a window only |
+| R1-L23-05 | P3 | The clip of the falling portal can pass without a picture | 6 | Fixed, `d316d220` |
+| R1-L23-06 | P3 | The scenario page puts the roster at the wrong side | 6 | Fixed, `60e8a320` |
+| R1-L23-07 | P3 | A comment stands above the wrong function | 6 | Fixed, `3d36196d` |
 
 ## Verdict
 
