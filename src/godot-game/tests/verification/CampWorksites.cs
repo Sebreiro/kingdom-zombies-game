@@ -267,6 +267,17 @@ internal static class CampWorksites
                 predicate: item => item.Id != itemId)])).ShouldBeTrue();
     }
 
+    /// <summary>
+    /// Makes the survivor a melee warrior with a club of the stash in its hand. <see cref="CampCrew.Employ"/> cannot do
+    /// this, because a warrior needs only one of the weapons of its job.
+    /// </summary>
+    internal static void Guard(FoundationSession session, string id)
+    {
+        CampReservesTests.Place(session: session, survivorId: id, x: CampSafetyTests.Position(session: session,
+                id: id), role: "melee-warrior");
+        _ = CampCrew.Give(session: session, survivorId: id, item: Club);
+    }
+
     /// <summary>Lets the zombies destroy a building of the camp.</summary>
     internal static void Fall(FoundationSession session, string id)
     {

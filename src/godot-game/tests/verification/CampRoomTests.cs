@@ -131,7 +131,7 @@ public sealed class CampRoomTests
     public void Food_GuardLeavesItsPostToMakeRoom()
     {
         FoundationSession session = Yard();
-        CampCrew.Employ(session: session, role: "melee-warrior", ids: Second);
+        Guard(session: session, id: Second);
         CampReservesTests.Place(session: session, survivorId: Second, x: -10_000);
         _ = CampReservesTests.Carry(session: session, survivorId: Second, definitionId: Scraps, quantity: 60);
         CampRolesTests.Stock(session: session, definition: "IT-08", quantity: 10);
@@ -211,7 +211,15 @@ public sealed class CampRoomTests
     private static FoundationSession FullBesideLoot(string role)
     {
         FoundationSession session = Yard();
-        CampCrew.Employ(session: session, role: role, ids: Second);
+        if (role is "melee-warrior")
+        {
+            Guard(session: session, id: Second);
+        }
+        else
+        {
+            CampCrew.Employ(session: session, role: role, ids: Second);
+        }
+
         CampReservesTests.Place(session: session, survivorId: Second, x: 6000);
         _ = CampReservesTests.Carry(session: session, survivorId: Second, definitionId: Scraps, quantity: 60);
         _ = CampHaulTests.Pile(session: session, pileId: "loot", x: 8000, items: [("IT-01", 5)]);
