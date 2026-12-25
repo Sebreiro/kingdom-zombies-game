@@ -135,6 +135,28 @@ public sealed class BowSoundTests
     }
 
     /// <summary>
+    /// In the last 1 u before the end of the explored ground an arrow has no row any more, but its end at a known
+    /// target has one. The hit still sounds, and only once.
+    /// </summary>
+    [Theory]
+    [InlineData("Portal", "right.portal.1", "arrow.hit.metal")]
+    [InlineData("Survivor", "z", "arrow.hit.flesh")]
+    public void Arrow_GoneBeforeItsEnd_StillSoundsAtTheTarget(string kind, string target, string cue)
+    {
+        var stage = new SoundStage();
+        stage.Actors["z"] = SoundStage.Person(id: "z", hostile: true, body: "CH-02");
+        _ = stage.Play().Take();
+        stage.Arrows.Add(item: new EquipmentProjectionArrow(id: 3, at: (9_000, 2_000), velocity: (30, 0)));
+        stage.Play().Take().ShouldBe(expected: ["bow.release.full"]);
+        stage.Arrows.Clear();
+        stage.Play().Take().ShouldBeEmpty();
+        stage.Impacts.Add(item: new EquipmentProjectionImpact(id: 3, at: (9_900, 1_000), velocity: (30, 0), kind: kind,
+                target: target, time: stage.Elapsed + 1));
+        stage.Play().Take().ShouldBe(expected: [cue]);
+        stage.Play().Take().ShouldBeEmpty();
+    }
+
+    /// <summary>
     /// A spit that appears, passes close by and ends has no sound of a bow or an arrow, only its splash. The arrow that
     /// does the same beside it has all of its own.
     /// </summary>
