@@ -753,3 +753,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** leave it; a new waiting text with closed buttons; closed buttons without a new text
 - **Chosen:** While a chosen new run waits for the old session, the buttons of the start menu take no click and no key. No new text, because the wait is short. If the test shows that the fault cannot happen, nothing changes.
 - **Follow-up:** repaired with package 4 of the review
+
+## U-95: Two focus checks of the older camp driver get the normal limit
+- **Step:** review (08-40, before round 2)
+- **Kind:** older test changed
+- **Question or problem:** `Contested_Run4GuestDraws_OldPassIsNowAFailure` in `camp-drivers.test.cjs` gives three checks 400 ms of real time. On a busy PC one of them missed it and the whole run of the tool tests was red, although nothing was wrong.
+- **Options:** leave it and repeat red runs; a longer limit for all three; the normal limit only where a check ends as soon as the right picture comes
+- **Chosen:** The two checks that wait for a right focus get the normal 12 s. They end at once when it comes, and they still compare the exact frame. The check that must never get a focus keeps 400 ms, because it always waits until its limit.
+- **Follow-up:** none

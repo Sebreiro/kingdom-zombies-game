@@ -2,16 +2,16 @@
 phase: 08-zombie-campaign-and-outcomes
 status: in_progress
 depth: deep
-revision: 8bea977d26d82b14d203f50d7691c26270dd0677
+revision: c59bb8a34f224eed86b68946665f4401e7507f48
 base_revision: f52d3ca0eb629f4a786e732564f5ddc6b0001f5e
 reviewer: fresh gsd-code-reviewer agents, one per lane
-rounds: 1
+rounds: 2
 files_reviewed: 457
 ---
 
 # Phase 8: code review
 
-The baseline is done and the brief is ready. Round 1 reads the commit in `revision`.
+Round 1 is done and its findings are repaired. Round 2 reads the commit in `revision`.
 
 ## Baseline
 
@@ -246,7 +246,7 @@ The whole change of the phase against the merge base with `origin/dev`, without 
 git diff --name-only --no-renames origin/dev...HEAD -- . ':(exclude).planning'
 ```
 
-It gives 457 files. No file was deleted. Each file is in exactly one lane, and the union of the lanes is the scope; a script checked both. Round 1 reads the commit in `revision` of the front matter. Later commits changed only `.planning/`. A reviewer still follows callers and shared rules into other lanes, and reports a finding there under the lane that he was given.
+It gives 457 files at the commit of round 1, `8bea977d`. No file was deleted. Each file is in exactly one lane, and the union of the lanes is the scope; a script checked both. Later commits changed only `.planning/`. A reviewer still follows callers and shared rules into other lanes, and reports a finding there under the lane that he was given.
 
 The seven generated files stand apart in lane G. Nobody reads them line by line: `text-data.cjs --author` writes the texts, the pack `text-data.json` and `fields.md`, `asset-bindings.cjs --write` writes the hashes, and the content cases prove the output. The reviewer of L19 takes lane G as a spot check: he runs the generator checks and compares some rows with their source.
 
@@ -1140,6 +1140,20 @@ Every test file and driver that existed at the merge base and changed on this br
 | `catalog.test.cjs` | `HandoffActivation_OtherOwners` with owner 8 | Without owner 8, because this phase activates its rows | U-23 | 08-02 |
 | `basic.cjs` | Self-tests of the older drivers | Also those of the camp and campaign drivers | U-77 | 08-40 |
 
+**Changed again by the repairs of round 1.** A test that only got the new argument `secret:` (U-82) has no row; its expected values are the same.
+
+| Test or driver | Old value | New value | Entry | Commit |
+| --- | --- | --- | --- | --- |
+| `CampRefillTests.ArcherDropPersists` | A zombie that a melee warrior reaches at 15 u | It stands where the weapon reaches it | U-85 | `1a463523` |
+| `CampRolesTests`, four tests | A guard never leaves his post for the stash | He goes for better gear and arrows | U-84 | `0eceb68a` |
+| `CampFixtureTests`, two tests | An arrow is public everywhere | Only over explored ground | U-83 | `15169b0f`, `65e7a352` |
+| `CampSeamTests`, `CampTerritoryTests` | Portals from a list that nobody shows | From the camp itself | U-93 | `a37cf3e3` |
+| `CharacterSoundTests.Blows_OfTheLargestCrowd` | The median of 20 frames below 4 ms | The fastest of 40 frames after a warm-up, same limit | none needed, own test of this phase | `9f946bc5` |
+| `survivors-rendered.cjs`, `builtAppearance` | Asks for the figures of survivors and corpses | Also for zombies and their bodies near the camera | none needed, stricter | `3d36196d` |
+| `camp-drivers.test.cjs`, `focusPeer` | 400 ms for three checks | 12 s for the two that end early | U-95 | `c59bb8a3` |
+| `catalog.test.cjs` | 14 of 18 headless rows pinned | All 18, and a missing row fails | none needed, stricter | `78d91d25` |
+| `runner.test.cjs` | — | Only added tests | none needed | `5898b31a` |
+
 **Changed values that U-81 decides.**
 
 | File | Old value | New value | Why it follows from the phase |
@@ -1226,7 +1240,7 @@ Commit `8bea977d26d82b14d203f50d7691c26270dd0677`, 23 lanes, 23 fresh reviewers 
 | R1-L11-02 | P3 | A doc comment describes the wrong method | 4 | Fixed, `440e3f3b` |
 | R1-L12-01 | P3 | E144 does not prove E and I under the in-run menu | 4 | Fixed, `c4c95464` |
 | R1-L12-02 | P3 | The test "window loses focus" cannot fail for its subject | 4 | Fixed, `c4c95464` |
-| R1-L13-01 | P2 | The asset bindings are stale, and a repository test is red | 7 | open |
+| R1-L13-01 | P2 | The asset bindings are stale, and a repository test is red | 7 | Fixed, `138b4874` |
 | R1-L13-02 | P2 | The minimap strip crosses the action row when the window is a little higher than 16:9 | 4 | Fixed, `fe61a445` |
 | R1-L13-03 | P3 | No test covers the refusal of a wrong singular (H-43) | 3 | Fixed, `b88c5c32` |
 | R1-L13-04 | P3 | With the expanded catalog the map cuts a text that is no player name | 4 | Fixed, `5e0280b1` |
@@ -1246,12 +1260,12 @@ Commit `8bea977d26d82b14d203f50d7691c26270dd0677`, 23 lanes, 23 fresh reviewers 
 | R1-L19-02 | P3 | DT-17 still lists saved "warnings" of the portals | 3 | Fixed, `2b2103ad` and `ed9117d1` |
 | R1-L19-03 | P3 | The packaged field reference gives replaced sentences as the evidence for the new values | 3 | Fixed, `2b2103ad` and `ed9117d1` |
 | R1-L19-04 | P3 | The text gate accepts a counted text without its own singular | 3 | Fixed, `b88c5c32` |
-| R1-L20-01 | P3 | The game page says that `HostileRows` sends the zombies | 7 | open |
-| R1-L20-02 | P3 | Two wrong statements about the helpers for tests | 7 | open |
-| R1-L20-03 | P3 | The test page describes `CampaignCostTests` wrongly | 7 | open |
-| R1-L20-04 | P3 | The core page gives one form for all rules, and many have another | 7 | open |
-| R1-L20-05 | P3 | The linked record of the sound defect holds no evidence | 7 | open |
-| R1-L20-06 | P3 | Four headless rows are missing in the fixed table of the catalog test | 7 | open |
+| R1-L20-01 | P3 | The game page says that `HostileRows` sends the zombies | 7 | Fixed, `47fa0c5b` |
+| R1-L20-02 | P3 | Two wrong statements about the helpers for tests | 7 | Fixed, `47fa0c5b` |
+| R1-L20-03 | P3 | The test page describes `CampaignCostTests` wrongly | 7 | Fixed, `47fa0c5b` |
+| R1-L20-04 | P3 | The core page gives one form for all rules, and many have another | 7 | Fixed, `47fa0c5b` |
+| R1-L20-05 | P3 | The linked record of the sound defect holds no evidence | 7 | Fixed, `1c4ba9dc`; measured again, record in [08-ENGINE-SOUND-EXIT](08-ENGINE-SOUND-EXIT.md) |
+| R1-L20-06 | P3 | Four headless rows are missing in the fixed table of the catalog test | 7 | Fixed, `78d91d25` |
 | R1-L21-01 | P2 | `oneHitPerSpit` accepts a spit that hits two targets in one moment | 5 | Fixed, `634e56ef` |
 | R1-L21-02 | P2 | `nights` says that the dawn refills the plants, but no plant ever lost anything | 5 | Fixed, `3ea8c81e` |
 | R1-L21-03 | P2 | The three requests after a defeat would be refused in a living run too | 5 | Fixed, `3ea8c81e`; proven by the live rows only |
@@ -1281,6 +1295,25 @@ Commit `8bea977d26d82b14d203f50d7691c26270dd0677`, 23 lanes, 23 fresh reviewers 
 | R1-L23-06 | P3 | The scenario page puts the roster at the wrong side | 6 | Fixed, `60e8a320` |
 | R1-L23-07 | P3 | A comment stands above the wrong function | 6 | Fixed, `3d36196d` |
 
+All 94 findings and B-01 have a result. Seven packages repaired them, one after another, each by a fresh agent. After each package the strict build, `basic.repository`, `basic.pure` and the affected live rows passed, and the hosted check was green on Windows and Linux.
+
+### Round 2
+
+Commit `c59bb8a34f224eed86b68946665f4401e7507f48`. Scope: every file outside `.planning/` that changed since `8bea977d` (256 files), and all 95 results of round 1. Ten fresh reviewers. A reviewer first accepts or refuses the results of his lane and then reads the changed files like new code. L10 has no files of its own: it follows AC-01 to AC-57, the order of the rules, the snapshot and the four peers through the whole change.
+
+| Lane | Subject | Files | Results of round 1 |
+| --- | --- | --- | --- |
+| L01 | Secret of a run, waves, saved campaign, session | 62 | 13 |
+| L02 | Strike places, reach, arrows and aims | 17 | 7 |
+| L03 | Errands of the guards, hauling, squads, containers | 34 | 8 |
+| L04 | Tables, their loaders, saved counters | 28 | 15 |
+| L05 | Maps, surfaces, prompt, outcome and input of the client | 35 | 9 |
+| L06 | Figures, steps, sounds, stains and draw order | 23 | 5 |
+| L07 | Headless rows, judges and records | 14 | 21 |
+| L08 | Window rows, their judges and the draw record | 11 | 9 |
+| L09 | Runner, desktop lock, content tools, pages and bindings | 32 | 8 |
+| L10 | The whole change again, at the seams | — | — |
+
 ## Verdict
 
-Open. Round 1 has findings.
+Open. Round 2 is running.
