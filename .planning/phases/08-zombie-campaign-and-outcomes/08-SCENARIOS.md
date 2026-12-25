@@ -173,6 +173,8 @@ A host and three guests are four processes with four profiles on one loopback po
 | Free moments of `right.portal.1` | T0 + 60,000 for the defense, T0 + 70,000 for the retaliation |
 | Last check | T0 + 130,500, after the last spawn at T0 + 120,000 |
 
+The next real news for the player after the silent part comes from the camp: a warrior takes something out of the open stash. In the measured run the silent part ended at 18,293 ms and this came at 20,277 ms. T0 can come at most one step of 1,000 ms later, so a reserve of about 1 s stays. Whoever makes the way to T0 or the silent part longer must measure this again.
+
 **`campaign.headless.archetypes`.** T is the first hit, at about 234,000, after the works.
 
 | What | Host time |
