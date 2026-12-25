@@ -1968,6 +1968,8 @@ async function crowdAround(state) {
       await watchTo(state, peer, reading(peer).now + 100, {near: 100});
       continue;
     }
+    // In a game without the limit nobody waits, and the judge can name the fourth striker.
+    if (next) requireRule('contactLimits', contactLimits({needs: 'survivor', rows: combat.read().contacts}));
     if (next) throw new Error('CAMPAIGN_CROWD ' + Id + ' and ' + next + ' died before a zombie had to wait at one of them');
     await pass(state, peer, 1000, 'the respawn delay');
     await seen(state, peer, entry => entry.spectator?.CanRespawn, 'Respawn is offered');
