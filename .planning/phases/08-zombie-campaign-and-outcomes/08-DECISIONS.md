@@ -649,3 +649,75 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** keep the old values, which the new tables cannot meet; accept the new ones with an entry
 - **Chosen:** Accept them. The game loads the four campaign tables now, for the same reason as `CampDefinitionsTests` in U-15. The gates follow the amendment that U-10 decided, and the reasons stand in section 17.7 of the specification. Two checks of removed values are replaced by a check that refuses these values.
 - **Follow-up:** the review of 08-40 checks that no gate became looser
+
+## U-82: The seed of a run is a secret of its own
+- **Step:** review (08-40, round 1)
+- **Kind:** bug
+- **Question or problem:** The seed that decides the type and the belongings of every zombie was a plain hash of the session ID, and each guest gets that ID. A changed guest client could compute all future zombies. T-08-35 had accepted guessable rolls as a low risk, because it did not know that this is so easy.
+- **Options:** accept it; give each run a random seed that never leaves the host
+- **Chosen:** The host makes a random secret for each new run. The campaign uses it, and also the two older rules with the same pattern (which survivor a dead player gets, and the first animals), as far as no saved format changes. Tests pass a fixed value. The seed was already saved, so a restored run needs nothing.
+- **Follow-up:** a test proves that two runs with the same session ID get different seeds
+
+## U-83: An arrow over unexplored ground is not public
+- **Step:** review (08-40, round 1)
+- **Kind:** behavior
+- **Question or problem:** The arrow of a survivor was public everywhere, but its hit on unexplored ground was not. An arrow that disappears in the air therefore shows where a hidden portal or zombie stands.
+- **Options:** accept it; show the arrow only over explored ground; let a false arrow fly on
+- **Chosen:** Show it only over explored ground. Explored ground reaches 24 u around each survivor, which is as far as the screen of that player shows, so an arrow normally ends outside the picture. A hit on a portal is public only when the portal is.
+- **Follow-up:** `CampaignWireTests.Spits_AndImpacts_AreSplitAndFiltered`, a test of this phase, changes with it
+
+## U-84: A guard goes to the stash for better gear and for arrows
+- **Step:** review (08-40, round 1)
+- **Kind:** bug
+- **Question or problem:** Without walls a guard stood in the middle of the camp in `dev`, beside the stash, and so he took better gear, arrows and food by the way. This phase moved his post 9 u outward (R14), and since then he does it no more. Behind a wall he never did it, also not in `dev`. Section 7.2 of the specification wants it everywhere.
+- **Options:** move the post back; start the trip to the stash that already exists for an empty quiver
+- **Chosen:** Start the trip, with and without walls: when the stash holds a better item, when an archer has less than half of his reserve of arrows, or when a guard has no food left. Only while no hostile is near, his side is not attacked, and at most one guard of a side at a time.
+- **Follow-up:** changes the behaviour of `dev` behind a wall
+
+## U-85: A melee warrior strikes only what his weapon reaches
+- **Step:** review (08-40, round 1)
+- **Kind:** bug
+- **Question or problem:** A melee warrior struck the air on his whole way to a zombie, from 12 u in `dev` and from 15 u in this phase, and paid stamina for it. With a knife he arrived with 58 of 100 stamina.
+- **Options:** keep it as in `dev`; strike only within the reach of the weapon
+- **Chosen:** Strike only within reach. He still turns to his target. The row of `WarriorAllocationTests` that expects a strike at 15 u changes, because it pinned the fault.
+- **Follow-up:** warriors become a little stronger
+
+## U-86: A changed offer of the rally waits while the player can see it
+- **Step:** review (08-40, round 1)
+- **Kind:** behavior
+- **Question or problem:** After the offer of the rally changes, E does nothing for 1 s, so that nobody recalls a paid squad by accident (UA-11). This time ran on behind the map or an open panel. After closing it, the first E could recall a squad that another player had just paid.
+- **Options:** keep it; count the second only while the prompt is on the screen
+- **Chosen:** Count it only while the prompt is on the screen
+- **Follow-up:** none
+
+## U-87: A view of the host is a sign of life only after the end of a run
+- **Step:** review (08-40, round 1)
+- **Kind:** behavior
+- **Question or problem:** U-72 lets an accepted view of the host keep a guest connected, because after a defeat the host sends no new world. The code did it also in a running run. A guest who gets views but no usable world would then keep a frozen picture without a message; in `dev` he is disconnected after 10 s.
+- **Options:** leave it; count views only when the known run is over
+- **Chosen:** Count views only when the known run is over. In a running run everything is as in `dev`.
+- **Follow-up:** none
+
+## U-88: Far zombies are heard again
+- **Step:** review (08-40, round 1)
+- **Kind:** bug
+- **Question or problem:** Only characters within 28 u have a figure since 08-13, and the sound of a step came from the figure. Zombie steps can be heard up to 38 u, so a horde came in silence and its steps began suddenly at 28 u.
+- **Options:** let the steps fade out before 28 u; compute the steps of farther characters without a figure
+- **Chosen:** Compute the steps, and the landing after a jump, without a figure up to the distance where they can be heard. A test joins the two distances.
+- **Follow-up:** listen once in 08-42
+
+## U-89: The surfaces of the campaign follow the size of the window
+- **Step:** review (08-40, round 1)
+- **Kind:** behavior
+- **Question or problem:** The map strip, the victory card, the defeat screen and the rally panel stand at fixed places of a 1280 x 720 picture. In a window of another shape they are not in the middle, and on a screen with 1920 x 1200 the strip covers the slots for hand, arrows and food.
+- **Options:** keep the fixed places and write them down; use the size of the view, as the menus and the inventory do
+- **Chosen:** Use the size of the view. Nothing changes at 16:9.
+- **Follow-up:** look at one window with 16:10 in 08-42
+
+## U-90: Two older faults of the core are repaired with the review
+- **Step:** review (08-40, round 1)
+- **Kind:** bug
+- **Question or problem:** The review found two faults that are also in `dev`. (a) A changed guest client can aim a bow almost straight up; after that every step of the host fails, and the run stops for everybody. (b) A run in which the survivor of a guest died before the guest was ready cannot be loaded again. Nothing loads runs yet; Phase 9 will.
+- **Options:** file them as issues; repair them here
+- **Chosen:** Repair both here. (a) leaves a gap in a threat that this phase must close (T-08-103), and both are small.
+- **Follow-up:** `dev` has both faults until this pull request is merged
