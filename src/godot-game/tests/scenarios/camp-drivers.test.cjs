@@ -510,7 +510,7 @@ test('HeadlessDrivers_JobControls_AreNodesOfTheGame', () => {
     [people, ['JobPeople"', 'PeopleRows"', 'Survivor_"']], [tab, ['RecruitButton"']]]) {
     for (const name of names) assert(source.includes('"' + name), name);
   }
-  for (const file of ['camp-headless.cjs', 'camp-headless-lan.cjs', 'camp-solo.cjs']) {
+  for (const file of ['camp-headless.cjs', 'camp-headless-lan.cjs', 'camp-solo.cjs', 'camp-lan.cjs']) {
     const source = fs.readFileSync(path.join(__dirname, file), 'utf8');
     assert.doesNotMatch(source,
       /RosterRows|DetailBody|Fireside(?:Limit|Full|Count)|firesideCapacity|NotAtMainBuilding/, file);
@@ -823,6 +823,15 @@ test('BandsKept_FullScreenLayers_StayInTheirPanels', async t => {
     assert.equal(bandsKept(moved(stash('KeyHints/@Label@613'), {x: 340})), false, 'over the hint before it');
     assert.equal(bandsKept(moved(stash('Quick_2'), {x: 110})), false, 'over quick slot 1');
     assert.equal(bandsKept(moved(stash('QuickLabel'), {y: 640})), false, 'above the bottom row');
+  });
+  // Spec 17.9 (the bell): the sign of the alarm stands below the key hints while a screen covers the HUD.
+  await t.test('the sign of the alarm stays clear of the key hints, the quick slots and the clock', () => {
+    const sign = (left, top) => screen([placedAt('AlarmSign/Warning', '!', left + 6, top, left + 18, top + 22),
+      placedAt('AlarmSign/Text', 'Alarm is on', left + 22, top, left + 102, top + 22)]);
+    assert.equal(bandsKept(sign(318, 690)), true, 'its place below the hints');
+    assert.equal(bandsKept(sign(318, 680)), false, 'over the hints');
+    assert.equal(bandsKept(sign(210, 690)), false, 'over the last quick slot');
+    assert.equal(bandsKept(sign(980, 670)), false, 'over the clock');
   });
   await t.test('a tab or title that crosses the vitals, or a vital that crosses its title, is rejected', () => {
     assert.equal(bandsKept(moved(stash('CampTab_Main'), {x: 460})), false, 'a tab over the health meter');
@@ -1614,7 +1623,7 @@ test('GuestSiteHint_NearestSiteInReach_Named', async t => {
 test('LanPurchase_GuestWalksToMainBeforeHint', async () => {
   const calls = [], stop = new Error('stop after the hint');
   const row = {snapshot: {SessionId: 's', Participants: [{Ready: true}, {Ready: true}]}, frame: 1,
-    survivors: {epoch: 1, control: {}, World: {Elapsed: 1, Actors: Array.from({length: 8}, (_, index) => ({Id: 'a'
+    survivors: {epoch: 1, control: {}, World: {Elapsed: 1, Actors: Array.from({length: 6}, (_, index) => ({Id: 'a'
       + index}))}, Views: {}}};
   const draw = {drawFrame: 10, input: row, controls: []};
   const stubRun = {...rendered, enter: async () => ({snapshot: row.snapshot}), join: async () => {},
@@ -1638,6 +1647,37 @@ test('LanPurchase_GuestWalksToMainBeforeHint', async () => {
   const state = {peers: [{role: 'host'}, {role: 'guest-1'}], input: {records: []}, root: repository};
   await assert.rejects(driver.helpers.purchase(state, 'camp.lan.purchase'), error => error === stop);
   assert.deepEqual(calls, ['focus guest-1', 'toMain guest-1', 'after guest-1 49', 'focus guest-1']);
+});
+
+// Spec 17.9: the players are among the starting survivors, so four players leave two people without a player.
+test('LanCamp_StartingSurvivors_AreSixForTwoAndForFourPlayers', async t => {
+  const {formed, crewSize, publicRow} = lanRendered().helpers;
+  const actors = (people, hostiles) => [...Array.from({length: people}, (_, index) => ({Id: 'survivor-0' + index,
+    Hostile: false})), ...Array.from({length: hostiles}, (_, index) => ({Id: 'hostile-' + index, Hostile: true}))];
+  const row = (players, people, hostiles = 2) => ({snapshot: {SessionId: 's', Participants: Array.from({length:
+    players}, () => ({Ready: true}))}, survivors: {World: {Actors: actors(people, hostiles)}}});
+  await t.test('a session of two and of four has six people, whatever hostiles stand outside', () => {
+    for (const players of [2, 4]) {
+      assert.equal(formed(row(players, 6), 's', players), true);
+      assert.equal(formed(row(players, 6, 0), 's', players), true);
+      assert.equal(formed(row(players, 8, 0), 's', players), false, 'the old eight');
+      assert.equal(formed(row(players, 5, 3), 's', players), false, 'a hostile is no survivor');
+    }
+    assert.equal(formed(row(2, 6), 'other', 2), false);
+    assert.equal(formed(row(2, 6), 's', 4), false);
+  });
+  await t.test('the host sends three workers beside one guest and two beside three guests', () => {
+    assert.equal(crewSize(campRules, ['host', 'guest-1']), 3);
+    assert.equal(crewSize(campRules, ['host', 'guest-1', 'guest-2', 'guest-3']), 2);
+  });
+  await t.test('the working places of the buildings are a part of the convergence', () => {
+    const {convergence} = headless.helpers;
+    const world = places => ({Elapsed: 5, Clock: {}, Sites: [], Portals: [], Plants: [], Wildlife: [], People: [],
+      Guards: [], CampEvents: [], Works: [{Id: 'right.sawmill.1', WorkerLimit: places}]});
+    const seen = places => [publicRow({frame: 1, survivors: {World: world(places), Views: {}}})];
+    assert.equal(convergence({host: seen(2), 'guest-1': seen(2)}).elapsed, 5);
+    assert.throws(() => convergence({host: seen(2), 'guest-1': seen(4)}), /CAMP_CONVERGENCE Works/);
+  });
 });
 
 // 07-31 Run 2 F37: a click on the already active tab is no transition, so selectTab judges no click there.
@@ -3284,7 +3324,7 @@ test('SoldOut_SelectedFoodEmpty_IsTheCorrectedView', () => {
   const {soldOut} = require('./camp-lan.cjs').helpers;
   const content = 'CampWindow/CampPanels/CampContent/';
   const foods = (meat) => [{DefinitionId: 'IT-10', Stock: meat}, {DefinitionId: 'IT-09', Stock: 10},
-    {DefinitionId: 'IT-08', Stock: 20}];
+    {DefinitionId: 'IT-08', Stock: 20}, {DefinitionId: 'IT-28', Stock: 10}];
   const view = ({meat = 0, feedback = 'camp.food.empty.selected', text = 'No Meat in the stash.',
     disabled = true} = {}) => ({input: {campWindow: {Open: true, Tab: 'Food', Feedback: feedback},
     survivors: {Views: {camp: {Header: {Foods: foods(meat)}}}}},

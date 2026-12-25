@@ -1028,11 +1028,12 @@ async function jobTo(state, peer, id, role) {
 }
 
 // Only a survivor with the worker job builds, repairs and clears, and only with a usable hammer in its hand (spec
-// 17.9). Makes workers of the lowest unemployed survivors in the People tab, as many as work on one order, and waits
-// until each holds a hammer from the stash. The player stands at the main building with the camp window open.
-async function crew(state, peer) {
+// 17.9). Makes workers of the lowest unemployed survivors in the People tab, as many as work on one order unless `count`
+// names fewer, and waits until each holds a hammer from the stash. The player stands at the main building with the camp
+// window open.
+async function crew(state, peer, count = rulesOf(state).jobs.work.maximumWorkers) {
   const rules = rulesOf(state);
-  const {workerRole: role, maximumWorkers: count} = rules.jobs.work;
+  const {workerRole: role} = rules.jobs.work;
   await topUp(state, peer, count * camp7.rolePrice(rules, role), 'People');
   const shown = await selectTab(state, peer, 'People');
   const ids = unassigned(shown.input).slice(0, count).map(entry => entry.Id);
@@ -2384,8 +2385,8 @@ module.exports = {open: context => run.open(context, ['solo']), reset: run.reset
     structureAttack, aimedAttack, cueSpan, shootUntilFallen, followUntil, FollowSubunits, FollowNearSubunits,
     stepTo, restStepTo, stepAllowed, atRest, RestlessStepMs, NightLead, playsSince, playsFrom, spanCount, openLayers,
     closePanels, equipBag, stashPage, stashCount, edges, record, stopRecording, eventsSince, oneCuePerEvent, allPlays,
-    selectRow, selectJob, pressJob, jobTo, crew, jobRow, jobsMatch, jobIds, jobHeading, campFull, peopleHeader, jobList,
-    peopleList, listStops, listWalk, bodyScroll, headerRects, headerKept, activate, typeText, topUp, escapeSite,
-    panelRules, Route,
+    selectRow, selectJob, pressJob, jobTo, crew, mainUpgrade, survivorName, jobRow, jobsMatch, jobIds, jobHeading,
+    campFull, peopleHeader, jobList, peopleList, listStops, listWalk, bodyScroll, headerRects, headerKept, activate,
+    typeText, topUp, escapeSite, panelRules, Route,
     caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs, Surface, StashClamp, ActionRow, SitePanelRect, CueBox,
     HintBudgetPx, sitePanels, campContent, campPanels, stashPanels}};

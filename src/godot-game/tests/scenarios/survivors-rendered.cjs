@@ -82,10 +82,10 @@ function copy(id, values = {}) {
 // Copy the workspace shows while an authorized view is still being installed, and the camp window's opening line
 // before the current epoch's camp scope arrives (UIC-04).
 const pendingCopy = new Set(['Opening inventory…', 'Opening stash page…', copy('camp.pending.opening')]);
-// Every observed run text (FoundationDrawObserver): the HUD, workspace, spectator card, transfer notice, camp window,
-// site panel and camp world cue layers, the world help and each roster row.
-const textLayers = new RegExp('^(?:(?:RunHud|InventoryWorkspace|SpectatorCard|ControlTransferred|CampWindow|SitePanel'
-  + '|CampCues)(?:/|$)|Hint$|Roster/[^/]+$)');
+// Every observed run text (FoundationDrawObserver): the HUD, the sign of the camp alarm, workspace, spectator card,
+// transfer notice, camp window, site panel and camp world cue layers, the world help and each roster row.
+const textLayers = new RegExp('^(?:(?:RunHud|AlarmSign|InventoryWorkspace|SpectatorCard|ControlTransferred|CampWindow'
+  + '|SitePanel|CampCues)(?:/|$)|Hint$|Roster/[^/]+$)');
 // FoundationInventoryWorkspace.PointerMove starts a drag once the pointer is this far from the press.
 const dragStart = 4;
 
@@ -202,9 +202,10 @@ function noticesKept(shown) {
 }
 
 // Spec 17.6: every control of the inventory and the camp window draws inside its own band, the controls of the top row
-// and the vitals of the HUD stay apart, the quick slots, key hints and the clock stay apart, and Close inventory ends at
-// the right margin. The screens have no panel node that FoundationDrawObserver can report as `bounds`, so this rule
-// keeps their controls in their panels. A hover tooltip is no part of the layout (inTooltip).
+// and the vitals of the HUD stay apart, the quick slots, the key hints, the clock and the sign of the alarm below the
+// hints stay apart, and Close inventory ends at the right margin. The screens have no panel node that
+// FoundationDrawObserver can report as `bounds`, so this rule keeps their controls in their panels. A hover tooltip is
+// no part of the layout (inTooltip).
 function bandsKept(draw) {
   const shown = (draw?.controls ?? []).filter(entry => entry.visible && !inTooltip(entry) && drawnExtent(entry));
   const layers = shown.filter(entry => /^(?:InventoryWorkspace|CampWindow)\//.test(entry.path));
@@ -216,7 +217,7 @@ function bandsKept(draw) {
   return apart([...layers.filter(entry => inTopRow(entry.path)),
     ...shown.filter(entry => /^RunHud\/(?:Health|Stamina|Load)\//.test(entry.path))])
     && apart([...layers.filter(entry => inBottomRow(entry.path) && !quick(entry)),
-      ...shown.filter(entry => entry.path === 'RunHud/ClockBackplate/Clock')]);
+      ...shown.filter(entry => entry.path === 'RunHud/ClockBackplate/Clock' || entry.path.startsWith('AlarmSign/'))]);
 }
 
 // Spec 17.6: while a full-screen layer is open, the HUD keeps health and stamina readable in the top row.

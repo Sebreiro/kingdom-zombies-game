@@ -856,6 +856,6 @@ module.exports = {open, reset, close: state => close(state), cases: tracked({
   'survivors.headless.bow-draw': bowDraw,
   'survivors.headless.lan-privacy': lanPrivacy,
 }), helpers: {open, close, ended, key, current, actor, own, nearby, external, item, wait, observe, launch, seed,
-  evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, soundsStarted, profileNames, receipt, receiptsAfter, contiguous, framesAfter,
-  begin, tracked}};
+  evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, soundsStarted, profileNames, runConfig,
+  receipt, receiptsAfter, contiguous, framesAfter, begin, tracked}};
 

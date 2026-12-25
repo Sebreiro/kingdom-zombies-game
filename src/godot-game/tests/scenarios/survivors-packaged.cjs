@@ -17,11 +17,13 @@ const leaveKeys = LEAVE_STEPS.map(step => 'KEY_' + step.key.toUpperCase()).join(
 const packName = 'KingdomZombies.pck';
 const runPath = 'content/config/run.json';
 const combatPath = 'content/config/combat.json';
+const buildingsPath = 'content/config/buildings.json';
 const fixtureName = 'fixture.request';
 const expectedConfig = {
   [runPath]: 'DT-01', 'content/config/items.json': 'DT-04',
   'content/config/survivors.json': 'DT-03', 'content/config/combat.json': 'DT-05',
   'content/config/food-wildlife.json': 'DT-08', 'content/config/inventory.json': 'DT-06',
+  [buildingsPath]: 'buildings',
 };
 const rigFolder = 'assets/characters/rig/';
 const bodyPacks = ['bodies-a', 'bodies-b', 'bodies-c'].map(name => 'content/packs/' + name + '.json');
@@ -34,12 +36,19 @@ const rigPaths = [...Array.from({length: 8}, (_, index) => rigFolder + 'ch0' + (
 ...['arrow.svg', 'arrow-stuck.svg', 'icons.svg'].flatMap(sheet =>
     [rigFolder + sheet, rigFolder + sheet + '.import'])];
 const assetPaths = [...clipPaths, fitsPath, ...bodyPacks, 'content/packs/corpses-wildlife.json',
-  'content/packs/items-01-10.json', 'content/packs/items-11-24.json', 'content/packs/common.json',
-  ...rigPaths, 'assets/common/donor-kit.png.import',
+  'content/packs/items-01-10.json', 'content/packs/items-11-24.json', 'content/packs/items-25-29.json',
+  'content/packs/camp-buildings.json', 'content/packs/common.json',
+  ...rigPaths, 'assets/buildings/camp-buildings.svg', 'assets/buildings/camp-buildings.svg.import',
+  'assets/common/donor-kit.png.import',
   'assets/equipment/items-01-10.png.import', 'assets/equipment/items-11-24.png.import',
   'assets/ui/InspectionTheme.tres.remap', 'foundation/Foundation.tscn.remap'];
 // Every survivor wears the survivor rig (RigBodies.Survivor).
 const survivorBody = 'CH-01';
+
+// The survivors of a new run, the player among them (specification 17.9, Start).
+const {startingSurvivors} = JSON.parse(fs.readFileSync(path.join(__dirname, '../../game', runPath), 'utf8'));
+// Four of them blink at once in about one frame of 80000, so more shut eyes than that do not open again.
+const shutEyes = 4;
 
 const gameplayProbe = `extends Node
 
@@ -112,7 +121,7 @@ func observe_rig(actor: Node) -> Dictionary:
 func observe_gameplay_assets(scene: Node) -> bool:
     var appearance := scene.get_node_or_null("World/RunAppearance") as Node2D
     var workspace := scene.get_node_or_null("InventoryWorkspace") as Control
-    if not appearance or not appearance.visible or appearance.get_child_count() != 8:
+    if not appearance or not appearance.visible or appearance.get_child_count() != ${startingSurvivors}:
         return false
     if not workspace or not workspace.theme:
         return false
@@ -253,7 +262,7 @@ function verifyResources(state, files) {
     receipts.push({path: name, sha256: member.sha256, bytes: member.bytes});
   }
   const configs = json(files, 'content/config/items.json').definitions;
-  assert.deepEqual(configs.map(row => row.id), Array.from({length: 24}, (_, index) =>
+  assert.deepEqual(configs.map(row => row.id), Array.from({length: 29}, (_, index) =>
     'IT-' + String(index + 1).padStart(2, '0')));
   // The body documents deliver the rigs: each of the eight bodies names its packaged scene and sheet by their bytes,
   // carries the crown layer, and the fits document covers every body.
@@ -300,9 +309,9 @@ const document = (state, name) => JSON.parse(fs.readFileSync(source(state, name)
 const survivorDocument = state => bodyPacks.flatMap(name => document(state, name).bodies)
   .find(row => row.id === survivorBody);
 
-// What the packaged game must show after Start: the starting outfit icons, and eight survivor rigs built from the
-// generated documents, each with its body layers and the layers of the starting outfit shown, the crown layer on the
-// controlled survivor alone, and that survivor's bones, layers, clips, sheet size and layer regions.
+// What the packaged game must show after Start: the starting outfit icons, and the rigs of the starting survivors built
+// from the generated documents, each with its body layers and the layers of the starting outfit shown, the crown layer
+// on the controlled survivor alone, and that survivor's bones, layers, clips, sheet size and layer regions.
 function expectedArt(state) {
   const read = name => document(state, name);
   const fits = read(fitsPath);
@@ -323,8 +332,8 @@ function expectedArt(state) {
   const regions = layerRegions(fs.readFileSync(source(state, scenePath), 'utf8'));
   assert.deepEqual(Object.keys(regions), body.layers.map(layer => layer.name), 'the scene holds the documented layers');
   assert(shown(true).length === shown(false).length + 1 && worn.size > 0, 'a dressed survivor and one crown layer');
-  return {actors: 8, theme: 'LastCamp', icons,
-    rigs: [...Array.from({length: 7}, () => rig(false)), rig(true)],
+  return {actors: startingSurvivors, theme: 'LastCamp', icons,
+    rigs: [...Array.from({length: startingSurvivors - 1}, () => rig(false)), rig(true)],
     crowned: [{bones: [...body.bones].sort(), layers: body.layers.map(layer => layer.name),
       clips: clipPaths.flatMap(name => Object.keys(read(name).clips)).sort(),
       sheet: [Number(sheet[1]), Number(sheet[2])], regions}]};
@@ -344,10 +353,9 @@ function verifyArt(state, assets) {
   const expected = expectedArt(state);
   const face = item => survivorDocument(state).layers
     .find(layer => layer.slot === 'expression' && layer.item === item).name;
-  // Four of eight survivors blink at once in one frame of 18000, so more shut eyes than that do not open again.
   const exact = observed => {
     const shut = observed.rigs.filter(rig => rig.shown.includes(face('blink'))).length;
-    assert(shut < 4, 'the eyes of ' + shut + ' survivors stay shut');
+    assert(shut < shutEyes, 'the eyes of ' + shut + ' survivors stay shut');
     assert.deepEqual(ordered(observed, face('blink')), expected, 'exact generated live gameplay rigs');
   };
   exact(assets);
@@ -356,8 +364,8 @@ function verifyArt(state, assets) {
     for (const rig of observed.rigs.slice(0, count)) rig.shown.push(face(item));
     return observed;
   };
-  exact(faced('blink', 3));
-  for (const wrong of [faced('blink', 4), faced('pain', 1)]) {
+  exact(faced('blink', shutEyes - 1));
+  for (const wrong of [faced('blink', shutEyes), faced('pain', 1)]) {
     assert.throws(() => exact(wrong), {code: 'ERR_ASSERTION'});
   }
   const regions = expected.crowned[0].regions, [first] = Object.keys(regions);
@@ -560,5 +568,6 @@ async function packaged(state) {
       role + '/terminal.json', role + '-host.log', role + '/assembly-observation/loaded-assemblies.ndjson'])];
 }
 
-module.exports = {open, reset() {}, close() {}, cases: {[id]: packaged}};
+module.exports = {open, reset() {}, close() {}, cases: {[id]: packaged},
+  helpers: {expectedArt, verifyArt, gameplayProbe, assetPaths, expectedConfig}};
 
