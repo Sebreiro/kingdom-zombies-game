@@ -1323,6 +1323,26 @@ test('FlownSpits_SpitWithoutItsOwnShot_Violates', () => {
     null, 'two spitters');
 });
 
+// The numbers are those of a real run: a spitter spat, hit and died between two records.
+test('FlownSpits_SpitterThatDiedInTheGap_HasOneShotOfIt', t => {
+  const content = headless.helpers.campaignContent(repository);
+  const spitter = content.zombies.archetypes.findIndex(entry => entry.archetypeId === 'spitter');
+  const judged = (At, ...ids) => {
+    const peer = gamePeer(t);
+    peer.record(auditRow({Zombies: []}));
+    peer.write(spanRecord(400));
+    const span = headless.helpers.combatSpan({nonce: 'n'}, peer, {frame: 1}, content);
+    peer.write(spanRecord(599, {Spits: [{Id: 278}], Hostiles: [{Ids: ['zombie-1'], X: [-4300], Bits: [spitter << 3],
+      Strikes: [[0, -2315, 685, -36_948]]}]}), spanRecord(999, {Impacts: ids.map(Id => ({Id, X: -41_989, At, Type: 'Spit',
+      Kind: 'Survivor', TargetId: 'survivor-02'}))}));
+    const told = span.read();
+    return headless.oneHitPerSpit({spits: headless.helpers.flownSpits(told, content), impacts: [...told.impacts.values()]});
+  };
+  assert.equal(judged(824, 279), null);
+  assert.match(judged(824, 279, 280), /^spit 280 ended and never flew$/, 'one spitter has one shot in the gap');
+  assert.match(judged(650, 279), /^spit 279 ended and never flew$/, 'it could not spit again so early');
+});
+
 test('NoJump_Teleport_Violates', () => {
   const {noJump} = headless;
   refuses(noJump, sample => { sample.series[1].X = 53_000; }, /moved 3000 in 1000 ms/);

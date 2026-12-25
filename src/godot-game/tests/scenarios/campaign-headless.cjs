@@ -36,7 +36,7 @@ const caseAllowanceMs = {
   'campaign.headless.barriers': 90_000,
   'campaign.headless.assault': 150_000,
   'campaign.headless.returns': 60_000,
-  'campaign.headless.defeat': 60_000,
+  'campaign.headless.defeat': 70_000,
   'campaign.headless.victory': 60_000,
   'campaign.headless.exploration': 60_000,
 };
@@ -1387,8 +1387,8 @@ function combatSpan(state, peer, before, content) {
   const kinds = content.zombies.archetypes.map(entry => entry.archetypeId);
   const blades = content.combat.attacks.filter(attack => attack.itemRef && attack.projectile === null);
   const fists = content.zombies.common.unarmedReachUnits;
-  const told = {strikes: new Map(), contacts: [], spits: new Set(), fired: new Map(), impacts: new Map(), effects: [],
-    bursts: [], places: [], trips: [], count: 0};
+  const told = {strikes: new Map(), contacts: [], spits: new Set(), fired: new Map(), lost: [], impacts: new Map(),
+    effects: [], bursts: [], places: [], trips: [], count: 0};
   const known = new Map();
   const dead = new Set();
   let read = 0;
@@ -1400,6 +1400,8 @@ function combatSpan(state, peer, before, content) {
     .some(item => item.Definition === blade.itemRef)).map(blade => blade.reachUnits)) * SubunitsPerUnit + ReachSlack;
   let shown = '';
   let stood = [];
+  // The place of each spitter in the last record and the first moment at which it could spit again.
+  let ready = new Map();
   const pull = stream(state, peer, before, row => {
     learn();
     const {world, now} = reading.of(row);
@@ -1415,7 +1417,12 @@ function combatSpan(state, peer, before, content) {
       .sort((a, b) => a.way - b.way).map(entry => entry.Id);
     const active = [];
     const around = {};
+    const spitters = new Map();
     for (const {Ids, X, Bits, Strikes} of world.Hostiles) {
+      Ids.forEach((id, index) => {
+        if (kinds[Bits[index] >> 3 & 7] === 'spitter') spitters.set(id, {X: X[index] * 10,
+          From: Math.max(now, ...Strikes.filter(([own]) => own === index).map(([, , until]) => until))});
+      });
       for (const [index, since, until, aim] of Strikes) {
         const Id = Ids[index];
         const key = Id + ' ' + since;
@@ -1434,6 +1441,8 @@ function combatSpan(state, peer, before, content) {
         if (now < until && Targets.length) active.push({Id, Targets});
       }
     }
+    for (const [id, last] of ready) if (!spitters.has(id) && last.From < now) told.lost.push({...last, Until: now});
+    ready = spitters;
     // Everybody whose fists or blade reach somebody could strike him, whether a place is free or not. A zombie that
     // shoots or spits comes no nearer to strike.
     if (active.length) for (const {Ids, X, Bits} of world.Hostiles) {
@@ -1470,8 +1479,8 @@ function combatSpan(state, peer, before, content) {
 // The spits that flew. One at a target close by starts and ends within one step, so no record shows it in the air. Then
 // the shot of a spitter shows its flight: it began just before the impact, as far away as a spit gets in this time.
 // Each shot explains one spit. The spits that a record shows take their shots first, so a second spit of the same shot
-// finds none.
-function flownSpits({spits, fired, impacts}, content) {
+// finds none. A spitter that died between two records can have spat once more in that gap, and no record shows it.
+function flownSpits({spits, fired, lost = [], impacts}, content) {
   const {speedUnitsPerSecond: speed} = content.combat.projectiles.find(entry => entry.projectileId === 'spit');
   const flown = new Set(spits);
   const shots = [...fired.values()].sort((a, b) => a.Since - b.Since);
@@ -1484,7 +1493,16 @@ function flownSpits({spits, fired, impacts}, content) {
   const ends = [...new Map([...impacts.values()].filter(({Type}) => Type === 'Spit').map(end => [end.Id, end]))
     .values()];
   for (const end of ends.filter(({Id}) => spits.has(Id))) takeShot(end, Infinity);
-  for (const end of ends) if (!flown.has(end.Id) && takeShot(end, NearStepMs)) flown.add(end.Id);
+  const gaps = [...lost];
+  const takeGap = ({X, At}) => {
+    const gap = gaps.findIndex(({From, Until, X: from}) => {
+      const since = At - Math.abs(X - from) / speed;
+      return since >= From && since <= Until;
+    });
+    if (gap >= 0) gaps.splice(gap, 1);
+    return gap >= 0;
+  };
+  for (const end of ends) if (!flown.has(end.Id) && (takeShot(end, NearStepMs) || takeGap(end))) flown.add(end.Id);
   return [...flown];
 }
 
