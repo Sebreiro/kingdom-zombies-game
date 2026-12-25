@@ -67,8 +67,15 @@ async function run(mode) {
     const historical=source.replace(/^run\/main_scene\.asset_inspection=.*\r?\n/m,'')
       .replace('res://assets/ui/kingdom-zombies-icon.png','res://icon.svg');
     fs.writeFileSync(project,historical);
-    rejects(()=>validateResources({root:current.isolatedInputRoot,directory:path.join(directory,'theme-without-inspection')}),
-      error=>error.message==='UNDECLARED_RESOURCE assets/ui/InspectionTheme.tres');
+    // The check names the first resource it finds, so the file names one shared resource at a time.
+    for(const resource of ['assets/ui/InspectionTheme.tres','assets/ui/camp/last-camp.svg']) {
+      assert.ok(themed.includes('res://'+resource));
+      fs.writeFileSync(art,themed.replace(/res:\/\/assets\/[^"\s]+/g,
+        found=>found==='res://'+resource?found:'res://foundation/Foundation.tscn'));
+      rejects(()=>validateResources({root:current.isolatedInputRoot,directory:path.join(directory,'shared-without-inspection')}),
+        error=>error.message==='UNDECLARED_RESOURCE '+resource);
+    }
+    fs.writeFileSync(art,themed);
     // The historical project had no inspection resources, so no Foundation file of it names one.
     const sources=path.join(current.isolatedInputRoot,'src/godot-game/game/foundation');
     for(const name of fs.readdirSync(sources,{recursive:true}).map(String).filter(file=>file.endsWith('.cs'))) {
@@ -77,7 +84,7 @@ async function run(mode) {
     }
     const foundation=validateResources({root:current.isolatedInputRoot,directory:path.join(directory,'foundation')});
     assert.deepEqual(foundation.projectResourceRoles,{'run/main_scene':'foundation/Foundation.tscn','config/icon':'icon.svg'});
-    console.log('PASS current three resource roles, historical Foundation roles and four undeclared resource controls');
+    console.log('PASS current three resource roles, historical Foundation roles and five undeclared resource controls');
     return {directory,mode};
   }
   const context={directory,nonce:crypto.randomUUID(),input:'input',tool:'tool',platform:process.platform+'-'+process.arch};
