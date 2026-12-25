@@ -302,7 +302,7 @@
       "actions": [
         "Physically join the guest then move it with D."
       ],
-      "expected": "Two distinct bindings and crowns across a normal eight-survivor roster, with matching guest movement and disjoint scopes.",
+      "expected": "Two distinct bindings and crowns across the six survivors of a new run, with matching guest movement and disjoint scopes.",
       "reset": "Return the guests then host to normal menus, re-form the group on the same owned processes, then quit all roles.",
       "roles": [
         "host",
@@ -443,7 +443,7 @@
       "actions": [
         "Physically join each role then move one guest with D."
       ],
-      "expected": "Four distinct bindings and crowns across a normal eight-survivor roster, with matching guest movement and disjoint scopes.",
+      "expected": "Four distinct bindings and crowns across the six survivors of a new run, with matching guest movement and disjoint scopes.",
       "reset": "Return the guests then host to normal menus, re-form the group on the same owned processes, then quit all roles.",
       "roles": [
         "host",
@@ -2092,7 +2092,7 @@
       "owner": 7,
       "tier": 3,
       "needsGameWindow": true,
-      "title": "Recruit from a guest and see the host fireside overflow after it leaves",
+      "title": "Recruit into the new places of a full camp from two windows",
       "requirements": [
         "NPC-01",
         "NPC-02",
@@ -2103,7 +2103,7 @@
         "A-28"
       ],
       "importance": "High",
-      "rationale": "A guest purchase charged to the wrong player, counts that diverge between windows, or private camp state in the public world would break shared camp play.",
+      "rationale": "A recruit without a place, a guest purchase charged to the wrong player, counts that diverge between windows, or private camp state in the public world would break shared camp play.",
       "tags": [
         "camp",
         "rendered",
@@ -2113,12 +2113,13 @@
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/camp-lan.cjs",
-      "setup": "Host the camp fixture and join one guest by address.",
+      "setup": "Host the camp-works fixture and join one guest by address.",
       "actions": [
-        "The guest reads its main-building hint and presses E; each peer, focused in turn, withdraws one stack on its own Stash tab; the guest buys a recruit on People.",
-        "The host presses E, opens People and buys recruits until Buy recruit is disabled; the guest returns to the menu through the Escape order and the in-run menu."
+        "The guest reads its main-building hint and presses E; each peer, focused in turn, withdraws one stack on its own Stash tab and opens People in the full new camp.",
+        "The host makes three workers on the job list, waits for their hammers and orders the upgrade of the main building to level 2; when it stands, the guest buys a recruit on People.",
+        "The host selects the row of the unemployed and buys recruits until Buy recruit is disabled; the guest returns to the menu through the Escape order and the in-run menu."
       ],
-      "expected": "The guest hint fits 97 px; the guest pays 12 once and the host nothing; both rosters and headers agree and converge with no private member in public frames; both show the fireside reason when full; after the guest leaves the host shows the fireside overflow with its survivor unassigned and Population unchanged; one recruit cue entry per recruit on each live peer.",
+      "expected": "The guest hint fits 97 px; a new camp has six people on six places, and Buy recruit is disabled for both with the reason that names the places; level 2 of the main building gives eight places to both; the guest pays 12 once and the host nothing; the host lists the recruit among the unemployed; job lists and headers agree and converge with no private member in public frames; both show the places reason again at eight of eight; after the guest leaves, its survivor stands among the unemployed and keeps its place, so People and places are unchanged; one recruit cue entry per recruit on each live peer.",
       "reset": "Return the guests then the host to their menus through the ordinary Escape order and the in-run menu, reusing the owned processes, profiles and port; quit all roles after the group.",
       "roles": [
         "host",
@@ -2166,9 +2167,9 @@
       "setup": "Host the camp fixture and join one guest by address.",
       "actions": [
         "Both press E, open Food sales and select meat; the guest activates Max; the host types 3 and sells.",
-        "Both activate Max; the host and guest Sell clicks are sent back to back from the same resting draws."
+        "Both activate Max; the host clicks Sell, and the guest clicks the same place once its own window shows the stock sold."
       ],
-      "expected": "The guest quantity falls from 10 to 7 with the clamped notice and no guest input; exactly one contested sale applies with one proceeds cue per peer; a sent loser gets the stale notice and one AU-25 entry, an unsent one shows stock 0 with Sell disabled; carried totals stay and stash money rises by ten times the meat price; peers converge.",
+      "expected": "The guest quantity falls from 10 to 7 with the clamped notice and no guest input; exactly one contested sale applies with one proceeds cue per peer; the second click sends nothing and plays no AU-25 entry, and its window shows stock 0 with Sell disabled; carried totals stay and stash money rises by ten times the meat price; peers converge.",
       "reset": "Return the guests then the host to their menus through the ordinary Escape order and the in-run menu, reusing the owned processes, profiles and port; quit all roles after the group.",
       "roles": [
         "host",
@@ -2217,10 +2218,10 @@
       "driver": "src/godot-game/tests/scenarios/camp-lan.cjs",
       "setup": "Host the camp-works fixture and join one guest by address.",
       "actions": [
-        "Each peer withdraws one stack; each, focused in turn, walks into left.wall.1 reach and the guest reads its hint; both press E.",
-        "Order_camp-build is clicked on the host and the guest back to back from the same resting draws; both press Escape; the host steps until the wall completes."
+        "Each peer withdraws one stack and the host makes three workers, who take their hammers; each peer, focused in turn, walks into left.wall.1 reach and the guest reads its hint; both press E.",
+        "The host clicks Order_camp-build, and the guest clicks the same place once its own panel shows the order; both press Escape; the host steps until the wall completes."
       ],
-      "expected": "The guest site hint fits 97 px and both panels stay in the right dock with the action row uncovered; one OrderAccepted and one payment of 20 on the winner only; a sent loser gets an order-blocked or in-progress denial and one AU-25 entry, an unsent one sees the order in progress; both peers converge on health, work and workers and show the work bar within 20 u; both reach tier 1 at 250 with one completion and one complete-wood entry each.",
+      "expected": "The guest site hint fits 97 px and both panels stay in the right dock with the action row uncovered; one OrderAccepted and one payment of 20 on the winner only; the second click sends nothing and plays no AU-25 entry, and its panel shows the order in progress; only the workers of the host build; both peers converge on health, work and workers and show the work bar within 20 u; both reach tier 1 at 250 with one completion and one complete-wood entry each.",
       "reset": "Return the guests then the host to their menus through the ordinary Escape order and the in-run menu, reusing the owned processes, profiles and port; quit all roles after the group.",
       "roles": [
         "host",
@@ -2247,7 +2248,7 @@
       "variantOf": "camp.lan.purchase",
       "tier": 3,
       "needsGameWindow": true,
-      "title": "Recruit from a guest and see the host fireside overflow after it leaves",
+      "title": "Recruit into the new places of a full camp from two windows",
       "requirements": [
         "NPC-01",
         "NPC-02",
@@ -2258,7 +2259,7 @@
         "A-28"
       ],
       "importance": "High",
-      "rationale": "The four-player rendered form of this case needs a host and three guests (07-CONTEXT D-27 and D-45: four-player testing is Phase 11; 06-CONTEXT D-49): recruit from a guest and see the host fireside overflow after it leaves.",
+      "rationale": "The four-player rendered form of this case needs a host and three guests (07-CONTEXT D-27 and D-45: four-player testing is Phase 11; 06-CONTEXT D-49): recruit into the new places of a full camp from two windows.",
       "tags": [
         "camp",
         "rendered",
@@ -2268,11 +2269,11 @@
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/camp-lan.cjs",
-      "setup": "Host the camp fixture and join three guests by address.",
+      "setup": "Host the camp-works fixture and join three guests by address.",
       "actions": [
-        "guest-1 reads its hint, withdraws and buys a recruit; the host buys recruits until Buy recruit is disabled; guest-3 returns to the menu for the overflow."
+        "guest-1 reads its hint and withdraws; the host makes workers of the two survivors without a player and upgrades the main building to level 2; guest-1 buys a recruit; the host buys recruits until Buy recruit is disabled; guest-3 returns to the menu."
       ],
-      "expected": "The guest hint fits 97 px; the guest pays 12 once and the host nothing; both rosters and headers agree and converge with no private member in public frames; both show the fireside reason when full; after the guest leaves the host shows the fireside overflow with its survivor unassigned and Population unchanged; one recruit cue entry per recruit on each live peer.",
+      "expected": "The guest hint fits 97 px; a new camp has six people on six places, and Buy recruit is disabled for both with the reason that names the places; level 2 of the main building gives eight places to both; the guest pays 12 once and the host nothing; the host lists the recruit among the unemployed; job lists and headers agree and converge with no private member in public frames; both show the places reason again at eight of eight; after the guest leaves, its survivor stands among the unemployed and keeps its place, so People and places are unchanged; one recruit cue entry per recruit on each live peer.",
       "reset": "Return the guests then the host to their menus through the ordinary Escape order and the in-run menu, reusing the owned processes, profiles and port; quit all roles after the group.",
       "roles": [
         "host",
@@ -2323,9 +2324,9 @@
       "driver": "src/godot-game/tests/scenarios/camp-lan.cjs",
       "setup": "Host the camp fixture and join three guests by address.",
       "actions": [
-        "guest-1 and guest-2 open Food sales on meat; guest-2 activates Max while guest-1 sells 3; both activate Max and contest Sell from the same resting draws."
+        "guest-1 and guest-2 open Food sales on meat; guest-2 activates Max while guest-1 sells 3; both activate Max; guest-1 clicks Sell, and guest-2 clicks the same place once its own window shows the stock sold."
       ],
-      "expected": "The guest quantity falls from 10 to 7 with the clamped notice and no guest input; exactly one contested sale applies with one proceeds cue per peer; a sent loser gets the stale notice and one AU-25 entry, an unsent one shows stock 0 with Sell disabled; carried totals stay and stash money rises by ten times the meat price; peers converge.",
+      "expected": "The guest quantity falls from 10 to 7 with the clamped notice and no guest input; exactly one contested sale applies with one proceeds cue per peer; the second click sends nothing and plays no AU-25 entry, and its window shows stock 0 with Sell disabled; carried totals stay and stash money rises by ten times the meat price; peers converge.",
       "reset": "Return the guests then the host to their menus through the ordinary Escape order and the in-run menu, reusing the owned processes, profiles and port; quit all roles after the group.",
       "roles": [
         "host",
@@ -2378,9 +2379,9 @@
       "driver": "src/godot-game/tests/scenarios/camp-lan.cjs",
       "setup": "Host the camp-works fixture and join three guests by address.",
       "actions": [
-        "guest-1 and guest-2 walk into left.wall.1 reach in turn, press E and contest Order_camp-build from the same resting draws; the host steps until the wall completes."
+        "The host makes workers of the two survivors without a player, who take their hammers; guest-1 and guest-2 walk into left.wall.1 reach in turn and press E; guest-1 clicks Order_camp-build, and guest-2 clicks the same place once its own panel shows the order; the host steps until the wall completes."
       ],
-      "expected": "The guest site hint fits 97 px and both panels stay in the right dock with the action row uncovered; one OrderAccepted and one payment of 20 on the winner only; a sent loser gets an order-blocked or in-progress denial and one AU-25 entry, an unsent one sees the order in progress; both peers converge on health, work and workers and show the work bar within 20 u; both reach tier 1 at 250 with one completion and one complete-wood entry each.",
+      "expected": "The guest site hint fits 97 px and both panels stay in the right dock with the action row uncovered; one OrderAccepted and one payment of 20 on the winner only; the second click sends nothing and plays no AU-25 entry, and its panel shows the order in progress; only the workers of the host build; both peers converge on health, work and workers and show the work bar within 20 u; both reach tier 1 at 250 with one completion and one complete-wood entry each.",
       "reset": "Return the guests then the host to their menus through the ordinary Escape order and the in-run menu, reusing the owned processes, profiles and port; quit all roles after the group.",
       "roles": [
         "host",

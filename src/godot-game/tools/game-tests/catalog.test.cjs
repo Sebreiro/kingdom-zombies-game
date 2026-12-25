@@ -252,9 +252,12 @@ test('changed native character sources select only their real active appearance 
   // The rig generator, the scenes and sheets it writes and the hub code that shows a rig reach the same rows.
   for (const file of ['tools/character-rig/generate.cjs', 'tools/character-rig/lib/clips.cjs',
     'game/assets/characters/rig/ch01.tscn', 'game/assets/characters/rig/ch08.svg', 'game/inspection/rig/RigFigure.cs',
-    'game/content/packs/bodies-b.json', 'game/content/animation/fits-a.json']) {
+    'game/content/packs/bodies-b.json']) {
     assert.deepEqual(ids(from('src/godot-game/' + file)).sort(), consumers, file);
   }
+  // The camp samples of the hub draw item icons by the fits document, so both layout cases read it too.
+  assert.deepEqual(ids(from('src/godot-game/game/content/animation/fits-a.json')).sort(),
+    [...consumers, 'asset-pipeline.layouts.camp', 'asset-pipeline.layouts.map-warnings']);
   assert.deepEqual(ids(from('src/godot-game/game/inspection/CorpsePreview.cs')).sort(),
     ['asset-pipeline.appearance.corpses', 'asset-pipeline.appearance.crowds']);
   assert.deepEqual(ids(from('src/godot-game/game/content/animation/bow.json')).sort(),

@@ -32,7 +32,7 @@ const liveAssetInputs = {
     tools + 'asset-pipeline/camp-buildings.cjs', gameContent + 'text/en.json', gameContent + 'config/jobs.json',
     gameContent + 'config/buildings.json', gameContent + 'config/structures.json',
     gameContent + 'config/food-wildlife.json', gameContent + 'config/combat.json',
-    'src/godot-game/game/assets/characters/rig/icons.svg',
+    gameContent + 'animation/fits-a.json', 'src/godot-game/game/assets/characters/rig/icons.svg',
     'src/godot-game/game/assets/ui/camp/last-camp.svg'],
   'ui-inventory.cjs': [gameContent + 'packs/ui-inventory.json', gameContent + 'packs/ui-legacy-stash.json'],
   'corpses.cjs': [...characterInputs, caseModule('animation'), 'src/godot-game/core/population/AppearanceState.cs',
