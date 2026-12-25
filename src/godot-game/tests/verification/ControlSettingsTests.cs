@@ -49,7 +49,7 @@ public sealed class ControlSettingsTests
             """{"schema":1,"bindings":[]}""", """{"schema":"1","bindings":{"Jump":[70,null]}}""",
             """{"schema":2,"bindings":{"Jump":[70,null]}}""", """{"schema":1,"bindings":{}}""",
             """{"schema":1,"bindings":{"Jump":[70,null]},"\ud800x":0}""",
-            """{"\ud800x":0,"schema":1,"binding":{}}""", """{"schema":1,"bindings":{"\ud800x":[70,null]}}""",
+            """{"\ud800xxxxx":0,"schema":1,"binding":{}}""", """{"schema":1,"bindings":{"\ud800x":[70,null]}}""",
             new(c: ' ', count: LocalSettingsFile.MaximumBytes + 1) })
         {
             File.WriteAllText(path: Stored(directory: directory), contents: damaged);

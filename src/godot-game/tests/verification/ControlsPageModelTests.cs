@@ -53,8 +53,8 @@ public sealed class ControlsPageModelTests
     }
 
     /// <summary>
-    /// Enter waits for a button. Nothing moves the focus meanwhile, a wheel or an unknown key changes nothing, and the
-    /// next button is the field's.
+    /// Enter waits for a button. Nothing moves the focus meanwhile, a wheel, an unknown key or a button that the action
+    /// cannot have changes nothing, and the next button is the field's.
     /// </summary>
     [Fact]
     public void ControlsPage_Listening_TakesTheNextButton()
@@ -77,6 +77,13 @@ public sealed class ControlsPageModelTests
         page.Listening.ShouldBeFalse();
         page.Settings.Current.Of(action: ControlAction.MoveLeft).Primary.ShouldBe(expected: 32);
         page.Settings.Current.Unset.ShouldBe(expected: [ControlAction.Jump]);
+        page.Focus(spot: new ControlsPageSpot(action: ControlAction.QuickMove, field: ControlField.Primary));
+        page.Listen();
+        page.Capture(code: ControlButton.LeftMouse);
+        page.Listening.ShouldBeTrue();
+        page.Capture(code: 86);
+        page.Listening.ShouldBeFalse();
+        page.Settings.Current.Of(action: ControlAction.QuickMove).ShouldBe(expected: new ControlBinding(primary: 86));
     }
 
     /// <summary>
