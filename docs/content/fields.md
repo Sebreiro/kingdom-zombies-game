@@ -6035,7 +6035,7 @@ Source SHA256: `a1d82db2ecc13e60100a315dd5324353c4c5e4e2df31b8e2eb562cac82b65768
 
 ### src/godot-game/content/fixtures/world-states.json
 
-Source SHA256: `1f3312feb7ceed81a32c7dc06f84aaf99d1652c4c829ad00e1cd6b1590246610`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `6944b980772b26a7f1a03a85ee673a565041739cccfaa51c9d21156e20aac960`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -7235,7 +7235,7 @@ Source SHA256: `6ed6e2ce2047c3044d0d7f3281f686e510f6fe8dfc4ba300a9ec8f7bdb38e6c2
 
 ### src/godot-game/content/packs/defenses.json
 
-Source SHA256: `973ddb022eb722d0279f47acad1e2112d213a84b6a60cddd8925046c28dbb3a7`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `7c771d90cc4edcca66fb6c9fd7a8173cee53e47e59afe352749295a513a39d0f`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -7312,6 +7312,8 @@ Source SHA256: `973ddb022eb722d0279f47acad1e2112d213a84b6a60cddd8925046c28dbb3a7
 | `/parts/*/operations/*/placements/*/box/*` | number | 0 |
 | `/parts/*/operations/*/placements/*/at` | array | complete children below |
 | `/parts/*/operations/*/placements/*/at/*` | number | 0 |
+| `/parts/*/anchor` | array | complete children below |
+| `/parts/*/anchor/*` | number | 16 |
 | `/frames` | array | complete children below |
 | `/frames/*` | object | complete children below |
 | `/frames/*/structure` | string | "main-1" |
