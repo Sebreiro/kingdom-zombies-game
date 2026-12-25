@@ -178,7 +178,8 @@ function Deliver-Key([int]$SubjectId,[IntPtr]$Target,[string]$Method,[int]$Code,
     if (-not $Pressed) { $held.Remove($token) }
 }
 # A release that failed still frees what this driver holds, also when the window is gone, minimized or has another size.
-# Nothing may stay down on the desktop. A press and a release of something else change nothing here.
+# A press and a release of something else change nothing here. A refused 'reversal' also holds a release, but it frees
+# nothing here: only a later release of that key or the end of this driver frees it.
 function Drop-Held($Request) {
     if (-not ($Request.pressed -is [bool]) -or $Request.pressed) { return }
     if ($Request.action -eq 'pointer' -and $Request.button -eq 'left' -and $script:mouseHeld) {
