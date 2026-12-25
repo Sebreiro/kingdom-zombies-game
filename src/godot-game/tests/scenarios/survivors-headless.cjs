@@ -167,6 +167,9 @@ function ended(state) {
     {flag: 'wx'});
 }
 
+// The evidence that exists only after the end of the group: the record above and the last words of each process.
+const endFiles = [/^ordinary-cleanup\.json$/, /^terminal\.json$/, /^console\.log$/];
+
 function evidence(state, id, peers, observations, captures = []) {
   assert(peers.length && Object.keys(observations).length, id + ' lacks observations');
   const roles = peers.map(({role, pid, profile}) => ({role, pid, profile}));
@@ -908,7 +911,7 @@ async function openLooseBagTree(state, peer, panels, bag) {
   return {pouch, contents};
 }
 
-module.exports = {open, reset, close: state => close(state), cases: tracked({
+module.exports = {open, reset, close: state => close(state), endFiles, cases: tracked({
   'survivors.headless.world': world,
   'survivors.headless.start': start,
   'survivors.headless.inventory': inventory,
@@ -916,7 +919,7 @@ module.exports = {open, reset, close: state => close(state), cases: tracked({
   'survivors.headless.lifecycle': lifecycle,
   'survivors.headless.bow-draw': bowDraw,
   'survivors.headless.lan-privacy': lanPrivacy,
-}), helpers: {open, close, ended, key, current, actor, own, nearby, external, item, wait, observe, launch, seed,
+}), helpers: {endFiles, open, close, ended, key, current, actor, own, nearby, external, item, wait, observe, launch, seed,
   evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, soundsStarted, profileNames, receipt, receiptsAfter, contiguous, recordsAfter, framesAfter,
   begin, tracked}};
 

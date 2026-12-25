@@ -249,7 +249,8 @@ test('RunScenarios_MockDriver_RecordsDurationsAndLaunches', async t => {
   assert.equal(results[2].message, 'Scenario reset failed: mock reset');
 });
 
-// A group whose second case never ends, in the real child process of the runner, with a short limit.
+// A group with a case that never ends, in the real child process of the runner. The limit of the group passes when the
+// case hangs and not after some seconds, so a busy PC has all the time that it needs to come so far.
 async function killedGroup(t, cases, rows) {
   const basic = require('./basic.cjs');
   const groups = require('./scenario-group.cjs');
@@ -260,14 +261,26 @@ async function killedGroup(t, cases, rows) {
   const scenarios = path.join(root, 'src/godot-game/tests/scenarios');
   fs.mkdirSync(scenarios, {recursive: true});
   fs.writeFileSync(path.join(scenarios, 'mock.cjs'), `const fs = require('node:fs'), path = require('node:path');
-const hang = () => new Promise(resolve => setTimeout(resolve, 60_000));
-module.exports = {budgetMs: () => 1000, reset() {}, close: ${cases.close ?? '() => {}'},
+const hang = () => { fs.writeFileSync(process.env.KZ_TEST_HANGS, ''); return new Promise(done => setTimeout(done, 600_000)); };
+module.exports = {budgetMs: () => 1000, reset: ${cases.reset ?? '() => {}'}, close: ${cases.close ?? '() => {}'},
+  endFiles: [/^cleanup\\.json$/],
   open(context) { fs.writeFileSync(path.join(context.directory, 'scene.log'), 'seen'); return {}; },
   cases: {${cases.body}}};`);
   t.mock.method(basic, 'executeBasic', async () => ({results: [], prepared: true}));
   const run = processes.run;
-  t.mock.method(processes, 'run', (executable, args, options) => run(executable,
-    [path.join(__dirname, path.basename(args[0])), ...args.slice(1)], options, 3000));
+  const hangs = path.join(root, 'hangs');
+  t.mock.method(processes, 'run', async (executable, args, options) => {
+    const limit = {};
+    const passed = t.mock.method(globalThis, 'setTimeout', done => {
+      limit.passes ??= done;
+      return setImmediate(() => {});
+    });
+    const ended = run(executable, [path.join(__dirname, path.basename(args[0])), ...args.slice(1)],
+      {...options, env: {...options.env, KZ_TEST_HANGS: hangs}}, 1);
+    passed.mock.restore();
+    const watch = setInterval(() => { if (fs.existsSync(hangs)) { clearInterval(watch); limit.passes(); } }, 20);
+    try { return await ended; } finally { clearInterval(watch); }
+  });
   assert.equal(typeof groups.finishedName, 'string');
   const {results} = await require('./suites.cjs').runGroups(context, rows.map((id, order) => ({id, order, tier: 1,
     adapter: 'scenario', runGroup: 'mock.killed', driver: 'src/godot-game/tests/scenarios/mock.cjs'})));
@@ -284,7 +297,8 @@ test('RunGroups_GroupKilledInACase_KeepsTheFinishedOnes', async t => {
     'mock.third': hang,
     'mock.fourth': () => ['scene.log']`}, ['mock.first', 'mock.second', 'mock.third', 'mock.fourth']);
   assert.deepEqual(results.map(row => row.status), ['pass', 'fail', 'blocked', 'blocked']);
-  assert.match(results[0].message, /^Scenario group timed out after this case and before it wrote [^ ]+\/cleanup\.json$/);
+  assert.match(results[0].message, /^Scenario group timed out after this case and before it wrote [^ ]+\/cleanup\.json$/,
+    'the file that the driver declares');
   assert.equal(results[0].artifacts.length, 2, 'the evidence that is there and the log of the child');
   assert.equal(results[1].message, 'mock failure');
   assert.equal(results[2].message, 'Scenario group timed out');
@@ -299,8 +313,50 @@ test('RunGroups_GroupKilledInItsCleanup_IsNotGreen', async t => {
 
 test('RunGroups_FinishedCaseWithoutEvidence_IsRefused', async t => {
   const results = await killedGroup(t, {body: `
-    'mock.first': () => ['never-written.json'], 'mock.second': hang`}, ['mock.first', 'mock.second']);
-  assert.deepEqual(outcomes(results), ['fail: Scenario evidence missing.', 'blocked: Scenario group timed out']);
+    'mock.first': () => ['scene.log', 'cleanup.json', 'never-taken.png'], 'mock.second': () => ['cleanup.json'],
+    'mock.third': () => [], 'mock.fourth': hang`}, ['mock.first', 'mock.second', 'mock.third', 'mock.fourth']);
+  assert.match(results[0].message, /^Scenario evidence missing: [^ ,]+\/never-taken\.png$/);
+  assert.deepEqual(outcomes(results).slice(1), ['fail: Scenario evidence missing.', 'fail: Scenario evidence missing.',
+    'blocked: Scenario group timed out']);
+  assert.equal(results[0].status, 'fail');
+});
+
+test('RunGroups_ResetFailsAndTheCleanupHangs_KeepsTheReason', async t => {
+  const results = await killedGroup(t, {close: 'hang', reset: "() => { throw new Error('mock reset broke'); }", body: `
+    'mock.first': () => ['scene.log'], 'mock.second': hang, 'mock.third': hang`},
+  ['mock.first', 'mock.second', 'mock.third']);
+  assert.deepEqual(outcomes(results), ['pass', 'blocked: Scenario reset failed: mock reset broke',
+    'fail: Scenario reset failed: mock reset broke\nScenario group timed out']);
+});
+
+// Every row of a killed game group names files that are written at the end, so its driver must declare exactly them.
+test('EndFiles_EachDriverOfAGame_DeclaresTheLastRecords', () => {
+  const {endFiles} = require('./scenario-group.cjs');
+  const {loadCatalog} = require('./catalog.cjs');
+  const root = path.resolve(__dirname, '../../../..');
+  const drivers = [...new Set(loadCatalog(root).cases.map(row => row.driver).filter(Boolean))];
+  const games = drivers.filter(file => !/-(?:inspection|packaged)\.cjs$/.test(file));
+  assert(games.length >= 10, 'the drivers of the catalog');
+  for (const file of games) {
+    const atEnd = endFiles(require(path.join(root, file)));
+    for (const name of ['ordinary-cleanup.json', 'terminal.json', 'console.log']) assert(atEnd(name), file + ' ' + name);
+    assert.equal(atEnd('native-input-4242.json'), /-(?:solo|lan)\.cjs$/.test(file) && !file.includes('headless'), file);
+    for (const name of ['launch.json', 'frames.ndjson', 'draw-1.png', 'campaign.solo.map.json', 'campaign-audit.ndjson']) {
+      assert(!atEnd(name), file + ' ' + name);
+    }
+  }
+  assert.throws(() => endFiles({endFiles: ['cleanup.json']}), /Invalid scenario driver end files/);
+  assert.equal(endFiles({})('cleanup.json'), false);
+});
+
+test('WriteFinished_FileThatNobodyCanReplace_EndsNothing', t => {
+  const {writeFinished, finishedName} = require('./scenario-group.cjs');
+  const directory = scratch(t);
+  writeFinished(directory, [{id: 'mock.first'}]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(directory, finishedName), 'utf8')), [{id: 'mock.first'}]);
+  const said = t.mock.method(console, 'error', () => {});
+  writeFinished(path.join(directory, 'nowhere'), []);
+  assert.match(said.mock.calls[0].arguments[0], /^The finished rows are not saved: /);
 });
 
 // The lock of the desktop in a shared folder of its own.

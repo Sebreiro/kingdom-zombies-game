@@ -566,6 +566,7 @@ module.exports = {
   reset: state => resetRun(state, state.peers, windowIo),
   close: state => closeCampaign(state, windowIo, run.close),
   budgetMs,
+  endFiles: run.endFiles,
   cases: native.tracked(window.limitedRows(Object.fromEntries(['', variant].flatMap(suffix => Object.entries(bodies)
     .map(([name, body]) => ['campaign.lan.' + name + suffix, state => body(state, 'campaign.lan.' + name + suffix)]))),
   caseAllowanceMs)),

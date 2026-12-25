@@ -36,12 +36,26 @@ function launchedProcesses(state) {
 }
 
 // The rows that are finished, after each row anew. When the group is killed, the runner keeps their results. A rename
-// replaces the file at once, so it is never half written.
+// replaces the file at once, so it is never half written. The file is only a help for a killed group, so an error, for
+// example because another program reads it at this moment, does not end the group. The next row writes it again.
 const finishedName = 'finished.json';
 function writeFinished(directory, results) {
   const file = path.join(directory, finishedName);
-  fs.writeFileSync(file + '.part', JSON.stringify(results, null, 2) + '\n');
-  fs.renameSync(file + '.part', file);
+  try {
+    fs.writeFileSync(file + '.part', JSON.stringify(results, null, 2) + '\n');
+    fs.renameSync(file + '.part', file);
+  } catch (error) {
+    console.error('The finished rows are not saved: ' + error.message);
+  }
+}
+
+// The names of the evidence that only the end of the group writes. The driver declares them.
+function endFiles(driver) {
+  const names = driver.endFiles ?? [];
+  if (!Array.isArray(names) || !names.every(name => name instanceof RegExp)) {
+    throw new Error('Invalid scenario driver end files.');
+  }
+  return name => names.some(pattern => pattern.test(name));
 }
 
 const elapsed = started => Math.max(0, Math.round(performance.now() - started));
@@ -58,6 +72,7 @@ async function runScenarios(context, rows, driver, finished = () => {}) {
     for (const row of ordered) {
       if (blocked) {
         results.push({id: row.id, status: 'blocked', message: blocked, durationMs: 0});
+        finished(results);
         continue;
       }
       const started = performance.now();
@@ -118,7 +133,7 @@ async function main(planFile) {
 }
 
 module.exports = {runScenarios, launchedProcesses, driverPath, loadDriver, groupLimit, defaultLimitMs, limitMarginMs,
-  maximumBudgetMs, finishedName};
+  maximumBudgetMs, finishedName, writeFinished, endFiles};
 if (require.main === module) {
   main(process.argv[2]).catch(error => {
     console.error(error.message);

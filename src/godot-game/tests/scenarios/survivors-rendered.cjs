@@ -540,6 +540,8 @@ async function picture(state, peer, label, predicate, minimumFrame = 0) {
   return {draw, image};
 }
 
+// `finish` names the record of the physical input too, which its driver writes when it closes.
+const endFiles = [...native.endFiles, render.inputRecord];
 function finish(state, id, peers, start, observations, pictures) {
   const interactions = state.input.records.slice(start);
   assert(interactions.some(row => row.method === method && ['key', 'click', 'pointer', 'text'].includes(row.action)),
@@ -592,7 +594,7 @@ async function drag(state, peer, from, to, held = async () => null) {
   } finally { await pointer(state, peer, to, 'left', false); }
 }
 
-module.exports = {open, close, reset, enter, join, menu, key, last, after, committed, focus, send, press, tap,
+module.exports = {open, close, reset, endFiles, enter, join, menu, key, last, after, committed, focus, send, press, tap,
   pointer, look, click, choose, control, named, title, within, actor, own, nearby, item, external, moveUntil, picture,
   finish, stash, bagWindow, drag, settledView, bandsKept, vitalsKept, inTooltip, copy, itemPress, pressMark, pressSince,
   explainPress, fixture: native.inject, privacy: native.privacy, motionInterval: native.motionInterval,

@@ -22,6 +22,8 @@ function lines(file){
     if(stream.rows.length>256)stream.rows.splice(0,stream.rows.length-256);
   }}finally{fs.closeSync(descriptor);}return stream.rows;
 }
+// The record of the physical input, which only `close` of the driver writes.
+const inputRecord=/^native-input-\d+\.json$/;
 function draws(peer){return lines(path.join(peer.directory,'draws.ndjson'));}
 function actor(draw,id){return draw?.actors?.find(row=>row.actorId===id);}
 async function until(peers,predicate,label,milliseconds=12000){
@@ -191,4 +193,4 @@ async function timingControl(context,item){
   return {id:item.id,status:'pass',nonce:context.nonce,input:context.input,tool:context.tool,platform:context.platform,revision:context.revision,osFingerprint:context.osFingerprint,
     artifacts:[output,control].map(file=>({path:file,sha256:e.hash(fs.readFileSync(path.join(context.directory,file)))}))};
 }
-module.exports={now,lines,draws,actor,until,driver,capture,nativeKey,look,transition,stopAgreement,timingControl,arrival};
+module.exports={now,lines,draws,actor,until,driver,capture,nativeKey,look,transition,stopAgreement,timingControl,arrival,inputRecord};

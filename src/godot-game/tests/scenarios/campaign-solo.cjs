@@ -958,6 +958,7 @@ module.exports = {
   reset: state => resetRun(state, state.peers, windowIo),
   close: state => closeCampaign(state, windowIo, run.close),
   budgetMs,
+  endFiles: run.endFiles,
   cases: native.tracked(window.limitedRows({
     'campaign.solo.map': mapCase,
     'campaign.solo.night': nightCase,

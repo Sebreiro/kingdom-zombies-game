@@ -458,6 +458,7 @@ function budgetMs(ids) {
 
 module.exports = {
   open: native.open, reset, close: state => native.close(state), budgetMs,
+  endFiles: native.endFiles,
   cases: solo.helpers.tracked({
     'camp.headless.lan.races': races,
     'camp.headless.lan.orders': orders,

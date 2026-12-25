@@ -140,6 +140,10 @@ async function main(root, args) {
     }
   }
   reconcile(directory, selected, results);
+  // A row of a killed group can pass without a file that only the end of the group writes. Nobody may miss that.
+  for (const {id, message} of results.filter(row => row.status === 'pass' && row.message)) {
+    console.log('NOTE ' + id + ' passed. ' + message);
+  }
   for (const result of results.filter(row => row.status !== 'pass')) {
     result.replay = [process.execPath, entry, '--case', result.id, ...(options.review ? ['--review', options.review] : [])];
     const casePlan = selected.find(row => row.id === result.id);

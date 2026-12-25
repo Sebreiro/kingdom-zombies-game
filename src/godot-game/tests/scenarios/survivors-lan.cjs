@@ -459,7 +459,7 @@ function handover(rows, held, target) {
 const bodies = {population, conflicts, succession};
 
 module.exports = {open: context => run.open(context, rolesFor(context.selectedCases ?? [])), reset: run.reset,
-  close: run.close, cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix => Object.entries(bodies)
+  close: run.close, endFiles: run.endFiles, cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix => Object.entries(bodies)
     .map(([name, body]) => ['survivors.lan.' + name + suffix, state => body(state, 'survivors.lan.' + name + suffix)])))),
   helpers: {rosterMatches, spread, nameGaps, namesOver, namesKept, cameraHold, respawnGate, handover, eligible, choicesMatch, rolesFor, othersUnchanged,
     awaitsFollow}};

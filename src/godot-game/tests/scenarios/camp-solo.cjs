@@ -2198,6 +2198,7 @@ function budgetMs(ids) {
 }
 
 module.exports = {open: context => run.open(context, ['solo']), reset: run.reset, close: run.close, budgetMs,
+  endFiles: run.endFiles,
   cases: native.tracked(recorded({
     'camp.solo.window': windowCase,
     'camp.solo.people': peopleCase,

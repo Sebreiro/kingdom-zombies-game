@@ -559,7 +559,7 @@ function budgetMs(ids) {
 const bodies = {purchase, sales, sites};
 
 module.exports = {open: context => run.open(context, rolesFor(context.selectedCases ?? [])), reset: run.reset,
-  close: run.close, budgetMs, cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix =>
+  close: run.close, budgetMs, endFiles: run.endFiles, cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix =>
     Object.entries(bodies).map(([name, body]) => ['camp.lan.' + name + suffix, async state => {
       try { return await body(state, 'camp.lan.' + name + suffix); } finally { stopRecording(state); }
     }])))),

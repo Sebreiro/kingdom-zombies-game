@@ -2034,6 +2034,7 @@ const tracked = cases => Object.fromEntries(Object.entries(cases).map(([id, run]
 
 module.exports = {
   open: native.open, reset, close: state => native.close(state), budgetMs,
+  endFiles: native.endFiles,
   cases: tracked({
     'camp.headless.clock': clock,
     'camp.headless.sales': sales,

@@ -4560,6 +4560,7 @@ function budgetMs(ids) {
 
 module.exports = {
   open: native.open, reset: state => resetRow(state), close: state => closeCampaign(state), budgetMs, cases,
+  endFiles: native.endFiles,
   caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs,
   helpers: {newest, reading, stream, framesAfter, gather, quietRow, quietSpan, auditRows, audit, freshAudit, seen,
     campaignContent, requireRunning, pass,

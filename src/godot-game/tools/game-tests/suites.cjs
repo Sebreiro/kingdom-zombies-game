@@ -6,7 +6,7 @@ const {randomUUID, createHash} = require('node:crypto');
 const workspace = require('../workspace-paths.cjs');
 const processes = require('../lan-checks/processes.cjs');
 const {exact, reconcile, relative, requiredFile, writeJson} = require('./report.cjs');
-const {groupLimit, loadDriver, finishedName} = require('./scenario-group.cjs');
+const {groupLimit, loadDriver, finishedName, endFiles} = require('./scenario-group.cjs');
 const {clearLock} = require('../gameplay-checks/desktop-lock.cjs');
 
 const tools = 'src/godot-game/tools';
@@ -213,10 +213,11 @@ function lanOutcomes(rows, results, report, launchCount) {
   });
 }
 
-// The results of a group that ended before it could write them. A row that was finished keeps its result. Its evidence
-// can name a file that only the end of the group writes, and the message says so. All other rows are blocked. When every
-// row was finished, the group failed in its cleanup, and as in a complete run this counts for the last one.
-function finishedRows(rows, directory, reason, prefix, log) {
+// The results of a group that ended before it could write them. A row that was finished keeps its result. A file that
+// its driver declares as one that only the end of the group writes can be missing, and the message says so. A row without
+// any other of its files fails, as in a complete run. All other rows are blocked. When every row was finished, the group
+// failed in its cleanup, and as in a complete run this counts for the last one.
+function finishedRows(rows, directory, reason, prefix, log, atEnd) {
   const file = path.join(directory, finishedName);
   const finished = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
   const last = finished.length === rows.length ? finished.at(-1).id : null;
@@ -229,6 +230,8 @@ function finishedRows(rows, directory, reason, prefix, log) {
     const kept = {...result, artifacts: [...there, log]};
     if (row.id === last) return {...kept, status: 'fail', message: [result.message, reason].filter(Boolean).join('\n')};
     if (result.status !== 'pass') return kept;
+    const lost = missing.filter(name => !atEnd(path.basename(name)));
+    if (lost.length) return {...kept, status: 'fail', message: 'Scenario evidence missing: ' + lost.join(', ')};
     if (!there.length) return {...kept, status: 'fail', message: 'Scenario evidence missing.'};
     return {...kept, message: reason + ' after this case' + (missing.length ? ' and before it wrote '
       + missing.join(', ') : '')};
@@ -239,14 +242,20 @@ async function scenarioGroup(context, rows) {
   const directory = path.join(context.directory, randomUUID());
   fs.mkdirSync(directory);
   const plan = writeJson(directory, 'plan.json', {context: {...context, directory}, rows});
-  const limit = groupLimit(loadDriver(context.root, rows), rows.map(row => row.id));
+  const driver = loadDriver(context.root, rows);
+  const [limit, atEnd] = [groupLimit(driver, rows.map(row => row.id)), endFiles(driver)];
   const {record, log} = await command(context, process.execPath, [tools + '/game-tests/scenario-group.cjs', plan], limit);
   const outcome = path.join(directory, 'results.json');
   const prefix = relative(context.directory, directory);
   if (!record.streamsClosed || record.timedOut || !fs.existsSync(outcome)) {
-    if (rows.some(row => row.tier === 3)) clearLock(context.root, context.invocation);
-    return finishedRows(rows, directory, record.timedOut ? 'Scenario group timed out'
-      : 'Scenario group did not publish results', prefix, log);
+    // The results are read first, so an error of the lock file cannot take them away.
+    const kept = finishedRows(rows, directory, record.timedOut ? 'Scenario group timed out'
+      : 'Scenario group did not publish results', prefix, log, atEnd);
+    if (rows.some(row => row.tier === 3)) {
+      try { clearLock(context.root, context.invocation); }
+      catch (error) { console.error('The lock of the desktop stays: ' + error.message); }
+    }
+    return kept;
   }
   const results = JSON.parse(fs.readFileSync(outcome, 'utf8'));
   exact(rows.map(row => row.id), results.map(row => row.id));
