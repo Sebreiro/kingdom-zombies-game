@@ -817,3 +817,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** repair it in this phase; file it as an issue
 - **Chosen:** File it. No requirement of this phase depends on it, and a repair changes a duty of the camp that three rounds of review have just accepted.
 - **Follow-up:** issue #50
+
+## U-103: The map key joins the controls page, and dev is merged before the last review round
+- **Step:** execute (08-41)
+- **Kind:** scope
+- **Question or problem:** Pull request #49 came into `dev` while the review ran. It makes the keys changeable, and section 17.10 says that the map key joins the controls page together with the map and that each text on the screen names the current key.
+- **Options:** add the map key in this phase; leave it to a later task. Finish the review first and merge then; merge now and review the repairs and the merge together
+- **Chosen:** The map gets its action in this phase, with M as the default, and all campaign texts that name E or M follow the player's keys. It works in the world and closes the open map, so it shares its button with no other action. Tests of `dev` that list all actions, count the fields or compare the whole hint line get this one action and this one hint. The merge comes before review round 4, so that one round reads the state that the last tests run on.
+- **Follow-up:** none

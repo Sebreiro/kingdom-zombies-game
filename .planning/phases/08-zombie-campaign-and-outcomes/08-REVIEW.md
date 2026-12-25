@@ -1359,14 +1359,14 @@ Their complete answers stand in [08-REVIEW-ROUND-3](08-REVIEW-ROUND-3.md). **Res
 
 | Finding | Severity | Subject | Package | Result |
 | --- | --- | --- | --- | --- |
-| R3-L01-01 | P3 | No test proves that a guard who may not leave its post still puts on better gear from its bag | 11 | open |
-| R3-L02-01 | P3 | A wildlife zone with a control character in its ID loads, and then the first step of every run fails | 11 | open |
-| R3-L03-01 | P3 | The solo night leaves the player in front of the wall while it evaluates its records | 11 | open |
-| R3-L03-02 | P3 | The open map jumps to the top when the window changes its size in two pictures in a row | 11 | open |
-| R3-L04-01 | P3 | A stopped inspection group loses every finished row | 11 | open |
-| R3-L04-02 | P3 | Two row allowances break their own rule | 11 | open |
-| R3-L04-03 | P3 | The page says that two rows prove both contact limits, but no row proves the limit of six | 11 | open |
-| R3-L04-04 | P3 | The page describes the secret of a run as it was before U-100 | 11 | open |
+| R3-L01-01 | P3 | No test proves that a guard who may not leave its post still puts on better gear from its bag | 11 | Fixed, `10dd905a` (a test; the code was right) |
+| R3-L02-01 | P3 | A wildlife zone with a control character in its ID loads, and then the first step of every run fails | 11 | Fixed, `416a5955` |
+| R3-L03-01 | P3 | The solo night leaves the player in front of the wall while it evaluates its records | 11 | Fixed, `d46cd8f9` |
+| R3-L03-02 | P3 | The open map jumps to the top when the window changes its size in two pictures in a row | 11 | Fixed, `25044bb7` |
+| R3-L04-01 | P3 | A stopped inspection group loses every finished row | 11 | Fixed, `be29c93f` |
+| R3-L04-02 | P3 | Two row allowances break their own rule | 11 | Fixed, `a0e6e152` |
+| R3-L04-03 | P3 | The page says that two rows prove both contact limits, but no row proves the limit of six | 11 | Fixed, `4a0ec06c` |
+| R3-L04-04 | P3 | The page describes the secret of a run as it was before U-100 | 11 | Fixed, `290aac6a` |
 
 ## Verdict
 
