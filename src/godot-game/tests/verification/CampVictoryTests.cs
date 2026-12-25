@@ -60,8 +60,12 @@ public sealed class CampVictoryTests
         won.Camp.Clock.Day.ShouldBe(expected: 2);
         won.Campaign.Outcome.ShouldBe(expected: Won(at: 900_100, day: 2));
         session.Step(elapsedMilliseconds: 1000);
-        ZombieRecord record = Root(session: session).Campaign.Zombies.ShouldHaveSingleItem();
-        (record.Id, record.Mode, record.DestinationId).ShouldBe(expected: (zombie, ZombieMode.Attack, null));
+        foreach (RunCampaign campaign in new[] { won.Campaign, Root(session: session).Campaign })
+        {
+            ZombieRecord record = campaign.Zombies.ShouldHaveSingleItem();
+            (record.Id, record.Mode, record.DestinationId).ShouldBe(expected: (zombie, ZombieMode.Attack, null));
+        }
+
         Root(session: session).Campaign.Outcome.ShouldBe(expected: won.Campaign.Outcome);
     }
 

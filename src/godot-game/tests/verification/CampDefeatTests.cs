@@ -376,13 +376,15 @@ public sealed class CampDefeatTests
     /// <summary>
     /// A dead player waits, because every living survivor belongs to a player. A guest leaves after the main building
     /// fell: the freed survivor stays without a player and nobody waits any more. In a running game the same survivor
-    /// goes to the waiting player.
+    /// goes to the waiting player. The building falls in a command and in a step, by an arrow. The defeat itself
+    /// already ends the waiting.
     /// </summary>
     [Fact]
     public void AfterDefeat_WaitingRespawn_GetsNobody()
     {
-        foreach (bool lost in new[] { true, false })
+        foreach (string end in new[] { "command", "step", "none" })
         {
+            bool lost = end is not "none";
             FoundationSession session = Away();
             _ = SurvivorsDeathTests.Join(session: session);
             _ = SurvivorsDeathTests.Join(session: session, binding: "third");
@@ -394,8 +396,16 @@ public sealed class CampDefeatTests
             Root(session: session).Succession.Waiting.ShouldHaveSingleItem().BindingId.ShouldBe(expected: "third");
             if (lost)
             {
-                Batter(session: session, health: 0);
+                Batter(session: session, health: end is "step" ? 1 : 0);
+                if (end is "step")
+                {
+                    CampOrderTests.Shoot(session: session, from: -20_000, at: 0);
+                    Root(session: session).Succession.Waiting.ShouldHaveSingleItem();
+                    session.Step(elapsedMilliseconds: 1000);
+                }
+
                 Root(session: session).Campaign.Ended.ShouldBeTrue();
+                Root(session: session).Succession.Waiting.ShouldBeEmpty();
             }
 
             session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();

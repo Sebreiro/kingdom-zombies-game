@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Clock;
 using KingdomZombies.Core.Campaign;
+using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Session;
@@ -57,11 +58,26 @@ public sealed class CampaignClockTests
 
     /// <summary>
     /// E017: one step over a dusk and the next dawn takes the dusk first and the dawn second, and gives the same
-    /// markers, waves, trigger number and camp clock as two steps.
+    /// markers, waves, trigger number and camp clock as two steps. The first night has no wave. In the second one the
+    /// dusk brings waves, and the dawn ends them and sends their zombies home: in the other order they would still be
+    /// there and attack.
     /// </summary>
     [Fact]
     public void Phase08_E017_DuskAndDawnInOneStep_ActInOrder()
     {
+        FoundationSession night = Before(session: CampaignRootTests.Authored(), boundary: 1_500_000, day: 2,
+                night: true);
+        RunPublication dusk = Root(session: night);
+        dusk.Campaign.Zombies.ShouldBeEmpty();
+        night.Step(elapsedMilliseconds: 302_000);
+        Crossed(previous: dusk, session: night).ShouldBe(expected: [(2, true, 1_500_000), (3, false, 1_800_000)]);
+        RunCampaign morning = Root(session: night).Campaign;
+        morning.NextTrigger.ShouldBe(expected: dusk.Campaign.NextTrigger + 2);
+        morning.Waves.ShouldBeEmpty();
+        morning.LastZombie.ShouldBe(expected: 12);
+        morning.Zombies.Where(predicate: row => SurvivorsMeleeTests.Survivor(session: night, id: row.Id).Health > 0)
+                .Select(selector: row => row.Mode).Distinct().ShouldBe(expected: [ZombieMode.Retreat]);
+
         FoundationSession whole = Before(session: CampaignRootTests.Authored(), boundary: 600_000, day: 1,
                 night: true);
         FoundationSession split = Before(session: CampaignRootTests.Authored(), boundary: 600_000, day: 1,
