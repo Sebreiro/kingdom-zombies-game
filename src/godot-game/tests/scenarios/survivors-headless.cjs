@@ -622,15 +622,20 @@ function publicWorld(row) {
 }
 
 // Every role's own view: four headless roles, or a rendered host and guest on the development PC (06-CONTEXT D-49).
-function privacy(agreement, peers) {
+// `people` counts the survivors of a camp that does not begin with the starting survivors. Some of them can be inside a
+// building without a body, so there the People rows count.
+function privacy(agreement, peers, people = null) {
   const count = peers.length;
   assert(count >= 2 && agreement.length === count, 'one agreement row per role');
   assert.equal(new Set(peers.map(peer => peer.pid)).size, count);
   assert.equal(new Set(agreement.map(row => row.bindingId)).size, count);
   assert.equal(new Set(agreement.map(row => row.survivors.control)).size, count);
   assert.equal(new Set(agreement.map(row => row.snapshot.SessionId)).size, 1);
-  assert.equal(agreement[0].survivors.World.Actors.filter(entry => !entry.Hostile).length,
-    runConfig().startingSurvivors, 'the players are among the starting survivors');
+  const {Actors, People} = agreement[0].survivors.World;
+  if (people === null) {
+    assert.equal(Actors.filter(entry => !entry.Hostile).length, runConfig().startingSurvivors,
+      'the players are among the starting survivors');
+  } else assert.equal(People.length, people, 'the players are among the people of the camp');
   const personal = [];
   for (const row of agreement) {
     assert.equal(row.snapshot.Participants.length, count);

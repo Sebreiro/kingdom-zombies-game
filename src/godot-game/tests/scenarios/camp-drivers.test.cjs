@@ -1366,8 +1366,8 @@ test('HintFits_FourLineBudget_Judged', async t => {
   });
 });
 
-const soloRows = ['window', 'people', 'sales', 'sites', 'repairs', 'main', 'night', 'danger']
-  .map(name => 'camp.solo.' + name);
+const soloRows = ['window', 'people', 'sales', 'sites', 'repairs', 'main', 'night', 'danger', 'buildings',
+  'night-inside'].map(name => 'camp.solo.' + name);
 
 test('SoloRenderedDriver_Cases_FollowCatalogOrder', () => {
   const expected = select(loadCatalog(repository), {mode: 'group', value: 'camp.solo'}).selected.map(row => row.id);
@@ -1811,7 +1811,7 @@ test('EmptyPoint_InsideSurface_AvoidsControls', async t => {
 });
 
 // The rendered LAN driver (07-28 Task 4): a host and one guest (06-CONTEXT D-49), planned four-player variants.
-const lanBase = ['purchase', 'sales', 'sites'].map(name => 'camp.lan.' + name);
+const lanBase = ['purchase', 'sales', 'sites', 'buildings'].map(name => 'camp.lan.' + name);
 const lanVariants = lanBase.map(id => id + '.four-player');
 
 test('LanRenderedDriver_CasesAndVariants_FollowCatalogOrder', () => {
@@ -2730,7 +2730,8 @@ function peopleScene({roles = staffed, money = 154, places = 9, limits = {}, row
   const {helpers} = loadWith(soloFile, {'./survivors-rendered.cjs': stubRun});
   const solitary = {role: 'solo'};
   return {game, stops, last: () => current, walk: name => helpers.listWalk({}, solitary, helpers[name], fixedHeader),
-    cycle: () => helpers.tabCycle({}, solitary), jobTo: (id, role) => helpers.jobTo({}, solitary, id, role)};
+    cycle: () => helpers.tabCycle({}, solitary), jobTo: (id, role) => helpers.jobTo({}, solitary, id, role),
+    pressLine: (role, side) => helpers.pressLine({}, solitary, role, side)};
 }
 
 const stopName = name => name.split('/').pop();
@@ -4779,4 +4780,254 @@ test('DepositsBeforeWork_Run8Trail_JudgesFromTheGathererRole', async t => {
   await t.test('a missing role receipt is refused', () => {
     assert.throws(() => depositsBeforeWork(run8, worker, undefined), /gatherer role receipt/);
   });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The camp buildings in the window (row 34 of 261223-m4l): the judges of camp-building-views.cjs and the helpers of the
+// three cases. The words are written here a second time, so a reader that takes a wrong text is found.
+
+const views = require('./camp-building-views.cjs');
+
+test('BuildingViews_NodeNames_AreNodesOfTheGame', () => {
+  const all = [];
+  const walk = directory => {
+    for (const entry of fs.readdirSync(directory, {withFileTypes: true})) {
+      const file = path.join(directory, entry.name);
+      if (entry.isDirectory() && !['.godot', 'bin', 'obj'].includes(entry.name)) walk(file);
+      else if (entry.name.endsWith('.cs')) all.push(fs.readFileSync(file, 'utf8'));
+    }
+  };
+  walk(gameProject);
+  const source = all.join('\n');
+  for (const name of ['SiteTitle', 'SiteState', 'SiteTier', 'SiteBenefit_', 'WorkLine', 'BenchState', 'BenchQueue',
+    'BenchWood', 'BenchStash', 'BenchDetail', 'BenchProducts', 'Queue_', 'Ready_', 'Craft_', 'Caption', 'Inside:',
+    'AlarmSign', 'CampCues', 'MainBell', 'MainBellState', 'JobMinus_', 'JobPlus_', 'JobLine_', 'Order_']) {
+    assert(source.includes('"' + name), name);
+  }
+});
+
+const [barracks, sawmill, workshop] = [views.barracksId, views.sawmillId, views.workshopId];
+const siteBodyPath = 'SitePanel/SitePanels/SiteBody/SiteColumn/';
+
+// A camp with the player at `x`: the sites, the Works rows and what a site panel shows of them.
+const campWorld = ({x = 6600, night = false, alarm = false, sites = {}, works = {}, site = null} = {}) => ({
+  frame: 1, campWindow: {Open: false, Site: site}, survivors: {control: 'survivor-01', World: {Elapsed: 1000,
+    Clock: {Night: night, PhaseEndsAt: 600_000}, Actors: [body('survivor-01', x)], People: [], CampEvents: [],
+    Sites: [{Id: 'main', Kind: 'Main', X: 0, State: 'Completed', Tier: 1}, {Id: barracks, Kind: 'Barracks', X: -6700,
+      State: 'Completed', Tier: 1, ...sites[barracks]}, {Id: sawmill, Kind: 'Sawmill', X: 13_100, State: 'Completed',
+      Tier: 1, ...sites[sawmill]}, {Id: workshop, Kind: 'Workshop', X: 6600, State: 'Completed', Tier: 1,
+      ...sites[workshop]}],
+    Works: [{Id: 'main', Alarm: alarm, Places: 6, Inside: 0, ...works.main}, {Id: barracks, Places: 10, Inside: 0,
+      ...works[barracks]}, {Id: sawmill, Workers: 0, WorkerLimit: 2, Inside: 0, Wood: 0, WoodLimit: 20,
+      Working: false, ...works[sawmill]}, {Id: workshop, Workers: 0, WorkerLimit: 1, Inside: null, Wood: 0,
+      WoodLimit: 10, StashWood: 5, Queue: [], Products: [], Progress: 0, Working: false, ...works[workshop]}]},
+  Views: {}}});
+
+const panelDraw = (row, title, texts) => ({drawFrame: 5, input: row, controls: Object.entries({SiteTitle: title,
+  ...texts}).map(([name, text], index) => placedAt(name === 'SiteTitle' ? 'SitePanel/SitePanels/SiteTitle'
+  : siteBodyPath + 'Row/' + name, text, 824, 120 + index * 20, 1240, 138 + index * 20))});
+
+const panelSamples = [
+  ['the offer of the barracks', barracks, {sites: {[barracks]: {State: 'Unbuilt', Tier: null}}}, 'Barracks',
+    {SiteBenefit_0: 'People sleep inside at night. Each place lets the camp hold one more person.',
+      SiteBenefit_1: 'Tier 1 gives 10 places.', 'Order_camp-build': 'Build Barracks · 60 money'}],
+  ['the offer of the sawmill', sawmill, {sites: {[sawmill]: {State: 'Unbuilt', Tier: null}}}, 'Sawmill',
+    {SiteBenefit_0: 'Lumberjacks with an axe saw wood here by day and carry it to the stash in the evening.',
+      SiteBenefit_1: 'Tier 1 gives work for 2 lumberjacks and a store for 20 wood.',
+      'Order_camp-build': 'Build Sawmill · 50 money'}],
+  ['the frame of the workshop', workshop, {sites: {[workshop]: {State: 'Frame', Tier: null}}}, 'Workshop',
+    {SiteState: 'Under construction. It gives nothing until it is finished.',
+      SiteBenefit_0: 'The workshop master makes tools and weapons from wood. You choose what to make.',
+      SiteBenefit_1: 'It gives work for 1 workshop master and a queue for 8 products.',
+      WorkLine: 'Paid construction · 12.5 / 50 worker-seconds'}],
+  ['the barracks at night', barracks, {night: true, works: {[barracks]: {Inside: 7}}}, 'Barracks',
+    {SiteTier: 'Barracks · Tier 1', SiteState: 'Night. People sleep inside until morning.', SiteBenefit_0: 'Places 10',
+      SiteBenefit_1: 'People inside 7', SiteBenefit_2: 'Tier 2 gives 20 places.'}],
+  ['the last level of the barracks by day', barracks, {sites: {[barracks]: {Tier: 3}},
+    works: {[barracks]: {Places: 30}}}, 'Barracks', {SiteTier: 'Barracks · Tier 3',
+    SiteState: 'Empty by day. People sleep here at night.', SiteBenefit_0: 'Places 30',
+    SiteBenefit_1: 'People inside 0'}],
+  ['the sawmill at work', sawmill, {works: {[sawmill]: {Workers: 2, Inside: 2, Wood: 3, Working: true}}}, 'Sawmill',
+    {SiteTier: 'Sawmill · Tier 1', SiteState: 'Sawing wood.', SiteBenefit_0: 'Lumberjacks 2 / 2',
+      SiteBenefit_1: 'People inside 2', SiteBenefit_2: 'Wood 3 / 20',
+      SiteBenefit_3: 'Tier 2 gives work for 4 lumberjacks and a store for 40 wood.'}],
+  ['a bench without a master', workshop, {}, 'Workshop',
+    {BenchState: 'No workshop master. Give a survivor this job in the People tab.', BenchQueue: 'Queue 0 / 8',
+      BenchWood: 'Wood 0 / 10', BenchStash: 'Wood in the stash 5'}],
+  ['a bench at work', workshop, {works: {[workshop]: {Workers: 1, Queue: ['IT-02', 'IT-25'], Wood: 5, StashWood: 0,
+    Progress: 40, Working: true}}}, 'Workshop', {BenchState: 'The workshop master is at work.',
+    BenchQueue: 'Queue 2 / 8', BenchWood: 'Wood 5 / 10', BenchStash: 'Wood in the stash 0', 'Queue_0/Caption': '40 %'}],
+  ['a full queue', workshop, {works: {[workshop]: {Queue: Array(8).fill('IT-02')}}}, 'Workshop',
+    {BenchState: 'No workshop master. Give a survivor this job in the People tab.', BenchQueue: 'Queue 8 / 8 · Full',
+      BenchWood: 'Wood 0 / 10', BenchStash: 'Wood in the stash 5'}],
+  ['a finished product', workshop, {works: {[workshop]: {Workers: 1, Wood: 4, StashWood: 0,
+    Products: [{DefinitionId: 'IT-02', Quantity: 10}]}}}, 'Workshop',
+  {BenchState: 'Finished products go to the stash in the evening, or sooner when the store is full.',
+    BenchQueue: 'Queue 0 / 8', BenchWood: 'Wood 4 / 10', BenchStash: 'Wood in the stash 0',
+    'Ready_IT-02/Caption': '× 10'}],
+];
+
+test('BuildingPanels_EveryState_IsReadAsThePlayerReadsIt', async t => {
+  for (const [name, id, change, title, texts] of panelSamples) {
+    await t.test(name, () => {
+      const row = campWorld({...change, site: id});
+      const {WorkLine, ...rest} = texts;
+      assert.deepEqual(views.panelTexts(row, campRules, id), rest);
+      assert.equal(views.panelSays(panelDraw(row, title, texts), campRules, id), true);
+      assert.equal(views.panelSays(panelDraw(row, 'Wall', texts), campRules, id), false, 'another title');
+      assert.equal(views.panelSays(panelDraw({...row, campWindow: {Site: 'main'}}, title, texts), campRules, id), false,
+        'the panel of another site');
+      for (const wrong of Object.keys(texts)) {
+        const other = panelDraw(row, title, {...texts, [wrong]: 'Something else'});
+        assert.equal(views.panelSays(other, campRules, id), false, wrong + ' with other words');
+        const {[wrong]: gone, ...left} = texts;
+        assert.equal(views.panelSays(panelDraw(row, title, left), campRules, id), false, 'without ' + wrong);
+      }
+    });
+  }
+  await t.test('a destroyed building has no panel in these cases', () => {
+    assert.throws(() => views.panelTexts(campWorld({sites: {[barracks]: {State: 'Destroyed'}}}), campRules, barracks),
+      /CAMP_PRECONDITION/);
+  });
+});
+
+const insideLabel = (id, text, extra = {}) => placedAt(views.labelPath(id), text, 600, 300, 700, 320, extra);
+
+test('InsideLabels_NearThePlayer_ShowTheCount', () => {
+  const row = campWorld({x: -4000, night: true, works: {main: {Inside: 6}, [barracks]: {Inside: 4}}});
+  const say = controls => views.labelsSay({input: row, controls});
+  const both = [insideLabel('main', 'People inside 6'), insideLabel(barracks, 'People inside 4')];
+  assert.equal(views.labelPath(sawmill), 'CampCues/Inside_right_sawmill_1/Label');
+  assert.equal(say(both), true);
+  assert.equal(say(both.slice(0, 1)), false, 'the barracks says nothing');
+  assert.equal(say([both[0], insideLabel(barracks, 'People inside 5')]), false, 'a wrong count');
+  assert.equal(say([both[0], insideLabel(barracks, 'People inside 4', {visible: false})]), false, 'a hidden label');
+  assert.equal(say([...both, insideLabel(sawmill, 'People inside 0')]), false, 'a label over an empty building');
+  const far = campWorld({x: -13_000, works: {main: {Inside: 6}}});
+  assert.equal(views.labelsSay({input: far, controls: []}), true, 'a building out of sight is not judged');
+  assert.equal(views.labelsSay({input: {...far, survivors: {...far.survivors, control: 'survivor-09'}}, controls: []}),
+    false, 'no survivor of the player');
+});
+
+test('AlarmSign_FollowsTheAlarm_InBothDirections', () => {
+  const sign = (text = 'Alarm is on', extra = {}) => placedAt('AlarmSign/Text', text, 60, 113, 160, 135, extra);
+  const say = (alarm, controls) => views.signSays({input: campWorld({alarm}), controls});
+  assert.equal(say(true, [sign()]), true);
+  assert.equal(say(false, []), true);
+  assert.equal(say(true, []), false, 'an alarm without a sign');
+  assert.equal(say(false, [sign()]), false, 'a sign without an alarm');
+  assert.equal(say(true, [sign('Alarm')]), false, 'another text');
+  assert.equal(say(true, [sign('Alarm is on', {visible: false})]), false, 'a hidden sign');
+});
+
+test('BuiltJudge_Picture_GoesFromThePlaceOverTheFrameToTheBuilding', () => {
+  const row = (State, part) => ({Sites: [{Id: barracks, State}], campArt: ['main:main-1',
+    ...part ? [barracks + ':' + part] : []]});
+  const rows = [row('Unbuilt', 'site-barracks'), row('Frame', 'site-barracks'), row('Frame', 'barracks-1-frame'),
+    row('Frame', null), row('Completed', 'barracks-1-frame'), row('Completed', 'barracks-1')];
+  assert.deepEqual(views.judgeBuilt(rows, barracks), ['Unbuilt', 'Frame', 'Completed']);
+  const noFrame = rows.filter(entry => !entry.campArt.some(art => art.endsWith('-frame')));
+  assert.throws(() => views.judgeBuilt(noFrame, barracks), /CAMP_BUILT/, 'no picture of the frame');
+  assert.throws(() => views.judgeBuilt([row('Unbuilt', 'barracks-1'), ...rows], barracks), /drawn as Completed/);
+  assert.throws(() => views.judgeBuilt([...rows, row('Completed', 'barracks-1'), row('Completed', 'barracks-1-frame')],
+    barracks), /drawn as Frame/, 'back to the frame');
+  assert.throws(() => views.judgeBuilt(rows.slice(0, 5), barracks), /CAMP_BUILT/, 'the building is never drawn');
+  const twice = altered(rows, all => { all[0].campArt.push(barracks + ':barracks-1'); });
+  assert.throws(() => views.judgeBuilt(twice, barracks), /two pictures/);
+});
+
+test('SawJudge_MovesOnlyWhileSomebodySaws', () => {
+  const row = (Elapsed, Working, frame = null) => ({Elapsed, Works: [{Id: sawmill, Working}],
+    campArt: frame === null ? [] : [sawmill + ':sawmill-1-working-' + frame]});
+  const rows = [row(0, false), row(100, true), row(200, true, 0), row(300, true, 1), row(400, true, 2),
+    row(900, false, 7), row(1100, false)];
+  assert.deepEqual(views.judgeSaw(rows, campRules), [0, 1, 2, 7]);
+  assert.throws(() => views.judgeSaw([row(0, false, 3), ...rows.slice(0, 1), ...rows.slice(1)], campRules),
+    /CAMP_SAW moves/, 'before the work');
+  assert.throws(() => views.judgeSaw([...rows, row(3000, false, 1)], campRules), /CAMP_SAW moves/, 'long after it');
+  assert.throws(() => views.judgeSaw(rows.slice(0, 4), campRules), /shows 2 pictures/, 'a saw that stands still');
+});
+
+test('EntryJudge_LumberjackGoesIn_WithItsAxe', () => {
+  const inAt = {People: [{Id: 'survivor-02'}], Actors: []};
+  const outside = (...items) => ({People: [{Id: 'survivor-02'}], Actors: [body('survivor-02', 0, gear(...items))]});
+  assert.doesNotThrow(() => views.judgeEntry([outside(), outside('IT-26'), inAt], 'survivor-02', 'IT-26'));
+  assert.throws(() => views.judgeEntry([outside('IT-26'), outside('IT-25'), inAt], 'survivor-02', 'IT-26'),
+    /goes in with IT-25/);
+  assert.throws(() => views.judgeEntry([outside('IT-26'), outside('IT-26')], 'survivor-02', 'IT-26'), /never goes in/);
+});
+
+test('SettledCamp_FarStep_OnlyWithoutWalksAndLoot', () => {
+  const {settledCamp} = solo.helpers;
+  const row = (Activity, Movement = 'idle', Equipment = []) => ({survivors: {World: {People: [folk('survivor-02',
+    'worker', Activity), folk('survivor-03', 'lumberjack', 'Sawing')], Corpses: [{SurvivorId: 'x', Equipment}],
+  Actors: [{...body('survivor-02'), Movement}]}}});
+  assert.equal(settledCamp(row('Idle')), true);
+  assert.equal(settledCamp(row('Idle', 'walk')), false, 'somebody walks');
+  assert.equal(settledCamp(row('Hauling')), false, 'somebody carries');
+  assert.equal(settledCamp(row('Idle', 'idle', gear('IT-04'))), false, 'a dead one has something to fetch');
+});
+
+test('SlimRows_BuildingCases_KeepWhatTheJudgesRead', () => {
+  const slim = solo.helpers.slim();
+  const row = campWorld({works: {[sawmill]: {Inside: 1}}});
+  row.survivors.World.Actors[0].Movement = 'idle';
+  const kept = slim({...row, sounds: {Started: 1, Played: ['camp.bell:main']}});
+  assert.deepEqual(kept.Works, row.survivors.World.Works);
+  assert.deepEqual(kept.Actors, [{Id: 'survivor-01', X: 6600, Hostile: false, Movement: 'idle', Equipment: []}]);
+  assert.deepEqual(kept.sounds, {Started: 1, Played: ['camp.bell:main']});
+});
+
+test('PressLine_NobodySelected_TheListTakesAPersonItself', async () => {
+  const scene = peopleScene({roles: {...newCamp, 'survivor-02': 'gatherer'}, selected: null, row: 'unassigned',
+    money: 500, focus: 'Jobs/JobRows/JobLine_unassigned/JobRow_unassigned'});
+  await scene.pressLine('gatherer', 'Minus');
+  assert.equal(scene.game.roles['survivor-02'], 'unassigned');
+  await scene.pressLine('melee-warrior', 'Plus');
+  assert.equal(Object.values(scene.game.roles).filter(role => role === 'melee-warrior').length, 1);
+  assert.deepEqual(scene.game.pressed, ['JobMinus_gatherer', 'JobPlus_melee-warrior']);
+  await assert.rejects(scene.pressLine('gatherer', 'Minus'), /RENDERED_DEADLINE/, 'no gatherer is left');
+});
+
+test('LanPrivacy_FullCamp_CountsPeopleAndNotBodies', () => {
+  const {privacy, profileNames} = require('./survivors-headless.cjs').helpers;
+  const peers = [{role: 'host', pid: 1, profile: 'p1'}, {role: 'guest-1', pid: 2, profile: 'p2'}];
+  const Participants = peers.map(peer => ({Ready: true, Label: profileNames[peer.role], Actor: {PlayerId:
+    peer.profile}}));
+  const agreement = (people, bodies) => peers.map((peer, index) => ({bindingId: 'b' + index,
+    snapshot: {SessionId: 's', Participants}, survivors: {control: 'survivor-0' + (index + 1),
+      World: {Actors: Array.from({length: bodies}, (_, item) => ({Id: 'a' + item})),
+        People: Array.from({length: people}, (_, item) => ({Id: 'a' + item}))},
+      Views: {own: {Header: {SurvivorId: 'survivor-0' + (index + 1)}, Rows: [1, 2, 3].map(item => ({Id: index * 10
+        + item, Location: {TargetId: 'survivor-0' + (index + 1)}}))}}}}));
+  assert.doesNotThrow(() => privacy(agreement(40, 38), peers, 40), 'two of the forty are inside');
+  assert.throws(() => privacy(agreement(39, 39), peers, 40), /people of the camp/);
+  assert.throws(() => privacy(agreement(40, 38), peers), /starting survivors/, 'the old count of the bodies');
+  assert.doesNotThrow(() => privacy(agreement(6, 6), peers));
+});
+
+test('LanBuildings_FullCamp_CountsPeopleAndQueue', () => {
+  const {formed, decision, quietSince} = lanRendered().helpers;
+  assert.equal(views.fullCamp(campRules), 40);
+  const row = (people, actors) => ({snapshot: {SessionId: 's', Participants: [{Ready: true}, {Ready: true}]},
+    survivors: {World: {Actors: Array.from({length: actors}, (_, index) => ({Id: 'a' + index})),
+      People: Array.from({length: people}, (_, index) => ({Id: 'a' + index}))}}});
+  assert.equal(formed(row(40, 38), 's', 2, 40), true, 'two lumberjacks are inside');
+  assert.equal(formed(row(39, 39), 's', 2, 40), false);
+  assert.equal(formed(row(40, 38), 's', 2), false, 'without the count the bodies decide');
+  // The pending copy of the People tab is one line of its reason line.
+  const pending = rendered.copy('camp.pending.job');
+  const reason = text => ({drawFrame: 7, input: {}, controls: [placedAt(campContentPath + 'RecruitReason', text, 40,
+    170, 900, 200)]});
+  assert.deepEqual(decision([reason('Not enough money.\n' + pending)], 'none', 'camp-role', pending, 0),
+    {sent: true, drawFrame: 7});
+  assert.throws(() => quietSince([reason('A\n' + pending)], 'none', 'camp-role', pending, 0, 'guest-1'),
+    /CAMP_CONTEST guest-1 stale click/);
+  assert.equal(quietSince([reason('Not enough money.')], 'none', 'camp-role', pending, 0, 'guest-1'), 1);
+  // The queue that both players fill is one short of its limit, and every product is one that the bench makes.
+  const source = fs.readFileSync(lanRenderedFile, 'utf8');
+  const queued = JSON.parse(/const queued = (\[[^\]]+\]);/.exec(source)[1].replaceAll("'", '"'));
+  const made = campRules.buildings.workshop.recipes.map(entry => entry.product);
+  assert.equal(queued.length, campRules.buildings.workshop.queueLimit - 1);
+  assert(queued.every(product => made.includes(product)));
 });

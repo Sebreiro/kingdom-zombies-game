@@ -653,13 +653,13 @@ test('CampCatalog_Groups_DeclareRenderedGroups', () => {
     'camp.lan.four-player']) {
     assert(declared.runGroups.includes(group), group);
   }
-  // 07-28: eight solo rows, three required LAN rows and their three planned four-player variants.
+  // 07-28: ten solo rows, four required LAN rows and their four planned four-player variants.
   const catalog = loadCatalog(root);
   const inRun = (group, status) => catalog.cases.filter(row => row.runGroup === group && row.status === status);
-  assert.equal(inRun('camp.solo', 'required').length, 8);
-  assert.equal(inRun('camp.lan', 'required').length, 3);
-  assert.equal(inRun('camp.lan.four-player', 'planned').length, 3);
-  assert.equal(catalog.cases.filter(row => row.runGroup === 'camp.lan.four-player').length, 3);
+  assert.equal(inRun('camp.solo', 'required').length, 10);
+  assert.equal(inRun('camp.lan', 'required').length, 4);
+  assert.equal(inRun('camp.lan.four-player', 'planned').length, 4);
+  assert.equal(catalog.cases.filter(row => row.runGroup === 'camp.lan.four-player').length, 4);
 });
 
 // Phase 7 rendered rows (07-28): owner 7, tier 3, no phaseEnd (OQ5), one driver per run group, A-IDs only as
@@ -680,8 +680,8 @@ test('CampCatalog_RenderedRows_MatchDriversAndContract', () => {
   const soloIds = ids(select(catalog, {mode: 'group', value: 'camp.solo'}).selected);
   const lanIds = ids(select(catalog, {mode: 'group', value: 'camp.lan'}).selected);
   assert.deepEqual(soloIds, Object.keys(solo.cases));
-  assert.deepEqual(lanIds, Object.keys(lan.cases).slice(0, 3));
-  assert.deepEqual(Object.keys(lan.cases).slice(3), lanIds.map(id => id + '.four-player'));
+  assert.deepEqual(lanIds, Object.keys(lan.cases).slice(0, 4));
+  assert.deepEqual(Object.keys(lan.cases).slice(4), lanIds.map(id => id + '.four-player'));
   const required = campRendered(catalog).filter(row => row.status === 'required');
   assert.deepEqual(ids(required), [...soloIds, ...lanIds]);
   for (const row of required) {
@@ -701,7 +701,7 @@ test('CampCatalog_RenderedRows_MatchDriversAndContract', () => {
   }
   assert.equal(groupLimit(solo, soloIds), solo.budgetMs(soloIds) + 5 * 60_000);
   assert.equal(groupLimit(lan, lanIds), lan.budgetMs(lanIds) + 5 * 60_000);
-  assert(solo.budgetMs(soloIds) <= 55 * 60_000, 'the eight solo rows fit 55 minutes');
+  assert(solo.budgetMs(soloIds) <= 55 * 60_000, 'the ten solo rows fit 55 minutes');
 });
 
 test('CampCatalog_RenderedLan_HostAndOneGuestOnly', () => {
@@ -709,7 +709,7 @@ test('CampCatalog_RenderedLan_HostAndOneGuestOnly', () => {
   const lan = catalog.cases.filter(row => row.group === 'camp.lan');
   const required = lan.filter(row => row.status === 'required');
   const variants = lan.filter(row => row.status === 'planned');
-  assert.equal(required.length, 3);
+  assert.equal(required.length, 4);
   for (const row of required) {
     assert.deepEqual(row.roles, ['host', 'guest-1'], row.id);
     assert(!row.runGroup.endsWith('.four-player') && row.variantOf === undefined && !row.id.endsWith('.four-player'),
@@ -733,7 +733,7 @@ test('CampCatalog_RenderedLan_HostAndOneGuestOnly', () => {
 test('CampCatalog_RenderedSelection_OwnerAndImpact', () => {
   const catalog = loadCatalog(root);
   const required = ids(campRendered(catalog).filter(row => row.status === 'required'));
-  assert.equal(required.length, 11);
+  assert.equal(required.length, 14);
   const pick = (phase, changes) => select(catalog, {mode: 'phase-end', value: phase, changes}).selected
     .filter(row => required.includes(row.id));
   const due = pick(7, []);

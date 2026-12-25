@@ -2425,6 +2425,105 @@
       "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
     },
     {
+      "id": "camp.solo.buildings",
+      "adapter": "scenario",
+      "group": "camp.solo",
+      "runGroup": "camp.solo",
+      "order": 9,
+      "owner": 7,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Order the camp buildings from their panels and watch them work",
+      "requirements": [
+        "BUILD-02",
+        "BUILD-03",
+        "NPC-02",
+        "NPC-03",
+        "NPC-07"
+      ],
+      "sourceIds": [
+        "A-12",
+        "A-20",
+        "A-28"
+      ],
+      "importance": "High",
+      "rationale": "A building that is drawn or described otherwise than the host counts it, a saw that moves without a lumberjack, or a clicked product that never appears would make the camp economy unreadable.",
+      "tags": [
+        "camp",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/camp-solo.cjs",
+      "setup": "Start the camp fixture with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Withdraw one stack, make three workers and order the barracks, the sawmill and the workshop from the panels at their places; step until all three stand.",
+        "Make two lumberjacks and one workshop master on People, read the sawmill while both saw, click Arrow once at the bench and step until the product lies on the shelf."
+      ],
+      "expected": "Each panel shows the offer, then the frame, and charges its price once; the panels of the sawmill and the workshop show the finished building; each place is drawn as its marker, then as a frame, then as the building; the places go from 6 to 16 and the two jobs get their limits; both lumberjacks go in with an axe, the label and the panel count 2 inside, and the saw moves only while they saw; the master fetches 5 wood one time and 10 arrows lie on the shelf for no money.",
+      "reset": "Use the ordinary Escape order and leave through the in-run menu in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "camp.solo.night-inside",
+      "adapter": "scenario",
+      "group": "camp.solo",
+      "runGroup": "camp.solo",
+      "order": 10,
+      "owner": 7,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "See the people sleep inside and come out armed at the bell",
+      "requirements": [
+        "NPC-06",
+        "NPC-02",
+        "NPC-04"
+      ],
+      "sourceIds": [
+        "A-15",
+        "A-16"
+      ],
+      "importance": "High",
+      "rationale": "People who stay outside at night, a wrong count over a building, or an alarm without a sign and without an end would leave the player with a false picture of the defence.",
+      "tags": [
+        "camp",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/camp-solo.cjs",
+      "setup": "Start the camp-jobs fixture (40 people) with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Withdraw one stack, take the job from the six gatherers and make two melee warriors with the minus and plus of the job list, order left.tower.1 and step until its archer has killed the two stand-ins.",
+        "Step into the first night until everybody without a guard job is inside, read the labels and the barracks panel, ring the bell on Main once, close the window and step until the alarm ends and everybody is inside again."
+      ],
+      "expected": "At night every civilian is inside, the labels over the main building and the barracks show the counts of the host, the barracks panel says that people sleep, and both guards stand outside; one ringing brings every civilian out, all clubs and bows of the stash are borrowed and the lumberjacks keep their axes; the sign shows over the camp window and in the HUD while the alarm lasts; the bell sounds once; the alarm ends after 20 calm seconds, the sign goes and everybody goes inside again.",
+      "reset": "Use the ordinary Escape order and leave through the in-run menu in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
       "id": "camp.lan.purchase",
       "adapter": "scenario",
       "group": "camp.lan",
@@ -2563,6 +2662,59 @@
         "The host clicks Order_camp-build, and the guest clicks the same place once its own panel shows the order; both press Escape; the host steps until the wall completes."
       ],
       "expected": "The guest site hint fits 97 px and both panels stay in the right dock with the action row uncovered; one OrderAccepted and one payment of 20 on the winner only; the second click sends nothing and plays no AU-25 entry, and its panel shows the order in progress; only the workers of the host build; both peers converge on health, work and workers and show the work bar within 20 u; both reach tier 1 at 250 with one completion and one complete-wood entry each.",
+      "reset": "Return the guests then the host to their menus through the ordinary Escape order and the in-run menu, reusing the owned processes, profiles and port; quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same two native windows, isolated profiles and port."
+    },
+    {
+      "id": "camp.lan.buildings",
+      "adapter": "scenario",
+      "group": "camp.lan",
+      "runGroup": "camp.lan",
+      "order": 4,
+      "owner": 7,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Share the buildings, the queue, the job list and the bell between two windows",
+      "requirements": [
+        "BUILD-03",
+        "NPC-03",
+        "NPC-04",
+        "NPC-06"
+      ],
+      "sourceIds": [
+        "A-12",
+        "A-15",
+        "A-28"
+      ],
+      "importance": "High",
+      "rationale": "A guest that reads another queue, job list or count than the host, a last place given twice, or an alarm that only one player sees would break the shared camp.",
+      "tags": [
+        "camp",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/camp-lan.cjs",
+      "setup": "Host the camp-jobs fixture (40 people) and join one guest by address.",
+      "actions": [
+        "Both open People; the host clicks the minus of the workshop master, and the guest clicks the same place once its own list shows the change; each reads the label and the panel of the sawmill and the bench of the workshop.",
+        "The host clicks four products and the guest three; the host clicks Arrow for the last place, and the guest clicks the same tile once its own bench is full; the guest walks to the main building and rings the bell."
+      ],
+      "expected": "Both windows show the same job list, sawmill panel and bench as the host counts them; the job is taken once and the late click on it sends nothing; the queue holds the seven products in the order of the clicks and one contested product, reads Queue 8 / 8 · Full on both and lets no further product be clicked; nothing costs money; one AlarmRung on both; the ringing player sees the sign over the camp window and the other one in the HUD at the workshop; the lumberjacks come out; the compared public rows of the peers stay equal.",
       "reset": "Return the guests then the host to their menus through the ordinary Escape order and the in-run menu, reusing the owned processes, profiles and port; quit all roles after the group.",
       "roles": [
         "host",
@@ -2723,6 +2875,62 @@
         "The host makes workers of the two survivors without a player, who take their hammers; guest-1 and guest-2 walk into left.wall.1 reach in turn and press E; guest-1 clicks Order_camp-build, and guest-2 clicks the same place once its own panel shows the order; the host steps until the wall completes."
       ],
       "expected": "The guest site hint fits 97 px and both panels stay in the right dock with the action row uncovered; one OrderAccepted and one payment of 20 on the winner only; the second click sends nothing and plays no AU-25 entry, and its panel shows the order in progress; only the workers of the host build; both peers converge on health, work and workers and show the work bar within 20 u; both reach tier 1 at 250 with one completion and one complete-wood entry each.",
+      "reset": "Return the guests then the host to their menus through the ordinary Escape order and the in-run menu, reusing the owned processes, profiles and port; quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port."
+    },
+    {
+      "id": "camp.lan.buildings.four-player",
+      "adapter": "scenario",
+      "group": "camp.lan",
+      "runGroup": "camp.lan.four-player",
+      "order": 4,
+      "owner": 11,
+      "status": "planned",
+      "variantOf": "camp.lan.buildings",
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Share the buildings, the queue, the job list and the bell between two windows",
+      "requirements": [
+        "BUILD-03",
+        "NPC-03",
+        "NPC-04",
+        "NPC-06"
+      ],
+      "sourceIds": [
+        "A-12",
+        "A-15",
+        "A-28"
+      ],
+      "importance": "High",
+      "rationale": "The four-player rendered form of this case needs a host and three guests (07-CONTEXT D-27 and D-45: four-player testing is Phase 11; 06-CONTEXT D-49): share the buildings, the queue, the job list and the bell between two windows.",
+      "tags": [
+        "camp",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/camp-lan.cjs",
+      "setup": "Host the camp-jobs fixture (40 people) and join three guests by address.",
+      "actions": [
+        "Guest-1 and guest-2 do the steps of the two players: guest-1 takes the job of the workshop master and the last place of the queue, guest-2 clicks each time too late, and guest-1 rings the bell at the main building while guest-2 stands at the workshop."
+      ],
+      "expected": "Both windows show the same job list, sawmill panel and bench as the host counts them; the job is taken once and the late click on it sends nothing; the queue holds the seven products in the order of the clicks and one contested product, reads Queue 8 / 8 · Full on both and lets no further product be clicked; nothing costs money; one AlarmRung on both; the ringing player sees the sign over the camp window and the other one in the HUD at the workshop; the lumberjacks come out; the compared public rows of the peers stay equal.",
       "reset": "Return the guests then the host to their menus through the ordinary Escape order and the in-run menu, reusing the owned processes, profiles and port; quit all roles after the group.",
       "roles": [
         "host",
