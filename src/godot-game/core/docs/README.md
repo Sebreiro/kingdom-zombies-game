@@ -6,7 +6,7 @@ Pure C# rules of the game: immutable state, ordinal identities, controlled elaps
 
 ## Zombie campaign
 
-The rules of the campaign live in [campaign](../campaign/RunCampaign.cs), one folder for each subject. All of them are static rules over immutable state: a rule takes a frame and returns a frame.
+The rules of the campaign live in [campaign](../campaign/RunCampaign.cs), one folder for each subject. All of them are static rules over immutable state: they change nothing and return the next state. The rules of the list below take a frame and return a frame. The strikes, the shots, the movement and the work of a squad run before that list, and the two rally commands before their own settlement. They have the form of their caller. `definitions/` reads the tables.
 
 | Folder | Subject | Start reading at |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ A command settles the same rules with an empty interval.
 
 **Randomness.** Only the type and the belongings of a new zombie are drawn. [SpawnRandom](../campaign/loadout/SpawnRandom.cs) gives each zombie its own stream from the seed of the campaign, its wave and its place in the wave. So a restored run draws the same zombie again, and the order of other events has no effect. The host draws a new secret for each run ([FoundationCoordinator](../../game/foundation/session/FoundationCoordinator.cs)), and the seeds of the campaign, of the wildlife and of the succession follow from it. The secret is not saved and not sent. The session ID is public, so it is no source of a seed. A fixture run takes the name of its fixture instead of a secret, so that a scenario repeats itself.
 
-**What a guest never gets:** the seed, waves and queues, the delay of the defenders, a retaliation, portals and zombies on unexplored ground. The filter is in [CampaignProjections](../projections/CampaignProjections.cs) and [HostileProjections](../projections/HostileProjections.cs), before anything is written to the network. [CampaignAudit](../projections/CampaignAudit.cs) reads the hidden facts for tests. Only the owner of the session can call it, and a release build does not contain it.
+**What a guest never gets:** the seed, waves and queues, the delay of the defenders, a retaliation, portals, zombies and arrows on unexplored ground. The filter is in [CampaignProjections](../projections/CampaignProjections.cs) and [HostileProjections](../projections/HostileProjections.cs), before anything is written to the network. [CampaignAudit](../projections/CampaignAudit.cs) reads the hidden facts for tests. Only the owner of the session can call it, and a release build does not contain it.
 
 ## Reference declaration
 
