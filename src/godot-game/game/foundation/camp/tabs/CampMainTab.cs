@@ -23,13 +23,29 @@ internal sealed class CampMainTab
     internal CampMainTab(FoundationCampWindow owner, MainThreadGateway gateway,
             Func<FoundationCoordinator?> coordinator, FoundationCampLayout layout, FoundationCampCopy copy,
             Model model)
+            : this(gateway: gateway, layout: layout, copy: copy, model: model, feed: new CampPeopleFeed(
+                    readback: () => owner.Readback, epoch: () => owner.Epoch, now: () => owner.Now,
+                    survivor: () => coordinator()?.LocalRunControl?.survivorId,
+                    confirm: () => owner.Sounds.Add(key: "ui-confirm"),
+                    submit: terms => owner.Submit(tab: CampWindowTab.Main, terms: terms)))
     {
-        _owner = owner;
+    }
+
+    /// <summary>Makes the tab without a window. The tab confirms no choice, so it leaves that sound of the feed.
+    /// </summary>
+    /// <param name="gateway">The guard of the main thread.</param>
+    /// <param name="layout">The shared layout helper.</param>
+    /// <param name="copy">The game texts.</param>
+    /// <param name="model">Holds the request in flight and the answers of the host.</param>
+    /// <param name="feed">Everything else the tab reads and sends.</param>
+    internal CampMainTab(MainThreadGateway gateway, FoundationCampLayout layout, FoundationCampCopy copy, Model model,
+            CampPeopleFeed feed)
+    {
         _gateway = gateway;
-        _coordinator = coordinator;
         _layout = layout;
         _copy = copy;
         _model = model;
+        _feed = feed;
         _bell = new CampBellBlock(gateway: gateway, layout: layout);
     }
 
@@ -97,7 +113,7 @@ internal sealed class CampMainTab
         }
 
         CampOrderView? view = Readback is { World: { } world } readback && Sites.MainId(world: world) is { } main
-                && _coordinator()?.LocalRunControl?.survivorId is { } survivor ? _main.Build(copy: _copy,
+                && _feed.Survivor is { } survivor ? _main.Build(copy: _copy,
                         readback: readback, epoch: Epoch, survivor: survivor, generation: Epoch, site: main,
                         result: _model.Requests.Result(tab: CampWindowTab.Main, now: Now), inFlight: _model.InFlight,
                         now: Now) : null;
@@ -126,9 +142,8 @@ internal sealed class CampMainTab
     private const int LineHeight = 24;
     private const int BarHeight = 16;
     private const int NoteOffset = 52;
-    private readonly FoundationCampWindow _owner;
     private readonly MainThreadGateway _gateway;
-    private readonly Func<FoundationCoordinator?> _coordinator;
+    private readonly CampPeopleFeed _feed;
     private readonly FoundationCampLayout _layout;
     private readonly FoundationCampCopy _copy;
     private readonly Model _model;
@@ -138,9 +153,9 @@ internal sealed class CampMainTab
     private CampOrderView? _mainView;
     private CampBellView? _bellView;
 
-    private FoundationRunReadback? Readback => _owner.Readback;
-    private long Epoch => _owner.Epoch;
-    private long Now => _owner.Now;
+    private FoundationRunReadback? Readback => _feed.Readback;
+    private long Epoch => _feed.Epoch;
+    private long Now => _feed.Now;
 
     /// <summary>
     /// Writes the Status column: tier or state line, health with its bar, the benefit lines and the paid-work block.
@@ -284,7 +299,7 @@ internal sealed class CampMainTab
         _main.Dismiss();
         if (_mainView is { } view)
         {
-            _owner.Submit(tab: CampWindowTab.Main, terms: Sites.Order(view: view, kind: kind));
+            _feed.Submit(terms: Sites.Order(view: view, kind: kind));
         }
     }
 
@@ -293,7 +308,7 @@ internal sealed class CampMainTab
     {
         _model.Requests.Dismiss(tab: CampWindowTab.Main);
         _main.Dismiss();
-        _owner.Submit(tab: CampWindowTab.Main, terms: _bellView?.Terms);
+        _feed.Submit(terms: _bellView?.Terms);
     }
 
     /// <summary>Gets a content-local frame from a column-local top and height at the column's full width.</summary>

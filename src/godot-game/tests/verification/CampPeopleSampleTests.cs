@@ -1,18 +1,16 @@
 using System;
-using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Foundation.Camp;
-using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 using Fixture = KingdomZombies.Verification.Tests.CampPeopleFixture;
-using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Reader = KingdomZombies.Foundation.Camp.CampRosterReader;
 using Roster = KingdomZombies.Foundation.Camp.FoundationCampRoster;
+using Samples = KingdomZombies.Verification.Tests.CampHubSamples;
 
 namespace KingdomZombies.Verification.Tests;
 
@@ -41,7 +39,7 @@ public sealed class CampPeopleSampleTests
     public void PeopleSample_EveryState_ShowsItsCampInTheGame(string id, int people, int places, bool recruit,
             string open)
     {
-        using var wire = JsonDocument.Parse(json: Wire(document: Document(), id: id));
+        using var wire = JsonDocument.Parse(json: Samples.Wire(document: Samples.Document(), id: id));
         CampRosterView view = View(wire: wire.RootElement);
         view.Header.Population.ShouldBe(expected: Fixture.Line(id: "camp.people.population",
                 arguments: [("population", people), ("places", places)]));
@@ -54,7 +52,7 @@ public sealed class CampPeopleSampleTests
     [Fact]
     public void PeopleSamples_Document_HoldsNineStates()
     {
-        JsonNode root = JsonNode.Parse(utf8Json: Document()).ShouldNotBeNull();
+        JsonNode root = JsonNode.Parse(utf8Json: Samples.Document()).ShouldNotBeNull();
         root["samples"].ShouldNotBeNull().AsArray().OfType<JsonNode>().Where(predicate: sample =>
                 Reader.Same(left: (string?)sample["surface"], right: "people")).Select(selector: sample =>
                         (string?)sample["state"]).ShouldBe(expected: ["normal", "start", "cash", "crowd",
@@ -74,7 +72,7 @@ public sealed class CampPeopleSampleTests
     [InlineData("row", "row nobody")]
     public void PeopleSample_ImpossibleCamp_IsRefused(string fault, string detail)
     {
-        JsonNode root = JsonNode.Parse(utf8Json: Document()).ShouldNotBeNull();
+        JsonNode root = JsonNode.Parse(utf8Json: Samples.Document()).ShouldNotBeNull();
         JsonNode start = root["samples"].ShouldNotBeNull().AsArray().OfType<JsonNode>().Single(predicate: sample =>
                 Reader.Same(left: (string?)sample["id"], right: "people.start"));
         JsonNode second = start["people"].ShouldNotBeNull()[index: 1].ShouldNotBeNull();
@@ -98,7 +96,7 @@ public sealed class CampPeopleSampleTests
                 break;
         }
 
-        TargetInvocationException error = Should.Throw<TargetInvocationException>(actual: () => Wire(
+        TargetInvocationException error = Should.Throw<TargetInvocationException>(actual: () => Samples.Wire(
                 document: JsonSerializer.SerializeToUtf8Bytes(value: root), id: "people.start"));
         error.InnerException.ShouldBeOfType<InvalidDataException>().Message.ShouldBe(
                 expected: "CAMP_PEOPLE_SAMPLE people.start " + detail);
@@ -117,39 +115,12 @@ public sealed class CampPeopleSampleTests
         };
     }
 
-    private static byte[] Document()
-    {
-        return File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
-                path2: "src/godot-game/game/content/ui/camp-panels.json"));
-    }
-
-    /// <summary>Gets the rows of one sample from the compiled hub, which is a part of the game program.</summary>
-    private static string Wire(byte[] document, string id)
-    {
-        var assembly = Assembly.Load(rawAssembly: File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
-                path2: "src/godot-game/game/.godot/mono/temp/bin/Debug/KingdomZombies.dll")));
-        MethodInfo method = assembly.GetType(name: "KingdomZombies.Inspection.Camp.CampJobWire", throwOnError: true)
-                .ShouldNotBeNull().GetMethod(name: "Wire", bindingAttr: BindingFlags.NonPublic | BindingFlags.Static)
-                .ShouldNotBeNull();
-        return method.Invoke(obj: null, parameters: [document, id]).ShouldBeOfType<string>();
-    }
-
     /// <summary>Builds the People view of the game from the rows, as the camp window does for the acting player.
     /// </summary>
     private static CampRosterView View(JsonElement wire)
     {
-        long epoch = wire.GetProperty(propertyName: "Epoch").GetInt64();
-        JsonElement camp = wire.GetProperty(propertyName: "Camp");
-        var scope = new FoundationRunView(revision: 1, epoch: epoch, token: 0,
-                header: camp.GetProperty(propertyName: "Header"),
-                rows: [.. camp.GetProperty(propertyName: "Rows").EnumerateArray()]);
-        var status = new FoundationRunView(revision: 1, epoch: epoch, token: 0,
-                header: wire.GetProperty(propertyName: "Status"), rows: []);
-        var readback = new FoundationRunReadback(roster: Fixture.Base.Roster,
-                world: wire.GetProperty(propertyName: "World"),
-                views: ImmutableDictionary<string, FoundationRunView>.Empty.Add(key: Model.CampScope, value: scope)
-                        .Add(key: "status", value: status), feedback: null);
-        return new Roster().Build(copy: Fixture.English, readback: readback, epoch: epoch,
-                survivor: Reader.Text(row: wire, name: "Survivor"), result: null, inFlight: null, now: 0);
+        return new Roster().Build(copy: Fixture.English, readback: Samples.Readback(wire: wire),
+                epoch: Samples.Epoch(wire: wire), survivor: Reader.Text(row: wire, name: "Survivor"), result: null,
+                inFlight: null, now: 0);
     }
 }

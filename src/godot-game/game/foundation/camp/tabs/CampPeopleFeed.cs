@@ -4,9 +4,9 @@ using KingdomZombies.Foundation.Session;
 namespace KingdomZombies.Foundation.Camp.Tabs;
 
 /// <summary>
-/// Holds everything that the People tab takes from outside, so that the tab knows no window. The camp window gives its
-/// own values and its one way to submit; the inspection hub gives a camp made by hand and a scripted answer. Every
-/// value is read at the moment of its use, never kept.
+/// Holds everything that the People tab and the Main building tab take from outside, so that they know no window. The
+/// camp window gives its own values and its one way to submit; the inspection hub gives a camp made by hand and
+/// a scripted answer. Every value is read at the moment of its use, never kept.
 /// </summary>
 internal sealed class CampPeopleFeed
 {

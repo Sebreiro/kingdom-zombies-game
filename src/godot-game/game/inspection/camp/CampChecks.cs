@@ -137,7 +137,7 @@ internal sealed class CampChecks
         Text(value: state, key: "id");
         Text(value: state, key: "name");
         string surface = Text(value: state, key: "surface");
-        Text(value: state, key: surface is "people" ? "description" : "reason");
+        Text(value: state, key: surface is "people" or CampSiteSample.Surface ? "description" : "reason");
         Number(value: state, key: "personalCash", minimum: 0, maximum: 100000000);
         switch (surface)
         {
@@ -145,6 +145,7 @@ internal sealed class CampChecks
             case "sale": ValidateSale(state: state); break;
             case "site": ValidateSite(state: state); break;
             case "rally": ValidateRally(state: state); break;
+            case CampSiteSample.Surface: ValidateBuilding(state: state); break;
             default: throw new InvalidDataException(message: "CAMP_SURFACE");
         }
     }
@@ -223,15 +224,15 @@ internal sealed class CampChecks
     {
         JsonElement foods = _definitions.GetProperty(propertyName: "foods");
         Unique(rows: foods);
-        Require(condition: foods.GetArrayLength() == 3, code: "CAMP_FOOD_ROSTER");
+        Require(condition: foods.GetArrayLength() == 4, code: "CAMP_FOOD_ROSTER");
         foreach (JsonElement food in foods.EnumerateArray())
         {
             string id = Text(value: food, key: "id");
-            Require(condition: id is "IT-08" or "IT-09" or "IT-10", code: "CAMP_FOOD_ID");
+            Require(condition: id is "IT-08" or "IT-09" or "IT-10" or "IT-28", code: "CAMP_FOOD_ID");
             JsonElement actual = Find(rows: items.GetProperty(propertyName: "definitions"), id: id);
             Require(condition: Same(left: Text(value: food, key: "label"), right: Text(value: actual, key: "name"))
                     && Number(value: food, key: "price", minimum: 1, maximum: 4)
-                            == (id is "IT-08" ? 1 : id is "IT-09" ? 2 : 4), code: "CAMP_FOOD_BASELINE");
+                            == (id is "IT-08" or "IT-28" ? 1 : id is "IT-09" ? 2 : 4), code: "CAMP_FOOD_BASELINE");
         }
     }
 
@@ -272,11 +273,21 @@ internal sealed class CampChecks
         _ = CampJobWire.Readback(camp: camp.AtPress());
     }
 
+    /// <summary>
+    /// Reads the sample as a camp with one shown building and makes its host rows, so a wrong sample fails when the hub
+    /// opens the document.
+    /// </summary>
+    private void ValidateBuilding(JsonElement state)
+    {
+        var site = CampSiteSample.Read(definitions: _definitions, state: state);
+        _ = CampJobWire.Readback(camp: site.Camp, site: site);
+    }
+
     private void ValidateSale(JsonElement state)
     {
         JsonElement stock = state.GetProperty(propertyName: "stock");
         Unique(rows: stock);
-        Require(condition: stock.GetArrayLength() == 3, code: "CAMP_SALE_ROSTER");
+        Require(condition: stock.GetArrayLength() == 4, code: "CAMP_SALE_ROSTER");
         foreach (JsonElement item in stock.EnumerateArray())
         {
             Find(rows: _definitions.GetProperty(propertyName: "foods"), id: Text(value: item, key: "id"));

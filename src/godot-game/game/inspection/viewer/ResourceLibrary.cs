@@ -221,7 +221,7 @@ internal sealed class ResourceLibrary
             "UI-15" => id.StartsWith(value: "target.", comparisonType: StringComparison.Ordinal),
             "UI-16" => surface is "people",
             "UI-17" => surface is "sale",
-            "UI-18" => surface is "site",
+            "UI-18" => surface is "building" or "site",
             "UI-19" => surface is "rally",
             "UI-20" => id.StartsWith(value: "map.", comparisonType: StringComparison.Ordinal),
             "UI-21" => id.StartsWith(value: "spectator.", comparisonType: StringComparison.Ordinal),

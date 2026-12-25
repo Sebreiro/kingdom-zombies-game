@@ -2,25 +2,28 @@
 const fs=require('node:fs'),path=require('node:path'),equal=require('node:util').isDeepStrictEqual;
 const runner=require('../check.cjs'),{ROOT,inside,bytes,document,write,hash,need}=require('../content.cjs');
 const workspace=require('../../workspace-paths.cjs');
+const buildings=require('../camp-buildings.cjs');
 const PACK='src/godot-game/content/packs/ui-camp.json',DATA='src/godot-game/content/ui/camp-panels.json';
 const CODE='src/godot-game/inspection/CampLayouts.cs',TEST='src/godot-game/tests/verification/CampLayoutTests.cs';
 const PATHS=['content/ui/camp-panels.json','content/config/items.json','content/world/main-assemblies.json','content/world/defense-assemblies.json','content/world/map.json','content/packs/ui-identity.json','assets/ui/InspectionTheme.tres','assets/ui/LiberationSans.ttf','assets/ui/PerfectDOSVGA437.ttf','assets/ui/Fallback.ttf','assets/equipment/items-01-10.png','assets/equipment/items-11-24.png','assets/common/donor-kit.png'];
-// What the real People tab reads beside the pack: the game texts. The pack does not bind them.
-const EXTRA=['content/text/en.json'];
+// What the real tabs and panels read beside the pack: the game texts, the numbers of the buildings, the damage of the
+// products, and the drawings of the items and of the theme. The pack does not bind them.
+const EXTRA=['content/text/en.json','content/config/buildings.json','content/config/combat.json','content/animation/fits-a.json','assets/characters/rig/icons.svg','assets/ui/camp/last-camp.svg'];
 // The game numbers that the definitions of the document repeat.
 const JOBS='src/godot-game/content/config/jobs.json',BUILDINGS='src/godot-game/content/config/buildings.json';
 const PEOPLE=['normal','start','cash','crowd','controlled','pending','refused','destroyed','alarm'].map(x=>'people.'+x);
 function isolated(){return {...workspace.isolationEnv(ROOT),KZ_PROOF_ROOT:ROOT};}
-function sourceInputs(){const files=[PACK,DATA,CODE,TEST,'tools/phase4/cases/ui-camp.cjs',...[...PATHS,...EXTRA].map(x=>'src/godot-game/'+x),JOBS,BUILDINGS];for(const folder of ['src/godot-game/core','src/godot-game/game','src/godot-game/multiplayer-abstractions']){function walk(dir){for(const row of fs.readdirSync(inside(ROOT,dir),{withFileTypes:true})){if(row.isDirectory()&&!['obj','bin','.godot'].includes(row.name))walk(dir+'/'+row.name);else if(row.isFile()&&/\.(cs|csproj)$/.test(row.name))files.push(dir+'/'+row.name);}}walk(folder);}return [...new Set(files)].sort().map(file=>({file,sha256:hash(bytes(ROOT,file))}));}
+function sourceInputs(){const files=[PACK,DATA,CODE,TEST,'tools/phase4/cases/ui-camp.cjs','src/godot-game/tools/asset-pipeline/camp-buildings.cjs',...[...PATHS,...EXTRA].map(x=>'src/godot-game/'+x),JOBS,...buildings.FILES];for(const folder of ['src/godot-game/core','src/godot-game/game','src/godot-game/multiplayer-abstractions']){function walk(dir){for(const row of fs.readdirSync(inside(ROOT,dir),{withFileTypes:true})){if(row.isDirectory()&&!['obj','bin','.godot'].includes(row.name))walk(dir+'/'+row.name);else if(row.isFile()&&/\.(cs|csproj)$/.test(row.name))files.push(dir+'/'+row.name);}}walk(folder);}return [...new Set(files)].sort().map(file=>({file,sha256:hash(bytes(ROOT,file))}));}
 function validateSource(pack,data){
  need(pack.id==='ui-camp'&&pack.sampleDataOnly===true&&pack.gameplayTransactions===false&&pack.visualReview===null&&equal(pack.completedObligations,[])&&equal(pack.obligations,['UI-16','UI-17','UI-18','UI-19']),'CAMP_SCOPE');
  need(equal(pack.bindings.map(x=>x.path),PATHS),'CAMP_PATHS');for(const binding of pack.bindings)need(hash(bytes(ROOT,'src/godot-game/'+binding.path))===binding.sha256,'CAMP_HASH',binding.path);
- const expected={people:9,sale:4,site:12,rally:7};for(const [surface,count]of Object.entries(expected))need(data.samples.filter(x=>x.surface===surface).length===count,'CAMP_SAMPLE_ROSTER',surface);
- need(data.id==='camp-panels'&&data.sampleDataOnly===true&&data.gameplayTransactions===false&&new Set(data.samples.map(x=>x.id)).size===32,'CAMP_DATA_SCOPE');
- need(equal(data.definitions.foods.map(x=>[x.id,x.price]),[['IT-08',1],['IT-09',2],['IT-10',4]])&&equal(data.definitions.fireside,[8,12,16]),'CAMP_BASELINES');
- validatePeople(data);
+ const expected={people:9,sale:4,site:12,rally:7,building:8};for(const [surface,count]of Object.entries(expected))need(data.samples.filter(x=>x.surface===surface).length===count,'CAMP_SAMPLE_ROSTER',surface);
+ need(data.id==='camp-panels'&&data.sampleDataOnly===true&&data.gameplayTransactions===false&&new Set(data.samples.map(x=>x.id)).size===40,'CAMP_DATA_SCOPE');
+ need(equal(data.definitions.foods.map(x=>[x.id,x.price]),[['IT-08',1],['IT-09',2],['IT-10',4],['IT-28',1]])&&equal(data.definitions.fireside,[8,12,16]),'CAMP_BASELINES');
+ need(data.samples.filter(x=>x.surface==='sale').every(x=>equal(x.stock.map(y=>y.id),data.definitions.foods.map(y=>y.id))),'CAMP_SALE_FOODS');
+ validatePeople(data);buildings.validateBuildings(data);
  const low=data.samples.find(x=>x.id==='site.repair-low'),high=data.samples.find(x=>x.id==='site.repair-high');need(low.health===90&&high.health===890&&low.structure==='wall-2'&&high.structure==='wall-2'&&data.definitions.structures.find(x=>x.id==='wall-2').repair===40,'CAMP_FIXED_REPAIR');
- return {samples:32,surfaces:4,obligations:pack.obligations,source:'Current creator spec baseline; later camp config not yet delivered'};
+ return {samples:40,surfaces:5,obligations:pack.obligations,source:'Current creator spec baseline; later camp config not yet delivered'};
 }
 /** Checks the definitions against the game config and every People sample against the rules of the camp. */
 function validatePeople(data){
@@ -31,11 +34,11 @@ function validatePeople(data){
  need(equal(definitions.roles,jobs.roles.map(x=>({id:x.roleId,price:x.price,tool:x.requiredItems.length>0}))),'CAMP_PEOPLE_ROLES');
  const sizes=(kind,key)=>built.tiers.filter(x=>x.kind===kind).sort((a,b)=>a.tier-b.tier).map(x=>x[key]);
  need(equal(definitions.buildings.map(x=>[x.id,x.site,x.places??x.workers]),['barracks','sawmill','workshop'].map(kind=>[kind,built.sites.find(x=>x.kind===kind)?.id,sizes(kind,kind==='barracks'?'places':'workers')])),'CAMP_PEOPLE_BUILDINGS');
- for(const sample of people){
+ for(const sample of samples.filter(x=>x.surface==='people'||x.surface==='building')){
   const guard=x=>x.role==='melee-warrior'||x.role==='warrior-archer',building=id=>sample.buildings.find(x=>x.id===id),barracks=building('barracks');
-  need(sample.alarm===(sample.id==='people.alarm')&&(!sample.alarm||sample.people.every(x=>x.slot!==null||guard(x)||['Mustering','Defending'].includes(x.activity))),'CAMP_PEOPLE_ALARM',sample.id);
+  need(sample.alarm===['people.alarm','building.alarm'].includes(sample.id)&&(!sample.alarm||sample.people.every(x=>x.slot!==null||guard(x)||['Mustering','Defending'].includes(x.activity))),'CAMP_PEOPLE_ALARM',sample.id);
   const places=definitions.places[sample.completedTier-1]+(barracks?.standing?definitions.buildings[0].places[barracks.tier-1]:0);
-  need(sample.people.length<=places||barracks?.standing===false,'CAMP_PEOPLE_PLACES',sample.id);
+  need(sample.people.length<=places||barracks?.standing===false&&barracks.tier>0,'CAMP_PEOPLE_PLACES',sample.id);
   for(const row of definitions.buildings){const now=building(row.id);need(!now||now.tier<=sample.completedTier,'CAMP_PEOPLE_TIER',sample.id+' '+row.id);if(row.role)need(now&&!now.standing||sample.people.filter(x=>x.role===row.role).length<=(now?row.workers[now.tier-1]:0),'CAMP_PEOPLE_HOLDERS',sample.id+' '+row.role);}
  }
 }
@@ -63,8 +66,8 @@ function formatter(catalog){
     const types=row.placeholders??{};
     need(equal(Object.keys(types).sort(),Object.keys(values).sort()),'PEOPLE_EXPECT_ARGUMENTS',id);
     for(const [name,type] of Object.entries(types))
-      need((type==='integer')===Number.isInteger(values[name]),'PEOPLE_EXPECT_TYPE',id+' '+name);
-    return row.text.replace(/\{([a-z]+)\}/g,(_,name)=>String(values[name]));
+      need(type==='nonnegative-number'?values[name]>=0:(type==='integer')===Number.isInteger(values[name]),'PEOPLE_EXPECT_TYPE',id+' '+name);
+    return row.text.replace(/\{([A-Za-z]+)\}/g,(_,name)=>String(values[name]));
   };
 }
 
@@ -202,6 +205,8 @@ function peopleExpect(data){
   const text=formatter(document(ROOT,'src/godot-game/'+EXTRA[0]).rows);
   return Object.fromEntries(data.samples.filter(x=>x.surface==='people').map(x=>[x.id,peopleRows(data.definitions,x,text)]));
 }
+/** Returns the expected rows of every building sample by its ID. */
+function buildingExpect(data){return buildings.buildingExpect(data,formatter(document(ROOT,'src/godot-game/'+EXTRA[0]).rows));}
 async function compiled(context){
  const dll=inside(ROOT,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll'),dir=inside(context.directory,'compiled');fs.mkdirSync(dir);
  const discover=await runner.command(context,'camp-discovery','dotnet',[dll,'--list-tests','--filter-class','*CampLayoutTests','--no-ansi'],{env:isolated()});
@@ -241,7 +246,7 @@ public sealed partial class InventoryHarness:Node{
  private async Task Run(){
   var alc=AssemblyLoadContext.GetLoadContext(GetType().Assembly)!;var core=alc.LoadFromAssemblyPath(ProjectSettings.GlobalizePath("res://subjects/KingdomZombies.Core.dll"));var game=alc.LoadFromAssemblyPath(ProjectSettings.GlobalizePath("res://subjects/KingdomZombies.dll"));_type=game.GetType("KingdomZombies.Inspection.CampLayouts",true)!;_gateway=game.GetType("KingdomZombies.Proofs.MainThreadGateway",true)!;
   Check("actual-production-alc",AssemblyLoadContext.GetLoadContext(core)==alc&&AssemblyLoadContext.GetLoadContext(game)==alc&&_type.IsSealed&&!_type.IsPublic&&!typeof(GodotObject).IsAssignableFrom(_type),game.FullName!);
-  _pack=Read("content/packs/ui-camp.json");using var pack=JsonDocument.Parse(_pack);_inputs=pack.RootElement.GetProperty("bindings").EnumerateArray().Select(x=>Read(x.GetProperty("path").GetString()!)).ToArray();using var data=JsonDocument.Parse(_inputs[0]);using var icons=JsonDocument.Parse(_inputs[5]);using var expected=JsonDocument.Parse(Convert.FromBase64String(PeopleExpect));
+  _pack=Read("content/packs/ui-camp.json");using var pack=JsonDocument.Parse(_pack);_inputs=pack.RootElement.GetProperty("bindings").EnumerateArray().Select(x=>Read(x.GetProperty("path").GetString()!)).ToArray();using var data=JsonDocument.Parse(_inputs[0]);using var icons=JsonDocument.Parse(_inputs[5]);using var drawn=JsonDocument.Parse(Read("content/animation/fits-a.json"));using var expected=JsonDocument.Parse(Convert.FromBase64String(PeopleExpect));using var built=JsonDocument.Parse(Convert.FromBase64String(BuildingExpect));
   ParserControls();
   var root=new Control{Name="CampRoot",Size=new Vector2(1280,720)};var neighbor=new Control{Name="Neighbor",Size=new Vector2(1280,720)};AddChild(root);AddChild(neighbor);var subject=New(root);var other=New(neighbor);
   try{
@@ -253,10 +258,11 @@ public sealed partial class InventoryHarness:Node{
     Check(id+"-identity",Eq(panel.GetMeta("resource_id").AsString(),id),panel.GetMeta("resource_id").AsString());
     Check(id+"-scope",Label(content,"Scope").Contains("world continues",StringComparison.Ordinal),Label(content,"Scope"));
     Check(id+"-local-scroll",panel.GetNode<ScrollContainer>("Scroll").HorizontalScrollMode==ScrollContainer.ScrollMode.Disabled&&panel.Position==new Vector2(24,112)&&panel.Size.X<=1232&&panel.Size.Y<=584,panel.Size.ToString());
-    Check(id+"-distinct-composition",Eq(surface,"people")?panel.HasNode("CampContent/Jobs/JobRows")&&panel.HasNode("CampContent/JobPeople/PeopleRows"):content.HasNode(Eq(surface,"sale")?"StashLedger":Eq(surface,"site")?"SiteFacts":"Squad")&&content.HasNode(Eq(surface,"sale")?"Quantity":Eq(surface,"site")?"Work":"Mix"),surface);
+    Check(id+"-distinct-composition",Eq(surface,"people")?panel.HasNode("CampContent/Jobs/JobRows")&&panel.HasNode("CampContent/JobPeople/PeopleRows"):Eq(surface,"building")?panel.HasNode(Eq(state.GetProperty("site").GetString(),"main")?"CampContent/MainBell":"SiteScreen/SitePanel/SitePanels/SiteBody/SiteColumn"):content.HasNode(Eq(surface,"sale")?"StashLedger":Eq(surface,"site")?"SiteFacts":"Squad")&&content.HasNode(Eq(surface,"sale")?"Quantity":Eq(surface,"site")?"Work":"Mix"),surface);
     foreach(var label in Nodes(content).OfType<Label>()){Check(id+"-label-"+label.GetPath(),label.Visible&&label.AutowrapMode==TextServer.AutowrapMode.WordSmart&&label.GetThemeFontSize("font_size")>=16&&label.Text.Length>0,new{text=label.Text,width=label.Size.X,height=label.Size.Y,lines=label.GetLineCount()});}
     if(Eq(surface,"people"))await People(panel,content,state,expected.RootElement.GetProperty(id));
-    if(Eq(surface,"sale"))Sale(content,state,icons.RootElement);
+    if(Eq(surface,"building"))await Building(panel,content,state,built.RootElement.GetProperty(id));
+    if(Eq(surface,"sale"))Sale(content,state,icons.RootElement,drawn.RootElement.GetProperty("icons"));
     if(Eq(surface,"site"))Site(content,state);
     if(Eq(surface,"rally"))Rally(content,state);
     Check(id+"-owner",root.GetChildCount()==(Eq(id,"sale.quantity")?2:1)&&neighbor.GetChildCount()==1,root.GetChildCount());
@@ -271,7 +277,7 @@ public sealed partial class InventoryHarness:Node{
    var detached=new Control();try{var d=New(detached);var error=Failure(()=>Invoke(d,"Open","people.normal"));Check("detached-rejected",error is InvalidOperationException&&Eq(error.Message,"CAMP_NOT_ACTIVE")&&detached.GetChildCount()==0,error?.Message??"accepted");Invoke(d,"Close");}finally{detached.Free();}
   }finally{Invoke(subject,"Close");Invoke(other,"Close");root.Free();neighbor.Free();}
  }
- private const string PeopleExpect="@PEOPLE_EXPECT@";
+ private const string PeopleExpect="@PEOPLE_EXPECT@",BuildingExpect="@BUILDING_EXPECT@";
  private static string Words(Node node){var lines=new List<string>();if(node is Button button)lines.Add(button.Text);if(node is Label own)lines.Add(own.Text);lines.AddRange(node.GetChildren().OfType<Label>().Select(x=>x.Text));return string.Join("\n",lines.Where(x=>x.Length>0));}
  private async Task Frames(int count){for(int frame=0;frame<count;frame++)await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);}
  private async Task People(Control panel,Node about,JsonElement state,JsonElement expected){
@@ -295,11 +301,25 @@ public sealed partial class InventoryHarness:Node{
    Check(id+"-"+index+"-"+name+"-"+kind,pass,new{wanted=wanted.ToString(),observed});index++;
   }
  }
- private void Sale(Node content,JsonElement state,JsonElement icons){
-  int quantity=state.GetProperty("selected").GetInt32(),balance=state.GetProperty("stashMoney").GetInt32();string food=state.GetProperty("food").GetString()!;int unit=Eq(food,"IT-08")?1:Eq(food,"IT-09")?2:4;bool current=state.GetProperty("stockRevision").GetInt32()==state.GetProperty("quotedRevision").GetInt32();
+ private async Task Building(Control panel,Node about,JsonElement state,JsonElement expected){
+  string id=state.GetProperty("id").GetString()!;string? error=about.GetNodeOrNull<Label>("BuildingError")?.Text;var focus=GetViewport().GuiGetFocusOwner();
+  Check(id+"-about",error is null&&Eq(Label(about,"Title"),state.GetProperty("name").GetString())&&Eq(Label(about,"About"),state.GetProperty("description").GetString())&&about.GetChildCount()==3,error??Label(about,"About"));
+  Check(id+"-focus",focus is null||!panel.IsAncestorOf(focus),focus?.Name.ToString()??"none");if(error is not null)return;
+  await Frames(2);int index=0;
+  foreach(var row in expected.EnumerateArray()){
+   string name=row.GetProperty("control").GetString()!;var node=panel.FindChild(name,true,false) as Control;string kind=row.EnumerateObject().Select(x=>x.Name).Single(x=>!Eq(x,"control"));var wanted=row.GetProperty(kind);
+   object observed=node is null?"missing":kind switch{"shows"=>Words(node),"tip"=>node.TooltipText,"off"=>node is BaseButton{Disabled:true},_=>"there"};
+   bool pass=Eq(kind,"gone")?node is null:node is not null&&node.IsVisibleInTree()&&(Eq(kind,"off")?node is BaseButton&&observed is bool off&&off==wanted.GetBoolean():Eq(observed.ToString(),wanted.GetString()));
+   Check(id+"-"+index+"-"+name+"-"+kind,pass,new{wanted=wanted.ToString(),observed});index++;
+  }
+  if(panel.GetNodeOrNull<Control>("SiteScreen/SitePanel") is { } layer){var place=layer.GetNode<Control>("SitePanels").GetGlobalRect();Check(id+"-place",layer.MouseFilter==Control.MouseFilterEnum.Ignore&&place.Position==new Vector2(808,112)&&place.Size==new Vector2(448,528),place.ToString());}
+  if(panel.FindChild("AlarmSign",true,false) is Control sign){var place=sign.GetGlobalRect();Check(id+"-sign",panel.GetGlobalRect().Encloses(place)&&!panel.GetNode<Control>("Scroll").GetGlobalRect().Intersects(place)&&!panel.GetNode<Control>("CampContent").GetGlobalRect().Intersects(place),place.ToString());}
+ }
+ private void Sale(Node content,JsonElement state,JsonElement icons,JsonElement drawn){
+  int quantity=state.GetProperty("selected").GetInt32(),balance=state.GetProperty("stashMoney").GetInt32();string food=state.GetProperty("food").GetString()!;int unit=Eq(food,"IT-08")||Eq(food,"IT-28")?1:Eq(food,"IT-09")?2:4;bool current=state.GetProperty("stockRevision").GetInt32()==state.GetProperty("quotedRevision").GetInt32();
   Check(state.GetProperty("id")+"-quote",Eq(Label(content,"StashMoney"),"Stash money "+balance+" → "+(current?balance+quantity*unit:balance))&&Label(content,"Quote").Contains("Selected "+quantity+" · Unit "+unit+" · Total "+quantity*unit,StringComparison.Ordinal),Label(content,"StashMoney"));
   Check(state.GetProperty("id")+"-quantity",content.GetNode<SpinBox>("Quantity").Value==quantity&&!content.GetNode<SpinBox>("Quantity").Editable,quantity);
-  foreach(var stock in state.GetProperty("stock").EnumerateArray()){string id=stock.GetProperty("id").GetString()!;var label=content.GetNode("StashLedger").GetChildren().OfType<Label>().Single(x=>x.HasMeta("resource_id")&&Eq(x.GetMeta("resource_id").AsString(),id));Check(state.GetProperty("id")+"-stock-"+id,Eq(label.Text,"Stash stock "+stock.GetProperty("quantity")),label.Text);var image=content.GetNode("StashLedger").GetChildren().OfType<TextureRect>().Single(x=>Eq(x.GetMeta("resource_id").AsString(),id));var expected=icons.GetProperty("items").EnumerateArray().Single(x=>Eq(x.GetProperty("id").GetString(),id));var rect=expected.GetProperty("atlasRect").EnumerateArray().Select(x=>x.GetInt32()).ToArray();var atlas=(AtlasTexture)image.Texture;Check(state.GetProperty("id")+"-icon-"+id,Eq(atlas.Atlas.ResourcePath,"res://"+expected.GetProperty("texture").GetString())&&atlas.Region==new Rect2(rect[0],rect[1],rect[2],rect[3]),atlas.Region.ToString());}
+  foreach(var stock in state.GetProperty("stock").EnumerateArray()){string id=stock.GetProperty("id").GetString()!;var label=content.GetNode("StashLedger").GetChildren().OfType<Label>().Single(x=>x.HasMeta("resource_id")&&Eq(x.GetMeta("resource_id").AsString(),id));Check(state.GetProperty("id")+"-stock-"+id,Eq(label.Text,"Stash stock "+stock.GetProperty("quantity")),label.Text);var image=content.GetNode("StashLedger").GetChildren().OfType<TextureRect>().Single(x=>Eq(x.GetMeta("resource_id").AsString(),id));bool pixel=icons.GetProperty("items").EnumerateArray().Any(x=>Eq(x.GetProperty("id").GetString(),id));var expected=(pixel?icons:drawn).GetProperty("items").EnumerateArray().Single(x=>Eq(x.GetProperty("id").GetString(),id));var rect=expected.GetProperty(pixel?"atlasRect":"rect").EnumerateArray().Select(x=>x.GetInt32()).ToArray();var atlas=(AtlasTexture)image.Texture;Check(state.GetProperty("id")+"-icon-"+id,Eq(atlas.Atlas.ResourcePath,pixel?"res://"+expected.GetProperty("texture").GetString():drawn.GetProperty("sheet").GetProperty("path").GetString())&&atlas.Region==new Rect2(rect[0],rect[1],rect[2],rect[3]),atlas.Region.ToString());}
   Check(state.GetProperty("id")+"-sale-availability",content.GetNode<Button>("Sell").Disabled==(!current||quantity==0)&&Label(content,"SellReason").Contains(state.GetProperty("reason").GetString()!,StringComparison.Ordinal),Label(content,"SellReason"));
  }
  private void Site(Node content,JsonElement state){
@@ -340,18 +360,21 @@ public sealed partial class InventoryHarness:Node{
   foreach(int size in new[]{256,257}){var error=Failure(()=>method.Invoke(null,new object[]{Encoding.UTF8.GetBytes(Array(size).ToJsonString())}));Check("parser-generic"+size,size==256?error is null:error is InvalidDataException&&Eq(error.Message,"CAMP_ARRAY_COUNT"),error?.ToString()??"accepted");}
  }
  private void ConstructorControls(){
-  var mutations=new (string Id,string Code,Action<JsonNode> Mutate)[]{("food-price","CAMP_FOOD_BASELINE",x=>x["definitions"]!["foods"]![0]!["price"]=4),("repair-percent","CAMP_REPAIR_BASELINE",x=>x["definitions"]!["structures"]![4]!["repair"]=1),("negative-stock","CAMP_RANGE quantity",x=>x["samples"]![9]!["stock"]![0]!["quantity"]=-1),("too-many-workers","CAMP_RANGE workers",x=>x["samples"]![13]!["workers"]=4),("pending-tier","CAMP_TIER_DOMAIN",x=>x["samples"]![0]!["pendingTier"]=3),("duplicate-person","CAMP_DUPLICATE_ID",x=>x["samples"]![0]!["people"]![1]!["id"]=x["samples"]![0]!["people"]![0]!["id"]!.GetValue<string>()),("bad-job","CAMP_REFERENCE absent",x=>x["samples"]![0]!["people"]![0]!["role"]="absent"),("ready-excess","CAMP_SQUAD",x=>x["samples"]![25]!["ready"]=99),("job-price","CAMP_ROLE_PRICE",x=>x["definitions"]!["roles"]![5]!["price"]=9),("building-workers","CAMP_BUILDING_BASELINE",x=>x["definitions"]!["buildings"]![1]!["workers"]![0]=3),("day-sleeper","CAMP_PEOPLE_SAMPLE people.normal time survivor-02",x=>x["samples"]![0]!["people"]![1]!["activity"]="Sheltering"),("lost-selection","CAMP_PEOPLE_SAMPLE people.cash person survivor-04",x=>x["samples"]![2]!["person"]="survivor-04")};
+  var mutations=new (string Id,string Code,Action<JsonNode> Mutate)[]{("food-price","CAMP_FOOD_BASELINE",x=>x["definitions"]!["foods"]![0]!["price"]=4),("repair-percent","CAMP_REPAIR_BASELINE",x=>x["definitions"]!["structures"]![4]!["repair"]=1),("negative-stock","CAMP_RANGE quantity",x=>x["samples"]![9]!["stock"]![0]!["quantity"]=-1),("too-many-workers","CAMP_RANGE workers",x=>x["samples"]![13]!["workers"]=4),("pending-tier","CAMP_TIER_DOMAIN",x=>x["samples"]![0]!["pendingTier"]=3),("duplicate-person","CAMP_DUPLICATE_ID",x=>x["samples"]![0]!["people"]![1]!["id"]=x["samples"]![0]!["people"]![0]!["id"]!.GetValue<string>()),("bad-job","CAMP_REFERENCE absent",x=>x["samples"]![0]!["people"]![0]!["role"]="absent"),("ready-excess","CAMP_SQUAD",x=>x["samples"]![25]!["ready"]=99),("job-price","CAMP_ROLE_PRICE",x=>x["definitions"]!["roles"]![5]!["price"]=9),("building-workers","CAMP_BUILDING_BASELINE",x=>x["definitions"]!["buildings"]![1]!["workers"]![0]=3),("day-sleeper","CAMP_PEOPLE_SAMPLE people.normal time survivor-02",x=>x["samples"]![0]!["people"]![1]!["activity"]="Sheltering"),("lost-selection","CAMP_PEOPLE_SAMPLE people.cash person survivor-04",x=>x["samples"]![2]!["person"]="survivor-04"),("missing-food","CAMP_SALE_ROSTER",x=>x["samples"]![9]!["stock"]!.AsArray().RemoveAt(3)),("building-health","CAMP_PEOPLE_SAMPLE building.damaged health",x=>x["samples"]![35]!["detail"]!["health"]=376),("bench-ninth","CAMP_PEOPLE_SAMPLE building.bench queue",x=>x["samples"]![37]!["detail"]!["queue"]!.AsArray().Add("IT-25")),("empty-site-store","CAMP_PEOPLE_SAMPLE building.not-built detail",x=>x["samples"]![32]!["detail"]!["wood"]=1)};
   foreach(var mutation in mutations){var inputs=_inputs.Select(x=>(byte[])x.Clone()).ToArray();var data=JsonNode.Parse(inputs[0])!;mutation.Mutate(data);inputs[0]=Encoding.UTF8.GetBytes(data.ToJsonString());var pack=JsonNode.Parse(_pack)!;pack["bindings"]![0]!["sha256"]=Digest(inputs[0]);var root=new Control();try{var error=Failure(()=>New(root,Encoding.UTF8.GetBytes(pack.ToJsonString()),inputs));Check("constructor-"+mutation.Id,error is InvalidDataException&&Eq(error.Message,mutation.Code)&&root.GetChildCount()==0,error?.Message??"accepted");}finally{root.Free();}}
   foreach(string mode in new[]{"hash","path"}){var pack=JsonNode.Parse(_pack)!;pack["bindings"]![0]![Eq(mode,"hash")?"sha256":"path"]=Eq(mode,"hash")?new string('0',64):"../camp.json";var root=new Control();try{var error=Failure(()=>New(root,Encoding.UTF8.GetBytes(pack.ToJsonString())));Check("independent-"+mode,error is InvalidDataException&&Eq(error.Message,"CAMP_BINDING_HASH content/ui/camp-panels.json")&&root.GetChildCount()==0,error?.Message??"accepted");}finally{root.Free();}}
   var restored=new Control();AddChild(restored);try{var positive=New(restored);try{Invoke(positive,"Open","people.normal");Check("restored-positive",restored.GetChildCount()==1&&restored.GetNode("Camp/CampContent/Jobs/JobRows").GetChildCount()==9&&!restored.HasNode("Camp/Scroll/Content/PeopleError"),restored.GetNode("Camp/CampContent/Jobs/JobRows").GetChildCount());}finally{Invoke(positive,"Close");}}finally{restored.Free();}
  }
 }
 `;
-/** Gives the harness the expected table of the People samples. */
-function peopleHarness(data){return HARNESS.replace('@PEOPLE_EXPECT@',()=>Buffer.from(JSON.stringify(peopleExpect(data))).toString('base64'));}
+/** Gives the harness the expected tables of the People samples and of the building samples. */
+function peopleHarness(data){
+  const table=rows=>()=>Buffer.from(JSON.stringify(rows)).toString('base64');
+  return HARNESS.replace('@PEOPLE_EXPECT@',table(peopleExpect(data))).replace('@BUILDING_EXPECT@',table(buildingExpect(data)));
+}
 async function camp(context){const before=sourceInputs();write(context.directory,'camp-inputs.json',before);const source=validateSource(document(ROOT,PACK),document(ROOT,DATA));const build=await runner.command(context,'camp-strict-build','dotnet',['build',inside(ROOT,'src/godot-game/KingdomZombies.slnx'),'--no-restore','--disable-build-servers','-p:UseSharedCompilation=false','-nodeReuse:false','-p:NuGetAudit=false','-v:q'],{env:isolated()});need(/0 Warning\(s\)[\s\S]*0 Error\(s\)/.test(build.stdout),'CAMP_CLEAN_BUILD');const tests=await compiled(context);const native=await require('./ui-inventory.cjs').native(context,{pack:PACK,paths:[...PATHS,...EXTRA],harness:peopleHarness(document(ROOT,DATA))});need(equal(before,sourceInputs()),'CAMP_SOURCE_DRIFT');return {source,compiled:tests,native,scope:'Source/compiled/native headless only; current hub adoption/policy23,producer31 and actual acceptance32/33 pending'};}
 runner.registerCase('layouts.camp',{group:'layouts',title:'Distinct people stash-sale site-work and rally native layouts',importance:'High',rationale:'False money population or paid-work presentation misrepresents essential camp actions',needsGameWindow:false,runGroup:'G0',order:36,requirements:['ASSET-02','ASSET-04'],acceptance:['AC-10','AC-11','AC-19','AC-24'],setup:'Current creator-spec baselines, actual canonical definitions/theme/icons and internal compiled CampLayouts; no gameplay transactions',actions:['Authenticate exact bounded bindings and independent source values','Discover and run all actual compiled CampLayoutTests with zero skips','Project31 saved native states across four genuinely distinct compositions','Observe actual stash stock/proceeds, old completed capacity, fixed low/highHP repair quote and active paid progress','Observe distinct rally target/active/readiness/cash/recall reasons','Reject parent-rebound domain faults before native attachment; separate wrong hash/path and restored positive','Check synchronous thread, stale generation, detached/closed owner, replacement texture disposal and unaffected neighbor'],expected:'All source/compiled/native predicates pass; real input/readability/appearance and gameplay remain separate later evidence',reset:'Fresh authenticated headless process; replace owned tree per sample, revoke acceptance and free exact owned Controls/atlas views; preserve neighbor',evidence:['camp-inputs.json','camp-strict-build.command.json','camp-discovery.command.json','camp-compiled.command.json','inventory-engine.json','inventory-production-assemblies.json','inventory-native-observation.json','result.json']},camp);
-Object.assign(module.exports,{PACK,DATA,PATHS,EXTRA,HARNESS,peopleExpect,peopleHarness,sourceInputs,isolated,compiled,validateSource,camp});
+Object.assign(module.exports,{PACK,DATA,PATHS,EXTRA,HARNESS,peopleExpect,buildingExpect,peopleHarness,sourceInputs,isolated,compiled,validateSource,camp});
 
 const MAP_PACK='src/godot-game/content/packs/ui-map-warnings.json',MAP_DATA='src/godot-game/content/ui/map-spectator-warnings.json';
 const MAP_PATHS=['content/ui/map-spectator-warnings.json','content/world/map.json','content/packs/ui-identity.json','assets/ui/InspectionTheme.tres','assets/ui/LiberationSans.ttf','assets/ui/PerfectDOSVGA437.ttf','assets/ui/Fallback.ttf','assets/common/donor-kit.png'];

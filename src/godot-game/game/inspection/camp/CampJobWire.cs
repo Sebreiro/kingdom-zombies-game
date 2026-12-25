@@ -29,20 +29,29 @@ internal static class CampJobWire
     /// <summary>The control epoch of the acting player. Every view carries it.</summary>
     internal const long Epoch = 1;
 
-    /// <summary>Makes the checked readback of a camp.</summary>
-    internal static FoundationRunReadback Readback(CampJobSample camp)
+    /// <summary>
+    /// Makes the checked readback of a camp. A building sample gives the camp the numbers of its building, and the camp
+    /// scope that the host sends to a player at that building.
+    /// </summary>
+    /// <param name="camp">The camp of the sample.</param>
+    /// <param name="site">The building sample of the camp, or null for a People sample.</param>
+    internal static FoundationRunReadback Readback(CampJobSample camp, CampSiteSample? site = null)
     {
         try
         {
-            JsonElement world = World(camp: camp);
-            var scope = new FoundationRunView(revision: 1, epoch: Epoch, token: 0, header: ScopeHeader(camp: camp),
-                    rows: ScopeRows(camp: camp));
+            bool atMain = site is null or { Kind: CampJobSample.MainId };
+            JsonElement world = site is null ? World(camp: camp) : CampSiteWire.World(sample: site,
+                    world: World(camp: camp));
+            ImmutableArray<JsonElement> orders = site is null ? [] : CampSiteWire.Rows(sample: site);
+            var scope = new FoundationRunView(revision: 1, epoch: Epoch, token: 0, header: atMain
+                    ? ScopeHeader(camp: camp) : CampSiteWire.AwayHeader(camp: camp), rows: atMain
+                            ? [.. ScopeRows(camp: camp), .. orders] : orders);
             var status = new FoundationRunView(revision: 1, epoch: Epoch, token: 0, header: Status(camp: camp),
                     rows: []);
             var readback = new FoundationRunReadback(roster: Players(camp: camp), world: world,
                     views: ImmutableDictionary<string, FoundationRunView>.Empty.Add(key: Model.CampScope, value: scope)
                             .Add(key: "status", value: status), feedback: null);
-            Check(camp: camp, world: world, readback: readback);
+            Check(camp: camp, world: world, readback: readback, atMain: atMain);
             return readback;
         }
         catch (Exception error) when (error is InvalidDataException or JsonException or KeyNotFoundException
@@ -56,13 +65,16 @@ internal static class CampJobWire
     /// Gives the rows of one sample as one JSON text, so a test can feed the real model without the engine.
     /// </summary>
     /// <param name="document">The bytes of the camp document.</param>
-    /// <param name="id">The ID of the People sample.</param>
+    /// <param name="id">The ID of a People sample or of a building sample.</param>
     internal static string Wire(byte[] document, string id)
     {
         JsonElement data = ReadDocument(bytes: document, mapDependency: false);
-        var camp = CampJobSample.Read(definitions: data.GetProperty(propertyName: "definitions"),
-                state: Find(rows: data.GetProperty(propertyName: "samples"), id: id));
-        FoundationRunReadback readback = Readback(camp: camp);
+        JsonElement definitions = data.GetProperty(propertyName: "definitions");
+        JsonElement state = Find(rows: data.GetProperty(propertyName: "samples"), id: id);
+        CampSiteSample? site = Same(left: Text(value: state, key: "surface"), right: CampSiteSample.Surface)
+                ? CampSiteSample.Read(definitions: definitions, state: state) : null;
+        CampJobSample camp = site?.Camp ?? CampJobSample.Read(definitions: definitions, state: state);
+        FoundationRunReadback readback = Readback(camp: camp, site: site);
         FoundationRunView scope = readback.Views[Model.CampScope];
         return JsonSerializer.Serialize(value: new
         {
@@ -74,20 +86,41 @@ internal static class CampJobWire
         });
     }
 
+    /// <summary>Makes one row of the camp scope.</summary>
+    internal static JsonElement Offer(string kind, string? target, int? price, string status)
+    {
+        return JsonSerializer.SerializeToElement(value: new
+        {
+            Kind = kind,
+            TargetId = target,
+            Price = price,
+            Status = status,
+        });
+    }
+
     private const string PlantPrefix = "plant.";
 
-    /// <summary>The level of health that every living building of a sample has.</summary>
+    /// <summary>
+    /// The level of health that every living building of a People sample has. A building sample gives its own numbers.
+    /// </summary>
     private const int Health = 100;
 
     /// <summary>The wood that a building stores for each worker: 20, 40 and 60 for the sawmill, 10 for the workshop.
     /// </summary>
     private const int WoodPerWorker = 10;
 
+    /// <summary>The finished part and the whole of the work of a paid order.</summary>
+    private const int WorkDone = 30;
+    private const int WorkTotal = 90;
+
     /// <summary>The distance of a side building from the main building. The camp has one of each kind.</summary>
     private const int SideX = 10_000;
 
-    /// <summary>Runs what a guest runs on the frames, then every reader of the tab that needs no text.</summary>
-    private static void Check(CampJobSample camp, JsonElement world, FoundationRunReadback readback)
+    /// <summary>
+    /// Runs what a guest runs on the frames, then every reader of the tab that needs no text. The host sends the offers
+    /// of the People tab only to a player at the main building, so their reader runs only for one.
+    /// </summary>
+    private static void Check(CampJobSample camp, JsonElement world, FoundationRunReadback readback, bool atMain)
     {
         foreach (string collection in new[] { "People", "Sites", "Works", "Plants" })
         {
@@ -110,8 +143,11 @@ internal static class CampJobWire
         Require(condition: CampRosterReader.Events(world: world).IsEmpty, code: "CampEvents");
         Require(condition: CampWorksReader.Read(world: world, items: null).Length == camp.Buildings.Length + 1,
                 code: "Works");
-        Require(condition: Model.Read(readback: readback, epoch: Epoch) is { AtMainBuilding: true }, code: "Camp");
-        _ = CampRosterReader.ReadScope(readback: readback, epoch: Epoch, survivor: camp.Player);
+        Require(condition: Model.Read(readback: readback, epoch: Epoch)?.AtMainBuilding == atMain, code: "Camp");
+        if (atMain)
+        {
+            _ = CampRosterReader.ReadScope(readback: readback, epoch: Epoch, survivor: camp.Player);
+        }
     }
 
     private static JsonElement World(CampJobSample camp)
@@ -120,7 +156,8 @@ internal static class CampJobWire
         {
             People = camp.People.OrderBy(keySelector: person => person.Id, comparer: StringComparer.Ordinal)
                     .Select(selector: PersonRow),
-            Sites = camp.Buildings.Select(selector: SideSite).Append(element: MainSite(camp: camp)),
+            Sites = camp.Buildings.Select(selector: building => SideSite(camp: camp, building: building)).Append(
+                    element: MainSite(camp: camp)),
             Works = camp.Buildings.Select(selector: building => building.Job is null
                     ? HousingWorks(camp: camp, id: building.Id, places: building.Capacity, alarm: null)
                     : JobWorks(camp: camp, building: building)).Append(element: HousingWorks(camp: camp,
@@ -170,8 +207,7 @@ internal static class CampJobWire
     private static JsonElement MainSite(CampJobSample camp)
     {
         bool ordered = camp.PendingTier > 0;
-        int workers = camp.People.Count(predicate: person => Same(left: person.Activity, right: "Building")
-                && Same(left: person.Target ?? "", right: CampJobSample.MainId));
+        int workers = At(camp: camp, activity: "Building", id: CampJobSample.MainId);
         return JsonSerializer.SerializeToElement(value: new
         {
             Id = CampJobSample.MainId,
@@ -184,19 +220,29 @@ internal static class CampJobWire
             Maximum = Health,
             Order = ordered ? "Upgrade" : null,
             OrderTier = ordered ? camp.PendingTier : (int?)null,
-            WorkDone = ordered ? 30 : (int?)null,
-            WorkTotal = ordered ? 90 : (int?)null,
+            WorkDone = ordered ? WorkDone : (int?)null,
+            WorkTotal = ordered ? WorkTotal : (int?)null,
             Workers = workers,
-            Waiting = !ordered || workers > 0 ? null
-                    : Same(left: camp.Time, right: CampJobSample.Night) ? "Night" : "Worker",
+            Waiting = ordered ? OrderWait(camp: camp, workers: workers) : null,
         });
     }
 
-    /// <summary>Makes the Sites row of a side building, also for a site where nothing was built.</summary>
-    private static JsonElement SideSite(CampJobBuilding building)
+    /// <summary>Gives the word for a paid order without a worker at it, or null while somebody works.</summary>
+    private static string? OrderWait(CampJobSample camp, int workers)
+    {
+        return workers > 0 ? null : Same(left: camp.Time, right: CampJobSample.Night) ? "Night" : "Worker";
+    }
+
+    /// <summary>
+    /// Makes the Sites row of a side building, also for a site where nothing was built and for a first building that is
+    /// not finished.
+    /// </summary>
+    private static JsonElement SideSite(CampJobSample camp, CampJobBuilding building)
     {
         bool left = building.Id.StartsWith(value: "left.", comparisonType: StringComparison.Ordinal);
+        bool ordered = building.Ordered;
         bool built = building.Tier > 0;
+        int workers = At(camp: camp, activity: "Building", id: building.Id);
         return JsonSerializer.SerializeToElement(value: new
         {
             building.Id,
@@ -204,15 +250,15 @@ internal static class CampJobWire
             Side = left ? "Left" : "Right",
             X = left ? -SideX : SideX,
             building.Tier,
-            State = !built ? "Unbuilt" : building.Standing ? "Completed" : "Destroyed",
-            Health = !built ? null : building.Standing ? Health : (int?)0,
-            Maximum = built ? Health : (int?)null,
-            Order = (string?)null,
-            OrderTier = (int?)null,
-            WorkDone = (int?)null,
-            WorkTotal = (int?)null,
-            Workers = 0,
-            Waiting = (string?)null,
+            State = ordered ? "Frame" : !built ? "Unbuilt" : building.Standing ? "Completed" : "Destroyed",
+            Health = ordered || building.Standing ? Health : built ? 0 : (int?)null,
+            Maximum = ordered || built ? Health : (int?)null,
+            Order = ordered ? "Construction" : null,
+            OrderTier = ordered ? 1 : (int?)null,
+            WorkDone = ordered ? WorkDone : (int?)null,
+            WorkTotal = ordered ? WorkTotal : (int?)null,
+            Workers = workers,
+            Waiting = ordered ? OrderWait(camp: camp, workers: workers) : null,
         });
     }
 
@@ -334,17 +380,6 @@ internal static class CampJobWire
 
         return camp.Limit(job: job) is { } limit && camp.Holders(job: job) >= limit ? "JobFull"
                 : camp.Money < price ? "InsufficientMoney" : "Accepted";
-    }
-
-    private static JsonElement Offer(string kind, string? target, int? price, string status)
-    {
-        return JsonSerializer.SerializeToElement(value: new
-        {
-            Kind = kind,
-            TargetId = target,
-            Price = price,
-            Status = status,
-        });
     }
 
     /// <summary>Makes the status header that the tab reads the carried money from. The rest is a healthy survivor.

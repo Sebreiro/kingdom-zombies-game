@@ -24,6 +24,26 @@
           10,
           20,
           30
+        ],
+        "health": [
+          300,
+          450,
+          600
+        ],
+        "price": [
+          60,
+          120,
+          200
+        ],
+        "repair": [
+          30,
+          60,
+          100
+        ],
+        "work": [
+          40,
+          60,
+          80
         ]
       },
       {
@@ -34,6 +54,31 @@
           2,
           4,
           6
+        ],
+        "health": [
+          250,
+          375,
+          500
+        ],
+        "price": [
+          50,
+          100,
+          160
+        ],
+        "repair": [
+          25,
+          50,
+          80
+        ],
+        "work": [
+          40,
+          60,
+          80
+        ],
+        "wood": [
+          20,
+          40,
+          60
         ]
       },
       {
@@ -42,6 +87,29 @@
         "role": "workshop-master",
         "workers": [
           1
+        ],
+        "health": [
+          300
+        ],
+        "price": [
+          80
+        ],
+        "repair": [
+          40
+        ],
+        "work": [
+          50
+        ],
+        "wood": [
+          10
+        ],
+        "queue": 8,
+        "recipes": [
+          "IT-26",
+          "IT-25",
+          "IT-07",
+          "IT-02",
+          "IT-04"
         ]
       }
     ],
@@ -102,6 +170,11 @@
         "id": "IT-10",
         "label": "Meat",
         "price": 4
+      },
+      {
+        "id": "IT-28",
+        "label": "Potatoes",
+        "price": 1
       }
     ],
     "structures": [
@@ -1629,6 +1702,10 @@
         {
           "id": "IT-10",
           "quantity": 3
+        },
+        {
+          "id": "IT-28",
+          "quantity": 9
         }
       ],
       "food": "IT-09",
@@ -1656,6 +1733,10 @@
         },
         {
           "id": "IT-10",
+          "quantity": 0
+        },
+        {
+          "id": "IT-28",
           "quantity": 0
         }
       ],
@@ -1685,6 +1766,10 @@
         {
           "id": "IT-10",
           "quantity": 3
+        },
+        {
+          "id": "IT-28",
+          "quantity": 9
         }
       ],
       "food": "IT-09",
@@ -1713,6 +1798,10 @@
         {
           "id": "IT-10",
           "quantity": 3
+        },
+        {
+          "id": "IT-28",
+          "quantity": 9
         }
       ],
       "food": "IT-09",
@@ -2061,6 +2150,852 @@
       "portal": "right.portal.1",
       "active": false,
       "returning": false
+    },
+    {
+      "id": "building.not-built",
+      "surface": "building",
+      "state": "not-built",
+      "name": "Sawmill: an empty site",
+      "description": "Nothing was built here. The panel says what the building is for, what the first level gives and what it costs.",
+      "personalCash": 75,
+      "completedTier": 1,
+      "pendingTier": 0,
+      "time": "day",
+      "alarm": false,
+      "buildings": [],
+      "stock": [
+        {
+          "id": "hunter",
+          "quantity": 1
+        },
+        {
+          "id": "melee-warrior",
+          "quantity": 4
+        },
+        {
+          "id": "warrior-archer",
+          "quantity": 1
+        },
+        {
+          "id": "worker",
+          "quantity": 1
+        },
+        {
+          "id": "lumberjack",
+          "quantity": 1
+        }
+      ],
+      "player": "survivor-01",
+      "people": [
+        {
+          "id": "survivor-01",
+          "ordinal": 1,
+          "role": "unassigned",
+          "activity": "Idle",
+          "target": null,
+          "slot": 1
+        },
+        {
+          "id": "survivor-02",
+          "ordinal": 2,
+          "role": "gatherer",
+          "activity": "Gathering",
+          "target": "IT-08",
+          "slot": null
+        },
+        {
+          "id": "survivor-03",
+          "ordinal": 3,
+          "role": "worker",
+          "activity": "Idle",
+          "target": null,
+          "slot": null
+        },
+        {
+          "id": "survivor-04",
+          "ordinal": 4,
+          "role": "unassigned",
+          "activity": "Idle",
+          "target": null,
+          "slot": null
+        }
+      ],
+      "row": "unassigned",
+      "person": null,
+      "answer": null,
+      "site": "sawmill",
+      "detail": {}
+    },
+    {
+      "id": "building.being-built",
+      "surface": "building",
+      "state": "being-built",
+      "name": "Barracks: being built",
+      "description": "The first level is paid and two workers build it. It gives no places and has a quarter of its health until it is finished.",
+      "personalCash": 15,
+      "completedTier": 1,
+      "pendingTier": 0,
+      "time": "day",
+      "alarm": false,
+      "buildings": [
+        {
+          "id": "barracks",
+          "tier": 0,
+          "standing": false,
+          "waiting": null
+        }
+      ],
+      "stock": [
+        {
+          "id": "hunter",
+          "quantity": 1
+        },
+        {
+          "id": "melee-warrior",
+          "quantity": 4
+        },
+        {
+          "id": "warrior-archer",
+          "quantity": 1
+        },
+        {
+          "id": "worker",
+          "quantity": 0
+        },
+        {
+          "id": "lumberjack",
+          "quantity": 1
+        }
+      ],
+      "player": "survivor-01",
+      "people": [
+        {
+          "id": "survivor-01",
+          "ordinal": 1,
+          "role": "unassigned",
+          "activity": "Idle",
+          "target": null,
+          "slot": 1
+        },
+        {
+          "id": "survivor-02",
+          "ordinal": 2,
+          "role": "gatherer",
+          "activity": "Gathering",
+          "target": "IT-08",
+          "slot": null
+        },
+        {
+          "id": "survivor-03",
+          "ordinal": 3,
+          "role": "worker",
+          "activity": "Building",
+          "target": "left.barracks.1",
+          "slot": null
+        },
+        {
+          "id": "survivor-04",
+          "ordinal": 4,
+          "role": "worker",
+          "activity": "Building",
+          "target": "left.barracks.1",
+          "slot": null
+        }
+      ],
+      "row": "unassigned",
+      "person": null,
+      "answer": null,
+      "site": "barracks",
+      "detail": {
+        "health": 75,
+        "work": 26
+      }
+    },
+    {
+      "id": "building.night",
+      "surface": "building",
+      "state": "night",
+      "name": "Barracks: people sleep inside",
+      "description": "At night the panel counts the people inside. The building has full health, so only the next level can be bought.",
+      "personalCash": 150,
+      "completedTier": 2,
+      "pendingTier": 0,
+      "time": "night",
+      "alarm": false,
+      "buildings": [
+        {
+          "id": "barracks",
+          "tier": 1,
+          "standing": true,
+          "waiting": null
+        }
+      ],
+      "stock": [
+        {
+          "id": "hunter",
+          "quantity": 1
+        },
+        {
+          "id": "melee-warrior",
+          "quantity": 4
+        },
+        {
+          "id": "warrior-archer",
+          "quantity": 1
+        },
+        {
+          "id": "worker",
+          "quantity": 1
+        },
+        {
+          "id": "lumberjack",
+          "quantity": 1
+        }
+      ],
+      "player": "survivor-01",
+      "people": [
+        {
+          "id": "survivor-01",
+          "ordinal": 1,
+          "role": "unassigned",
+          "activity": "Idle",
+          "target": null,
+          "slot": 1
+        },
+        {
+          "id": "survivor-02",
+          "ordinal": 2,
+          "role": "melee-warrior",
+          "activity": "Guarding",
+          "target": null,
+          "slot": null
+        },
+        {
+          "id": "survivor-03",
+          "ordinal": 3,
+          "role": "gatherer",
+          "activity": "Sheltering",
+          "target": "main",
+          "slot": null
+        },
+        {
+          "id": "survivor-04",
+          "ordinal": 4,
+          "role": "gatherer",
+          "activity": "Sheltering",
+          "target": "main",
+          "slot": null
+        },
+        {
+          "id": "survivor-05",
+          "ordinal": 5,
+          "role": "gatherer",
+          "activity": "Sheltering",
+          "target": "main",
+          "slot": null
+        },
+        {
+          "id": "survivor-06",
+          "ordinal": 6,
+          "role": "hunter",
+          "activity": "Sheltering",
+          "target": "main",
+          "slot": null
+        },
+        {
+          "id": "survivor-07",
+          "ordinal": 7,
+          "role": "worker",
+          "activity": "Sheltering",
+          "target": "left.barracks.1",
+          "slot": null
+        },
+        {
+          "id": "survivor-08",
+          "ordinal": 8,
+          "role": "worker",
+          "activity": "Sheltering",
+          "target": "left.barracks.1",
+          "slot": null
+        },
+        {
+          "id": "survivor-09",
+          "ordinal": 9,
+          "role": "unassigned",
+          "activity": "Sheltering",
+          "target": "left.barracks.1",
+          "slot": null
+        },
+        {
+          "id": "survivor-10",
+          "ordinal": 10,
+          "role": "unassigned",
+          "activity": "Sheltering",
+          "target": "left.barracks.1",
+          "slot": null
+        }
+      ],
+      "row": "unassigned",
+      "person": null,
+      "answer": null,
+      "site": "barracks",
+      "detail": {
+        "health": 300
+      }
+    },
+    {
+      "id": "building.damaged",
+      "surface": "building",
+      "state": "damaged",
+      "name": "Sawmill: damaged at work",
+      "description": "Two lumberjacks saw and the third waits for an axe. The repair is offered; the next level needs a higher main building.",
+      "personalCash": 60,
+      "completedTier": 2,
+      "pendingTier": 0,
+      "time": "day",
+      "alarm": false,
+      "buildings": [
+        {
+          "id": "sawmill",
+          "tier": 2,
+          "standing": true,
+          "waiting": null
+        }
+      ],
+      "stock": [
+        {
+          "id": "hunter",
+          "quantity": 1
+        },
+        {
+          "id": "melee-warrior",
+          "quantity": 4
+        },
+        {
+          "id": "warrior-archer",
+          "quantity": 1
+        },
+        {
+          "id": "worker",
+          "quantity": 1
+        },
+        {
+          "id": "lumberjack",
+          "quantity": 0
+        }
+      ],
+      "player": "survivor-01",
+      "people": [
+        {
+          "id": "survivor-01",
+          "ordinal": 1,
+          "role": "unassigned",
+          "activity": "Idle",
+          "target": null,
+          "slot": 1
+        },
+        {
+          "id": "survivor-02",
+          "ordinal": 2,
+          "role": "gatherer",
+          "activity": "Gathering",
+          "target": "IT-09",
+          "slot": null
+        },
+        {
+          "id": "survivor-03",
+          "ordinal": 3,
+          "role": "lumberjack",
+          "activity": "Sawing",
+          "target": "right.sawmill.1",
+          "slot": null
+        },
+        {
+          "id": "survivor-04",
+          "ordinal": 4,
+          "role": "lumberjack",
+          "activity": "Sawing",
+          "target": "right.sawmill.1",
+          "slot": null
+        },
+        {
+          "id": "survivor-05",
+          "ordinal": 5,
+          "role": "lumberjack",
+          "activity": "WaitingForEquipment",
+          "target": null,
+          "slot": null
+        }
+      ],
+      "row": "unassigned",
+      "person": null,
+      "answer": null,
+      "site": "sawmill",
+      "detail": {
+        "health": 140,
+        "wood": 23
+      }
+    },
+    {
+      "id": "building.destroyed",
+      "surface": "building",
+      "state": "destroyed",
+      "name": "Sawmill: destroyed",
+      "description": "The wood in its store is lost and the lumberjacks have no work. It is rebuilt at the level that it had.",
+      "personalCash": 120,
+      "completedTier": 2,
+      "pendingTier": 0,
+      "time": "day",
+      "alarm": false,
+      "buildings": [
+        {
+          "id": "sawmill",
+          "tier": 2,
+          "standing": false,
+          "waiting": null
+        }
+      ],
+      "stock": [
+        {
+          "id": "hunter",
+          "quantity": 1
+        },
+        {
+          "id": "melee-warrior",
+          "quantity": 4
+        },
+        {
+          "id": "warrior-archer",
+          "quantity": 1
+        },
+        {
+          "id": "worker",
+          "quantity": 1
+        },
+        {
+          "id": "lumberjack",
+          "quantity": 2
+        }
+      ],
+      "player": "survivor-01",
+      "people": [
+        {
+          "id": "survivor-01",
+          "ordinal": 1,
+          "role": "unassigned",
+          "activity": "Idle",
+          "target": null,
+          "slot": 1
+        },
+        {
+          "id": "survivor-02",
+          "ordinal": 2,
+          "role": "gatherer",
+          "activity": "Gathering",
+          "target": "IT-08",
+          "slot": null
+        },
+        {
+          "id": "survivor-03",
+          "ordinal": 3,
+          "role": "lumberjack",
+          "activity": "Idle",
+          "target": null,
+          "slot": null
+        },
+        {
+          "id": "survivor-04",
+          "ordinal": 4,
+          "role": "lumberjack",
+          "activity": "Idle",
+          "target": null,
+          "slot": null
+        }
+      ],
+      "row": "unassigned",
+      "person": null,
+      "answer": null,
+      "site": "sawmill",
+      "detail": {}
+    },
+    {
+      "id": "building.bench",
+      "surface": "building",
+      "state": "bench",
+      "name": "Workshop: a full queue and a master who waits",
+      "description": "Eight products are ordered, so every product tile is off. The master has no room for more wood; two products are ready on the shelf.",
+      "personalCash": 40,
+      "completedTier": 1,
+      "pendingTier": 0,
+      "time": "day",
+      "alarm": false,
+      "buildings": [
+        {
+          "id": "workshop",
+          "tier": 1,
+          "standing": true,
+          "waiting": "Room"
+        }
+      ],
+      "stock": [
+        {
+          "id": "hunter",
+          "quantity": 1
+        },
+        {
+          "id": "melee-warrior",
+          "quantity": 4
+        },
+        {
+          "id": "warrior-archer",
+          "quantity": 1
+        },
+        {
+          "id": "worker",
+          "quantity": 1
+        },
+        {
+          "id": "lumberjack",
+          "quantity": 1
+        }
+      ],
+      "player": "survivor-01",
+      "people": [
+        {
+          "id": "survivor-01",
+          "ordinal": 1,
+          "role": "unassigned",
+          "activity": "Idle",
+          "target": null,
+          "slot": 1
+        },
+        {
+          "id": "survivor-02",
+          "ordinal": 2,
+          "role": "gatherer",
+          "activity": "Gathering",
+          "target": "IT-08",
+          "slot": null
+        },
+        {
+          "id": "survivor-03",
+          "ordinal": 3,
+          "role": "workshop-master",
+          "activity": "Crafting",
+          "target": "right.workshop.1",
+          "slot": null
+        }
+      ],
+      "row": "unassigned",
+      "person": null,
+      "answer": null,
+      "site": "workshop",
+      "detail": {
+        "health": 300,
+        "wood": 1,
+        "stashWood": 14,
+        "queue": [
+          "IT-26",
+          "IT-26",
+          "IT-25",
+          "IT-07",
+          "IT-02",
+          "IT-02",
+          "IT-04",
+          "IT-25"
+        ],
+        "products": [
+          {
+            "id": "IT-02",
+            "quantity": 20
+          },
+          {
+            "id": "IT-25",
+            "quantity": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "building.main",
+      "surface": "building",
+      "state": "main",
+      "name": "Main building: a calm night",
+      "description": "Seven people sleep inside and four in the barracks. The bell can ring; the next level costs more than the player carries.",
+      "personalCash": 40,
+      "completedTier": 2,
+      "pendingTier": 0,
+      "time": "night",
+      "alarm": false,
+      "buildings": [
+        {
+          "id": "barracks",
+          "tier": 1,
+          "standing": true,
+          "waiting": null
+        }
+      ],
+      "stock": [
+        {
+          "id": "hunter",
+          "quantity": 1
+        },
+        {
+          "id": "melee-warrior",
+          "quantity": 4
+        },
+        {
+          "id": "warrior-archer",
+          "quantity": 1
+        },
+        {
+          "id": "worker",
+          "quantity": 1
+        },
+        {
+          "id": "lumberjack",
+          "quantity": 1
+        }
+      ],
+      "player": "survivor-01",
+      "people": [
+        {
+          "id": "survivor-01",
+          "ordinal": 1,
+          "role": "unassigned",
+          "activity": "Idle",
+          "target": null,
+          "slot": 1
+        },
+        {
+          "id": "survivor-02",
+          "ordinal": 2,
+          "role": "melee-warrior",
+          "activity": "Guarding",
+          "target": null,
+          "slot": null
+        },
+        {
+          "id": "survivor-03",
+          "ordinal": 3,
+          "role": "melee-warrior",
+          "activity": "Guarding",
+          "target": null,
+          "slot": null
+        },
+        {
+          "id": "survivor-04",
+          "ordinal": 4,
+          "role": "gatherer",
+          "activity": "Sheltering",
+          "target": "main",
+          "slot": null
+        },
+        {
+          "id": "survivor-05",
+          "ordinal": 5,
+          "role": "gatherer",
+          "activity": "Sheltering",
+          "target": "main",
+          "slot": null
+        },
+        {
+          "id": "survivor-06",
+          "ordinal": 6,
+          "role": "gatherer",
+          "activity": "Sheltering",
+          "target": "main",
+          "slot": null
+        },
+        {
+          "id": "survivor-07",
+          "ordinal": 7,
+          "role": "gatherer",
+          "activity": "Sheltering",
+          "target": "main",
+          "slot": null
+        },
+        {
+          "id": "survivor-08",
+          "ordinal": 8,
+          "role": "worker",
+          "activity": "Sheltering",
+          "target": "main",
+          "slot": null
+        },
+        {
+          "id": "survivor-09",
+          "ordinal": 9,
+          "role": "worker",
+          "activity": "Sheltering",
+          "target": "main",
+          "slot": null
+        },
+        {
+          "id": "survivor-10",
+          "ordinal": 10,
+          "role": "hunter",
+          "activity": "Sheltering",
+          "target": "main",
+          "slot": null
+        },
+        {
+          "id": "survivor-11",
+          "ordinal": 11,
+          "role": "unassigned",
+          "activity": "Sheltering",
+          "target": "left.barracks.1",
+          "slot": null
+        },
+        {
+          "id": "survivor-12",
+          "ordinal": 12,
+          "role": "unassigned",
+          "activity": "Sheltering",
+          "target": "left.barracks.1",
+          "slot": null
+        },
+        {
+          "id": "survivor-13",
+          "ordinal": 13,
+          "role": "unassigned",
+          "activity": "Sheltering",
+          "target": "left.barracks.1",
+          "slot": null
+        },
+        {
+          "id": "survivor-14",
+          "ordinal": 14,
+          "role": "unassigned",
+          "activity": "Sheltering",
+          "target": "left.barracks.1",
+          "slot": null
+        }
+      ],
+      "row": "unassigned",
+      "person": null,
+      "answer": null,
+      "site": "main",
+      "detail": {
+        "health": 1400
+      }
+    },
+    {
+      "id": "building.alarm",
+      "surface": "building",
+      "state": "alarm",
+      "name": "Main building: the alarm is on",
+      "description": "The bell is off while the alarm lasts, and the paid level waits. The sign on the right is the one that the HUD shows.",
+      "personalCash": 60,
+      "completedTier": 1,
+      "pendingTier": 2,
+      "time": "night",
+      "alarm": true,
+      "buildings": [
+        {
+          "id": "barracks",
+          "tier": 1,
+          "standing": true,
+          "waiting": null
+        }
+      ],
+      "stock": [
+        {
+          "id": "hunter",
+          "quantity": 1
+        },
+        {
+          "id": "melee-warrior",
+          "quantity": 4
+        },
+        {
+          "id": "warrior-archer",
+          "quantity": 1
+        },
+        {
+          "id": "worker",
+          "quantity": 1
+        },
+        {
+          "id": "lumberjack",
+          "quantity": 1
+        }
+      ],
+      "player": "survivor-01",
+      "people": [
+        {
+          "id": "survivor-01",
+          "ordinal": 1,
+          "role": "unassigned",
+          "activity": "Idle",
+          "target": null,
+          "slot": 1
+        },
+        {
+          "id": "survivor-02",
+          "ordinal": 2,
+          "role": "melee-warrior",
+          "activity": "Guarding",
+          "target": null,
+          "slot": null
+        },
+        {
+          "id": "survivor-03",
+          "ordinal": 3,
+          "role": "gatherer",
+          "activity": "Mustering",
+          "target": null,
+          "slot": null
+        },
+        {
+          "id": "survivor-04",
+          "ordinal": 4,
+          "role": "gatherer",
+          "activity": "Mustering",
+          "target": null,
+          "slot": null
+        },
+        {
+          "id": "survivor-05",
+          "ordinal": 5,
+          "role": "worker",
+          "activity": "Defending",
+          "target": null,
+          "slot": null
+        },
+        {
+          "id": "survivor-06",
+          "ordinal": 6,
+          "role": "worker",
+          "activity": "Defending",
+          "target": null,
+          "slot": null
+        },
+        {
+          "id": "survivor-07",
+          "ordinal": 7,
+          "role": "unassigned",
+          "activity": "Mustering",
+          "target": null,
+          "slot": null
+        },
+        {
+          "id": "survivor-08",
+          "ordinal": 8,
+          "role": "unassigned",
+          "activity": "Mustering",
+          "target": null,
+          "slot": null
+        }
+      ],
+      "row": "unassigned",
+      "person": null,
+      "answer": null,
+      "site": "main",
+      "detail": {
+        "health": 420,
+        "work": 36
+      }
     }
   ]
 }

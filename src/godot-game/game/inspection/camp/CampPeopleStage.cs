@@ -6,9 +6,7 @@ using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Camp.Tabs;
-using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
-using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 using static KingdomZombies.Inspection.Camp.CampJson;
 using Reader = KingdomZombies.Foundation.Camp.CampRosterReader;
@@ -23,12 +21,14 @@ namespace KingdomZombies.Inspection.Camp;
 /// </summary>
 internal sealed class CampPeopleStage
 {
-    internal CampPeopleStage(Control root, MainThreadGateway gateway, JsonElement definitions, CampWidgets widgets)
+    internal CampPeopleStage(Control root, MainThreadGateway gateway, JsonElement definitions, CampWidgets widgets,
+            CampStageFrame frame)
     {
         _root = root;
         _gateway = gateway;
         _definitions = definitions;
         _widgets = widgets;
+        _frame = frame;
     }
 
     /// <summary>
@@ -40,10 +40,10 @@ internal sealed class CampPeopleStage
         _gateway.RequireThread();
         Clear();
         var camp = CampJobSample.Read(definitions: _definitions, state: state);
-        (Control panel, VBoxContainer about) = Frame(state: state);
+        (Control panel, VBoxContainer about) = _frame.Open(state: state, about: CampStageFrame.BelowTab);
         try
         {
-            Play(camp: camp, content: Content(panel: panel));
+            Play(camp: camp, content: _frame.Content(panel: panel));
         }
         catch (Exception error) when (error is InvalidDataException or JsonException or KeyNotFoundException
                 or InvalidOperationException)
@@ -71,15 +71,11 @@ internal sealed class CampPeopleStage
     /// <summary>The most frames that the stage waits until the engine has laid out the lists.</summary>
     private const int LayoutFrames = 10;
 
-    private const int Width = 1232;
-    private const int Height = 480;
-
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
     private readonly JsonElement _definitions;
     private readonly CampWidgets _widgets;
-    private Theme? _theme;
-    private FoundationCampCopy? _copy;
+    private readonly CampStageFrame _frame;
     private CampPeopleTab? _tab;
     private CampJobSample? _camp;
     private FoundationRunReadback? _shown;
@@ -88,76 +84,6 @@ internal sealed class CampPeopleStage
     private bool _answered;
     private int _frames;
 
-    private Theme GameTheme => _theme ??= BuildTheme();
-
-    /// <summary>
-    /// Builds the theme of the run screens once, from the font of the hub theme and the sheet of the game. Without the
-    /// sheet the theme works too and the painted parts stay plain.
-    /// </summary>
-    private Theme BuildTheme()
-    {
-        _gateway.RequireThread();
-        Font font = HubResources.Keep(resource: CampWidgets.HubTheme(gateway: _gateway)?.DefaultFont)
-                ?? throw new InvalidDataException(message: "CAMP_PEOPLE_FONT");
-        Texture2D? sheet = !ResourceLoader.Exists(path: FoundationInventoryArt.InterfaceSheet) ? null
-                : HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
-                        path: FoundationInventoryArt.InterfaceSheet));
-        return HubResources.Keep(resource: StyleTheme.Build(gateway: _gateway, font: font, sheet: sheet))
-                ?? throw new InvalidDataException(message: "CAMP_PEOPLE_THEME");
-    }
-
-    /// <summary>
-    /// Makes the panel of the sample with the hub labels below the place of the tab. The three labels of 32 px stand
-    /// without a gap, so the title and the rule of the state show whole in the 96 px that the tab leaves.
-    /// </summary>
-    private (Control panel, VBoxContainer about) Frame(JsonElement state)
-    {
-        _gateway.RequireThread();
-        var panel = new Control
-        {
-            Name = "Camp",
-            Position = new Vector2(x: 24, y: 112),
-            Size = new Vector2(x: Width, y: 584),
-            Theme = CampWidgets.HubTheme(gateway: _gateway),
-        };
-        _root.AddChild(node: panel);
-        _widgets.Own(node: panel);
-        panel.SetMeta(name: "resource_id", value: Text(value: state, key: "id"));
-        var scroll = new ScrollContainer
-        {
-            Name = "Scroll",
-            Position = new Vector2(x: 0, y: 488),
-            Size = new Vector2(x: Width, y: 96),
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-        };
-        var about = new VBoxContainer { Name = "Content", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        about.AddThemeConstantOverride(name: "separation", constant: 0);
-        panel.AddChild(node: scroll);
-        scroll.AddChild(node: about);
-        _widgets.AddLabel(parent: about, name: "Title", text: Text(value: state, key: "name"));
-        _widgets.AddLabel(parent: about, name: "Scope",
-                text: "Layout example · world continues · no gameplay purchase");
-        _widgets.AddLabel(parent: about, name: "About", text: Text(value: state, key: "description"));
-        return (panel, about);
-    }
-
-    /// <summary>Makes the steel and the empty content that the camp window gives the tab.</summary>
-    private Control Content(Control panel)
-    {
-        _gateway.RequireThread();
-        var decor = new StyleDecor(painter: new StylePainter(gateway: _gateway, theme: GameTheme), gateway: _gateway);
-        _ = decor.AddSteel(parent: panel, name: "CampSteel", rect: new Rect2(x: 0, y: 0, width: Width, height: Height),
-                blood: false);
-        var content = new Control
-        {
-            Name = "CampContent",
-            Size = new Vector2(x: Width, y: Height),
-            Theme = GameTheme,
-        };
-        panel.AddChild(node: content);
-        return content;
-    }
-
     /// <summary>
     /// Runs the tab: the camp of the moment of the press, the selected row, the selected person, and then the press
     /// with its answer over the camp of now.
@@ -165,12 +91,11 @@ internal sealed class CampPeopleStage
     private void Play(CampJobSample camp, Control content)
     {
         _gateway.RequireThread();
-        FoundationCampCopy copy = _copy ??= CampCopyLoader.Load(gateway: _gateway);
         var model = new FoundationCampInteraction();
-        var tab = new CampPeopleTab(gateway: _gateway, layout: new FoundationCampLayout(gateway: _gateway), copy: copy,
-                model: model, feed: new CampPeopleFeed(readback: () => _shown, epoch: () => CampJobWire.Epoch,
-                        now: () => Now, survivor: () => _camp?.Player, confirm: () => { },
-                        submit: terms => Answer(model: model, terms: terms)));
+        var tab = new CampPeopleTab(gateway: _gateway, layout: new FoundationCampLayout(gateway: _gateway),
+                copy: _frame.Copy, model: model, feed: new CampPeopleFeed(readback: () => _shown,
+                        epoch: () => CampJobWire.Epoch, now: () => Now, survivor: () => _camp?.Player,
+                        confirm: () => { }, submit: terms => Answer(model: model, terms: terms)));
         _camp = camp;
         _content = content;
         _tab = tab;

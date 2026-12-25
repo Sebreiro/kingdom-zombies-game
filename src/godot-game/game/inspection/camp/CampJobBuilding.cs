@@ -17,6 +17,9 @@ internal sealed record CampJobBuilding
     /// <summary>Gets the last completed level, or 0 when nothing was built here.</summary>
     internal required int Tier { get; init; }
 
+    /// <summary>Gets whether a first building is paid here and not finished. Its level is still 0.</summary>
+    internal required bool Ordered { get; init; }
+
     internal required bool Standing { get; init; }
 
     /// <summary>Gets what stops the people of the building, by its word on the wire, or null.</summary>

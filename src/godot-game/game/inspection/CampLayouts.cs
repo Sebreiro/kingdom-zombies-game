@@ -23,7 +23,10 @@ internal sealed class CampLayouts
         JsonElement icons = Read(bytes: inputs[5]).GetProperty(propertyName: "items");
         _checks = new CampChecks(data: _data, definitions: _definitions, icons: icons);
         _widgets = new CampWidgets(root: root, gateway: gateway, icons: icons);
-        _stage = new CampPeopleStage(root: root, gateway: gateway, definitions: _definitions, widgets: _widgets);
+        _frame = new CampStageFrame(root: root, gateway: gateway, widgets: _widgets);
+        _stage = new CampPeopleStage(root: root, gateway: gateway, definitions: _definitions, widgets: _widgets,
+                frame: _frame);
+        _buildings = new CampSiteStage(gateway: gateway, definitions: _definitions, widgets: _widgets, frame: _frame);
         _map = new CampMapView(root: root, gateway: gateway, data: _data, definitions: _definitions,
                 widgets: _widgets, accepting: () => _accepting, generation: () => _generation, project: Project,
                 open: Open);
@@ -50,7 +53,10 @@ internal sealed class CampLayouts
         JsonElement icons = Read(bytes: inputs[2]);
         _checks = new CampChecks(data: _data, definitions: _definitions, icons: icons);
         _widgets = new CampWidgets(root: root, gateway: gateway, icons: icons);
-        _stage = new CampPeopleStage(root: root, gateway: gateway, definitions: _definitions, widgets: _widgets);
+        _frame = new CampStageFrame(root: root, gateway: gateway, widgets: _widgets);
+        _stage = new CampPeopleStage(root: root, gateway: gateway, definitions: _definitions, widgets: _widgets,
+                frame: _frame);
+        _buildings = new CampSiteStage(gateway: gateway, definitions: _definitions, widgets: _widgets, frame: _frame);
         _map = new CampMapView(root: root, gateway: gateway, data: _data, definitions: _definitions,
                 widgets: _widgets, accepting: () => _accepting, generation: () => _generation, project: Project,
                 open: Open);
@@ -148,6 +154,7 @@ internal sealed class CampLayouts
         }
 
         _stage.Clear();
+        _buildings.Clear();
         _widgets.Clear();
         _generation = generation;
         if (_mapMode)
@@ -160,6 +167,12 @@ internal sealed class CampLayouts
         if (surface is "people")
         {
             _stage.Open(state: state);
+            return;
+        }
+
+        if (surface is CampSiteSample.Surface)
+        {
+            _buildings.Open(state: state);
             return;
         }
 
@@ -179,7 +192,9 @@ internal sealed class CampLayouts
         _accepting = false;
         _generation = checked(_generation + 1);
         _stage.Clear();
+        _buildings.Clear();
         _widgets.Clear();
+        _frame.Close();
     }
 
     private readonly Control _root;
@@ -189,7 +204,9 @@ internal sealed class CampLayouts
     private readonly bool _mapMode;
     private readonly CampChecks _checks;
     private readonly CampWidgets _widgets;
+    private readonly CampStageFrame _frame;
     private readonly CampPeopleStage _stage;
+    private readonly CampSiteStage _buildings;
     private readonly CampMapView _map;
     private bool _accepting = true;
     private long _generation;
@@ -236,7 +253,8 @@ internal sealed class CampLayouts
         {
             JsonElement food = Find(rows: _definitions.GetProperty(propertyName: "foods"),
                     id: Text(value: stock, key: "id"));
-            _widgets.AddIcon(parent: ledger, id: Text(value: food, key: "id"));
+            _widgets.AddIcon(parent: ledger, id: Text(value: food, key: "id"),
+                    drawing: id => _frame.Art.Picture(definition: id));
             _widgets.AddLabel(parent: ledger, name: "Food", text: Text(value: food, key: "label"));
             _widgets.AddLabel(parent: ledger, name: "Stock",
                     text: "Stash stock " + stock.GetProperty(propertyName: "quantity"),

@@ -23,11 +23,17 @@ const caseModule = name => tools + 'asset-pipeline/cases/' + name + '.cjs';
 const liveAssetInputs = {
   'animation.cjs': [...characterInputs, 'src/godot-game/game/inspection/InspectionRoot.cs'],
   'bow-work.cjs': [...characterInputs, caseModule('animation'), gameContent + 'animation/bow.json'],
-  // The hub draws the real People tab, so a change of the tab, its texts or its numbers runs the layout case.
+  // The hub draws real tabs and panels of the camp and the alarm sign of the HUD, so a change of one of them, of its
+  // texts, its numbers or its item drawings runs the layout case.
   'ui-camp.cjs': [gameContent + 'packs/ui-camp.json', gameContent + 'packs/ui-map-warnings.json',
     'src/godot-game/game/inspection/CampLayouts.cs', 'src/godot-game/game/inspection/camp/',
-    'src/godot-game/game/foundation/camp/', 'src/godot-game/game/foundation/style/', gameContent + 'text/en.json',
-    gameContent + 'config/jobs.json', gameContent + 'config/buildings.json'],
+    'src/godot-game/game/foundation/camp/', 'src/godot-game/game/foundation/style/',
+    'src/godot-game/game/foundation/hud/', 'src/godot-game/game/foundation/inventory/',
+    tools + 'asset-pipeline/camp-buildings.cjs', gameContent + 'text/en.json', gameContent + 'config/jobs.json',
+    gameContent + 'config/buildings.json', gameContent + 'config/structures.json',
+    gameContent + 'config/food-wildlife.json', gameContent + 'config/combat.json',
+    'src/godot-game/game/assets/characters/rig/icons.svg',
+    'src/godot-game/game/assets/ui/camp/last-camp.svg'],
   'ui-inventory.cjs': [gameContent + 'packs/ui-inventory.json', gameContent + 'packs/ui-legacy-stash.json'],
   'corpses.cjs': [...characterInputs, caseModule('animation'), 'src/godot-game/core/population/AppearanceState.cs',
     'src/godot-game/game/inspection/CorpsePreview.cs', 'src/godot-game/game/inspection/CrowdPreview.cs',

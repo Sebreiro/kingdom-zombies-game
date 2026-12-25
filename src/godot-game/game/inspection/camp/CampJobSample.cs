@@ -168,7 +168,9 @@ internal sealed record CampJobSample
         };
     }
 
-    /// <summary>Joins every site of the definitions with its row in the sample. A site without one is unbuilt.
+    /// <summary>
+    /// Joins every site of the definitions with its row in the sample. A site without one is unbuilt, and a row of
+    /// level 0 is a first building that is paid and not finished.
     /// </summary>
     private static ImmutableArray<CampJobBuilding> ReadBuildings(string id, JsonElement definitions, JsonElement rows)
     {
@@ -186,7 +188,7 @@ internal sealed record CampJobSample
             string? job = site.TryGetProperty(propertyName: "role", value: out _) ? Text(value: site, key: "role")
                     : null;
             JsonElement sizes = site.GetProperty(propertyName: job is null ? "places" : "workers");
-            int tier = state is { } built ? Number(value: built, key: "tier", minimum: 1, maximum: 3) : 0;
+            int tier = state is { } built ? Number(value: built, key: "tier", minimum: 0, maximum: 3) : 0;
             Need(id: id, valid: tier <= sizes.GetArrayLength(), detail: "tier " + kind);
             return new CampJobBuilding
             {
@@ -194,6 +196,7 @@ internal sealed record CampJobSample
                 Id = Text(value: site, key: "site"),
                 Job = job,
                 Tier = tier,
+                Ordered = state is not null && tier == 0,
                 Standing = state is { } row && Flag(id: id, value: row, key: "standing"),
                 Waiting = state is { } stopped ? Optional(value: stopped, key: "waiting") : null,
                 Size = tier == 0 ? 0 : sizes[tier - 1].GetInt32(),
@@ -302,7 +305,8 @@ internal sealed record CampJobSample
                         Is(value: food, id: target))
                 : target is null || Same(left: target, right: FoundationCampInteraction.StashTarget.id)
                         || Same(left: target, right: MainId) || Buildings.Any(predicate: building =>
-                                building.Tier > 0 && Same(left: building.Id, right: target));
+                                Same(left: building.Id, right: target) && (building.Tier > 0
+                                        || building.Ordered && person.Activity is "Building"));
         bool timely = !(work && (Alarm || Same(left: Time, right: Night)))
                 && (person.Activity is not "Sheltering" || !Alarm && Same(left: Time, right: Night))
                 && (person.Activity is not "Mustering" || Alarm);
@@ -321,7 +325,8 @@ internal sealed record CampJobSample
     /// </summary>
     private void CheckBuilding(CampJobBuilding building)
     {
-        Need(id: Id, valid: building.Tier <= MainTier, detail: "tier " + building.Kind);
+        Need(id: Id, valid: building.Tier <= MainTier && !(building.Ordered && building.Standing),
+                detail: "tier " + building.Kind);
         if (building.Job is not { } job)
         {
             Need(id: Id, valid: building.Waiting is null, detail: "waiting " + building.Kind);
