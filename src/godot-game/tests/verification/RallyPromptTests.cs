@@ -409,6 +409,40 @@ public sealed class RallyPromptTests
         blocked.Show(now: 1010).ShouldNotBeNull().ReasonId.ShouldBe(expected: "camp.money.need");
     }
 
+    /// <summary>
+    /// The second after a change runs only while the prompt is on the screen. Behind the map or a panel, and away from
+    /// the rally, it stands still, so the first E after closing the map cannot recall a squad that another player has
+    /// paid for in the meantime.
+    /// </summary>
+    [Fact]
+    public void OfferChange_BehindTheMap_WaitsUntilThePromptWasSeen()
+    {
+        RallyPrompt prompt = Prompt();
+        prompt.Observe(offer: Side(), control: Epoch, now: 0);
+        for (long now = 100; now <= 8000; now += 100)
+        {
+            prompt.Observe(offer: now < 3000 ? Side() : Away(), control: Epoch, now: now, shown: false);
+        }
+
+        foreach (long now in new[] { 8016L, 8500L, 9015L })
+        {
+            prompt.Observe(offer: Away(), control: Epoch, now: now);
+            prompt.Press(now: now).ShouldBeNull(customMessage: "seen for " + (now - 8016));
+        }
+
+        prompt.Observe(offer: Away(), control: Epoch, now: 9016);
+        prompt.Press(now: 9016).ShouldNotBeNull().Kind.ShouldBe(expected: "camp-recall");
+
+        prompt = Prompt();
+        prompt.Observe(offer: Side(), control: Epoch, now: 0);
+        prompt.Observe(offer: Away(), control: Epoch, now: 100);
+        prompt.Observe(offer: Away(), control: Epoch, now: 500, shown: false);
+        prompt.Observe(offer: null, control: Epoch, now: 700);
+        prompt.Observe(offer: Away(), control: Epoch, now: 1400);
+        prompt.Press(now: 1999).ShouldBeNull(customMessage: "400 ms were seen before");
+        prompt.Press(now: 2000).ShouldNotBeNull();
+    }
+
     /// <summary>A rally that comes into reach can be used at once, and so can the other rally.</summary>
     [Fact]
     public void OfferChange_FirstSight_NeedsNoWait()

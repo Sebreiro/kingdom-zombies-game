@@ -451,7 +451,7 @@ A new command or the end of the prompt removes the message earlier. Normal messa
 
 - A press sends exactly the command whose offer the line shows with "E:". It never does anything else, whatever arrives while it is on its way.
 - Send carries the rally, the portal and the price that were shown. Recall carries the rally and the ID of the order that was shown. The host refuses a command that no longer fits: it never turns Send into Recall, and a late Recall never hits a newer squad.
-- When the offer changes from Send to Recall, or from Recall or Returning back to Send, the new one can be used after 1 s. So a press meant for Send cannot recall a squad that another player has paid for in that moment, and a double press after Send cannot recall the own squad.
+- When the offer changes from Send to Recall, or from Recall or Returning back to Send, the new one can be used after 1 s. The second runs only while the prompt is on the screen, so it stands still behind the map or a panel (U-86). So a press meant for Send cannot recall a squad that another player has paid for in that moment, and a double press after Send cannot recall the own squad.
 - The pending text stays until the answer and a state that includes it have arrived.
 - A held key, a repeat, or a press in flight sends nothing.
 

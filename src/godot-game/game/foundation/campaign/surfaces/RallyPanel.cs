@@ -41,8 +41,8 @@ internal sealed class RallyPanel : IDisposable
     internal RallyReport? Report { get; private set; }
 
     /// <summary>
-    /// Shows the offer of the rally that E uses now. The prompt keeps following it behind an open panel, so a wait or a
-    /// request goes on there.
+    /// Shows the offer of the rally that E uses now. The prompt keeps following it behind an open panel, so a request
+    /// goes on there; only the wait after a changed offer stands still.
     /// </summary>
     internal void Observe(CampaignViewFrame frame)
     {
@@ -50,12 +50,12 @@ internal sealed class RallyPanel : IDisposable
         _now = frame.Now;
         _rally = frame is { Connected: true, Spectator: false, World.Defeated: false } ? RallyReach.Winner(
                 readback: frame.Readback, epoch: frame.Generation, survivor: frame.Survivor) : null;
+        _shown = !frame.PanelOpen && !frame.MapOpen;
         _prompt.Observe(offer: RallyOfferView.Read(world: frame.World, readback: frame.Readback,
                 epoch: frame.Generation, survivor: frame.Survivor, rally: _rally), control: frame.Generation,
-                now: _now);
+                now: _now, shown: _shown);
         _prompt.Resolve(feedback: _context.Coordinator()?.CampActionFeedback is { } answer
                 ? (answer.sequence, answer.status, answer.replayed) : null, now: _now);
-        _shown = !frame.PanelOpen && !frame.MapOpen;
         Draw(view: _shown ? _prompt.Show(now: _now) : null);
         Report = _shown ? _prompt.Report(now: _now) : null;
         DrawNotice();
