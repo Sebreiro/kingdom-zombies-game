@@ -172,7 +172,7 @@ The number changes with the sounds that play. The process still ends with code 0
 
 **Cause.** With `--verbose` each playing sound leaves two objects: one `AudioStreamPlaybackWAV` and one `AudioStreamWAV`. The engine frees a stopped sound only in its next audio step, and that step does not come any more.
 
-**Evidence.** A small scene with three playing sounds that quits, six runs each ([record](../../.planning/phases/08-zombie-campaign-and-outcomes/08-REVIEW.md#repairs-before-the-baseline), point 16):
+**Evidence.** A small scene with three playing sounds that quits, six runs each ([record](../../.planning/phases/08-zombie-campaign-and-outcomes/08-REVIEW.md), "Repairs before the baseline", point 16):
 
 | Scene | Leaked objects |
 | --- | --- |
