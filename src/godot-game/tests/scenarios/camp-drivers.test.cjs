@@ -460,6 +460,7 @@ function peerFrames(change = () => {}) {
     frames[role] = [1000, 1100, 1200].map((elapsed, index) => {
       const World = {Elapsed: elapsed, Clock: {Day: 1, Night: false}, Sites: [{...wall}], Portals: [], Plants: [],
         Wildlife: [], People: [{Id: 'survivor-02', Role: 'unassigned'}], Guards: [],
+        Works: [{Id: 'main', Inside: 0, Places: 6}],
         CampEvents: [{Id: 7, Kind: 'Payment', At: 900, Subject: 'survivor-04'}]};
       const row = {frame: index + 1, survivors: {World}};
       change(role, row);
@@ -482,30 +483,86 @@ test('Convergence_DifferentCampRows_FailClosed', () => {
     if (role === 'guest-2' && row.survivors.World.Elapsed === 1200) row.survivors.World.Sites[0].Health = 162;
   })), /CAMP_CONVERGENCE Sites/);
   assert.throws(() => convergence(peerFrames((role, row) => {
+    if (role === 'guest-3') row.survivors.World.Works[0].Inside = 1;
+  })), /CAMP_CONVERGENCE Works/);
+  assert.throws(() => convergence(peerFrames((role, row) => {
     if (role === 'guest-1') row.survivors.World.CampEvents = [];
   })), /CAMP_CONVERGENCE CampEvents/);
   assert.throws(() => convergence({host: peerFrames().host, 'guest-1': [{frame: 1, survivors: {World: {
     ...peerFrames().host[0].survivors.World, Elapsed: 5}}}]}), /CAMP_CONVERGENCE Elapsed/);
 });
 
+// The job list and the camp buildings of the headless drivers (row 31 of 261223-m4l), judged without a game.
+test('JobSteps_EveryChange_GoesThroughTheUnemployed', () => {
+  const {jobSteps} = headless.helpers;
+  assert.deepEqual(jobSteps('unassigned', 'worker'),
+    [{row: 'unassigned', line: 'worker', button: 'JobPlus_worker', role: 'worker'}]);
+  assert.deepEqual(jobSteps('worker', 'unassigned'),
+    [{row: 'worker', line: 'worker', button: 'JobMinus_worker', role: 'unassigned'}]);
+  assert.deepEqual(jobSteps('hunter', 'gatherer').map(entry => [entry.row, entry.button]),
+    [['hunter', 'JobMinus_hunter'], ['unassigned', 'JobPlus_gatherer']]);
+  assert.throws(() => jobSteps('hunter', 'hunter'), /CAMP_JOB_SAME hunter/);
+});
+
+test('HeadlessDrivers_JobControls_AreNodesOfTheGame', () => {
+  const [list, people, tab] = ['CampJobList.cs', 'CampPersonList.cs', 'CampPeopleTab.cs'].map(sourceFile);
+  for (const [source, names] of [[list, ['Jobs"', 'JobRows"', 'JobLine_"', 'JobRow_"', 'JobMinus_"', 'JobPlus_"']],
+    [people, ['JobPeople"', 'PeopleRows"', 'Survivor_"']], [tab, ['RecruitButton"']]]) {
+    for (const name of names) assert(source.includes('"' + name), name);
+  }
+  for (const file of ['camp-headless.cjs', 'camp-headless-lan.cjs']) {
+    const source = fs.readFileSync(path.join(__dirname, file), 'utf8');
+    assert.doesNotMatch(source, /RosterRows|DetailBody|Fireside(?:Limit|Full)|firesideCapacity|NotAtMainBuilding/, file);
+  }
+});
+
+test('HeadlessContent_CampBuildings_HaveSitePlacesAndTool', () => {
+  const {content, siteX, tierOf, barracksId, barracksPlaces, hammerOf} = headless.helpers;
+  const config = content(repository);
+  assert.equal(siteX(config, barracksId), -6700);
+  assert.equal(siteX(config, 'left.wall.1'), -25_000);
+  assert.deepEqual([tierOf(config, 'barracks-1').price, tierOf(config, 'wall-1').price], [60, 20]);
+  assert.equal(barracksPlaces(config), 16);
+  assert.equal(tierOf(config, 'main-1').places, config.run.startingSurvivors, 'a new camp is full');
+  assert.equal(hammerOf(config), 'IT-25');
+});
+
+test('OnlyWorkersWork_OtherJobAtAnOrder_FailsClosed', () => {
+  const {onlyWorkersWork} = headless.helpers;
+  const row = (Role, Activity) => ({People: [{Id: 'survivor-02', Role, Activity}]});
+  onlyWorkersWork([row('worker', 'Building'), row('gatherer', 'Gathering'), row('unassigned', 'Hauling')]);
+  for (const activity of ['Building', 'Repairing', 'Clearing']) {
+    assert.throws(() => onlyWorkersWork([row('unassigned', activity)]), /survivor-02/);
+  }
+});
+
+test('Lacks_SurvivorInsideABuilding_ProvesNothing', () => {
+  const {holds, lacks} = headless.helpers;
+  const row = Actors => ({survivors: {World: {Actors}}});
+  const armed = row([{Id: 'survivor-02', Equipment: [{DefinitionId: 'IT-25'}]}]);
+  assert.deepEqual([holds(armed, 'survivor-02', 'IT-25'), lacks(armed, 'survivor-02', 'IT-25')], [true, false]);
+  assert.equal(lacks(row([{Id: 'survivor-02', Equipment: []}]), 'survivor-02', 'IT-25'), true);
+  assert.deepEqual([holds(row([]), 'survivor-02', 'IT-25'), lacks(row([]), 'survivor-02', 'IT-25')], [false, false]);
+});
+
 test('RaceJudge_OneWinnerOneCharge_Accepted', () => {
   const {judgeRace, concurrently} = lan.helpers;
-  const race = {name: 'fireside', win: ['Accepted'], lose: ['FiresideFull'], price: 12};
+  const race = {name: 'places', win: ['Accepted'], lose: ['PopulationLimit'], price: 12};
   const before = {'guest-1': 100, 'guest-2': 100};
-  const outcomes = [{role: 'guest-1', status: 'Accepted'}, {role: 'guest-2', status: 'FiresideFull'}];
+  const outcomes = [{role: 'guest-1', status: 'Accepted'}, {role: 'guest-2', status: 'PopulationLimit'}];
   const judged = judgeRace(race, outcomes, before, {'guest-1': 88, 'guest-2': 100});
   assert.deepEqual([judged.winner, judged.price, judged.statuses], ['guest-1', 12,
-    {'guest-1': 'Accepted', 'guest-2': 'FiresideFull'}]);
+    {'guest-1': 'Accepted', 'guest-2': 'PopulationLimit'}]);
   assert.throws(() => judgeRace(race, [{role: 'guest-1', status: 'Accepted'}, {role: 'guest-2', status: 'Accepted'}],
-    before, {'guest-1': 88, 'guest-2': 88}), /CAMP_RACE fireside 2 winners/);
-  assert.throws(() => judgeRace(race, [{role: 'guest-1', status: 'FiresideFull'},
-    {role: 'guest-2', status: 'FiresideFull'}], before, before), /CAMP_RACE fireside 0 winners/);
+    before, {'guest-1': 88, 'guest-2': 88}), /CAMP_RACE places 2 winners/);
+  assert.throws(() => judgeRace(race, [{role: 'guest-1', status: 'PopulationLimit'},
+    {role: 'guest-2', status: 'PopulationLimit'}], before, before), /CAMP_RACE places 0 winners/);
   assert.throws(() => judgeRace(race, outcomes, before, {'guest-1': 88, 'guest-2': 88}),
-    /CAMP_RACE fireside loser guest-2 charged 12/);
+    /CAMP_RACE places loser guest-2 charged 12/);
   assert.throws(() => judgeRace(race, outcomes, before, {'guest-1': 76, 'guest-2': 100}),
-    /CAMP_RACE fireside winner guest-1 charged 24/);
+    /CAMP_RACE places winner guest-1 charged 24/);
   assert.throws(() => judgeRace(race, [{role: 'guest-1', status: 'Accepted'}, {role: 'guest-2',
-    status: 'NotEligible'}], before, {'guest-1': 88, 'guest-2': 100}), /CAMP_RACE fireside loser guest-2 status/);
+    status: 'NotEligible'}], before, {'guest-1': 88, 'guest-2': 100}), /CAMP_RACE places loser guest-2 status/);
   const sale = {name: 'stale-sale', win: ['Accepted'], lose: ['StaleQuote'], price: 0};
   assert.equal(judgeRace(sale, [{role: 'guest-2', status: 'StaleQuote'}, {role: 'guest-3', status: 'Accepted'}],
     {'guest-2': 0, 'guest-3': 0}, {'guest-2': 0, 'guest-3': 0}).winner, 'guest-3');
@@ -3024,7 +3081,7 @@ test('RepairQuote_DamagedTier3_OneEnabledRepairBesideTheHighestTierBlock', () =>
 // at the shot deadline; the fee is now checked before any withdrawal.
 test('RepairFee_MissingOrOtherPrice_FailsWithItsCode', () => {
   const {repairFee} = solo.helpers;
-  const rules = {structures: {tiers: [{structureId: 'main-3', repairFee: 400}]}};
+  const rules = {structures: {tiers: [{structureId: 'main-3', repairFee: 400}]}, buildings: {tiers: []}};
   const row = rows => ({survivors: {Views: {camp: {Header: {}, Rows: rows}}}});
   const repair = (price, target = 'main') => ({Kind: 'camp-repair', TargetId: target, Status: 'Accepted', Price: price});
   assert.equal(repairFee(row([repair(400)]), rules), 400);
