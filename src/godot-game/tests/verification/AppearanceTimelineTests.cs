@@ -116,6 +116,36 @@ public sealed class AppearanceTimelineTests
         worst.ShouldBeLessThan(expected: 60);
     }
 
+    /// <summary>
+    /// A network that was slow for a while is fast again. The guest waited longer because of it and forgets that wait
+    /// about a second later. Else it would see everything, its own steps too, in the past for many seconds more.
+    /// </summary>
+    [Theory]
+    [InlineData(600, 1500)]
+    [InlineData(700, 5000)]
+    [InlineData(700, 20_000)]
+    public void Next_SlowNetworkIsFastAgain_ForgetsTheWait(double late, double lasting)
+    {
+        const double Start = 20_000;
+        double arrived = 0;
+        LongestWait(end: Start + lasting, newest: now =>
+        {
+            arrived = Math.Max(val1: arrived, val2: now - (now >= Start && now < Start + lasting ? late : 5));
+            return arrived;
+        }).ShouldBeLessThan(expected: 1200);
+    }
+
+    /// <summary>
+    /// The host's clock leaps far forward and then runs as before. A second later the guest shows the present again,
+    /// so a survivor who came in the leap is not missing on its screen for many seconds.
+    /// </summary>
+    [Fact]
+    public void Next_HostClockLeapsForward_ShowsThePresentSoon()
+    {
+        LongestWait(end: 21_200, newest: now => now - 5 + (Math.Clamp(value: (now - 20_000) / 1200, min: 0, max: 1)
+                * 29_000)).ShouldBeLessThan(expected: 1200);
+    }
+
     /// <summary>A host draws the state it has just made.</summary>
     [Fact]
     public void Next_HostDrawsItsOwnState()
@@ -245,6 +275,28 @@ public sealed class AppearanceTimelineTests
                 return Frame(elapsed: (long)sent, x: (long)sent * speed);
             }
         }
+    }
+
+    /// <summary>
+    /// Gets how long after <paramref name="end"/> a guest was still more than 100 ms behind the newest state. What it
+    /// draws never goes back.
+    /// </summary>
+    private static double LongestWait(double end, Func<double, double> newest)
+    {
+        const double Step = 16.6;
+        var timeline = new AppearanceTimeline();
+        (double last, double wait) = (0, 0);
+        for (double now = Step; now < end + 20_000; now += Step)
+        {
+            long elapsed = (long)(newest(arg: now) * 60 / 1000) * 1000 / 60;
+            double shown = timeline.Next(newest: Frame(elapsed: elapsed, x: elapsed), now: now, direct: false)
+                    .Actors[0].At.x;
+            shown.ShouldBeGreaterThanOrEqualTo(expected: last, customMessage: "never back");
+            last = shown;
+            wait = now >= end && elapsed - last > 100 ? now - end : wait;
+        }
+
+        return wait;
     }
 
     private static EquipmentProjectionFrame Frame(long elapsed, double x, string movement = "walk", double far = 0,

@@ -64,7 +64,11 @@ internal sealed class AppearanceTimeline
     /// <summary>The time in which a needless wait goes away, within the limits of the catching up.</summary>
     private const double CatchUpMilliseconds = 700;
 
-    /// <summary>A needless wait this long goes away in one jump: catching up would take many seconds.</summary>
+    /// <summary>
+    /// A needless wait this long goes away in one jump: catching up would take many seconds. It is needless as soon as
+    /// no state of the last <see cref="HeldMilliseconds"/> needed it, because the window keeps the late states of a
+    /// slow network much longer.
+    /// </summary>
     private const double FarMilliseconds = 500;
 
     /// <summary>
@@ -92,6 +96,7 @@ internal sealed class AppearanceTimeline
     private double _shown;
     private double _offset;
     private double _late;
+    private double _early;
     private double _settledAt;
     private double _silence;
     private (double Since, double Lead)? _stall;
@@ -182,7 +187,7 @@ internal sealed class AppearanceTimeline
     /// <summary>Measures the wait anew from a state of the present moment.</summary>
     private void Restart(double lead)
     {
-        (_offset, _count, _late, _settledAt, _stall) = (lead, 0, 0, _now + SettleMilliseconds, null);
+        (_offset, _count, _late, _early, _settledAt, _stall) = (lead, 0, 0, 0, _now + SettleMilliseconds, null);
     }
 
     /// <summary>
@@ -192,7 +197,8 @@ internal sealed class AppearanceTimeline
     private void Follow(double lead, double passed)
     {
         _late = lead < _offset - LateMilliseconds ? _late + passed : 0;
-        if (_late > HeldMilliseconds)
+        _early = lead > _offset + FarMilliseconds ? _early + passed : 0;
+        if (_late > HeldMilliseconds || _early > HeldMilliseconds)
         {
             Restart(lead: lead);
         }
