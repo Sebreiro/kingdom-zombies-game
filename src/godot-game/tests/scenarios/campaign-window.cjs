@@ -590,8 +590,11 @@ function drawsSince(peer, mark, reduce) {
 }
 
 // The view of the world camera is 32 u wide, and `cameraX` counts 16 pixels for each unit.
-const inView = (draw, x) => Math.abs((x - (reading.of(draw.input).world?.OriginX ?? 0)) * 16 / SubunitsPerUnit
-  - draw.cameraX) < 256;
+const [PixelsPerUnit, HalfViewPixels] = [16, 256];
+const fromCamera = (draw, x) => (x - (reading.of(draw.input).world?.OriginX ?? 0)) * PixelsPerUnit / SubunitsPerUnit
+  - draw.cameraX;
+const inView = (draw, x) => Math.abs(fromCamera(draw, x)) < HalfViewPixels;
+const screenXOf = (draw, x) => draw.width / 2 * (1 + fromCamera(draw, x) / HalfViewPixels);
 function zombiesInView(draw) {
   const {world} = reading.of(draw.input);
   return Object.fromEntries((world?.Hostiles ?? []).flatMap(({Ids, X}) => Ids.map((id, index) => [id, X[index] * 10]))
@@ -601,17 +604,22 @@ function zombiesInView(draw) {
 // The zombies whose figures the picture shows. The state alone does not say that anything of them is drawn.
 const LeastCrowd = 3;
 const figuresOf = draw => new Map((draw.appearance ?? []).filter(({kind, visible: shows}) => kind === 'Hostiles' && shows)
-  .map(({id, screenX}) => [id, screenX]));
-const figuresShown = draw => [...figuresOf(draw).values()].filter(x => x > 0 && x < draw.width).length;
+  .map(({id, screenX: x, screenY: y}) => [id, {x, y}]));
+const figuresShown = draw => [...figuresOf(draw).values()].filter(({x, y}) => x > 0 && x < draw.width && y > 0
+  && y < draw.height).length;
 
-// The crowd at the wall at night: at least three zombies stand in the view, each of them has a figure, and the picture
-// shows as many figures as it must. A guest draws a little later than his record, so one at the edge can be outside.
+// The crowd at the wall at night: at least three zombies stand in the view, each of them has a figure at the place of
+// the record, and the picture shows as many figures as it must. A guest draws a little later than his record, so a
+// figure can be behind, and one at the edge can be outside. The fastest zombie runs 1.5 u, or 60 pixels, in half a second.
+const LatePixels = 60;
 function crowdDrawn(draw) {
-  const living = Object.keys(zombiesInView(draw));
+  const living = Object.entries(zombiesInView(draw));
   if (living.length < LeastCrowd) return 'only ' + living.length + ' zombies are in the view';
   const figures = figuresOf(draw);
-  const missing = living.find(id => !figures.has(id));
-  if (missing) return missing + ' has no figure';
+  const missing = living.find(([id]) => !figures.has(id));
+  if (missing) return missing[0] + ' has no figure';
+  const away = living.find(([id, x]) => !(Math.abs(figures.get(id).x - screenXOf(draw, x)) <= LatePixels));
+  if (away) return away[0] + ' is drawn at ' + figures.get(away[0]).x + ', not at ' + Math.round(screenXOf(draw, away[1]));
   const shown = figuresShown(draw);
   if (shown < LeastCrowd) return 'the picture shows only ' + shown + ' zombies';
   return draw.input.campaign?.Sky?.Body === 'moon' ? null : 'the moon does not shine';

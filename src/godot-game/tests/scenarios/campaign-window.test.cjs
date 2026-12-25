@@ -470,8 +470,16 @@ test('CrowdDrawn_ZombieWithoutAFigure_IsAViolation', () => {
     assert.equal(lost((draw, figure) => { draw.appearance.splice(draw.appearance.indexOf(figure), 1); }),
       id + ' has no figure');
     assert.equal(lost((draw, figure) => { figure.visible = false; }), id + ' has no figure');
-    assert.equal(lost((draw, figure) => { figure.screenX = -400; }), 'the picture shows only 2 zombies');
+    assert.match(lost((draw, figure) => { figure.screenX -= 61; }), new RegExp('^' + id + ' is drawn at '));
+    assert.equal(lost((draw, figure) => { figure.screenY = 5000; }), 'the picture shows only 2 zombies');
+    // The picture of a guest is a little older than his record.
+    assert.match(lost((draw, figure) => { figure.screenX -= 59; }) ?? 'good', /^good$|shows only 2 zombies$/);
   }
+  const all = change => verdict(draw => draw.appearance.forEach(change));
+  assert.match(all(figure => { figure.screenX = 640; }), /is drawn at 640, not at /, 'one heap');
+  assert.match(all(figure => { figure.screenX = 1280 - figure.screenX; }), /is drawn at /, 'mirrored places');
+  assert.match(all(figure => { figure.screenY = 5000; }), /^the picture shows only 0 zombies$/, 'below the ground');
+  assert.match(all(figure => { delete figure.screenX; }), /is drawn at undefined/);
   assert.equal(verdict(draw => { draw.cameraX += 1000; }), 'only 0 zombies are in the view');
   assert.equal(verdict(draw => { draw.input.campaign.Sky.Body = 'sun'; }), 'the moon does not shine');
 });
