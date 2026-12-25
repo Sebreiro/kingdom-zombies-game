@@ -572,20 +572,22 @@ public sealed class CampWorldCueTests
         ];
         foreach ((string activity, string? target, decimal x, string? action) in cases)
         {
-            State.WorkAction(world: Workers(activity: activity, target: target, x: x, slot: null), survivorId: Second,
-                    art: art).ShouldBe(expected: action, customMessage: activity + " " + x);
+            var rows = new CampWorkRows(world: Workers(activity: activity, target: target, x: x, slot: null));
+            State.WorkAction(rows: rows, survivorId: Second, art: art).ShouldBe(expected: action,
+                    customMessage: activity + " " + x);
         }
 
-        State.WorkAction(world: Workers(activity: "Building", target: Wall, x: -25_000, slot: 2), survivorId: Second,
-                art: art).ShouldBeNull();
+        var leased = new CampWorkRows(world: Workers(activity: "Building", target: Wall, x: -25_000, slot: 2));
+        State.WorkAction(rows: leased, survivorId: Second, art: art).ShouldBeNull();
         foreach ((decimal x, int? slot, string? action) in new (decimal, int?, string?)[]
         {
             (-30_001, null, "Forage"), (-30_000, null, null), (0, null, null), (30_000, null, null),
             (30_001, null, "Forage"), (30_001, 2, null),
         })
         {
-            State.WorkAction(world: Workers(activity: "Foraging", target: null, x: x, slot: slot), survivorId: Second,
-                    art: art).ShouldBe(expected: action, customMessage: "Foraging " + x);
+            var rows = new CampWorkRows(world: Workers(activity: "Foraging", target: null, x: x, slot: slot));
+            State.WorkAction(rows: rows, survivorId: Second, art: art).ShouldBe(expected: action,
+                    customMessage: "Foraging " + x);
         }
     }
 

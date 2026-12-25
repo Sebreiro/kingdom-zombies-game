@@ -129,13 +129,11 @@ internal sealed class FoundationCampCueState
     /// and the rig shows the clip only while it stands; the pack of the work-special actions has no row for it. Out
     /// of reach, other activities and a survivor controlled by a player give null.
     /// </summary>
-    internal static string? WorkAction(JsonElement world, string survivorId, CampArtCatalog art)
+    internal static string? WorkAction(CampWorkRows rows, string survivorId, CampArtCatalog art)
     {
-        JsonElement? person = Rows(world: world, name: "People").Cast<JsonElement?>().FirstOrDefault(
-                predicate: row => row is { } item && StringComparer.Ordinal.Equals(x: Text(row: item, name: "Id"),
-                        y: survivorId));
-        if (person is not { } row || Field(row: row, name: "ControllerSlot").ValueKind is not JsonValueKind.Null
-                || !Actors(world: world).TryGetValue(key: survivorId, value: out (decimal X, decimal Y) actor))
+        if (rows.Person(id: survivorId) is not { } row
+                || Field(row: row, name: "ControllerSlot").ValueKind is not JsonValueKind.Null
+                || rows.Actor(id: survivorId) is not { } actor)
         {
             return null;
         }
@@ -145,15 +143,15 @@ internal sealed class FoundationCampCueState
         return activity switch
         {
             "Hauling" or "Delivering" => "Carry",
-            "Building" when Near(x: actor.X, target: SiteX(world: world, id: target),
-                    reach: StructureReach(world: world, id: target, art: art)) => "Build",
-            "Repairing" when Near(x: actor.X, target: SiteX(world: world, id: target),
-                    reach: StructureReach(world: world, id: target, art: art)) => "Repair",
-            "Clearing" when Near(x: actor.X, target: SiteX(world: world, id: target),
+            "Building" when Near(x: actor.X, target: rows.Site(id: target)?.X,
+                    reach: StructureReach(rows: rows, id: target, art: art)) => "Build",
+            "Repairing" when Near(x: actor.X, target: rows.Site(id: target)?.X,
+                    reach: StructureReach(rows: rows, id: target, art: art)) => "Repair",
+            "Clearing" when Near(x: actor.X, target: rows.Site(id: target)?.X,
                     reach: art.ClearingExtent(id: target)) => "Chop",
-            "Gathering" when Near(x: actor.X, target: PlantX(world: world, id: target),
+            "Gathering" when Near(x: actor.X, target: PlantX(world: rows.World, id: target),
                     reach: art.PlantReach(id: target)) => "Gather",
-            "Foraging" when Outside(world: world, x: actor.X) => "Forage",
+            "Foraging" when Outside(world: rows.World, x: actor.X) => "Forage",
             _ => null,
         };
     }
@@ -274,17 +272,9 @@ internal sealed class FoundationCampCueState
         return target is { } at && Math.Abs(value: x - at) <= reach;
     }
 
-    private static decimal? SiteX(JsonElement world, string? id)
+    private static long StructureReach(CampWorkRows rows, string? id, CampArtCatalog art)
     {
-        return id is null ? null : Sites(world: world).FirstOrDefault(predicate: site =>
-                StringComparer.Ordinal.Equals(x: site.Id, y: id))?.X;
-    }
-
-    private static long StructureReach(JsonElement world, string? id, CampArtCatalog art)
-    {
-        CampCueSite? site = id is null ? null : Sites(world: world).FirstOrDefault(predicate: row =>
-                StringComparer.Ordinal.Equals(x: row.Id, y: id));
-        return art.StructureReach(id: id, main: site?.Kind is "Main");
+        return art.StructureReach(id: id, main: rows.Site(id: id)?.Kind is "Main");
     }
 
     /// <summary>Reads the CampEvents rows: ID, known kind, an At from 0 to Elapsed and a string Subject.</summary>

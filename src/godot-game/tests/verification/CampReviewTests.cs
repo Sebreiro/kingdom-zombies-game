@@ -160,8 +160,9 @@ public sealed class CampReviewTests
         ];
         foreach ((string activity, string target, decimal x, string? action) in cases)
         {
-            FoundationCampCueState.WorkAction(world: Worked(activity: activity, target: target, x: x),
-                    survivorId: "survivor-02", art: art).ShouldBe(expected: action, customMessage: activity + " " + x);
+            var rows = new CampWorkRows(world: Worked(activity: activity, target: target, x: x));
+            FoundationCampCueState.WorkAction(rows: rows, survivorId: "survivor-02", art: art).ShouldBe(
+                    expected: action, customMessage: activity + " " + x);
         }
     }
 
