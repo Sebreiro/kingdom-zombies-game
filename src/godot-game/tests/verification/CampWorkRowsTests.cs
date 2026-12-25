@@ -62,6 +62,62 @@ public sealed class CampWorkRowsTests
         }
     }
 
+    /// <summary>
+    /// A malformed second row of the sites, the actors or the plants fails for each actor that needs these rows, each
+    /// time, and for no other actor. This is what an actor gets that reads the world alone: work at a known site needs
+    /// every site, everybody but a player needs every actor, and a gatherer needs the plants up to its own.
+    /// </summary>
+    [Theory]
+    [InlineData("", "", "Carry Gather Gather none Build Chop none none none")]
+    [InlineData("Sites", "{ 'Id': 5 }", "Carry Gather Gather none row row none none none")]
+    [InlineData("Sites", "again", "Carry Gather Gather none row row none none none")]
+    [InlineData("Sites", "7", "Carry Gather Gather none row row none none none")]
+    [InlineData("Actors", "{ 'Id': 5, 'X': 0, 'Y': 0 }", "row row row row row row row none none")]
+    [InlineData("Actors", "{ 'Id': 'more', 'Y': 0 }", "row row row row row row row none none")]
+    [InlineData("Actors", "{ 'Id': '\\ud800', 'X': 0, 'Y': 0 }", "text text text text text text text none none")]
+    [InlineData("Actors", "again", "Carry Gather Gather none Build Chop none none none")]
+    [InlineData("Plants", "{ 'Id': 5 }", "Carry Gather row row Build Chop none none none")]
+    [InlineData("Plants", "{ 'Id': 'left.berry.9' }", "Carry Gather Gather none Build Chop none none none")]
+    [InlineData("Plants", "{ 'Id': 'left.berry.2' }", "Carry Gather row none Build Chop none none none")]
+    public void WorkAction_MalformedRow_FailsForTheActorsThatNeedIt(string collection, string row, string expected)
+    {
+        JsonElement world = Workplace();
+        if (collection.Length > 0)
+        {
+            string first = world.GetProperty(propertyName: collection)[0].GetRawText();
+            string second = row is "again" ? first : row.Replace(oldChar: '\'', newChar: '"');
+            world = JsonElement.Parse(json: world.GetRawText().Replace(oldValue: "\"" + collection + "\":[" + first,
+                    newValue: "\"" + collection + "\":[" + first + "," + second));
+        }
+
+        CampArtCatalog art = CampWorldCueTests.Packaged();
+        string[] outcomes = expected.Split(separator: ' ');
+        outcomes.Length.ShouldBe(expected: _crew.Length);
+        var shared = new CampWorkRows(world: world);
+        foreach (int index in Enumerable.Range(start: 1 - _crew.Length, count: (2 * _crew.Length) - 1).Select(
+                selector: Math.Abs))
+        {
+            string id = _crew[index].Id;
+            Outcome(rows: shared, id: id, art: art).ShouldBe(expected: outcomes[index], customMessage: id);
+            Outcome(rows: new CampWorkRows(world: world), id: id, art: art).ShouldBe(expected: outcomes[index],
+                    customMessage: id + " alone");
+        }
+    }
+
+    /// <summary>People at work that need different rows of the world.</summary>
+    private static readonly (string Id, string Activity, string? Target, decimal X, int? Slot)[] _crew =
+    [
+        ("hauler", "Hauling", null, 0, null),
+        ("first-gatherer", "Gathering", "left.berry.1", -10_000, null),
+        ("second-gatherer", "Gathering", "left.berry.2", -20_000, null),
+        ("lost-gatherer", "Gathering", null, 0, null),
+        ("builder", "Building", "left.wall.1", -25_000, null),
+        ("clearer", "Clearing", "left.clearing.1", -50_000, null),
+        ("lost-builder", "Building", null, 0, null),
+        ("player", "Hauling", null, 0, 2),
+        ("stranger", "", null, 0, null),
+    ];
+
     private static readonly (string Activity, string? Target, decimal X, int? Slot, string? Action)[] _works =
     [
         ("Hauling", null, 0, null, "Carry"),
@@ -80,6 +136,35 @@ public sealed class CampWorkRowsTests
     private static object Actor(string id, decimal x)
     {
         return new { Id = id, X = x, Y = 0m };
+    }
+
+    /// <summary>Gets the pose, none without a pose, or the kind of the failure: a wrong row or a broken text.</summary>
+    private static string Outcome(CampWorkRows rows, string id, CampArtCatalog art)
+    {
+        try
+        {
+            return WorkAction(rows: rows, survivorId: id, art: art) ?? "none";
+        }
+        catch (InvalidDataException)
+        {
+            return "row";
+        }
+        catch (InvalidOperationException)
+        {
+            return "text";
+        }
+    }
+
+    /// <summary>Gets a world where each of the crew is at its work. The stranger is no person.</summary>
+    private static JsonElement Workplace()
+    {
+        return World(actors: [.. _crew.Select(selector: row => Actor(id: row.Id, x: row.X))], people:
+        [
+            .. _crew.Where(predicate: row => row.Activity.Length > 0).Select(selector: row => (object)new
+            {
+                row.Id, row.Activity, TargetId = row.Target, ControllerSlot = row.Slot,
+            }),
+        ]);
     }
 
     /// <summary>Gets the work of the person with this place in the list of the people.</summary>
@@ -107,7 +192,10 @@ public sealed class CampWorkRowsTests
                 Site(id: "left.wall.1", kind: "Wall", side: "Left", x: -25_000),
                 Site(id: "left.clearing.1", kind: "Clearing", side: "Left", x: -50_000),
             },
-            ["Plants"] = new[] { new { Id = "left.berry.1", X = -10_000L } },
+            ["Plants"] = new[]
+            {
+                new { Id = "left.berry.1", X = -10_000L }, new { Id = "left.berry.2", X = -20_000L },
+            },
             ["People"] = people,
         });
     }
