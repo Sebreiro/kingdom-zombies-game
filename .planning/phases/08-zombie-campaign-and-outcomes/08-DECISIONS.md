@@ -625,3 +625,19 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** leave both for a translation; shorten the test texts; allow five lines and repair the wrapping
 - **Chosen:** The contract allows up to five lines with the longer test texts, and `StyleDecor.Notice` measures the text with its font. English pictures do not change.
 - **Follow-up:** 08-40 repairs it
+
+## U-79: The analyzer tests ask for the reference assemblies once
+- **Step:** execute (08-40)
+- **Kind:** verification
+- **Question or problem:** On the hosted Windows machine `basic.pure` was cut off at its limit of 240 s: 2,541 tests had passed, none had failed, the rest did not run. Repairs of the setup of this phase's tests brought it from more than 240 s to 159 to 193 s on this PC, which is not enough margin for a slower machine. The largest part left is `AnalyzerVerifier.References()` from `dev`: it starts msbuild for each verification and always gets the same answer.
+- **Options:** a higher limit; several test processes at the same time; keep the answer for the whole test process
+- **Chosen:** Keep the answer. The question and its two checks still run once in each process. No test, input, expected value or limit changes. Measured: 96 to 99 s with all 2,575 tests.
+- **Follow-up:** none
+
+## U-80: Older inventory code is made faster for the step of the campaign
+- **Step:** execute (08-40)
+- **Kind:** scope
+- **Question or problem:** The new scene `siege-day` (300 zombies attack both sides by day while 52 people haul) needed 15.7 and 17.7 ms for a step. The target is 16 ms (U-09). Much of the time went to code of `dev`: the search for a free cell, the check of a whole inventory, and the plan of a hauler.
+- **Options:** accept the scene at the limit; make these three parts faster without a change of results
+- **Chosen:** Make them faster, in three commits (`9ce7cf81`, `3f4f4a2a`, `855cd613`) with own tests that compare the results. The step needs 9.0 ms now, and all 24 digests are equal. The setup of tests became faster for the same reason.
+- **Follow-up:** the review of 08-40 reads these commits with care, because every inventory rule goes through them
