@@ -690,14 +690,14 @@
       "trees": [
         {
           "offset": [
-            -3,
+            1,
             0
           ],
           "species": "oak"
         },
         {
           "offset": [
-            2,
+            4.75,
             0
           ],
           "species": "birch"
@@ -718,14 +718,14 @@
       "trees": [
         {
           "offset": [
-            -3,
+            1,
             0
           ],
           "species": "oak"
         },
         {
           "offset": [
-            2,
+            4.75,
             0
           ],
           "species": "birch"
@@ -746,14 +746,14 @@
       "trees": [
         {
           "offset": [
-            -3,
+            1,
             0
           ],
           "species": "oak"
         },
         {
           "offset": [
-            2,
+            4.75,
             0
           ],
           "species": "birch"
@@ -774,14 +774,14 @@
       "trees": [
         {
           "offset": [
-            -3,
+            -1,
             0
           ],
           "species": "oak"
         },
         {
           "offset": [
-            2,
+            -4.75,
             0
           ],
           "species": "birch"
@@ -802,14 +802,14 @@
       "trees": [
         {
           "offset": [
-            -3,
+            -1,
             0
           ],
           "species": "oak"
         },
         {
           "offset": [
-            2,
+            -4.75,
             0
           ],
           "species": "birch"
@@ -830,14 +830,14 @@
       "trees": [
         {
           "offset": [
-            -3,
+            -1,
             0
           ],
           "species": "oak"
         },
         {
           "offset": [
-            2,
+            -4.75,
             0
           ],
           "species": "birch"
@@ -3980,7 +3980,7 @@
         "parent": ".",
         "part": "trunk-oak",
         "position": [
-          376,
+          360,
           -120
         ],
         "z": -20,
@@ -3998,7 +3998,7 @@
         "parent": ".",
         "part": "leaves-oak",
         "position": [
-          358,
+          342,
           -148
         ],
         "z": -19,
@@ -4016,7 +4016,7 @@
         "parent": ".",
         "part": "trunk-birch",
         "position": [
-          416,
+          340,
           -106
         ],
         "z": -20,
@@ -4034,7 +4034,7 @@
         "parent": ".",
         "part": "leaves-birch",
         "position": [
-          398,
+          322,
           -134
         ],
         "z": -19,
@@ -4052,7 +4052,7 @@
         "parent": ".",
         "part": "trunk-oak",
         "position": [
-          976,
+          960,
           -120
         ],
         "z": -20,
@@ -4070,7 +4070,7 @@
         "parent": ".",
         "part": "leaves-oak",
         "position": [
-          958,
+          942,
           -148
         ],
         "z": -19,
@@ -4088,7 +4088,7 @@
         "parent": ".",
         "part": "trunk-birch",
         "position": [
-          1016,
+          940,
           -106
         ],
         "z": -20,
@@ -4106,7 +4106,7 @@
         "parent": ".",
         "part": "leaves-birch",
         "position": [
-          998,
+          922,
           -134
         ],
         "z": -19,
@@ -4124,7 +4124,7 @@
         "parent": ".",
         "part": "trunk-oak",
         "position": [
-          1696,
+          1680,
           -120
         ],
         "z": -20,
@@ -4142,7 +4142,7 @@
         "parent": ".",
         "part": "leaves-oak",
         "position": [
-          1678,
+          1662,
           -148
         ],
         "z": -19,
@@ -4160,7 +4160,7 @@
         "parent": ".",
         "part": "trunk-birch",
         "position": [
-          1736,
+          1660,
           -106
         ],
         "z": -20,
@@ -4178,7 +4178,7 @@
         "parent": ".",
         "part": "leaves-birch",
         "position": [
-          1718,
+          1642,
           -134
         ],
         "z": -19,

@@ -18,8 +18,8 @@
     {
       "id": "file.913d8941c01c0b9691a7",
       "path": "docs/content/fields.md",
-      "bytes": 2841755,
-      "sha256": "35f3ff21da83d81bf7afea090038affd93f0d240ae4d479f5ca999bde2b65519",
+      "bytes": 2841778,
+      "sha256": "02a46b99f37108f82565630afe6f63110ba3be9b68203761a7b315a32472feb1",
       "version": 1,
       "role": "source-support"
     },
@@ -562,8 +562,8 @@
     {
       "id": "file.96a3034e921021abb9c0",
       "path": "src/godot-game/content/config/map-sites.json",
-      "bytes": 19287,
-      "sha256": "8cb5e4878c2a8243b323c317d44e4649a84d664c6e4bbb5f82e3ae9ee98b2adb",
+      "bytes": 19305,
+      "sha256": "4c2d14c62db38899e3d70677fc3c48df73ccb26b1dd6badb326b4784343c019e",
       "version": 1,
       "role": "runtime"
     },
@@ -755,7 +755,7 @@
       "id": "file.b06c3bcbf43bbc4a501b",
       "path": "src/godot-game/content/packs/compatibility.json",
       "bytes": 1123,
-      "sha256": "ddea523262fe27f30154a79f493205617dd6c858cacf93a663ee44cbeaf1d5a6",
+      "sha256": "310a008c2f191aee381fba2e692180cefa3f29e7018211eeaab91cb332852710",
       "version": 1,
       "role": "runtime"
     },
@@ -779,7 +779,7 @@
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
       "bytes": 88601,
-      "sha256": "d4845b14b7d5e2837e894fa6f47bf8b4f9ce2769679eff43f48ade40e10c8bc9",
+      "sha256": "c6733ef3196f501e8b3b3bf05ba449a70b89551045cb167ae7e98fa4f6a9e29f",
       "version": 1,
       "role": "runtime"
     },
@@ -850,8 +850,8 @@
     {
       "id": "file.439290d849049e1308b4",
       "path": "src/godot-game/content/packs/text-data.json",
-      "bytes": 248244,
-      "sha256": "da7c036d4893208fc2b62c3814feb279701b432d5431d9845796cf7d3370634f",
+      "bytes": 248552,
+      "sha256": "b18a260c1abcbe917fd49dac4ab7475f8ebace974989028eb263368a1752941c",
       "version": 1,
       "role": "runtime"
     },
@@ -867,7 +867,7 @@
       "id": "file.0af63ae8483f5520c338",
       "path": "src/godot-game/content/packs/ui-camp.json",
       "bytes": 2212,
-      "sha256": "0b46dcf1d70e4312ce9aef0d485dfc53249cd032a3f08fae697d6430d4503315",
+      "sha256": "da1fb2f4f1b96267b3d58d7b251685996b5bc1ce0e6fd60fddabf1f997db56f1",
       "version": 1,
       "role": "runtime"
     },
@@ -907,7 +907,7 @@
       "id": "file.7121a345da52c058d872",
       "path": "src/godot-game/content/packs/ui-map-warnings.json",
       "bytes": 1603,
-      "sha256": "28b053481693dffc80dc1e601d7ddf9be0a4d6a4cfc1387ee9131e7ae84ffc15",
+      "sha256": "4d465a685b713768ba1454988c6807fb177e7ad00fa8fe25f733e2161ff64f58",
       "version": 1,
       "role": "runtime"
     },
@@ -970,8 +970,8 @@
     {
       "id": "file.44a92fbd1b86092d62ab",
       "path": "src/godot-game/content/schema/fields-world.json",
-      "bytes": 996103,
-      "sha256": "11e0e9f7935fd075af8bff5646332875ae0fb00f3e0976da00b7a38980ba1082",
+      "bytes": 996235,
+      "sha256": "75db7d65becf99758bb879dbc1a51e72fd3e958be449344e336b861f31a3928b",
       "version": 1,
       "role": "runtime"
     },
@@ -1066,8 +1066,8 @@
     {
       "id": "file.3aea1772ea5bcd14678d",
       "path": "src/godot-game/content/world/map.json",
-      "bytes": 122036,
-      "sha256": "358ea6dbda046037a464e40bb995c0749e48135beae144616c23ef33d9d6a94c",
+      "bytes": 122053,
+      "sha256": "4979a9d81ab1014762273644c63d8e669b71b27c5976ff888527604465d424af",
       "version": 1,
       "role": "runtime"
     },
@@ -1075,7 +1075,7 @@
       "id": "file.a710c2ab1a32b36249ee",
       "path": "src/godot-game/content/world/portal-assemblies.json",
       "bytes": 14147,
-      "sha256": "ae09b1b1090d12836dfff1f1c7821d4404566b315a648b0a28f35d89c0bc67a7",
+      "sha256": "7b890eed9a9c095e9c146607c6fb6cd2fa2c1d88a997cdf93983e90e4c06f224",
       "version": 1,
       "role": "runtime"
     },
@@ -1131,7 +1131,7 @@
       "id": "file.8ad5f271f27a8b5b02f4",
       "path": "tools/phase4/required-cases.json",
       "bytes": 582613,
-      "sha256": "c9e180b6e1228eecac4bdeb2be49ed41f2fbb10754232c82d32e922f7977bb8c",
+      "sha256": "4955631ff890e3b0c6f99259dfdb04919b9e819301287a05da5e0e426276656f",
       "version": 1,
       "role": "source-support"
     }

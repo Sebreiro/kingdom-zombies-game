@@ -266,12 +266,15 @@ internal static class CampWorldReader
                 extentSubunits: extent, unlocks: unlocks, trees: trees);
     }
 
+    /// <summary>Reads a tree: the middle of its trunk, in whole subunits, lies inside the clearing.</summary>
     private static ClearingTree ReadTree(JsonElement row, long extent)
     {
         JsonElement offset = JsonFields.Array(parent: row, field: "offset");
         Require(condition: offset.GetArrayLength() == 2, field: "offset");
-        long x = checked(ReadInteger(value: offset[0], field: "offset", minimum: -1000, maximum: 1000)
-                * RunWorld.SubunitsPerUnit);
+        Require(condition: offset[0].ValueKind is JsonValueKind.Number, field: "offset");
+        Require(condition: offset[0].TryGetDecimal(value: out decimal middle) && Math.Abs(value: middle) <= 1000
+                && decimal.IsInteger(value: middle * RunWorld.SubunitsPerUnit), field: "offset");
+        long x = (long)(middle * RunWorld.SubunitsPerUnit);
         _ = ReadInteger(value: offset[1], field: "offset", minimum: -1000, maximum: 1000);
         Require(condition: Math.Abs(value: x) <= extent, field: "offset");
         return new ClearingTree(offsetSubunits: x, species: Text(parent: row, field: "species"));

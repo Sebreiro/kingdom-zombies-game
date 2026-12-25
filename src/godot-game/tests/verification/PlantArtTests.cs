@@ -114,10 +114,7 @@ public sealed class PlantArtTests
     [InlineData("stump-birch", 8)]
     public void TrunkMiddle_IsTheMiddleOfTheWood(string part, int row)
     {
-        Rect rect = CampWorldCueTests.Packaged().Region(pack: Art.Environment, key: part).ShouldNotBeNull();
-        (int width, byte[] rows) = _atlas.Value;
-        int[] wood = [.. Enumerable.Range(start: 0, count: rect.Width).Where(predicate: x =>
-                rows[((((rect.Y + row) * width) + rect.X + x) * 4) + 3] > 0)];
+        int[] wood = Wood(part: part, row: row);
         wood.Length.ShouldBe(expected: wood[^1] - wood[0] + 1);
         CampArtLayout.TrunkMiddle(part: part).ShouldBe(expected: (wood[0] + wood[^1] + 1) / 2.0);
     }
@@ -139,6 +136,15 @@ public sealed class PlantArtTests
         CampArtTree[] trees = [.. art.Model.Clearings.Values.SelectMany(selector: clearing => clearing.Trees)];
         trees.Length.ShouldBe(expected: 12);
         trees.Select(selector: tree => Bottom(art: art, id: tree.Trunk)).Distinct().ShouldBe(expected: [0]);
+    }
+
+    /// <summary>Gets the visible pixels of one row of a picture, from its left edge.</summary>
+    internal static int[] Wood(string part, int row)
+    {
+        Rect rect = CampWorldCueTests.Packaged().Region(pack: Art.Environment, key: part).ShouldNotBeNull();
+        (int width, byte[] rows) = _atlas.Value;
+        return [.. Enumerable.Range(start: 0, count: rect.Width).Where(predicate: x =>
+                rows[((((rect.Y + row) * width) + rect.X + x) * 4) + 3] > 0)];
     }
 
     private static readonly Lazy<(int Width, byte[] Rows)> _atlas = new(valueFactory: Atlas);

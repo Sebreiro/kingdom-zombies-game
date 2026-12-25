@@ -202,10 +202,10 @@ internal sealed class CampArtCatalog
                 seconds: seconds);
     }
 
-    /// <summary>Gets a tree's falling rotation and seconds (falling-left for trees left of the centre).</summary>
+    /// <summary>Gets a tree's falling rotation and seconds; it falls away from its neighbour.</summary>
     internal (double Rotation, double Seconds) Fall(CampArtTree tree)
     {
-        (bool _, bool _, double rotation, double seconds) = States[tree.Offset < 0 ? "falling-left"
+        (bool _, bool _, double rotation, double seconds) = States[tree.FallsLeft ? "falling-left"
                 : "falling-right"];
         return (rotation, seconds);
     }

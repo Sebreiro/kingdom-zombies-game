@@ -535,14 +535,14 @@
       "trees": [
         {
           "offset": [
-            -3,
+            1,
             0
           ],
           "species": "oak"
         },
         {
           "offset": [
-            2,
+            4.75,
             0
           ],
           "species": "birch"
@@ -563,14 +563,14 @@
       "trees": [
         {
           "offset": [
-            -3,
+            1,
             0
           ],
           "species": "oak"
         },
         {
           "offset": [
-            2,
+            4.75,
             0
           ],
           "species": "birch"
@@ -591,14 +591,14 @@
       "trees": [
         {
           "offset": [
-            -3,
+            1,
             0
           ],
           "species": "oak"
         },
         {
           "offset": [
-            2,
+            4.75,
             0
           ],
           "species": "birch"
@@ -619,14 +619,14 @@
       "trees": [
         {
           "offset": [
-            -3,
+            -1,
             0
           ],
           "species": "oak"
         },
         {
           "offset": [
-            2,
+            -4.75,
             0
           ],
           "species": "birch"
@@ -647,14 +647,14 @@
       "trees": [
         {
           "offset": [
-            -3,
+            -1,
             0
           ],
           "species": "oak"
         },
         {
           "offset": [
-            2,
+            -4.75,
             0
           ],
           "species": "birch"
@@ -675,14 +675,14 @@
       "trees": [
         {
           "offset": [
-            -3,
+            -1,
             0
           ],
           "species": "oak"
         },
         {
           "offset": [
-            2,
+            -4.75,
             0
           ],
           "species": "birch"

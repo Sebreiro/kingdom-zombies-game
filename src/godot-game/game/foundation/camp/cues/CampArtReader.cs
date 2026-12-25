@@ -248,30 +248,29 @@ internal sealed class CampArtReader
         }
     }
 
-    /// <summary>Records a clearing's extent, trees (trunk, leaves, offset) and tallest node top.</summary>
+    /// <summary>Records a clearing's extent, trees (trunk, leaves, side of the fall) and tallest node top.</summary>
     private void AddClearing(JsonElement row)
     {
         string id = ArtText(parent: row, name: "id");
         ImmutableArray<CampArtTree>.Builder trees = ImmutableArray.CreateBuilder<CampArtTree>();
-        int index = 0;
+        double[] middles = [.. ArtField(parent: row, name: "trees").EnumerateArray()
+                .Select(selector: tree => ArtField(parent: tree, name: "offset"))
+                .Select(selector: offset => offset.ValueKind is JsonValueKind.Array && offset.GetArrayLength() == 2
+                        && offset[0].TryGetDouble(value: out double middle) ? middle
+                        : throw Fail(code: ArtCode, detail: id))];
         int top = 0;
-        foreach (JsonElement tree in ArtField(parent: row, name: "trees").EnumerateArray())
+        for (int index = 0; index < middles.Length; index++)
         {
             string suffix = "." + index.ToString(provider: CultureInfo.InvariantCulture);
             string trunk = id + ".trunk" + suffix;
             string leaves = id + ".leaves" + suffix;
-            JsonElement offset = ArtField(parent: tree, name: "offset");
-            trees.Add(item: new CampArtTree(trunk: trunk, leaves: leaves,
-                    offset: offset.ValueKind is JsonValueKind.Array && offset.GetArrayLength() == 2
-                            && offset[0].TryGetDouble(value: out double dx) ? dx
-                            : throw Fail(code: ArtCode, detail: trunk)));
+            trees.Add(item: new CampArtTree(trunk: trunk, leaves: leaves, fallsLeft: middles[index]
+                    < middles.Average()));
             foreach (string node in new[] { trunk, leaves })
             {
                 top = Nodes.TryGetValue(key: node, value: out CampMapNode? found) ? Math.Max(val1: top, val2: -found.Y)
                         : throw Fail(code: ArtCode, detail: node);
             }
-
-            index++;
         }
 
         Clearings[id] = new CampMapClearing(extent: (long)(ArtNumber(parent: row, name: "extent") * 1000),

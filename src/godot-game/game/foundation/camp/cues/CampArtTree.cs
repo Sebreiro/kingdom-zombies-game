@@ -1,16 +1,16 @@
 namespace KingdomZombies.Foundation.Camp.Cues;
 
-/// <summary>One authored clearing tree: its trunk and leaves nodes and its offset from the centre.</summary>
+/// <summary>One authored clearing tree: its trunk and leaves nodes and the side to which it falls.</summary>
 internal sealed record CampArtTree
 {
-    internal CampArtTree(string trunk, string leaves, double offset)
+    internal CampArtTree(string trunk, string leaves, bool fallsLeft)
     {
         Trunk = trunk;
         Leaves = leaves;
-        Offset = offset;
+        FallsLeft = fallsLeft;
     }
 
     internal string Trunk { get; }
     internal string Leaves { get; }
-    internal double Offset { get; }
+    internal bool FallsLeft { get; }
 }

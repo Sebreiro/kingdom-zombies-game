@@ -4,6 +4,8 @@ const runner=require('../check.cjs'),{ROOT,inside,bytes,document,write,hash,need
 const {PYTHON}=require('../python.cjs'),{IMAGE_HELPERS}=require('../case-support.cjs');
 const MAP_FILES=['src/godot-game/assets/world/environment.png','src/godot-game/content/packs/world.json','src/godot-game/content/world/map.json','tools/phase4/cases/world.cjs'];
 const MAP_INPUTS=[...MAP_FILES,'src/godot-game/content/packs/common.json','src/godot-game/assets/common/donor-kit.png','src/godot-game/content/config/food-wildlife.json'];
+/** The middle of the wood in the picture of a trunk, in pixels from its left edge; the game has it in CampArtLayout. */
+const TRUNK_MIDDLE={oak:32,birch:22};
 function fingerprint(files){return files.map(file=>({file,sha256:hash(bytes(ROOT,file))}));}
 function exact(a,b,code){need(equal(a,b),code);}
 function finite(value,min,max,code){need(typeof value==='number'&&Number.isFinite(value)&&value>=min&&value<=max,code);}
@@ -32,7 +34,7 @@ function validate(pack,map){
   exact(site.requiresDestroyedPortals,[100,190,280].flatMap((x,i)=>x<Math.abs(site.x)?[site.side+'.portal.'+(i+1)]:[]),'WORLD_PORTAL_REFERENCE');
   const wall=site.id.includes('.wall.');exact(site.collisionRect,wall?[-2,-5,4,5]:[-1,-6,2,6],'WORLD_SITE_GEOMETRY');exact(site.factionBlocker,wall?'zombie':null,'WORLD_SITE_FACTION');need(site.artBoundsDoNotCollide&&site.interactionRadius===3,'WORLD_SITE_BOUNDS');
  }
- for(const c of map.clearings){exact(c.trees,[{offset:[-3,0],species:'oak'},{offset:[2,0],species:'birch'}],'WORLD_TREE_GEOMETRY');need(c.extent===6&&c.blocksWalking===false&&c.foodIndependent===true,'WORLD_FOOD_INDEPENDENCE');const i=Number(c.id.at(-1))+1;exact(c.unlocks,[c.side+'.wall.'+i,c.side+'.tower.'+i],'WORLD_CLEARING_UNLOCK');}
+ for(const c of map.clearings){const inward=c.side==='left'?1:-1;exact(c.trees,[{offset:[inward,0],species:'oak'},{offset:[inward*4.75,0],species:'birch'}],'WORLD_TREE_GEOMETRY');need(c.extent===6&&c.blocksWalking===false&&c.foodIndependent===true,'WORLD_FOOD_INDEPENDENCE');const i=Number(c.id.at(-1))+1;exact(c.unlocks,[c.side+'.wall.'+i,c.side+'.tower.'+i],'WORLD_CLEARING_UNLOCK');}
  exact(map.plants.map(p=>[p.id,p.kind,p.x,p.capacity]),[['left.berry.1','berry',-10,8],['left.berry.2','berry',-50,8],['left.fruit.1','fruit',-16,6],['right.berry.1','berry',10,8],['right.berry.2','berry',50,8],['right.fruit.1','fruit',16,6]],'WORLD_PLANT_BASELINE');
  for(const p of map.plants){need(p.clearingRemoves===false&&p.refill==='daily-dawn-once'&&p.foodUnit==='one-item-per-stock','WORLD_PLANT_STOCK');need(parts.has(p.base)&&p.stockLayers.length===(p.kind==='berry'?4:2)&&p.stockLayers.every(x=>parts.has(x)),'WORLD_STOCK_REFERENCE');}
  exact(map.stockStates,[{id:'full',fraction:1},{id:'partial',fraction:0.5},{id:'empty',fraction:0},{id:'refilled',fraction:1}],'WORLD_STOCK_STATES');
@@ -55,7 +57,7 @@ function validate(pack,map){
  for(let i=0;i<40;i++)exact([node('ground_'+i)?.part,node('ground_'+i)?.position],['ground',[-2560+i*128,-4]],'WORLD_NATIVE_GROUND');
  for(const p of map.plants){const [w,h]=parts.get(p.base).size;exact([node(p.id+'.base')?.part,node(p.id+'.base')?.position],[p.base,[p.x*8-Math.floor(w/2),-h]],'WORLD_NATIVE_PLANT');for(let i=0;i<p.stockLayers.length;i++)need(node(p.id+'.stock.'+i)?.part===p.stockLayers[i],'WORLD_NATIVE_STOCK');}
  for(const p of map.portals)for(let i=0;i<2;i++){const [w,h]=parts.get(p.art[i]).size;exact([node(p.id+'.'+i)?.part,node(p.id+'.'+i)?.position],[p.art[i],[p.x*8-Math.floor(w/2),-h]],'WORLD_NATIVE_PORTAL');}
- for(const c of map.clearings)for(let i=0;i<2;i++){const t=c.trees[i],h=parts.get('trunk-'+t.species).size[1];exact([node(c.id+'.trunk.'+i)?.part,node(c.id+'.trunk.'+i)?.position],['trunk-'+t.species,[c.x*8+t.offset[0]*8,-h]],'WORLD_NATIVE_CLEARING');}
+ for(const c of map.clearings)for(let i=0;i<2;i++){const t=c.trees[i],h=parts.get('trunk-'+t.species).size[1];exact([node(c.id+'.trunk.'+i)?.part,node(c.id+'.trunk.'+i)?.position],['trunk-'+t.species,[c.x*8+t.offset[0]*8-TRUNK_MIDDLE[t.species],-h]],'WORLD_NATIVE_CLEARING');exact(node(c.id+'.leaves.'+i)?.position,[c.x*8+t.offset[0]*8-TRUNK_MIDDLE[t.species]-18,-h-28],'WORLD_NATIVE_CLEARING');}
  exact(pack.acceptance,{visual:'pending',owner:'04-32/04-33',completedObligations:[]},'WORLD_FALSE_ACCEPTANCE');return {parts:parts.size,nodes:map.native.nodes.length,portals:6,walls:8,towers:8,plants:6,clearings:6,wildlifeZones:6};
 }
 function known(map,sample){return {portals:map.portals.filter(p=>sample.explored.some(([lo,hi])=>p.x>=lo&&p.x<=hi)).map(p=>p.id),players:sample.players.map(p=>p.id),defenses:[...sample.knownDefenses]};}
@@ -108,7 +110,7 @@ function scene(pack,map,{stock='full',clearing='intact',rally='refuge',reveal='u
   add('Sprite_'+i,'Sprite2D','.',`texture = SubResource("Part_${partIndex}")\ncentered = false\nposition = Vector2(${n.position.join(', ')})\nrotation = ${n.rotation}\nz_index = ${n.z}\nvisible = ${visible}\nmodulate = Color(${tint.join(', ')})\nmetadata/resource_id = ${q(n.id)}\nmetadata/part = ${q(n.part)}`);
  }
  for(const c of map.clearings)for(let i=0;i<2;i++){
-  const part=parts.get(state.stump?'stump':'tree-mark'),partIndex=pack.parts.indexOf(part);add('ClearState_'+c.side+'_'+c.id.at(-1)+'_'+i,'Sprite2D','.',`texture = SubResource("Part_${partIndex}")\ncentered = false\nposition = Vector2(${c.x*8+c.trees[i].offset[0]*8}, ${state.stump?-20:-60})\nvisible = ${state.stump||state.mark}\nmetadata/resource_id = ${q(c.id+'.state.'+i)}`);
+  const part=parts.get(state.stump?'stump':'tree-mark'),partIndex=pack.parts.indexOf(part);add('ClearState_'+c.side+'_'+c.id.at(-1)+'_'+i,'Sprite2D','.',`texture = SubResource("Part_${partIndex}")\ncentered = false\nposition = Vector2(${c.x*8+c.trees[i].offset[0]*8-Math.floor(part.size[0]/2)}, ${state.stump?-20:-60})\nvisible = ${state.stump||state.mark}\nmetadata/resource_id = ${q(c.id+'.state.'+i)}`);
  }
  add('Ground','StaticBody2D','.', 'collision_layer = 1\ncollision_mask = 1');add('Collision','CollisionShape2D','Ground','shape = SubResource("GroundShape")\nposition = Vector2(0, 24)');
  add('WalkableNavigation','NavigationRegion2D','.', 'navigation_polygon = SubResource("Navigation")\nnavigation_layers = 1');
