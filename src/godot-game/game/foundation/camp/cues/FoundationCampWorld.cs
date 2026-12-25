@@ -242,28 +242,33 @@ internal sealed class FoundationCampWorld : IDisposable
         _drawn.Add(item: site.Id + ":" + (falling ? "falling" : view.State));
     }
 
-    /// <summary>Draws one clearing tree rotated about its base, or its stump at its factor, and the mark.</summary>
+    /// <summary>
+    /// Draws one clearing tree rotated about the foot of its trunk, or the stump of its kind at its factor, and the
+    /// mark on the trunk. The tree and the stump go down by <see cref="CampArtLayout.TreeMargin"/>, so they stand on
+    /// the ground.
+    /// </summary>
     private void DrawTree(Node2D group, Art art, CampArtTree tree, bool stump, bool mark, double angle)
     {
         _gateway.RequireThread();
         int scale = FoundationSpectator.AuthoredArtScale;
         CampMapNode trunk = art.MapNode(id: tree.Trunk) ?? throw new InvalidDataException(message: "CAMP_CUE_ART "
                 + tree.Trunk);
-        AtlasTexture trunkTexture = _assets.Part(pack: Art.Environment, key: trunk.Part);
-        var pivot = new Vector2(x: (trunk.X * scale) + (trunkTexture.Region.Size.X * scale / 2), y: 0);
+        var pivot = new Vector2(x: (float)((trunk.X + CampArtLayout.TrunkMiddle(part: trunk.Part)) * scale), y: 0);
         if (stump)
         {
-            AtlasTexture texture = _assets.Part(pack: Art.Environment, key: "stump");
-            float size = (float)CampArtScale.Pixels(factor: CampArtScale.Of(pack: Art.Environment, key: "stump"));
-            _ = Sprite(parent: group, texture: texture, position: new Vector2(x: pivot.X - (texture.Region.Size.X
-                    * size / 2), y: -texture.Region.Size.Y * size), facing: 1, scale: size);
+            string key = CampArtLayout.Stump(trunk: trunk.Part);
+            AtlasTexture texture = _assets.Part(pack: Art.Environment, key: key);
+            float size = (float)CampArtScale.Pixels(factor: CampArtScale.Of(pack: Art.Environment, key: key));
+            _ = Sprite(parent: group, texture: texture, position: new Vector2(x: pivot.X
+                    - (float)(CampArtLayout.TrunkMiddle(part: key) * size), y: (CampArtLayout.TreeMargin
+                            - texture.Region.Size.Y) * size), facing: 1, scale: size);
             return;
         }
 
         foreach (string id in new[] { tree.Trunk, tree.Leaves })
         {
             CampMapNode node = art.MapNode(id: id) ?? throw new InvalidDataException(message: "CAMP_CUE_ART " + id);
-            var at = new Vector2(x: node.X * scale, y: node.Y * scale);
+            var at = new Vector2(x: node.X * scale, y: (node.Y + CampArtLayout.TreeMargin) * scale);
             Sprite2D sprite = Sprite(parent: group, texture: _assets.Part(pack: Art.Environment, key: node.Part),
                     position: pivot + (at - pivot).Rotated(angle: (float)angle), facing: 1, scale: scale);
             sprite.Rotation = (float)(node.Rotation + angle);
@@ -273,8 +278,8 @@ internal sealed class FoundationCampWorld : IDisposable
         if (mark)
         {
             AtlasTexture texture = _assets.Part(pack: Art.Environment, key: "tree-mark");
-            _ = Sprite(parent: group, texture: texture, position: new Vector2(x: pivot.X - texture.Region.Size.X,
-                    y: -48 * scale), facing: 1, scale: scale);
+            _ = Sprite(parent: group, texture: texture, position: new Vector2(x: pivot.X
+                    - (texture.Region.Size.X * scale / 2), y: -48 * scale), facing: 1, scale: scale);
         }
     }
 
@@ -368,7 +373,7 @@ internal sealed class FoundationCampWorld : IDisposable
     /// Draws an archer at its post as a survivor with a bow (<see cref="CampArcher"/>): it aims at its target
     /// actor when one resolves, and a new arrow first seen near the post plays the release. A main-building archer
     /// stands on its watch platform (the left one mirrored), drawn at the post as the camp root's first child: behind
-    /// every other camp sprite, yet in front of the opaque sky that a negative z would put it behind.
+    /// every other camp sprite of its layer.
     /// </summary>
     private void ProjectGuard(JsonElement row, Art art, Scene scene, ImmutableArray<Site> sites,
             ImmutableArray<(long Id, decimal X, decimal Height)> arrows,

@@ -193,6 +193,7 @@ internal sealed class CampArtModel
         }
 
         Require(pack: CampArtCatalog.Environment, key: "stump");
+        Require(pack: CampArtCatalog.Environment, key: "stump-birch");
         Require(pack: CampArtCatalog.Environment, key: "tree-mark");
         foreach (string state in ClearingStates)
         {

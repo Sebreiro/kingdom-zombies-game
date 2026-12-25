@@ -1,9 +1,11 @@
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Text.Json;
 using KingdomZombies.Foundation.Camp.Cues;
 using Shouldly;
 using Xunit;
@@ -12,7 +14,10 @@ using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
 
 namespace KingdomZombies.Verification.Tests;
 
-/// <summary>Proves on the packaged picture where the berries and the fruit of the plants are drawn.</summary>
+/// <summary>
+/// Proves on the packaged picture where the berries and the fruit of the plants are drawn, that the trees of the
+/// clearings stand on the ground, and that the sky of the run scene is behind all of them.
+/// </summary>
 [Trait("Tier", "1")]
 public sealed class PlantArtTests
 {
@@ -53,7 +58,97 @@ public sealed class PlantArtTests
         heap.Max(selector: pixel => pixel.X).ShouldBeLessThan(expected: tree.Max(selector: pixel => pixel.X));
     }
 
+    /// <summary>
+    /// The sky is an opaque picture of the whole screen. It lies on the layer the map gives it, behind every node of
+    /// the map, so it does not cover the trees.
+    /// </summary>
+    [Fact]
+    public void Sky_LiesBehindEveryNodeOfTheMap()
+    {
+        const string Layer = "z_index = ";
+        string[] sky = [.. File.ReadAllLines(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/foundation/Foundation.tscn"))
+                .SkipWhile(predicate: line => !line.StartsWith(value: "[node name=\"Sky\"",
+                        comparisonType: StringComparison.Ordinal))
+                .TakeWhile(predicate: line => line.Length > 0)];
+        sky.ShouldNotBeEmpty();
+        string layer = sky.SingleOrDefault(predicate: line => line.StartsWith(value: Layer,
+                comparisonType: StringComparison.Ordinal)) ?? Layer + "0";
+        int drawn = int.Parse(s: layer[Layer.Length..], provider: CultureInfo.InvariantCulture);
+        using var map = JsonDocument.Parse(utf8Json: File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/content/world/map.json")));
+        drawn.ShouldBe(expected: map.RootElement.GetProperty(propertyName: "layers").EnumerateArray().Single(
+                predicate: row => row.GetProperty(propertyName: "id").GetString() is "sky")
+                .GetProperty(propertyName: "z").GetInt32());
+        map.RootElement.GetProperty(propertyName: "native").GetProperty(propertyName: "nodes").EnumerateArray()
+                .Min(selector: node => node.GetProperty(propertyName: "z").GetInt32())
+                .ShouldBeGreaterThan(expected: drawn);
+    }
+
+    /// <summary>
+    /// The picture of a trunk and of a stump has empty rows below it. The drawn tree goes down by exactly these rows,
+    /// so it stands on the ground and does not float above it.
+    /// </summary>
+    [Theory]
+    [InlineData("trunk-oak")]
+    [InlineData("trunk-birch")]
+    [InlineData("stump")]
+    [InlineData("stump-birch")]
+    public void TreeMargin_IsTheEmptyRowsBelowTheTree(string part)
+    {
+        Rect rect = CampWorldCueTests.Packaged().Region(pack: Art.Environment, key: part).ShouldNotBeNull();
+        (int width, byte[] rows) = _atlas.Value;
+        int lowest = Enumerable.Range(start: 0, count: rect.Height).Last(predicate: y => Enumerable.Range(start: 0,
+                count: rect.Width).Any(predicate: x => rows[((((rect.Y + y) * width) + rect.X + x) * 4) + 3] > 0));
+        CampArtLayout.TreeMargin.ShouldBe(expected: rect.Height - 1 - lowest);
+    }
+
+    /// <summary>
+    /// The middle of a trunk and of a stump is the middle of its wood in the picture, on a row without branches and
+    /// roots. The chop mark and the stump are drawn there.
+    /// </summary>
+    [Theory]
+    [InlineData("trunk-oak", 100)]
+    [InlineData("trunk-birch", 62)]
+    [InlineData("stump", 8)]
+    [InlineData("stump-birch", 8)]
+    public void TrunkMiddle_IsTheMiddleOfTheWood(string part, int row)
+    {
+        Rect rect = CampWorldCueTests.Packaged().Region(pack: Art.Environment, key: part).ShouldNotBeNull();
+        (int width, byte[] rows) = _atlas.Value;
+        int[] wood = [.. Enumerable.Range(start: 0, count: rect.Width).Where(predicate: x =>
+                rows[((((rect.Y + row) * width) + rect.X + x) * 4) + 3] > 0)];
+        wood.Length.ShouldBe(expected: wood[^1] - wood[0] + 1);
+        CampArtLayout.TrunkMiddle(part: part).ShouldBe(expected: (wood[0] + wood[^1] + 1) / 2.0);
+    }
+
+    /// <summary>A felled tree leaves the stump of its own kind.</summary>
+    [Theory]
+    [InlineData("trunk-oak", "stump")]
+    [InlineData("trunk-birch", "stump-birch")]
+    public void Stump_IsOfTheKindOfTheTree(string trunk, string stump)
+    {
+        CampArtLayout.Stump(trunk: trunk).ShouldBe(expected: stump);
+    }
+
+    /// <summary>The map places the picture of every trunk with its lower edge on the ground line.</summary>
+    [Fact]
+    public void Trunks_PictureEndsOnTheGround()
+    {
+        Art art = CampWorldCueTests.Packaged();
+        CampArtTree[] trees = [.. art.Model.Clearings.Values.SelectMany(selector: clearing => clearing.Trees)];
+        trees.Length.ShouldBe(expected: 12);
+        trees.Select(selector: tree => Bottom(art: art, id: tree.Trunk)).Distinct().ShouldBe(expected: [0]);
+    }
+
     private static readonly Lazy<(int Width, byte[] Rows)> _atlas = new(valueFactory: Atlas);
+
+    /// <summary>Gets the lower edge of a map node's picture in map pixels; the ground is at 0.</summary>
+    private static int Bottom(Art art, string id)
+    {
+        CampMapNode node = art.MapNode(id: id).ShouldNotBeNull();
+        return node.Y + art.Region(pack: Art.Environment, key: node.Part).ShouldNotBeNull().Height;
+    }
 
     /// <summary>Gets the visible pixels of a map node in map pixels; the ground is at 0.</summary>
     private static HashSet<(int X, int Y)> Pixels(Art art, string id)
