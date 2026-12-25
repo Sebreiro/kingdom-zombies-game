@@ -618,7 +618,7 @@
       "actions": [
         "Move into stash reach and browse every actual page."
       ],
-      "expected": "Eight ordinary survivors, the configured outfit and every configured distinct stack are present.",
+      "expected": "Six ordinary survivors, the player among them, the configured outfit and every configured distinct stack are present.",
       "reset": "Return to the menu in the same solo process and start a distinct authority session.",
       "roles": [
         "solo"
