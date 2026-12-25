@@ -1084,7 +1084,9 @@ test('OpenRoad_WhileHeld_KeepsTheOrder', async t => {
     }
     throw new Error('no ' + label);
   };
-  const road = await lan.helpers.openRoad(host.address().port, 1500);
+  // The time of the road is the one of the test, so a busy PC cannot end the hold.
+  let time = 1000;
+  const road = await lan.helpers.openRoad(host.address().port, 1500, () => time);
   t.after(() => road.close());
   const say = text => guest.send(text, road.port, '127.0.0.1');
   say('a');
@@ -1096,15 +1098,14 @@ test('OpenRoad_WhileHeld_KeepsTheOrder', async t => {
   }
   await new Promise(resolve => setTimeout(resolve, 50));
   assert.deepEqual(toGuest, ['re a'], 'nothing reaches the guest');
-  assert(road.release() >= 50);
+  time += 1500;
+  assert.equal(road.release(), 1500);
   await until(() => toGuest.length === 4, 'held answers');
   assert.deepEqual(toGuest, ['re a', 're b', 're c', 're d']);
   assert.equal(road.release(), 0, 'a second release does nothing');
-  const slow = await lan.helpers.openRoad(host.address().port, 10);
-  t.after(() => slow.close());
-  slow.hold();
-  await new Promise(resolve => setTimeout(resolve, 40));
-  assert.throws(() => slow.release(), /CAMPAIGN_ROAD held for \d+ ms/);
+  road.hold();
+  time += 1501;
+  assert.throws(() => road.release(), /CAMPAIGN_ROAD held for 1501 ms/);
 });
 
 test('NightSound_OldEarlyOrMissing_IsAViolation', () => {
@@ -1258,31 +1259,49 @@ test('PhysicalLoops_StateThatNeverComes_AreBounded', async t => {
   });
 });
 
-// The same limit for every way in which a row can wait.
-test('LimitedRows_RowThatNeverEnds_FailsByItself', async t => {
+// One clock for the row and all its waits. A wait takes its own time and no more, and every look at the clock takes
+// `lookMs`, so the load of the PC does not decide what the row sees.
+function ownClock(t, lookMs) {
+  let time = 1_000_000;
+  const look = () => time += lookMs;
+  t.mock.method(performance, 'now', look);
+  t.mock.method(Date, 'now', look);
+  t.mock.method(process.hrtime, 'bigint', () => BigInt(Math.round(look() * 1_000_000)));
+  t.mock.method(globalThis, 'setTimeout', (done, ms) => {
+    time += ms;
+    return setImmediate(done);
+  });
+  return () => time;
+}
+
+// The same limit for every way in which a row can wait. On the slow clock the limit can pass inside of the last wait,
+// and then the row names the error of that wait.
+test('LimitedRows_RowThatNeverEnds_FailsByItself', {timeout: 60_000}, async t => {
   const shared = require('../../tools/lan-checks/rendered.cjs');
   const {waitFor} = require('../../tools/lan-checks/network.cjs');
   const never = async peer => { while (true) await shared.until([peer], () => true, 'a loop'); };
   const rows = {
     'a wait with a longer limit': [peer => shared.until([peer], () => false, 'the door', 60_000), /: .*the door$/],
     'a wait of the run': [peer => waitFor([peer], Date.now() + 60_000, () => false, 'the road'), /: .*the road/],
-    'a loop of short waits': [never, /: a loop$/],
+    'a loop of short waits': [never, /: (?:RENDERED_DEADLINE )?a loop$/],
     'a row that swallows its errors': [async peer => {
       for (let count = 0; count < 3; count++) await shared.until([peer], () => false, 'late', 60_000).catch(() => {});
       await shared.until([peer], () => true, 'the next step');
     }, /: late|: the next step/],
   };
-  for (const [label, [body, reason]] of Object.entries(rows)) {
-    await t.test(label, async () => {
+  const each = [0.5, 3].flatMap(lookMs => Object.entries(rows).map(([label, row]) => [label, row, lookMs]));
+  for (const [label, [body, reason], lookMs] of each) {
+    await t.test(label + ', a look at the clock takes ' + lookMs + ' ms', async context => {
       const peer = {role: 'solo', exit: null, error: null};
+      const time = ownClock(context, lookMs);
       const limited = window.limitedRows({'campaign.solo.map': ({peers}) => body(peers[0])}, {'campaign.solo.map': 80});
-      const from = performance.now();
+      const from = time();
       await assert.rejects(limited['campaign.solo.map']({peers: [peer]}, {}), error => {
         assert.match(error.message, /^CAMPAIGN_ROW_LIMIT campaign\.solo\.map after 0\.08 s: /);
         assert.match(error.message, reason);
         return true;
       });
-      assert(performance.now() - from < 5000);
+      assert(time() - from < 80 + 25 + 10 * lookMs, 'the row ended after ' + (time() - from) + ' ms');
       assert(!('budget' in peer), 'the reset has a time of its own');
     });
   }
@@ -1292,7 +1311,8 @@ test('LimitedRows_RowThatNeverEnds_FailsByItself', async t => {
   await assert.rejects(limited.bad({peers: [{}]}), /^Error: OWN$/);
 });
 
-test('WindowRows_EachRow_HasItsLimit', async () => {
+test('WindowRows_EachRow_HasItsLimit', async t => {
+  t.mock.method(performance, 'now', () => 5000);
   const stop = new Error('STUB_STEP');
   for (const [file, name, peers] of [[soloFile, './campaign-window.cjs', ['solo']],
     [lanFile, './campaign-solo.cjs', ['host', 'guest-1']]]) {
@@ -1305,7 +1325,7 @@ test('WindowRows_EachRow_HasItsLimit', async () => {
         peers: peers.map(role => ({role}))};
       await assert.rejects(invoke(state, {}), error => error === stop, id);
       const left = seen.pop();
-      assert(left <= helpers.caseAllowanceMs[id] && left > helpers.caseAllowanceMs[id] - 10_000, id + ' has ' + left);
+      assert.equal(left, helpers.caseAllowanceMs[id], id);
     }
   }
 });

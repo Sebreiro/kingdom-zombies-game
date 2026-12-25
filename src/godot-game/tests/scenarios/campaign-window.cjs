@@ -910,6 +910,8 @@ async function walk(state, peer, x, label, options = {}) {
 // Each row fails by itself when its limit is over, so its reset runs and the next row starts. All waits of a row go
 // through render.until or network.waitFor, and both ask the budget of the peers. The first error of the limit counts,
 // also when a row goes on after a late picture. The input driver asks no budget, so a key can always be released.
+// A wait reads its clock before it asks for the budget, so it can end a moment before the limit. This counts as the limit.
+const LimitNearMs = 10;
 function limitedRows(cases, limits) {
   return Object.fromEntries(Object.entries(cases).map(([id, body]) => [id, async (state, context) => {
     const end = performance.now() + limits[id];
@@ -923,7 +925,7 @@ function limitedRows(cases, limits) {
     const peers = [...state.peers];
     for (const peer of peers) peer.budget = budget;
     try { return await body(state, context); }
-    catch (error) { throw first ?? (performance.now() >= end ? over(error.message) : error); }
+    catch (error) { throw first ?? (performance.now() >= end - LimitNearMs ? over(error.message) : error); }
     finally { for (const peer of peers) delete peer.budget; }
   }]));
 }

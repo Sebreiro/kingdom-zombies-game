@@ -231,13 +231,13 @@ async function night(state, id) {
 // does, so the guest looks at an old offer for as long as the row needs it. Without this only the speed of the network
 // could decide whether a guest presses at an old offer. The host has the state of the run, so his offer is never old.
 const HoldMs = 6000;
-async function openRoad(port, limitMs = HoldMs) {
+async function openRoad(port, limitMs = HoldMs, clock = Date.now) {
   const front = dgram.createSocket('udp4');
   const guests = new Map();
   const waiting = [];
   let heldAt = null;
   const release = () => {
-    const ms = heldAt === null ? 0 : Date.now() - heldAt;
+    const ms = heldAt === null ? 0 : clock() - heldAt;
     heldAt = null;
     for (const send of waiting.splice(0)) send();
     if (ms > limitMs) throw new Error('CAMPAIGN_ROAD held for ' + ms + ' ms');
@@ -263,7 +263,7 @@ async function openRoad(port, limitMs = HoldMs) {
     front.bind(0, '127.0.0.1', resolve);
   });
   front.on('error', () => {});
-  return {port: front.address().port, hold: () => { heldAt ??= Date.now(); }, release,
+  return {port: front.address().port, hold: () => { heldAt ??= clock(); }, release,
     close: () => [front, ...guests.values()].forEach(socket => socket.close())};
 }
 
