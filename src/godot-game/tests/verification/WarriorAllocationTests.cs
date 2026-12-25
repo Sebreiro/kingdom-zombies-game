@@ -282,6 +282,27 @@ public sealed class WarriorAllocationTests
     }
 
     /// <summary>
+    /// A new warrior goes to the side with fewer warriors at home. While the left squad is out, nobody guards the left
+    /// side, so the warrior goes there, although more warriors belong to it and the right post is nearer.
+    /// </summary>
+    [Fact]
+    public void Newcomer_WhileASquadIsOut_GoesToTheEmptySide()
+    {
+        FoundationSession session = RallyOrderTests.Marching(fighters: RallyOrderTests.Mixed(first: 2, melee: 4,
+                archers: 4, x: -40_000));
+        string[] ids = RallyOrderTests.Ids(first: 10, count: 2);
+        CampRecruitTests.Grow(session: session, count: 2, role: session.Definitions.InitialRole);
+        Warriors(session: session, places: [(ids[0], 9000)]);
+        CampOrderTests.Seed(session: session, edit: root => CampaignRootTests.Rows(root: root, name: "Warriors").Add(
+                item: new JsonObject { ["SurvivorId"] = ids[0], ["Side"] = (int)SiteSide.Right }));
+        Warriors(session: session, places: [(ids[1], 9000)]);
+        session.Step(elapsedMilliseconds: 1);
+        (string, SiteSide)[] sides = Sides(session: session);
+        sides.Length.ShouldBe(expected: 10);
+        sides[^2..].ShouldBe(expected: [(ids[0], SiteSide.Right), (ids[1], SiteSide.Left)]);
+    }
+
+    /// <summary>
     /// R14: a warrior answers a hostile up to 15 u away and closes in, with a usable bow and arrows up to 16 u, where
     /// it stands. A bow without arrows and a broken bow count as no bow. A civilian still reacts at 12 u. Each border
     /// is inclusive.
