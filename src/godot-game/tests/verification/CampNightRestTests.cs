@@ -106,6 +106,36 @@ public sealed class CampNightRestTests
                 < 2, limit: 10);
     }
 
+    /// <summary>
+    /// A zombie stands at the building all night. Rest heals nobody near a hostile, so a sleeper with 40 of 100
+    /// health stays hungry the whole night. It sleeps on and eats nothing of its food. The zombie is gone one second
+    /// before dawn, and in the morning the survivor eats.
+    /// </summary>
+    [Fact]
+    public void Night_ZombieAtTheBuilding_HungrySleeperEatsOnlyInTheMorning()
+    {
+        FoundationSession session = Camp();
+        _ = CampReservesTests.Carry(session: session, survivorId: Second, definitionId: "IT-10", quantity: 2);
+        CampReservesTests.Place(session: session, survivorId: Owner, x: 9000);
+        CampSafetyTests.StepTo(session: session, elapsed: Dusk);
+        Sleep(session: session, ids: _others);
+        CampSafetyTests.Threat(session: session, id: "zombie", x: -1500);
+        CampReservesTests.Exhaust(session: session, survivorId: Second, health: 40, stamina: 100);
+        while (CampSafetyTests.Root(session: session).ElapsedMilliseconds < Dawn - 1000)
+        {
+            CampHuntTests.Stepped(session: session);
+            (Inside(session: session, id: Second), Carried(session: session, id: Second, definition: "IT-10"),
+                    SurvivorsMeleeTests.Survivor(session: session, id: Second).Health).ShouldBe(expected: (Main, 2,
+                            40));
+        }
+
+        Leave(session: session, hostile: "zombie");
+        CampSafetyTests.StepTo(session: session, elapsed: Dawn);
+        Inside(session: session, id: Second).ShouldBeNull();
+        CampHuntTests.Until(session: session, done: () => Carried(session: session, id: Second, definition: "IT-10")
+                < 2, limit: 10);
+    }
+
     /// <summary>A sleeper without a job takes nothing from the stash all night, although it sleeps beside it.</summary>
     [Fact]
     public void Sleeper_WithoutAJob_TakesNothingFromTheStash()
