@@ -26,9 +26,6 @@ internal sealed class OutcomeCard : IDisposable
         _rows = new OutcomeRows(context: context, press: Press);
     }
 
-    /// <summary>A point outside every cell and slot. The inventory uses it for the mouse over the card.</summary>
-    internal static Vector2 Nowhere => new(x: -4096, y: -4096);
-
     /// <summary>Gets the shown outcome, for the card and for the defeat screen.</summary>
     internal OutcomeReport Report { get; private set; } = new();
 
@@ -41,6 +38,14 @@ internal sealed class OutcomeCard : IDisposable
         return root.GetNodeOrNull<Control>(path: "OutcomeCard") is { Visible: true } card && OutcomePointer.Covers(
                 card: new InventoryModelRect(x: (int)card.Position.X, y: (int)card.Position.Y, width: (int)card.Size.X,
                         height: (int)card.Size.Y), x: point.X, y: point.Y);
+    }
+
+    /// <summary>Gets a point of the pointer as the inventory may use it, see <see cref="OutcomePointer.Allowed"/>.
+    /// </summary>
+    internal static Vector2 Allowed(bool covered, Vector2 point)
+    {
+        (double x, double y) = OutcomePointer.Allowed(covered: covered, x: point.X, y: point.Y);
+        return new Vector2(x: (float)x, y: (float)y);
     }
 
     /// <summary>Shows the card while the published outcome asks for it, over every panel and below the defeat screen.

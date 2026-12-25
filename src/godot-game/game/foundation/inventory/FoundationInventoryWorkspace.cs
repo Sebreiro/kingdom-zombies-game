@@ -243,11 +243,11 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         Vector2 pointer = input is InputEventMouse mouse ? mouse.Position : _root.GetViewport().GetMousePosition();
         (bool hold, bool outside) = OutcomePointer.Decide(covered: OutcomeCard.Covers(root: _root, point: pointer),
                 release: input is InputEventMouseButton, bag: PaneBags.Moving.HasValue);
-        pointer = outside ? OutcomeCard.Nowhere : pointer;
+        pointer = OutcomeCard.Allowed(covered: outside, point: pointer);
         if (input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.R } && _model.Rotate())
         {
             PanePointer.PaintPreview(point: pointer);
-            PanePointer.PaintSlots(item: outside ? null : _model.Drag?.Item);
+            PanePointer.MarkSlots(point: pointer);
             return true;
         }
         if (input is InputEventMouseMotion)
@@ -258,7 +258,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
             }
             if (outside)
             {
-                PanePointer.PaintSlots(item: null);
+                PanePointer.MarkSlots(point: pointer);
             }
 
             return _model.Drag is not null || PaneBags.Moving.HasValue;
@@ -362,7 +362,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         PaneNearby.DrawExternal();
         PaneScreen.DrawKeyHints(parent: _content);
         PaneBags.DrawBags();
-        PanePointer.PaintSlots(item: _model.Drag?.Item);
+        PanePointer.MarkSlots(point: PanePointer.Here());
         RestoreFocus(previous: focused?.ToString(),
                 fallback: CampMode ? close : PaneExternal.NearbyFocus ?? headwear ?? close);
         _model.Projected(version: InventoryReadback.Version(readback: _readback));

@@ -66,15 +66,14 @@ public sealed class OutcomeCardTests
 
     /// <summary>
     /// Nothing of the inventory is drawn over the card: not the details of a focused item, and not the outline of a
-    /// dragged item, which can lie in a bag window. Both still lie over what is around them.
+    /// dragged item. Both still lie over what is around them.
     /// </summary>
     [Fact]
     public void Card_DetailsAndPreview_LieUnderIt()
     {
         const int Below = OutcomeLayout.CardLayer - InventoryLayers.Workspace;
         InventoryLayers.FocusDetails.ShouldBeInRange(from: InventoryLayers.ItemMenu + 1, to: Below - 1);
-        InventoryLayers.PlacementPreview.ShouldBeInRange(from: InventoryLayers.BagWindow + 1,
-                to: Below - InventoryLayers.BagWindow - 1);
+        InventoryLayers.PlacementPreview.ShouldBeInRange(from: InventoryLayers.BagWindow + 1, to: Below - 1);
     }
 
     /// <summary>Everybody reads the same victory. Only a guest has no Continue, and its note says why.</summary>
@@ -222,6 +221,22 @@ public sealed class OutcomeCardTests
         }
 
         OutcomePointer.Covers(card: default, x: 0, y: 0).ShouldBeFalse(customMessage: "no card");
+    }
+
+    /// <summary>
+    /// Everything that marks a target asks for the pointer as the inventory may use it: over the card there is none, so
+    /// a new drawing or a confirmed amount marks no slot either.
+    /// </summary>
+    [Fact]
+    public void Pointer_OverTheCard_MarksNothing()
+    {
+        (double x, double y) free = OutcomePointer.Allowed(covered: false, x: 640, y: 250);
+        free.ShouldBe(expected: (640, 250));
+        OutcomePointer.Marks(x: free.x, y: free.y).ShouldBeTrue();
+        (double x, double y) covered = OutcomePointer.Allowed(covered: true, x: 640, y: 250);
+        OutcomePointer.Marks(x: covered.x, y: covered.y).ShouldBeFalse();
+        covered.x.ShouldBeLessThan(expected: 0);
+        covered.y.ShouldBeLessThan(expected: 0);
     }
 
     /// <summary>

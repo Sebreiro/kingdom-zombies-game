@@ -18,6 +18,20 @@ internal static class OutcomePointer
     }
 
     /// <summary>
+    /// Gets the pointer as the inventory may use it: over the card it is a point outside every cell and slot.
+    /// </summary>
+    internal static (double x, double y) Allowed(bool covered, double x, double y)
+    {
+        return covered ? (Nowhere, Nowhere) : (x, y);
+    }
+
+    /// <summary>Gets whether slots may be marked for a pointer that <see cref="Allowed"/> gave.</summary>
+    internal static bool Marks(double x, double y)
+    {
+        return (x, y) is not (Nowhere, Nowhere);
+    }
+
+    /// <summary>
     /// Decides a motion or a release of the mouse. With <c>hold</c> a moved bag window stays at its last place. With
     /// <c>outside</c> the event counts as one outside every cell and slot: nothing is marked, and a released item stays
     /// where it was. With neither the event goes on as usual.
@@ -27,4 +41,6 @@ internal static class OutcomePointer
         bool hold = covered && bag && !release;
         return (hold, covered && !hold);
     }
+
+    private const double Nowhere = -4096;
 }

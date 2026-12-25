@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Campaign.Surfaces;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
@@ -39,6 +41,15 @@ internal sealed class InventoryPanePointer
     /// <summary>Gets or sets whether the drag target the pointer last hit lies in the nearby pane.</summary>
     internal bool ExternalDestination { get => _externalDestination; set => _externalDestination = value; }
 
+    /// <summary>Gets where the mouse is now, as the inventory may use it. The victory card covers what is below it.
+    /// </summary>
+    internal Vector2 Here()
+    {
+        _gateway.RequireThread();
+        Vector2 mouse = _root.GetViewport().GetMousePosition();
+        return OutcomeCard.Allowed(covered: OutcomeCard.Covers(root: _root, point: mouse), point: mouse);
+    }
+
     internal void PaintPreview(Vector2 point)
     {
         _gateway.RequireThread();
@@ -69,7 +80,7 @@ internal sealed class InventoryPanePointer
         }
 
         _preview.QueueRedraw();
-        PaintSlots(item: drag.Item);
+        MarkSlots(point: point);
     }
 
     internal void CancelPreview()
@@ -191,19 +202,13 @@ internal sealed class InventoryPanePointer
         return true;
     }
 
-    internal void PaintSlots(InventoryModelItem? item)
+    /// <summary>
+    /// Marks the slots that the dragged item fits, while the pointer is where the inventory may use it. Without a drag
+    /// no slot is marked.
+    /// </summary>
+    internal void MarkSlots(Vector2 point)
     {
-        _gateway.RequireThread();
-        foreach (InventoryPaneTargetRegion region in _targets)
-        {
-            if (region.Slot is not { } slot)
-            {
-                continue;
-            }
-
-            region.Control.Modulate = item is not null && InventoryInputRules.Compatible(item: item, slot: slot)
-                    ? region.Occupied is null ? _fits : _fitsButOccupied : Colors.White;
-        }
+        PaintSlots(item: OutcomePointer.Marks(x: point.X, y: point.Y) ? _model.Drag?.Item : null);
     }
 
     private const float OutlineWidth = 2;
@@ -228,6 +233,21 @@ internal sealed class InventoryPanePointer
     private bool _previewLegal;
     private InventoryPanePress? _press;
     private bool _externalDestination;
+
+    private void PaintSlots(InventoryModelItem? item)
+    {
+        _gateway.RequireThread();
+        foreach (InventoryPaneTargetRegion region in _targets)
+        {
+            if (region.Slot is not { } slot)
+            {
+                continue;
+            }
+
+            region.Control.Modulate = item is not null && InventoryInputRules.Compatible(item: item, slot: slot)
+                    ? region.Occupied is null ? _fits : _fitsButOccupied : Colors.White;
+        }
+    }
 
     private (InventoryModelPlacement placement, Vector2 origin) PlacementAt(Vector2 point)
     {

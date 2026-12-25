@@ -21,8 +21,8 @@ internal static class InventoryLayers
     internal const int FocusDetails = 5;
 
     /// <summary>
-    /// The outline of a dragged item lies over the bag windows. Inside a bag window it counts from the layer of that
-    /// window, and there too it stays under the victory card.
+    /// The outline of a dragged item lies over the bag windows and under the victory card. It is always a child of the
+    /// workspace, also over a bag window.
     /// </summary>
     internal const int PlacementPreview = 3;
 }
