@@ -353,3 +353,19 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** keep the estimates; or set the limits by the rule of the driver file (1.4 times the slowest measured run, rounded up to 10 seconds, at least 60 seconds).
 - **Chosen:** The rule. The eight cases get 60 seconds each, and `workers` gets 70. The same rule gives two older cases a little more, because the game does more work in them now: `repairs` 100 seconds (before 90) and `lan.orders` 70 seconds (before 60). No limit was reached in any run. The measurements are from group runs beside another session, so they are on the slow side.
 - **Follow-up:** none.
+
+## U-45: The bell of a destroyed main building cannot be rung
+- **Step:** fix row H (after review H)
+- **Kind:** design
+- **Question or problem:** The rules did not say what the bell does when the main building is destroyed. The run goes on then, until the zombie campaign brings the defeat. The bell of the ruin still rang.
+- **Options:** let it ring; or refuse the ring and say why.
+- **Chosen:** The ring is refused, no alarm starts, the button is off and the line says "The main building is destroyed. Its bell cannot ring." An alarm that is on when the building falls goes on until it ends by itself. Section 17.9 says both.
+- **Follow-up:** Nobody has seen the new line on a screen; the inspection hub has no sample of a destroyed main building.
+
+## U-46: The walk that only makes room is a state of its own
+- **Step:** fix row H (review H, finding H-02)
+- **Kind:** technical
+- **Question or problem:** A survivor that brought its own things to the stash to make room used the record of a goods walk. So its own club counted as goods: a cornered survivor did not strike with it, and at the bell it put the club away before it took a weapon.
+- **Options:** a new field on the record; or a stage of its own in the existing haul record.
+- **Chosen:** A stage of its own (stage 2 of the haul record). The walk ends at nightfall, at the bell, with a hostile near and at a job change; then the things are the survivor's own again. No new field, no new version of the saved run or the wire; older saved runs of this branch load. A guest gets nothing new.
+- **Follow-up:** One mixed walk keeps the old mark: a survivor that already carries goods of its job and adds spare own things to the same walk. Its best weapon is never on that list, so it still fights; nothing is lost.
