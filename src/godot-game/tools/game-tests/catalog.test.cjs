@@ -696,7 +696,7 @@ test('CampCatalog_Groups_DeclareRenderedGroups', () => {
   assert.equal(catalog.cases.filter(row => row.runGroup === 'camp.lan.four-player').length, 3);
 });
 
-// Phase 8 headless rows (08-34 to 08-37): owner 8 and the tag campaign. The tag camp belongs to the Phase 7 rows.
+// The headless rows of the campaign have the tag campaign. The tag camp belongs to the rows of the camp economy.
 const campaignProcedure = '.planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md';
 const campaignDrivers = {
   'campaign.headless': ['src/godot-game/tests/scenarios/campaign-headless.cjs', ['solo']],
@@ -705,6 +705,10 @@ const campaignDrivers = {
 };
 // The place of a row in its group and what it proves.
 const campaignContract = {
+  nights: [1, ['WORLD-03', 'ZOMB-03', 'ZOMB-04', 'ZOMB-08'], ['A-02']],
+  sources: [2, ['ZOMB-04', 'ZOMB-06', 'ZOMB-07'], ['A-02', 'A-35']],
+  defenders: [3, ['ZOMB-05', 'ZOMB-03'], ['A-34']],
+  retaliation: [4, ['ZOMB-06', 'ZOMB-07'], ['A-34', 'A-35']],
   archetypes: [5, ['ZOMB-01', 'COMBAT-07'], ['A-31', 'A-32']],
   belongings: [6, ['ZOMB-02', 'COMBAT-04'], ['A-14', 'A-26', 'A-32']],
   retreat: [7, ['ZOMB-08'], ['A-02', 'A-36']],
@@ -743,6 +747,8 @@ test('CampaignCatalog_HeadlessRows_MatchDriversAndContract', () => {
       assert(page.includes('`' + row.id + '`'), row.id + ' stands on the scenario page');
     }
   }
+  assert.deepEqual(ids(campaign(catalog).filter(row => row.tags.includes('headless'))).sort(),
+    Object.keys(campaignContract).map(name => 'campaign.headless.' + name).sort());
   for (const [name, [order, requirements, sourceIds]] of Object.entries(campaignContract)) {
     const row = catalog.cases.find(entry => entry.id === 'campaign.headless.' + name);
     assert.deepEqual([row?.order, row?.requirements, row?.sourceIds], [order, requirements, sourceIds], name);
@@ -859,7 +865,7 @@ test('CampaignChecks_EachRenderedCheck_HasARow', () => {
   assert.match(checkTable(page, rows.filter(id => id !== 'campaign.solo.portal'), classes),
     /names no existing campaign\.solo\.portal/);
   assert.match(checkTable(page, rows, classes.filter(name => name !== 'MapViewTests')), /names no existing MapViewTests/);
-  assert.match(checkTable(page.replace('| `campaign.lan.night` |', '| `campaign.lan.night` (planned: 08-39) |'), rows, classes),
+  assert.match(checkTable(page.replace('| `campaign.lan.night` |', '| `campaign.lan.night` (planned: 00-00) |'), rows, classes),
     /is still open/);
 });
 
