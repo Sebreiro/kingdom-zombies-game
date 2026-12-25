@@ -117,10 +117,9 @@ internal static class CampWorksRows
     /// Gives the row of a workshop: the survivors with its job and their limit, whether the product in work gets work
     /// at this moment, the wood on the bench and its limit, the queue with the product in work first and its counter,
     /// the finished products in items, how much of the product in work is done, the wood in the stash as the master
-    /// counts it, and
-    /// what stops the master (<see cref="WorksWait"/>). Each member but the last is set on every row: a workshop that
-    /// does not stand has the limits 0 and an empty bench, and the wood in the stash is what it is. Nobody goes inside
-    /// it and it has no places.
+    /// counts it, and what stops the master (<see cref="WorksWait"/>). Each member but the last is set on every row: a
+    /// workshop that does not stand has the limits 0 and an empty bench, and the wood in the stash is what it is.
+    /// Nobody goes inside it and it has no places.
     /// </summary>
     private static WorksRow Workshop(RunPublication root, CampStructure structure)
     {

@@ -103,10 +103,9 @@ internal static class BenchWork
     /// strictly in ordinal order or that name no workshop record, a bench that breaks its own rules
     /// (<see cref="Sound"/>), and a queue counter below 0 or at its end
     /// (<see cref="CampWorksState.QueueMovesEnd"/>). A bench that only disagrees with today's numbers is accepted, and
-    /// nothing of it is
-    /// lost: a queue above its limit keeps its entries and takes no new click, wood and products above their stores
-    /// stay and the work or the fetching waits, and work beyond a shorter recipe finishes the product at the next
-    /// step with a master at the bench.
+    /// nothing of it is lost: a queue above its limit keeps its entries and takes no new click, wood and products above
+    /// their stores stay and the work or the fetching waits, and work beyond a shorter recipe finishes the product at
+    /// the next step with a master at the bench.
     /// </summary>
     internal static void Validate(RunPublication root, CampWorksState state)
     {
