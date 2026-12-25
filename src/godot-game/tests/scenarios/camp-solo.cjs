@@ -2621,10 +2621,10 @@ const caseAllowanceMs = {
   'camp.solo.main': 420_000,
   'camp.solo.night': 300_000,
   'camp.solo.danger': 240_000,
-  // Not measured yet. Estimates from the walks, the worker-seconds and the steps of each case: about 150 s and 110 s.
-  // With them the group needs exactly its 55 minutes, so a measured run decides about every further second.
-  'camp.solo.buildings': 230_000,
-  'camp.solo.night-inside': 170_000,
+  // Measured in the first window run (261223-m4l row 38a, run 1ced38d1) with the rule above: 30 069 -> 110 000 and
+  // 25 639 -> 100 000, so both get the floor. The group needs 52 min 20 s of its 55 minutes.
+  'camp.solo.buildings': 120_000,
+  'camp.solo.night-inside': 120_000,
 };
 
 function budgetMs(ids) {
