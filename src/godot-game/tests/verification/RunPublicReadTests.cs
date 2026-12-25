@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using System.Text.Json;
 using KingdomZombies.Core.Projections;
 using KingdomZombies.Core.Session;
@@ -23,12 +24,7 @@ public sealed class RunPublicReadTests
         var room = new SurvivorsPublicationTests.Room();
         for (int sender = 2; sender < 5; sender++)
         {
-            for (int step = 0; step < 100; step++)
-            {
-                room.Time += 16;
-                room.Host.Update(elapsedMilliseconds: 16);
-            }
-
+            Alone(room: room, steps: 100);
             room.HostPort.WireSent.ShouldBeEmpty();
             FoundationCoordinator guest = room.Join(sender: sender);
             room.Exchange(sender: sender, guest: guest, elapsed: 16);
@@ -41,6 +37,30 @@ public sealed class RunPublicReadTests
             room.HostPort.WireSent.Clear();
             room.Host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
         }
+    }
+
+    /// <summary>
+    /// A host without a guest builds no public world, neither before the first guest nor after the last one left. With
+    /// a guest it builds the world of the current run.
+    /// </summary>
+    [Fact]
+    public void PublicWorld_WithoutAGuest_IsNotBuilt()
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        FoundationSession session = SurvivorsPublicationTests.Session(coordinator: room.Host);
+        Alone(room: room, steps: 100);
+        LastBuilt(session: session).ShouldBeNull();
+        FoundationCoordinator guest = room.Join(sender: 2);
+        room.Exchange(sender: 2, guest: guest, elapsed: 16);
+        RunPublication built = LastBuilt(session: session).ShouldNotBeNull();
+        built.ShouldBeSameAs(expected: CampSafetyTests.Root(session: session));
+        guest.RequestClose();
+        room.Exchange(sender: 2, guest: guest);
+        room.Host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
+        built = LastBuilt(session: session).ShouldNotBeNull();
+        Alone(room: room, steps: 100);
+        LastBuilt(session: session).ShouldBeSameAs(expected: built);
+        CampSafetyTests.Root(session: session).ShouldNotBeSameAs(expected: built);
     }
 
     /// <summary>
@@ -68,6 +88,27 @@ public sealed class RunPublicReadTests
 
         session.Close();
         session.ReadRunPublic().ShouldBeNull();
+    }
+
+    /// <summary>Lets the host play on without a guest.</summary>
+    private static void Alone(SurvivorsPublicationTests.Room room, int steps)
+    {
+        for (int step = 0; step < steps; step++)
+        {
+            room.Time += 16;
+            room.Host.Update(elapsedMilliseconds: 16);
+        }
+    }
+
+    /// <summary>
+    /// Gets the run whose public world the session built last, or null. Nothing else shows it: a reading looks the
+    /// same whether it is new or not.
+    /// </summary>
+    private static RunPublication? LastBuilt(FoundationSession session)
+    {
+        FieldInfo field = typeof(SessionAuthority).GetField(name: "_publicRoot",
+                bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance).ShouldNotBeNull();
+        return (RunPublication?)field.GetValue(obj: session.Authority);
     }
 
     /// <summary>Reads twice, and compares the reading with a fresh one of the current publication.</summary>
