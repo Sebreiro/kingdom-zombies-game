@@ -809,3 +809,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** send both in one message; let the test accept exactly this case
 - **Chosen:** The test accepts it. The corpse is public at that moment, only its row is on the way. Only this list is excused, only while it is newer, and the first world of its revision must show the row; else the test fails.
 - **Follow-up:** a reviewer of round 3 looks at this rule again
+
+## U-102: A survivor who waits for missing gear keeps his worse gear; filed and not repaired here
+- **Step:** review (08-40, round 3, lane L01)
+- **Kind:** bug
+- **Question or problem:** An archer without any arrow waits at the stash and never puts on the helmet that he carries. Section 7.2 wants better gear whenever it is safe. The rule is older than this phase and the same on `dev`.
+- **Options:** repair it in this phase; file it as an issue
+- **Chosen:** File it. No requirement of this phase depends on it, and a repair changes a duty of the camp that three rounds of review have just accepted.
+- **Follow-up:** issue #50
