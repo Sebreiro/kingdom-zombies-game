@@ -195,10 +195,10 @@ internal static class RunCampLoot
     /// first merges into the survivor's cargo stacks of the same definition and Condition (ascending ID, never a
     /// personal stack), then any remainder moves whole into the first free carried cell with its descendants. A move
     /// that breaks the inventory rules is dropped while a valid merge is kept. Null when nothing moved; nothing is
-    /// minted or deleted.
+    /// minted or deleted. Without the check of a move the caller must check the result.
     /// </summary>
     internal static LootPickup? Take(RunInventory inventory, RunDefinitions definitions, RunPopulation population,
-            string survivorId, long itemId, ImmutableHashSet<long> cargo)
+            string survivorId, long itemId, ImmutableHashSet<long> cargo, bool check = true)
     {
         if (inventory.PathTo(itemId: itemId) is not { } path
                 || path.Root is not (Ground or CorpseEquipment))
@@ -217,8 +217,8 @@ internal static class RunCampLoot
         RunInventory? moved = RunCombatRefill.FreeCarriedCell(inventory: merged, definitions: definitions,
                 survivorId: survivorId, itemId: itemId) is { } cell ? RunItemTransfer.Move(inventory: merged,
                         expected: merged.PathTo(itemId: itemId), destination: cell) : null;
-        if (moved is not null && RunInventoryRules.IsValid(inventory: moved, definitions: definitions,
-                population: population))
+        if (moved is not null && (!check || RunInventoryRules.IsValid(inventory: moved, definitions: definitions,
+                population: population)))
         {
             return new LootPickup(inventory: moved, received: received.Add(item: itemId), whole: true);
         }
@@ -229,30 +229,19 @@ internal static class RunCampLoot
     /// <summary>
     /// Simulates pickups of the candidates in the given order on the bundle inventory: it stops once the load is
     /// full, keeps each candidate that would leave its source whole and skips one that does not fit. The kept items
-    /// are what the survivor would actually carry (AC-25).
+    /// are what the survivor would actually carry (AC-25). A pickup only adds to what the survivor carries, so an item
+    /// at a forbidden place stays there. When the inventory is valid after the last pickup, it was valid after each
+    /// one. So one check is enough, and only a refused plan is made again with a check of each pickup.
     /// </summary>
     internal static ImmutableArray<InventoryItem> Plan(CampBundle bundle, RunDefinitions definitions,
             string survivorId, ImmutableArray<InventoryItem> candidates, ImmutableHashSet<long> cargo)
     {
-        RunInventory inventory = bundle.Inventory;
-        ImmutableArray<InventoryItem>.Builder kept = ImmutableArray.CreateBuilder<InventoryItem>();
-        foreach (InventoryItem candidate in candidates)
-        {
-            if (Full(inventory: inventory, definitions: definitions, survivorId: survivorId))
-            {
-                break;
-            }
-
-            if (Take(inventory: inventory, definitions: definitions, population: bundle.Population,
-                    survivorId: survivorId, itemId: candidate.Id, cargo: cargo) is { Whole: true } pickup)
-            {
-                inventory = pickup.Inventory;
-                cargo = cargo.Union(other: pickup.Received);
-                kept.Add(item: candidate);
-            }
-        }
-
-        return kept.ToImmutable();
+        (ImmutableArray<InventoryItem> kept, RunInventory filled) = Pickups(bundle: bundle, definitions: definitions,
+                survivorId: survivorId, candidates: candidates, cargo: cargo, check: false);
+        return ReferenceEquals(objA: filled, objB: bundle.Inventory) || RunInventoryRules.IsValid(inventory: filled,
+                definitions: definitions, population: bundle.Population) ? kept : Pickups(bundle: bundle,
+                        definitions: definitions, survivorId: survivorId, candidates: candidates, cargo: cargo,
+                        check: true).kept;
     }
 
     /// <summary>
@@ -288,6 +277,36 @@ internal static class RunCampLoot
         result = ReferenceEquals(objA: people, objB: bundle.Camp.People) ? result
                 : result.WithCamp(camp: result.Camp.WithPeople(people: people));
         return (result, carried.Count == cargo.Length ? cargo : [.. carried]);
+    }
+
+    /// <summary>
+    /// Picks the candidates one after the other until the load is full, and gives the items that left their source
+    /// whole and the inventory after them.
+    /// </summary>
+    private static (ImmutableArray<InventoryItem> kept, RunInventory filled) Pickups(CampBundle bundle,
+            RunDefinitions definitions, string survivorId, ImmutableArray<InventoryItem> candidates,
+            ImmutableHashSet<long> cargo, bool check)
+    {
+        RunInventory inventory = bundle.Inventory;
+        ImmutableArray<InventoryItem>.Builder kept = ImmutableArray.CreateBuilder<InventoryItem>();
+        foreach (InventoryItem candidate in candidates)
+        {
+            if (Full(inventory: inventory, definitions: definitions, survivorId: survivorId))
+            {
+                break;
+            }
+
+            if (Take(inventory: inventory, definitions: definitions, population: bundle.Population,
+                    survivorId: survivorId, itemId: candidate.Id, cargo: cargo, check: check)
+                    is { Whole: true } pickup)
+            {
+                inventory = pickup.Inventory;
+                cargo = cargo.Union(other: pickup.Received);
+                kept.Add(item: candidate);
+            }
+        }
+
+        return (kept.ToImmutable(), inventory);
     }
 
     private static (RunInventory inventory, ImmutableArray<long> received) MergeIntoCargo(RunInventory inventory,
