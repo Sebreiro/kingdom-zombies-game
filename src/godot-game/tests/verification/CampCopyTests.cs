@@ -41,14 +41,14 @@ public sealed class CampCopyTests
     public void Parse_PackagedCatalog_ServesEveryCampRow()
     {
         var copy = FoundationCampCopy.Parse(catalog: English(), catalogId: "TXT-01");
-        FoundationCampCopy.RequiredIds.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 270);
+        FoundationCampCopy.RequiredIds.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 271);
         string[] required = [.. FoundationCampCopy.RequiredIds
                 .Where(predicate: id => id.StartsWith(value: "camp.", comparisonType: StringComparison.Ordinal))
                 .Order(comparer: StringComparer.Ordinal)];
         string[] packaged = [.. Rows(bytes: English()).Keys
                 .Where(predicate: id => id.StartsWith(value: "camp.", comparisonType: StringComparison.Ordinal))
                 .Order(comparer: StringComparer.Ordinal)];
-        required.Length.ShouldBe(expected: 252);
+        required.Length.ShouldBe(expected: 253);
         packaged.ShouldBe(expected: required);
         copy.Text(id: "item.IT-08.name").ShouldBe(expected: "Berries");
         copy.Text(id: "structure.wall-2.name").ShouldBe(expected: "Reinforced wood");

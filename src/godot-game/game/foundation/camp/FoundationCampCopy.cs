@@ -41,7 +41,8 @@ internal sealed class FoundationCampCopy
         // The panels of the three buildings, the bench of the workshop and the bell.
         "camp.barracks.about", "camp.barracks.alarm", "camp.barracks.day", "camp.barracks.gives",
         "camp.barracks.night", "camp.barracks.night-empty", "camp.bell.on", "camp.bell.state.alarm",
-        "camp.bell.state.calm", "camp.explain.rebuild.building", "camp.money.need.stash", "camp.pending.bell",
+        "camp.bell.state.calm", "camp.bell.state.destroyed",
+        "camp.explain.rebuild.building", "camp.money.need.stash", "camp.pending.bell",
         "camp.pending.craft", "camp.pending.uncraft", "camp.sawmill.about", "camp.sawmill.alarm", "camp.sawmill.away",
         "camp.sawmill.full", "camp.sawmill.gives", "camp.sawmill.lost", "camp.sawmill.night", "camp.sawmill.no-axe",
         "camp.sawmill.no-room", "camp.sawmill.none", "camp.sawmill.working", "camp.site.controlled",
