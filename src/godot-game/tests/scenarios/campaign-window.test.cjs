@@ -367,6 +367,13 @@ test('StageLook_LookThatDoesNotFitTheHealth_IsAViolation', () => {
     draw.input.survivors.Brief.Elapsed = portal(draw).DestroyedAt + 7571;
   });
   assert.match(window.stageLook(late, id), /looks Destroying and not Ruin/);
+  const art = (name, ...entries) => window.stageLook(changed(name, draw => { draw.input.campArt = entries; }), id);
+  assert.match(art('portalDamaged'), /draws "" and not "right.portal.1:active" while right.portal.1 looks Damaged/);
+  assert.match(art('portalClip', id + ':common.s0.16752'), /draws "right.portal.1:common.s0.16752" and not ""/);
+  assert.match(art('portalClip', id + ':active'), /draws "right.portal.1:active" and not ""/);
+  assert.match(art('portalRuin'), /draws "" and not "right.portal.1:common.s0.16752"/);
+  assert.match(art('portalRuin', id + ':active', id + ':common.s0.16752'), /and not "right.portal.1:common.s0.16752"/);
+  assert.match(window.stageLook(changed('portalClip', draw => { delete draw.input.campArt; }), id), /no camp art/);
 });
 
 test('QuietDestruction_AnyWordOrSecondSound_IsAViolation', () => {

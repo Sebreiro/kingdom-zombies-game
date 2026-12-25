@@ -499,8 +499,9 @@ const takesKey = draw => {
 };
 
 // PortalStage: from 75 percent of the health on a portal is damaged, from 40 percent on badly. A destroyed one plays
-// its clip for 7,571 ms and is a ruin then.
+// its clip for 7,571 ms and is a ruin then. The camp layer draws the rocks and the ruin, and nothing during the clip.
 const DestructionMs = 7571;
+const PortalRuin = 'common.s0.16752';
 function stageLook(draw, id) {
   const {now, world} = reading.of(draw.input);
   const portal = world?.Portals?.find(entry => entry.Id === id);
@@ -511,8 +512,14 @@ function stageLook(draw, id) {
   const wanted = portal.DestroyedAt !== null && portal.DestroyedAt !== undefined
     ? now - portal.DestroyedAt < DestructionMs ? 'Destroying' : 'Ruin'
     : share <= 0.4 ? 'BadlyDamaged' : share <= 0.75 ? 'Damaged' : 'Intact';
-  return shown === wanted ? null : id + ' looks ' + shown + ' and not ' + wanted + ' at ' + (share * 100).toFixed(0)
-    + ' percent';
+  if (shown !== wanted) {
+    return id + ' looks ' + shown + ' and not ' + wanted + ' at ' + (share * 100).toFixed(0) + ' percent';
+  }
+  if (!Array.isArray(draw.input.campArt)) return 'the record has no camp art';
+  const art = draw.input.campArt.filter(entry => entry.startsWith(id + ':')).join();
+  const drawn = wanted === 'Destroying' ? '' : id + ':' + (wanted === 'Ruin' ? PortalRuin : 'active');
+  return art === drawn ? null : 'the camp layer draws "' + art + '" and not "' + drawn + '" while ' + id + ' looks '
+    + wanted;
 }
 
 // Around the destruction `at` there is the effect of the portal and one sound of it, and nothing tells the player more:
