@@ -3,6 +3,7 @@ using System.Linq;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 using Shouldly;
@@ -156,6 +157,114 @@ public sealed class CampRoomWalkTests
         session.Step(elapsedMilliseconds: 100);
         Doing(session: session, id: Second).kind.ShouldBe(expected: CampActivityKind.Mustering);
         Armed(session: session, stock: 1);
+    }
+
+    /// <summary>
+    /// The bell rings on the walk, and the run is saved before the next step. The loaded run has the walk and the
+    /// alarm. Its first step ends the walk, and the master answers the bell with its clubs. After the alarm the bow
+    /// comes home.
+    /// </summary>
+    [Fact]
+    public void SavedRun_AlarmIsAlreadyOn_MasterAnswersTheBell()
+    {
+        FoundationSession old = MakingRoom();
+        Alarm(session: old);
+        byte[] saved = old.CaptureRunSnapshot();
+        FoundationSession session = Camp();
+        session.TryRestoreRunSnapshot(data: saved, error: out string? error).ShouldBeTrue(customMessage: error);
+        session.CaptureRunSnapshot().ShouldBe(expected: saved);
+        Alarmed(session: session).ShouldBeTrue();
+        Doing(session: session, id: Second).ShouldBe(expected: (CampActivityKind.Hauling, RunWorld.StashId,
+                RoomWalk.Stage));
+        session.Step(elapsedMilliseconds: 100);
+        Doing(session: session, id: Second).kind.ShouldBe(expected: CampActivityKind.Mustering);
+        Armed(session: session, stock: 1);
+        Calm(session: session);
+        BowComesHome(session: session);
+    }
+
+    /// <summary>
+    /// The bell rings just before the step in which the master gets into reach of the stash. The walk ends there, no
+    /// club goes into the stash, and the master answers the bell with both of them.
+    /// </summary>
+    [Fact]
+    public void Bell_InTheStepThatReachesTheStash_NothingIsPutDown()
+    {
+        FoundationSession session = MakingRoom();
+        CampReservesTests.Place(session: session, survivorId: Second, x: 4200);
+        AtStash(session: session).ShouldBeFalse();
+        Doing(session: session, id: Second).ShouldBe(expected: (CampActivityKind.Hauling, RunWorld.StashId,
+                RoomWalk.Stage));
+        Alarm(session: session);
+        session.Step(elapsedMilliseconds: 100);
+        AtStash(session: session).ShouldBeTrue();
+        Doing(session: session, id: Second).kind.ShouldBe(expected: CampActivityKind.Mustering);
+        Armed(session: session, stock: 1);
+        Calm(session: session);
+        BowComesHome(session: session);
+    }
+
+    /// <summary>
+    /// A player takes the master on the walk, drops one or both clubs on the ground and leaves it again. In every step
+    /// each club is there once, no two records list the same thing, and the run can be saved and loaded. In the end the
+    /// bow is in the stash, no club is lost and no list has a thing on it.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Player_TakesTheMasterAndDropsClubs_NothingIsLost(int dropped)
+    {
+        FoundationSession session = MakingRoom();
+        long[] clubs = [.. CampReservesTests.Activity(session: session, survivorId: Second).Cargo];
+        ItemActionController guest = SurvivorsDeathTests.Join(session: session);
+        session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId.ShouldBe(expected: Second);
+        CampHuntTests.Stepped(session: session);
+        for (int index = 0; index < dropped; index++)
+        {
+            session.ItemActions.Submit(controller: guest, sequence: index + 1, request: new DropItemRequest(
+                    expected: session.Inventory.PathTo(itemId: clubs[index]).ShouldNotBeNull())).Status
+                    .ShouldBe(expected: ItemActionStatus.Applied);
+        }
+
+        CampReservesTests.Activity(session: session, survivorId: Second).Cargo.ShouldBe(
+                expected: clubs[dropped..]);
+        for (int step = 0; step < 3; step++)
+        {
+            Sound(session: session, clubs: clubs);
+        }
+
+        session.Population.Leased(survivorId: Second).ShouldBeTrue();
+        session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
+        for (int step = 0; step < 30; step++)
+        {
+            Sound(session: session, clubs: clubs);
+        }
+
+        Stock(session: session, definition: Bow).ShouldBe(expected: 6);
+        Finished(session: session).ShouldBeEmpty();
+        CampSafetyTests.Root(session: session).Camp.People.Activities.SelectMany(selector: row => row.Cargo)
+                .ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// Goes on for one second and expects each of the seven clubs once, no thing on two lists and a run that loads.
+    /// </summary>
+    private static void Sound(FoundationSession session, long[] clubs)
+    {
+        CampHuntTests.Stepped(session: session);
+        session.Inventory.Items.Count(predicate: item => CampSafetyTests.Same(left: item.DefinitionId, right: Club))
+                .ShouldBe(expected: 7);
+        session.Inventory.Items.Count(predicate: item => clubs.Contains(value: item.Id)).ShouldBe(expected: 2);
+        CampSafetyTests.Root(session: session).Camp.People.Activities.SelectMany(selector: row => row.Cargo)
+                .ShouldBeUnique();
+        byte[] saved = session.CaptureRunSnapshot();
+        session.TryRestoreRunSnapshot(data: saved, error: out string? error).ShouldBeTrue(customMessage: error);
+    }
+
+    private static bool AtStash(FoundationSession session)
+    {
+        return RunCampSupplies.AtStash(world: CampSafetyTests.Root(session: session).World,
+                survivor: SurvivorsMeleeTests.Survivor(session: session, id: Second));
     }
 
     /// <summary>

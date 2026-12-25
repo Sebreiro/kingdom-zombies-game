@@ -244,6 +244,42 @@ public sealed class CampHandGoodsTests
     }
 
     /// <summary>
+    /// A new guard with its own club in one hand and a new axe of its old job in the other one does not flee. It
+    /// defends, strikes with the club alone and keeps the axe. When the zombie is gone, the axe comes to the stash and
+    /// the club stays with the guard.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Guard_OwnClubBesideTheAxe_FightsWithTheClubAndKeepsTheAxe(bool bell)
+    {
+        FoundationSession session = Carrying(product: Axe, own: Club);
+        long axe = Held(session: session, id: Second, definition: Axe).Id;
+        long club = Held(session: session, id: Second, definition: Club).Id;
+        CampSafetyTests.Threat(session: session, id: "zombie", x: CampSafetyTests.Position(session: session,
+                id: Second) + 3000);
+        if (bell)
+        {
+            Alarm(session: session);
+        }
+
+        Enlist(session: session, role: "melee-warrior", sequence: 2);
+        Short(session: session, done: () => session.Inventory.Find(itemId: club).ShouldNotBeNull().Condition
+                < session.Definitions.Items[Club].MaximumCondition, each: () =>
+                {
+                    Doing(session: session, id: Second).ShouldBe(expected: (CampActivityKind.Defending, "zombie", 0));
+                    Hands(session: session, id: Second).ShouldBe(expected: [Club, Axe]);
+                });
+        session.Inventory.Find(itemId: axe).ShouldNotBeNull().Condition.ShouldBe(
+                expected: session.Definitions.Items[Axe].MaximumCondition);
+        CampReservesTests.Activity(session: session, survivorId: Second).Cargo.ShouldBe(expected: [axe]);
+        Leave(session: session, hostile: "zombie");
+        Short(session: session, done: () => session.Inventory.Find(itemId: axe).ShouldNotBeNull().Location
+                is StashCell);
+        session.Inventory.PathTo(itemId: club).ShouldNotBeNull().IsCarriedBy(survivorId: Second).ShouldBeTrue();
+    }
+
+    /// <summary>
     /// With a zombie on both sides the new guard has no way out. It waits with the bow and does not fight. When the
     /// zombies are gone, the bow comes to the stash.
     /// </summary>
