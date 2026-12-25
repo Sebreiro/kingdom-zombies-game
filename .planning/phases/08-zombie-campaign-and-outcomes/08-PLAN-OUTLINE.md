@@ -140,7 +140,7 @@ Namespace `KingdomZombies.Core.Campaign`, then `.Definitions`, `.Portals`, `.Wav
 
 | Member of `RunCampaign` | Type | Meaning |
 | --- | --- | --- |
-| `Seed`, `RuntimeContract` | `int`, `string` | Source of every derived random stream |
+| `Secret`, `RuntimeContract` | `string`, `string` | Source of every derived random stream (U-96) |
 | `NextTrigger` | `long` | Next trigger number; gives waves their order |
 | `LastZombie`, `LastOrder` | `long` | Highest issued numbers; they never go down |
 | `LastNightDay`, `LastDawnDay` | `int` | Boundaries that already acted |
@@ -223,7 +223,7 @@ Other shared changes:
 | `RunDefinitions.Campaign` | `RunCampaignDefinitions` with `Progression`, `Zombies`, `Loot`, `Portals`, `Assault`. Times in milliseconds, distances in subunits, archetypes keyed by ID | 04 | 06, 07, 10 to 24 | contract |
 | `CampaignStage.Of(definitions, day)` | Stage index, 0 to the last row of the stage table (4 in the packed table) | 06 | 15, 17, 24 | contract |
 | `ActorProfile.Of(definitions, survivor)` | `MaximumHealth`, `WalkSpeed`, `SprintSpeed`, `MaximumStamina`, `StaminaPerSecond`, `StaminaDelay`, `Fists`, `WeaponFactor`. An unknown role gets today's values | 10 | 14, 16, 18, 21 | contract |
-| `SpawnRandom.For(seed, contract, waveId, index)` | A new `ReplayRandom` for one zombie | 07 | 15, 33 | contract |
+| `SpawnRandom.For(secret, contract, waveId, index)` | A new `ReplayRandom` for one zombie | 07 | 15, 33 | contract |
 | `ZombieBelongings.Generate(definitions, archetypeId, quality, random, zombieId)` | Items with locations; first the archetype and quality, then the items | 07 | 15 | contract |
 | `InventoryBatch.Insert(inventory, lots, definitions, population)` | One list of items per zombie; one check over the new items only | 07 | 15 | suggestion |
 | `ZombieSpawner.Spawn(frame, due)` | Every due zombie of one call, in the given order: row, record, contact, belongings | 15 | 17, 31 | suggestion |
@@ -292,7 +292,7 @@ Other shared changes:
 - `Next` is the next living portal of the side, or null when there is none or it is not explored. It is the term of a send. `Order` and `Target` are the ID and the target of the current order, or null.
 - Zombies, their corpses, spit, arrows of zombies, generated piles and impacts are sent only on explored ground. A target ID that names something hidden, or a zombie that left the run, is null. Survivors and test stand-ins stay in `Actors`.
 - Side and number of a portal come from its ID.
-- Never on the wire: seed, waves, queues, defender delay, retaliation, unexplored portals, hidden zombies.
+- Never on the wire: secret and seeds, waves, queues, defender delay, retaliation, unexplored portals, hidden zombies.
 - `F/inventory/FoundationEquipmentProjection.cs` is the only place that expands the chunks. All views use its typed frame.
 
 ### 2.7 Client frame (contract, created by 08-09)
@@ -346,7 +346,7 @@ The cue list and the notices stay in every record, also in the smaller log. The 
 | Action `fixture-portal-attack` with `Target`, `Damage` | A hit through the normal attack path | 31 |
 | Mode `camp-last-portal` | Five portals destroyed without events, the sixth alive | 31 |
 | Mode `camp-siege` | Walls, one tower and several armed warriors at the start | 31 |
-| `ReadCampaignAudit` | Seed, trigger number, waves, zombies with records, all six portals, explored spans, orders with members, outcome | 31 |
+| `ReadCampaignAudit` | Secret, trigger number, waves, zombies with records, all six portals, explored spans, orders with members, outcome | 31 |
 | `campaign-audit.ndjson` | One audit row per change, in the host's observation folder only. A guest that writes one is a failure | 32 |
 | Input action `campaign-continue` | DEBUG request that calls the same host method as the button | 32 |
 | `resetRun` in `S/campaign-headless.cjs` | The only place that knows how a campaign driver gets back to the menu. It uses `endRun` and adds the map and the defeat screen; window drivers pass their own `io` with `menu` of `S/survivors-rendered.cjs` | 34 |

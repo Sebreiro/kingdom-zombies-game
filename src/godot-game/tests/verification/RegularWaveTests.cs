@@ -436,8 +436,8 @@ public sealed class RegularWaveTests
     internal static string Drawn(RunPublication root, ZombieRecord record, int index, WeightTable weights,
             string quality)
     {
-        ReplayRandom random = SpawnRandom.For(seed: root.Campaign.Seed, contract: ReplayRandom.PinnedRuntimeContract,
-                waveId: record.WaveId, index: index);
+        ReplayRandom random = SpawnRandom.For(secret: root.Campaign.Secret,
+                contract: ReplayRandom.PinnedRuntimeContract, waveId: record.WaveId, index: index);
         string archetype = root.Definitions.Campaign.Zombies.Order[weights.Pick(roll: (int)(random.Draw() % 100))];
         ImmutableArray<InventoryItem> lot = ZombieBelongings.Generate(definitions: root.Definitions,
                 archetypeId: archetype, quality: quality, random: random, zombieId: record.Id);

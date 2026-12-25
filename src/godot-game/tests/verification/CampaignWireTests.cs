@@ -577,8 +577,7 @@ public sealed class CampaignWireTests
             sent.Contains(value: known, comparisonType: StringComparison.Ordinal).ShouldBeTrue(customMessage: known);
         }
 
-        string[] seeds = [.. Seeds(root: root).Select(selector: seed => seed.ToString(
-                provider: CultureInfo.InvariantCulture))];
+        string[] seeds = Seeds(root: root);
         seeds.ShouldAllBe(elementPredicate: seed => seed.Length > 7);
         foreach (string secret in _secrets.Concat(second: waves).Concat(second: items).Concat(second: seeds).Concat(
                 second: hidden.Select(selector: row => row.Id)))
@@ -588,25 +587,27 @@ public sealed class CampaignWireTests
         }
 
         CheckPortalRows(room: room);
-        Encoding.UTF8.GetString(bytes: host.CaptureRunSnapshot()).ShouldNotContain(expected: Secret);
+        string saved = Encoding.UTF8.GetString(bytes: host.CaptureRunSnapshot());
+        saved.ShouldNotContain(expected: Secret);
+        saved.ShouldContain(expected: root.Campaign.Secret);
     }
 
     /// <summary>
-    /// A host draws a new secret for each run. So no seed of a run follows from its session ID, which every guest has,
-    /// and two runs share no seed.
+    /// A host draws a new secret for each run. So two runs share neither the secret of the campaign nor a seed, and
+    /// none is the one that would follow from the session ID, which every guest has.
     /// </summary>
     [Fact]
-    public void Host_EachRun_HasSeedsThatNobodyCanCompute()
+    public void Host_EachRun_DrawsANewSecretAndNotItsSessionId()
     {
-        var known = new HashSet<int>();
+        var known = new HashSet<string>(comparer: StringComparer.Ordinal);
         for (int run = 0; run < 2; run++)
         {
             RunPublication root = Root(session: SurvivorsPublicationTests.Session(coordinator:
                     new SurvivorsPublicationTests.Room(read: CampCoherenceTests.Packaged).Host));
             string id = root.Snapshot.SessionId;
-            int[] computed = Seeds(root: Root(session: FoundationSession.CreateFromResources(sessionId: id,
+            string[] computed = Seeds(root: Root(session: FoundationSession.CreateFromResources(sessionId: id,
                     playerId: "host", actorId: "actor", secret: id, read: CampCoherenceTests.Packaged)));
-            foreach (int seed in Seeds(root: root).Concat(second: computed))
+            foreach (string seed in Seeds(root: root).Concat(second: computed))
             {
                 known.Add(item: seed).ShouldBeTrue();
             }
@@ -619,7 +620,7 @@ public sealed class CampaignWireTests
     /// <summary>What no message may have, in any case of its letters: the members with their quotation marks.</summary>
     private static readonly string[] _secrets =
     [
-        Secret, "\"Seed\"", "\"Waves\"", "\"ReadyAt\"", "\"TriggeredAt\"", "\"Released\"",
+        Secret, "\"Secret\"", "\"Waves\"", "\"ReadyAt\"", "\"TriggeredAt\"", "\"Released\"",
         "\"NextTrigger\"", "\"LastDefenseAt\"", "retaliation", "wave.", "left.portal.2", "left.portal.3",
         "right.portal.2", "right.portal.3",
     ];
@@ -661,9 +662,11 @@ public sealed class CampaignWireTests
         return session;
     }
 
-    private static int[] Seeds(RunPublication root)
+    /// <summary>Gives the secret of the campaign and the seeds of the wildlife and of the succession as text.</summary>
+    private static string[] Seeds(RunPublication root)
     {
-        return [root.Campaign.Seed, root.Camp.Resources.WildlifeSeed, root.Succession.Seed];
+        return [root.Campaign.Secret, .. new[] { root.Camp.Resources.WildlifeSeed, root.Succession.Seed }.Select(
+                selector: seed => seed.ToString(provider: CultureInfo.InvariantCulture))];
     }
 
     /// <summary>

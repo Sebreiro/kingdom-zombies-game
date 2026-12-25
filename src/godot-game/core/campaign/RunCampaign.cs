@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Territory;
 using KingdomZombies.Core.Campaign.Army;
@@ -25,7 +27,11 @@ internal sealed class RunCampaign
     internal static RunCampaign Empty { get; } = new(numbers: new Numbers(), portals: [], waves: [], zombies: [],
             warriors: [], orders: [], explored: [], outcome: CampaignOutcome.Open);
 
-    internal int Seed => _numbers.Seed;
+    /// <summary>
+    /// Gets the secret of the campaign, from which each zombie is drawn: 64 hexadecimal digits, or no text in an empty
+    /// campaign. It is saved with the run. Nobody except the owner of the run may ever get it.
+    /// </summary>
+    internal string Secret => _numbers.Secret;
     internal string RuntimeContract => _numbers.RuntimeContract;
     internal long NextTrigger => _numbers.NextTrigger;
     internal long LastZombie => _numbers.LastZombie;
@@ -49,13 +55,15 @@ internal sealed class RunCampaign
 
     /// <summary>
     /// Starts the campaign of an authored camp with the six portals of the tables. A portal that the territory starts
-    /// without is destroyed from the beginning and starts no wave.
+    /// without is destroyed from the beginning and starts no wave. The campaign keeps a SHA-256 of the secret of
+    /// the run. No drawn bit is lost, each secret gets the same form, and the save does not hold the original text.
     /// </summary>
     internal static RunCampaign Initial(RunDefinitions definitions, CampTerritoryState territory, string secret)
     {
         var numbers = new Numbers
         {
-            Seed = SeedOf(secret: secret),
+            Secret = Convert.ToHexString(inArray: SHA256.HashData(source: Encoding.UTF8.GetBytes(
+                    s: "KingdomZombies.campaign|" + secret))),
             NextTrigger = 1,
             LastDawnDay = definitions.Camp.Opening.InitialDay,
         };
@@ -109,7 +117,7 @@ internal sealed class RunCampaign
     {
         return new CampaignData
         {
-            Seed = campaign.Seed,
+            Secret = campaign.Secret,
             RuntimeContract = campaign.RuntimeContract,
             NextTrigger = campaign.NextTrigger,
             LastZombie = campaign.LastZombie,
@@ -132,7 +140,7 @@ internal sealed class RunCampaign
     {
         var numbers = new Numbers
         {
-            Seed = data.Seed,
+            Secret = data.Secret,
             RuntimeContract = data.RuntimeContract,
             NextTrigger = data.NextTrigger,
             LastZombie = data.LastZombie,
@@ -220,17 +228,6 @@ internal sealed class RunCampaign
         Outcome = outcome;
     }
 
-    private static int SeedOf(string secret)
-    {
-        uint hash = 2166136261;
-        foreach (char unit in "campaign:" + secret)
-        {
-            hash = unchecked((hash ^ unit) * 16777619);
-        }
-
-        return unchecked((int)hash);
-    }
-
     private static CampaignFrame DropHits(CampaignFrame frame)
     {
         CampBundle candidate = frame.Candidate;
@@ -255,10 +252,10 @@ internal sealed class RunCampaign
         return same ? this : next;
     }
 
-    /// <summary>The seed and the counters. They are compared by value.</summary>
+    /// <summary>The secret and the counters. They are compared by value.</summary>
     private sealed record Numbers
     {
-        internal int Seed { get; init; }
+        internal string Secret { get; init; } = string.Empty;
         internal string RuntimeContract { get; init; } = ReplayRandom.PinnedRuntimeContract;
         internal long NextTrigger { get; init; }
         internal long LastZombie { get; init; }

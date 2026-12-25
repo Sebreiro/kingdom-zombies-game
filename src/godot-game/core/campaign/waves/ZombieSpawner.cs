@@ -46,8 +46,8 @@ internal static class ZombieSpawner
                 break;
             }
 
-            ReplayRandom random = SpawnRandom.For(seed: campaign.Seed, contract: campaign.RuntimeContract,
-                    waveId: spawn.Wave.Id, index: spawn.Index);
+            ReplayRandom random = SpawnRandom.For(secret: campaign.Secret,
+                    contract: campaign.RuntimeContract, waveId: spawn.Wave.Id, index: spawn.Index);
             string archetype = Archetype(inputs: spawn.Wave.Inputs, random: random);
             bodies.Add(item: Body(definitions: definitions, world: before.World, id: id, archetype: archetype,
                     source: spawn.Wave.SourceId));

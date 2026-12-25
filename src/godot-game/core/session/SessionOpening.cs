@@ -54,8 +54,8 @@ internal static class SessionOpening
 #endif
 
     /// <summary>
-    /// Builds the first publication. The seeds of the campaign, of the wildlife and of the succession follow from the
-    /// secret alone. The saved run holds the seeds and never the secret.
+    /// Builds the first publication. The secret of the campaign and the seeds of the wildlife and of the succession
+    /// follow from the secret of the run alone. The saved run holds these three and never the secret of the run.
     /// </summary>
     internal static RunPublication FirstPublication(string sessionId, string playerId, string actorId, string secret,
             RunWorld world, RunDefinitions? definitions, bool authoredCamp, IEnumerable<string>? destroyedPortals)

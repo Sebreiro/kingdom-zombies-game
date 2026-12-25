@@ -16,7 +16,7 @@ using KingdomZombies.Core.Session;
 namespace KingdomZombies.Core.Projections;
 
 /// <summary>
-/// Reads the hidden facts of a campaign for test drivers: the seed, the waves, every portal, every living zombie with
+/// Reads the hidden facts of a campaign for test drivers: the secret, the waves, every portal, every living zombie with
 /// its items, and the orders. Only the owner of the session can call it. It is in no public world, no private view
 /// and no message, and a release build does not contain it. A missing value is null and never left out.
 /// </summary>
@@ -31,7 +31,7 @@ internal static class CampaignAudit
         {
             Elapsed = root.ElapsedMilliseconds,
             RunCampClock.Header(camp: root.Camp).Day,
-            campaign.Seed,
+            campaign.Secret,
             campaign.RuntimeContract,
             campaign.NextTrigger,
             campaign.LastZombie,

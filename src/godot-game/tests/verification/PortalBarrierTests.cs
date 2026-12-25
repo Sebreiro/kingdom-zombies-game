@@ -428,7 +428,9 @@ public sealed class PortalBarrierTests
     }
 
     /// <summary>
-    /// E011: six real destructions leave no barrier, and a player walks to both ends of the world. A run that starts
+    /// E011: six real destructions leave no barrier, and a player walks to both ends of the world. They come so soon
+    /// after each other that the first zombies of the answer still stand behind their portals, and later no zombie has
+    /// a record, so none ever stands in the way. A run that starts
     /// without portals has the same open way; there each portal has health 0 and the destruction time 0.
     /// </summary>
     [Fact]
@@ -438,8 +440,11 @@ public sealed class PortalBarrierTests
         foreach ((int index, string id) in _all.Index())
         {
             Fell(session: session, portalId: id, id: "survivor-0" + (index + 2));
-            session.Step(elapsedMilliseconds: 1000);
+            session.Step(elapsedMilliseconds: 16);
         }
+
+        CampOrderTests.Seed(session: session, edit: root =>
+                CampaignRootTests.Rows(root: root, name: "Zombies").Clear());
 
         FoundationSession fixture = CampSafetyTests.Camp(destroyedPortals: _all);
         CampOrderTests.Root(session: fixture).Campaign.Portals.ShouldAllBe(elementPredicate: portal =>

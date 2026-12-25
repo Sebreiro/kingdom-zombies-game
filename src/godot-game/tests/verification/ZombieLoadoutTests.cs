@@ -160,8 +160,8 @@ public sealed class ZombieLoadoutTests
         for (int wave = 0; wave < Waves; wave++)
         {
             ReplayRandom[] streams = [.. Enumerable.Range(start: 0, count: 10).Select(selector: index =>
-                    SpawnRandom.For(seed: wave, contract: ReplayRandom.PinnedRuntimeContract, waveId: Wave,
-                            index: index))];
+                    SpawnRandom.For(secret: Zombie(number: wave), contract: ReplayRandom.PinnedRuntimeContract,
+                            waveId: Wave, index: index))];
             for (int draw = 0; draw < totals.Length; draw++)
             {
                 int[] parts = new int[5];
@@ -599,7 +599,7 @@ public sealed class ZombieLoadoutTests
     }
 
     /// <summary>
-    /// The first twelve zombies of a run with the packaged seed. The draws of a zombie have a fixed order, so a change
+    /// The first twelve zombies of a run with a fixed secret. The draws of a zombie have a fixed order, so a change
     /// of that order changes these rows, and an accepted run would get other zombies after a restore.
     /// </summary>
     [Fact]
@@ -612,22 +612,22 @@ public sealed class ZombieLoadoutTests
                         values: root.Inventory.CarriedBy(survivorId: record.Id).OrderBy(keySelector: item => item.Id)
                                 .Select(selector: item => item.DefinitionId))).ShouldBe(expected:
         [
-            "shambler: IT-12 IT-01 IT-11 IT-23 IT-02",
-            "shambler: IT-12 IT-01 IT-11 IT-02",
-            "shambler: IT-12 IT-01 IT-04 IT-19 IT-11 IT-17 IT-23 IT-02 IT-03",
-            "runner: IT-12 IT-01 IT-11",
-            "shambler: IT-12 IT-01 IT-11",
+            "runner: IT-12 IT-01 IT-04 IT-11",
+            "shambler: IT-12 IT-01 IT-03 IT-11 IT-21 IT-02",
+            "shambler: IT-12 IT-01 IT-22 IT-02 IT-10",
+            "archer: IT-12 IT-01 IT-07 IT-02 IT-02 IT-11 IT-17 IT-21",
+            "archer: IT-12 IT-01 IT-07 IT-02 IT-02 IT-11 IT-02",
+            "shambler: IT-12 IT-01 IT-03 IT-17 IT-21",
             "shambler: IT-12 IT-01 IT-04 IT-11 IT-09",
-            "archer: IT-12 IT-01 IT-07 IT-02 IT-11",
-            "shambler: IT-12 IT-01 IT-07 IT-02 IT-11",
-            "shambler: IT-12 IT-01 IT-11",
-            "archer: IT-12 IT-01 IT-07 IT-02 IT-02 IT-11 IT-17 IT-15 IT-09",
-            "runner: IT-12 IT-01 IT-19 IT-11",
-            "runner: IT-12 IT-01 IT-11 IT-15",
+            "runner: IT-12 IT-01 IT-03 IT-11 IT-22",
+            "runner: IT-12 IT-01 IT-19 IT-11 IT-21",
+            "shambler: IT-12 IT-01 IT-04 IT-11",
+            "runner: IT-12 IT-01 IT-11 IT-23",
+            "runner: IT-12 IT-01 IT-04 IT-16 IT-02",
         ]);
     }
 
-    /// <summary>One key always gives the same belongings; another seed, wave or index gives another stream.</summary>
+    /// <summary>One key always gives the same belongings; another secret, wave or index gives another stream.</summary>
     [Fact]
     public void SpawnRandom_SameKey_GivesTheSameStream()
     {
@@ -637,15 +637,15 @@ public sealed class ZombieLoadoutTests
                     quality: "Q4", index: index));
         }
 
-        (int seed, string wave, int index)[] keys =
+        (string secret, string wave, int index)[] keys =
         [
-            (1, "wave.regular.1.x", 12), (1, "wave.regular.1.x1", 2), (1, "wave.regular.1.x", 2),
-            (1, "wave.regular.1.y", 12), (2, "wave.regular.1.x", 12), (-1, "wave.regular.1.x", 12),
-            (int.MinValue, "wave.regular.1.x", 12),
+            ("1", "wave.regular.1.x", 12), ("1", "wave.regular.1.x1", 2), ("1", "wave.regular.1.x", 2),
+            ("1", "wave.regular.1.y", 12), ("2", "wave.regular.1.x", 12), ("11", "wave.regular.1.x", 12),
+            ("1w", "ave.regular.1.x", 12),
         ];
-        long[] First((int seed, string wave, int index) key)
+        long[] First((string secret, string wave, int index) key)
         {
-            ReplayRandom random = SpawnRandom.For(seed: key.seed, contract: ReplayRandom.PinnedRuntimeContract,
+            ReplayRandom random = SpawnRandom.For(secret: key.secret, contract: ReplayRandom.PinnedRuntimeContract,
                     waveId: key.wave, index: key.index);
             random.DrawPosition.ShouldBe(expected: 0);
             return [random.Draw(), random.Draw(), random.Draw()];
@@ -653,13 +653,74 @@ public sealed class ZombieLoadoutTests
 
         keys.Select(selector: key => string.Join(separator: ",", values: First(key: key))).Distinct(
                 comparer: StringComparer.Ordinal).Count().ShouldBe(expected: keys.Length);
-        foreach ((int seed, string wave, int index) key in keys)
+        foreach ((string secret, string wave, int index) key in keys)
         {
             First(key: key).ShouldBe(expected: First(key: key));
         }
 
-        Should.Throw<ArgumentException>(actual: () => SpawnRandom.For(seed: 1, contract: "dotnet-9/other",
+        Should.Throw<ArgumentException>(actual: () => SpawnRandom.For(secret: "1", contract: "dotnet-9/other",
                 waveId: Wave, index: 0));
+        Should.Throw<ArgumentException>(actual: () => SpawnRandom.For(secret: string.Empty,
+                contract: ReplayRandom.PinnedRuntimeContract, waveId: Wave, index: 0));
+    }
+
+    /// <summary>
+    /// Once the campaign cut its secret down to 32 bits, so a guest could try all of them until the zombies fitted. Two
+    /// secrets that gave one such number now give two different nights. A run that is restored in the middle of the
+    /// night, also into a session with the other secret, gets the zombies of its own.
+    /// </summary>
+    [Fact]
+    public void Night_OfTwoSecretsWithOneOldSeed_HasOtherZombies()
+    {
+        const string First = "run-549599";
+        const string Second = "run-712382";
+        OldSeed(secret: Second).ShouldBe(expected: OldSeed(secret: First));
+        FoundationSession[] runs = [Dusk(secret: First), Dusk(secret: First), Dusk(secret: Second)];
+        foreach (FoundationSession run in runs)
+        {
+            Pass(run: run, seconds: 15);
+        }
+
+        FoundationSession restored = Dusk(secret: Second);
+        restored.TryRestoreRunSnapshot(data: runs[0].CaptureRunSnapshot(), error: out string? error).ShouldBeTrue(
+                customMessage: error);
+        int before = Zombies(run: restored).Length;
+        foreach (FoundationSession run in runs.Append(element: restored))
+        {
+            Pass(run: run, seconds: 60);
+        }
+
+        string[] zombies = Zombies(run: runs[0]);
+        zombies.Length.ShouldBeGreaterThan(expected: before);
+        before.ShouldBeGreaterThan(expected: 0);
+        Zombies(run: runs[1]).ShouldBe(expected: zombies);
+        Zombies(run: runs[2]).Length.ShouldBe(expected: zombies.Length);
+        Zombies(run: runs[2]).ShouldNotBe(expected: zombies);
+        restored.CaptureRunSnapshot().ShouldBe(expected: runs[0].CaptureRunSnapshot());
+    }
+
+    /// <summary>
+    /// The start of a stream has 32 bits, so somebody could find the one of a zombie. It says nothing about the others:
+    /// in these two campaigns the first zombie of a wave has the same start, and every other start is different.
+    /// </summary>
+    [Fact]
+    public void Stream_OfOneZombie_TellsNothingAboutTheOthers()
+    {
+        string[] secrets = [CampSeamTests.Root(session: Dusk(secret: "run-8717")).Campaign.Secret,
+            CampSeamTests.Root(session: Dusk(secret: "run-39284")).Campaign.Secret];
+        int[] Starts(string waveId, int index)
+        {
+            return [.. secrets.Select(selector: secret => SpawnRandom.For(secret: secret,
+                    contract: ReplayRandom.PinnedRuntimeContract, waveId: waveId, index: index).Seed)];
+        }
+
+        Starts(waveId: "wave.regular.1.left.portal.1", index: 0).Distinct().ShouldHaveSingleItem();
+        for (int index = 1; index < 40; index++)
+        {
+            Starts(waveId: "wave.regular.1.left.portal.1", index: index).ShouldBeUnique();
+            Starts(waveId: FormattableString.Invariant(formattable: $"wave.regular.{index + 1}.left.portal.1"),
+                    index: 0).ShouldBeUnique();
+        }
     }
 
     /// <summary>A bounded draw gives every number below the limit and no other.</summary>
@@ -676,9 +737,9 @@ public sealed class ZombieLoadoutTests
         Should.Throw<ArgumentOutOfRangeException>(actual: () => SpawnRandom.Below(random: random, limit: 0));
     }
 
-    /// <summary>The wave and seed of every zombie that a test makes.</summary>
+    /// <summary>The wave and the secret of every zombie that a test makes.</summary>
     private const string Wave = "wave.regular.4.left.portal.1";
-    private const int Seed = 8071;
+    private const string Secret = "8071";
     private const string LootPath = "content/config/zombie-loot.json";
 
     private static readonly ImmutableArray<(string quality, int lowest, int highest)> _money =
@@ -691,9 +752,44 @@ public sealed class ZombieLoadoutTests
         return FormattableString.Invariant(formattable: $"zombie-{number:D6}");
     }
 
+    /// <summary>Gives the number that a campaign once kept instead of its secret.</summary>
+    private static uint OldSeed(string secret)
+    {
+        return ("campaign:" + secret).Aggregate(seed: 2166136261, func: (hash, unit) =>
+                unchecked((hash ^ unit) * 16777619));
+    }
+
+    /// <summary>Starts an ordinary run with this secret, 1 s before its first night.</summary>
+    private static FoundationSession Dusk(string secret)
+    {
+        var run = new FoundationSession(sessionId: "night", playerId: "host", actorId: "actor", secret: secret,
+                world: RunWorld.Foundation, definitions: Packaged, authoredCamp: true);
+        ZombieRetreatTests.SetClock(session: run, at: RegularWaveTests.Dusk - 1000);
+        return run;
+    }
+
+    private static void Pass(FoundationSession run, int seconds)
+    {
+        for (int second = 0; second < seconds; second++)
+        {
+            run.Step(elapsedMilliseconds: 1000);
+        }
+    }
+
+    /// <summary>Gives a row for each zombie of a run with its type and its items.</summary>
+    private static string[] Zombies(FoundationSession run)
+    {
+        RunPublication root = CampSeamTests.Root(session: run);
+        return [.. root.Campaign.Zombies.Select(selector: record => record.Id + " " + root.Population.Survivors.Single(
+                predicate: row => StringComparer.Ordinal.Equals(x: row.Id, y: record.Id)).Role + ": " + string.Join(
+                        separator: ' ', values: root.Inventory.CarriedBy(survivorId: record.Id).OrderBy(keySelector:
+                                item => item.Id).Select(selector: item => item.DefinitionId)))];
+    }
+
     private static ReplayRandom Stream(int index)
     {
-        return SpawnRandom.For(seed: Seed, contract: ReplayRandom.PinnedRuntimeContract, waveId: Wave, index: index);
+        return SpawnRandom.For(secret: Secret, contract: ReplayRandom.PinnedRuntimeContract, waveId: Wave,
+                index: index);
     }
 
     private static ImmutableArray<InventoryItem> Generate(string archetype, string quality, int index,

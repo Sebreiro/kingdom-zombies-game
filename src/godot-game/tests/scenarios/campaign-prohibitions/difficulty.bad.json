@@ -1,11 +1,11 @@
 {
   "rule": "difficulty",
   "source": "campaign.headless.lan.start and campaign.headless.nights",
-  "note": "A wave of the four players has 8 zombies instead of 6. The rule answers: 4 players have other waves than 1 with seed 7",
+  "note": "A wave of the four players has 8 zombies instead of 6. The rule answers: 4 players have other waves than 1 with the same secret",
   "runs": [
     {
       "players": 1,
-      "seed": 7,
+      "secret": "A7",
       "waves": [
         {"Id": "wave.regular.2.left.portal.1", "Count": 6, "Stage": 0, "Weights": [75, 20, 0, 0, 0, 5, 0], "Quality": "Q0"},
         {"Id": "wave.regular.2.right.portal.1", "Count": 6, "Stage": 0, "Weights": [75, 20, 0, 0, 0, 5, 0], "Quality": "Q0"}
@@ -13,7 +13,7 @@
     },
     {
       "players": 4,
-      "seed": 7,
+      "secret": "A7",
       "waves": [
         {"Id": "wave.regular.2.left.portal.1", "Count": 8, "Stage": 0, "Weights": [75, 20, 0, 0, 0, 5, 0], "Quality": "Q0"},
         {"Id": "wave.regular.2.right.portal.1", "Count": 6, "Stage": 0, "Weights": [75, 20, 0, 0, 0, 5, 0], "Quality": "Q0"}

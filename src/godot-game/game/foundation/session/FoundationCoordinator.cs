@@ -316,7 +316,8 @@ internal sealed class FoundationCoordinator
     }
 
     /// <summary>
-    /// Creates the session of this host. The secret stays in the core, which only takes the seeds of the run from it.
+    /// Creates the session of this host. The secret stays in the core, and everything random in the run
+    /// follows from it.
     /// </summary>
     private FoundationSession CreateSession(string sessionId, string actorId, string secret, bool observeWorld,
             Func<string, int, byte[]?>? read, string? fixture)

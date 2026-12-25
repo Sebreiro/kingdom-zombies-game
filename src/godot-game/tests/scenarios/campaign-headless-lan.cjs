@@ -74,11 +74,11 @@ const sameStart = judge({expected: {survivors: 'number', portals: 'number', kit:
   : null) ?? first(['survivors', 'sites', 'portals'], name => JSON.stringify(one[name]) === JSON.stringify(four[name])
   ? null : 'the ' + name + ' of both runs differ'));
 
-// Two runs with one seed, one player against four, have the same waves. The rule for stages is judged in the solo row
+// Two runs with one secret, one player against four, have the same waves. The rule for stages is judged in the solo row
 // of the nights, where a stage begins.
-const sameWaves = judge({runs: [{players: 'number', seed: 'number', waves: [waveInputs()]}]}, ({runs}) =>
+const sameWaves = judge({runs: [{players: 'number', secret: 'text', waves: [waveInputs()]}]}, ({runs}) =>
   runs.map(run => run.players).join() !== '1,4' ? 'the runs have ' + runs.map(run => run.players).join(' and ') + ' players'
-    : runs[0].seed !== runs[1].seed ? 'the seeds are ' + runs[0].seed + ' and ' + runs[1].seed : unequalWaves(runs));
+    : runs[0].secret !== runs[1].secret ? 'the runs have two secrets' : unequalWaves(runs));
 
 // All peers show a change together. The host comes first in the list. A guest may show it neither before the last
 // moment in which the host did not, nor later than in the second world that he got since the host did. Nobody goes back.
@@ -125,8 +125,8 @@ const takenOver = judge({taken: 'text', before: ['text'], rows: [{Elapsed: 'numb
 
 // Members of the hidden campaign state. They stand here so that a run without a wave searches for the members of a wave
 // too, and so that a changed audit file cannot make the list shorter.
-const alwaysThere = ['Seed', 'Waves', 'Zombies', 'NextTrigger'];
-const hiddenMembers = ['Seed', 'RuntimeContract', 'Waves', 'ReadyAt', 'TriggeredAt', 'Released', 'LastDefenseAt',
+const alwaysThere = ['Secret', 'Waves', 'Zombies', 'NextTrigger'];
+const hiddenMembers = ['Secret', 'RuntimeContract', 'Waves', 'ReadyAt', 'TriggeredAt', 'Released', 'LastDefenseAt',
   'NextTrigger', 'Zombies', 'PortalHits', 'StashFunds'];
 
 // The names of all hidden facts of a run: every member that the audit of the host has.
@@ -139,7 +139,7 @@ function hiddenNames(rows) {
 
 // Fails when a record of a guest, complete or short, has a hidden fact. In the world, the short facts and the campaign
 // block every member needs a decision (campaign-records.cjs), and nowhere else may a member have the name of a hidden
-// fact. `secrets` are texts that must stand nowhere in the record, such as the seed of the run.
+// fact. `secrets` are texts that must stand nowhere in the record, such as the secret of the campaign.
 function hiddenFacts(role, row, names, secrets = []) {
   const place = secretMember(row, names);
   if (place) throw new Error('CAMPAIGN_LEAK ' + role + ' ' + place);
@@ -280,7 +280,7 @@ async function searchRun(state, peers) {
   const [host] = peers;
   const judged = row => state.mode === 'camp-siege'
     ? {...row, markers: row.markers.filter(({Kind}) => !ownCampKinds.includes(Kind))} : row;
-  const {Seed, Portals} = await freshAudit(state, host);
+  const {Secret, Portals} = await freshAudit(state, host);
   const portals = Portals.map(({Id, X}) => ({Id, X}));
   const names = hiddenNames(auditRows(host));
   const searched = {};
@@ -290,7 +290,7 @@ async function searchRun(state, peers) {
     let records = 0;
     for (const row of recordsFrom(peer, state.marks.get(peer.role) ?? 0)) {
       records++;
-      if (peer !== host) hiddenFacts(peer.role, row, names, [String(Seed), 'wave.']);
+      if (peer !== host) hiddenFacts(peer.role, row, names, [Secret, 'wave.']);
       const place = row.survivors ? placeRow(peer.role, row) : null;
       if (!place) continue;
       for (const shown of place.zombies) zombies.add(shown);
@@ -385,7 +385,7 @@ async function twoNights(state, host, content, players) {
   const rows = auditRows(host);
   for (const day of [1, 2]) requireRule('nightWaves', nightWaves(nightOf(content, rows, day, firstStage(content))));
   const waves = wavesOf(rows).map(({Id, Inputs: {Count, Stage, Weights, Quality}}) => ({Id, Count, Stage, Weights, Quality}));
-  return {players, seed: last.Seed, waves, end: requireTime(reading(host).now, SecondNight, SecondNight + 10_000, 'the end'),
+  return {players, secret: last.Secret, waves, end: requireTime(reading(host).now, SecondNight, SecondNight + 10_000, 'the end'),
     people: last.People.length, steps: state.steps.map(step => step.size)};
 }
 
@@ -959,7 +959,7 @@ const judges = {
   sameStart: {judge: sameStart, mayBeEmpty: [], good: {expected: {survivors: 4, portals: 1,
     kit: {'IT-01': 2000, 'IT-12': 13}}, one: startSample(1, ['survivor-01']),
   four: startSample(4, ['survivor-01', 'survivor-02', 'survivor-03', 'survivor-04'])}},
-  sameWaves: {judge: sameWaves, mayBeEmpty: [], good: {runs: [1, 4].map(players => ({players, seed: 7,
+  sameWaves: {judge: sameWaves, mayBeEmpty: [], good: {runs: [1, 4].map(players => ({players, secret: 'A7',
     waves: [waveSample()]}))}},
   together: {judge: together, mayBeEmpty: [], good: {peers: [{role: 'host', rows: [{Elapsed: 1000, Shown: false},
     {Elapsed: 1016, Shown: true}, {Elapsed: 1033, Shown: true}]}, {role: 'guest-1', rows: [{Elapsed: 990, Shown: false},

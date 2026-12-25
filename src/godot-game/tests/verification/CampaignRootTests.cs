@@ -47,18 +47,18 @@ public sealed class CampaignRootTests
     }
 
     /// <summary>
-    /// The seeds of the campaign, of the wildlife and of the succession follow from the secret of the run alone. Two
-    /// runs with one session ID and different secrets share none, and another session ID changes none.
+    /// The secret of the campaign and the seeds of the wildlife and of the succession follow from the secret of the run
+    /// alone. Two runs with one session ID and different secrets share none, and another session ID changes none.
     /// </summary>
     [Fact]
     public void CampaignRoot_Seeds_FollowTheSecretAndNotTheSessionId()
     {
-        (int campaign, int wildlife, int succession) = Seeds(session: "one", secret: "first");
+        (string campaign, int wildlife, int succession) = Seeds(session: "one", secret: "first");
         Seeds(session: "two", secret: "first").ShouldBe(expected: (campaign, wildlife, succession));
         foreach (string secret in new[] { "second", "one" })
         {
-            (int campaign, int wildlife, int succession) other = Seeds(session: "one", secret: secret);
-            other.campaign.ShouldNotBe(expected: campaign);
+            (string campaign, int wildlife, int succession) other = Seeds(session: "one", secret: secret);
+            StringComparer.Ordinal.Equals(x: other.campaign, y: campaign).ShouldBeFalse();
             other.wildlife.ShouldNotBe(expected: wildlife);
             other.succession.ShouldNotBe(expected: succession);
         }
@@ -85,7 +85,7 @@ public sealed class CampaignRootTests
         FoundationSession session = Authored(destroyed: destroyed ? ["right.portal.2"] : []);
         session.Step(elapsedMilliseconds: 1000);
         byte[] captured = session.CaptureRunSnapshot();
-        Encoding.UTF8.GetString(bytes: captured).ShouldContain(expected: "\"Campaign\":{\"Seed\":");
+        Encoding.UTF8.GetString(bytes: captured).ShouldContain(expected: "\"Campaign\":{\"Secret\":");
         FoundationSession restored = Restored(data: captured);
         restored.CaptureRunSnapshot().ShouldBe(expected: captured);
         session.Step(elapsedMilliseconds: 1000);
@@ -115,7 +115,7 @@ public sealed class CampaignRootTests
         FoundationSession restored = Restored(data: captured);
         RunCampaign campaign = CampSeamTests.Root(session: restored).Campaign;
         campaign.IsEmpty.ShouldBeTrue();
-        campaign.Seed.ShouldBe(expected: 0);
+        campaign.Secret.ShouldBeEmpty();
         Numbers(campaign: campaign).ShouldBe(expected: (0, 0, 0, 0, 0, 0));
         Lists(campaign: campaign).ShouldBe(expected: 0);
         restored.CaptureRunSnapshot().ShouldBe(expected: captured);
@@ -184,7 +184,7 @@ public sealed class CampaignRootTests
         after.Zombies.ShouldBe(expected: before.Zombies);
         after.Orders.ShouldBe(expected: before.Orders);
         after.Outcome.ShouldBe(expected: before.Outcome);
-        (after.Seed, after.RuntimeContract).ShouldBe(expected: (before.Seed, before.RuntimeContract));
+        (after.Secret, after.RuntimeContract).ShouldBe(expected: (before.Secret, before.RuntimeContract));
         Numbers(campaign: after).ShouldBe(expected: (4, 12, 2, 0, 1, 0));
     }
 
@@ -481,8 +481,8 @@ public sealed class CampaignRootTests
         ]);
         Refused(session: SurvivorsMeleeTests.Start(), problem: "COUNTERS", edits:
         [
-            Number(member: "Seed", value: 1), Number(member: "NextTrigger", value: 1),
-            Number(member: "LastZombie", value: 1), Number(member: "LastOrder", value: 1),
+            Number(member: "NextTrigger", value: 1), Number(member: "LastZombie", value: 1),
+            Number(member: "LastOrder", value: 1),
             Number(member: "LastDawnDay", value: 1), Number(member: "LastNightDay", value: 1),
             root =>
             {
@@ -495,6 +495,33 @@ public sealed class CampaignRootTests
                             index: 0).DeepClone()))),
             Outcome(("DefeatAt", 0), ("DefeatDay", 1), ("NoSurvivors", true)),
         ]);
+    }
+
+    /// <summary>
+    /// A secret in another form than the one of the game is refused, and so is one in a run without a campaign. The
+    /// answer never repeats the secret.
+    /// </summary>
+    [Fact]
+    public void CampaignChecks_WrongSecret_IsRefusedWithoutItsText()
+    {
+        FoundationSession full = Full();
+        string secret = CampSeamTests.Root(session: full).Campaign.Secret;
+        secret.Length.ShouldBe(expected: 64);
+        Refused(session: full, problem: "SECRET", edits:
+        [
+            .. new[]
+            {
+                string.Empty, " ", secret[1..], secret + "0", secret.ToLowerInvariant(), secret[1..] + "G",
+                secret[1..] + "|", secret[1..] + "\u0660",
+            }.Select(selector: wrong => Number(member: "Secret", value: wrong)),
+        ]);
+        Refused(session: SurvivorsMeleeTests.Start(), problem: "SECRET", edits:
+                [Number(member: "Secret", value: secret), Number(member: "Secret", value: " ")]);
+        byte[] baseline = full.CaptureRunSnapshot();
+        CampSeamTests.RejectEdit(session: full, baseline: baseline, edit: root => Section(root: root)["Secret"] = null);
+        CampSeamTests.RejectEdit(session: full, baseline: baseline, edit: Number(member: "Secret", value: 7));
+        CampSeamTests.RejectEdit(session: full, baseline: baseline, edit: root =>
+                Section(root: root).Remove(propertyName: "Secret").ShouldBeTrue());
     }
 
     /// <summary>A portal with a time outside the run or a negative number of defenses is refused.</summary>
@@ -743,12 +770,14 @@ public sealed class CampaignRootTests
                 candidate: candidate ?? RunCampPolicy.Of(root: root), loot: root.Loot);
     }
 
-    /// <summary>Starts an ordinary run as the host does and gives its three seeds.</summary>
-    private static (int campaign, int wildlife, int succession) Seeds(string session, string secret)
+    /// <summary>
+    /// Starts an ordinary run as the host does and gives the secret of its campaign and its two seeds.
+    /// </summary>
+    private static (string campaign, int wildlife, int succession) Seeds(string session, string secret)
     {
         RunPublication root = CampSeamTests.Root(session: FoundationSession.CreateFromResources(sessionId: session,
                 playerId: "host", actorId: "actor", secret: secret, read: SurvivorsLoadTests.Resource));
-        return (root.Campaign.Seed, root.Camp.Resources.WildlifeSeed, root.Succession.Seed);
+        return (root.Campaign.Secret, root.Camp.Resources.WildlifeSeed, root.Succession.Seed);
     }
 
     /// <summary>

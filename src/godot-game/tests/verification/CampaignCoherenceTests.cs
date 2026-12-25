@@ -555,6 +555,12 @@ public sealed class CampaignCoherenceTests
     /// <summary>The times of the four runs that every test of the siege starts from.</summary>
     private static readonly ImmutableArray<long> _starts = [889_000, 1_489_000, 1_790_000, 2_690_000];
 
+    /// <summary>
+    /// How long before its start a run hits the nearest portal of each side, or 0. A camp can kill a whole night wave,
+    /// so without defenders the zombies that the points need would depend on the draws.
+    /// </summary>
+    private static readonly ImmutableArray<long> _provoked = [0, 0, 20_000, 40_000];
+
     /// <summary>The steps after a capture: small ones first, one far step last.</summary>
     private static readonly ImmutableArray<long> _later = [1, 98, 250, 1000, 5000, 60_000];
 
@@ -726,9 +732,9 @@ public sealed class CampaignCoherenceTests
         ("night 2", 1_499_999, "day 2"),
         ("night 2", 1_500_000, "day 2, regular.2.left.portal.1 1/6, regular.2.right.portal.1 1/6, attack 2"),
         ("night 2", 1_500_001, "day 2, regular.2.left.portal.1 1/6, regular.2.right.portal.1 1/6, attack 2"),
-        ("dawn 3", 1_799_999, "day 2, attack 4, dead 8, ended 2"),
-        ("dawn 3", 1_800_000, "day 3, retreat 4, dead 8, ended 2"),
-        ("dawn 3", 1_800_001, "day 3, retreat 4, dead 8, ended 2"),
+        ("dawn 3", 1_799_999, "day 2, attack 12, dead 12, ended 1"),
+        ("dawn 3", 1_800_000, "day 3, retreat 12, dead 12, ended 1"),
+        ("dawn 3", 1_800_001, "day 3, retreat 12, dead 12, ended 1"),
         ("portal hit", 0, "day 1, defense.left.portal.1.1 0/6"),
         ("portal hit", 1999, "day 1, defense.left.portal.1.1 0/6"),
         ("portal hit", 2000, "day 1, defense.left.portal.1.1 1/6, attack 1"),
@@ -745,9 +751,10 @@ public sealed class CampaignCoherenceTests
                 "day 2, retaliation.right.portal.1.left.portal.1 1/6, "
                         + "retaliation.right.portal.1.right.portal.2 1/6, attack 1, retreat 7"),
         ("release", 7000, "day 1, defense.left.portal.1.1 4/6, attack 4"),
-        ("stage change", 2_699_000, "day 3, defense.left.portal.1.2 0/6, attack 7, dead 27, ended 4"),
-        ("stage change", 2_700_000, "day 4, defense.left.portal.1.2 0/6, retreat 7, dead 27, shots 3"),
-        ("stage change", 2_701_000, "day 4, defense.left.portal.1.2 1/6, attack 1, retreat 6, dead 28, ended 3"),
+        ("stage change", 2_699_000, "day 3, defense.left.portal.1.3 0/6, attack 8, dead 27, shots 3, ended 1"),
+        ("stage change", 2_700_000, "day 4, defense.left.portal.1.3 0/6, retreat 8, dead 27, shots 1, ended 3"),
+        ("stage change", 2_701_000,
+                "day 4, defense.left.portal.1.3 1/6, attack 1, retreat 8, dead 27, shots 1, ended 1"),
         ("squad paid", 0, "day 1, Outbound"),
         ("squad out", 10_000, "day 1, Outbound"),
         ("squad back", 11_000, "day 1, Returning"),
@@ -820,16 +827,17 @@ public sealed class CampaignCoherenceTests
         FoundationSession run = Siege();
         CampRolesTests.NothingForAGuard(session: run);
         List<byte[]> bytes = [];
-        foreach (long start in _starts)
+        long sequence = 1;
+        foreach ((long start, long before) in _starts.Zip(second: _provoked))
         {
-            if (start == _starts[^1])
+            if (before > 0)
             {
-                Walk(run: run, to: start - 60_000, far: 5000);
-                Hit(run: run, portal: "left.portal.1", damage: 1);
-                Hit(run: run, portal: Last, damage: 1, sequence: 2);
+                Walk(run: run, to: start - before, far: 5000);
+                Hit(run: run, portal: "left.portal.1", damage: 1, sequence: sequence++);
+                Hit(run: run, portal: Last, damage: 1, sequence: sequence++);
             }
 
-            Walk(run: run, to: start, far: start == _starts[^1] ? 5000 : 60_000);
+            Walk(run: run, to: start, far: before > 0 ? 5000 : 60_000);
             bytes.Add(item: run.CaptureRunSnapshot());
         }
 
@@ -966,7 +974,7 @@ public sealed class CampaignCoherenceTests
     {
         FoundationSession run = Load(fresh: Siege, data: _baselines.Value[3]);
         Walk(run: run, to: Dawn * 3 - 1000, far: 1000);
-        Hit(run: run, portal: "left.portal.1", damage: 1, sequence: 3);
+        Hit(run: run, portal: "left.portal.1", damage: 1, sequence: 5);
         Walk(run: run, to: instant, far: 1000);
         return run;
     }

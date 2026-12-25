@@ -202,14 +202,14 @@ public sealed class CampaignSoundTests
     }
 
     /// <summary>
-    /// The answer of a portal comes without a warning. 60 u from it nothing is heard, shown or announced over 12 s: not
+    /// The answer of a portal comes without a warning. 65 u from it nothing is heard, shown or announced over 12 s: not
     /// the hit, not the defenders, not the destruction and not the retaliation of both nearest portals. 30 u from it
     /// the destruction is heard once, and the zombies that come out are heard by their steps and moans, as every zombie
-    /// is; they make no sound of their own kind. At 60 u only another survivor who walks is heard. The music follows
+    /// is; they make no sound of their own kind. At 65 u only another survivor who walks is heard. The music follows
     /// only zombies that are near.
     /// </summary>
     [Theory]
-    [InlineData(40_000)]
+    [InlineData(35_000)]
     [InlineData(70_000)]
     public void Defenders_RetaliationAndDestruction_AreSilent(long place)
     {
@@ -238,10 +238,10 @@ public sealed class CampaignSoundTests
                         expected: ["left.portal.1", "right.portal.1", "right.portal.2"]);
         CampClockTests.Events(session: session).ShouldBeEmpty();
         ears.Cues.ShouldBeEmpty();
-        ears.Played.ShouldBe(expected: place == 40_000 ? [] : ["6900:portal.destroy.permanent-destruction"]);
+        ears.Played.ShouldBe(expected: place == 35_000 ? [] : ["6900:portal.destroy.permanent-destruction"]);
         ears.Characters.Where(predicate: heard => heard.Play.Source is not Me).Select(selector: heard =>
                 heard.Play.Cue).Distinct(comparer: StringComparer.Ordinal).Order(comparer: StringComparer.Ordinal)
-                .ShouldBe(expected: place == 40_000 ? ["step.ground.walk"] : ["zombie.moan", "zombie.step"]);
+                .ShouldBe(expected: place == 35_000 ? ["step.ground.walk"] : ["zombie.moan", "zombie.step"]);
         ears.Characters.ShouldAllBe(elementPredicate: heard => Math.Abs(value: heard.Play.At.x - place) < 48_000);
     }
 
@@ -470,7 +470,7 @@ public sealed class CampaignSoundTests
         return JsonSerializer.SerializeToElement(value: new
         {
             Elapsed = elapsed,
-            Seed = 7,
+            Secret = "7",
             Waves = waves,
             Zombies = new[] { new { Id = "zombie-000001", X = x, Health = health } },
         });

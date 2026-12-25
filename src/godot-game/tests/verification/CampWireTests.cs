@@ -854,6 +854,7 @@ public sealed class CampWireTests
         }
 
         JsonObject campaign = CampaignRootTests.Section(root: root);
+        campaign["Secret"] = new string(c: 'A', count: 64);
         campaign["NextTrigger"] = 1;
         campaign["Portals"] = new JsonArray(items: [.. places.Select(selector: row => row.ShouldNotBeNull())
                 .Select(selector: row => new JsonObject

@@ -694,7 +694,7 @@ const judges = {
       {Id: 'retaliation', Kind: 'Retaliation', Trigger: 2, ReadyAt: 20, StartedAt: 100, WindowMs: 60}]
       .map(wave => ({...wave, SourceId: 'portal'}))},
   difficulty: {judge: rules.difficulty, mayBeEmpty: [],
-    good: {runs: [1, 4].map(players => ({players, seed: 7, waves: [{Id: 'wave.a', Count: 6, Stage: 0,
+    good: {runs: [1, 4].map(players => ({players, secret: 'A7', waves: [{Id: 'wave.a', Count: 6, Stage: 0,
       Weights: [75, 25], Quality: 'Q0'}]})),
     stage: {from: 0, to: 1, damage: {'zombie-2': 5}, before: [zombieSample('zombie-1'), zombieSample('zombie-2')],
       after: [zombieSample('zombie-1'), zombieSample('zombie-2', {Health: 60})]}}},
@@ -1803,7 +1803,7 @@ async function nights(state) {
   const home = wentHome(content, before, after, told.dead());
   const stayed = {...before, Zombies: before.Zombies.filter(zombie => !home.includes(zombie.Id))};
   if (!stayed.Zombies.length) throw new Error('CAMPAIGN_NO_LIVING_ZOMBIE at ' + before.Elapsed);
-  const change = {runs: [{players: 1, seed: after.Seed, waves: wavesOf(rows).map(({Id, Inputs}) => ({Id, Count:
+  const change = {runs: [{players: 1, secret: after.Secret, waves: wavesOf(rows).map(({Id, Inputs}) => ({Id, Count:
     Inputs.Count, Stage: Inputs.Stage, Weights: Inputs.Weights, Quality: Inputs.Quality}))}],
   stage: {from: 0, to: 1, before: living(stayed), after: living(after), damage: {}}};
   requireRule('difficulty', rules.difficulty(change));

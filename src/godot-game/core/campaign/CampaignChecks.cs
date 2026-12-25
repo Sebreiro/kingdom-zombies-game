@@ -35,6 +35,12 @@ internal static class CampaignChecks
     internal const int MaximumSpans = 64;
 
     /// <summary>
+    /// The number of hexadecimal digits of the secret, all with capital letters. It is the one form that
+    /// <see cref="RunCampaign.Initial"/> gives. A shorter secret could be found by trying.
+    /// </summary>
+    internal const int SecretLength = 64;
+
+    /// <summary>
     /// The highest number of a wave or an order. A run gives out no higher one, so each of its saves loads again. No
     /// honest run comes near it.
     /// </summary>
@@ -78,7 +84,8 @@ internal static class CampaignChecks
 
     /// <summary>
     /// Refuses another random contract, a counter below its first value or above the limit, a day marker after the
-    /// present day and a mark after the present time. An empty campaign has no entry and only zeros.
+    /// present day, a mark after the present time and a secret in another form. An empty campaign has no entry, no
+    /// secret and only zeros.
     /// </summary>
     private static void ValidateCounters(RunPublication root)
     {
@@ -92,11 +99,14 @@ internal static class CampaignChecks
                 && campaign.LastNightDay >= 0 && campaign.LastNightDay <= day
                 && campaign.LastDawnDay >= 0 && campaign.LastDawnDay <= day
                 && Past(time: campaign.LastMark, now: root.ElapsedMilliseconds), problem: "COUNTERS");
-        Require(valid: !campaign.IsEmpty || (campaign.Seed == 0 && campaign.NextTrigger == 0
-                && campaign.LastZombie == 0 && campaign.LastOrder == 0 && campaign.LastNightDay == 0
-                && campaign.LastDawnDay == 0 && campaign.LastMark == 0 && campaign.Waves.IsEmpty
+        Require(valid: !campaign.IsEmpty || (campaign.NextTrigger == 0 && campaign.LastZombie == 0
+                && campaign.LastOrder == 0 && campaign.LastNightDay == 0 && campaign.LastDawnDay == 0
+                && campaign.LastMark == 0 && campaign.Waves.IsEmpty
                 && campaign.Zombies.IsEmpty && campaign.Warriors.IsEmpty && campaign.Orders.IsEmpty
                 && campaign.Explored.IsEmpty && campaign.Outcome == CampaignOutcome.Open), problem: "COUNTERS");
+        Require(valid: campaign.Secret is { } secret && (campaign.IsEmpty ? secret.Length == 0
+                : secret.Length == SecretLength && secret.All(predicate: char.IsAsciiHexDigitUpper)),
+                problem: "SECRET");
     }
 
     /// <summary>

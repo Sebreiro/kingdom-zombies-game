@@ -1687,20 +1687,20 @@ const guestRecord = change => {
 };
 
 test('LanFacts_HiddenWord_NamesRoleAndWord', () => {
-  const audit = {...auditRow({Seed: 4711, RuntimeContract: 8, PortalHits: [], StashFunds: 0,
+  const audit = {...auditRow({Secret: 'A4711', RuntimeContract: 8, PortalHits: [], StashFunds: 0,
     Waves: [{Id: 'wave.a', ReadyAt: 1, TriggeredAt: 1, Released: 0, Inputs: {Stage: 1}}],
     Zombies: [{Id: 'zombie-1', Archetype: 'brute', Health: 65, Items: [{Definition: 'IT-01'}]}],
     Portals: [{Id: 'right.portal.1', LastDefenseAt: 5}]})};
   const names = lan.helpers.hiddenNames([audit]);
   const check = (change, secrets) => lan.helpers.hiddenFacts('guest-2', guestRecord(change), names, secrets);
-  assert.doesNotThrow(() => check(undefined, ['4711', 'wave.']));
+  assert.doesNotThrow(() => check(undefined, ['A4711', 'wave.']));
   assert.doesNotThrow(() => check(row => { row.survivors.World = null; }));
   assert.doesNotThrow(() => lan.helpers.hiddenFacts('guest-2', {survivors: null, campaign: null}, names), 'the menu');
   const places = {World: row => row.survivors.World, 'World.Hostiles[]': row => row.survivors.World.Hostiles[0],
     Brief: row => row.survivors.Brief, 'survivors.Views.own': row => row.survivors.Views.own,
     'survivors.Views.own.Rows[]': row => row.survivors.Views.own.Rows[0], hud: row => (row.hud = {}),
     campaign: row => row.campaign, 'campaign.Map': row => row.campaign.Map};
-  for (const word of ['Seed', 'Waves', 'ReadyAt', 'TriggeredAt', 'Released', 'LastDefenseAt', 'NextTrigger', 'Zombies',
+  for (const word of ['Secret', 'Waves', 'ReadyAt', 'TriggeredAt', 'Released', 'LastDefenseAt', 'NextTrigger', 'Zombies',
     'Archetype', 'Items', 'Inputs', 'StashFunds']) {
     for (const [name, place] of Object.entries(places)) {
       if (name + '.' + word === 'Brief.Zombies') continue;
@@ -1717,8 +1717,8 @@ test('LanFacts_HiddenWord_NamesRoleAndWord', () => {
   }
   assert.throws(() => check(row => { row.survivors.World = null; row.campaign.Rally = {Waves: 1}; }),
     {message: 'CAMPAIGN_LEAK guest-2 campaign.Rally.Waves'}, 'a short record is searched too');
-  assert.throws(() => lan.helpers.hiddenNames([]), /^Error: CAMPAIGN_SECRETS the audit has no Seed$/);
-  assert(lan.helpers.hiddenNames([auditRow({Seed: 1})]).has('ReadyAt'), 'a run without a wave');
+  assert.throws(() => lan.helpers.hiddenNames([]), /^Error: CAMPAIGN_SECRETS the audit has no Secret$/);
+  assert(lan.helpers.hiddenNames([auditRow({Secret: 'A1'})]).has('ReadyAt'), 'a run without a wave');
   assert.throws(() => lan.helpers.hiddenNames([{...audit, Waves: undefined}].map(row =>
     JSON.parse(JSON.stringify(row)))), /^Error: CAMPAIGN_SECRETS the audit has no Waves$/);
   assert.throws(() => check(row => { row.hud = {text: 'wave.regular.2'}; }, ['wave.']),
@@ -1737,11 +1737,11 @@ test('LanStart_SecondKitOrMorePeople_Rejected', () => {
   refuses(judge, sample => { sample.one.survivors[3] = 'survivor-09'; }, /^the survivors of both runs differ$/);
 });
 
-test('LanWaves_OtherSeedOrStrength_Rejected', () => {
+test('LanWaves_OtherSecretOrStrength_Rejected', () => {
   const {sameWaves: {judge}} = lan.judges;
-  refuses(judge, ({runs}) => { runs[1].seed = 8; }, /^the seeds are 7 and 8$/);
+  refuses(judge, ({runs}) => { runs[1].secret = 'A8'; }, /^the runs have two secrets$/);
   refuses(judge, ({runs}) => { runs[1].players = 1; }, /^the runs have 1 and 1 players$/);
-  refuses(judge, ({runs}) => { runs[1].waves[0].Count = 8; }, /^4 players have other waves than 1 with seed 7$/);
+  refuses(judge, ({runs}) => { runs[1].waves[0].Count = 8; }, /^4 players have other waves than 1 with the same secret$/);
   refuses(judge, ({runs}) => { runs[1].waves[0].Weights[0] = 70; }, /^4 players have other waves/);
 });
 

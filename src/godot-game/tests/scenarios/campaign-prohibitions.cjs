@@ -199,8 +199,8 @@ const rules = {
       });
   }),
 
-  // Runs with one seed have the same waves for every number of players, and a new stage changes no living zombie.
-  difficulty: judge({runs: [{players: 'number', seed: 'number', waves: [waveInputs()]}], stage: {from: 'number',
+  // Runs with one secret have the same waves for every number of players, and a new stage changes no living zombie.
+  difficulty: judge({runs: [{players: 'number', secret: 'text', waves: [waveInputs()]}], stage: {from: 'number',
     to: 'number', before: [zombieShape()], after: [zombieShape()], damage: {}}}, ({runs, stage}) => {
     if (stage.to <= stage.from) return 'the stage went from ' + stage.from + ' to ' + stage.to;
     return unequalWaves(runs) ?? first(stage.before, zombie => {
@@ -288,11 +288,11 @@ function zombieShape() {
   return {Id: 'text', Archetype: 'text', Maximum: 'number', Health: 'number', Items: [itemShape()]};
 }
 
-// The waves of two runs with one seed that differ, as the text of a violation.
+// The waves of two runs with one secret that differ, as the text of a violation.
 const unequalWaves = runs => first(runs, (run, index) => {
-  const other = runs.slice(0, index).find(entry => entry.seed === run.seed);
+  const other = runs.slice(0, index).find(entry => entry.secret === run.secret);
   return other && JSON.stringify(plainWaves(other)) !== JSON.stringify(plainWaves(run))
-    ? run.players + ' players have other waves than ' + other.players + ' with seed ' + run.seed : null;
+    ? run.players + ' players have other waves than ' + other.players + ' with the same secret' : null;
 });
 const plainWaves = run => run.waves.map(({Id, Count, Stage, Weights, Quality}) => [Id, Count, Stage, Weights, Quality])
   .sort((a, b) => a[0] < b[0] ? -1 : 1);

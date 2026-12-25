@@ -1507,7 +1507,7 @@ test('LanFinish_HiddenFactOrGuestAudit_FailsTheRow', async () => {
   const run = async change => {
     const asked = [];
     const {helpers: {finish}} = loadWith(lanFile, {
-      './campaign-headless.cjs': {...real, helpers: {...real.helpers, freshAudit: async () => ({Seed: 7}),
+      './campaign-headless.cjs': {...real, helpers: {...real.helpers, freshAudit: async () => ({Secret: 'A7'}),
         auditRows: () => [], allSteps: () => ['step']}},
       './campaign-headless-lan.cjs': {...shared, helpers: {...shared.helpers, hiddenNames: () => ['name'],
         hiddenFacts: (role, input) => { asked.push(role + ' ' + input); }, noGuestAudit: () => { asked.push('audit'); },

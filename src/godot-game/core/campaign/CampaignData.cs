@@ -10,7 +10,7 @@ namespace KingdomZombies.Core.Campaign;
 /// <summary>The campaign section of a run snapshot. Its rows are the records of the state itself.</summary>
 internal sealed class CampaignData
 {
-    public required int Seed { get; init; }
+    public required string Secret { get; init; }
     public required string RuntimeContract { get; init; }
     public required long NextTrigger { get; init; }
     public required long LastZombie { get; init; }

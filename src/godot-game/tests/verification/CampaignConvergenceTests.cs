@@ -130,7 +130,7 @@ public sealed class CampaignConvergenceTests
     }
 
     /// <summary>
-    /// Every start mode of the camp gives its own run with its own seed, twice the same, whatever started in between.
+    /// Every start mode of the camp gives its own run with its own secret, twice the same, whatever started in between.
     /// The list here and the list of the game are equal, so a new mode needs a row. A name that only looks like a mode
     /// is none.
     /// </summary>
@@ -143,14 +143,14 @@ public sealed class CampaignConvergenceTests
         string rule = source[start..source.IndexOf(value: ';', startIndex: start)];
         rule.Split(separator: '"').Where(predicate: (_, index) => index % 2 == 1).ShouldBe(expected: _modes);
         var runs = new Dictionary<string, string>(comparer: StringComparer.Ordinal);
-        List<long> seeds = [];
+        List<string> secrets = [];
         foreach (string mode in _modes)
         {
             RunCombatFixture.IsCamp(mode: mode).ShouldBeTrue(customMessage: mode);
             FoundationSession run = Start(mode: mode);
             run.FixtureMode.ShouldBe(expected: mode);
             runs.Add(key: mode, value: Encoding.UTF8.GetString(bytes: run.CaptureRunSnapshot()));
-            seeds.Add(item: Seed(text: Audit(run: run).GetRawText()));
+            secrets.Add(item: Secret(text: Audit(run: run).GetRawText()));
         }
 
         foreach (string mode in _modes)
@@ -159,7 +159,7 @@ public sealed class CampaignConvergenceTests
                     expected: runs[key: mode]);
         }
 
-        seeds.ShouldBeUnique();
+        secrets.ShouldBeUnique(comparer: StringComparer.Ordinal);
         foreach (string name in new[] { "camp-new", "Camp", "camp ", "c\u0430mp", "camp\u2010siege", "" })
         {
             RunCombatFixture.IsCamp(mode: name).ShouldBeFalse();
@@ -338,7 +338,7 @@ public sealed class CampaignConvergenceTests
 
     /// <summary>
     /// The same start with the same steps gives the same rows, letter by letter, also in a session with another ID. The
-    /// seed is in every row. A start mode has one fixed seed, and an ordinary run has the seed of its session ID. A
+    /// secret is in every row. A start mode has one fixed secret, and an ordinary run has the one that its host drew. A
     /// driver request that is sent twice has one effect, and reading a row twice changes nothing.
     /// </summary>
     [Fact]
@@ -348,19 +348,20 @@ public sealed class CampaignConvergenceTests
         Scenario(run: Start(mode: "camp-siege")).ShouldBe(expected: first);
         Scenario(run: Start(mode: "camp-siege", id: "another")).ShouldBe(expected: first);
         Scenario(run: Start(mode: "camp-siege"), twice: true).ShouldBe(expected: first);
-        long seed = first.Select(selector: Seed).Distinct().ShouldHaveSingleItem();
-        long[] others = [.. new[]
+        string secret = first.Select(selector: Secret).Distinct(
+                comparer: StringComparer.Ordinal).ShouldHaveSingleItem();
+        string[] others = [.. new[]
         {
             Start(mode: "camp-last-portal"), Ordinary(id: "scenario"), Ordinary(id: "another"),
-        }.Select(selector: run => Seed(text: Audit(run: run).GetRawText()))];
-        others.Append(element: seed).ShouldBeUnique();
-        Seed(text: Audit(run: Ordinary(id: "another")).GetRawText()).ShouldBe(expected: others[2]);
+        }.Select(selector: run => Secret(text: Audit(run: run).GetRawText()))];
+        others.Append(element: secret).ShouldBeUnique(comparer: StringComparer.Ordinal);
+        Secret(text: Audit(run: Ordinary(id: "another")).GetRawText()).ShouldBe(expected: others[2]);
     }
 
     /// <summary>
     /// Two hosts with three guests each play at the same time. Each guest has the truth of its own host and nothing of
-    /// the other one: the seeds, the waves and the end are its own. A guest gets no word about the seed, the waves or a
-    /// portal that nobody has seen, and only the owner of a run can read its audit.
+    /// the other one: the secrets, the waves and the end are its own. A guest gets no word about the secret, the
+    /// waves or a portal that nobody has seen, and only the owner of a run can read its audit.
     /// </summary>
     [Fact]
     public void Phase08_E164_HostsAndPeers_KeepOneTruthEach()
@@ -384,8 +385,8 @@ public sealed class CampaignConvergenceTests
             root.Campaign.Waves.ShouldNotBeEmpty();
             string[] hidden = [.. root.Campaign.Portals.Where(predicate: portal => !Seen(root: root, portal: portal))
                     .Select(selector: portal => portal.Id)];
-            string[] secrets = ["\"Seed\"", "\"Waves\"", "\"NextTrigger\"", "\"LastDefenseAt\"", "\"wave.", .. hidden,
-                .. tables.Select(selector: other => Text(number: Root(run: other.Run).Campaign.Seed))];
+            string[] secrets = ["\"Secret\"", "\"Waves\"", "\"NextTrigger\"", "\"LastDefenseAt\"", "\"wave.", .. hidden,
+                .. tables.Select(selector: other => Root(run: other.Run).Campaign.Secret)];
             table.Host.ReadCampaignAudit().ShouldNotBeNull();
             foreach (FoundationCoordinator guest in table.Guests)
             {
@@ -403,7 +404,8 @@ public sealed class CampaignConvergenceTests
         health.ShouldBe(expected: [2200, 2197]);
         unseen.ShouldBe(expected: [4, 6]);
 
-        tables.Select(selector: table => Root(run: table.Run).Campaign.Seed).ShouldBeUnique();
+        tables.Select(selector: table => Root(run: table.Run).Campaign.Secret).ShouldBeUnique(
+                comparer: StringComparer.Ordinal);
         Hit(run: tables[1].Run, damage: 10_000, sequence: 4);
         tables.Select(selector: table => Converge(table: table).VictoryShown).ShouldBe(expected: [false, true]);
     }
@@ -495,10 +497,10 @@ public sealed class CampaignConvergenceTests
         return FormattableString.Invariant(formattable: $"{number}");
     }
 
-    private static long Seed(string text)
+    private static string Secret(string text)
     {
         using var document = JsonDocument.Parse(json: text);
-        return Number(row: document.RootElement, name: "Seed");
+        return document.RootElement.GetProperty(propertyName: "Secret").GetString().ShouldNotBeNull();
     }
 
     /// <summary>Finds the survivor of a player.</summary>

@@ -520,14 +520,14 @@ public sealed class CampaignFixtureTests
         FoundationSession session = BeforeDawn();
         RunPublication root = Root(session: session);
         JsonElement audit = Audit(session: session);
-        Names(row: audit).ShouldBe(expected: "Elapsed Day Seed RuntimeContract NextTrigger LastZombie LastOrder"
+        Names(row: audit).ShouldBe(expected: "Elapsed Day Secret RuntimeContract NextTrigger LastZombie LastOrder"
                 + " LastMark Waves Zombies People StashFunds Portals PortalHits Explored Warriors Orders Outcome");
         (audit.GetProperty(propertyName: "Elapsed").GetInt64(), audit.GetProperty(propertyName: "Day").GetInt32(),
-                audit.GetProperty(propertyName: "Seed").GetInt32(), Text(row: audit, name: "RuntimeContract"),
+                Text(row: audit, name: "Secret"), Text(row: audit, name: "RuntimeContract"),
                 audit.GetProperty(propertyName: "NextTrigger").GetInt64(), audit.GetProperty(propertyName: "LastZombie")
                         .GetInt64(), audit.GetProperty(propertyName: "LastOrder").GetInt64(),
                 audit.GetProperty(propertyName: "LastMark").GetInt64()).ShouldBe(expected: (898_500, 1,
-                        root.Campaign.Seed, root.Campaign.RuntimeContract, 2, 1, 1, 44));
+                        root.Campaign.Secret, root.Campaign.RuntimeContract, 2, 1, 1, 44));
         Json(audit: audit, name: "Waves").ShouldBe(expected: """
                 [{"Id":"wave.defense.right.portal.1.1","Kind":"Defense","SourceId":"right.portal.1","Trigger":1,
                 "TriggeredAt":896500,"ReadyAt":898500,"StartedAt":898500,"Released":1,"Inputs":{"Stage":0,"Count":6,
@@ -657,7 +657,7 @@ public sealed class CampaignFixtureTests
                                 row.GetRawText())).Append(element: view.World.ShouldNotBeNull().GetRawText()));
         sent.ShouldContain(expected: "\"Rallies\"");
         string known = Audit(session: host).GetRawText();
-        foreach (string secret in new[] { "\"Seed\"", "\"Waves\"", "\"NextTrigger\"", "\"Warriors\"",
+        foreach (string secret in new[] { "\"Secret\"", "\"Waves\"", "\"NextTrigger\"", "\"Warriors\"",
                 "zombie-000001", "wave.", "left.portal.1", "left.portal.2", "left.portal.3", "right.portal.1",
                 "right.portal.2", "right.portal.3" })
         {
