@@ -162,7 +162,7 @@ The hub also disposes the wrappers it can name, so less is left to the collector
 
 ## Sounds that play when the game quits
 
-**Symptom.** A game that quits while sounds play prints this at exit:
+**Symptom.** A game that quits while sounds play often prints this at exit:
 
 ```text
 WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).
@@ -170,18 +170,20 @@ WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for deta
 
 The number changes with the sounds that play. The process still ends with code 0.
 
-**Cause.** With `--verbose` each playing sound leaves two objects: one `AudioStreamPlaybackWAV` and one `AudioStreamWAV`. The engine frees a stopped sound only in its next audio step, and that step does not come any more.
+**Cause.** With `--verbose` each playing sound leaves two objects: one `AudioStreamPlaybackWAV` and one `AudioStreamWAV`. The engine frees a stopped sound only in its next audio step. At the end of the game it is chance whether that step still comes.
 
-**Evidence.** A small scene with three playing sounds that quits, six runs each ([record](../../.planning/phases/08-zombie-campaign-and-outcomes/08-REVIEW.md), "Repairs before the baseline", point 16):
+**Evidence.** A small scene with three playing sounds that quits, 20 headless runs each ([record](../../.planning/phases/08-zombie-campaign-and-outcomes/08-ENGINE-SOUND-EXIT.md) with the scene, the command and the output):
 
 | Scene | Leaked objects |
 | --- | --- |
-| Quits while three sounds play | 6 in 6 of 6 runs |
-| Stops the three players in `_ExitTree` and quits | 6 in 6 of 6 runs |
-| Stops them 30 frames before it quits | 0 in 6 of 6 runs |
+| Quits while three sounds play | 6 in 13 of 20 runs |
+| Stops the three players in `_ExitTree` and quits | 6 in 10 of 20 runs |
+| Stops them 5 frames (34 ms) before it quits | 6 in 6 of 20 runs |
+| Stops them 30 frames (207 ms) before it quits | 0 in 20 of 20 runs |
+| Stops them and waits for one audio step and one frame | 0 in 80 of 80 runs |
 
-Four sounds give the 8 objects that some headless runs of the game show.
+Each run leaks every sound or none. Four sounds give the 8 objects that some headless runs of the game show.
 
 **No workaround.** The system frees the memory of the process at once, so a player loses nothing. A repair would hold back the end of the game for some frames on each way out: the menu, the window and the test drivers. The game stops its players in `_ExitTree`, which is right but does not change the message.
 
-**What to do.** Ignore the message in a scenario or in play. A check that needs an empty error output must stop its sounds some frames before it quits.
+**What to do.** Ignore the message in a scenario or in play. A check that needs an empty error output must stop its sounds 30 frames before it quits, or wait for one audio step.
