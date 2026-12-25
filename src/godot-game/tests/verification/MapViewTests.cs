@@ -246,6 +246,24 @@ public sealed class MapViewTests
         MapModel.Lanes(content: Read(world: World())).ShouldBeEmpty();
     }
 
+    /// <summary>
+    /// The line of another player is cut at 240 px, the own line is not: it has only fixed text, which needs 338 px in
+    /// the expanded catalog. Beside its token it stays inside the frame everywhere.
+    /// </summary>
+    [Fact]
+    public void LaneText_OwnLine_IsNotCut()
+    {
+        MapLayout.LaneTextWidth(own: false).ShouldBe(expected: 240);
+        int own = MapLayout.LaneTextWidth(own: true);
+        own.ShouldBeGreaterThanOrEqualTo(expected: 338);
+        for (int units = -320; units <= 320; units++)
+        {
+            double left = MapModel.NameLeft(tokenX: MapModel.Window(units: units), width: own);
+            left.ShouldBeGreaterThanOrEqualTo(expected: 0);
+            (left + own).ShouldBeLessThanOrEqualTo(expected: 1224);
+        }
+    }
+
     /// <summary>A name beside a token near the right edge stands left of it, so it never leaves the frame.</summary>
     [Fact]
     public void LaneName_NearTheRightEdge_StandsLeftOfTheToken()

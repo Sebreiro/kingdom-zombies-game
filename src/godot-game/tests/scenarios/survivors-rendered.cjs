@@ -84,7 +84,7 @@ function copy(id, values = {}) {
 const pendingCopy = new Set(['Opening inventory…', 'Opening stash page…', copy('camp.pending.opening')]);
 // Every observed run text (FoundationDrawObserver): the HUD, workspace, spectator card, transfer notice, camp window,
 // site panel, camp world cue and campaign layers, the world help and each roster row. Only a player name on the map may
-// be cut; campaign-window.cjs judges its width.
+// be cut, and campaign-window.cjs judges its width; the own line (Own_) has no name and must be whole.
 const textLayers = new RegExp('^(?!CampaignMap/Body/Picture/Player_\\d+$)(?:(?:RunHud|InventoryWorkspace|SpectatorCard|ControlTransferred|CampWindow|SitePanel'
   + '|CampCues|MapStrip|CampaignMap|RallyPanel|OutcomeCard|DefeatScreen)(?:/|$)|Hint$|Roster/[^/]+$)');
 // FoundationInventoryWorkspace.PointerMove starts a drag once the pointer is this far from the press.

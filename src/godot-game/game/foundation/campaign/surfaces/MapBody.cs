@@ -159,7 +159,8 @@ internal sealed class MapBody : IDisposable
     }
 
     /// <summary>
-    /// Adds one line for each player. A long name ends in an ellipsis; the number in front of it always stays.
+    /// Adds one line for each player. A long name ends in an ellipsis; the number in front of it always stays. The own
+    /// line has its own node name, so a check can ask for its whole text.
     /// </summary>
     private void AddNames(ImmutableArray<MapMarker> lanes, MapLayout places)
     {
@@ -169,9 +170,9 @@ internal sealed class MapBody : IDisposable
         {
             Label label = _layout.Caption(parent: _picture, text: MapModel.LaneName(copy: _context.Copy, player: lane),
                     height: MapLayout.LaneHeight);
-            label.Name = "Player_" + lane.Slot.ToString(provider: CultureInfo.InvariantCulture);
+            label.Name = (lane.Own ? "Own_" : "Player_") + lane.Slot.ToString(provider: CultureInfo.InvariantCulture);
             (float width, bool cut) = FoundationCampInteraction.Fit(measured: label.GetCombinedMinimumSize().X,
-                    available: MapLayout.LaneNameWidth);
+                    available: MapLayout.LaneTextWidth(own: lane.Own));
             if (cut)
             {
                 label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;

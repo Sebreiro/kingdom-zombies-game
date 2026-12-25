@@ -75,6 +75,15 @@ internal sealed record MapLayout
     }
 
     /// <summary>
+    /// Gets how wide the line of a player may be. A line with a name is cut; the own line has only fixed text and is
+    /// never cut, because half of the frame always has room for it beside the token.
+    /// </summary>
+    internal static int LaneTextWidth(bool own)
+    {
+        return own ? (FrameWidth / 2) - Margin : LaneNameWidth;
+    }
+
+    /// <summary>
     /// Gets the X of the column with the name of a portal: centred on the portal, but never outside the frame.
     /// </summary>
     internal static double NameColumn(double portalX)

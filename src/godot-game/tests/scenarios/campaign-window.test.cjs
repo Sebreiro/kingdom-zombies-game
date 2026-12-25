@@ -121,7 +121,7 @@ test('Uncovered_CoveredControl_IsAViolation', async t => {
 });
 
 test('TextFits_CutOrCrossingText_IsAViolation', async t => {
-  const texts = [paths.mapTitle, paths.mapNote, paths.portalName, paths.playerName, paths.legend];
+  const texts = [paths.mapTitle, paths.mapNote, paths.portalName, paths.ownName, paths.legend];
   assert.equal(textFits(recorded.map, texts), null);
   assert.equal(textFits(recorded.play, [paths.clock, paths.hint]), null);
   const bad = {
@@ -209,7 +209,7 @@ test('MarkersOf_EachMarker_StandsAtItsPlace', async t => {
     });
     assert.match(markersOf(without(paths.strip), picture, map), /strip has no rectangle/);
     assert.match(markersOf(without(paths.mapPicture), picture, map), /map has no rectangle/);
-    assert.match(markersOf(without(paths.playerName + '1'), picture, map), /no row for a player/);
+    assert.match(markersOf(without(paths.ownName + '1'), picture, map), /no row for a player/);
     assert.match(markersOf(without(paths.map), picture, map), /disagree/);
     assert.match(markersOf(open, picture, {...map, Markers: []}), /no markers/);
     assert.match(markersOf(open, picture, undefined), /no markers/);
@@ -303,17 +303,19 @@ test('SettledView_CampaignSurface_IsJudged', async t => {
         false, 'a button outside its panel');
     });
   }
-  // The contract lets only a player name on the map end in an ellipsis. `uncovered` judges its width.
+  // The contract lets only a player name on the map end in an ellipsis. `uncovered` judges its width. The own line has
+  // no name in it.
   const name = path => ({width: 1280, height: 720, input: {}, controls: [{...entry('CampaignMap'), path,
     clipped: true}]});
   assert.equal(rendered.settledView(name('CampaignMap/Body/Picture/Player_1')), true);
   assert.equal(rendered.settledView(name('CampaignMap/Body/Picture/Player_1/More')), false);
-  const cut = width => changed('map', draw => {
-    const label = draw.controls.find(entry => /\/Player_1$/.test(entry.path));
+  assert.equal(rendered.settledView(name('CampaignMap/Body/Picture/Own_1')), false, 'the own line is cut');
+  const cut = width => changed('lanFourMap', draw => {
+    const label = draw.controls.find(entry => /\/Player_2$/.test(entry.path));
     Object.assign(label, {clipped: true, drawn: {...label.drawn, right: label.drawn.left + width}});
   });
   assert.equal(uncovered(cut(240)), null);
-  assert.match(uncovered(cut(120)), /Player_1 is cut before 240 px/);
+  assert.match(uncovered(cut(120)), /Player_2 is cut before 240 px/);
 });
 
 // ---------------------------------------------------------------------------------------------------------------

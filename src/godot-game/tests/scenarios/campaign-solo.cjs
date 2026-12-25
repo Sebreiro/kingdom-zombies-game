@@ -45,7 +45,7 @@ async function openMap(state, peer) {
 // ---------------------------------------------------------------------------------------------------------------
 // campaign.solo.map
 
-const mapTexts = [paths.mapTitle, paths.mapNote, paths.portalName, paths.playerName, paths.legend];
+const mapTexts = [paths.mapTitle, paths.mapNote, paths.portalName, paths.ownName, paths.legend];
 const SunTimes = [60_000, 300_000, 560_000];
 
 async function mapCase(state) {
@@ -838,7 +838,7 @@ async function expandedCase(state) {
   await walk(state, peer, 77_000, 'the place in front of the right portal');
   await openMap(state, peer);
   const map = await outcome(state, peer, 'expanded-map', (row, draw) => mapOpen(draw)
-    && (textFits(draw, mapTexts.filter(name => name !== paths.mapNote && name !== paths.playerName))
+    && (textFits(draw, mapTexts.filter(name => name !== paths.mapNote))
       ?? window.reachable(draw, [paths.mapClose])));
   // The long texts push the note below the frame. One click on the free part of the scroll bar brings it up.
   await run.click(state, peer, {x: 1252, y: 616});

@@ -34,6 +34,7 @@ const paths = Object.freeze({
   mapClose: 'CampaignMap/Close',
   mapPicture: 'CampaignMap/Body/Picture',
   portalName: 'CampaignMap/Body/Picture/Portal_',
+  ownName: 'CampaignMap/Body/Picture/Own_',
   playerName: 'CampaignMap/Body/Picture/Player_',
   legend: 'CampaignMap/Body/Picture/Legend_',
   mapNote: 'CampaignMap/Body/Picture/Note',
@@ -73,6 +74,7 @@ const sources = Object.freeze({
     Body: ['MapBody.cs', 'Name = "Body"'],
     Picture: ['MapBody.cs', 'Name = "Picture"'],
     Portal_: ['MapBody.cs', '"Portal_"'],
+    Own_: ['MapBody.cs', '"Own_"'],
     Player_: ['MapBody.cs', '"Player_"'],
     Legend_: ['MapBody.cs', '"Legend_"'],
     Note: ['MapBody.cs', 'name: "Note"'],
@@ -343,13 +345,15 @@ function stripMarks(draw, map) {
 // The band lies 8 px below the names of the portals and 8 px above the rows of the players (MapLayout).
 function mapMarks(draw, map) {
   const picture = edges(found(draw, paths.mapPicture));
-  const [[portal], lanes] = named(draw, [paths.portalName, paths.playerName]).map(({entries}) => entries);
+  const [[portal], own, others] = named(draw, [paths.portalName, paths.ownName, paths.playerName])
+    .map(({entries}) => entries);
+  const lanes = [...own, ...others];
   if (!lanes.length) return null;
   const [HeaderBottom, NamesTop, TextLine, Gap] = [46, 56, 24, 8];
   const top = portal ? edges(portal).bottom + Gap : picture.top + NamesTop + TextLine + Gap - HeaderBottom;
   const height = Math.min(...lanes.map(entry => edges(entry).top)) - Gap - top;
   const tokens = playersOf(draw, map).map(player => ({player, lane: lanes.find(({path: name}) => name
-    === paths.playerName + player.id.slice('player-'.length))}));
+    === (player.own ? paths.ownName : paths.playerName) + player.id.slice('player-'.length))}));
   if (tokens.some(({lane}) => !lane)) return null;
   return [...map.Markers.filter(({Kind}) => Kind !== 'player').map(marker => fixedMark(marker, Band, top, height)),
     ...tokens.map(({player, lane}) => tokenMark(player, lane.y))];
