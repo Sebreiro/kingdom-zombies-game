@@ -2933,10 +2933,12 @@ test('Contested_Run4GuestDraws_OldPassIsNowAFailure', async t => {
   });
   // Repair-13 review repair13R-IN-02: the accepted focused draw is at least two past the last draw on disk once the
   // driver acknowledged the foreground, so a stale focused draw flushed around the request is never taken.
-  const focusPeer = t => {
+  // A focus that comes ends its wait at once, so it has the normal limit and a slow PC cannot fail it. Only a focus that
+  // must never come waits for its whole limit, and that one is short.
+  const focusPeer = (t, limit = 12_000) => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-camp-focus-'));
     t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
-    const peer = {role: 'guest-1', pid: 14040, nonce: 'nonce-1', profile: 'profile-1', directory, budget: () => 400};
+    const peer = {role: 'guest-1', pid: 14040, nonce: 'nonce-1', profile: 'profile-1', directory, budget: () => limit};
     const write = ([drawFrame, focused]) => fs.appendFileSync(path.join(directory, 'draws.ndjson'), JSON.stringify({
       pid: peer.pid, nonce: peer.nonce, role: peer.role, profile: peer.profile, drawn: true, drawFrame, focused,
       controls: [], input: {}}) + '\n');
@@ -2958,7 +2960,7 @@ test('Contested_Run4GuestDraws_OldPassIsNowAFailure', async t => {
     assert.equal(focused.drawFrame, 2071);
   });
   await t.test('stale focused draws flushed around the request fail the focus', async t => {
-    const {peer, write, input} = focusPeer(t);
+    const {peer, write, input} = focusPeer(t, 400);
     write([2067, true]);
     // 2068 is flushed before the acknowledgement and 2069 is the first draw after the mark (2068); both still carry
     // the focus the peer held before, and no later draw is focused.
