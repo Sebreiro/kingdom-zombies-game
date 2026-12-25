@@ -78,7 +78,7 @@ internal sealed record CampJobBoard
             Selected = selected,
             Heading = Wording.RowTitle(copy: context.Copy, id: selected, count: listed.Length, limit: null),
             People = [.. listed.Select(selector: item => new CampRosterRow(id: item.Id, label: labels[item.Id],
-                    activity: Activity(context: context, person: item),
+                    activity: Activity(camp: camp, person: item),
                     selected: Reader.Same(left: item.Id, right: person),
                     highlighted: highlighted.Contains(item: item.Id)))],
             Empty = !listed.IsEmpty ? null : jobs.FirstOrDefault(predicate: job =>
@@ -336,12 +336,13 @@ internal sealed record CampJobBoard
     }
 
     /// <summary>Words the second line of a person: the job and the player, or the activity.</summary>
-    private static string Activity(CampRosterContext context, CampRosterPerson person)
+    private static string Activity(Inputs camp, CampRosterPerson person)
     {
+        CampRosterContext context = camp.Context;
         return person.ControllerSlot is { } slot ? context.Copy.Format(id: "camp.people.person-controlled", arguments:
                 [CampCopyArgument.Label(name: "role", value: Wording.RowName(copy: context.Copy, id: person.Role)),
                     CampCopyArgument.Integer(name: "slot", value: slot)])
-                : Wording.Activity(copy: context.Copy, person: person, world: context.World);
+                : Wording.Activity(copy: context.Copy, person: person, world: context.World, works: camp.Works);
     }
 
     /// <summary>

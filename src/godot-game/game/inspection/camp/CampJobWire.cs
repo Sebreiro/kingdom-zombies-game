@@ -105,10 +105,6 @@ internal static class CampJobWire
     /// </summary>
     private const int Health = 100;
 
-    /// <summary>The wood that a building stores for each worker: 20, 40 and 60 for the sawmill, 10 for the workshop.
-    /// </summary>
-    private const int WoodPerWorker = 10;
-
     /// <summary>The finished part and the whole of the work of a paid order.</summary>
     private const int WorkDone = 30;
     private const int WorkTotal = 90;
@@ -283,7 +279,7 @@ internal static class CampJobWire
         bool bench = Same(left: building.Kind, right: "workshop");
         int busy = At(camp: camp, activity: bench ? "Crafting" : "Sawing", id: building.Id);
         int inside = Same(left: camp.Time, right: "day") ? busy : 0;
-        int store = building.Capacity * WoodPerWorker;
+        int store = building.WoodStore;
         bool waits = building.Waiting is not null;
         var set = new Dictionary<string, object?>(comparer: StringComparer.Ordinal)
         {

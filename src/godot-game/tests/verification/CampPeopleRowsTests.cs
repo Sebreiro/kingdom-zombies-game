@@ -369,7 +369,7 @@ public sealed class CampPeopleRowsTests
     {
         return CampRosterWording.Activity(copy: Fixture.English, person: new CampRosterPerson(id: "survivor-02",
                 ordinal: 2, role: job, activity: kind, targetId: target, reason: null, atMainBuilding: true,
-                controllerSlot: null), world: world);
+                controllerSlot: null), world: world, works: CampWorksReader.Read(world: world, items: null));
     }
 
     /// <summary>

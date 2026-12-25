@@ -151,9 +151,11 @@ public sealed class CampConvergenceTests
         {
             session.Step(elapsedMilliseconds: step);
             JsonElement world = session.ReadRunPublic().ShouldNotBeNull().world;
+            ImmutableArray<CampWorksRow> works = CampWorksReader.Read(world: world, items: null);
             foreach (CampRosterPerson person in CampRosterReader.People(world: world))
             {
-                CampRosterWording.Activity(copy: copy, person: person, world: world).ShouldNotBeNullOrEmpty();
+                CampRosterWording.Activity(copy: copy, person: person, world: world, works: works)
+                        .ShouldNotBeNullOrEmpty();
                 _ = seen.Add(item: person.Activity);
             }
         }
@@ -162,13 +164,14 @@ public sealed class CampConvergenceTests
                 seen.Contains(item: "Guarding")).ShouldBe(expected: (true, true, true, true));
         seen.Contains(item: "Sheltering").ShouldBeTrue();
         JsonElement last = session.ReadRunPublic().ShouldNotBeNull().world;
+        ImmutableArray<CampWorksRow> rows = CampWorksReader.Read(world: last, items: null);
         CampRosterPerson idle = CampRosterReader.People(world: last).First(predicate: row =>
                 row.ControllerSlot is null);
         foreach (string kind in Enum.GetNames<CampActivityKind>().Where(predicate: name =>
                 name is not ("Gathering" or "Building" or "Repairing" or "Guarding")))
         {
             CampRosterWording.Activity(copy: copy, person: idle with { Activity = kind, TargetId = null },
-                    world: last).ShouldNotBeNullOrEmpty(customMessage: kind);
+                    world: last, works: rows).ShouldNotBeNullOrEmpty(customMessage: kind);
         }
 
         TestContext.Current.TestOutputHelper?.WriteLine(message: "ROSTER_SEEN " + string.Join(separator: ",",
@@ -519,8 +522,9 @@ public sealed class CampConvergenceTests
         FoundationRunReadback readback = room.Host.ReadRunRender().ShouldNotBeNull();
         JsonElement world = readback.World.ShouldNotBeNull();
         ImmutableArray<CampRosterPerson> people = CampRosterReader.People(world: world);
+        ImmutableArray<CampWorksRow> works = CampWorksReader.Read(world: world, items: null);
         int length = people.Sum(selector: person => CampRosterWording.Activity(copy: copy, person: person,
-                world: world).Length);
+                world: world, works: works).Length);
         watch.Stop();
         length.ShouldBeGreaterThan(expected: 0);
         return watch.Elapsed.TotalMilliseconds;

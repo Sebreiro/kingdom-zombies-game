@@ -14,6 +14,10 @@ namespace KingdomZombies.Foundation.Inventory;
 /// Builds the theme of the run screens from the packaged font and the rust and blood sheet, loads the item definitions
 /// and the generated icon sheet, owns the survivor figure between the equipment slots, and builds the details text of
 /// an item with the damage and the armor of the combat document.
+/// <para>
+/// The inspection hub builds this class for its camp window. So every loaded resource goes through
+/// <see cref="HubResources.Keep"/>, which holds it while a hub is open and does nothing in the game.
+/// </para>
 /// </summary>
 internal sealed class FoundationInventoryArt : IDisposable
 {
@@ -38,9 +42,10 @@ internal sealed class FoundationInventoryArt : IDisposable
     {
         gateway.RequireThread();
         _gateway = gateway;
-        Theme packaged = ResourceLoader.Load<Theme>(path: "res://assets/ui/InspectionTheme.tres")
+        Theme packaged = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                path: "res://assets/ui/InspectionTheme.tres"))
                 ?? throw new InvalidDataException(message: "INVENTORY_THEME");
-        Texture2D sheet = ResourceLoader.Load<Texture2D>(path: InterfaceSheet)
+        Texture2D sheet = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(path: InterfaceSheet))
                 ?? throw new InvalidDataException(message: "INVENTORY_INTERFACE_SHEET");
         Theme = StyleTheme.Build(gateway: gateway, font: packaged.DefaultFont, sheet: sheet);
         Figure = new InventoryPaneFigure(gateway: gateway);
@@ -166,7 +171,7 @@ internal sealed class FoundationInventoryArt : IDisposable
             throw new InvalidDataException(message: "INVENTORY_ICON_ATLAS");
         }
 
-        Texture2D texture = ResourceLoader.Load<Texture2D>(path: IconSheet)
+        Texture2D texture = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(path: IconSheet))
                 ?? throw new InvalidDataException(message: "INVENTORY_ICON_TEXTURE");
         var rectangle = new Rect2(x: layout[0].GetSingle(), y: layout[1].GetSingle(), width: layout[2].GetSingle(),
                 height: layout[3].GetSingle());

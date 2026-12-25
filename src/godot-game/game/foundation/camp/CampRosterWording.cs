@@ -55,9 +55,11 @@ internal static class CampRosterWording
     /// the line of <see cref="CampWaitLines.Stuck"/> while it stands at its work and cannot go on, otherwise the
     /// camp.activity row of its committed kind with its food, site or post. An unresolvable target fails closed
     /// (CAMP_ROSTER_TARGET). Fleeing, Defending and Retreating keep the committed interruption visible (D-17). During
-    /// the alarm of the bell a Defending survivor defends the camp, like the ones that muster.
+    /// the alarm of the bell a Defending survivor defends the camp, like the ones that muster. The caller reads the
+    /// <paramref name="works"/> of the world once for all people (<see cref="CampWorksReader"/>).
     /// </summary>
-    internal static string Activity(FoundationCampCopy copy, CampRosterPerson person, JsonElement world)
+    internal static string Activity(FoundationCampCopy copy, CampRosterPerson person, JsonElement world,
+            ImmutableArray<CampWorksRow> works)
     {
         CampRosterRole? job = FoundationCampRoster.Roles.FirstOrDefault(predicate: role =>
                 Reader.Same(left: role.Id, right: person.Role));
@@ -66,7 +68,7 @@ internal static class CampRosterWording
             return copy.Text(id: carry);
         }
 
-        if (CampWaitLines.Stuck(world: world, person: person, site: job?.Site) is { } stuck)
+        if (CampWaitLines.Stuck(works: works, person: person, site: job?.Site) is { } stuck)
         {
             return copy.Text(id: stuck);
         }
@@ -81,7 +83,7 @@ internal static class CampRosterWording
                                     detail: person.Id)))]),
             "Guarding" => copy.Format(id: "camp.activity.guarding", arguments: [CampCopyArgument.Label(name: "post",
                     value: Post(copy: copy, world: world, target: person.TargetId))]),
-            "Defending" when Alarm(world: world) => copy.Text(id: "camp.activity.alarm"),
+            "Defending" when works.Any(predicate: row => row.Alarm is true) => copy.Text(id: "camp.activity.alarm"),
             _ => copy.Text(id: Reader.Activities[person.Activity]),
         };
     }
@@ -318,12 +320,6 @@ internal static class CampRosterWording
         string second = right.TrimStart(trimChar: '0');
         return first.Length != second.Length ? first.Length.CompareTo(value: second.Length)
                 : string.CompareOrdinal(strA: first, strB: second);
-    }
-
-    /// <summary>Says whether the alarm of the bell is on: a Works row carries the flag.</summary>
-    private static bool Alarm(JsonElement world)
-    {
-        return CampWorksReader.Read(world: world, items: null).Any(predicate: row => row.Alarm is true);
     }
 
     /// <summary>Names the food of a Gathering target: a Plants row's food, or a sale food ID itself.</summary>

@@ -28,6 +28,12 @@ internal sealed record CampJobBuilding
     /// <summary>Gets the places or the workers of the level.</summary>
     internal required int Size { get; init; }
 
+    /// <summary>Gets the wood that the store of the level holds; 0 for a barracks and before level 1.</summary>
+    internal required int Wood { get; init; }
+
+    /// <summary>Gets the wood that the store holds at most now: none while the building does not stand.</summary>
+    internal int WoodStore => Standing ? Wood : 0;
+
     /// <summary>Gets the places or the workers of now: none while the building does not stand.</summary>
     internal int Capacity => Standing ? Size : 0;
 }

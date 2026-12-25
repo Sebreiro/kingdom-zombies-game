@@ -200,6 +200,8 @@ internal sealed record CampJobSample
                 Standing = state is { } row && Flag(id: id, value: row, key: "standing"),
                 Waiting = state is { } stopped ? Optional(value: stopped, key: "waiting") : null,
                 Size = tier == 0 ? 0 : sizes[tier - 1].GetInt32(),
+                Wood = tier == 0 || job is null ? 0
+                        : site.GetProperty(propertyName: "wood")[tier - 1].GetInt32(),
             };
         })];
     }

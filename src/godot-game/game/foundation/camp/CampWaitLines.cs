@@ -45,9 +45,10 @@ internal static class CampWaitLines
     /// <summary>
     /// Gets the text row for a person of a sawmill or a workshop that cannot go on, or null. The host sets the word of
     /// a building only when every free person of its job is stopped, so the record of the person tells its own cause:
-    /// one at its work has no room for the goods, and one that stands idle may not walk there or to the stash.
+    /// one at its work has no room for the goods, and one that stands idle may not walk there or to the stash. The
+    /// rows come from the caller, who asks for every listed person of one world.
     /// </summary>
-    internal static string? Stuck(JsonElement world, CampRosterPerson person, string? site)
+    internal static string? Stuck(ImmutableArray<CampWorksRow> works, CampRosterPerson person, string? site)
     {
         if (site is null || person.Activity is not ("Sawing" or "Crafting" or "Idle"))
         {
@@ -55,7 +56,7 @@ internal static class CampWaitLines
         }
 
         bool idle = Reader.Same(left: person.Activity, right: "Idle");
-        return CampWorksReader.Read(world: world, items: null).Any(predicate: row => row.Waiting is not null
+        return works.Any(predicate: row => row.Waiting is not null
                 && (idle ? Reader.Same(left: row.Kind, right: site)
                         : Reader.Same(left: row.Id, right: person.TargetId)))
                 ? idle ? "camp.activity.no-way" : "camp.activity.no-room" : null;
