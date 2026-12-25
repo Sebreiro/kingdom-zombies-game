@@ -24,7 +24,7 @@ public sealed class InventoryItemFactsTests
     [Fact]
     public void Lines_EveryItem_AreTheNumbersOfTheHost()
     {
-        RunDefinitions host = SurvivorsMeleeTests.Start().Definitions;
+        RunDefinitions host = RunDefinitions.Default;
         InventoryItemFacts facts = Packaged();
         foreach (string id in host.Items.Keys)
         {
