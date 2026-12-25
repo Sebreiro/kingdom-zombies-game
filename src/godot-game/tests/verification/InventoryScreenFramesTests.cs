@@ -47,6 +47,7 @@ public sealed class InventoryScreenFramesTests
             At(x: 132, y: 652, width: 50, height: 50), At(x: 188, y: 652, width: 50, height: 50),
             At(x: 244, y: 652, width: 50, height: 50)]);
         frames.KeyHints.ShouldBe(expected: At(x: 318, y: 664, width: 632, height: 22));
+        frames.AlarmSign.ShouldBe(expected: At(x: 318, y: 690, width: 632, height: 22));
         frames.Clock.ShouldBe(expected: At(x: 966, y: 662, width: 290, height: 24));
         frames.WindowLimit.ShouldBe(expected: At(x: 24, y: 68, width: 1232, height: 576));
         frames.CampPanel.ShouldBe(expected: At(x: 24, y: 68, width: 1232, height: 576));
@@ -178,6 +179,8 @@ public sealed class InventoryScreenFramesTests
             Fits(outer: frames.TopRow, inner: top);
             Fits(outer: frames.BottomRow, inner: [frames.QuickLabel, .. Quick(frames: frames), frames.KeyHints,
                 frames.Clock]);
+            Apart(frames: [frames.AlarmSign, frames.KeyHints, frames.Clock, .. Quick(frames: frames)]);
+            (frames.AlarmSign.Y + frames.AlarmSign.Height).ShouldBeLessThan(expected: height);
             Rect[] slots = [.. Model.Slots.Select(selector: frames.Slot)];
             Fits(outer: frames.Equipment, inner: [Frames.Heading(panel: frames.Equipment), frames.Figure, .. slots]);
             Fits(outer: frames.Carried, inner: [Frames.Heading(panel: frames.Carried), frames.CarriedArea,

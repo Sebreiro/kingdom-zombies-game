@@ -99,11 +99,18 @@ public sealed class BuildingArtReaderTests
                     ["interactionRadius"] = 0),
             ("sites.left.barracks.1.interactionRadius", root => Row(root: root, list: "sites")
                     ["interactionRadius"] = 1001),
+            ("sites.left.barracks.1.interactionRadius", root => Row(root: root, list: "sites")
+                    ["interactionRadius"] = 2.5),
         })
         {
             Refused(read: () => CampBuildingReader.Parse(pack: Content(path: Pack), buildings: Edited(path: Buildings,
                     edit: edit), model: Fresh())).ShouldBe(expected: "CAMP_CUE_ART camp-buildings " + field);
         }
+
+        CampArtModel model = Fresh();
+        _ = CampBuildingReader.Parse(pack: Content(path: Pack), buildings: Edited(path: Buildings, edit: root =>
+                Row(root: root, list: "sites")["interactionRadius"] = 5), model: model);
+        model.StructureReaches["left.barracks.1"].ShouldBe(expected: 5000);
     }
 
     private const string Pack = "packs/camp-buildings.json";
