@@ -1,6 +1,6 @@
 # Godot integration reference
 
-The existing Godot launch target composes Core and service ports. Its small native proof scene exercises engine-owned construction, resources, exported values, generated partials, signals, main-thread access and repeated teardown. These are development proofs; menus, movement and LAN remain later-phase work.
+The existing Godot launch target composes Core and service ports. Its small native proof scene exercises engine-owned construction, resources, exported values, generated partials, signals, main-thread access and repeated teardown. These are development proofs. The game itself is in [foundation](../foundation/FoundationRoot.cs).
 
 [Project](../KingdomZombies.csproj) · [Native fixture](../proofs/ProofScene.cs) · [Code index](../../../../docs/code/README.md)
 
@@ -32,6 +32,32 @@ The listener is the middle of the view. A sound fades with the distance and is s
 [SoundBuses](../foundation/sound/SoundBuses.cs) creates the buses `Effects`, `Ambience` and `Music` under `Master`, applies the volumes from the sound settings and puts a limiter at the end of `Master`. The in-run menu and the start menu open the same sound page, [RunMenuModel](../foundation/menu/RunMenuModel.cs). [SoundPreferenceFile](../foundation/sound/SoundPreferenceFile.cs) saves the volumes in `preferences.json` beside the profiles. When the player changes a volume and that file comes from a newer game, a copy stays as `preferences.schema-<version>.json`.
 
 The diagnostics of a test run have a `sounds` record: the last 32 character sounds as `cue:actor`, how many started and how many play, the wanted and the sounding pieces of music with their gains, and the sounding outdoor beds. It works in a headless run too.
+
+## Zombie campaign on the screen
+
+[RootCampaign](../foundation/RootCampaign.cs) creates every view of the campaign and shows it the state of each frame. A view is a function of the public world and the time. It keeps no history that a guest who joins late would miss.
+
+- `foundation/campaign/` holds the logic without the engine: readers, layouts, texts, states. The tests compile it.
+- `foundation/campaign/surfaces/` holds the views that touch Godot.
+
+| Surface | View | Logic |
+| --- | --- | --- |
+| Sky, sun, moon and night light | [BackdropView](../foundation/campaign/surfaces/BackdropView.cs) | [SkyCycle](../foundation/campaign/SkyCycle.cs) |
+| Portals, their damage steps, destruction and ruin | [PortalView](../foundation/campaign/surfaces/PortalView.cs) | [PortalStage](../foundation/campaign/PortalStage.cs) |
+| Spit, splash, acid burst and stain | [SplashView](../foundation/campaign/surfaces/SplashView.cs) | [EffectLedger](../foundation/campaign/EffectLedger.cs) |
+| Rally flag and prompt | [RallyBanner](../foundation/campaign/surfaces/RallyBanner.cs), [RallyPanel](../foundation/campaign/surfaces/RallyPanel.cs) | [RallyPrompt](../foundation/campaign/RallyPrompt.cs) |
+| Strip at the bottom and the map (M) | [MapStrip](../foundation/campaign/surfaces/MapStrip.cs), [MapWindow](../foundation/campaign/surfaces/MapWindow.cs) | [MapModel](../foundation/campaign/MapModel.cs) |
+| Victory card and defeat screen | [OutcomeCard](../foundation/campaign/surfaces/OutcomeCard.cs), [DefeatScreen](../foundation/campaign/surfaces/DefeatScreen.cs) | [OutcomeState](../foundation/campaign/OutcomeState.cs) |
+
+[CampaignWorkspace](../foundation/campaign/CampaignWorkspace.cs) decides who gets a key: a lost run first, then the open map, then an open panel, then the world. The in-run menu stands before all of them.
+
+**Figures.** Only characters within 28 units of the camera have a rig. [FoundationAppearanceCrowd](../foundation/world/FoundationAppearanceCrowd.cs) builds the nearest first and, above 60 rigs, moves them in turns. [RigBodies](../foundation/rig/RigBodies.cs) gives each kind of zombie its body, and all bodies load while a run is prepared.
+
+**Network.** [HostileRows](../foundation/network/HostileRows.cs) sends zombies and their corpses in chunks of at most 128 (`Hostiles`, `Bodies`). The other rows of the campaign are `Explored`, `Portals`, `Rallies`, `Outcome` and the stage in `Clock`. Spit travels as an arrow with the type `Spit`. The host builds and encodes the public world once for each revision and sends the same bytes to every guest ([FoundationRunPublisher](../foundation/session/FoundationRunPublisher.cs)). A guest cannot change stage, waves or the victory card: no message exists for it.
+
+**Sounds.** [CampaignSounds](../foundation/campaign/CampaignSounds.cs) plays three cues: a portal that falls within hearing range, the victory with its card, and the defeat. Spit and splash belong to the character sounds above. Defenders and a retaliation have no sound, no notice and no marker, on purpose.
+
+**Helpers for tests.** They exist only in debug builds. The modes `camp-siege` (walls, a tower and armed warriors) and `camp-last-portal` (one portal left) start a run, and `fixture-portal-attack` hits a portal through the normal way of an attack ([FoundationFixtureEntry](../foundation/session/FoundationFixtureEntry.cs)). The host writes the hidden facts to `campaign-audit.ndjson` ([CampaignAuditFile](../foundation/automation/CampaignAuditFile.cs)). `proofs/NoticeProof.tscn` measures all notices in the engine.
 
 ## Reference declaration
 

@@ -11,7 +11,7 @@ files_reviewed: 0
 
 # Phase 8: code review
 
-The baseline is done. The review brief follows in the next commit, and no review round has started.
+The baseline is done and the brief is ready. No review round has started.
 
 ## Baseline
 
@@ -238,7 +238,944 @@ Every open point of the summaries 08-01 to 08-39, 08-43 and 08-44 and of the rep
 
 ## Review brief
 
-It follows with the next commit.
+### Scope
+
+The whole change of the phase against the merge base with `origin/dev`, without `.planning/`:
+
+```text
+git diff --name-only --no-renames origin/dev...HEAD -- . ':(exclude).planning'
+```
+
+It gives 457 files. No file was deleted. Each file is in exactly one lane, and the union of the lanes is the scope; a script checked both. Round 1 reads the commit that adds this brief; the orchestrator writes its hash into `revision` in the front matter. A reviewer still follows callers and shared rules into other lanes, and reports a finding there under the lane that he was given.
+
+The seven generated files stand apart in lane G. Nobody reads them line by line: `text-data.cjs --author` writes the texts, the pack `text-data.json` and `fields.md`, `asset-bindings.cjs --write` writes the hashes, and the content cases prove the output. The reviewer of L19 takes lane G as a spot check: he runs the generator checks and compares some rows with their source.
+
+### Authorities
+
+- [Code review](../../../docs/workflow/code-review.md), [qualitative checklist](../../../docs/code/review-checklist.md) and [the fourteen obligations](../../../docs/code/review.md)
+- [Version 0.1 specification](../../../specs/0.1/initial-spec.md), above all section 17.7, with AC-01 to AC-57 of [08-SPEC](08-SPEC.md)
+- D-01 to D-12 of [08-CONTEXT](08-CONTEXT.md) and all entries of [08-DECISIONS](08-DECISIONS.md)
+- [08-UI-SPEC](08-UI-SPEC.md) and the contracts in [08-PLAN-OUTLINE](08-PLAN-OUTLINE.md)
+- The threat table at the end of each plan. Every threat with the action "mitigate" needs a proof in the code and a test that fails without it
+- [08-SCENARIOS](08-SCENARIOS.md) for the live rows, and the hand-off list above
+
+**Threats.** Plan 08-01 owns T-08-01 to T-08-05, 08-02 the next five, and so on up to 08-42 with T-08-206 to T-08-211. 08-30 also has T-08-212. 08-43 and 08-44 have their own numbers (T-08-43-01, T-08-44-01 and later). `T-08-SC` stands in every plan: no package is added. A new package or a changed lock file is a P1 finding. These have the severity high and need a named proof in the answer of their lane:
+
+T-08-26, 27, 32, 39, 48, 61, 66, 68, 71, 72, 77, 82, 83, 87, 91, 92, 93, 96, 97, 102, 103, 104, 106, 111, 112, 113, 116, 117, 118, 134, 136, 141, 142, 146, 147, 151, 152, 153, 157, 158, 161, 162, 163, 166, 170, 171, 172, 176, 177, 181 to 184, 186, 187, 188, 191, 192, 194, 196 to 199, 201, 203, 204, and T-08-44-01.
+
+### Questions for every lane
+
+1. Can a judge or a test pass without having seen a case: an empty list, a missing member, an event that never came?
+2. Does a guest get a hidden fact: the seed, a wave, a queue, the delay of the defenders, a retaliation, an unexplored portal, a zombie on unexplored ground?
+3. Is each changed test of `dev` in the table below, and is none weaker than before?
+4. Is each public value of a table read from the table?
+5. Does a restored run go on in the same way as the run that was saved?
+6. Is a comment, a name or a documentation page wrong about the code?
+
+### Form of a finding
+
+Each finding has: severity P0 to P3, file and line, the condition, the consequence for a player or a session, the rule or authority, and "confirmed" (with the test or the steps) or "assumed". Numbers follow the round and the lane, for example `R1-L07-01`. Questions and suggestions stand apart and are no findings. A round with only questions or suggestions is clean (U-16).
+
+A reviewer changes no tracked file, opens no game window and does not start the runner while another one uses this worktree. At the end the reviewer names every file of the lane that was read completely, the checks that ran, and what was not looked at.
+
+### Lanes
+
+A lane has at most 30 files. Lanes with large files have fewer, so that one reviewer can read every file with its callers. "Lines to read" counts whole files for code and new tests, and only the changed lines for JSON, pages and older tests.
+
+| Lane | Subject | Files | Lines to read |
+| --- | --- | --- | --- |
+| L01 | Campaign root, clock and saved state | 19 | 4,435 |
+| L02 | Session and outcome | 15 | 3,709 |
+| L03 | Tables and their loaders | 27 | 3,709 |
+| L04 | Portals, waves and belongings | 23 | 5,111 |
+| L05 | Zombies | 17 | 4,712 |
+| L06 | Combat, arrows and movement | 18 | 3,498 |
+| L07 | Inventory rules and cost of a step | 16 | 5,090 |
+| L08 | Squads and the rally | 17 | 3,896 |
+| L09 | Camp duties and guards | 23 | 4,015 |
+| L10 | Explored ground and public world | 20 | 3,653 |
+| L11 | Network, session of the client and convergence | 18 | 4,166 |
+| L12 | Client frame and input | 14 | 3,527 |
+| L13 | Maps, clock, sky and texts | 30 | 4,049 |
+| L14 | Rally prompt, camp window and notices | 30 | 5,950 |
+| L15 | Victory card, defeat screen and menus | 29 | 5,077 |
+| L16 | Portals and effects in the picture | 18 | 2,983 |
+| L17 | Figures of a crowd and sounds | 30 | 4,973 |
+| L18 | Test fixtures, audit and diagnostics | 17 | 3,347 |
+| L19 | Specification, tables and content gates | 20 | 5,996 |
+| L20 | Runner, catalog, inspection rows and documentation | 14 | 2,348 |
+| L21 | Headless drivers | 7 | 5,458 |
+| L22 | Judges of the campaign and prohibitions | 19 | 6,097 |
+| L23 | Window drivers | 9 | 4,878 |
+| G | Generated files | 7 | 2,659 |
+| | **Total** | **457** | **103,336** |
+
+#### L01: Campaign root, clock and saved state
+
+19 files, about 4,435 lines to read.
+
+- **Threat tables:** plans 08-06, 08-33
+- **Edge cases:** E001 to E008, E152 to E164
+- **Decisions:** U-20, U-32, U-64, U-74
+- **Own questions:**
+  - Can a changed save bring a run into a state that no rule can make, or stop the host later?
+  - Does an older save without `StruckId` load (commit `1776bddf`)? Are all wrong values refused?
+  - Does one step over several dusks and dawns give the same state as many short steps?
+
+```text
+src/godot-game/core/campaign/CampaignChecks.cs
+src/godot-game/core/campaign/CampaignClock.cs
+src/godot-game/core/campaign/CampaignData.cs
+src/godot-game/core/campaign/CampaignFrame.cs
+src/godot-game/core/campaign/CampaignMoment.cs
+src/godot-game/core/campaign/CampaignStage.cs
+src/godot-game/core/campaign/RunCampaign.cs
+src/godot-game/core/snapshot/RunSnapshotCodec.cs
+src/godot-game/core/snapshot/RunSnapshotDocument.cs
+src/godot-game/core/snapshot/SnapshotArrowData.cs
+src/godot-game/core/snapshot/SnapshotCombatRecords.cs
+src/godot-game/core/snapshot/SnapshotHistoryValidation.cs
+src/godot-game/core/snapshot/SnapshotImpactData.cs
+src/godot-game/core/snapshot/SnapshotPopulationRecords.cs
+src/godot-game/core/snapshot/SnapshotPopulationValidation.cs
+src/godot-game/core/snapshot/SnapshotSurvivorData.cs
+src/godot-game/tests/verification/CampaignClockTests.cs
+src/godot-game/tests/verification/CampaignCoherenceTests.cs
+src/godot-game/tests/verification/CampaignRootTests.cs
+```
+
+#### L02: Session and outcome
+
+15 files, about 3,709 lines to read.
+
+- **Threat tables:** plans 08-20
+- **Edge cases:** E115 to E135
+- **Decisions:** U-07, U-08, U-60, U-72
+- **Own questions:**
+  - Does defeat always win over victory in the same moment?
+  - Which commands still change something after a defeat?
+  - Can a guest close the victory card or start a run?
+
+```text
+src/godot-game/core/campaign/outcome/CampaignOutcome.cs
+src/godot-game/core/campaign/outcome/OutcomeRules.cs
+src/godot-game/core/campaign/outcome/VictoryDismissal.cs
+src/godot-game/core/population/RunSuccession.cs
+src/godot-game/core/projections/RunActionDispatch.cs
+src/godot-game/core/session/FoundationSession.cs
+src/godot-game/core/session/RunPublication.cs
+src/godot-game/core/session/SessionAuthority.cs
+src/godot-game/core/session/SessionCommands.cs
+src/godot-game/core/session/SessionOpening.cs
+src/godot-game/core/session/SessionPostures.cs
+src/godot-game/core/session/SessionRevisions.cs
+src/godot-game/tests/verification/CampDefeatTests.cs
+src/godot-game/tests/verification/CampVictoryTests.cs
+src/godot-game/tests/verification/OutcomePrecedenceTests.cs
+```
+
+#### L03: Tables and their loaders
+
+27 files, about 3,709 lines to read.
+
+- **Threat tables:** plans 08-04
+- **Edge cases:** E051 to E056, E058 to E064
+- **Decisions:** U-06, U-10, U-30, U-31, U-36, U-38
+- **Own questions:**
+  - Is each public value read from the table, and is no number of a table repeated in the code?
+  - Can a table pass the loader and give a run that no save can hold?
+
+```text
+src/godot-game/core/camp/definitions/CampWorldReader.cs
+src/godot-game/core/camp/definitions/MapPortal.cs
+src/godot-game/core/camp/definitions/RunCampDefinitions.cs
+src/godot-game/core/camp/definitions/SiteMap.cs
+src/godot-game/core/campaign/definitions/ArchetypeSettings.cs
+src/godot-game/core/campaign/definitions/AssaultSettings.cs
+src/godot-game/core/campaign/definitions/CampaignFields.cs
+src/godot-game/core/campaign/definitions/LootRoll.cs
+src/godot-game/core/campaign/definitions/PortalProfile.cs
+src/godot-game/core/campaign/definitions/PortalReader.cs
+src/godot-game/core/campaign/definitions/PortalSettings.cs
+src/godot-game/core/campaign/definitions/ProgressionReader.cs
+src/godot-game/core/campaign/definitions/ProgressionSettings.cs
+src/godot-game/core/campaign/definitions/QualitySettings.cs
+src/godot-game/core/campaign/definitions/RunCampaignDefinitions.cs
+src/godot-game/core/campaign/definitions/SpitSettings.cs
+src/godot-game/core/campaign/definitions/StageSettings.cs
+src/godot-game/core/campaign/definitions/WeightTable.cs
+src/godot-game/core/campaign/definitions/ZombieLootReader.cs
+src/godot-game/core/campaign/definitions/ZombieLootSettings.cs
+src/godot-game/core/campaign/definitions/ZombieReader.cs
+src/godot-game/core/campaign/definitions/ZombieSettings.cs
+src/godot-game/core/combat/RunCombatDefinitions.cs
+src/godot-game/core/content/CombatDefinitionsReader.cs
+src/godot-game/core/content/RunDefinitions.cs
+src/godot-game/tests/verification/CampDefinitionsTests.cs
+src/godot-game/tests/verification/CampaignDefinitionsTests.cs
+```
+
+#### L04: Portals, waves and belongings
+
+23 files, about 5,111 lines to read.
+
+- **Threat tables:** plans 08-07, 08-14, 08-15, 08-17
+- **Edge cases:** E009 to E015, E030 to E036, E065 to E086
+- **Decisions:** U-05, U-36, U-49, U-64, U-66
+- **Own questions:**
+  - Is the count of living zombies without any influence on a release?
+  - Does each destroyed portal give exactly one retaliation, also two in one moment?
+  - Can a wave be lost, doubled or started in the past?
+
+```text
+src/godot-game/core/campaign/loadout/LoadoutRolls.cs
+src/godot-game/core/campaign/loadout/RollKind.cs
+src/godot-game/core/campaign/loadout/SpawnRandom.cs
+src/godot-game/core/campaign/loadout/WeightedPool.cs
+src/godot-game/core/campaign/loadout/ZombieBelongings.cs
+src/godot-game/core/campaign/portals/CampaignPortal.cs
+src/godot-game/core/campaign/portals/PortalDamage.cs
+src/godot-game/core/campaign/waves/CampaignWave.cs
+src/godot-game/core/campaign/waves/DueSpawn.cs
+src/godot-game/core/campaign/waves/NearestPortals.cs
+src/godot-game/core/campaign/waves/PortalDefenders.cs
+src/godot-game/core/campaign/waves/PortalRetaliation.cs
+src/godot-game/core/campaign/waves/RegularWaves.cs
+src/godot-game/core/campaign/waves/ReleaseQueue.cs
+src/godot-game/core/campaign/waves/WaveInputs.cs
+src/godot-game/core/campaign/waves/WaveKind.cs
+src/godot-game/core/campaign/waves/ZombieSpawner.cs
+src/godot-game/tests/verification/PortalBarrierTests.cs
+src/godot-game/tests/verification/PortalDefenseTests.cs
+src/godot-game/tests/verification/RegularWaveTests.cs
+src/godot-game/tests/verification/ReleaseQueueTests.cs
+src/godot-game/tests/verification/RetaliationTests.cs
+src/godot-game/tests/verification/ZombieLoadoutTests.cs
+```
+
+#### L05: Zombies
+
+17 files, about 4,712 lines to read.
+
+- **Threat tables:** plans 08-16, 08-18, 08-21, 08-23
+- **Edge cases:** E016 to E029, E037 to E050, E087 to E093
+- **Decisions:** U-06, U-08, U-21, U-41, U-74
+- **Own questions:**
+  - The change of the strike places (commit `1776bddf`) needs a careful proof: is the limit of six and three kept in every order of strikes and turns, and is nobody blocked for ever?
+  - Does a zombie in retreat never shoot at or strike a person?
+  - Do items of a zombie that leaves or dies appear twice or vanish?
+
+```text
+src/godot-game/core/campaign/zombies/ActorProfile.cs
+src/godot-game/core/campaign/zombies/ContactSlots.cs
+src/godot-game/core/campaign/zombies/DawnRetreat.cs
+src/godot-game/core/campaign/zombies/FallenRows.cs
+src/godot-game/core/campaign/zombies/HostileContacts.cs
+src/godot-game/core/campaign/zombies/NearThreats.cs
+src/godot-game/core/campaign/zombies/ZombieExit.cs
+src/godot-game/core/campaign/zombies/ZombieGoal.cs
+src/godot-game/core/campaign/zombies/ZombieMode.cs
+src/godot-game/core/campaign/zombies/ZombieMovement.cs
+src/godot-game/core/campaign/zombies/ZombieRecord.cs
+src/godot-game/core/campaign/zombies/ZombieShots.cs
+src/godot-game/core/campaign/zombies/ZombieStrikes.cs
+src/godot-game/core/campaign/zombies/ZombieTargets.cs
+src/godot-game/tests/verification/ZombieArchetypeTests.cs
+src/godot-game/tests/verification/ZombieRetreatTests.cs
+src/godot-game/tests/verification/ZombieTargetTests.cs
+```
+
+#### L06: Combat, arrows and movement
+
+18 files, about 3,498 lines to read.
+
+- **Threat tables:** plans 08-10, 08-21
+- **Edge cases:** E027, E037 to E050
+- **Decisions:** U-06, U-13, U-21, U-80
+- **Own questions:**
+  - Does one spit hit once, and does the splash belong to the right moment?
+  - Does acid damage only what the specification names?
+
+```text
+src/godot-game/core/combat/CombatState.cs
+src/godot-game/core/combat/PortalHit.cs
+src/godot-game/core/combat/ProjectileArrow.cs
+src/godot-game/core/combat/ProjectileImpact.cs
+src/godot-game/core/combat/ProjectileKind.cs
+src/godot-game/core/combat/ProjectileMark.cs
+src/godot-game/core/combat/ProjectileType.cs
+src/godot-game/core/combat/RunCombat.cs
+src/godot-game/core/combat/RunDeathAndLoot.cs
+src/godot-game/core/combat/RunProjectiles.cs
+src/godot-game/core/combat/RunTrajectoryContact.cs
+src/godot-game/core/population/RunSurvivor.cs
+src/godot-game/core/population/RunVitals.cs
+src/godot-game/core/world/RunLocomotion.cs
+src/godot-game/core/world/RunWorld.cs
+src/godot-game/tests/verification/SpitAndAcidTests.cs
+src/godot-game/tests/verification/SurvivorsWorldTests.cs
+src/godot-game/tests/verification/ZombieAmmunitionTests.cs
+```
+
+#### L07: Inventory rules and cost of a step
+
+16 files, about 5,090 lines to read.
+
+- **Threat tables:** plans 08-01, 08-43, 08-44
+- **Edge cases:** none of its own
+- **Decisions:** U-09, U-20, U-26, U-27, U-28, U-29, U-45, U-47, U-67, U-80
+- **Own questions:**
+  - The commits `9ce7cf81`, `3f4f4a2a` and `855cd613` make rules of `dev` faster. Prove for each one that every inventory gets the same answer as before: full, empty, turned items, nested bags, a repeated ID, a missing parent, a cycle, a saved layout.
+  - Would `CampaignCostTests`, `FreeCellTests`, `ContainerDepthTests` and `HaulPlanTests` see a wrong answer? Break the rule by hand.
+  - Can a kept answer be used for another inventory than the one it was made for?
+
+```text
+src/godot-game/core/camp/CampPolicyContext.cs
+src/godot-game/core/camp/RunCampLoot.cs
+src/godot-game/core/camp/duty/HaulBoard.cs
+src/godot-game/core/camp/duty/HaulDuty.cs
+src/godot-game/core/combat/RunCombatRefill.cs
+src/godot-game/core/inventory/InventoryBatch.cs
+src/godot-game/core/inventory/InventoryCellSearch.cs
+src/godot-game/core/inventory/ItemIndex.cs
+src/godot-game/core/inventory/RunInventory.cs
+src/godot-game/core/inventory/RunInventoryRules.cs
+src/godot-game/core/inventory/RunStash.cs
+src/godot-game/tests/verification/CampaignCostTests.cs
+src/godot-game/tests/verification/ContainerDepthTests.cs
+src/godot-game/tests/verification/FarCrowdTests.cs
+src/godot-game/tests/verification/FreeCellTests.cs
+src/godot-game/tests/verification/HaulPlanTests.cs
+```
+
+#### L08: Squads and the rally
+
+17 files, about 3,896 lines to read.
+
+- **Threat tables:** plans 08-11, 08-19, 08-22
+- **Edge cases:** E094 to E114
+- **Decisions:** U-04, U-23, U-59, U-65, U-68, U-73
+- **Own questions:**
+  - Is the money taken exactly once, from the right player, and never for a refused order?
+  - Two players send at the same time: who pays?
+  - Can a player take over a member without a broken order?
+
+```text
+src/godot-game/core/camp/CampActionStatus.cs
+src/godot-game/core/camp/RunCampPayment.cs
+src/godot-game/core/camp/actions/RunCampActions.cs
+src/godot-game/core/camp/people/CampActivityKind.cs
+src/godot-game/core/campaign/army/AssaultDuty.cs
+src/godot-game/core/campaign/army/AssaultOrder.cs
+src/godot-game/core/campaign/army/AssaultPhase.cs
+src/godot-game/core/campaign/army/AssaultProgress.cs
+src/godot-game/core/campaign/army/RallyActions.cs
+src/godot-game/core/campaign/army/RallyOffer.cs
+src/godot-game/core/campaign/army/RallyState.cs
+src/godot-game/core/campaign/army/SideAllocation.cs
+src/godot-game/core/campaign/army/SideAttacks.cs
+src/godot-game/core/campaign/army/WarriorSide.cs
+src/godot-game/tests/verification/AssaultReturnTests.cs
+src/godot-game/tests/verification/RallyOrderTests.cs
+src/godot-game/tests/verification/WarriorAllocationTests.cs
+```
+
+#### L09: Camp duties and guards
+
+23 files, about 4,015 lines to read.
+
+- **Threat tables:** plans 08-11, 08-18, 08-19
+- **Edge cases:** E025, E094 to E100
+- **Decisions:** U-23, U-40, U-42, U-44, U-46, U-48, U-67, U-68, U-75
+- **Own questions:**
+  - Does anybody strike or shoot at something out of reach?
+  - Do the camp duties of `dev` behave as before when no zombie is near?
+
+```text
+src/godot-game/core/camp/CampActionPhase.cs
+src/godot-game/core/camp/CampCandidate.cs
+src/godot-game/core/camp/CampInterval.cs
+src/godot-game/core/camp/RunCamp.cs
+src/godot-game/core/camp/RunCampEquipment.cs
+src/godot-game/core/camp/RunCampPolicy.cs
+src/godot-game/core/camp/RunCampSafety.cs
+src/godot-game/core/camp/duty/GatherDuty.cs
+src/godot-game/core/camp/duty/RoleDuty.cs
+src/godot-game/core/camp/duty/RoleEssentials.cs
+src/godot-game/core/camp/duty/UpkeepDuty.cs
+src/godot-game/core/camp/guards/GuardAttacker.cs
+src/godot-game/core/camp/guards/RunCampGuards.cs
+src/godot-game/core/camp/sites/RunCampSites.cs
+src/godot-game/core/camp/territory/RunCampTerritory.cs
+src/godot-game/tests/verification/CampAttachmentTests.cs
+src/godot-game/tests/verification/CampEquipmentTests.cs
+src/godot-game/tests/verification/CampHaulTests.cs
+src/godot-game/tests/verification/CampRefillTests.cs
+src/godot-game/tests/verification/CampRolesTests.cs
+src/godot-game/tests/verification/CampSeamTests.cs
+src/godot-game/tests/verification/CampTabTests.cs
+src/godot-game/tests/verification/WarriorHaulTests.cs
+```
+
+#### L10: Explored ground and public world
+
+20 files, about 3,653 lines to read.
+
+- **Threat tables:** plans 08-08, 08-12, 08-24
+- **Edge cases:** E136 to E143, E144, E147
+- **Decisions:** U-14, U-24, U-33, U-53, U-70
+- **Own questions:**
+  - Does any public row, ID or gap tell a guest a hidden fact? Follow each member back to its filter.
+  - Is every filter in the core, before the bytes are made?
+
+```text
+src/godot-game/core/campaign/discovery/ExploredGround.cs
+src/godot-game/core/campaign/discovery/ExploredSpan.cs
+src/godot-game/core/campaign/discovery/KnownPortal.cs
+src/godot-game/core/campaign/discovery/KnownPortals.cs
+src/godot-game/core/projections/CampProjections.cs
+src/godot-game/core/projections/CampaignProjections.cs
+src/godot-game/core/projections/HostileProjections.cs
+src/godot-game/core/projections/RunProjections.cs
+src/godot-game/game/foundation/campaign/CampaignWorld.cs
+src/godot-game/game/foundation/inventory/EquipmentProjectionArrow.cs
+src/godot-game/game/foundation/inventory/EquipmentProjectionImpact.cs
+src/godot-game/game/foundation/inventory/EquipmentProjectionSubject.cs
+src/godot-game/game/foundation/inventory/EquipmentProjectionZombies.cs
+src/godot-game/game/foundation/inventory/FoundationEquipmentProjection.cs
+src/godot-game/game/foundation/session/FoundationPublicWorld.cs
+src/godot-game/tests/verification/CampWireTests.cs
+src/godot-game/tests/verification/CampaignMapTests.cs
+src/godot-game/tests/verification/CampaignWireTests.cs
+src/godot-game/tests/verification/ExplorationTests.cs
+src/godot-game/tests/verification/WorldProportionTests.cs
+```
+
+#### L11: Network, session of the client and convergence
+
+18 files, about 4,166 lines to read.
+
+- **Threat tables:** plans 08-08, 08-24, 08-33, 08-39
+- **Edge cases:** E152 to E164
+- **Decisions:** U-14, U-19, U-24, U-33, U-34, U-39, U-72, U-76
+- **Own questions:**
+  - The commits `d9c3a561` and `f178580f` need a careful proof: can an old view or an old state keep a dead connection open, or close a living one?
+  - Can a damaged message of a host or a guest stop the other side?
+  - Does a guest who joins late see the same world as the others?
+
+```text
+docs/workflow/lan-foundation-checks.md
+src/godot-game/game/foundation/network/FoundationProtocol.cs
+src/godot-game/game/foundation/network/HostileEntry.cs
+src/godot-game/game/foundation/network/HostileRows.cs
+src/godot-game/game/foundation/network/LanDiscoveryService.cs
+src/godot-game/game/foundation/network/ProtocolFrame.cs
+src/godot-game/game/foundation/session/FoundationCoordinator.cs
+src/godot-game/game/foundation/session/FoundationGuestReplica.cs
+src/godot-game/game/foundation/session/FoundationHostAdmission.cs
+src/godot-game/game/foundation/session/FoundationRunPublisher.cs
+src/godot-game/tests/verification/CampCoherenceTests.cs
+src/godot-game/tests/verification/CampConvergenceTests.cs
+src/godot-game/tests/verification/CampaignConvergenceTests.cs
+src/godot-game/tests/verification/CampaignSurfaceTests.cs
+src/godot-game/tests/verification/FoundationLanProtocolTests.cs
+src/godot-game/tests/verification/FoundationWireFrameTests.cs
+src/godot-game/tests/verification/HostileRowsTests.cs
+src/godot-game/tests/verification/SurvivorsPublicationTests.cs
+```
+
+#### L12: Client frame and input
+
+14 files, about 3,527 lines to read.
+
+- **Threat tables:** plans 08-09, 08-24
+- **Edge cases:** E057, E144
+- **Decisions:** U-12, U-17, U-34, U-49, U-76
+- **Own questions:**
+  - Who gets a key in each state, and does one press ever act twice?
+  - `CampaignWorkspace.Known` (commit `f178580f`): does the defeat of an old run ever show in a new one?
+
+```text
+src/godot-game/game/foundation/Foundation.tscn
+src/godot-game/game/foundation/FoundationRoot.cs
+src/godot-game/game/foundation/InputWorkspaceCommand.cs
+src/godot-game/game/foundation/RootCampaign.cs
+src/godot-game/game/foundation/RootScene.cs
+src/godot-game/game/foundation/campaign/CampaignPack.cs
+src/godot-game/game/foundation/campaign/CampaignPlayer.cs
+src/godot-game/game/foundation/campaign/CampaignSite.cs
+src/godot-game/game/foundation/campaign/CampaignViewFrame.cs
+src/godot-game/game/foundation/campaign/CampaignWorkspace.cs
+src/godot-game/game/foundation/campaign/surfaces/CampaignArt.cs
+src/godot-game/game/foundation/campaign/surfaces/SurfaceContext.cs
+src/godot-game/game/foundation/world/FoundationWorldInput.cs
+src/godot-game/tests/verification/CampaignHudTests.cs
+```
+
+#### L13: Maps, clock, sky and texts
+
+30 files, about 4,049 lines to read.
+
+- **Threat tables:** plans 08-05, 08-27, 08-28
+- **Edge cases:** E145 to E150
+- **Decisions:** U-02, U-12, U-17, U-18, U-49, U-57, U-58
+- **Own questions:**
+  - Does the clock or a map tell something that no survivor has explored?
+  - Does every text fit with the expanded catalog?
+
+```text
+src/godot-game/game/foundation/FoundationCopy.cs
+src/godot-game/game/foundation/camp/FoundationCampCopy.cs
+src/godot-game/game/foundation/campaign/MapContent.cs
+src/godot-game/game/foundation/campaign/MapLayout.cs
+src/godot-game/game/foundation/campaign/MapMarker.cs
+src/godot-game/game/foundation/campaign/MapMarkerReport.cs
+src/godot-game/game/foundation/campaign/MapModel.cs
+src/godot-game/game/foundation/campaign/MapReport.cs
+src/godot-game/game/foundation/campaign/MapSizes.cs
+src/godot-game/game/foundation/campaign/MapState.cs
+src/godot-game/game/foundation/campaign/MapToken.cs
+src/godot-game/game/foundation/campaign/SkyCycle.cs
+src/godot-game/game/foundation/campaign/SkyKey.cs
+src/godot-game/game/foundation/campaign/SkyLayer.cs
+src/godot-game/game/foundation/campaign/SkyLook.cs
+src/godot-game/game/foundation/campaign/SkyReport.cs
+src/godot-game/game/foundation/campaign/surfaces/BackdropView.cs
+src/godot-game/game/foundation/campaign/surfaces/MapBody.cs
+src/godot-game/game/foundation/campaign/surfaces/MapPainter.cs
+src/godot-game/game/foundation/campaign/surfaces/MapStrip.cs
+src/godot-game/game/foundation/campaign/surfaces/MapWindow.cs
+src/godot-game/game/foundation/hud/FoundationHud.cs
+src/godot-game/game/foundation/hud/FoundationHudState.cs
+src/godot-game/game/foundation/hud/HudPaneCover.cs
+src/godot-game/game/foundation/hud/HudPaneVitals.cs
+src/godot-game/game/foundation/hud/HudRunScene.cs
+src/godot-game/game/foundation/hud/HudStateClockView.cs
+src/godot-game/tests/verification/CampClockTests.cs
+src/godot-game/tests/verification/CampCopyTests.cs
+src/godot-game/tests/verification/MapViewTests.cs
+```
+
+#### L14: Rally prompt, camp window and notices
+
+30 files, about 5,950 lines to read.
+
+- **Threat tables:** plans 08-29
+- **Edge cases:** E108 to E114, E145 to E146
+- **Decisions:** U-50, U-59, U-63, U-73, U-78
+- **Own questions:**
+  - Does a press of E always mean the offer that the player saw?
+  - Does the prompt show the reason of the host and not its own guess?
+
+```text
+src/godot-game/game/foundation/camp/CampRosterReader.cs
+src/godot-game/game/foundation/camp/CampWindowSignal.cs
+src/godot-game/game/foundation/camp/FoundationCampInteraction.cs
+src/godot-game/game/foundation/camp/FoundationCampProtocol.cs
+src/godot-game/game/foundation/camp/FoundationCampSites.cs
+src/godot-game/game/foundation/camp/tabs/CampSiteFlow.cs
+src/godot-game/game/foundation/camp/tabs/CampTabLayer.cs
+src/godot-game/game/foundation/camp/tabs/FoundationCampWindow.cs
+src/godot-game/game/foundation/camp/tabs/FoundationSitePanel.cs
+src/godot-game/game/foundation/campaign/CampaignProtocol.cs
+src/godot-game/game/foundation/campaign/CampaignRequest.cs
+src/godot-game/game/foundation/campaign/RallyFlag.cs
+src/godot-game/game/foundation/campaign/RallyLayout.cs
+src/godot-game/game/foundation/campaign/RallyOfferView.cs
+src/godot-game/game/foundation/campaign/RallyPrompt.cs
+src/godot-game/game/foundation/campaign/RallyReach.cs
+src/godot-game/game/foundation/campaign/RallyReport.cs
+src/godot-game/game/foundation/campaign/RallyRow.cs
+src/godot-game/game/foundation/campaign/RallyText.cs
+src/godot-game/game/foundation/campaign/RallyView.cs
+src/godot-game/game/foundation/campaign/surfaces/RallyBanner.cs
+src/godot-game/game/foundation/campaign/surfaces/RallyPanel.cs
+src/godot-game/game/foundation/inventory/HeldPress.cs
+src/godot-game/game/foundation/inventory/HeldPressInput.cs
+src/godot-game/game/foundation/style/StyleDecor.cs
+src/godot-game/game/proofs/NoticeProof.cs
+src/godot-game/game/proofs/NoticeProof.tscn
+src/godot-game/tests/verification/EngineNoticeTests.cs
+src/godot-game/tests/verification/HeldPressTests.cs
+src/godot-game/tests/verification/RallyPromptTests.cs
+```
+
+#### L15: Victory card, defeat screen and menus
+
+29 files, about 5,077 lines to read.
+
+- **Threat tables:** plans 08-30, 08-20
+- **Edge cases:** E124 to E135, E148 to E151
+- **Decisions:** U-07, U-12, U-34, U-50, U-60, U-65, U-76
+- **Own questions:**
+  - Does a click or drag on the card ever reach the world or a bag?
+  - Can a player lose items when the card or the defeat screen comes during a drag?
+
+```text
+src/godot-game/game/foundation/campaign/OutcomeButton.cs
+src/godot-game/game/foundation/campaign/OutcomeChoice.cs
+src/godot-game/game/foundation/campaign/OutcomeLayout.cs
+src/godot-game/game/foundation/campaign/OutcomePointer.cs
+src/godot-game/game/foundation/campaign/OutcomeReport.cs
+src/godot-game/game/foundation/campaign/OutcomeRow.cs
+src/godot-game/game/foundation/campaign/OutcomeState.cs
+src/godot-game/game/foundation/campaign/OutcomeView.cs
+src/godot-game/game/foundation/campaign/surfaces/DefeatScreen.cs
+src/godot-game/game/foundation/campaign/surfaces/OutcomeCard.cs
+src/godot-game/game/foundation/campaign/surfaces/OutcomeRows.cs
+src/godot-game/game/foundation/hud/FoundationSpectatorPanel.cs
+src/godot-game/game/foundation/hud/SpectatorCardCover.cs
+src/godot-game/game/foundation/inventory/FoundationBagWorkspace.cs
+src/godot-game/game/foundation/inventory/FoundationInventoryGrid.cs
+src/godot-game/game/foundation/inventory/FoundationInventoryWorkspace.cs
+src/godot-game/game/foundation/inventory/InventoryLayers.cs
+src/godot-game/game/foundation/inventory/InventoryPaneBags.cs
+src/godot-game/game/foundation/inventory/InventoryPaneHold.cs
+src/godot-game/game/foundation/inventory/InventoryPanePointer.cs
+src/godot-game/game/foundation/inventory/InventoryPanePopup.cs
+src/godot-game/game/foundation/inventory/InventoryPaneSend.cs
+src/godot-game/game/foundation/inventory/InventoryPaneTarget.cs
+src/godot-game/game/foundation/menu/FoundationMenu.cs
+src/godot-game/game/foundation/menu/FoundationRunMenu.cs
+src/godot-game/game/foundation/menu/RunMenuModel.cs
+src/godot-game/tests/verification/OutcomeCardTests.cs
+src/godot-game/tests/verification/RunMenuModelTests.cs
+src/godot-game/tests/verification/SurvivorsInventoryInteractionTests.cs
+```
+
+#### L16: Portals and effects in the picture
+
+18 files, about 2,983 lines to read.
+
+- **Threat tables:** plans 08-14, 08-25, 08-26
+- **Edge cases:** E009 to E015
+- **Decisions:** U-12, U-35, U-53, U-55, U-56
+- **Own questions:**
+  - Is each picture a function of the public world and the time, so that a late guest sees the same?
+  - Is a defense or a retaliation visible anywhere before its first zombie?
+
+```text
+src/godot-game/game/foundation/camp/cues/CampArtCatalog.cs
+src/godot-game/game/foundation/camp/cues/FoundationCampWorld.cs
+src/godot-game/game/foundation/campaign/EffectKind.cs
+src/godot-game/game/foundation/campaign/EffectLedger.cs
+src/godot-game/game/foundation/campaign/EffectPicture.cs
+src/godot-game/game/foundation/campaign/EffectReport.cs
+src/godot-game/game/foundation/campaign/EffectSource.cs
+src/godot-game/game/foundation/campaign/PortalFlash.cs
+src/godot-game/game/foundation/campaign/PortalLook.cs
+src/godot-game/game/foundation/campaign/PortalReport.cs
+src/godot-game/game/foundation/campaign/PortalRow.cs
+src/godot-game/game/foundation/campaign/PortalStage.cs
+src/godot-game/game/foundation/campaign/surfaces/PortalClip.cs
+src/godot-game/game/foundation/campaign/surfaces/PortalNodes.cs
+src/godot-game/game/foundation/campaign/surfaces/PortalView.cs
+src/godot-game/game/foundation/campaign/surfaces/SplashView.cs
+src/godot-game/tests/verification/EffectLedgerTests.cs
+src/godot-game/tests/verification/PortalStageTests.cs
+```
+
+#### L17: Figures of a crowd and sounds
+
+30 files, about 4,973 lines to read.
+
+- **Threat tables:** plans 08-13, 08-32
+- **Edge cases:** none of its own
+- **Decisions:** U-35, U-37, U-49, U-50, U-52, U-55, U-62
+- **Own questions:**
+  - Does a figure that comes near always get its rig, and does a reused rig keep nothing of its last owner?
+  - Does a wave, a defense or a retaliation make any sound of its own?
+
+```text
+src/godot-game/game/foundation/camp/audio/CampAudioPlayer.cs
+src/godot-game/game/foundation/camp/audio/CampAudioProgress.cs
+src/godot-game/game/foundation/camp/audio/CampAudioRoute.cs
+src/godot-game/game/foundation/camp/audio/FoundationCampAudio.cs
+src/godot-game/game/foundation/campaign/CampaignSounds.cs
+src/godot-game/game/foundation/campaign/CrowdBudget.cs
+src/godot-game/game/foundation/rig/RigActor.cs
+src/godot-game/game/foundation/rig/RigBodies.cs
+src/godot-game/game/foundation/rig/RigLibrary.cs
+src/godot-game/game/foundation/rig/RigMotion.cs
+src/godot-game/game/foundation/sound/characters/SoundBows.cs
+src/godot-game/game/foundation/sound/characters/SoundStrikes.cs
+src/godot-game/game/foundation/sound/characters/SoundTerrain.cs
+src/godot-game/game/foundation/sound/characters/SoundWall.cs
+src/godot-game/game/foundation/sound/characters/SoundWalls.cs
+src/godot-game/game/foundation/world/AppearanceCast.cs
+src/godot-game/game/foundation/world/AppearanceTimeline.cs
+src/godot-game/game/foundation/world/FoundationActorArt.cs
+src/godot-game/game/foundation/world/FoundationAppearance.cs
+src/godot-game/game/foundation/world/FoundationAppearanceCrowd.cs
+src/godot-game/game/foundation/world/StuckArrows.cs
+src/godot-game/tests/verification/AppearanceCastTests.cs
+src/godot-game/tests/verification/AppearanceTimelineTests.cs
+src/godot-game/tests/verification/BowSoundTests.cs
+src/godot-game/tests/verification/CampaignEars.cs
+src/godot-game/tests/verification/CampaignSoundTests.cs
+src/godot-game/tests/verification/CharacterSoundTests.cs
+src/godot-game/tests/verification/CrowdBudgetTests.cs
+src/godot-game/tests/verification/RigMotionTests.cs
+src/godot-game/tests/verification/StuckArrowsTests.cs
+```
+
+#### L18: Test fixtures, audit and diagnostics
+
+17 files, about 3,347 lines to read.
+
+- **Threat tables:** plans 08-31, 08-32
+- **Edge cases:** none of its own
+- **Decisions:** U-13, U-61, U-69, U-71
+- **Own questions:**
+  - Is every helper for tests absent from a release build?
+  - Can a guest reach a fixture action or the audit?
+  - Is the audit complete and exact, so that a judge can trust it?
+
+```text
+src/godot-game/core/KingdomZombies.Core.csproj
+src/godot-game/core/combat/CampCombatFixture.cs
+src/godot-game/core/combat/RunCombatFixture.cs
+src/godot-game/core/projections/CampaignAudit.cs
+src/godot-game/game/foundation/automation/CampaignAuditFile.cs
+src/godot-game/game/foundation/automation/FoundationAutomation.cs
+src/godot-game/game/foundation/automation/FoundationDiagnostics.cs
+src/godot-game/game/foundation/automation/FoundationDrawObserver.cs
+src/godot-game/game/foundation/automation/FrameBrief.cs
+src/godot-game/game/foundation/automation/FrameLogRule.cs
+src/godot-game/game/foundation/automation/FrameSurvivor.cs
+src/godot-game/game/foundation/campaign/CampaignObservation.cs
+src/godot-game/game/foundation/campaign/CrowdReport.cs
+src/godot-game/game/foundation/campaign/WireReport.cs
+src/godot-game/game/foundation/session/FoundationFixtureEntry.cs
+src/godot-game/tests/verification/CampFixtureTests.cs
+src/godot-game/tests/verification/CampaignFixtureTests.cs
+```
+
+#### L19: Specification, tables and content gates
+
+20 files, about 5,996 lines to read.
+
+- **Threat tables:** plans 08-03, 08-04, 08-05
+- **Edge cases:** E051 to E056, E058 to E064
+- **Decisions:** U-01, U-03, U-10, U-15, U-18, U-36
+- **Own questions:**
+  - Do specification, tables and gates say the same?
+  - Does a gate compare a value with itself?
+
+```text
+specs/0.1/assets-and-resources.md
+specs/0.1/initial-spec.md
+src/godot-game/game/content/config/jobs.json
+src/godot-game/game/content/config/local-preferences.json
+src/godot-game/game/content/config/portals-assaults.json
+src/godot-game/game/content/config/presentation.json
+src/godot-game/game/content/config/run.json
+src/godot-game/game/content/config/session-save.json
+src/godot-game/game/content/config/survivors.json
+src/godot-game/game/content/config/time.json
+src/godot-game/game/content/config/zombie-progression.json
+src/godot-game/game/content/schema/fields-economy.json
+src/godot-game/game/content/schema/fields-foundation.json
+src/godot-game/game/content/schema/fields-items-combat.json
+src/godot-game/game/content/schema/fields-world.json
+src/godot-game/game/content/schema/fields-zombies.json
+src/godot-game/tools/asset-pipeline/cases/data-camp.cjs
+src/godot-game/tools/asset-pipeline/cases/data-campaign.cjs
+src/godot-game/tools/asset-pipeline/cases/data-foundation.cjs
+src/godot-game/tools/asset-pipeline/cases/text-data.cjs
+```
+
+#### L20: Runner, catalog, inspection rows and documentation
+
+14 files, about 2,348 lines to read.
+
+- **Threat tables:** plans 08-02, 08-39
+- **Edge cases:** none of its own
+- **Decisions:** U-11, U-16, U-22, U-23, U-39, U-43, U-51, U-54, U-77, U-79
+- **Own questions:**
+  - Can a row of the catalog be skipped or pass without a run?
+  - Do the documentation pages describe the code as it is?
+  - `AnalyzerVerifier` keeps an answer for the process (U-79): can two checks need different answers?
+
+```text
+docs/workflow/engine-defects.md
+docs/workflow/local-testing.md
+src/godot-game/core/docs/README.md
+src/godot-game/game/docs/README.md
+src/godot-game/tests/scenarios/campaign-inspection.cjs
+src/godot-game/tests/scenarios/survivors-packaged.cjs
+src/godot-game/tests/verification/KingdomZombies.Verification.Tests.csproj
+src/godot-game/tests/verification/Verification/AnalyzerVerifier.cs
+src/godot-game/tests/verification/docs/README.md
+src/godot-game/tools/game-tests/basic.cjs
+src/godot-game/tools/game-tests/catalog.cjs
+src/godot-game/tools/game-tests/catalog.json
+src/godot-game/tools/game-tests/catalog.test.cjs
+src/godot-game/tools/game-tests/headless.cjs
+```
+
+#### L21: Headless drivers
+
+7 files, about 5,458 lines to read.
+
+- **Threat tables:** plans 08-34, 08-35, 08-36, 08-37
+- **Edge cases:** none of its own
+- **Decisions:** U-22, U-25, U-42, U-46, U-61, U-66, U-69, U-70, U-77
+- **Own questions:**
+  - Can a row pass although the event it proves never came?
+  - Is a limit or tolerance wider than the reason beside it?
+
+```text
+src/godot-game/tests/scenarios/camp-drivers.test.cjs
+src/godot-game/tests/scenarios/camp-headless-lan.cjs
+src/godot-game/tests/scenarios/camp-headless.cjs
+src/godot-game/tests/scenarios/campaign-headless-lan.cjs
+src/godot-game/tests/scenarios/campaign-headless.cjs
+src/godot-game/tests/scenarios/survivors-drivers.test.cjs
+src/godot-game/tests/scenarios/survivors-headless.cjs
+```
+
+#### L22: Judges of the campaign and prohibitions
+
+19 files, about 6,097 lines to read.
+
+- **Threat tables:** plans 08-37, 08-34, 08-35, 08-36
+- **Edge cases:** none of its own
+- **Decisions:** U-25, U-43, U-53, U-61, U-70
+- **Own questions:**
+  - Give each judge an empty list, a missing member and a swapped order. Which one still passes?
+  - Do the live rows and the samples use the same judge?
+
+```text
+src/godot-game/tests/scenarios/campaign-drivers.test.cjs
+src/godot-game/tests/scenarios/campaign-prohibitions.cjs
+src/godot-game/tests/scenarios/campaign-prohibitions.test.cjs
+src/godot-game/tests/scenarios/campaign-prohibitions/acid-effect.bad.json
+src/godot-game/tests/scenarios/campaign-prohibitions/acid-effect.good.json
+src/godot-game/tests/scenarios/campaign-prohibitions/death-loot.bad.json
+src/godot-game/tests/scenarios/campaign-prohibitions/death-loot.good.json
+src/godot-game/tests/scenarios/campaign-prohibitions/defender-cue.bad.json
+src/godot-game/tests/scenarios/campaign-prohibitions/defender-cue.good.json
+src/godot-game/tests/scenarios/campaign-prohibitions/difficulty.bad.json
+src/godot-game/tests/scenarios/campaign-prohibitions/difficulty.good.json
+src/godot-game/tests/scenarios/campaign-prohibitions/hidden-place.bad.json
+src/godot-game/tests/scenarios/campaign-prohibitions/hidden-place.good.json
+src/godot-game/tests/scenarios/campaign-prohibitions/living-count.bad.json
+src/godot-game/tests/scenarios/campaign-prohibitions/living-count.good.json
+src/godot-game/tests/scenarios/campaign-prohibitions/rally-charge.bad.json
+src/godot-game/tests/scenarios/campaign-prohibitions/rally-charge.good.json
+src/godot-game/tests/scenarios/campaign-prohibitions/retaliation-notice.bad.json
+src/godot-game/tests/scenarios/campaign-prohibitions/retaliation-notice.good.json
+```
+
+#### L23: Window drivers
+
+9 files, about 4,878 lines to read.
+
+- **Threat tables:** plans 08-38, 08-39
+- **Edge cases:** none of its own
+- **Decisions:** U-11, U-22, U-50, U-58, U-71, U-73
+- **Own questions:**
+  - No row has run in a window yet. Which wait can never end, and which judge can pass on an empty picture?
+  - Is any older window check weaker than in `dev`?
+
+```text
+src/godot-game/tests/scenarios/camp-lan.cjs
+src/godot-game/tests/scenarios/camp-solo.cjs
+src/godot-game/tests/scenarios/campaign-lan.cjs
+src/godot-game/tests/scenarios/campaign-solo.cjs
+src/godot-game/tests/scenarios/campaign-window.cjs
+src/godot-game/tests/scenarios/campaign-window.test.cjs
+src/godot-game/tests/scenarios/campaign-window/draws.json
+src/godot-game/tests/scenarios/campaign-window/rows.json
+src/godot-game/tests/scenarios/survivors-rendered.cjs
+```
+#### G: Generated files
+
+```text
+docs/content/fields.md
+src/godot-game/game/content/pack-index.json
+src/godot-game/game/content/packs/compatibility.json
+src/godot-game/game/content/packs/delivery.json
+src/godot-game/game/content/packs/text-data.json
+src/godot-game/game/content/text/en.json
+src/godot-game/game/content/text/expanded.json
+```
+
+### Tests and drivers of `dev` that changed
+
+Every test file and driver that existed at the merge base and changed on this branch has a row. A check that was only added needs no entry. A reviewer who finds a changed expected value that is not in this table reports it, also when the new value is right.
+
+| Test or driver | Old value | New value | Entry | Plan |
+| --- | --- | --- | --- | --- |
+| `CampClockTests` | Clock text with the remaining time; member `RemainingMilliseconds` | "Day 1 · Daylight · Stage 0", "Night is close", "Night"; member `Stage` | U-02, U-15 | 08-27 |
+| `CampCopyTests` | 177 required texts, 165 with `camp.`; countdown text | 243 and 167; the countdown format is tested on a prepared row, and a new test proves that no text shows a remaining time | U-18, U-02, U-15 | 08-05, 08-27 |
+| `CampDefinitionsTests` | 7 configuration documents | 11 | U-15 | 08-04 |
+| `CampRolesTests` | Guard posts at the nearest wall, refuge at 0 u | Posts by side, refuge at 9 u on each side | U-15 (R14) | 08-11 |
+| `CampHaulTests` | Post at 0 u | Post at -9 u | U-23 | 08-11 |
+| `CampEquipmentTests` | A guard beside the stash through the old post | Setup `GuardBesideStash` | U-23, U-46 | 08-11 |
+| `CampRefillTests` | Side of the archer follows from his place | Side written into the setup | U-46 | 08-11 |
+| `CampAttachmentTests`, `CampSeamTests` | 8 action kinds | 10, with two more request rows | U-23 | 08-19 |
+| `CampSeamTests`, `CampFixtureTests` | Six public portals | Only portals on explored ground | U-15 | 08-24 |
+| `CampTabTests` | 19 activities | 21 | U-15 | 08-19 |
+| `CampWireTests` | Protocol 4, refused 3; six portals; clock with remaining time | Protocol 5, refused 4; explored portals; clock with stage; new collections | U-19, U-24 | 08-08, 08-24 |
+| `CampCoherenceTests` | `Encode` without the new argument | With it | U-24 | 08-08 |
+| `SurvivorsPublicationTests`, `FoundationLanProtocolTests` | Protocol 4 | Protocol 5 | U-24, U-33 | 08-08 |
+| `WorldProportionTests` | Hand-made portal row of the old shape | Row of the new shape | U-24 | 08-24 |
+| `RigMotionTests` | Body of a zombie from a hash of its ID | Body from its archetype | U-15 (R04) | 08-13 |
+| `CharacterSoundTests` | A spit that hits a survivor sounds like a strike | It sounds with the end of its flight | U-37 | 08-32 |
+| `SurvivorsInventoryInteractionTests` | Helper `Read` is private | Internal; no check changed | none needed | 08-30 |
+| `AnalyzerVerifier` | Asks MSBuild for the reference assemblies in every check | Once for each process | U-79 | 08-40 |
+| `KingdomZombies.Verification.Tests.csproj` | List of compiled client files | More client files | none needed | 08-09 and later |
+| `AppearanceCastTests`, `AppearanceTimelineTests`, `BowSoundTests`, `CampConvergenceTests`, `FoundationWireFrameTests`, `RunMenuModelTests`, `StuckArrowsTests`, `SurvivorsWorldTests` | — | Only added tests or helpers | none needed | several |
+| `survivors-drivers.test.cjs` | 400 ms for the stash self-test | 5,000 ms, every check kept; three tests added | U-51, U-54 | 08-40 |
+| `survivors-rendered.cjs`, `builtAppearance` | Waits for a rig of every figure | Leaves out figures at 27 u or farther | U-50 (a) | 08-13 |
+| `survivors-rendered.cjs`, `textLayers` and `open` | Texts of the older layers | Also the texts of the campaign layers, without player names on the map; `open` takes a preparation step | none needed, only added | 08-38 |
+| `survivors-headless.cjs` | Public world with the health of six portals; reader stops at 256 records | Without the health of the portals; reader without that limit | U-24, U-77 | 08-24, 08-40 |
+| `camp-headless.cjs` | Remaining time in the clock check; a clearing reads `Active` of a portal; two guards at one wall; a member that is missing is not compared; reader as above | Phase and stage; `DestroyedAt`; two warriors, so that one stands at each side; a missing member fails; new reader | U-02, U-15, U-24, U-46, U-53, U-77 | 08-11, 08-24, 08-27, 08-40 |
+| `camp-headless-lan.cjs`, `camp-lan.cjs` | Fewer public members compared | More members compared | none needed, only added | 08-24 |
+| `camp-solo.cjs` | Night text with a countdown; `camp.solo.night` reads a public portal | "Night is close"; reads the place of the portal from the map | U-02, U-15 | 08-24, 08-27 |
+| `camp-drivers.test.cjs` | Samples with the old clock and portals; old controls line | New samples; controls line with the map key | U-02, U-15, U-18, U-77 | 08-09, 08-24, 08-27, 08-40 |
+| `tools/game-tests/headless.cjs` | Old controls line | Controls line with the map key; new checks of the map | U-18 | 08-09 |
+| `catalog.test.cjs` | `HandoffActivation_OtherOwners` with owner 8 | Without owner 8, because this phase activates its rows | U-23 | 08-02 |
+| `basic.cjs` | Self-tests of the older drivers | Also those of the camp and campaign drivers | U-77 | 08-40 |
+
+**Changed values without a clear entry.** The orchestrator decides about these.
+
+| File | Old value | New value | Why it follows from the phase |
+| --- | --- | --- | --- |
+| `survivors-packaged.cjs`, `expectedConfig` | 6 configuration documents in the package | 10, with DT-12 to DT-15 | The core loads these tables now. U-15 names the same change only for `CampDefinitionsTests` |
+| `data-campaign.cjs`, `data-camp.cjs`, `data-foundation.cjs`: hashes of the specification sections | Hashes of sections 7.4, 9.5, 13.1 and 13.2 before the amendment | Hashes of the changed sections | The amendment of U-10 changed these sections |
+| `data-campaign.cjs`, `text-data.cjs`: field counts | 4,716 in total, 577 for the zombie tables | 4,711 and 571 | U-10 removed fields and added a few |
+| `data-camp.cjs`, `data-campaign.cjs`: reasons that keep a squad at home | Three reasons | Six reasons, and both tables must agree | Section 17.7 of the specification lists them |
+
+### Tests of this phase that a later plan changed (U-43)
+
+Check for each row that no check was lost.
+
+| Test | Reason | Plan, commit |
+| --- | --- | --- |
+| `PortalBarrierTests.Phase08_E011_NoPortalNoBarrier` | Each blow calls defenders, so each portal needs its own striker | 08-17, `6803eae1` |
+| `ZombieArchetypeTests`, `RegularWaveTests`, `CampaignDefinitionsTests` (three tests) | Zombies walk now (U-41) | 08-16, `23da1d6c` |
+| `RegularWaveTests`, `ZombieArchetypeTests` | Zombies strike by themselves now | 08-18, `a3cdb2a2` |
+| `RallyOrderTests` | Recall works now | 08-22, `d3746749` |
+| `ZombieTargetTests.Choice_DeadOrRetreating_HasNoTarget` | A zombie in retreat walks to its portal | 08-23, `fb509a9a` |
+| `CampaignDefinitionsTests.Phase08_E054_...`, helper `SameButStops` | Zombies in retreat stop at their portal | 08-23, `8a718f4a` |
+| `CampaignDefinitionsTests`, two texts | Largest wave 1,000 instead of 10,000 (U-36) | 08-24, `4b9088ff` |
+| `HostileRowsTests` | Body by archetype; explored ground | 08-13, `5c64b220`; 08-24, `89a119dc` |
+| `SpitAndAcidTests.PublicWorld_Spit_IsNoArrow` | Spit travels as a typed arrow | 08-24, `b155aec5` |
+| `ZombieRetreatTests`, helpers | Clock helper shared with other classes | 08-24, `a010ea5c` |
+| `BowSoundTests.Spit_IsNoArrow` | Spit has its own sound | 08-32, `adda757b` |
+| `ReleaseQueueTests`, `RetaliationTests` | A portal must have counted its defense waves (U-64) | 08-33, `26b98161` |
+| `CampaignCostTests`, setup and time checks | Guard posts; counted defenses; processor time instead of clock time; new scene | 08-11, `135518ed`; 08-33, `e57de2dd`; 08-43, `78bb7887` and `ad0e1591`; 08-40, `ee000942` |
+| `AssaultReturnTests`, `CampaignMapTests`, `OutcomeCardTests`, names | One method for each edge (U-65) | 08-33, `615a303f` |
+| `CampaignConvergenceTests` | Audit has 18 members instead of 16 | 08-35, `56607e25`; 08-36, `eb02b1b5` |
+| `CampaignFixtureTests`, list `_testOnly` and stand-ins | More names of test builds; one test could not fail | 08-32, 08-35 and 08-36; 08-37, `b087ea73`; 08-40, `c177c1b6` |
+| `CampDefeatTests.AfterDefeat_GuestStaysConnected...` | Also a guest who only watches | 08-39, `e3ecbecb` |
+| `CampaignHudTests`, members of the frame record | `Elapsed` and `Bodies` added | 08-39, `bffa48b3`; 08-40, `80eac176` |
+| `WarriorAllocationTests`, helper `Rows` | Shared with a second class | 08-11, `dfdef960` |
+| `ZombieTargetTests.Strike_NoHandOrNoRecord_WaitsInThisStep` | Name only | 08-40, `1cde3285` |
+| `campaign-headless.cjs`, rows and judges | Faults of the scripts, points 12, 13 and 17 of the repairs | 08-37 and 08-40: `2c4aeaf1`, `ef474af9`, `60fa2e48`, `5c81663a`, `cb866a83` |
 
 ## Rounds
 

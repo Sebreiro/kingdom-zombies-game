@@ -4,6 +4,35 @@ C# tests inspect actual compiler/analyzer behavior, evaluated MSBuild references
 
 [Project](../KingdomZombies.Verification.Tests.csproj) · [Verification](../../../../../docs/workflow/verification.md) · [Code index](../../../../../docs/code/README.md)
 
+## Tests of the zombie campaign
+
+Each class owns one subject.
+
+| Subject | Classes |
+| --- | --- |
+| Tables, state, clock, saved runs | `CampaignDefinitionsTests`, `CampaignRootTests`, `CampaignClockTests`, `CampaignCoherenceTests` |
+| Portals and waves | `PortalBarrierTests`, `PortalDefenseTests`, `RetaliationTests`, `RegularWaveTests`, `ReleaseQueueTests` |
+| Zombies | `ZombieLoadoutTests`, `ZombieArchetypeTests`, `ZombieTargetTests`, `ZombieAmmunitionTests`, `ZombieRetreatTests`, `SpitAndAcidTests` |
+| Warriors and squads | `WarriorAllocationTests`, `WarriorHaulTests`, `RallyOrderTests`, `AssaultReturnTests` |
+| Map and explored ground | `CampaignMapTests`, `ExplorationTests` |
+| Victory and defeat | `CampVictoryTests`, `CampDefeatTests`, `OutcomePrecedenceTests` |
+| Network and several players | `HostileRowsTests`, `CampaignWireTests`, `CampaignConvergenceTests` |
+| Screen | `CampaignHudTests`, `CampaignSurfaceTests`, `MapViewTests`, `RallyPromptTests`, `OutcomeCardTests`, `HeldPressTests`, `PortalStageTests`, `EffectLedgerTests`, `CrowdBudgetTests`, `CampaignSoundTests`, `EngineNoticeTests` |
+| Helpers for tests stay out of a release | `CampaignFixtureTests` |
+| Cost of a step | `CampaignCostTests`, `FarCrowdTests`; equal results of the faster rules: `FreeCellTests`, `ContainerDepthTests`, `HaulPlanTests` |
+
+**Edge cases.** A test named `Phase08_E001_...` to `Phase08_E164_...` proves one edge case of the specification, and each edge has exactly one. `node src/godot-game/tools/game-tests/edge-check.cjs 08` compares names and specification.
+
+**Cost of a step.** `CampaignCostTests` plays large scenes. In the regular run it only checks that a step stays far below its old cost. With `KZ_CAMPAIGN_COST` set to an absolute file path it plays the full scenes and writes the time of a step and a digest of the state into that file. Compare the digests before and after a change that should only be faster: no test does it. Exact times need a Release build.
+
+**Prohibitions.** Eight things must never happen, for example a warning before defenders come or an unknown portal on a map. [campaign-prohibitions.cjs](../../scenarios/campaign-prohibitions.cjs) holds their judges, and the live scenarios use the same ones. Each judge has a good and a broken sample beside it. Run all of them:
+
+```text
+node --test src/godot-game/tests/scenarios/campaign-prohibitions.test.cjs
+```
+
+To judge one sample, set `GSD_PROHIB_SUBJECT` to its file, for example `src/godot-game/tests/scenarios/campaign-prohibitions/death-loot.bad.json`, and run the same command.
+
 ## Reference declaration
 
 The sole assembly reference is an internal Core inspection edge through the scoped friend assembly. Tests also load analyzer bytes, inspect built game/ports metadata and launch the real engine through bounded child processes; these are inspection/tool operations, not additional production ProjectReference edges. xUnit, Shouldly and Roslyn packages are test tools. The inherited analyzer edge retains both metadata values.

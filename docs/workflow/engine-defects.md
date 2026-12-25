@@ -9,6 +9,7 @@ Add an entry only when engine source or traced evidence confirms the defect. Kee
 | [Windows editor import working-directory race](#windows-editor-import-working-directory-race) | Godot 4.7.2 .NET, Windows | The Phase 4 harness forces single-threaded editor import | Worked around in the Phase 4 harness. Still present in the engine and in developer editor sessions. |
 | [Item preview managed handle failure](#item-preview-managed-handle-failure) | Godot 4.7.2 .NET, Windows | The inspection hub retains the managed wrapper of every resource it loads for the whole hub session | Workaround implemented in Phase 5 for the two item preview scenes; extended in Phase 7 to every hub load site after a recurrence |
 | [Finalizer crash at engine exit](#finalizer-crash-at-engine-exit) | Godot 4.7.2 .NET, Windows | The appearance check collects and waits for finalizers when its scene leaves the tree | Worked around in the appearance harness; the hub and the game root already had the same step |
+| [Sounds that play when the game quits](#sounds-that-play-when-the-game-quits) | Godot 4.7.2 .NET, Windows | None | Harmless message at exit, not repaired |
 
 ## Windows editor import working-directory race
 
@@ -158,3 +159,29 @@ The hub also disposes the wrappers it can name, so less is left to the collector
 **Verification.** Run `node src/godot-game/tools/asset-pipeline/check.cjs --case appearance.crowds` with the pinned Windows toolchain. The failure is intermittent, so one passing run does not prove its absence; the table above is the evidence. The [investigation record](../../.planning/quick/261221-lln-world-proportions/261221-lln-FULL-TESTS.md) describes the investigation.
 
 **Not covered.** The collection releases only what is unreachable when the scene leaves the tree. An object that is still reachable then can still be finalized during shutdown, so 0 of 30 runs does not prove that the crash is impossible. The same finalizer path crashed `bodies.complete-fit` in Phase 4 with exit code 0xC000001D. Disposing the harness's own images fixed it there; see the [debug record](../../.planning/debug/phase04-body-shutdown.md). The other harness scenes still quit without this step.
+
+## Sounds that play when the game quits
+
+**Symptom.** A game that quits while sounds play prints this at exit:
+
+```text
+WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+```
+
+The number changes with the sounds that play. The process still ends with code 0.
+
+**Cause.** With `--verbose` each playing sound leaves two objects: one `AudioStreamPlaybackWAV` and one `AudioStreamWAV`. The engine frees a stopped sound only in its next audio step, and that step does not come any more.
+
+**Evidence.** A small scene with three playing sounds that quits, six runs each ([record](../../.planning/phases/08-zombie-campaign-and-outcomes/08-REVIEW.md#repairs-before-the-baseline), point 16):
+
+| Scene | Leaked objects |
+| --- | --- |
+| Quits while three sounds play | 6 in 6 of 6 runs |
+| Stops the three players in `_ExitTree` and quits | 6 in 6 of 6 runs |
+| Stops them 30 frames before it quits | 0 in 6 of 6 runs |
+
+Four sounds give the 8 objects that some headless runs of the game show.
+
+**No workaround.** The system frees the memory of the process at once, so a player loses nothing. A repair would hold back the end of the game for some frames on each way out: the menu, the window and the test drivers. The game stops its players in `_ExitTree`, which is right but does not change the message.
+
+**What to do.** Ignore the message in a scenario or in play. A check that needs an empty error output must stop its sounds some frames before it quits.

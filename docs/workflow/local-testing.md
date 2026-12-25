@@ -74,6 +74,19 @@ Once Phase 5 delivers the shared runner and catalog, a phase adds test files and
 
 Keep group identity distinct from an execution's invocation identity. Shared process/logs are allowed, but every scenario retains its own outcome and evidence references. Use fresh scenario state inside a reused process. Never silently add a launch per case; record why additional groups/processes are necessary.
 
+## Groups of the zombie campaign
+
+The [scenario page](../../.planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md) describes each row, its times and its limit. The minutes are measured on the development PC and include the build.
+
+| Group | What it runs | Window | Minutes |
+| --- | --- | --- | --- |
+| `campaign.headless` | 13 rows for one player, then 5 rows with a host and three guests | no | 21 |
+| `campaign.solo` | 7 rows for one player; the row with longer test texts has its own process | yes | not measured yet |
+| `campaign.lan` | 3 rows with a host and one guest | yes | not measured yet |
+| `campaign.inspection` | 11 rows of the inspection hub | yes | not measured yet |
+
+`campaign.headless` writes about 7 GB of records. Look at the free space first, and delete the files of a superseded run by [the rule](cleanup.md#during-a-task). `campaign.lan.night` needs a PC without other load.
+
 ## Test inputs on a fresh clone
 
 Creator rule of 2026-12-18 (quick task 261218-h68). Every test and every verification case passes on a fresh clone of the repository after the steps in [setup](setup.md). There is no exception.
