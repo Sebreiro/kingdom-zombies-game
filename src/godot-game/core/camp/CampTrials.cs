@@ -24,7 +24,11 @@ namespace KingdomZombies.Core.Camp;
 /// is not saved, and a restored run starts with an empty one, also when the session goes on with it. An answer also
 /// depends on the saved rules of old things (<see cref="RunSavedLayout"/>). They stay the same as long as a run goes
 /// on, and only a restore brings others, so an answer does not list them. Each session owns one memory and hands it on
-/// with <see cref="CampInterval.Trials"/>. An answer that nobody asked for in the last step is dropped.
+/// with <see cref="CampInterval.Trials"/>.
+/// </para>
+/// <para>
+/// Each answer holds a whole inventory. So the first question of a step drops every answer that nobody asked for in the
+/// step before, and the memory holds only the answers of two steps.
 /// </para>
 /// </summary>
 internal sealed class CampTrials
@@ -43,24 +47,20 @@ internal sealed class CampTrials
         (string, string) key = (survivor.Id, question);
         RunInventory inventory = context.Candidate.Inventory;
         CampInterval interval = context.Interval;
-        if (_answers.TryGetValue(key: key, value: out Answer? known) && known.Given is T given
+        Enter(interval: interval);
+        if ((_answers.TryGetValue(key: key, value: out Answer? known)
+                || _before.TryGetValue(key: key, value: out known)) && known.Given is T given
                 && StringComparer.Ordinal.Equals(x: known.Role, y: survivor.Role)
                 && known.Cargo.SequenceEqual(second: activity.Cargo)
                 && interval.Now - known.At < interval.Definitions.Camp.Jobs.Equipment.DecisionIntervalMilliseconds
                 && (ReferenceEquals(objA: known.Inventory, objB: inventory) || known.Things.SequenceEqual(
                         second: Things(inventory: inventory, survivorId: survivor.Id))))
         {
-            _answers[key] = known with { Inventory = inventory, Asked = interval.Now };
+            _answers[key] = known with { Inventory = inventory };
             return given;
         }
 
         T answer = trial();
-        foreach ((string, string) old in _answers.Where(predicate: row => row.Value.Asked < interval.Previous)
-                .Select(selector: row => row.Key).ToArray())
-        {
-            _ = _answers.Remove(key: old);
-        }
-
         _answers[key] = new Answer(given: answer, role: survivor.Role, cargo: activity.Cargo, inventory: inventory,
                 things: Things(inventory: inventory, survivorId: survivor.Id), at: interval.Now);
         return answer;
@@ -69,10 +69,36 @@ internal sealed class CampTrials
     /// <summary>The key of the stash among the owners. No survivor has an empty id.</summary>
     private const string StashOwner = "";
 
-    private readonly Dictionary<(string survivorId, string question), Answer> _answers = [];
+    /// <summary>The answers that somebody asked for in the current step.</summary>
+    private Dictionary<(string survivorId, string question), Answer> _answers = [];
+
+    /// <summary>The answers that somebody asked for in the step before.</summary>
+    private Dictionary<(string survivorId, string question), Answer> _before = [];
+    private CampInterval? _step;
     private RunInventory? _sorted;
     private ILookup<string, InventoryItem> _owners = Array.Empty<InventoryItem>().ToLookup(
             keySelector: _ => StashOwner, comparer: StringComparer.Ordinal);
+
+    /// <summary>
+    /// Begins a new step at its first question. The answers of the last step stay for this one, unless nobody asked
+    /// anything in the step before, and all older answers go.
+    /// </summary>
+    private void Enter(CampInterval interval)
+    {
+        if (ReferenceEquals(objA: _step, objB: interval))
+        {
+            return;
+        }
+
+        (_before, _answers) = (_answers, _before);
+        _answers.Clear();
+        if (_step?.Now != interval.Previous)
+        {
+            _before.Clear();
+        }
+
+        _step = interval;
+    }
 
     /// <summary>
     /// Lists what the survivor carries and what lies in the stash, at any depth, in the order of the inventory. An
@@ -118,7 +144,6 @@ internal sealed class CampTrials
             Inventory = inventory;
             Things = things;
             At = at;
-            Asked = at;
         }
 
         internal object Given { get; }
@@ -127,6 +152,5 @@ internal sealed class CampTrials
         internal RunInventory Inventory { get; init; }
         internal ImmutableArray<InventoryItem> Things { get; }
         internal long At { get; }
-        internal long Asked { get; init; }
     }
 }

@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using Shouldly;
 using Xunit;
@@ -52,6 +53,45 @@ public sealed class CampTrialMemoryTests
         same.Step(elapsedMilliseconds: 250);
         Activity(session: same, id: picker.SurvivorId).ShouldBe(expected: (picker.Kind, picker.TargetId));
         Activity(session: session, id: picker.SurvivorId).ShouldNotBe(expected: (picker.Kind, picker.TargetId));
+    }
+
+    /// <summary>
+    /// An answer that nobody asks for in a step is gone at the first question of the next step, also when every other
+    /// question is answered from memory. So it cannot keep an old inventory. An answer that is asked in each step
+    /// stays, also in steps that take no time.
+    /// </summary>
+    [Theory]
+    [InlineData(250)]
+    [InlineData(0)]
+    public void Answer_NotAskedInAStep_IsDropped(int elapsed)
+    {
+        FoundationSession session = CampJobsFixtureTests.Camp();
+        session.Step(elapsedMilliseconds: 250);
+        RunPublication root = CampSafetyTests.Root(session: session);
+        CampActivity activity = root.Camp.People.Activities[0];
+        RunSurvivor person = SurvivorsMeleeTests.Survivor(session: session, id: activity.SurvivorId);
+        var trials = new CampTrials();
+        void Ask(int step, params (string question, bool tried)[] questions)
+        {
+            var interval = new CampInterval(previous: (step - 1) * elapsed, now: step * elapsed,
+                    definitions: root.Definitions, trials: trials);
+            foreach ((string question, bool tried) in questions)
+            {
+                bool ran = false;
+                _ = trials.Ask(context: new CampPolicyContext(candidate: RunCampPolicy.Of(root: root),
+                        interval: interval, night: false, nightfallAt: null), survivor: person, activity: activity,
+                        question: question, trial: () => ran = true);
+                ran.ShouldBe(expected: tried, customMessage: FormattableString.Invariant(
+                        formattable: $"{question} in step {step}"));
+            }
+        }
+
+        Ask(step: 1, ("always", true), ("sometimes", true), ("always", false));
+        Ask(step: 2, ("sometimes", false), ("always", false));
+        Ask(step: 3, ("always", false));
+        Ask(step: 4, ("always", false), ("sometimes", true), ("sometimes", false));
+        Ask(step: 5, ("sometimes", false));
+        Ask(step: 6, ("sometimes", false), ("always", true));
     }
 
     /// <summary>Gets the record of a gatherer at a plant that has a stack with the food of this plant.</summary>
