@@ -22,6 +22,11 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// goes to the stash with the same walk. The tool of the job never leaves the hand.
 /// </para>
 /// <para>
+/// A survivor that brings goods home already takes its spare things along on the same walk, and then all of that counts
+/// as goods (<see cref="RoomWalk.Own"/>). So a thing in a hand is not among them: it gives no room in the pack, and
+/// nobody fights with goods.
+/// </para>
+/// <para>
 /// Every help is tried on the inventory before the walk, together with the reserves that the stash gives the survivor
 /// back. So a survivor never walks for a help that changes nothing, and the same walk never comes twice in a row. The
 /// stash has no end of pages, so it never refuses a load for lack of room; a load that it would refuse does not help in
@@ -91,7 +96,7 @@ internal static class PackRoom
         CampBundle released = bundle.WithCamp(camp: bundle.Camp.WithPeople(people: bundle.Camp.People.Release(
                 survivorId: survivor.Id)));
         return help.Way == Way.Load ? StoreCarry.Deliver(bundle: released, activity: activity, cargo: help.Items,
-                stage: activity.Cargo.IsEmpty || RoomWalk.Is(activity: activity) ? RoomWalk.Stage : 1)
+                stage: RoomWalk.Own(activity: activity) ? RoomWalk.Stage : 1)
                 : new CampPolicyOutcome(candidate: released, activity: new CampActivity(survivorId: survivor.Id,
                         kind: CampActivityKind.CollectingEquipment, targetId: RunWorld.StashId, stage: 0, reason: null,
                         cargo: activity.Cargo, decidedAt: activity.DecidedAt),
@@ -128,6 +133,7 @@ internal static class PackRoom
             _definitions = context.Interval.Definitions;
             _survivor = survivor;
             _cargo = RunCampSupplies.Cargo(activity: activity);
+            _own = RoomWalk.Own(activity: activity);
             _fits = fits;
             _hands = hands;
         }
@@ -150,7 +156,7 @@ internal static class PackRoom
             foreach (ImmutableArray<long> next in PackSpares.Of(inventory: _inventory, definitions: _definitions,
                     survivor: _survivor, cargo: _cargo).Insert(index: 0, item: []))
             {
-                load = [.. load.Concat(second: next).Order()];
+                load = [.. load.Concat(second: next.Where(predicate: Goes)).Order()];
                 if (load.Length > tried && Helps(inventory: _inventory, load: load))
                 {
                     return new Help(way: Way.Load, items: load);
@@ -176,6 +182,7 @@ internal static class PackRoom
         private readonly RunDefinitions _definitions;
         private readonly RunSurvivor _survivor;
         private readonly ImmutableHashSet<long> _cargo;
+        private readonly bool _own;
         private readonly Func<RunInventory, bool> _fits;
         private readonly bool _hands;
 
@@ -201,6 +208,14 @@ internal static class PackRoom
             ImmutableArray<ImmutableArray<long>> single = [.. held.Select(selector: id => ImmutableArray.Create(
                     item: id))];
             return held.Length > 1 ? single.Add(item: held) : single;
+        }
+
+        /// <summary>
+        /// Is true for a spare thing that may go with the load. Beside goods of the record a thing in a hand stays.
+        /// </summary>
+        private bool Goes(long id)
+        {
+            return _own || _inventory.Find(itemId: id) is not { } item || !RunCombatRefill.InHand(item: item);
         }
 
         private bool Helps(RunInventory inventory, ImmutableArray<long> load)

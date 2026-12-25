@@ -33,6 +33,17 @@ internal static class RoomWalk
     }
 
     /// <summary>
+    /// Is true when the load of a walk that starts from this record is the survivor's own things only: the record lists
+    /// nothing, or it is such a walk already. False when the record lists goods. Then the walk is a goods walk, and
+    /// everything that goes with the goods counts as goods until it is in the stash.
+    /// </summary>
+    internal static bool Own(CampActivity activity)
+    {
+        ArgumentNullException.ThrowIfNull(argument: activity);
+        return activity.Cargo.IsEmpty || Is(activity: activity);
+    }
+
+    /// <summary>
     /// Ends the walk before the survivor decides, at night, during an alarm and with a hostile within its danger range:
     /// nobody makes room then. The record becomes Idle with an empty list (<see cref="CampWorkStop"/>). The same bundle
     /// comes back for every other survivor.
