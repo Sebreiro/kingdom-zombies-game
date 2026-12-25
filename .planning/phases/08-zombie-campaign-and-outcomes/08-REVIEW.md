@@ -1205,23 +1205,23 @@ Commit `8bea977d26d82b14d203f50d7691c26270dd0677`, 23 lanes, 23 fresh reviewers 
 | R1-L04-01 | P2 | A restored run with a portal that the map table does not have is accepted, and then a step throws at a dusk | 1 | Fixed, `a9f7108e` |
 | R1-L04-02 | P3 | A table with a cooldown below the release time can pile up more waves than a snapshot may hold | 3 | open |
 | R1-L04-03 | P3 | The comment of `RegularWaves` names a wrong limit | 3 | open |
-| R1-L05-01 | P2 | The limits of three and six are not kept while a target or a zombie moves | 2 | open |
-| R1-L05-02 | P2 | A zombie that cannot strike takes a place and keeps a ready one from its target | 2 | open |
+| R1-L05-01 | P2 | The limits of three and six are not kept while a target or a zombie moves | 2 | Fixed, `d3e02cfc` |
+| R1-L05-02 | P2 | A zombie that cannot strike takes a place and keeps a ready one from its target | 2 | Fixed, `d3e02cfc` |
 | R1-L06-01 | P2 | The zombie table may set the unarmed stamina cost to 0, and then no zombie strikes with its hands | 3 | open |
 | R1-L06-02 | P2 | An aim almost straight up stops the run for ever | 1 | Fixed, `f7211ef2` |
 | R1-L07-01 | P2 | Two containers inside each other and a very high level limit in a save make the depth check run without end | 1 | Fixed, `955915d8` |
 | R1-L07-02 | P3 | No test sees a break of the rewritten ID check or of the saved level limit | 1 | Fixed, `955915d8` and `b1b0424a` |
 | R1-L07-03 | P3 | The test of the haul board does not see answers that stay after a pickup | 1 | Fixed, `b1b0424a` |
-| R1-L08-01 | P2 | The test for a repeated mark passes when the rule is broken | 2 | open |
-| R1-L08-02 | P3 | No test for a new warrior while a squad is out | 2 | open |
-| R1-L08-03 | P3 | No test for a member that changes its job | 2 | open |
-| R1-L08-04 | P3 | The comment of the payment leaves out the squad | 2 | open |
-| R1-L09-01 | P2 | A guard of a camp without walls no longer visits the stash, so it takes no better gear and fills no arrows | 2 | open |
-| R1-L09-02 | P3 | A melee warrior strikes the air from 15 u on | 2 | open |
+| R1-L08-01 | P2 | The test for a repeated mark passes when the rule is broken | 2 | Fixed, `dde3c9d8` |
+| R1-L08-02 | P3 | No test for a new warrior while a squad is out | 2 | Fixed, `1a621e5e` |
+| R1-L08-03 | P3 | No test for a member that changes its job | 2 | Fixed, `62ddb562` |
+| R1-L08-04 | P3 | The comment of the payment leaves out the squad | 2 | Fixed, `2b2a977b` |
+| R1-L09-01 | P2 | A guard of a camp without walls no longer visits the stash, so it takes no better gear and fills no arrows | 2 | Fixed, `0eceb68a` |
+| R1-L09-02 | P3 | A melee warrior strikes the air from 15 u on | 2 | Fixed, `1a463523` |
 | R1-L10-01 | P1 | Every guest can compute the seed of the campaign from the public session ID | 1 | Duplicate of R1-L02-01 |
-| R1-L10-02 | P2 | The end of an arrow names a portal that nobody has explored | 2 | open |
-| R1-L10-03 | P2 | An arrow of a survivor shows where a hidden portal or zombie stands | 2 | open |
-| R1-L10-04 | P3 | `PortalRows` is dead code, and its class calls it public | 2 | open |
+| R1-L10-02 | P2 | The end of an arrow names a portal that nobody has explored | 2 | Fixed, `15169b0f` and `65e7a352` |
+| R1-L10-03 | P2 | An arrow of a survivor shows where a hidden portal or zombie stands | 2 | Fixed, `15169b0f` and `65e7a352` |
+| R1-L10-04 | P3 | `PortalRows` is dead code, and its class calls it public | 2 | Fixed, `a37cf3e3` |
 | R1-L11-01 | P3 | A lost run is offered as "Available" in the session list | 4 | open |
 | R1-L11-02 | P3 | A doc comment describes the wrong method | 4 | open |
 | R1-L12-01 | P3 | E144 does not prove E and I under the in-run menu | 4 | open |
@@ -1230,7 +1230,7 @@ Commit `8bea977d26d82b14d203f50d7691c26270dd0677`, 23 lanes, 23 fresh reviewers 
 | R1-L13-02 | P2 | The minimap strip crosses the action row when the window is a little higher than 16:9 | 4 | open |
 | R1-L13-03 | P3 | No test covers the refusal of a wrong singular (H-43) | 3 | open |
 | R1-L13-04 | P3 | With the expanded catalog the map cuts a text that is no player name | 4 | open |
-| R1-L14-01 | P2 | "Returning" counts warriors that are already home | 2 | open |
+| R1-L14-01 | P2 | "Returning" counts warriors that are already home | 2 | Fixed, `92e7d611` |
 | R1-L14-02 | P3 | The window case reads the rally after E under the inventory and never compares it | 6 | open |
 | R1-L15-01 | P1 | The only check of a real drag onto the card cannot fail | 6 | open |
 | R1-L15-02 | P3 | Slots can be marked as targets while the pointer is over the card | 4 | open |

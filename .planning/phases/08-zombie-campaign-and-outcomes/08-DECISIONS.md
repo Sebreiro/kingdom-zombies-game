@@ -729,3 +729,19 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** file an issue for Phase 9; close the gap here with the same rule
 - **Chosen:** Close it here, for every counter of a saved run in one place, when a test confirms the fault
 - **Follow-up:** repaired with package 3 of the review
+
+## U-92: Who holds a strike place, and who still strikes from further away
+- **Step:** review (08-40, round 1)
+- **Kind:** game rule
+- **Question or problem:** The repair of the strike places and of the weapon reach left three small cases that U-74, U-83 and U-85 do not name. (a) A zombie without the stamina for a strike took a place and kept a ready zombie away. (b) A cornered civilian does not walk, so with the new reach rule it would only stand there until the zombie is close. (c) An arrow that leaves the explored ground and comes back over another explored area appears there as a new arrow and plays the sound of a bow.
+- **Options:** (a) the tired zombie keeps a place; it holds none. (b) the civilian waits like a warrior; it strikes around itself as before. (c) mark such an arrow in the public data; accept the sound
+- **Chosen:** (a) It holds none until it can strike again. (b) It strikes as before, within 12 u. (c) Accept the sound: it needs a gap between two explored areas, and a mark would tell that something is in the gap.
+- **Follow-up:** none
+
+## U-93: Two older camp tests read the portals from the camp itself
+- **Step:** review (08-40, round 1)
+- **Kind:** older test changed
+- **Question or problem:** `CampSeamTests` and `CampTerritoryTests` of `dev` read the portals through a list that nobody shows any more, because the campaign has its own list that hides unexplored portals. The old list is dead code (R1-L10-04).
+- **Options:** keep dead code for two tests; read the same values from the camp
+- **Chosen:** Read them from the camp. Both checks stay: number, place and state of the portals.
+- **Follow-up:** none
