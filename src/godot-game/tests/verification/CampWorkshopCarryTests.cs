@@ -93,7 +93,7 @@ public sealed class CampWorkshopCarryTests
 
     /// <summary>
     /// A master with two knives in its hands puts one into its pockets, and the axe comes into the free hand (U-22).
-    /// A bow needs both hands, so both knives go into the pockets.
+    /// Beside a bow the other hand can hold only arrows, so both knives go into the pockets.
     /// </summary>
     [Theory]
     [InlineData(Axe, 10, "IT-03 IT-26")]
@@ -114,7 +114,8 @@ public sealed class CampWorkshopCarryTests
 
     /// <summary>
     /// A master with two clubs, which fit into no pocket, brings one to the stash and keeps the other. Then it carries
-    /// the axe in the free hand (U-22). A bow needs both hands, so both clubs go to the stash.
+    /// the axe in the free hand (U-22). Beside a bow the other hand can hold only arrows, so both clubs go to the
+    /// stash.
     /// </summary>
     [Theory]
     [InlineData(Axe, 10, 1)]
@@ -157,7 +158,7 @@ public sealed class CampWorkshopCarryTests
     /// One whole workshop day from the fire, with 15 wood in the stash. The master fetches wood three times, five at a
     /// time. The axe is ready at second 63, the hammer at 103, the bow at 165, the arrows at 195 and the club at 237.
     /// They use 11 wood, and 4 stay on the bench. In the evening the axe and the club go in the hands and the hammer
-    /// and the arrows in the pockets. The bow needs both hands, so it goes with a second trip.
+    /// and the arrows in the pockets. The bow cannot travel beside a tool, so it goes with a second trip.
     /// </summary>
     [Fact]
     public void FullDay_FiveProductsFromFifteenWood()
