@@ -15,4 +15,6 @@ The summary shows the selected ID, name and status. Use **Show details** for pro
 | DT-27 | Windows package and source guides |
 | TXT-01 and TXT-02 | English messages and an expanded-text inspection fixture |
 
+Four generators make a part of this library from code: the [character rigs and item icons](../../src/godot-game/tools/character-rig/docs/README.md), the [character and camp sounds](../../src/godot-game/tools/character-audio/docs/README.md), the [interface sheet](../../src/godot-game/tools/interface-art/docs/README.md) and the [camp buildings](../../src/godot-game/tools/building-art/docs/README.md). The packs `camp-buildings` and `items-25-29` came after the register and add no entry to its 180 rows.
+
 The production references explain how to edit definitions and trace them to the source assets. The published game assets are the source of truth; the original authoring bundles remain only in Git history. [Production contracts](production.md) · [Designer fields](fields.md) · [Asset and resource plan](../../specs/0.1/assets-and-resources.md)

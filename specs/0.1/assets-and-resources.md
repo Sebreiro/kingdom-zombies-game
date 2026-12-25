@@ -4,6 +4,8 @@
 
 **Scope authority:** [initial-spec.md](initial-spec.md). Confirmed features and exclusions in that document take precedence. Its proposed content roster and balance are the working production baseline here.
 
+**Amended 2026-12-25 (quick 261223-m4l, [specification 17.9](initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l)):** the camp has three more buildings, five more items, four more sounds and three more jobs. The sections below name them: items in section 6, clips in AN-11 and AN-12, buildings in section 7.1, the job list in UI-16, the building panels in UI-18, the numbers in DT-07 and DT-10, sounds in section 10. The camp counts people by places. The fire is a picture with seats and limits nobody.
+
 **Purpose:** List the art, animation, sound, interface, authored data, and supporting resources needed for a finished 0.1; identify concrete Kingdom Two Crowns donors; generate or assemble the remaining content with code/Codex. This is a production inventory, not a change to gameplay or a choice of game engine.
 
 **Deliverable status:** Specification and resource inspection complete. The asset packs described here have not been produced or integrated. Inspection decoded 35 representative sprites into temporary previews, inspected 19 animation clips, checked eight audio stream references and four embedded fonts, and searched all 17 exported object inventories. Catalog-only candidates still need extraction and review. No original resources were changed.
@@ -238,7 +240,7 @@ Each cell specifies required presentation, not a requirement to draw an entirely
 | AN-07 | Bow preparation, mouse/AI aim, release, recovery | CH-01–CH-09 | Adapt K15/K20; support the game's actual aiming range with attachment/pose data rather than limiting gameplay to available atlas angles |
 | AN-08 | Empty arrow hand, replacement stack, broken weapon fallback | Ordinary humanoids | Generate readable empty/broken/unequipped visual state. UI transfer is immediate; no mandatory timed reload animation |
 | AN-09 | Hit reaction and death, persistent final pose | CH-01–CH-08, CH-10/11 | Adapt K18/K12/K13; generate missing zombie/body poses. Visual reactions do not add stun or invulnerability rules |
-| AN-10 | Sit near fire, stand, return to idle | Unassigned CH-01 | Generate seated/standing transitions and equipment fitting; count only actual NPCs in fireside presentation |
+| AN-10 | Sit near fire, stand, return to idle | Unemployed CH-01 | Generate seated/standing transitions and equipment fitting; count only actual NPCs in fireside presentation |
 | AN-11 | Gather/reach/pick/put away; search the ground | Gatherer CH-01 | Adapt K17; food appears/disappears according to actual plant/inventory transfers. A gatherer that searches the ground has its own clip `forage` of 3 seconds on all eight bodies: on one knee, the near hand digs twice into the soil, then the head looks at what it holds. It is the tenth work clip of the rig |
 | AN-12 | Build, hammer/repair, chop trees | Worker CH-01 | Adapt K16; left/right work poses and non-inventory tool props; interrupted work returns to ordinary movement |
 | AN-13 | Pick up loot, carry, deliver, stash/equip interaction | Non-busy ordinary NPCs and contextual player interaction | Generate or reuse short reach/carry poses. Keep equipped bags visible; do not show a magical crate that supplies free capacity |
@@ -325,7 +327,7 @@ All icons must remain identifiable at their grid footprint and in the compact HU
 | BL-11 | Construction/upgrade/repair component kit | Reuse K10, adapt K08 fragments, generate progress/health indicators | Fits all nine tier appearances; damaged unfinished frame; distinct upgrade and repair status; old completed tier stays visible/functioning |
 | BL-12 | Destruction/rebuild kit | Reuse appropriate K08/K11 fragments; generate tower/main metal/wood rubble | Ruins retain previous completed tier for rebuild UI; no guard bodies/bows/crowns appear as loot |
 | BL-13 | Stash access marker and chest/boxes | Adapt K07 + generated storage symbol | All three main tiers; opened/closed/selected state; stash can remain open for multiple actors without a physically exclusive lid animation |
-| BL-14 | Fireside seating layout | Generate placement data around K06/main layouts | Seats for idle survivors; the fire has no limit of its own; no extra recruit assets for empty places; survivors beyond the seats retain valid world positions |
+| BL-14 | Fireside seating layout | Generate placement data around K06/main layouts | Seats for idle survivors, 8 / 12 / 16 in the pictures of the three main levels; the fire has no limit of its own; no extra recruit assets for empty places; survivors beyond the seats retain valid world positions |
 | BL-15 | Left/right rally point | Adapt K22 banner, generate left/right identity | Moves with the current border; idle/ready/launching/assault active/recalling/returning/no target or insufficient squad feedback |
 | BL-16 | Portal set, six placed instances | Reuse/adapt K11 + FX-05 | Intact closed/idle, provoked warning, spawning, taking damage, destroy transition, permanent passable ruins; source/side identifiable in warnings |
 
@@ -488,7 +490,7 @@ These are production resources alongside sprites and sounds. Their file formats 
 | DT-04 | Item definitions | All IT IDs, stable definition IDs, footprints, weight, stack, rotation, slots, container grids, condition, icon/appearance IDs | Generate from spec §5; reference asset inventory is not this data |
 | DT-05 | Combat/armor/projectiles | Unarmed/weapons, timing/costs/damage/reach, arrows/spit, armor/durability, hand rules and contact limits | Generate from spec §4; reuse K20 projectile art and selected timing reference only |
 | DT-06 | Inventory/access/cleanup | Stash pages, nesting, quick slots, interaction range, corpse/pile cleanup, legacy-layout display rules | Generate from spec §5; includes reusable grid/layout templates |
-| DT-07 | Recruitment/jobs/work | Prices, places of the main building, role needs/preferences, reserves, safety/work order priorities and timings | Generate from §§6–7; job-source concepts may inform structure, not values |
+| DT-07 | Recruitment/jobs/work | Prices of recruits and of the seven jobs, places of the main building, role needs/preferences and tools, reserves, safety/work order priorities and timings | Generate from §§6–7; job-source concepts may inform structure, not values |
 | DT-08 | Food/plants/wildlife | Food recovery/sale, plant stock/refill, daily prey batches/caps, rabbit/deer attributes and meat inventories | Generate from §6; reuse K04/K05/K12/K13 references |
 | DT-09 | Map/site content | Terrain, parallax positions, collision, navigation, 6 portals, 8+8 defense sites, clearing groups, 6 food plants and 6 wildlife zones, boundaries, reveal | Author EN-01 from §3; reuse scenery and assembly details, not original island layouts |
 | DT-10 | Structure definitions | Three main/wall/tower tier appearances, prices, HP, work, prerequisites, repair/rebuild valuation, attachment refs; barracks, sawmill, workshop, bell and foraging in their own file `buildings.json` | Generate from §8 and §17.9; consult K29 upgrade/config exports only for assembly relationships |
@@ -568,7 +570,7 @@ Choose one stable naming convention and map it to the IDs in this document. Do n
 | A-01–A-03 | Initial outfits/stash icons, day/night/environment transitions, six portal presentations, grace/stage configuration, HUD/wave warning cues |
 | A-04–A-06 | Equipped corpse, crown removal/new assignment, four identity markers, successor camera target, spectator waiting/transfer UI, recruit appearance |
 | A-07–A-09 | Main destruction, defeat/victory overlays and sounds, continued-map visuals, remaining zombie corpses/actors, recorded result/save UI |
-| A-10–A-13 | Fireside seats, recruitment/job/places/waiting labels, all seven job action sets, visible equipment upgrades and preserved container views |
+| A-10–A-13 | Fireside seats (8 / 12 / 16 are seats in the picture of the fire and no limit), recruitment/job/places/waiting labels, all seven job action sets, visible equipment upgrades and preserved container views |
 | A-14–A-16 | Empty/broken weapon state, fallback fists/gear, restock/carry poses, civilian fleeing, nighttime retreat/work and squad movement |
 | A-17–A-21 | Tree mark/chop/fall, every structure tier, frames/damage/repair/ruins, old walls, correct standalone 1/2/3 guards and main 1+1 guards, no separate guard loot |
 | A-22–A-25 | All 29 icons, eleven slots/two hands, grid/rotation/split/nested views, four quick slots, weight/condition feedback, immediate open panels, unlimited stash pages |
