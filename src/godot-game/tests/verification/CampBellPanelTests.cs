@@ -71,8 +71,11 @@ public sealed class CampBellPanelTests
             (Build(alarm: false, status: "Accepted", inFlight: other), text, false, calm),
             (Build(alarm: false, status: "Accepted", result: "OutOfReach", sent: ring), text, true,
                     Fixture.Line(id: "camp.access.main")),
-            (Build(alarm: false, status: "Accepted", result: "Destroyed", sent: ring), text, true,
+            (Build(alarm: false, status: "Accepted", result: "NotEligible", sent: ring), text, true,
                     Fixture.Line(id: "camp.error.unavailable")),
+            (Build(alarm: false, status: "Accepted", result: "Destroyed", sent: ring), text, true,
+                    Fixture.Line(id: "camp.bell.state.destroyed")),
+            (Build(alarm: false, status: "Destroyed"), text, false, Fixture.Line(id: "camp.bell.state.destroyed")),
             (Build(alarm: false, status: "Accepted", result: "Accepted", sent: other), text, true, calm),
         })
         {

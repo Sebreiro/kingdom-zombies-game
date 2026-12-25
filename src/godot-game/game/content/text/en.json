@@ -879,6 +879,17 @@
       ]
     },
     {
+      "id": "camp.bell.state.destroyed",
+      "text": "The main building is destroyed. Its bell cannot ring.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.blocked.destroyed",
       "text": "Destroyed. Rebuild it first.",
       "placeholders": {},

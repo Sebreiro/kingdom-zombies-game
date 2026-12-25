@@ -102,6 +102,7 @@ const BUILDINGS_COPY={
  'camp.bell.on':'Alarm is on',
  'camp.bell.state.calm':'Calls everyone who is not a guard to defend the camp.',
  'camp.bell.state.alarm':'Alarm. Everyone who is not a guard defends the camp. It ends by itself when no zombie is near.',
+ 'camp.bell.state.destroyed':'The main building is destroyed. Its bell cannot ring.',
  'camp.pending.bell':'Ringing…',
  'camp.workshop.hint':'Add a product, or take a queued one back.',
  'camp.workshop.take':'Take {count} × {name} out of the queue',

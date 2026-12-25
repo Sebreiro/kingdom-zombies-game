@@ -18,11 +18,11 @@
   "bindings": [
     {
       "path": "content/text/en.json",
-      "sha256": "e5abe52e4a71d10a164bd84ac7cb430e82b19dd8d70c99580b925ed15a824e90"
+      "sha256": "4887e4a8aca6695cd1c3447c58abf32686f08f3376d28e7e3aefcb8120a58ae2"
     },
     {
       "path": "content/text/expanded.json",
-      "sha256": "bef5b106a1ed1b27d1c6492477c5d08a2df1058392d62d62dbd452e21efa9ef5"
+      "sha256": "0ce9f20258b76467caae66c341769b919fc9d31e1925a890a20171ffa6ab35aa"
     },
     {
       "path": "content/config/buildings.json",
@@ -134,11 +134,11 @@
     },
     {
       "path": "content/schema/fields-foundation.json",
-      "sha256": "b7cbf71de17070fed667da38ef9e27f60f871c65ac32410ea519d8f0edde75ec"
+      "sha256": "d3c674b2a24f54d5e26f0bac3676ad512a611136d1939924a19a445a79762b88"
     },
     {
       "path": "content/schema/fields-items-combat.json",
-      "sha256": "274d765f7b512b1dfb4c910657b2df20d822ffc9f4f1ba78897673d2b8bccd99"
+      "sha256": "94d9465e14b1c091fe5f4542a9f27a200a3e907de44356812b2467589d237f4b"
     },
     {
       "path": "content/schema/fields-world.json",

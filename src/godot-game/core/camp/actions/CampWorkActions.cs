@@ -19,7 +19,8 @@ internal static class CampWorkActions
     /// <summary>
     /// Rings the bell of the main building (specification 17.9, Bell). The request must be an object without
     /// members, or the answer is InvalidAction. The actor must stand at the main building, or the answer is
-    /// OutOfReach; the place is read from the host state and nothing in the request names it. A ring during an
+    /// OutOfReach; the place is read from the host state and nothing in the request names it. The bell of a destroyed
+    /// main building does not ring: the answer is Destroyed. A ring during an
     /// alarm answers AlarmActive and changes nothing. An accepted ring costs nothing: it starts the alarm at the
     /// time of the run, with the quiet time running from that moment unless a hostile is near the camp, keeps in
     /// the borrower list only the survivors that still carry a thing they owe the stash, and writes the event
@@ -217,14 +218,20 @@ internal static class CampWorkActions
     }
 
     /// <summary>
-    /// Gives the status of a ring by the actor: OutOfReach away from the main building, AlarmActive while an alarm
-    /// is active, else Accepted. The action and its row both ask this rule, so they cannot differ.
+    /// Gives the status of a ring by the actor: OutOfReach away from the main building, Destroyed when the main
+    /// building is destroyed, AlarmActive while an alarm is active, else Accepted. The action and its row both ask
+    /// this rule, so they cannot differ.
     /// </summary>
     private static CampActionStatus BellStatus(RunPublication root, RunSurvivor actor)
     {
         if (!CampEconomyActions.AtMainBuilding(root: root, survivor: actor))
         {
             return CampActionStatus.OutOfReach;
+        }
+
+        if (RunCampSites.DefenseOf(world: root.World, id: RunCampSites.MainId) is { Living: false })
+        {
+            return CampActionStatus.Destroyed;
         }
 
         return root.Camp.Works.Alarm is not null ? CampActionStatus.AlarmActive : CampActionStatus.Accepted;

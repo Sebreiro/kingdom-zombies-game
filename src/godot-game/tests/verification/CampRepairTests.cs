@@ -376,8 +376,8 @@ public sealed class CampRepairTests
 
     /// <summary>
     /// A destroyed main building ends its upgrade without completion or revival: it keeps its dead row and last
-    /// tier, refuses repair, upgrade and rebuild without charge, accrues nothing and has no eligibility row but the
-    /// bell.
+    /// tier, refuses repair, upgrade and rebuild without charge, accrues nothing and has no eligibility row but the one
+    /// of the bell, which does not ring any more.
     /// </summary>
     [Fact]
     public void MainDestruction_UpgradingMain_EndsWorkWithoutRevival()
@@ -418,6 +418,10 @@ public sealed class CampRepairTests
                 actor: SurvivorsMeleeTests.Survivor(session: session)).Where(predicate: row => CampOrderTests.Same(
                         left: row.TargetId, right: RunCampSites.MainId)).Select(selector: row => row.Kind)
                 .ShouldBe(expected: ["camp-bell"]);
+        Rows(session: session, kind: "camp-bell").ShouldHaveSingleItem().Status.ShouldBe(
+                expected: CampActionStatus.Destroyed);
+        CampNights.Ring(session: session, sequence: 4).ShouldBe(expected: (CampActionStatus.Destroyed, false));
+        CampNights.Alarmed(session: session).ShouldBeFalse();
     }
 
     internal const string Wall = "left.wall.1";

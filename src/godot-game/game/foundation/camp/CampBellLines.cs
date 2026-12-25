@@ -9,7 +9,7 @@ namespace KingdomZombies.Foundation.Camp;
 /// <summary>
 /// Words the bell of the main building (specification 17.9, Bell): the button, the line under it and the terms of a
 /// ring. The alarm shows for every player as long as the host says that it is on, whoever rang and whenever the player
-/// came. The button is off while a ring would do nothing.
+/// came. The button is off while a ring would do nothing, and when the main building is destroyed.
 /// </summary>
 internal static class CampBellLines
 {
@@ -17,7 +17,7 @@ internal static class CampBellLines
     internal static ImmutableArray<string> CopyIds { get; } =
     [
         "camp.bell.ring", "camp.bell.on", "camp.pending.bell", "camp.bell.state.calm", "camp.bell.state.alarm",
-        "camp.access.main", "camp.error.unavailable",
+        "camp.bell.state.destroyed", "camp.access.main", "camp.error.unavailable",
     ];
 
     /// <summary>
@@ -56,10 +56,12 @@ internal static class CampBellLines
         {
             null => null,
             "OutOfReach" => "camp.access.main",
+            "Destroyed" => "camp.bell.state.destroyed",
             _ => "camp.error.unavailable",
         };
         bool ready = status is "Accepted" && inFlight is null;
-        string state = refusal ?? (status is null ? "camp.access.main" : "camp.bell.state.calm");
+        string state = status is "Destroyed" ? "camp.bell.state.destroyed"
+                : refusal ?? (status is null ? "camp.access.main" : "camp.bell.state.calm");
         return Off(copy: copy, text: "camp.bell.ring", state: state,
                 quiet: Reader.Same(left: state, right: "camp.bell.state.calm")) with
         {
