@@ -37,10 +37,13 @@ internal sealed class MapWindow : IDisposable
             return;
         }
 
-        int place = 0;
         if (_surface is not null && frame.View != _size)
         {
-            place = _surface.Visible ? _body?.Scrolled ?? 0 : 0;
+            if (_surface.Visible && _body is not null)
+            {
+                _place.Leave(scrolled: _body.Scrolled);
+            }
+
             Clear();
         }
 
@@ -52,7 +55,6 @@ internal sealed class MapWindow : IDisposable
         {
             _surface.Visible = true;
             _body?.Rewind();
-            _body?.ScrollTo(place: place);
             _close?.GrabFocus();
         }
     }
@@ -64,6 +66,7 @@ internal sealed class MapWindow : IDisposable
     internal void Hide()
     {
         _context.Gateway.RequireThread();
+        _place.Forget();
         if (_surface?.Visible == true)
         {
             _close?.ReleaseFocus();
@@ -95,6 +98,7 @@ internal sealed class MapWindow : IDisposable
     private readonly SurfaceContext _context;
     private readonly FoundationCampLayout _layout;
     private readonly MapPainter _painter;
+    private readonly MapPlace _place = new();
     private FoundationInventoryArt? _art;
     private Panel? _surface;
     private MapBody? _body;
@@ -147,8 +151,8 @@ internal sealed class MapWindow : IDisposable
         close.FocusNeighborBottom = close.GetPath();
         _layout.BoundedHeading(parent: panel, text: _context.Copy.Text(id: "campaign.map.title"), left: TitleLeft,
                 top: MapLayout.HeaderTop, limit: left - HeaderMargin).Name = "Title";
-        _body = new MapBody(context: _context, layout: _layout, painter: _painter, frame: panel,
-                left: ViewPlaces.MapLeft(frame: frame.Width));
+        _body = new MapBody(context: _context, layout: _layout, painter: _painter, place: _place,
+                frame: panel, left: ViewPlaces.MapLeft(frame: frame.Width));
         _close = close;
         return panel;
     }

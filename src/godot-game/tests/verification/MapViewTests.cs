@@ -57,6 +57,34 @@ public sealed class MapViewTests
         }
     }
 
+    /// <summary>
+    /// The window of the scrolled map is built again in two pictures in a row, as when a player drags its edge. The
+    /// rows of the first one never took the place and still stand at the top, and the rows of the second one get it.
+    /// </summary>
+    [Fact]
+    public void Place_TwoSizesInTwoPictures_IsKept()
+    {
+        var place = new MapPlace();
+        place.Leave(scrolled: 240);
+        place.Leave(scrolled: 0);
+        place.Take().ShouldBe(expected: 240);
+        place.Take().ShouldBeNull();
+        place.Leave(scrolled: 96);
+        place.Take().ShouldBe(expected: 96);
+    }
+
+    /// <summary>A map that is closed forgets its place, so it opens at the top.</summary>
+    [Fact]
+    public void Place_ClosedMap_IsForgotten()
+    {
+        var place = new MapPlace();
+        place.Leave(scrolled: 240);
+        place.Forget();
+        place.Take().ShouldBeNull();
+        place.Leave(scrolled: 0);
+        place.Take().ShouldBe(expected: 0);
+    }
+
     /// <summary>The ground between two explored spans stays unexplored, however narrow it is.</summary>
     [Fact]
     public void Spans_WithGaps_StayApart()

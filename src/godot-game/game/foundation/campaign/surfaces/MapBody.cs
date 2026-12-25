@@ -26,12 +26,14 @@ internal sealed class MapBody : IDisposable
     /// <summary>
     /// Adds the empty scroll area to the frame at a left edge. It takes the mouse wheel and never the focus.
     /// </summary>
-    internal MapBody(SurfaceContext context, FoundationCampLayout layout, MapPainter painter, Control frame, int left)
+    internal MapBody(SurfaceContext context, FoundationCampLayout layout, MapPainter painter, MapPlace place,
+            Control frame, int left)
     {
         context.Gateway.RequireThread();
         _context = context;
         _layout = layout;
         _painter = painter;
+        _place = place;
         _scroll = new ScrollContainer
         {
             Name = "Body",
@@ -54,14 +56,6 @@ internal sealed class MapBody : IDisposable
     /// <summary>Gets how far the rows are scrolled.</summary>
     internal int Scrolled => _scroll.ScrollVertical;
 
-    /// <summary>
-    /// Scrolls the rows to a place with the next look at the map. A new scroll area knows its length only then.
-    /// </summary>
-    internal void ScrollTo(int place)
-    {
-        _place = place;
-    }
-
     /// <summary>Goes back to the first row; an opened map starts there.</summary>
     internal void Rewind()
     {
@@ -71,15 +65,15 @@ internal sealed class MapBody : IDisposable
 
     /// <summary>
     /// Shows the content for a player number. Nothing happens for a content that is already shown. The scroll position
-    /// stays, because the scroll area stays.
+    /// stays, because the scroll area stays. A new scroll area takes the place of the last one with its second look at
+    /// the map, because it knows its length only then.
     /// </summary>
     internal void Show(MapContent content, int slot)
     {
         _context.Gateway.RequireThread();
-        if (_shown is not null && _place is { } place)
+        if (_shown is not null && _place.Take() is { } place)
         {
             _scroll.ScrollVertical = place;
-            _place = null;
         }
 
         int own = Math.Clamp(value: slot, min: 1, max: 4);
@@ -113,6 +107,7 @@ internal sealed class MapBody : IDisposable
     private readonly SurfaceContext _context;
     private readonly FoundationCampLayout _layout;
     private readonly MapPainter _painter;
+    private readonly MapPlace _place;
     private readonly ScrollContainer _scroll;
     private readonly Control _picture;
 
@@ -120,7 +115,6 @@ internal sealed class MapBody : IDisposable
     private readonly List<Label> _names = [];
     private MapContent? _shown;
     private int _slot = 1;
-    private int? _place;
     private MapLayout? _places;
     private ImmutableArray<InventoryModelRect> _legend = [];
 
