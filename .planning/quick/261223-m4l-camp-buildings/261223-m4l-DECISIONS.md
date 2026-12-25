@@ -377,3 +377,19 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** let it flee everywhere; or let it put the goods down when it is within reach of the stash, also when its flight leads it there.
 - **Chosen:** At the stash a guard puts the goods down at once and defends in the same step. Away from the stash it flees and brings them home, as fix row H decided. If the stash refuses the goods, it still flees. A survivor without a guard job flees with its goods as before. Section 17.9 (Bell) says it.
 - **Follow-up:** none.
+
+## U-48: A guest forgets a needless wait after one second
+- **Step:** verification 4a (row 38a), first run of the cases with a game window
+- **Kind:** design
+- **Question or problem:** A guest draws the world a little behind the host, so that the next state is there as a rule. It measures this wait over its last 1024 frames. After a few seconds of slow network, or after a leap of the host's clock, it kept the long wait for about 17 seconds more: it drew everything 0.7 seconds late, and new survivors were missing on its screen for as long. `camp.lan.purchase` failed on it. The fault is older than this task and is also on `dev`.
+- **Options:** give the case more time (refused: that hides a fault of the game); count fewer frames (refused: the count is long on purpose, for two computers whose frames drift past each other slowly); or measure the wait anew when no state needed 500 ms of it for one second.
+- **Chosen:** The last one. One second is the time that the same class already uses to find a held clock. On a network that is late by more than 500 ms again and again, with quiet seconds between, a guest now shows a short stop each time. Before, it was always more than half a second behind. The present counts more than a smooth picture of the past. What a guest draws never goes back.
+- **Follow-up:** `AppearanceTimeline.cs` is also changed on the branch of the zombie campaign (Phase 8). It is one more shared file for the merge.
+
+## U-49: The place of the HUD notices stays where it is
+- **Step:** verification 4a (row 38a), picture `draw-night-alarm-38.png`
+- **Kind:** design
+- **Question or problem:** The notice of the alarm ("Alarm. Everyone who is not a guard defends the camp.") lies for four seconds over the lower edge of the stamina bar and over the words "Move speed" beside it. It uses the notice place of the HUD from the camp plan (at 24, 76, at most 580 wide). Every long camp notice covers the same words there.
+- **Options:** move the place (it changes the HUD that the zombie campaign works on, and the pictures of every case with a window); shorten the sentence to about 30 letters (it can then no longer say what the alarm does); or leave it.
+- **Chosen:** Leave it. The steady sign "Alarm is on" lies below the notice place and covers nothing.
+- **Follow-up:** If a long notice shall not cover the status lines, the notice place must move. That is a change of the HUD for a task of its own.
