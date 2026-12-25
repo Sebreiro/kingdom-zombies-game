@@ -565,6 +565,20 @@ test('CampaignReset_EachSurface_ReachesTheMenu', async () => {
     'guests first, the ended one is skipped');
 });
 
+test('CampaignSteps_RowWithSeveralRuns_KeepsAllUntilTheNextRow', async () => {
+  const {allSteps, resetRow} = headless.helpers;
+  const state = {peers: roles(['solo']), streams: new Set(), steps: [{size: 1}, {size: 2}]};
+  const menu = () => fakeIo({solo: 'menu'});
+  await resetRun(state, state.peers, menu());
+  state.steps.push({size: 3});
+  await resetRun(state, state.peers, menu());
+  state.steps.push({size: 4});
+  assert.deepEqual([state.steps.map(({size}) => size), allSteps(state).map(({size}) => size)], [[4], [1, 2, 3, 4]]);
+  await resetRow(state, menu());
+  assert.deepEqual(allSteps(state), [], 'the next row begins without them');
+  for (const driver of [headless, lan]) assert.match(driver.reset.toString(), /state => resetRow\(state\)/);
+});
+
 test('CampaignReset_DefeatWhileLeaving_UsesTheButton', async () => {
   const shown = {solo: 'play'};
   let presses = 0;
@@ -602,7 +616,7 @@ test('CampaignClose_LastRowOnMapOrScreen_ResetsFirst', async () => {
   }), /CAMPAIGN_RESET solo stayed in map/);
   assert.deepEqual(closed, [true], 'the game is closed also after a failed reset');
   assert.match(headless.close.toString(), /closeCampaign/);
-  assert.match(headless.reset.toString(), /resetRun/);
+  assert.match(headless.helpers.resetRow.toString(), /resetRun\(state/);
 });
 
 // Answers each input request of a driver and lets the survivor walk while a key is held.

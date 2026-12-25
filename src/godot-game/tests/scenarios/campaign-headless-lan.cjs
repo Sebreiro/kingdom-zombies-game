@@ -20,7 +20,7 @@ const {newest, reading, stream, framesAfter, gather, seen, freshAudit, auditRows
   firstStage, nightOf, portalHit, portalOf, waveOf, wavesOf, silence, calm, requireTime, requireRule, resetRun, closeCampaign,
   placeRow, placeSpan, surfaceOf, readySide, moreDefenders, readyPrompt, pressRally, rallyOf, sendTerms, ownPeople, pass,
   waitAudit, clearForMain, strikeSite, stepToEnd, requireLost, endRows, outcomeCues, ownStateOf, continueRun,
-  leaveByCard, siteOf, calledBy} = solo.helpers;
+  leaveByCard, siteOf, calledBy, allSteps, resetRow} = solo.helpers;
 const {rules, nightWaves, revealed, outcomeOnce, onlyDismissed} = solo;
 const {unequalWaves, pieces: {judge, first, waveInputs}} = require('./campaign-prohibitions.cjs');
 const {secretNames, secretMember} = require('./campaign-records.cjs');
@@ -306,7 +306,7 @@ async function searchRun(state, peers) {
 // Searches the last run of a row and writes the evidence.
 async function finish(state, id, peers, observations) {
   const searched = await searchRun(state, peers);
-  return [...native.helpers.evidence(state, id, peers, {...observations, searched, steps: state.steps}),
+  return [...native.helpers.evidence(state, id, peers, {...observations, searched, steps: allSteps(state)}),
     path.join(peers[0].directory, auditFile)];
 }
 
@@ -810,9 +810,7 @@ async function outcomes(state) {
   for (const peer of peers) requireRule('outcomeOnce', outcomeOnce({rows, cues: heard[peer.role]}));
 
   // After the defeat nobody joins this run again.
-  const {steps} = state;
   await resetRun(state, [leaver]);
-  state.steps = steps;
   assert.equal(surfaceOf(newest(leaver)), 'menu', 'the defeat screen leads to the menu');
   await identities(state, three);
   await askToJoin(state, leaver);
@@ -972,7 +970,7 @@ const judges = {
 };
 
 module.exports = {
-  open: native.open, reset: state => resetRun(state), close: state => closeCampaign(state), budgetMs, cases,
+  open: native.open, reset: state => resetRow(state), close: state => closeCampaign(state), budgetMs, cases,
   caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs, roles, judges,
   helpers: {session, identities, converge, agreement, publicRow, hiddenNames, hiddenFacts, noGuestAudit, recordsFrom,
     searchRun, finish, caughtUp, purses, watchAll, heldTab, askToJoin, together, takenOver},

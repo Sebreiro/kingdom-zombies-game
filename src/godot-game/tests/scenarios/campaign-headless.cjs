@@ -976,10 +976,14 @@ async function leaveOne(state, peer, io) {
   throw new Error('CAMPAIGN_RESET ' + peer.role + ' stayed in ' + last + (failure ? ': ' + failure.message : ''));
 }
 
+// The steps of host time of every run of a row. A reset begins a new list and keeps the old one.
+const allSteps = state => [...state.earlierSteps ?? [], ...state.steps ?? []];
+
 // The only way out of a run in all campaign drivers. Guests leave first, so a host never waits for them.
 async function resetRun(state, peers = state.peers, io = headlessIo) {
   for (const pull of [...state.streams ?? []]) pull.stop();
   state.interleaved = [];
+  state.earlierSteps = allSteps(state);
   state.steps = [];
   const live = peers.filter(peer => !peer.quitRequested && !peer.exit);
   const owns = peer => peer.role === 'host' || peer.role === 'solo';
@@ -1682,7 +1686,7 @@ function silence(state, peer) {
 
 // The evidence of a row: its observations, the logs of the process and the audit file.
 const campaignEvidence = (state, id, peer, observations) => [...native.helpers.evidence(state, id, [peer],
-  {...observations, steps: state.steps}), path.join(peer.directory, auditFile)];
+  {...observations, steps: allSteps(state)}), path.join(peer.directory, auditFile)];
 
 // Six zombies of the first stage within 90 s from each source.
 function firstStage(content) {
@@ -4377,6 +4381,12 @@ async function exploration(state) {
 // ---------------------------------------------------------------------------------------------------------------
 // Group lifecycle.
 
+// The next row begins without the steps of this one.
+async function resetRow(state, io) {
+  await resetRun(state, state.peers, io);
+  state.earlierSteps = [];
+}
+
 const cases = tracked({
   'campaign.headless.nights': nights,
   'campaign.headless.sources': sources,
@@ -4404,7 +4414,7 @@ function budgetMs(ids) {
 }
 
 module.exports = {
-  open: native.open, reset: state => resetRun(state), close: state => closeCampaign(state), budgetMs, cases,
+  open: native.open, reset: state => resetRow(state), close: state => closeCampaign(state), budgetMs, cases,
   caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs,
   helpers: {newest, reading, stream, framesAfter, gather, quietRow, quietSpan, auditRows, audit, freshAudit, seen,
     campaignContent, requireRunning, pass,
@@ -4415,7 +4425,7 @@ module.exports = {
     postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, firstStage, nightOf, silence, calm, requireRule, lacks,
     campaignEvidence, reachWith, armySpan, marksOf, keptOf, threatRows, portalBox, nextRoles, readySide, purseOf,
     rallyCommand, readyPrompt, pressRally, depositMoney, atRally, strikeSite, fallbackRows, guardTrails, returnRows, settle,
-    calledBy, lastWear, leaveFrom, clickOn, leaveByCard, clearForMain, endRows, outcomeCues,
+    calledBy, lastWear, allSteps, resetRow, leaveFrom, clickOn, leaveByCard, clearForMain, endRows, outcomeCues,
     stepToEnd, requireLost, ownStateOf,
     continueRun, siteOf, rallyOf, sendTerms, ownPeople, textsOf, placeRow, placeSpan},
   rules, judges, plantsRefilled, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
