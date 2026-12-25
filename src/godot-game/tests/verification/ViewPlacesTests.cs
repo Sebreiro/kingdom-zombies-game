@@ -9,8 +9,8 @@ using Xunit;
 namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
-/// Proves that the strip, the rally prompt, the victory card, the defeat screen and the map keep their places in a
-/// window of any shape (U-89). At 16:9 every place is the one of the layouts.
+/// Proves that the strip, the rally prompt, the victory card, the defeat screen, the map and the spectator card keep
+/// their places in a window of any shape (U-89, U-99). At 16:9 every place is the one of the layouts.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed class ViewPlacesTests
@@ -34,6 +34,30 @@ public sealed class ViewPlacesTests
         ViewPlaces.CardLeft(width: 560, view: view, spectator: true).ShouldBe(expected: 512);
         Defeat(lines: 1, view: view).ShouldBe(expected: Rect(x: 344, y: 204, width: 592, height: 312));
         ViewPlaces.MapLeft(frame: view.width - 48).ShouldBe(expected: 0);
+        ViewPlaces.Spectator(card: (400, 304), view: view).ShouldBe(expected: Rect(x: 24, y: 392, width: 400,
+                height: 304));
+    }
+
+    /// <summary>
+    /// The spectator card keeps its 24 px to the left and to the lower edge in a window of any shape. It stays inside
+    /// the view and beside the victory card.
+    /// </summary>
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(1280, 800)]
+    [InlineData(1920, 1200)]
+    [InlineData(1600, 1200)]
+    [InlineData(3440, 1440)]
+    public void SpectatorCard_EveryWindow_KeepsItsDistanceToTheCorner(int width, int height)
+    {
+        (int width, int height) view = View(width: width, height: height);
+        foreach (int need in new[] { 304, 340 })
+        {
+            InventoryModelRect card = ViewPlaces.Spectator(card: (447, need), view: view);
+            card.ShouldBe(expected: Rect(x: 24, y: view.height - 24 - need, width: 447, height: need));
+            card.Y.ShouldBeGreaterThanOrEqualTo(expected: 0);
+            card.Intersects(other: Card(width: 416, height: 424, view: view, spectator: true)).ShouldBeFalse();
+        }
     }
 
     /// <summary>

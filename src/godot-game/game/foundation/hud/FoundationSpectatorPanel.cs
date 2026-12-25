@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Style;
@@ -107,8 +108,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
             Visible = false
         };
         _card.AddThemeStyleboxOverride(name: "panel", stylebox: new StyleBoxEmpty());
-        Place(control: _card, at: new Rect2(x: 24, y: _root.GetViewportRect().Size.Y - 328,
-                width: 400, height: 304));
+        _card.Size = new Vector2(x: 400, y: 304);
         _root.AddChild(node: _card);
         Back(decor: decor, control: _card);
         Label heading = Text(parent: _card, name: "Heading", at: new Rect2(x: 14, y: 8, width: 370, height: 40));
@@ -149,7 +149,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     /// fit both buttons side by side, and the follow text and the teammate list start under the row. The list holds
     /// up to three teammates: each row is as tall as the follow row, so the third row stays inside the card and the
     /// screen (36 px, unless the theme makes a button taller), apart by the list's own separation. The card keeps its
-    /// 24 px bottom margin.
+    /// 24 px bottom margin, also when the height of the window changes.
     /// </summary>
     private void Arrange(Panel card, Label heading, Label status, Button previous, Button next, Label following,
             VBoxContainer choices)
@@ -169,8 +169,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         float width = Math.Max(val1: 400, val2: next.Position.X + next.Size.X + 16);
         float followTop = Top + row + 4;
         float height = followTop + FollowHeight + choicesHeight + 8;
-        Place(control: card, at: new Rect2(x: 24, y: _root.GetViewportRect().Size.Y - 24 - height, width: width,
-                height: height));
+        card.Size = new Vector2(x: width, y: height);
         heading.Size = new Vector2(x: width - 30, y: heading.Size.Y);
         status.Size = new Vector2(x: width - 220, y: status.Size.Y);
         Place(control: following, at: new Rect2(x: 14, y: followTop, width: width - 30, height: FollowHeight));
@@ -187,6 +186,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
             return;
         }
 
+        PlaceCard(card: _card);
         (bool entering, bool returned) = _cover.Reveal(card: _card, spectating: State.Visible, covered: Covered);
         _respawn.Disabled = !State.CanRespawn;
         _respawn.ThemeTypeVariation = State.CanRespawn ? "AccentButton" : "";
@@ -204,6 +204,16 @@ internal sealed class FoundationSpectatorPanel : IDisposable
             Control first = State.CanRespawn ? _respawn : State.Teammates.IsEmpty ? _card : _next;
             first.GrabFocus();
         }
+    }
+
+    /// <summary>Puts the card to its place in the present view.</summary>
+    private void PlaceCard(Panel card)
+    {
+        _gateway.RequireThread();
+        Vector2 view = _root.GetViewportRect().Size;
+        InventoryModelRect at = ViewPlaces.Spectator(card: ((int)card.Size.X, (int)Math.Ceiling(a: card.Size.Y)),
+                view: ((int)view.X, (int)view.Y));
+        card.Position = new Vector2(x: at.X, y: at.Y);
     }
 
     /// <summary>Lays the transfer message under the hint, whose box can grow with its text.</summary>

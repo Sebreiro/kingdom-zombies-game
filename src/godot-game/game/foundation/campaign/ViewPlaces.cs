@@ -52,6 +52,16 @@ internal static class ViewPlaces
         return spectator ? Math.Max(val1: SpectatorLeft, val2: middle) : middle;
     }
 
+    /// <summary>
+    /// Gets the place of the spectator card: at the left edge in a view of any width, and as far above the lower edge
+    /// as the action row.
+    /// </summary>
+    internal static InventoryModelRect Spectator((int width, int height) card, (int width, int height) view)
+    {
+        return Low(frame: new InventoryModelRect(x: 24, y: Height - ActionsBottom - card.height, width: card.width,
+                height: card.height), view: view with { width = Width });
+    }
+
     /// <summary>Gets the left edge of the map inside its frame, so it lies above the strip.</summary>
     internal static int MapLeft(int frame)
     {
