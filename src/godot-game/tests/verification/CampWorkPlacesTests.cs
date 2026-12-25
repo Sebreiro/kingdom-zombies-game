@@ -132,13 +132,17 @@ public sealed class CampWorkPlacesTests
 
     /// <summary>
     /// A worker that hammers stays when somebody gets the same work beside it, also when the new one has the lower id
-    /// or stands nearer to the target. The new one walks on until both have their shoulder room.
+    /// or stands nearer to the target. The new one walks on until both have their shoulder room, whether it walked or
+    /// stood there when it got the work.
     /// </summary>
     [Theory]
-    [InlineData(22_300, 22_400)]
-    [InlineData(22_400, 22_300)]
-    [InlineData(22_300, 22_300)]
-    public void Newcomer_LeavesTheOneWhoHammers(int hammers, int comes)
+    [InlineData(22_300, 22_400, true)]
+    [InlineData(22_400, 22_300, true)]
+    [InlineData(22_300, 22_300, true)]
+    [InlineData(22_300, 22_400, false)]
+    [InlineData(22_400, 22_300, false)]
+    [InlineData(22_300, 22_300, false)]
+    public void Newcomer_LeavesTheOneWhoHammers(int hammers, int comes, bool walked)
     {
         FoundationSession session = Site(ids: [Fourth], x: hammers);
         Go(session: session, steps: 5);
@@ -146,7 +150,12 @@ public sealed class CampWorkPlacesTests
         {
             CampCrew.Hire(root: root, ids: Second);
             CampSafetyTests.Move(root: root, id: Second, x: comes);
+            if (!walked)
+            {
+                CampReservesTests.DropWalk(root: root, survivorId: Second);
+            }
         });
+        (CampSafetyTests.Intent(session: session, id: Second) != 0).ShouldBe(expected: walked);
         for (int step = 0; step < 40; step++)
         {
             session.Step(elapsedMilliseconds: Step);

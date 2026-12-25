@@ -294,6 +294,37 @@ public sealed class CampDefinitionsTests
                 changed: "\"activePortalCrossing\": true", field: "activePortalCrossing");
     }
 
+    /// <summary>
+    /// The offset of a clearing tree is a number with at most three decimals inside the clearing, and its width is
+    /// one that is more than zero and at most the extent. Everything else stops run creation and names the field.
+    /// </summary>
+    [Theory]
+    [InlineData("offset", "\"near\"")]
+    [InlineData("offset", "null")]
+    [InlineData("offset", "1.0005")]
+    [InlineData("offset", "6.001")]
+    [InlineData("offset", "-6.001")]
+    [InlineData("offset", "1e30")]
+    [InlineData("width", "\"wide\"")]
+    [InlineData("width", "1.0005")]
+    [InlineData("width", "0")]
+    [InlineData("width", "-1.5")]
+    [InlineData("width", "6.001")]
+    public void ClearingTrees_InvalidNumbers_Reject(string field, string value)
+    {
+        const string Row = "\"x\": -50,\n      \"extent\": 6,\n      \"trees\": [\n        {\n"
+                + "          \"offset\": [\n            {0},\n            0\n          ],\n          \"width\": {1},";
+        string Tree(string offset, string width)
+        {
+            return Row.Replace(oldValue: "{0}", newValue: offset, comparisonType: StringComparison.Ordinal)
+                    .Replace(oldValue: "{1}", newValue: width, comparisonType: StringComparison.Ordinal);
+        }
+
+        bool place = CampSafetyTests.Same(left: field, right: "offset");
+        RejectChange(path: "content/config/map-sites.json", original: Tree(offset: "1", width: "1.5"),
+                changed: Tree(offset: place ? value : "1", width: place ? "1.5" : value), field: ": " + field);
+    }
+
     /// <summary>The packaged DT-10 document yields typed tiers, clearing prices and the repair rules.</summary>
     [Fact]
     public void CampDefinitions_PackagedStructures_ExposeTypedValues()

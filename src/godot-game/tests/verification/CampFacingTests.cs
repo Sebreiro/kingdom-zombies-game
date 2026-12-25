@@ -123,7 +123,10 @@ public sealed class CampFacingTests
         }
     }
 
-    /// <summary>A guard at its post looks where it looked: the post is no work.</summary>
+    /// <summary>
+    /// A guard at its post looks where it looked: the post is no work. Its decision there has no target, so the rule
+    /// is also asked with its record and a target behind it.
+    /// </summary>
     [Theory]
     [InlineData(-1)]
     [InlineData(1)]
@@ -137,11 +140,19 @@ public sealed class CampFacingTests
         CampSafetyTests.Activity(session: session, id: Second).Kind.ShouldBe(expected: CampActivityKind.Guarding);
         CampSafetyTests.Position(session: session, id: Second).ShouldBe(expected: 2000);
         Faced(session: session, id: Second).ShouldBe(expected: side);
+        RunPublication root = CampSafetyTests.Root(session: session);
+        CampBundle bundle = RunCampPolicy.Of(root: root);
+        WorkFacing.Turned(bundle: bundle, survivor: CampSafetyTests.Find(root: root, id: Second),
+                activity: CampSafetyTests.Activity(session: session, id: Second), targetX: 2000 - side * 1000)
+                .ShouldBeSameAs(expected: bundle);
     }
 
-    /// <summary>A survivor under the control of a player is never turned, whatever its record says.</summary>
+    /// <summary>
+    /// The policy of the camp skips a survivor under the control of a player, so an old record of work does not turn
+    /// it. Another worker at the same place turns in the same step.
+    /// </summary>
     [Fact]
-    public void Controlled_WithAWorkRecord_KeepsItsSide()
+    public void Controlled_WithAWorkRecord_IsSkippedByTheCamp()
     {
         FoundationSession session = CampSafetyTests.Camp();
         CampSafetyTests.Seed(session: session, edit: root =>
@@ -149,10 +160,13 @@ public sealed class CampFacingTests
             CampWorkerTests.SeedFrame(root: root, id: CampWorkerTests.RightWall);
             CampOrderTests.Work(root: root, survivor: CampSafetyTests.Owner, position: 23_000,
                     target: CampWorkerTests.RightWall);
+            CampOrderTests.Work(root: root, survivor: Second, position: 23_000, target: CampWorkerTests.RightWall);
         });
         Face(session: session, id: CampSafetyTests.Owner, side: -1);
+        Face(session: session, id: Second, side: -1);
         session.Step(elapsedMilliseconds: 1000);
         Faced(session: session, id: CampSafetyTests.Owner).ShouldBe(expected: -1);
+        Faced(session: session, id: Second).ShouldBe(expected: 1);
     }
 
     /// <summary>
