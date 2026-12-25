@@ -8,6 +8,7 @@ using KingdomZombies.Foundation.Camp.Audio;
 using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Rig;
 using KingdomZombies.Foundation.Sound.Characters;
 using KingdomZombies.Foundation.Sound.Library;
 using KingdomZombies.Foundation.Sound.Music;
@@ -71,9 +72,12 @@ internal sealed class CampaignEars
         Cues.AddRange(collection: _cues.Build(copy: _copy, world: world, local: _local,
                 worldOffsetX: (Screen / 2) - ((Middle - _frame.Origin) * PixelsPerSubunit), viewportWidth: Screen,
                 sessionId: Run, art: _art).Select(selector: cue => cue.Key));
+        _beats.Begin();
+        _steps.Advance(frame: _frame, camera: Middle, drawn: _ => false, beats: _beats);
         var scene = new SoundScene
         {
             Frame = _frame,
+            Beats = _beats.Take(),
             Local = _local,
             Listener = (Middle, _frame.Ground),
             Terrain = SoundTerrain.Read(world: world),
@@ -92,6 +96,10 @@ internal sealed class CampaignEars
     private readonly CampAudioProgress _progress;
     private readonly CampaignSounds _campaign;
     private readonly CharacterSounds _characters;
+    private readonly RigBeats _beats = new();
+
+    /// <summary>Nobody has a figure here, so the far legs make the steps of everybody.</summary>
+    private readonly CrowdSteps _steps = new(facts: _ => RigSamples.Facts());
     private readonly FoundationCampCueState _cues = new();
     private readonly CampArtCatalog _art = CampWorldCueTests.Packaged();
     private readonly Foundation.Camp.FoundationCampCopy _copy = CampClockTests.Copy();
