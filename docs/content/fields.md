@@ -5629,7 +5629,7 @@ Source SHA256: `4d3124bcd6f753be6cdf935396c32b7626231872e82ee048d4e4de035250a8e1
 
 ### src/godot-game/content/fixtures/world-states.json
 
-Source SHA256: `1f3312feb7ceed81a32c7dc06f84aaf99d1652c4c829ad00e1cd6b1590246610`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `2232d68eb5ed4857e9c2e9a9c0335e03716f83b51e8d676f8d1b3f11ea47be2f`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
