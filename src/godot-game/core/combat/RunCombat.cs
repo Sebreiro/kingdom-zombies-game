@@ -14,10 +14,11 @@ internal static class RunCombat
     /// <summary>
     /// Prepares the attack of the held weapon. An aim turns the attacker to its side before the strike picks its
     /// targets. An accepted attack ends a running draw and closes an open bag. A survivor inside a building is out of
-    /// the fight: it can be hit by nobody, and its own attack is rejected here at no cost.
+    /// the fight: it can be hit by nobody, and its own attack is rejected here at no cost. No strike is made with a
+    /// held thing of <paramref name="goods"/>, the things that the survivor only carries.
     /// </summary>
     internal static (CombatStatus status, CombatCandidate? candidate) Prepare(RunPublication current,
-            RunSurvivor attacker, CombatAim? aim)
+            RunSurvivor attacker, CombatAim? aim, ImmutableHashSet<long>? goods = null)
     {
         if (attacker.InsideId is not null)
         {
@@ -42,7 +43,7 @@ internal static class RunCombat
         }
 
         ImmutableArray<Strike> strikes = Strikes(definitions: current.Definitions.Combat, left: left,
-                right: right);
+                right: right, goods: goods ?? []);
         if (strikes.IsEmpty)
         {
             return (left is { Condition: 0 } && right is { Condition: 0 }
@@ -162,13 +163,13 @@ internal static class RunCombat
     }
 
     private static ImmutableArray<Strike> Strikes(RunCombatDefinitions definitions, InventoryItem? left,
-            InventoryItem? right)
+            InventoryItem? right, ImmutableHashSet<long> goods)
     {
         ImmutableArray<Strike>.Builder result = ImmutableArray.CreateBuilder<Strike>();
         foreach (InventoryItem? hand in new[] { left, right })
         {
-            if (hand is { Condition: > 0 } && definitions.Weapons.TryGetValue(key: hand.DefinitionId,
-                    value: out AttackDefinition? weapon) && weapon.Reach.HasValue)
+            if (hand is { Condition: > 0 } && !goods.Contains(item: hand.Id) && definitions.Weapons.TryGetValue(
+                    key: hand.DefinitionId, value: out AttackDefinition? weapon) && weapon.Reach.HasValue)
             {
                 result.Add(item: new Strike(rule: weapon, item: hand));
             }

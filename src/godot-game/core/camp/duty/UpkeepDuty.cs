@@ -232,8 +232,8 @@ internal static class UpkeepDuty
     /// <summary>
     /// Refills an empty arrow hand beside a held bow from carried reserves every Step, and in a fight (threatened
     /// or Defending) falls back to a usable carried melee weapon or fists when the loadout cannot attack; cargo is
-    /// never used. A survivor inside a building is out of the fight, so it changes and drops nothing. A new drop pile
-    /// becomes loot through FinishStep's reconcile; Act never edits loot state.
+    /// never used, and cargo in a hand stays there. A survivor inside a building is out of the fight, so it changes and
+    /// drops nothing. A new drop pile becomes loot through FinishStep's reconcile; Act never edits loot state.
     /// </summary>
     private static RunPublication Arm(RunPublication frame, string survivorId)
     {

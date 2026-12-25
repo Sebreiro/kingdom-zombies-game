@@ -102,14 +102,16 @@ internal static class RoleDuty
     /// <summary>
     /// Gets the reach a warrior closes to: null when a hand holds a usable bow (a combat weapon without reach,
     /// which shoots from where it stands), otherwise the largest reach of the usable melee weapons in its hands,
-    /// otherwise the fists' reach; reach values are already subunits.
+    /// otherwise the fists' reach; reach values are already subunits. A held thing of <paramref name="goods"/> does
+    /// not count, because nobody strikes with goods (<see cref="HandGoods"/>).
     /// </summary>
     internal static decimal? StrikeReach(RunInventory inventory, RunDefinitions definitions,
-            RunSurvivor survivor)
+            RunSurvivor survivor, ImmutableHashSet<long> goods)
     {
         AttackDefinition[] held = [.. _hands
                 .Select(selector: slot => inventory.Equipped(survivorId: survivor.Id, slot: slot))
-                .OfType<InventoryItem>().Where(predicate: RunCombatRefill.Usable)
+                .OfType<InventoryItem>().Where(predicate: item => !goods.Contains(item: item.Id)
+                        && RunCombatRefill.Usable(item: item))
                 .Select(selector: item => definitions.Combat.Weapons.GetValueOrDefault(key: item.DefinitionId))
                 .OfType<AttackDefinition>()];
         if (held.Any(predicate: attack => attack.Reach is null))
@@ -256,8 +258,9 @@ internal static class RoleDuty
     {
         int direction = 0;
         if (RunCampPolicy.NearestHostile(bundle: bundle, survivor: survivor) is { } target
-                && StrikeReach(inventory: bundle.Inventory, definitions: definitions, survivor: survivor)
-                        is { } reach)
+                && StrikeReach(inventory: bundle.Inventory, definitions: definitions, survivor: survivor,
+                        goods: RunCampSupplies.Cargo(activity: bundle.Camp.People.ActivityOf(
+                                survivorId: survivor.Id))) is { } reach)
         {
             decimal from = RunCombat.Contact(world: bundle.World, survivor: survivor).x;
             decimal to = RunCombat.Contact(world: bundle.World, survivor: target).x;

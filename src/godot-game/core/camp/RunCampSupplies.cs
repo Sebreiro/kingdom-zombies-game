@@ -209,8 +209,8 @@ internal static class RunCampSupplies
             RunPopulation population, string survivorId, InventoryItem source, int take,
             ImmutableHashSet<long> cargo)
     {
-        if (RunCombatRefill.IsArrow(item: source) && ArrowHand(inventory: inventory, survivorId: survivorId)
-                is { } hand && Transfer(inventory: inventory, source: source, take: take,
+        if (RunCombatRefill.IsArrow(item: source) && ArrowHand(inventory: inventory, survivorId: survivorId,
+                cargo: cargo) is { } hand && Transfer(inventory: inventory, source: source, take: take,
                         destination: new Equipment(survivorId: survivorId, slot: hand))
                 is { } held && Valid(inventory: held, definitions: definitions, population: population))
         {
@@ -246,13 +246,15 @@ internal static class RunCampSupplies
                 && item.Quantity < definitions.Items[item.DefinitionId].MaxStack;
     }
 
-    private static string? ArrowHand(RunInventory inventory, string survivorId)
+    /// <summary>Finds the empty hand beside an own bow. A bow of the cargo gets no arrows.</summary>
+    private static string? ArrowHand(RunInventory inventory, string survivorId, ImmutableHashSet<long> cargo)
     {
         foreach (string hand in RunCombatRefill.Hands)
         {
             string other = RunCombatRefill.Hands.Single(predicate: slot => !StringComparer.Ordinal.Equals(x: slot,
                     y: hand));
             if (inventory.Equipped(survivorId: survivorId, slot: other) is { } bow && RunCombatRefill.IsBow(item: bow)
+                    && !cargo.Contains(item: bow.Id)
                     && inventory.Equipped(survivorId: survivorId, slot: hand) is null)
             {
                 return hand;

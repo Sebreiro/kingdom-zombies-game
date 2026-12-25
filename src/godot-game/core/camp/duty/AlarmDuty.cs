@@ -30,6 +30,11 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// (<see cref="AlarmBorrow.Draw"/>), and only something stronger is borrowed.
 /// </para>
 /// <para>
+/// A survivor with goods in a hand and no weapon of its own in the other one does not fight. It flees from a near
+/// hostile by the safety rules, else it brings the goods to the stash (<see cref="HandGoods.Away"/>), and with empty
+/// hands it answers the bell.
+/// </para>
+/// <para>
 /// It never strikes and never applies damage. The strike of a Defending survivor is the one of the action phase,
 /// and its approach is the one of the role duty. It never writes <see cref="RunSurvivor.InsideId"/>: a sleeper
 /// leaves its building because its record changes, and the inside rule follows at the publication of that step.
@@ -49,7 +54,8 @@ internal static class AlarmDuty
     /// reservations released and its cargo kept; a stronger weapon of its own comes from the carried storage into a
     /// hand, also in danger; in danger the survivor defends; hungry with food on it and out of danger it eats; not
     /// yet listed as a borrower and with a better weapon free in the stash it walks to the stash and takes it there,
-    /// once; else it stands at the guard post nearest to the nearest hostile.
+    /// once; else it stands at the guard post nearest to the nearest hostile. Before all of them comes the survivor
+    /// that cannot fight because of the goods in its hand: null for its flight, else its meal or its way to the stash.
     /// </summary>
     internal static CampBundle? Decide(CampPolicyContext context, RunSurvivor survivor, CampActivity activity)
     {
@@ -60,6 +66,14 @@ internal static class AlarmDuty
             return activity.Kind == CampActivityKind.Mustering ? Written(bundle: bundle,
                     record: Record(activity: activity, kind: CampActivityKind.Idle, targetId: null, reason: null),
                     direction: 0) : null;
+        }
+
+        if (!HandGoods.Fights(inventory: bundle.Inventory, definitions: context.Interval.Definitions,
+                survivorId: survivor.Id, activity: activity))
+        {
+            return (RunCampSafety.Threatened(world: bundle.World, survivor: survivor) ? null
+                    : Eat(context: context, survivor: survivor, activity: activity))
+                    ?? HandGoods.Away(context: context, survivor: survivor, activity: activity);
         }
 
         bundle = Called(bundle: bundle, survivor: survivor, activity: activity);

@@ -28,7 +28,8 @@ internal static class RunCombatRefill
 
     /// <summary>
     /// Moves the survivor's carried, non-hand, non-excluded arrow stack with the lowest item ID whole into its empty
-    /// hand when the other hand holds a usable bow; null when there is nothing to do or the result is invalid.
+    /// hand when the other hand holds a usable bow that is not excluded; null when there is nothing to do or the result
+    /// is invalid.
     /// </summary>
     internal static RunInventory? Refill(RunInventory inventory, RunDefinitions definitions, RunPopulation population,
             string survivorId, ImmutableHashSet<long> excluded)
@@ -36,7 +37,8 @@ internal static class RunCombatRefill
         (string? bowHand, string? otherHand) = BowHands(inventory: inventory, survivorId: survivorId);
         if (bowHand is null || otherHand is null
                 || !Usable(item: inventory.Equipped(survivorId: survivorId, slot: bowHand))
-                || inventory.Equipped(survivorId: survivorId, slot: otherHand) is not null)
+                || inventory.Equipped(survivorId: survivorId, slot: otherHand) is not null
+                || Holds(inventory: inventory, survivorId: survivorId, items: excluded))
         {
             return null;
         }
@@ -189,17 +191,19 @@ internal static class RunCombatRefill
 
     /// <summary>
     /// Switches a survivor that cannot attack to its best usable carried melee weapon or fists (DT-07 fallback): null
-    /// when <see cref="Ready"/> holds or nothing can change. The freed hand is the bow's hand, else a hand holding a
-    /// broken weapon (left first) when a replacement exists or no hand is empty; its item is stowed first, or dropped
-    /// into a persistent pile when no cell fits. The replacement (melee preference index, unlisted after listed, then
-    /// higher Condition, then lower ID; excluded IDs never) then moves into the free hand.
+    /// when <see cref="Ready"/> holds or nothing can change, and also when a hand holds an excluded item: that item
+    /// stays where it is, and no weapon comes into the other hand. The freed hand is the bow's hand, else a hand
+    /// holding a broken weapon (left first) when a replacement exists or no hand is empty; its item is stowed first, or
+    /// dropped into a persistent pile when no cell fits. The replacement (melee preference index, unlisted after
+    /// listed, then higher Condition, then lower ID; excluded IDs never) then moves into the free hand.
     /// </summary>
     internal static CombatRefillResult? Fallback(RunPublication current, RunSurvivor survivor,
             ImmutableArray<string> meleePreference, ImmutableHashSet<long> excluded)
     {
         RunInventory inventory = current.Inventory;
         RunDefinitions definitions = current.Definitions;
-        if (Ready(inventory: inventory, definitions: definitions, survivorId: survivor.Id))
+        if (Holds(inventory: inventory, survivorId: survivor.Id, items: excluded)
+                || Ready(inventory: inventory, definitions: definitions, survivorId: survivor.Id))
         {
             return null;
         }
@@ -252,6 +256,13 @@ internal static class RunCombatRefill
     {
         return Usable(item: item) && definitions.Combat.Weapons.TryGetValue(key: item.DefinitionId,
                 value: out AttackDefinition? attack) && attack.Reach.HasValue;
+    }
+
+    /// <summary>Is true when a hand of the survivor holds one of these items.</summary>
+    internal static bool Holds(RunInventory inventory, string survivorId, ImmutableHashSet<long> items)
+    {
+        return !items.IsEmpty && Hands.Any(predicate: hand => inventory.Equipped(survivorId: survivorId, slot: hand)
+                is { } held && items.Contains(item: held.Id));
     }
 
     /// <summary>Is true for an item held in either hand.</summary>

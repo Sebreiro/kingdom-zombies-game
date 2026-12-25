@@ -27,7 +27,8 @@ namespace KingdomZombies.Core.Camp.Works;
 /// The survivor keeps what it holds. To free a hand it puts the thing into its own carried storage, never into the
 /// stash and never on the ground. A bow cannot be held beside a tool or a melee weapon, so the other thing is
 /// stowed first. When there is no room to keep everything, nothing is taken. Goods that the survivor carries for
-/// the camp are never touched. No item is made or lost.
+/// the camp are never touched: while a hand holds goods, no weapon is drawn and none is borrowed. No item is made or
+/// lost.
 /// </para>
 /// </summary>
 internal static class AlarmBorrow
@@ -42,6 +43,11 @@ internal static class AlarmBorrow
     internal static RunInventory Draw(RunInventory inventory, RunDefinitions definitions, RunPopulation population,
             RunSurvivor survivor, ImmutableHashSet<long> cargo)
     {
+        if (RunCombatRefill.Holds(inventory: inventory, survivorId: survivor.Id, items: cargo))
+        {
+            return inventory;
+        }
+
         InventoryItem[] ready = Ready(inventory: inventory, definitions: definitions, survivor: survivor,
                 cargo: cargo);
         decimal held = Strongest(definitions: definitions, weapons: ready.Where(predicate: RunCombatRefill.InHand));
@@ -75,6 +81,11 @@ internal static class AlarmBorrow
     internal static InventoryItem? Choose(RunInventory inventory, RunDefinitions definitions,
             RunPopulation population, RunSurvivor survivor, ImmutableHashSet<long> cargo)
     {
+        if (RunCombatRefill.Holds(inventory: inventory, survivorId: survivor.Id, items: cargo))
+        {
+            return null;
+        }
+
         AlarmSettings settings = definitions.Camp.Buildings.Alarm;
         decimal best = Strongest(definitions: definitions, weapons: Ready(inventory: inventory,
                 definitions: definitions, survivor: survivor, cargo: cargo));

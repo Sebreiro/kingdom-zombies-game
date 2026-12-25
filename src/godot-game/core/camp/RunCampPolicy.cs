@@ -367,15 +367,17 @@ internal static class RunCampPolicy
     {
         RunWorld world = turn.Candidate.World;
         bool civilian = RunCampSafety.IsCivilian(definitions: context.Interval.Definitions, role: survivor.Role);
-        if (RunCampSafety.Threatened(world: world, survivor: survivor) && (!civilian || RunCampSafety.Escape(
-                world: world, x: RunCampSafety.ContactX(world: world, survivor: survivor)) is null))
+        bool stands = RunCampSafety.Threatened(world: world, survivor: survivor) && (!civilian || RunCampSafety.Escape(
+                world: world, x: RunCampSafety.ContactX(world: world, survivor: survivor)) is null);
+        if (stands && HandGoods.Fights(inventory: turn.Candidate.Inventory, definitions: context.Interval.Definitions,
+                survivorId: survivor.Id, activity: turn.Activity))
         {
             return Change(context: context, survivor: survivor, turn: turn, kind: CampActivityKind.Defending,
                     targetId: NearestHostile(bundle: turn.Candidate, survivor: survivor)?.Id,
                     reason: CampInterruption.Danger, direction: 0);
         }
 
-        return !civilian && turn.Activity.Kind == CampActivityKind.Defending
+        return (stands || !civilian) && turn.Activity.Kind == CampActivityKind.Defending
                 ? Change(context: context, survivor: survivor, turn: turn, kind: CampActivityKind.Idle,
                         targetId: null, reason: null, direction: 0, done: false)
                 : turn;

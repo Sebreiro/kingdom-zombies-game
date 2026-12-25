@@ -50,13 +50,17 @@ internal static class CampActionPhase
     /// <summary>
     /// Turns one defender toward the nearest living hostile and strikes. The aim is the middle of the target body,
     /// 1 u above its feet contact, so an arrow released from 1.6 u flies close to level. A melee strike ignores it.
+    /// Goods that travel in a hand never strike (<see cref="HandGoods"/>).
     /// </summary>
     private static RunPublication Strike(RunPublication frame, string survivorId)
     {
         RunSurvivor? attacker = frame.Population.Survivors.FirstOrDefault(predicate: row =>
                 row.Health > 0 && StringComparer.Ordinal.Equals(x: row.Id, y: survivorId));
         CampBundle bundle = Of(root: frame);
-        if (attacker is null || NearestHostile(bundle: bundle, survivor: attacker) is not { } target)
+        CampActivity? activity = frame.Camp.People.ActivityOf(survivorId: survivorId);
+        if (attacker is null || !HandGoods.Fights(inventory: frame.Inventory, definitions: frame.Definitions,
+                survivorId: survivorId, activity: activity)
+                || NearestHostile(bundle: bundle, survivor: attacker) is not { } target)
         {
             return frame;
         }
@@ -71,7 +75,8 @@ internal static class CampActionPhase
                 population: frame.Population.Replace(previous: attacker, current: turned), inventory: frame.Inventory,
                 world: frame.World, combat: frame.Combat));
         (CombatStatus status, CombatCandidate? candidate) = RunCombat.Prepare(current: frame, attacker: turned,
-                aim: new CombatAim(x: (double)to.x, y: (double)(to.y + RunTrajectoryContact.CentreSubunits)));
+                aim: new CombatAim(x: (double)to.x, y: (double)(to.y + RunTrajectoryContact.CentreSubunits)),
+                goods: RunCampSupplies.Cargo(activity: activity));
         return status != CombatStatus.Accepted || candidate is null ? frame : Frame(root: frame,
                 bundle: new CampBundle(camp: frame.Camp, population: candidate.Population,
                         inventory: candidate.Inventory, world: frame.World, combat: candidate.Combat));
