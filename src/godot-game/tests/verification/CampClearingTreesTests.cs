@@ -111,6 +111,31 @@ public sealed class CampClearingTreesTests
     }
 
     /// <summary>
+    /// Two workers chop at the oak and leave a gap between them that is no place of the row, but wide enough. A new
+    /// worker that stands before them walks into it.
+    /// </summary>
+    [Theory]
+    [InlineData("left.clearing.1")]
+    [InlineData("right.clearing.1")]
+    public void GapBetweenTwo_IsAPlace(string id)
+    {
+        FoundationSession session = Open();
+        long middle = Clearing(session: session, id: id).XSubunits;
+        Send(session: session, id: id, ordinal: 1, crew: [Third, Fourth], distance: 1302);
+        CampSafetyTests.Seed(session: session, edit: root =>
+        {
+            CampSafetyTests.Move(root: root, id: Fourth, x: middle - (Math.Sign(value: middle) * 2515));
+            CampCrew.Hire(root: root, ids: Second);
+            CampSafetyTests.Move(root: root, id: Second, x: middle - (Math.Sign(value: middle) * 3977));
+            CampReservesTests.DropWalk(root: root, survivorId: Second);
+        });
+        Go(session: session, milliseconds: 2000, steps: 16);
+        Distance(session: session, id: id, worker: Second).ShouldBeInRange(from: 1.802, to: 2.015);
+        Distance(session: session, id: id, worker: Third).ShouldBe(expected: 1.302);
+        Distance(session: session, id: id, worker: Fourth).ShouldBe(expected: 2.515);
+    }
+
+    /// <summary>
     /// The rule and the picture agree on the middle and the width of every trunk: the birch 4.75 u and the oak 1 u from
     /// the centre of the clearing, both on the side of the camp. The right side is the mirror of the left one. The
     /// wood is drawn on both sides of the middle at least as wide as the rule says.

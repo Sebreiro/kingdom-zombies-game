@@ -109,9 +109,9 @@ internal static class WorkPlaces
     }
 
     /// <summary>
-    /// Finds where a worker at this distance stops: here when it has reached a free place, else at the first free
-    /// place that is nearer to the target. A place gives way toward the target when somebody stands too near to it.
-    /// Without a free place the worker stays, or it shares the last tree when it stands at none.
+    /// Finds where a worker at this distance stops: here when it has reached a free place of the row, else at the first
+    /// free one that is nearer to the target. When the row has none, the shoulder room alone counts. Without a free
+    /// place the worker stays, or it shares the last tree when it stands at none.
     /// </summary>
     private static decimal Place(ImmutableArray<WorkGround> grounds, List<decimal> taken, decimal distance)
     {
@@ -125,12 +125,7 @@ internal static class WorkPlaces
         {
             for (decimal row = ground.Top; row >= ground.Lowest; row -= SpacingSubunits)
             {
-                decimal place = row;
-                while (Near(taken: taken, distance: place) is { } other)
-                {
-                    place = other - ShoulderSubunits;
-                }
-
+                decimal place = Beside(taken: taken, distance: row);
                 if (place < distance && place >= ground.Lowest && ground.Free(taken: taken, distance: place))
                 {
                     return place;
@@ -138,8 +133,28 @@ internal static class WorkPlaces
             }
         }
 
+        foreach (WorkGround ground in grounds)
+        {
+            decimal place = Beside(taken: taken, distance: Math.Min(val1: distance, val2: ground.Top));
+            if (place >= ground.Lowest)
+            {
+                return place;
+            }
+        }
+
         return grounds.Any(predicate: ground => ground.Holds(distance: distance)) ? distance
                 : Math.Min(val1: distance, val2: grounds.LastOrDefault()?.Top ?? distance);
+    }
+
+    /// <summary>Gives way toward the target until nobody is nearer than the shoulder room.</summary>
+    private static decimal Beside(List<decimal> taken, decimal distance)
+    {
+        while (Near(taken: taken, distance: distance) is { } other)
+        {
+            distance = other - ShoulderSubunits;
+        }
+
+        return distance;
     }
 
     /// <summary>
