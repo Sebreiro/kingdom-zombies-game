@@ -10,7 +10,8 @@ namespace KingdomZombies.Core.Camp;
 
 /// <summary>
 /// Spends exact integer prices from the acting survivor's carried physical money. It is the single payment entry
-/// for every paid camp handler: recruit and job change, construction, upgrade, repair, rebuild and clearing.
+/// for every paid camp handler: recruit and job change, construction, upgrade, repair, rebuild, clearing and sending
+/// a squad.
 /// </summary>
 internal static class RunCampPayment
 {
