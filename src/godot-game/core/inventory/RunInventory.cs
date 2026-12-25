@@ -15,6 +15,7 @@ internal sealed class RunInventory
             RunSavedLayout? savedLayout = null)
     {
         Items = items;
+        _index = new RunInventoryIndex(items: items);
         StashGrid = stashGrid;
         StashPageCount = stashPageCount;
         NextItemId = nextItemId;
@@ -36,13 +37,12 @@ internal sealed class RunInventory
 
     internal InventoryItem? Find(long itemId)
     {
-        return Items.FirstOrDefault(predicate: item => item.Id == itemId);
+        return _index.Find(itemId: itemId);
     }
 
     internal InventoryItem? Equipped(string survivorId, string slot)
     {
-        var location = new Equipment(survivorId: survivorId, slot: slot);
-        return Items.FirstOrDefault(predicate: item => item.Location == location);
+        return _index.At(slot: new Equipment(survivorId: survivorId, slot: slot));
     }
 
     internal ItemPath? PathTo(long itemId)
@@ -53,9 +53,7 @@ internal sealed class RunInventory
 
     internal ImmutableArray<InventoryItem> CarriedBy(string survivorId)
     {
-        var itemsById = Items.ToDictionary(keySelector: item => item.Id);
-        return [.. Items.Where(predicate: item => Trace(item: item,
-                lookup: id => itemsById.GetValueOrDefault(key: id))?.IsCarriedBy(survivorId: survivorId) == true)];
+        return _index.CarriedBy(survivorId: survivorId);
     }
 
     internal RunInventory WithItems(ImmutableArray<InventoryItem> items, long? nextItemId = null)
@@ -126,6 +124,8 @@ internal sealed class RunInventory
             _ => false,
         });
     }
+
+    private readonly RunInventoryIndex _index;
 
     private static ItemPath? Trace(InventoryItem item, Func<long, InventoryItem?> lookup)
     {
