@@ -139,6 +139,53 @@ public sealed class GuardErrandTests
     }
 
     /// <summary>
+    /// A guard carries something better than what it wears, but has no free cell for the old item, so it cannot change
+    /// at its post. It goes to the stash and changes there. An archer comes back first and then goes for its arrows.
+    /// With free cells a guard changes at its post and goes only for the rest.
+    /// </summary>
+    [Theory]
+    [InlineData("bat", true)]
+    [InlineData("bat", false)]
+    [InlineData("bow", true)]
+    [InlineData("bow", false)]
+    [InlineData("pack", true)]
+    public void Errand_CarriedGearThatOnlyFitsAtTheStash_IsPutOnThere(string kind, bool full)
+    {
+        bool melee = kind is "bat";
+        FoundationSession session = Posted(wall: false, stash: melee
+                ? Stack(id: CampEquipmentTests.Helmet, quantity: 1) : Stack(id: Arrow, quantity: 30, count: 4));
+        Guard(session: session, id: First, arrows: melee ? null : 5, food: true);
+        long pack = CampReservesTests.Wear(session: session, survivorId: First, slot: "backpack",
+                definitionId: kind is "pack" ? CampEquipmentTests.Small : CampEquipmentTests.Field);
+        if (kind is "bow")
+        {
+            session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: [.. inventory.Items.Select(
+                    selector: item => item.DefinitionId is CampReservesTests.Bow ? item with { Condition = 5 }
+                            : item)])).ShouldBeTrue();
+        }
+
+        long better = CampEquipmentTests.Into(session: session, containerId: pack, definitionId: kind switch
+        {
+            "bat" => Bat,
+            "bow" => CampReservesTests.Bow,
+            _ => CampEquipmentTests.Field,
+        }, x: 0, y: 0);
+        if (full && kind is not "pack")
+        {
+            Fill(session: session, id: First, heavy: false);
+        }
+
+        Leaves(session: session, seconds: 1).ShouldBe(expected: full ? [First] : []);
+        Leaves(session: session, seconds: 60).ShouldBe(expected: full && melee ? [] : [First]);
+        AtPost(session: session, id: First).ShouldBeTrue();
+        session.Inventory.Find(itemId: better).ShouldNotBeNull().Location.ShouldBeOfType<Equipment>()
+                .SurvivorId.ShouldBe(expected: First);
+        Units(session: session, id: First, definition: melee ? CampEquipmentTests.Helmet : Arrow).ShouldBe(
+                expected: melee ? 1 : 60);
+        Leaves(session: session, seconds: 60).ShouldBeEmpty();
+    }
+
+    /// <summary>
     /// A look at the stash compares only the two best items of each kind. Of equal ones the first comes first, and a
     /// container with something inside does not count.
     /// </summary>

@@ -115,9 +115,9 @@ internal static class UpkeepDuty
     /// group or a stash plan exists, else becomes Idle; outside danger, missing essentials the stash supplies start
     /// a trip at once (an acquisition, not delayed by the interval); with the 20 s upgrade gate open, a survivor
     /// at the stash with a stash plan or carried broken gear decides there (Stage 0), and one away from it with a
-    /// plan over gear it already carries decides in place (Stage 1). A guard at its post that has neither may start a
-    /// trip (<see cref="GuardErrand"/>). A warrior whose side is attacked goes on only for missing essentials. Every
-    /// decision stamps DecidedAt with Now.
+    /// plan over gear it already carries decides in place (Stage 1). A guard that may leave its post decides in place
+    /// only when that works, and else may start a trip (<see cref="GuardErrand"/>). A warrior whose side is attacked
+    /// goes on only for missing essentials. Every decision stamps DecidedAt with Now.
     /// A survivor that waits at the fire (<see cref="Waits"/>, D-26) gets no equipment decision.
     /// </summary>
     internal static CampPolicyOutcome? Equipment(CampPolicyContext context,
@@ -165,17 +165,14 @@ internal static class UpkeepDuty
             return null;
         }
 
-        if (Worth(bundle: bundle, definitions: definitions, survivor: survivor, activity: activity, stash: here))
+        if (!here && activity.Kind == CampActivityKind.Guarding
+                && GuardErrand.MayLeave(context: context, survivor: survivor))
         {
-            return here ? Collect(bundle: bundle, activity: activity, here: true, decidedAt: now)
-                    : Become(bundle: bundle, activity: activity,
-                            kind: CampActivityKind.CollectingEquipment,
-                            targetId: null, stage: 1, decidedAt: now);
+            return Errand(context: context, survivor: survivor, activity: activity);
         }
 
-        return here || activity.Kind != CampActivityKind.Guarding
-                || !GuardErrand.MayLeave(context: context, survivor: survivor) ? null
-                : Errand(context: context, survivor: survivor, activity: activity);
+        return Worth(bundle: bundle, definitions: definitions, survivor: survivor, activity: activity, stash: here)
+                ? Collect(bundle: bundle, activity: activity, here: here, decidedAt: now, inPlace: !here) : null;
     }
 
     /// <summary>
@@ -393,15 +390,21 @@ internal static class UpkeepDuty
     }
 
     /// <summary>
-    /// Starts the stash trip of a guard at its post, or null. When the stash has something that the guard cannot take,
-    /// it stays and looks again after the interval, because each look checks the whole inventory.
+    /// Starts the stash trip of a guard at its post, or the change of gear that works at the post, or null. When there
+    /// is something that the guard can take neither way, it stays and looks again after the interval, because each look
+    /// checks the whole inventory.
     /// </summary>
     private static CampPolicyOutcome? Errand(CampPolicyContext context, RunSurvivor survivor, CampActivity activity)
     {
         CampBundle bundle = context.Candidate;
         long now = context.Interval.Now;
-        (CampActivityKind? kind, bool refused) = GuardErrand.Choose(context: context, survivor: survivor,
-                cargo: RunCampSupplies.Cargo(activity: activity));
+        (CampActivityKind? kind, bool inPlace, bool refused) = GuardErrand.Choose(context: context,
+                survivor: survivor, cargo: RunCampSupplies.Cargo(activity: activity));
+        if (inPlace)
+        {
+            return Collect(bundle: bundle, activity: activity, here: false, decidedAt: now, inPlace: true);
+        }
+
         return kind is { } wanted ? Trip(bundle: bundle, activity: activity, kind: wanted, decidedAt: now)
                 : refused ? Become(bundle: bundle, activity: activity, kind: activity.Kind,
                         targetId: activity.TargetId, decidedAt: now) : null;
@@ -413,12 +416,15 @@ internal static class UpkeepDuty
         return activity is { Kind: CampActivityKind.RestockingFood, Stage: 1 };
     }
 
+    /// <summary>
+    /// Decides to change gear at the stash (Stage 0), or, in place, with the gear that the survivor carries (Stage 1).
+    /// </summary>
     private static CampPolicyOutcome Collect(CampBundle bundle, CampActivity activity, bool here,
-            decimal? decidedAt)
+            decimal? decidedAt, bool inPlace = false)
     {
-        return here ? Become(bundle: bundle, activity: activity,
-                kind: CampActivityKind.CollectingEquipment,
-                targetId: RunWorld.StashId, decidedAt: decidedAt) : Trip(bundle: bundle, activity: activity,
+        return here || inPlace ? Become(bundle: bundle, activity: activity,
+                kind: CampActivityKind.CollectingEquipment, targetId: inPlace ? null : RunWorld.StashId,
+                stage: inPlace ? 1 : 0, decidedAt: decidedAt) : Trip(bundle: bundle, activity: activity,
                         kind: CampActivityKind.CollectingEquipment, decidedAt: decidedAt);
     }
 

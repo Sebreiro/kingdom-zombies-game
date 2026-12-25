@@ -37,39 +37,48 @@ internal static class GuardErrand
     }
 
     /// <summary>
-    /// Gets the trip that a guard starts now, or null. Better gear comes first, then arrows for an archer with less
-    /// than half of its reserve, then food for a guard without any. A trip is wanted only when the guard could take
-    /// something at the stash. <c>Refused</c> is true when the stash has something for the guard that it cannot take,
-    /// so the caller can wait before it looks again. Only one guard tries in a step
+    /// Gets the trip that a guard starts now, or null. <c>InPlace</c> is true when it carries better gear that it can
+    /// put on where it stands; that comes first and needs no trip. Then comes better gear at the stash. Carried gear
+    /// counts there too: a guard without a free cell for the old item can only change at the stash. Then come arrows
+    /// for an archer with less than half of its reserve, then food for a guard without any. A trip is wanted only when
+    /// the guard could take something at the stash. <c>Refused</c> is true when there is something for the guard that
+    /// it can take neither way, so the caller can wait before it looks again. Only one guard tries in a step
     /// (<see cref="HaulBoard.TakeTrial"/>); another one that wants something gets null until its turn.
     /// </summary>
-    internal static (CampActivityKind? kind, bool refused) Choose(CampPolicyContext context, RunSurvivor survivor,
-            ImmutableHashSet<long> cargo)
+    internal static (CampActivityKind? kind, bool inPlace, bool refused) Choose(CampPolicyContext context,
+            RunSurvivor survivor, ImmutableHashSet<long> cargo)
     {
         CampBundle bundle = context.Candidate;
         RunDefinitions definitions = context.Interval.Definitions;
         RunInventory inventory = bundle.Inventory;
-        ImmutableArray<EquipmentChange> gear = [.. RunCampEquipment.Plan(inventory: inventory,
-                definitions: definitions, survivor: survivor, cargo: cargo, includeStash: true).Where(
-                        predicate: change => Stored(inventory: inventory, itemId: change.ItemId))];
+        ImmutableArray<EquipmentChange> carried = RunCampEquipment.Plan(inventory: inventory,
+                definitions: definitions, survivor: survivor, cargo: cargo, includeStash: false);
+        ImmutableArray<EquipmentChange> gear = RunCampEquipment.Plan(inventory: inventory,
+                definitions: definitions, survivor: survivor, cargo: cargo, includeStash: true);
         bool arrows = 2 * RunCampSupplies.CarriedArrows(inventory: inventory, survivorId: survivor.Id, cargo: cargo)
                 < RunCampSupplies.ArrowTarget(definitions: definitions, role: survivor.Role)
                 && RunStash.StashQuantity(inventory: inventory, definitionId: RunCombatRefill.ArrowItem) > 0;
         bool food = RunCampSupplies.ReserveFood(inventory: inventory, definitions: definitions,
                 survivorId: survivor.Id, cargo: cargo) == 0
                 && RunCampSupplies.StashFood(inventory: inventory, definitions: definitions) > 0;
-        if (gear.IsEmpty && !arrows && !food || !context.Board.TakeTrial())
+        if (carried.IsEmpty && gear.IsEmpty && !arrows && !food || !context.Board.TakeTrial())
         {
-            return (null, false);
+            return (null, false, false);
         }
 
-        CampActivityKind? kind = !gear.IsEmpty && Fits(bundle: bundle, definitions: definitions, survivor: survivor,
-                cargo: cargo, gear: gear) ? CampActivityKind.CollectingEquipment
+        if (Fits(bundle: bundle, definitions: definitions, survivor: survivor, cargo: cargo, gear: carried,
+                atStash: false))
+        {
+            return (null, true, false);
+        }
+
+        CampActivityKind? kind = Fits(bundle: bundle, definitions: definitions, survivor: survivor, cargo: cargo,
+                gear: gear, atStash: true) ? CampActivityKind.CollectingEquipment
                 : arrows && Fits(bundle: bundle, definitions: definitions, survivor: survivor, cargo: cargo,
                         definitionIds: [RunCombatRefill.ArrowItem]) ? CampActivityKind.RestockingArrows
                         : food && Fits(bundle: bundle, definitions: definitions, survivor: survivor, cargo: cargo,
                                 definitionIds: [.. definitions.Food.Keys]) ? CampActivityKind.RestockingFood : null;
-        return (kind, kind is null);
+        return (kind, false, kind is null);
     }
 
     /// <summary>
@@ -110,18 +119,15 @@ internal static class GuardErrand
                 && !RoleDuty.AtPost(bundle: bundle, survivor: survivor, side: side);
     }
 
-    private static bool Stored(RunInventory inventory, long itemId)
-    {
-        return inventory.Find(itemId: itemId)?.Location is StashCell;
-    }
-
-    /// <summary>Is true when at least one of the changes would work at the stash now.</summary>
+    /// <summary>
+    /// Is true when at least one of the changes would work now, at the stash or where the guard stands.
+    /// </summary>
     private static bool Fits(CampBundle bundle, RunDefinitions definitions, RunSurvivor survivor,
-            ImmutableHashSet<long> cargo, ImmutableArray<EquipmentChange> gear)
+            ImmutableHashSet<long> cargo, ImmutableArray<EquipmentChange> gear, bool atStash)
     {
-        RunInventory changed = CampEquipmentTransfers.Execute(inventory: bundle.Inventory, definitions: definitions,
-                population: bundle.Population, survivor: survivor, plan: gear, cargo: cargo, atStash: true);
-        return gear.Any(predicate: change => !Stored(inventory: changed, itemId: change.ItemId));
+        return !gear.IsEmpty && !ReferenceEquals(objA: CampEquipmentTransfers.Execute(inventory: bundle.Inventory,
+                definitions: definitions, population: bundle.Population, survivor: survivor, plan: gear, cargo: cargo,
+                atStash: atStash), objB: bundle.Inventory);
     }
 
     /// <summary>Is true when the guard has room for at least one unit of the items.</summary>
