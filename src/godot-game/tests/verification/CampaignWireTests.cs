@@ -266,8 +266,8 @@ public sealed class CampaignWireTests
 
     /// <summary>
     /// A spit has its row among the spits, and its end has one with the type for 1,000 ms, or for 3,000 ms in terrain.
-    /// Every shot, whoever sent it, and every end of a shot has a row only on explored ground. The end at a portal has
-    /// one only while the portal has one. The typed frame has both, each with its type.
+    /// Every shot, whoever sent it, and every end of a shot has a row up to 1 u before the end of the explored ground.
+    /// In this last strip only the end at a target with a row has one. The typed frame has both, each with its type.
     /// </summary>
     [Fact]
     public void Spits_AndImpacts_AreSplitAndFiltered()
@@ -279,8 +279,9 @@ public sealed class CampaignWireTests
         quiet.Campaign.Explored.ShouldBe(expected: [new ExploredSpan { From = -24_000, To = 24_000 }]);
         ProjectileArrow[] shots =
         [
-            Shot(id: 1, source: zombie, x: 24_000, spit: true), Shot(id: 2, source: zombie, x: 24_000.001m, spit: true),
-            Shot(id: 3, source: zombie, x: 24_000), Shot(id: 4, source: zombie, x: 30_000),
+            Shot(id: 1, source: zombie, x: 23_000, spit: true),
+            Shot(id: 2, source: zombie, x: 23_000.001m, spit: true), Shot(id: 3, source: zombie, x: 23_000),
+            Shot(id: 4, source: zombie, x: 30_000),
             Shot(id: 5, source: "survivor-02", x: 30_000, hostile: false), Shot(id: 6, source: "stand-in", x: 30_000),
         ];
         RunPublication flying = With(root: quiet, combat: CombatState.Empty.WithFlight(arrows: [.. shots],
@@ -298,6 +299,10 @@ public sealed class CampaignWireTests
             Mark(shot: shots[4], kind: ProjectileKind.Survivor, target: zombie),
             Mark(shot: Shot(id: 7, source: "survivor-02", x: 24_000, hostile: false), kind: ProjectileKind.Survivor,
                     target: zombie),
+            Mark(shot: Shot(id: 10, source: zombie, x: 24_000), kind: ProjectileKind.Survivor, target: "survivor-02"),
+            Mark(shot: Shot(id: 11, source: zombie, x: 24_001), kind: ProjectileKind.Survivor, target: "survivor-02"),
+            Mark(shot: Shot(id: 12, source: "survivor-02", x: 23_000, hostile: false),
+                    kind: ProjectileKind.Survivor, target: zombie),
             Mark(shot: Shot(id: 8, source: "survivor-02", x: 100_000, hostile: false), kind: ProjectileKind.Portal,
                     target: "right.portal.1"),
         ];
@@ -305,7 +310,8 @@ public sealed class CampaignWireTests
                 marks: [.. marks]));
         FoundationEquipmentProjection.Read(revision: 1, world: World(root: ended)).Impacts.Select(selector: row =>
                 (row.Id, row.Type, row.Kind, row.Target)).ShouldBe(expected: [(1, "Spit", "Terrain", "ground"),
-                    (3, "Arrow", "Survivor", "survivor-02"), (7, "Arrow", "Survivor", "")]);
+                    (3, "Arrow", "Survivor", "survivor-02"), (10, "Arrow", "Survivor", "survivor-02"),
+                    (12, "Arrow", "Survivor", "")]);
         FoundationEquipmentProjection.Read(revision: 1, world: World(root: With(root: ended, campaign: ended.Campaign
                 .WithExplored(explored: [new ExploredSpan { From = 90_000, To = 100_000 }])))).Impacts
                 .Select(selector: row => (row.Id, row.Type, row.Kind, row.Target)).ShouldBe(
@@ -324,8 +330,8 @@ public sealed class CampaignWireTests
 
     /// <summary>
     /// A survivor shoots at the first right portal, whose front face is 1 u before its center. The face can be explored
-    /// while the center is not. As long as the portal has no row, the arrow has one only over explored ground, and
-    /// nothing says that it hit something. From 76 u on everybody knows the portal and the hit.
+    /// while the center is not. As long as the portal has no row, the arrow has one only up to 1 u before the border,
+    /// and nothing says that it hit something. From 76 u on everybody knows the portal and the hit.
     /// </summary>
     [Theory]
     [InlineData(60_000, 6000, false)]
@@ -352,7 +358,7 @@ public sealed class CampaignWireTests
             RunPublication root = Root(session: session);
             JsonElement world = World(root: root);
             world.GetProperty(propertyName: "Portals").GetArrayLength().ShouldBe(expected: known ? 1 : 0);
-            decimal border = root.Campaign.Explored[^1].To;
+            decimal border = root.Campaign.Explored[^1].To - 1000;
             foreach (JsonElement row in world.GetProperty(propertyName: "Arrows").EnumerateArray())
             {
                 row.GetProperty(propertyName: "X").GetDecimal().ShouldBeLessThanOrEqualTo(expected: border);
@@ -367,6 +373,72 @@ public sealed class CampaignWireTests
         ends.ShouldBe(expected: known ? ["right.portal.1"] : []);
         PortalDefenseTests.Portal(root: Root(session: session), id: "right.portal.1").Health.ShouldBeLessThan(
                 expected: 2500, customMessage: "the arrow hit the portal");
+    }
+
+    /// <summary>
+    /// For everybody an arrow at a hidden portal or zombie ends exactly like the same arrow that meets nothing: with
+    /// the target at every place up to 2 u behind the border, on both sides, and also when a gap parts the explored
+    /// ground.
+    /// As soon as the center of the target is explored, the hit has a row.
+    /// </summary>
+    [Theory]
+    [InlineData("portal", 1)]
+    [InlineData("portal", -1)]
+    [InlineData("zombie", 1)]
+    [InlineData("zombie", -1)]
+    public void Arrow_AtAHiddenTarget_EndsLikeOneThatMeetsNothing(string kind, int side)
+    {
+        long place = kind is "portal" ? 100_000 : 60_000;
+        RunPublication[] hits = Flight(kind: kind, side: side, target: true);
+        RunPublication[] misses = Flight(kind: kind, side: side, target: false);
+        hits[^1].Combat.Marks.ShouldHaveSingleItem().Kind.ShouldNotBe(expected: ProjectileKind.Terrain);
+        int rows = 0;
+        for (long behind = 0; behind <= 2000; behind += 125)
+        {
+            foreach (long gap in new[] { 0, 1, 700, 3000 })
+            {
+                long border = place - behind;
+                ExploredSpan[] spans = gap == 0 ? [Span(side: side, from: 0, to: border)]
+                        : [Span(side: side, from: 0, to: border - 1500 - gap), Span(side: side, from: border - 1500,
+                                to: border)];
+                RunPublication Known(RunPublication root)
+                {
+                    return With(root: root, campaign: root.Campaign.WithExplored(explored: [.. spans.OrderBy(
+                            keySelector: span => span.From)]));
+                }
+
+                bool known = behind == 0;
+                string[] hit = [.. hits.Select(selector: root => Flying(root: Known(root: root)))];
+                string[] missed = [.. misses.Select(selector: root => Flying(root: Known(root: root)))];
+                string.Equals(a: string.Join(separator: '\n', values: hit), b: string.Join(separator: '\n',
+                        values: missed), comparisonType: StringComparison.Ordinal).ShouldBe(expected: !known,
+                                customMessage: $"{behind} behind the border, gap {gap}");
+                rows += hit.Count(predicate: row => row.Contains(value: "VelocityX",
+                        comparisonType: StringComparison.Ordinal));
+                if (known)
+                {
+                    hit[^1].ShouldContain(expected: "\"TargetId\":\"" + hits[^1].Combat.Marks[0].TargetId + "\"");
+                }
+            }
+        }
+
+        rows.ShouldBeGreaterThan(expected: 100);
+    }
+
+    /// <summary>
+    /// At the edge of the map nothing can stand behind the border, so an arrow keeps its row to the end.
+    /// </summary>
+    [Fact]
+    public void Arrow_AtTheEdgeOfTheMap_KeepsItsRow()
+    {
+        RunPublication root = Root(session: CampaignRootTests.Authored());
+        long edge = root.Definitions.Camp.Sites.RightEdgeSubunits;
+        RunPublication flying = With(root: root, combat: CombatState.Empty.WithFlight(arrows:
+                [Shot(id: 1, source: "stand-in", x: edge), Shot(id: 2, source: "stand-in", x: -edge)], impacts: []));
+        Numbers(root: With(root: flying, campaign: flying.Campaign.WithExplored(explored:
+                [new ExploredSpan { From = -edge, To = edge }])), collection: "Arrows").ShouldBe(expected: [1, 2]);
+        Numbers(root: With(root: flying, campaign: flying.Campaign.WithExplored(explored:
+                [new ExploredSpan { From = 1 - edge, To = edge - 1 }])), collection: "Arrows").ShouldBeEmpty();
     }
 
     /// <summary>
@@ -816,6 +888,69 @@ public sealed class CampaignWireTests
         return new ProjectileArrow(id: id, sourceId: source, hostile: hostile, damage: 10, launchedAt: 0,
                 expiresAt: 3000, position: (x, 1000), velocity: (0, 0), aim: new CombatAim(x: 0, y: 0),
                 type: spit ? ProjectileType.Spit : ProjectileType.Arrow);
+    }
+
+    private static ExploredSpan Span(int side, long from, long to)
+    {
+        return new ExploredSpan
+        {
+            From = Math.Min(val1: side * from, val2: side * to),
+            To = Math.Max(val1: side * from, val2: side * to),
+        };
+    }
+
+    /// <summary>
+    /// Shoots at the nearest portal of a side, or level at a zombie 60 u from the camp, and gives the run after each
+    /// step from 4 u before the target to 200 ms after the hit. Without the target the same arrow meets nothing there.
+    /// </summary>
+    private static RunPublication[] Flight(string kind, int side, bool target)
+    {
+        bool portal = kind is "portal";
+        long place = side * (portal ? 100_000 : 60_000);
+        long from = place - (side * (portal ? 24_500 : 12_000));
+        FoundationSession session = CampaignRootTests.Authored(destroyed: portal && !target ? [side < 0
+                ? "left.portal.1" : "right.portal.1"] : []);
+        if (!portal && target)
+        {
+            _ = ZombieArchetypeTests.Zombie(session: session, archetype: "brute", x: CampOrderTests.Relative(
+                    session: session, x: place));
+            CampOrderTests.Seed(session: session, edit: root => CampaignRootTests.Rows(root: root, name: "Zombies")
+                    .Clear());
+        }
+
+        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "right-hand", owner: "survivor-02");
+        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-02", slot: "left-hand", owner: "survivor-02");
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            CampSafetyTests.Move(root: root, id: "survivor-02", x: CampOrderTests.Relative(session: session, x: from));
+            CampSafetyTests.Survivor(root: root, id: "survivor-02")["Facing"] = side;
+        });
+        session.AttackUncontrolled(survivorId: "survivor-02", sequence: Root(session: session).Snapshot.Revision + 1,
+                aim: portal ? new CombatAim(x: from + (side * 10_000), y: 3500) : new CombatAim(x: place, y: 1500))
+                .Status.ShouldBe(expected: CombatStatus.Accepted);
+        List<RunPublication> roots = [];
+        int after = 0;
+        while (after < 12)
+        {
+            session.Step(elapsedMilliseconds: 16);
+            RunPublication root = Root(session: session);
+            decimal? x = root.Combat.Arrows.IsEmpty ? null : root.Combat.Arrows[0].At(now: root.ElapsedMilliseconds).x;
+            if (x is null || Math.Abs(value: x.Value) > Math.Abs(value: place) - 4000)
+            {
+                roots.Add(item: root);
+                after += x is null || Math.Abs(value: x.Value) > Math.Abs(value: place) - 1000 ? 1 : 0;
+            }
+        }
+
+        return [.. roots];
+    }
+
+    /// <summary>Gives the public rows of the flying arrows and of their ends as text.</summary>
+    private static string Flying(RunPublication root)
+    {
+        JsonElement world = World(root: root);
+        return world.GetProperty(propertyName: "Arrows").GetRawText() + world.GetProperty(propertyName: "Impacts")
+                .GetRawText();
     }
 
     private static ProjectileMark Mark(ProjectileArrow shot, ProjectileKind kind, string target)

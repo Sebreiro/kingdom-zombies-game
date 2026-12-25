@@ -2,6 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Camp.Territory;
 using KingdomZombies.Core.Campaign.Army;
@@ -12,12 +13,13 @@ using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Projections;
 
 /// <summary>
 /// Builds the public rows of the campaign and decides what the explored ground lets everybody know. A zombie, its
-/// corpse, a shot, the end of a shot and a portal are public only on ground that a survivor has seen.
+/// corpse and a portal are public only on ground that a survivor has seen, a shot and its end only a little inside it.
 /// </summary>
 internal static class CampaignProjections
 {
@@ -80,24 +82,29 @@ internal static class CampaignProjections
     }
 
     /// <summary>
-    /// Is true when everybody may see a shot in its flight, which is only over explored ground. The shot of a zombie
-    /// would show where the zombie stands. The arrow of a survivor would show what it hits there, because it would
-    /// disappear in the air.
+    /// Is true when everybody may see a shot in its flight, which is only over open ground (<see cref="Open"/>). The
+    /// shot of a zombie would show where the zombie stands. The arrow of a survivor would show what it hits there,
+    /// because it would disappear in the air.
     /// </summary>
     internal static bool Seen(RunPublication root, ProjectileArrow shot)
     {
-        return Visible(root: root, x: shot.At(now: root.ElapsedMilliseconds).x);
+        return Open(root: root, x: shot.At(now: root.ElapsedMilliseconds).x);
     }
 
     /// <summary>
-    /// Is true when everybody may see the end of a shot: on explored ground, and at a portal only while the portal has
-    /// a row. The front of a portal can be explored a little earlier than its center.
+    /// Is true when everybody may see the end of a shot: on open ground (<see cref="Open"/>), and in the last strip
+    /// before the border only at a target that has a row itself. So a shot at a hidden target ends for everybody where
+    /// one that hits nothing ends.
     /// </summary>
     internal static bool Seen(RunPublication root, ProjectileMark mark)
     {
-        return Visible(root: root, x: mark.Position.x) && (mark.Kind != ProjectileKind.Portal
-                || root.Camp.Territory.Portals.Any(predicate: portal => StringComparer.Ordinal.Equals(x: portal.Id,
-                        y: mark.TargetId) && Visible(root: root, x: portal.X)));
+        return Open(root: root, x: mark.Position.x) || (Visible(root: root, x: mark.Position.x) && mark.Kind switch
+        {
+            ProjectileKind.Terrain => false,
+            ProjectileKind.Portal => root.Camp.Territory.Portals.Any(predicate: portal => StringComparer.Ordinal
+                    .Equals(x: portal.Id, y: mark.TargetId) && Visible(root: root, x: portal.X)),
+            _ => Target(root: root, id: mark.TargetId) is not null,
+        });
     }
 
     /// <summary>
@@ -142,6 +149,27 @@ internal static class CampaignProjections
                     outcome.MainDestroyed,
                     outcome.NoSurvivors,
                 });
+    }
+
+    /// <summary>
+    /// Is true when the ground of a place is explored, and 1 u more on both sides of it. The front of a hidden portal
+    /// stands 1 u before its center, so it can be on explored ground. The strip follows a table with wider portals.
+    /// Behind the edge of the map nothing is hidden.
+    /// </summary>
+    private static bool Open(RunPublication root, decimal x)
+    {
+        if (root.Campaign.IsEmpty)
+        {
+            return true;
+        }
+
+        SiteMap map = root.Definitions.Camp.Sites;
+        long strip = root.Definitions.Campaign.Portals.Profiles.Values.Select(selector: portal => Math.Max(
+                val1: -portal.HitBox.X, val2: portal.HitBox.X + portal.HitBox.Width)).Append(
+                        element: RunWorld.SubunitsPerUnit).Max();
+        return ExploredGround.Contains(campaign: root.Campaign, from: Math.Min(val1: x, val2: Math.Max(
+                val1: x - strip, val2: map.LeftEdgeSubunits)), to: Math.Max(val1: x, val2: Math.Min(
+                        val1: x + strip, val2: map.RightEdgeSubunits)));
     }
 
     private static JsonElement Portal(RunPublication root, CampaignPortal portal, long x)

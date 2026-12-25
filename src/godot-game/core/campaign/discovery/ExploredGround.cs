@@ -33,7 +33,15 @@ internal static class ExploredGround
     /// <summary>Is true when a survivor has seen the world x. Both ends of a span count.</summary>
     internal static bool Contains(RunCampaign campaign, decimal x)
     {
-        return campaign.Explored.Any(predicate: span => x >= span.From && x <= span.To);
+        return Contains(campaign: campaign, from: x, to: x);
+    }
+
+    /// <summary>
+    /// Is true when a survivor has seen the whole way between two places. Two spans always have a gap between them.
+    /// </summary>
+    internal static bool Contains(RunCampaign campaign, decimal from, decimal to)
+    {
+        return campaign.Explored.Any(predicate: span => from >= span.From && to <= span.To);
     }
 
     /// <summary>Gets where each living survivor stood before a step. An empty interval gives nothing.</summary>
