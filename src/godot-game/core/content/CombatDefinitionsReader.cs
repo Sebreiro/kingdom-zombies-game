@@ -54,8 +54,20 @@ internal static class CombatDefinitionsReader
         return new ProjectileDefinition(
                 speed: Number(parent: row, field: "speedUnitsPerSecond", minimum: 0.001m, maximum: 1000),
                 lifetime: Milliseconds(root: row, name: "lifetimeSeconds", minimum: 0.001m),
-                gravity: Number(parent: row, field: "gravityUnitsPerSecondSquared", minimum: 0, maximum: 1000)
+                gravity: CampaignFields.Within(prefix: "projectiles.arrow", read: () => ReadGravity(row: row))
                         / RunWorld.SubunitsPerUnit);
+    }
+
+    /// <summary>
+    /// Reads no gravity at all, or one that is large enough to calculate the arc of a shot at a near target with.
+    /// </summary>
+    private static decimal ReadGravity(JsonElement row)
+    {
+        const string Name = "gravityUnitsPerSecondSquared";
+        return CampaignFields.Find(parent: row, field: Name) is { ValueKind: JsonValueKind.Number } value
+                && value.TryGetDecimal(value: out decimal gravity) && gravity is 0 or >= 0.001m and <= 1000 ? gravity
+                : throw CampaignFields.Refuse(parent: row, field: Name,
+                        reason: "must be 0 or a number from 0.001 to 1000");
     }
 
     private static BowDrawDefinition ReadDraw(JsonElement root)

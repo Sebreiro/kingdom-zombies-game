@@ -19,9 +19,10 @@ internal static class SpitReader
     {
         JsonElement attack = Find(root: root, field: "attacks", key: "attackId", id: "spitter.spit");
         JsonElement spit = Find(root: root, field: "projectiles", key: "projectileId", id: "spit");
-        (decimal speed, decimal lifetime) = Within(prefix: "projectiles.spit", read: () => ReadFlight(spit: spit));
-        return Within(prefix: "attacks.spitter.spit", read: () => ReadAttack(attack: attack, spit: spit,
-                speed: speed, lifetime: lifetime));
+        (decimal speed, decimal lifetime, decimal range) = Within(prefix: "projectiles.spit",
+                read: () => ReadFlight(spit: spit));
+        return Within(prefix: "attacks.spitter.spit", read: () => ReadAttack(attack: attack, speed: speed,
+                lifetime: lifetime, range: range));
     }
 
     private static JsonElement Find(JsonElement root, string field, string key, string id)
@@ -36,22 +37,22 @@ internal static class SpitReader
         throw Refuse(field: field + "." + id, value: "missing", reason: "must be a row of " + field);
     }
 
-    private static (decimal speed, decimal lifetime) ReadFlight(JsonElement spit)
+    private static (decimal speed, decimal lifetime, decimal range) ReadFlight(JsonElement spit)
     {
         Flags(parent: spit, expected: true, fields: ["stopAtTerrain", "stopAtFirstEligibleHit", "alliedPassThrough"]);
         Flags(parent: spit, expected: false, fields: ["recoverable", "areaDamage", "lingeringEffect"]);
         _ = Whole(parent: spit, field: "gravityUnitsPerSecondSquared", minimum: 0, maximum: 0);
         return (Exact(parent: spit, field: "speedUnitsPerSecond", minimum: 0.001m, maximum: 1000),
-                Time(parent: spit, field: "lifetimeSeconds"));
+                Time(parent: spit, field: "lifetimeSeconds"),
+                Exact(parent: spit, field: "targetRangeUnits", minimum: 1, maximum: 1000));
     }
 
-    private static SpitSettings ReadAttack(JsonElement attack, JsonElement spit, decimal speed, decimal lifetime)
+    private static SpitSettings ReadAttack(JsonElement attack, decimal speed, decimal lifetime, decimal range)
     {
         Empty(parent: attack, field: "itemRef");
         Words(parent: attack, rules: [("projectile", "spit")]);
         long reach = Whole(parent: attack, field: "reachUnits", minimum: 1, maximum: 1000) * RunWorld.SubunitsPerUnit;
-        Same(parent: attack, field: "reachUnits", other: Exact(parent: spit, field: "targetRangeUnits", minimum: 0,
-                maximum: decimal.MaxValue), authority: "projectiles.spit.targetRangeUnits");
+        Same(parent: attack, field: "reachUnits", other: range, authority: "projectiles.spit.targetRangeUnits");
         decimal farthest = speed * lifetime;
         return reach <= farthest ? new SpitSettings(damage: Exact(parent: attack, field: "damage", minimum: 0,
                 maximum: RunCombatDefinitions.MaximumDamage), interval: Time(parent: attack, field: "intervalSeconds",

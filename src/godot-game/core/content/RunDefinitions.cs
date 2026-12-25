@@ -95,9 +95,9 @@ internal sealed class RunDefinitions
                 parse: root => InventoryDefinitionsReader.ReadItems(root: root, stash: inventory.StashGrid));
         (StartSettings start, OpeningSettings opening) = Read(path: RunPath, id: "DT-01", read: read,
                 parse: root => ReadRun(root: root, items: items));
-        (RunCombatDefinitions combat, SpitSettings spit) = Read(path: CombatPath, id: "DT-05", read: read,
-                parse: root => (CombatDefinitionsReader.ReadCombat(root: root, items: items),
-                        SpitReader.ReadSpit(root: root)));
+        (SpitSettings spit, RunCombatDefinitions combat) = Read(path: CombatPath, id: "DT-05", read: read,
+                parse: root => (SpitReader.ReadSpit(root: root),
+                        CombatDefinitionsReader.ReadCombat(root: root, items: items)));
         (ImmutableDictionary<string, FoodNutrition> food, FoodSettings campFood,
                 WildlifeSettings wildlife) = Read(path: FoodPath, id: "DT-08", read: read,
                         parse: root => ReadFoodAndWildlife(root: root, items: items, opening: opening));

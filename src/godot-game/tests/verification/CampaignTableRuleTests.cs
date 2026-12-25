@@ -249,6 +249,18 @@ public sealed class CampaignTableRuleTests
             (Combat, "/projectiles/1/stopAtTerrain", "projectiles.spit.stopAtTerrain", false, "false", "must be true"),
             (Combat, "/projectiles/1/speedUnitsPerSecond", "projectiles.spit.speedUnitsPerSecond", 0, "0",
                     "must be a number from 0.001 to 1000"),
+            (Combat, "/projectiles/1/targetRangeUnits", "projectiles.spit.targetRangeUnits", -1, "-1",
+                    "must be a number from 1 to 1000"),
+            (Combat, "/projectiles/1/targetRangeUnits", "projectiles.spit.targetRangeUnits", Missing, "missing",
+                    "must be a number from 1 to 1000"),
+            (Combat, "/projectiles/1/targetRangeUnits", "attacks.spitter.spit.reachUnits", 15, "16",
+                    "must equal projectiles.spit.targetRangeUnits, which is 15"),
+            (Combat, "/projectiles/0/gravityUnitsPerSecondSquared", "projectiles.arrow.gravityUnitsPerSecondSquared",
+                    0.0009m, "0.0009", "must be 0 or a number from 0.001 to 1000"),
+            (Combat, "/projectiles/0/gravityUnitsPerSecondSquared", "projectiles.arrow.gravityUnitsPerSecondSquared",
+                    1001, "1001", "must be 0 or a number from 0.001 to 1000"),
+            (Map, "/portals/3/revealRadius", "portals.3.revealRadius", Missing, "missing",
+                    "must equal reveal.radiusUnits, which is 24"),
             (Map, "/reveal/radiusUnits", "reveal.radiusUnits", 0.5, "0.5", "must be a whole number from 1 to 1000"),
             (Map, "/portals/3/revealRadius", "portals.3.revealRadius", 23, "23",
                     "must equal reveal.radiusUnits, which is 24"),
@@ -276,25 +288,30 @@ public sealed class CampaignTableRuleTests
     }
 
     /// <summary>
-    /// Every field of the four campaign tables is read: without it, and with half a character in its place, the table
-    /// is refused with file, field, value and reason. The fields that only describe the game to an author are listed.
+    /// Every field of the four campaign tables is read, and every field of the combat table that belongs to the spit
+    /// or to the places around a target: without it, and with half a character in its place, the table is refused with
+    /// file, field, value and reason. The fields that only describe the game to an author are listed.
     /// </summary>
     [Theory]
     [InlineData(Zombies)]
     [InlineData(Loot)]
     [InlineData(Progression)]
     [InlineData(Portals)]
-    public void EveryField_IsReadAndNamed(string path)
+    [InlineData(Combat, "/attacks/6/", "attacks.releaseSound", "attacks.impactSound")]
+    [InlineData(Combat, "/projectiles/1/")]
+    [InlineData(Combat, "/contactLimits/")]
+    public void EveryField_IsReadAndNamed(string path, string part = "/", params string[] sounds)
     {
         string[] described = path switch
         {
             Zombies => ["archetypes.label", "common.equipmentAppearance", "common.skin"],
             Loot => ["generation.continuingSources", "generation.exceptions"],
-            _ => [],
+            _ => sounds,
         };
         var unread = new SortedSet<string>(comparer: StringComparer.Ordinal);
         foreach (string field in Fields(node: Table(path: path), at: "").Where(predicate: field =>
-                field is not "/id" and not "/version"))
+                field is not "/id" and not "/version" && field.StartsWith(value: part,
+                        comparisonType: StringComparison.Ordinal)))
         {
             foreach (string broken in char.IsDigit(c: field.Split(separator: '/')[^1][0]) ? [Half]
                     : new[] { Missing, Half })
@@ -317,7 +334,7 @@ public sealed class CampaignTableRuleTests
             }
         }
 
-        unread.ShouldBe(expected: described);
+        unread.ShouldBe(expected: described, ignoreOrder: true);
     }
 
     /// <summary>

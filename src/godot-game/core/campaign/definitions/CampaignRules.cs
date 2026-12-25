@@ -49,7 +49,8 @@ internal static class CampaignRules
     /// <summary>Compares a number with the one another table holds for the same rule.</summary>
     internal static void Same(JsonElement parent, string field, decimal? other, string authority)
     {
-        if (other is null || Exact(parent: parent, field: field, minimum: 0, maximum: decimal.MaxValue) != other)
+        if (other is null || Find(parent: parent, field: field) is not { ValueKind: JsonValueKind.Number } value
+                || !value.TryGetDecimal(value: out decimal number) || number != other)
         {
             throw Refuse(parent: parent, field: field, reason: FormattableString.Invariant(
                     formattable: $"must equal {authority}, which is {(object?)other ?? "no number"}"));
