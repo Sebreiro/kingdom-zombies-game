@@ -127,17 +127,20 @@ internal sealed class CampArtModel
         return health > IntactAbove ? "intact" : health > LightAbove ? "damage-light" : "damage-heavy";
     }
 
+    /// <summary>
+    /// Gets the marker of a wall or tower site. Its picture has empty rows below the stones, so the pack describes
+    /// where it stands on the ground.
+    /// </summary>
     internal CampArtPart Marker(string kind)
     {
         string key = "site-" + kind;
-        Rect rect = Rects[(Defenses, key)];
-        return new CampArtPart(pack: Defenses, key: key, anchorX: rect.Width / 2, anchorY: rect.Height,
-                scaffold: false);
+        (int x, int y) = Anchors[key];
+        return new CampArtPart(pack: Defenses, key: key, anchorX: x, anchorY: y, scaffold: false);
     }
 
     /// <summary>
     /// Gets a tier's state part: walls and towers anchor on their DT-10 collision rect bottom-centre, the main
-    /// building and site markers on their bottom-centre.
+    /// building on its bottom-centre.
     /// </summary>
     internal CampArtPart? Tiered(string kind, int tier, string state, bool scaffold)
     {

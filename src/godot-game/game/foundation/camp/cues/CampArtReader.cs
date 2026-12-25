@@ -145,6 +145,18 @@ internal sealed class CampArtReader
     private void ReadDefenses(JsonElement root)
     {
         ReadRects(pack: Defenses, root: root, rows: "parts", identity: "key");
+        foreach (JsonElement part in ArtField(parent: root, name: "parts").EnumerateArray())
+        {
+            string key = ArtText(parent: part, name: "key");
+            if (key is "site-wall" or "site-tower")
+            {
+                (int x, int y) = ArtPair(value: ArtField(parent: part, name: "anchor"), detail: key);
+                Rect rect = Rects[(Defenses, key)];
+                Anchors[key] = x >= 0 && x <= rect.Width && y > 0 && y <= rect.Height ? (x, y)
+                        : throw Fail(code: ArtCode, detail: key);
+            }
+        }
+
         foreach (JsonElement tier in ArtField(parent: root, name: "tiers").EnumerateArray())
         {
             JsonElement states = ArtField(parent: tier, name: "states");
