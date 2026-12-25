@@ -294,7 +294,6 @@ public sealed class CampConvergenceTests
                 .Sum(selector: item => item.Quantity).ShouldBeGreaterThan(expected: stock);
     }
 
-    /// <summary>Builds the camp-role request for a gatherer job at 8.</summary>
     /// <summary>Gets the exact bytes of the parts of the world that wait on the wire for a guest.</summary>
     private static string[] Parts(SurvivorsPublicationTests.Room room, int peer)
     {
@@ -313,6 +312,7 @@ public sealed class CampConvergenceTests
         }
     }
 
+    /// <summary>Builds the camp-role request for a gatherer job at 8.</summary>
     private static JsonElement Role(string survivor)
     {
         return JsonSerializer.SerializeToElement(value: new
