@@ -268,6 +268,8 @@ public sealed class CampCopyTests
                     name: "placeholders").Remove(propertyName: "food")), "CAMP_COPY_PLACEHOLDER camp.food.sell"),
             (Mutate(bytes: english, change: root => Child(node: Row(root: root, id: "camp.food.sell"),
                     name: "plural")["few"] = "x"), "CAMP_COPY_PLURAL camp.food.sell"),
+            (Mutate(bytes: english, change: root => Child(node: Row(root: root, id: "campaign.rally.out"),
+                    name: "plural")["one"] = "Squad out: 1 warrior"), "CAMP_COPY_PLACEHOLDER campaign.rally.out"),
             (Mutate(bytes: english, change: root => Row(root: root, id: "camp.food.sell")["note"] = "x"),
                     "CAMP_COPY_ROW"),
             (Mutate(bytes: english, change: root => Remove(root: root, id: "camp.cue.danger")),
