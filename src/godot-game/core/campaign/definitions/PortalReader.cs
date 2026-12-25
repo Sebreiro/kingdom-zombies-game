@@ -40,6 +40,7 @@ internal static class PortalReader
     }
 
     private const string ArmyPath = "content/config/jobs.json army.";
+    private const string Shortage = "fill-with-other-warriors-who-can-fight";
     private const string StagesPath = "content/config/zombie-progression.json";
     private static readonly ImmutableArray<string> _positions = ["nearest", "middle", "farthest"];
 
@@ -183,6 +184,7 @@ internal static class PortalReader
     private static AssaultSettings ReadRally(JsonElement rally, JsonElement army, SiteMap sites)
     {
         CheckRally(rally: rally);
+        CheckShortage(rally: rally, army: army);
         int squad = Whole(parent: rally, field: "squadSize", minimum: 1, maximum: 100);
         int melee = Whole(parent: rally, field: "preferredMelee", minimum: 0, maximum: 100);
         int archers = Whole(parent: rally, field: "preferredArchers", minimum: 0, maximum: 100);
@@ -214,10 +216,28 @@ internal static class PortalReader
                         + "of content/config/map-sites.json stands, so that a rally stays on its side");
     }
 
+    /// <summary>Accepts only the squad rule that holds now, with the same word in both tables of the squad.</summary>
+    private static void CheckShortage(JsonElement rally, JsonElement army)
+    {
+        if (Word(parent: rally, field: "shortage") is "fill-with-other-ready-warriors" or "other-ready-warriors")
+        {
+            throw Refuse(parent: rally, field: "shortage", reason: "the rule is retired: injured and unarmed warriors "
+                    + "fill the squad too, use \"" + Shortage + "\"");
+        }
+
+        Words(parent: rally, rules: [("shortage", Shortage)]);
+        JsonElement? copy = Find(parent: army, field: "shortageMix");
+        if (copy is not { } value || Text(value: value) is not Shortage)
+        {
+            throw Refuse(parent: rally, field: "shortage", reason: "must equal " + ArmyPath + "shortageMix, which is "
+                    + (copy is { } other ? other.GetRawText() : "missing"));
+        }
+    }
+
     private static void CheckRally(JsonElement rally)
     {
         Words(parent: rally, rules: [("currencyItemRef", "IT-01"), ("payer", "acting-player-carried-inventory"),
-            ("shortage", "fill-with-other-ready-warriors"), ("noWall", "beside-main-refuge"),
+            ("noWall", "beside-main-refuge"),
             ("rebalance", "not-in-immediate-combat-or-assault"), ("side", "fewer-stationed-then-shorter-travel"),
             ("station", "outermost-intact-wall-fall-back-on-breach"), ("noWallDefense", "main-refuge"),
             ("target", "next-surviving-portal-on-selected-side"), ("nightfall", "continue-combat-mission"),

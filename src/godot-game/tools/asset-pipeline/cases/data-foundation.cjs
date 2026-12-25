@@ -34,6 +34,31 @@ function read(file){const name=inside(ROOT,file),stat=fs.statSync(name);check(st
 function source(){let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(content.bytes(ROOT,SPEC));}catch(error){need(false,'SOURCE_READ',error.message);}
  need(text.length>0&&text.length<=1048576&&!text.includes('\r'),'SOURCE_READ',SPEC);return text;}
 function section(text,id){const start=text.indexOf('### '+id+' ');need(start>=0,'SOURCE_SECTION',id);return text.slice(start).split(/\n(?=###? )/)[0];}
+// Specification section 17.7 replaced sentences of older sections. A field whose rule changed there takes its source from
+// the paragraph that holds now; every other field takes the first text of its own section that was not replaced.
+const CURRENT_SECTION='17.7';
+const CURRENT_RULES=[
+ ['zombie-progression',/^\/regular(\/source)?$/,'Wave sources (D-01).'],
+ ['zombie-progression',/^\/queues(\/corpseCap)?$/,'No limit on living zombies (D-02).'],
+ ['zombie-progression',/^\/queues\//,'Releases and ready times (D-04, D-08).'],
+ ['portals-assaults',/^\/(regular(\/source)?|retaliation\/sources)$/,'Wave sources (D-01).'],
+ ['portals-assaults',/^\/defense\/delaySeconds$/,'Silent defenders (D-03).'],
+ ['portals-assaults',/^\/retaliation\/trigger$/,'Releases and ready times (D-04, D-08).'],
+ ['portals-assaults',/^\/rally\/shortage$/,'Squad (D-05).'],
+ ['portals-assaults',/^\/rally\/simultaneousPerSide$/,'One squad per side until it is back (D-06).'],
+ ['portals-assaults',/^\/rally\/unavailable(\/|$)/,'Rally prompt (D-11).'],
+ ['jobs',/^\/army\/shortageMix$/,'Squad (D-05).'],
+ ['jobs',/^\/army\/simultaneousPerSide$/,'One squad per side until it is back (D-06).'],
+ ['jobs',/^\/army\/unavailable(\/|$)/,'Rally prompt (D-11).'],
+ ['session-save',/^\/saves\/requiredState\/14$/,'Releases and ready times (D-04, D-08).']];
+const usesCurrentRules=name=>CURRENT_RULES.some(rule=>rule[0]===name);
+function replacedSentences(text){return section(text,CURRENT_SECTION).split('\n').flatMap(line=>[...line.slice(Math.max(0,line.indexOf('This replaces'))).matchAll(/"([^"]*)"/g)]).map(x=>x[1]).filter(x=>/^[A-Z].{30}/.test(x));}
+function withoutReplaced(text,line){return replacedSentences(text).reduce((rest,old)=>rest.split(old+'.').join(''),line).trim();}
+function evidenceOf(text,name,p,sid){const rule=CURRENT_RULES.find(([domain,paths])=>domain===name&&paths.test(p));
+ if(rule){const line=section(text,CURRENT_SECTION).split('\n').find(x=>x.startsWith('- **'+rule[2]+'**'));need(line,'SOURCE_PARAGRAPH',rule[2]);return {document:SPEC,section:CURRENT_SECTION,evidence:line};}
+ return {document:SPEC,section:sid,evidence:section(text,sid).split('\n').filter(x=>x.trim()&&!x.startsWith('#')).map(x=>withoutReplaced(text,x)).find(x=>x)};}
+// No field may give a replaced sentence as the evidence of its value.
+function checkEvidence(text,files){const replaced=replacedSentences(text);need(replaced.length>=5,'SOURCE_PARAGRAPH','replaced sentences of '+CURRENT_SECTION);for(const file of files)for(const f of file.fields)check(f.source.section===CURRENT_SECTION||!replaced.some(x=>f.source.evidence.includes(x)),file.path,f.path,f.source.evidence,'REPLACED_EVIDENCE');}
 function row(text,id,label){const found=section(text,id).split('\n').filter(x=>x.startsWith('| '+label+' |'));need(found.length===1,'SOURCE_ROW',id+' '+label);return found[0].split('|').slice(1,-1).map(x=>x.trim());}
 function numbers(text){return [...text.replaceAll(',','').matchAll(/\d+(?:\.\d+)?/g)].map(x=>Number(x[0]));}
 function capture(text,pattern){const match=pattern.exec(text);need(match,'SOURCE_PARAGRAPH',String(pattern));return Number(match[1]);}
@@ -177,7 +202,7 @@ function inputs(names,schema){const paths=[...names.map(x=>BASE+'config/'+x+'.js
  return {node:process.version,files:paths.map(file=>({file,sha256:hash(content.bytes(ROOT,file))}))};}
 const metadata={group:'data',title:'Complete run time survivor baseline and exhaustive source field inventory',importance:'Critical',rationale:'Invalid shared baseline or silent fallback would prevent a coherent run and lose source identity',needsGameWindow:false,runGroup:'G0-data',order:40,requirements:['ASSET-02','ASSET-04'],acceptance:['AC-03','AC-11','AC-13'],setup:'Pinned committed specification, actual item/body packs, authored separate configs and field inventory; no game window',actions:['Read strict bounded UTF-8 documents with exact ordinal paths','Walk every field and its meaning unit default range dependencies and source','Compare complete numerical source rows and prose-derived relationships','Reject independent malformed documents missing fields references bounds and incoherent relationships','Accept independent designer edits without a hidden fallback'],expected:'Exact baseline/source crosswalk and strict validation pass; actual gameplay and final resource inspection remain pending',reset:'Fresh immutable source invocation; isolated in-memory edits only; no process or window',evidence:['inputs.json','source-spec.md','source-crosswalk.json','fields.json','negative-controls.json','valid-edit.json','result.json'],backstops:[{id:'H24',observation:'authored-units-and-exact-source-baselines',renderedCheckpoint:'data-formatting'},{id:'UI-TEXT-STATUS/error',observation:'file-field-value-reason',renderedCheckpoint:'data-errors'}]};
 runner.registerCase('data.foundation',metadata,foundation);
-module.exports={BASE,SPEC,FOUNDATION,fault,check,strictParse,read,source,section,row,numbers,capture,roster,referenceSets,describeFields,validateDocument,validateFoundation,foundationSource,loadDomains,validateSet,schemaEvidence,negative,foundation,inputs,metadata};
+module.exports={BASE,SPEC,FOUNDATION,CURRENT_SECTION,usesCurrentRules,evidenceOf,checkEvidence,fault,check,strictParse,read,source,section,row,numbers,capture,roster,referenceSets,describeFields,validateDocument,validateFoundation,foundationSource,loadDomains,validateSet,schemaEvidence,negative,foundation,inputs,metadata};
 
 const ITEMS_COMBAT=['items','combat','inventory'];
 function legalLoadout(left,right,definitions){

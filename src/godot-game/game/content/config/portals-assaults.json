@@ -64,7 +64,7 @@
     "squadSize": 8,
     "preferredMelee": 4,
     "preferredArchers": 4,
-    "shortage": "fill-with-other-ready-warriors",
+    "shortage": "fill-with-other-warriors-who-can-fight",
     "simultaneousPerSide": 1,
     "recallPrice": 0,
     "locationInsideWallUnits": 5,

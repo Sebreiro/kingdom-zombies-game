@@ -84,6 +84,25 @@ public sealed class CampaignTableRuleTests
     }
 
     /// <summary>
+    /// A squad that is too small is filled with injured and unarmed warriors too. The old rule, "ready" warriors only,
+    /// is refused in both tables, and the two tables hold the same word.
+    /// </summary>
+    [Fact]
+    public void ReplacedSquadRule_IsRefused()
+    {
+        const string Rule = "fill-with-other-warriors-who-can-fight";
+        foreach (string old in new[] { "fill-with-other-ready-warriors", "other-ready-warriors" })
+        {
+            Refused(expected: "rally.shortage, value \"" + old + "\", the rule is retired: injured and unarmed "
+                    + "warriors fill the squad too, use \"" + Rule + "\"", path: Portals, edits: Set(path: Portals,
+                            field: "/rally/shortage", value: old));
+            Refused(expected: "rally.shortage, value \"" + Rule + "\", must equal content/config/jobs.json "
+                    + "army.shortageMix, which is \"" + old + "\"", path: Portals, edits: Set(path: Jobs,
+                            field: "/army/shortageMix", value: old));
+        }
+    }
+
+    /// <summary>
     /// The highest numbers that the loader calculates are true: one second after the first dusk of the last stage four
     /// portals fall, and from then on the living one of each side is hit every second. With the shortest cooldown the
     /// queue comes close to the calculated numbers and never passes them, whichever portals live on.
