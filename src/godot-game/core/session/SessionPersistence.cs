@@ -157,6 +157,7 @@ internal sealed class SessionPersistence
         CampRequests = camp;
         AttackRequests = attacks;
         RespawnReceipts = respawns;
+        _owner.Revisions.ForgetTrials();
         Publication = candidate;
     }
 }

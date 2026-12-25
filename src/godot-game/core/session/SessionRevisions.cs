@@ -111,6 +111,15 @@ internal sealed class SessionRevisions
         }
     }
 
+    /// <summary>
+    /// Gives the session an empty memory of the camp trials. Each run that replaces the current one needs it: a saved
+    /// run can bring other rules for the same things (<see cref="RunSavedLayout"/>) and an earlier clock.
+    /// </summary>
+    internal void ForgetTrials()
+    {
+        _trials = new CampTrials();
+    }
+
     internal static bool ValidInventory(RunPublication current, RunInventory candidate, RunPopulation population)
     {
         return RunInventoryRules.KeepsIdentities(current: current.Inventory, candidate: candidate)
@@ -122,8 +131,8 @@ internal sealed class SessionRevisions
 
     private readonly FoundationSession _owner;
 
-    /// <summary>The memory of the camp trials of this session. It changes no decision and is not saved.</summary>
-    private readonly CampTrials _trials = new();
+    /// <summary>The memory of the camp trials of the current run. It changes no decision and is not saved.</summary>
+    private CampTrials _trials = new();
     private Lock Gate => _owner.Gate;
     private Dictionary<string, (long generation, FoundationHeldIntent intent)> Intents => _owner.Intents;
     private RunPublication Publication { get => _owner.Publication; set => _owner.Publication = value; }
