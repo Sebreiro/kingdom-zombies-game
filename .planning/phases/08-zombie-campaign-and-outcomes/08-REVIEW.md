@@ -1222,26 +1222,26 @@ Commit `8bea977d26d82b14d203f50d7691c26270dd0677`, 23 lanes, 23 fresh reviewers 
 | R1-L10-02 | P2 | The end of an arrow names a portal that nobody has explored | 2 | Fixed, `15169b0f` and `65e7a352` |
 | R1-L10-03 | P2 | An arrow of a survivor shows where a hidden portal or zombie stands | 2 | Fixed, `15169b0f` and `65e7a352` |
 | R1-L10-04 | P3 | `PortalRows` is dead code, and its class calls it public | 2 | Fixed, `a37cf3e3` |
-| R1-L11-01 | P3 | A lost run is offered as "Available" in the session list | 4 | open |
-| R1-L11-02 | P3 | A doc comment describes the wrong method | 4 | open |
-| R1-L12-01 | P3 | E144 does not prove E and I under the in-run menu | 4 | open |
-| R1-L12-02 | P3 | The test "window loses focus" cannot fail for its subject | 4 | open |
+| R1-L11-01 | P3 | A lost run is offered as "Available" in the session list | 4 | Fixed, `5af8a5c0` |
+| R1-L11-02 | P3 | A doc comment describes the wrong method | 4 | Fixed, `440e3f3b` |
+| R1-L12-01 | P3 | E144 does not prove E and I under the in-run menu | 4 | Fixed, `c4c95464` |
+| R1-L12-02 | P3 | The test "window loses focus" cannot fail for its subject | 4 | Fixed, `c4c95464` |
 | R1-L13-01 | P2 | The asset bindings are stale, and a repository test is red | 7 | open |
-| R1-L13-02 | P2 | The minimap strip crosses the action row when the window is a little higher than 16:9 | 4 | open |
+| R1-L13-02 | P2 | The minimap strip crosses the action row when the window is a little higher than 16:9 | 4 | Fixed, `fe61a445` |
 | R1-L13-03 | P3 | No test covers the refusal of a wrong singular (H-43) | 3 | Fixed, `b88c5c32` |
-| R1-L13-04 | P3 | With the expanded catalog the map cuts a text that is no player name | 4 | open |
+| R1-L13-04 | P3 | With the expanded catalog the map cuts a text that is no player name | 4 | Fixed, `5e0280b1` |
 | R1-L14-01 | P2 | "Returning" counts warriors that are already home | 2 | Fixed, `92e7d611` |
 | R1-L14-02 | P3 | The window case reads the rally after E under the inventory and never compares it | 6 | open |
 | R1-L15-01 | P1 | The only check of a real drag onto the card cannot fail | 6 | open |
-| R1-L15-02 | P3 | Slots can be marked as targets while the pointer is over the card | 4 | open |
-| R1-L15-03 | P3 | The card and the defeat screen are not in the middle of a window that is not 16:9 | 4 | open |
-| R1-L15-04 | P3 | Wrong comment about the layer of the drag outline | 4 | open |
-| R1-L16-01 | P3 | No automated check covers that the camp layer stays empty during the destruction of a portal | 4 | open |
-| R1-L16-02 | P3 | A stain is painted over a carcass pile, although the plan says loot stays in front of it | 4 | open |
-| R1-L17-01 | P2 | The footsteps of zombies between 28 u and 38 u are lost | 4 | open |
-| R1-L17-02 | P2 | The silence test does not check the characters | 4 | open |
-| R1-L17-03 | P3 | The comment on the own figure is wrong | 4 | open |
-| R1-L18-01 | P3 | A portal hit of a host without a living survivor gets no answer and stops the game of the test | 4 | open |
+| R1-L15-02 | P3 | Slots can be marked as targets while the pointer is over the card | 4 | Fixed, `4a3e8385` |
+| R1-L15-03 | P3 | The card and the defeat screen are not in the middle of a window that is not 16:9 | 4 | Fixed, `fe61a445` |
+| R1-L15-04 | P3 | Wrong comment about the layer of the drag outline | 4 | Fixed, `4a3e8385` |
+| R1-L16-01 | P3 | No automated check covers that the camp layer stays empty during the destruction of a portal | 4 | Fixed, `df1d1677` |
+| R1-L16-02 | P3 | A stain is painted over a carcass pile, although the plan says loot stays in front of it | 4 | Fixed, `6e6d4331` |
+| R1-L17-01 | P2 | The footsteps of zombies between 28 u and 38 u are lost | 4 | Fixed, `19f4242b` |
+| R1-L17-02 | P2 | The silence test does not check the characters | 4 | Fixed, `ac4d4509` |
+| R1-L17-03 | P3 | The comment on the own figure is wrong | 4 | Fixed, `19f4242b` |
+| R1-L18-01 | P3 | A portal hit of a host without a living survivor gets no answer and stops the game of the test | 4 | Fixed, `bc241bee` |
 | R1-L19-01 | P2 | Both tables, both gates, the loader and the field reference still hold the squad rule that D-05 replaced | 3 | Fixed, `2b2103ad` and `ed9117d1` |
 | R1-L19-02 | P3 | DT-17 still lists saved "warnings" of the portals | 3 | Fixed, `2b2103ad` and `ed9117d1` |
 | R1-L19-03 | P3 | The packaged field reference gives replaced sentences as the evidence for the new values | 3 | Fixed, `2b2103ad` and `ed9117d1` |
