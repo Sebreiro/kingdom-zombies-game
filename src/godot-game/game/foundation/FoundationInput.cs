@@ -1,22 +1,33 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using KingdomZombies.Foundation.Controls;
 
 namespace KingdomZombies.Foundation;
 
-/// <summary>Tracks physical movement holds without owning any simulation state.</summary>
+/// <summary>
+/// Tracks the held keys and mouse buttons without owning any simulation state. The bindings decide what they mean.
+/// </summary>
 internal sealed class FoundationInput
 {
-    /// <summary>Gets the normalized direction, treating aliases as one direction.</summary>
-    internal int Direction => _gameplay ? (_held.Contains(item: 68) || _held.Contains(item: 4194321) ? 1 : 0)
-            - (_held.Contains(item: 65) || _held.Contains(item: 4194319) ? 1 : 0) : 0;
+    internal FoundationInput(ControlSettings? controls = null)
+    {
+        Controls = controls ?? new ControlSettings();
+    }
+
+    /// <summary>Gets the buttons of this computer, which every reader of a gameplay button asks.</summary>
+    internal ControlSettings Controls { get; }
+
+    /// <summary>Gets the normalized direction, treating both buttons of a direction as one.</summary>
+    internal int Direction => (Held(action: ControlAction.MoveRight) ? 1 : 0)
+            - (Held(action: ControlAction.MoveLeft) ? 1 : 0);
 
     /// <summary>Gets whether the last physical transition was a fresh unblocked press.</summary>
     internal bool FreshPress { get; private set; }
     internal bool Gameplay => _gameplay;
 
-    /// <summary>Gets whether the attack button is held since a fresh press in the world.</summary>
-    internal bool MouseHeld => Held(key: MouseKey);
+    /// <summary>Gets whether an attack button is held since a fresh press in the world.</summary>
+    internal bool AttackHeld => Held(action: ControlAction.Attack);
 
     internal static bool WorldAllowed(bool alive, bool focused, bool popup, bool panel, bool guiFocused)
     {
@@ -26,6 +37,14 @@ internal sealed class FoundationInput
     internal bool Held(int key)
     {
         return _gameplay && _held.Contains(item: key);
+    }
+
+    /// <summary>Gets whether any button of the action is held.</summary>
+    internal bool Held(ControlAction action)
+    {
+        ControlBinding binding = Controls.Current.Of(action: action);
+        return (binding.Primary is { } primary && Held(key: primary))
+                || (binding.Secondary is { } secondary && Held(key: secondary));
     }
 
     internal void QueueJump()
@@ -40,16 +59,26 @@ internal sealed class FoundationInput
         return jump;
     }
 
-    internal void Mouse(bool pressed)
+    /// <summary>
+    /// Records a mouse button, whose fresh press waits for the control under the pointer to take it. The wheel is no
+    /// button.
+    /// </summary>
+    internal void Mouse(bool pressed, int button = ControlButton.LeftMouse)
     {
-        Set(key: MouseKey, pressed: pressed);
-        _click = pressed && _gameplay && FreshPress;
+        if (!ControlButton.Mouse.Contains(item: button))
+        {
+            return;
+        }
+
+        Set(key: button, pressed: pressed);
+        _click = pressed && _gameplay && FreshPress ? button : null;
     }
 
-    internal bool TakeClick(bool world)
+    /// <summary>Takes the waiting press of a mouse button once. Only a press that lands on the world counts.</summary>
+    internal bool TakeClick(bool world, int button = ControlButton.LeftMouse)
     {
-        bool click = world && _gameplay && _click;
-        _click = false;
+        bool click = world && _gameplay && _click == button;
+        _click = null;
         return click;
     }
 
@@ -88,11 +117,11 @@ internal sealed class FoundationInput
 
     /// <summary>
     /// Lets go of every recorded key that is not down any more: while another window has the focus, this one gets no
-    /// release. It asks for whatever was recorded, so no key can be missing from a list. The attack button is no key.
+    /// release. It asks for whatever was recorded, so no key can be missing from a list. Mouse buttons are no keys.
     /// </summary>
     internal void Release(Func<int, bool> down)
     {
-        foreach (int key in _held.Concat(second: _blocked).Where(predicate: key => key != MouseKey
+        foreach (int key in _held.Concat(second: _blocked).Where(predicate: key => key > 0
                 && !down(arg: key)).ToArray())
         {
             Set(key: key, pressed: false);
@@ -106,13 +135,12 @@ internal sealed class FoundationInput
         _held.Clear();
         FreshPress = false;
         _jump = false;
-        _click = false;
+        _click = null;
     }
 
-    private const int MouseKey = -1;
     private readonly HashSet<int> _held = [];
     private readonly HashSet<int> _blocked = [];
     private bool _gameplay = true;
     private bool _jump;
-    private bool _click;
+    private int? _click;
 }

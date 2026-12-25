@@ -113,6 +113,8 @@ internal sealed class InventoryPaneSend
             "Cycle" => "A container cannot hold itself. Choose another container.",
             "Nesting" => "Container nesting limit reached. Choose a shallower grid.",
             "Cooldown" => "Food cooling down.",
+            "NoFreeSlot" => "No free slot for this item.",
+            "NoDestination" => "Nothing to move this item to.",
             _ => "Item does not fit. Rotate it or choose another grid.",
         };
     }

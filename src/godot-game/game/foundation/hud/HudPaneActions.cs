@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
@@ -15,10 +16,11 @@ namespace KingdomZombies.Foundation.Hud;
 /// </summary>
 internal sealed class HudPaneActions
 {
-    internal HudPaneActions(HudRunScene owner, MainThreadGateway gateway, Action open)
+    internal HudPaneActions(HudRunScene owner, MainThreadGateway gateway, ControlNames names, Action open)
     {
         _owner = owner;
         _gateway = gateway;
+        _names = names;
         _open = open;
     }
 
@@ -94,13 +96,14 @@ internal sealed class HudPaneActions
             _openButton.FocusMode = HudState.OpenFocusStop(browsing: browsing, capture: _owner.RunCapture) ? _openFocus
                     : Control.FocusModeEnum.None;
             string? reason = browsing ? _owner.RunCapture : null;
-            _openButton.TooltipText = reason ?? "Open inventory (I)";
+            _openButton.TooltipText = reason ?? _names.OpenInventory;
             _openButton.AccessibilityDescription = reason ?? "";
         }
     }
 
     private readonly HudRunScene _owner;
     private readonly MainThreadGateway _gateway;
+    private readonly ControlNames _names;
     private readonly Action _open;
     private Control? _row;
     private Label? _actionNotice;
@@ -209,7 +212,7 @@ internal sealed class HudPaneActions
         {
             Name = "OpenInventory",
             Text = "Open inventory",
-            TooltipText = "Open inventory (I)"
+            TooltipText = _names.OpenInventory
         };
     }
 

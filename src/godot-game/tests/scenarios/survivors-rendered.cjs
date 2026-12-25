@@ -290,8 +290,9 @@ function after(peer, predicate, label, before = 0, milliseconds = undefined) {
 
 // The last left or right item press the peer's workspace observed (`survivors.ItemPress` in one draw): the click's
 // Ctrl and Shift flags beside the held keys, the drawn and current external tokens, the pending request, the external
-// kind and the branch item input took. Null before any press. The workspace never clears it, so a later draw can
-// still show an earlier press; only a higher `Sequence` proves a new one.
+// kind, the free own slot an own item fits, whether it is worn already and the branch item input took. Null before any
+// press. The workspace never clears it, so a later draw can still show an earlier press; only a higher `Sequence`
+// proves a new one.
 const itemPress = draw => draw?.input?.survivors?.ItemPress ?? null;
 
 // The highest item press `Sequence` among the peer's retained draws, 0 before any press. Read it just before an item

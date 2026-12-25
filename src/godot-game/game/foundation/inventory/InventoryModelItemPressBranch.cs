@@ -7,8 +7,9 @@ internal enum InventoryModelItemPressBranch
     Token,
     Menu,
     Quick,
+    Pile,
+    Equip,
+    NoMove,
     Split,
     Drag,
-    NoExternal,
-    NotStash,
 }

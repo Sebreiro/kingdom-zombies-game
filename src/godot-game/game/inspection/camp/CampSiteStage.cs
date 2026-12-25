@@ -5,6 +5,7 @@ using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Camp.Tabs;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
@@ -127,7 +128,8 @@ internal sealed class CampSiteStage
         Control scene = Screen(name: "HudScene", panel: panel);
         scene.AddChild(node: new Label { Name = "Hint", Visible = false });
         scene.AddChild(node: new VBoxContainer { Name = "Roster", Visible = false });
-        _hud ??= new HudRunScene(root: scene, gateway: _gateway, copy: _frame.Copy, open: () => { });
+        _hud ??= new HudRunScene(root: scene, gateway: _gateway, copy: _frame.Copy, names: new ControlNames(
+                gateway: _gateway, settings: new ControlSettings()), open: () => { });
         _sign = new HudPaneAlarm(owner: _hud, gateway: _gateway, root: scene, text: _frame.Copy.Text(
                 id: "camp.bell.on"));
         _sign.Observe(world: readback.World);

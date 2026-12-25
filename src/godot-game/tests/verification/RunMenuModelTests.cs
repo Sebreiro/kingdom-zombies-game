@@ -25,7 +25,8 @@ public sealed class RunMenuModelTests
         menu.Entries.ShouldBeEmpty();
         Press(menu: menu, keys: [RunMenuKey.Escape]).ShouldBe(expected: RunMenuAction.None);
         foreach ((RunMenuEntry entry, RunMenuPage page) in new[] { (RunMenuEntry.Sound, RunMenuPage.Sound),
-            (RunMenuEntry.Leave, RunMenuPage.Leave), (RunMenuEntry.Quit, RunMenuPage.Quit) })
+            (RunMenuEntry.Controls, RunMenuPage.Controls), (RunMenuEntry.Leave, RunMenuPage.Leave),
+            (RunMenuEntry.Quit, RunMenuPage.Quit) })
         {
             menu.Show();
             menu.Page.ShouldBe(expected: RunMenuPage.Main);
@@ -71,12 +72,16 @@ public sealed class RunMenuModelTests
         menu.Page.ShouldBe(expected: RunMenuPage.Main);
     }
 
-    /// <summary>The focus walks every entry of each page in order and wraps; foreign entries are refused.</summary>
+    /// <summary>
+    /// The focus walks every entry of each page in order and wraps; foreign entries are refused. The
+    /// controls page moves its own focus.
+    /// </summary>
     [Fact]
     public void RunMenu_Focus_WrapsThroughEveryEntry()
     {
         RunMenuModel menu = Menu();
-        foreach (RunMenuPage page in Enum.GetValues<RunMenuPage>())
+        foreach (RunMenuPage page in Enum.GetValues<RunMenuPage>().Where(predicate: page =>
+                page is not RunMenuPage.Controls))
         {
             Show(menu: menu, page: page);
             List<RunMenuEntry> walked = [];
