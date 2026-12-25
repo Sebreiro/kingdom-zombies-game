@@ -275,4 +275,5 @@ for (const legacyId of handoff) {
 assert.deepEqual([...recipes.keys()], [...handoff], 'exact Phase 7 asset handoff recipes');
 
 module.exports = {open, close, reset, budgetMs, recipes, formsSample,
+  endFiles: [/^inspection-cleanup\.json$/, /^terminal\.json$/],
   cases: Object.fromEntries(handoff.map(id => ['asset-pipeline.' + id, state => perform(state, id)]))};

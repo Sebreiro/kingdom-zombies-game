@@ -341,4 +341,5 @@ for (const suffix of ['empty', 'loading', 'error', 'partial', 'overflow', 'long-
 assert.deepEqual([...recipes.keys()], handoff, 'exact campaign hand-off recipes');
 
 module.exports = {open, close, reset, budgetMs, recipes, mapSample,
+  endFiles: [/^inspection-cleanup\.json$/, /^terminal\.json$/],
   cases: Object.fromEntries(handoff.map(id => ['asset-pipeline.' + id, state => perform(state, id)]))};

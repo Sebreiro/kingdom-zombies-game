@@ -329,14 +329,18 @@ test('RunGroups_ResetFailsAndTheCleanupHangs_KeepsTheReason', async t => {
     'fail: Scenario reset failed: mock reset broke\nScenario group timed out']);
 });
 
-// Every row of a killed game group names files that are written at the end, so its driver must declare exactly them.
+// Every row of a killed game group names files that are written at the end, so its driver must declare exactly them. The
+// inspection drivers do the same for the end of their one session. A packaged driver declares nothing: its only row ends
+// its games itself and names their records after that, and its `close` writes nothing.
 test('EndFiles_EachDriverOfAGame_DeclaresTheLastRecords', () => {
   const {endFiles} = require('./scenario-group.cjs');
   const {loadCatalog} = require('./catalog.cjs');
   const root = path.resolve(__dirname, '../../../..');
   const drivers = [...new Set(loadCatalog(root).cases.map(row => row.driver).filter(Boolean))];
-  const games = drivers.filter(file => !/-(?:inspection|packaged)\.cjs$/.test(file));
-  assert(games.length >= 10, 'the drivers of the catalog');
+  const ofKind = kind => drivers.filter(file => file.endsWith('-' + kind + '.cjs'));
+  const [inspections, packaged] = [ofKind('inspection'), ofKind('packaged')];
+  const games = drivers.filter(file => ![...inspections, ...packaged].includes(file));
+  assert(games.length >= 10 && inspections.length >= 3 && packaged.length === 1, 'the drivers of the catalog');
   for (const file of games) {
     const atEnd = endFiles(require(path.join(root, file)));
     for (const name of ['ordinary-cleanup.json', 'terminal.json', 'console.log']) assert(atEnd(name), file + ' ' + name);
@@ -345,6 +349,13 @@ test('EndFiles_EachDriverOfAGame_DeclaresTheLastRecords', () => {
       assert(!atEnd(name), file + ' ' + name);
     }
   }
+  for (const file of inspections) {
+    const atEnd = endFiles(require(path.join(root, file)));
+    for (const name of ['inspection-cleanup.json', 'terminal.json']) assert(atEnd(name), file + ' ' + name);
+    for (const name of ['launch.json', 'asset-pipeline.edge.UI-16.empty.json', 'input-1.json', 'draw-1.json',
+      'draw-1.png', 'asset-pipeline.edge.UI-16.empty-reset.json']) assert(!atEnd(name), file + ' ' + name);
+  }
+  for (const file of packaged) assert.equal(require(path.join(root, file)).endFiles, undefined, file);
   assert.throws(() => endFiles({endFiles: ['cleanup.json']}), /Invalid scenario driver end files/);
   assert.equal(endFiles({})('cleanup.json'), false);
 });
