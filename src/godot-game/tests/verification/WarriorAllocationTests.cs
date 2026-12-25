@@ -220,7 +220,7 @@ public sealed class WarriorAllocationTests
     /// <summary>
     /// E099: a mark that already acted gives no second assignment and no second order to walk. Neither the same
     /// interval again nor a command with its empty interval changes the campaign, the sides, the walks or the captured
-    /// bytes.
+    /// bytes. Sides that are uneven again stay so until the next mark, and then two warriors go to the other side.
     /// </summary>
     [Fact]
     public void Phase08_E099_RepeatedMark_MovesNobodyAgain()
@@ -240,6 +240,11 @@ public sealed class WarriorAllocationTests
         again.Candidate.ShouldBeSameAs(expected: again.Moment.Candidate);
         again.Candidate.Camp.People.Intents.ShouldBe(expected: acted.Camp.People.Intents);
         session.CaptureRunSnapshot().ShouldBe(expected: bytes);
+        LeftOnly(session: session);
+        CampSafetyTests.StepTo(session: session, elapsed: 39_000);
+        Counted(session: session).ShouldBe(expected: (4, 0, 1));
+        session.Step(elapsedMilliseconds: 1000);
+        Counted(session: session).ShouldBe(expected: (2, 2, 2));
         LeftOnly(session: session);
         CampOrderTests.Seed(session: session, edit: root => CampaignRootTests.Section(root: root)["LastMark"] = 0);
         CampaignFrame command = RunCampaign.Settle(moment: CampaignRootTests.Moment(root: Root(session: session),
