@@ -885,7 +885,8 @@ public sealed class ZombieTargetTests
 
     /// <summary>
     /// A saved strike names its target. A save from before this member loads. One whose struck target has no strike,
-    /// belongs to a shot or is blank does not.
+    /// belongs to a shot or is blank does not. The strike keeps its place until the zombie is ready again, so a ready
+    /// time later than the longest interval of a table is refused too.
     /// </summary>
     [Fact]
     public void Slot_StruckTargetInASave_IsChecked()
@@ -902,6 +903,9 @@ public sealed class ZombieTargetTests
             (row => row.Remove(propertyName: "StruckId").ShouldBeTrue(), true),
             (row => row["StruckId"] = " ", false), (row => row["StrikeAt"] = null, false),
             (row => row["StrikeAim"] = new JsonObject { ["X"] = 1000, ["Y"] = 1000 }, false),
+            (row => row["AttackAvailableAt"] = 600_016, true), (row => row["AttackAvailableAt"] = 600_017, false),
+            (row => row["AttackAvailableAt"] = 1e27m, false), (row => row["FoodAvailableAt"] = 600_016, true),
+            (row => row["FoodAvailableAt"] = 600_017, false),
         })
         {
             JsonObject root = JsonNode.Parse(utf8Json: state).ShouldNotBeNull().AsObject();

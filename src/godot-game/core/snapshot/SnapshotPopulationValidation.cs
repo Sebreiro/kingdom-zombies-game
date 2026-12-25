@@ -5,6 +5,7 @@ using System.Linq;
 using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
@@ -149,11 +150,22 @@ internal static class SnapshotPopulationValidation
                 && ValidPast(time: survivor.RestStartedAt, now: now)
                 && ValidPast(time: survivor.JumpStartedAt, now: now)
                 && ValidMotion(survivor: survivor, now: now)
-                && survivor.FoodAvailableAt is not < 0 && survivor.AttackAvailableAt is not < 0
+                && ValidReady(time: survivor.FoodAvailableAt, now: now)
+                && ValidReady(time: survivor.AttackAvailableAt, now: now)
                 && Enum.IsDefined(value: survivor.SprintBlock)
                 && (survivor.SprintFence is not { } stamp || stamp.generation >= 1
                         && stamp.generation <= root.Population.LastControlGeneration && stamp.sequence >= 1)
                 && (survivor.Health > 0 || root.Loot.Deaths.ContainsKey(key: survivor.Id));
+    }
+
+    /// <summary>
+    /// Is true for a ready time that a cooldown from now or earlier can have. No table has a longer duration than the
+    /// limit. A later time would keep the survivor from the action for ever, and a zombie would never give back the
+    /// place at the target that it struck.
+    /// </summary>
+    private static bool ValidReady(decimal? time, long now)
+    {
+        return time is null || time >= 0 && time - (RunDefinitions.MaximumDurationSeconds * 1000) <= now;
     }
 
     private static bool ValidMotion(RunSurvivor survivor, long now)
