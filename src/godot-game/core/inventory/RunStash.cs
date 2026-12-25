@@ -66,6 +66,11 @@ internal static class RunStash
                 newValue: remainder with { Location = cell }), cell: cell, nextItemId: merged.NextItemId);
     }
 
+    /// <summary>
+    /// Takes an item into carried storage: first onto matching stacks, then into a free place. An item that fits no
+    /// carried storage goes to a free equipment slot that takes it (specification section 17.10). Arrows never do: the
+    /// player alone loads the arrow hand.
+    /// </summary>
     internal static RunInventory? WithdrawToCarried(RunInventory inventory, RunDefinitions definitions,
             RunPopulation population, ItemPath expected, string survivorId)
     {
@@ -81,7 +86,9 @@ internal static class RunStash
                 targets: carried.Where(predicate: item => item.Location is ContainerCell));
         ItemPath? remainder = merged.PathTo(itemId: source.Id);
         return remainder is null ? merged : PlaceInStorage(inventory: merged, definitions: definitions,
-                population: population, expected: remainder, carried: carried);
+                population: population, expected: remainder, carried: carried)
+                ?? PlaceInSlot(inventory: merged, definitions: definitions, population: population,
+                        expected: remainder, survivorId: survivorId);
     }
 
     internal static StashPageEffect? ChangedPages(ItemTransferChange change)
@@ -334,6 +341,34 @@ internal static class RunStash
                             definition: definition, containerId: container.Id, x: x, y: y, rotated: rotated));
             RunInventory? moved = cell is null ? null : RunItemTransfer.Move(inventory: inventory,
                     expected: expected, destination: cell);
+            if (moved is not null && RunInventoryRules.IsValid(inventory: moved, definitions: definitions,
+                    population: population))
+            {
+                return moved;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Equips an item in the first free slot that takes it, the right hand before the left.</summary>
+    private static RunInventory? PlaceInSlot(RunInventory inventory, RunDefinitions definitions,
+            RunPopulation population, ItemPath expected, string survivorId)
+    {
+        ItemDefinition definition = definitions.Items[expected.Item.DefinitionId];
+        if (definition.MaxStack > 1)
+        {
+            return null;
+        }
+
+        foreach (string slot in RunDefinitions.EquipmentSlots.OrderByDescending(
+                keySelector: slot => slot is "right-hand"))
+        {
+            var place = new Equipment(survivorId: survivorId, slot: slot);
+            RunInventory? moved = RunItemTransfer.CheckPlacement(inventory: inventory,
+                    definition: definition, population: population,
+                    source: expected.Item, destination: place, split: false) == ItemActionStatus.Ready
+                    ? RunItemTransfer.Move(inventory: inventory, expected: expected, destination: place) : null;
             if (moved is not null && RunInventoryRules.IsValid(inventory: moved, definitions: definitions,
                     population: population))
             {

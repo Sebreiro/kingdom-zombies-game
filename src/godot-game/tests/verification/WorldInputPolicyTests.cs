@@ -201,7 +201,7 @@ public sealed class WorldInputPolicyTests
 
         input.Release(down: key => key == Still);
         keys.Where(predicate: key => input.Held(key: key)).ShouldBe(expected: [Still]);
-        input.MouseHeld.ShouldBeTrue();
+        input.AttackHeld.ShouldBeTrue();
         foreach (int key in keys)
         {
             input.Set(key: key, pressed: true);
@@ -222,18 +222,18 @@ public sealed class WorldInputPolicyTests
     {
         var input = new FoundationInput();
         input.Mouse(pressed: true);
-        input.MouseHeld.ShouldBeTrue();
+        input.AttackHeld.ShouldBeTrue();
         input.Mouse(pressed: false);
-        input.MouseHeld.ShouldBeFalse();
+        input.AttackHeld.ShouldBeFalse();
         input.Mouse(pressed: true);
         input.SetContext(gameplay: false);
         input.SetContext(gameplay: true);
-        input.MouseHeld.ShouldBeFalse();
+        input.AttackHeld.ShouldBeFalse();
         input.Mouse(pressed: true);
-        input.MouseHeld.ShouldBeFalse();
+        input.AttackHeld.ShouldBeFalse();
         input.Mouse(pressed: false);
         input.Mouse(pressed: true);
-        input.MouseHeld.ShouldBeTrue();
+        input.AttackHeld.ShouldBeTrue();
     }
 
     /// <summary>Losing the input or the arrows lets the string down once and never shoots.</summary>

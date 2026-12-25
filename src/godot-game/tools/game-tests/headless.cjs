@@ -27,6 +27,8 @@ const safe = 'inside:danger-clear:stash-reachable';
 const ordinary = 'inside:danger-clear:stash-blocked';
 const rightKey = 68;
 const escapeKey = GODOT_KEYS.escape;
+const deleteKey = 4194312;
+const otherKey = 70;
 // The saved volumes the game starts with: one invalid value, which must fall back to its shipped default alone.
 const savedSound = { masterPercent: 90, effectsPercent: 40, ambiencePercent: 60, musicPercent: 'loud', muted: false };
 const instructions = 'Move: A / D or Left / Right arrows. Esc: Menu.';
@@ -146,6 +148,58 @@ function settled(read) {
   }
 }
 
+// The controls page gives a field the next key or mouse button, clears it, saves every change at once and restores the
+// shipped buttons. The menu's first page is open with Sound focused, and stays open with Controls focused.
+async function verifyControls(peer, subject, deadline, tap, click, shown) {
+  const file = path.join(peer.profileRoot, 'controls.json');
+  const saved = () => JSON.parse(fs.readFileSync(file, 'utf8')).bindings;
+  // A game without a window has a square view of 1280 x 1280.
+  const inWindow = ([x, y, width, height]) => x >= 0 && y >= 0 && width > 100 && height > 30 && x + width <= 1280
+    && y + height <= 1280;
+  const field = (action, side, label, more) => shown('Controls', 'Binding', label, row =>
+    row.runMenu.BindingAction === action && row.runMenu.BindingField === side && more(row.runMenu));
+  await tap('down');
+  await tap('enter');
+  const opened = await field('MoveLeft', 'Primary', 'Enter on Controls shows the buttons', menu => !menu.Listening);
+  assert.deepEqual(opened.runMenu.Bindings.MoveRight, [rightKey, GODOT_KEYS.right], 'SHIPPED_CONTROLS');
+  assert.equal(fs.existsSync(file), false, 'CONTROLS_ARE_SAVED_ONLY_AFTER_A_CHANGE');
+  await tap('down');
+  await tap('right');
+  await tap('enter');
+  await field('MoveRight', 'Secondary', 'Enter waits for a button', menu => menu.Listening);
+  const press = async code => {
+    await key(peer, subject, deadline, code, true);
+    await key(peer, subject, deadline, code, false);
+  };
+  await press(otherKey);
+  const changed = await field('MoveRight', 'Secondary', 'the next key is the button', menu => !menu.Listening
+    && menu.Bindings.MoveRight[1] === otherKey);
+  assert.deepEqual(saved().MoveRight, [rightKey, otherKey], 'CONTROLS_FILE');
+  await press(deleteKey);
+  await field('MoveRight', 'Secondary', 'Delete clears the field', menu => menu.Bindings.MoveRight[1] === null);
+  await tap('enter');
+  await click(5, 5);
+  const mouse = await field('MoveRight', 'Secondary', 'a mouse button is taken from the attack', menu => !menu.Listening
+    && menu.Bindings.MoveRight[1] === -1 && menu.Bindings.Attack[0] === null);
+  await tap('enter');
+  await tap('escape');
+  await field('MoveRight', 'Secondary', 'Escape only ends the waiting', menu => !menu.Listening);
+  await tap('up');
+  await tap('up');
+  await tap('up');
+  await tap('enter');
+  const reset = await shown('Controls', 'Reset', 'Reset restores the shipped buttons',
+    row => row.runMenu.Bindings.Attack[0] === -1);
+  assert.ok(inWindow(opened.runMenu.Area) && inWindow(reset.runMenu.Area), 'CONTROLS_PAGE_FITS_THE_WINDOW');
+  assert.deepEqual(reset.runMenu.Bindings, opened.runMenu.Bindings, 'RESET_CONTROLS');
+  assert.deepEqual(saved(), opened.runMenu.Bindings, 'RESET_CONTROLS_FILE');
+  await tap('up');
+  const scrolled = await field('Food4', 'Secondary', 'the rows follow the focus', menu => inWindow(menu.Area));
+  await tap('escape');
+  await shown('Main', 'Controls', 'Escape returns to the first page from the controls');
+  return { opened, changed, mouse, reset, scrolled };
+}
+
 // Escape opens the in-run menu over a running world; its sound page changes the buses and saves; Escape closes it.
 async function verifyRunMenu(peer, subject, deadline, awaitRow) {
   const tap = async name => {
@@ -210,6 +264,7 @@ async function verifyRunMenu(peer, subject, deadline, awaitRow) {
   await shown('Main', 'Sound', 'Escape returns to the first page');
   assert.deepEqual(saved(), { schema: 1, sound: { masterPercent: 80, effectsPercent: 75, ambiencePercent: 60,
     musicPercent: 0, muted: true } }, 'PREFERENCES_FILE');
+  const controls = await verifyControls(peer, subject, deadline, tap, click, shown);
   await tap('escape');
   const resumed = await awaitRow(row => row.ready && !row.runMenu.Open && row.frame > muted.frame,
     'Escape closes the menu and the run goes on');
@@ -217,7 +272,7 @@ async function verifyRunMenu(peer, subject, deadline, awaitRow) {
   const idle = await awaitRow(row => row.frame >= resumed.frame + 2, 'the old hold stays blocked after the menu');
   assert.ok(idle.polledRight && idle.direction === 0, 'RESUME_NEEDS_A_NEW_PRESS');
   await key(peer, subject, deadline, rightKey, false);
-  return { walking, opened, running, sound, reset, quieter, silent, muted, resumed };
+  return { walking, opened, running, sound, reset, quieter, silent, muted, controls, resumed };
 }
 
 async function verifyFreshStart(peer, subject, deadline, awaitRow, seeded) {

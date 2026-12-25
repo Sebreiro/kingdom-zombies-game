@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Godot;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
@@ -15,13 +16,14 @@ namespace KingdomZombies.Foundation.Inventory;
 internal sealed class InventoryPaneScreen
 {
     internal InventoryPaneScreen(FoundationInventoryWorkspace owner, MainThreadGateway gateway, Control root,
-            Func<FoundationCoordinator?> coordinator, InventoryPaneLayout layout)
+            Func<FoundationCoordinator?> coordinator, InventoryPaneLayout layout, ControlNames names)
     {
         _owner = owner;
         _gateway = gateway;
         _root = root;
         _coordinator = coordinator;
         _layout = layout;
+        _names = names;
     }
 
     /// <summary>Gets the places of everything on the screen, measured by the last <see cref="Begin"/>.</summary>
@@ -135,8 +137,8 @@ internal sealed class InventoryPaneScreen
     }
 
     /// <summary>
-    /// Draws the key hints from the left end of their row. Quick transfer needs an open external inventory. A hint that
-    /// would leave the row, where the clock begins, is left out with all hints after it.
+    /// Draws the key hints from the left end of their row. A hint that would leave the row, where the clock begins, is
+    /// left out with all hints after it.
     /// </summary>
     internal void DrawKeyHints(Control parent)
     {
@@ -146,13 +148,8 @@ internal sealed class InventoryPaneScreen
         _layout.Put(control: hints, frame: row);
         parent.AddChild(node: hints);
         float left = 0;
-        foreach ((string keys, string text, bool external) in _hints)
+        foreach ((string keys, string text) in _names.InventoryHints)
         {
-            if (external && _owner.External is null)
-            {
-                continue;
-            }
-
             Label box = _layout.Caption(parent: hints, text: keys, height: row.Height);
             box.AddThemeStyleboxOverride(name: "normal", stylebox: KeyBox());
             Label caption = Quiet(parent: hints, text: text, height: row.Height);
@@ -175,18 +172,12 @@ internal sealed class InventoryPaneScreen
     private const float KeyGap = 6;
     private const float HintGap = 16;
 
-    /// <summary>The keys and what they do. The last value tells whether the hint needs an external inventory.</summary>
-    private static readonly (string keys, string text, bool external)[] _hints =
-    [
-        ("R", "Rotate", false), ("Ctrl + click", "Quick transfer", true), ("Shift + drag", "Split", false),
-        ("Right click", "Actions", false),
-    ];
-
     private readonly FoundationInventoryWorkspace _owner;
     private readonly MainThreadGateway _gateway;
     private readonly Control _root;
     private readonly Func<FoundationCoordinator?> _coordinator;
     private readonly InventoryPaneLayout _layout;
+    private readonly ControlNames _names;
     private StyleDecor? _decor;
     private Control? _layer;
     private Control[] _backing = [];

@@ -1,4 +1,5 @@
 using Godot;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
@@ -8,17 +9,18 @@ namespace KingdomZombies.Foundation.Camp.Tabs;
 
 /// <summary>
 /// Shows the camp notice in the HUD notice slot: the one label the window or the site flow raises when a panel closes
-/// with a reason. It lasts two seconds and is removed on release and before the next notice.
+/// with a reason. It names the buttons in use, lasts two seconds and is removed on release and before the next notice.
 /// </summary>
 internal sealed class CampNotice
 {
     internal CampNotice(FoundationCampWindow owner, MainThreadGateway gateway, FoundationCampLayout layout,
-            Control root)
+            Control root, ControlNames names)
     {
         _owner = owner;
         _gateway = gateway;
         _layout = layout;
         _root = root;
+        _names = names;
     }
 
     /// <summary>Shows a camp notice in the HUD notice slot (24, 76, at most 580 wide, z 52) for two seconds.</summary>
@@ -26,7 +28,8 @@ internal sealed class CampNotice
     {
         _gateway.RequireThread();
         RemoveNotice();
-        _notice = _layout.LabelAt(parent: _root, text: text, at: new Rect(x: 24, y: 76, width: 580, height: 36));
+        _notice = _layout.LabelAt(parent: _root, text: _names.InText(text: text), at: new Rect(x: 24, y: 76,
+                width: 580, height: 36));
         StyleDecor.Notice(gateway: _gateway, label: _notice, theme: _owner.Art?.Theme);
         _notice.Name = "CampNotice";
         _notice.ZIndex = 52;
@@ -51,6 +54,7 @@ internal sealed class CampNotice
     private readonly MainThreadGateway _gateway;
     private readonly FoundationCampLayout _layout;
     private readonly Control _root;
+    private readonly ControlNames _names;
     private Label? _notice;
     private long _noticeUntil;
 

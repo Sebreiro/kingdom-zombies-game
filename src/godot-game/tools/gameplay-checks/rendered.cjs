@@ -167,10 +167,11 @@ function createSession(context, start = spawn) {
     requireTrue(!exited,'GAME_PROCESS_LOST');
     await release();
     fs.rmSync(path.join(directory,'observe.request'),{force:true});
-    // A failed scenario can stop with the in-run menu open on any page; two Escapes close every page.
+    // A failed scenario can stop with the in-run menu open on any page; three Escapes close every page: a field of
+    // the controls page that waits for its button takes the first one.
     const running = async () => (await capture('reset-state')).state;
     let state = await running();
-    for (let closes = 0; closes < 2 && state.actors > 0 && runMenu.CONTROLS.includes(state.focusedControl); closes++) {
+    for (let closes = 0; closes < 3 && state.actors > 0 && runMenu.CONTROLS.includes(state.focusedControl); closes++) {
       await input('tap',0,0,MENU_KEYS.escape);
       state = await running();
     }

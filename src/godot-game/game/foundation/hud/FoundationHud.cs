@@ -5,6 +5,7 @@ using Godot;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 
@@ -18,9 +19,10 @@ internal sealed class FoundationHud : IDisposable
         _scene.Dispose();
     }
 
-    internal FoundationHud(Control root, MainThreadGateway gateway, FoundationCampCopy copy, Action open)
+    internal FoundationHud(Control root, MainThreadGateway gateway, FoundationCampCopy copy, ControlNames names,
+            Action open)
     {
-        _scene = new HudRunScene(root: root, gateway: gateway, copy: copy, open: open);
+        _scene = new HudRunScene(root: root, gateway: gateway, copy: copy, names: names, open: open);
     }
 
     internal FoundationHudState? Current => _scene.Current;
@@ -45,14 +47,14 @@ internal sealed class FoundationHud : IDisposable
     }
 
     internal static void Project(Control root, FoundationSnapshot snapshot, string bindingId, bool hosting,
-            bool waitingForHost, MainThreadGateway gateway)
+            bool waitingForHost, string instructions, MainThreadGateway gateway)
     {
         gateway.RequireThread();
         FoundationParticipantState[] ready = [.. snapshot.Participants.Where(predicate: p => p.Ready)
                 .OrderBy(keySelector: p => p.Slot)];
         root.GetNode<Control>(path: "Roster").Visible = hosting || ready.Length > 1;
         root.GetNode<Label>(path: "Roster/Waiting").Visible = waitingForHost;
-        root.GetNode<Label>(path: "Hint").Text = "Move: A / D or Left / Right arrows. Esc: Menu.";
+        root.GetNode<Label>(path: "Hint").Text = instructions;
         root.GetNode<Label>(path: "Roster/Header").Text = (hosting ? "Hosting" : "Connected") + " · "
                 + ready.Length.ToString(provider: CultureInfo.InvariantCulture) + "/4 "
                 + (ready.Length == 1 ? "player" : "players");

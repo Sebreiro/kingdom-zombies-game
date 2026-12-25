@@ -4,10 +4,10 @@ using System.IO;
 using Godot;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Automation;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
-using KingdomZombies.Foundation.Sound;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation;
@@ -40,13 +40,10 @@ public sealed partial class FoundationRoot : Control
         GetNode<Button>(path: "Menu/Host").Pressed += Host;
         GetNode<Button>(path: "Menu/Join").Pressed += Browse;
         GetNode<Button>(path: "Menu/Sound").Pressed += _scene.OpenSound;
+        GetNode<Button>(path: "Menu/Controls").Pressed += _scene.OpenControls;
         GetNode<Button>(path: "Browser/JoinAddress").Pressed += JoinAddress;
-        string profileDirectory = Path.Combine(path1: OS.GetUserDataDir(), path2: "profiles");
-#if DEBUG
-        profileDirectory = System.Environment.GetEnvironmentVariable(variable: "KZ_PROFILE_ROOT")
-                ?? profileDirectory;
-#endif
-        _scene.Sound.Restore(file: new SoundPreferenceFile(directory: profileDirectory));
+        string profileDirectory = ProfileDirectory();
+        _scene.Restore(directory: profileDirectory);
         _services = new FoundationServices(identity: new LocalProfileService(directory: profileDirectory),
                 discovery: new LanDiscoveryService(), connection: () => new EnetConnectionService(gateway: _gateway));
         _menu = new FoundationMenu(root: this, gateway: _gateway, services: _services, join: JoinAddress,
@@ -84,9 +81,9 @@ public sealed partial class FoundationRoot : Control
         }
         bool popup = _menu?.PopupOpen() == true;
         _scene.Refresh(popup: popup);
-        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left } mouse)
+        if (@event is InputEventMouseButton mouse)
         {
-            _input.Mouse(pressed: mouse.Pressed);
+            _input.Mouse(pressed: mouse.Pressed, button: ControlInput.Code(mouse: mouse));
             return;
         }
         if (handled || popup || @event is not InputEventKey key)
@@ -197,6 +194,7 @@ public sealed partial class FoundationRoot : Control
         GetNode<Button>(path: "Menu/Host").Pressed -= Host;
         GetNode<Button>(path: "Menu/Join").Pressed -= Browse;
         GetNode<Button>(path: "Menu/Sound").Pressed -= _scene.OpenSound;
+        GetNode<Button>(path: "Menu/Controls").Pressed -= _scene.OpenControls;
         GetNode<Button>(path: "Browser/JoinAddress").Pressed -= JoinAddress;
         _menu?.Detach();
         GetWindow().FocusExited -= LoseFocus;
@@ -400,6 +398,16 @@ public sealed partial class FoundationRoot : Control
         {
             _menu?.Activate(button: button);
         }
+    }
+
+    /// <summary>Gets the folder of everything the game keeps on this computer: the profiles and the settings.</summary>
+    private static string ProfileDirectory()
+    {
+        string directory = Path.Combine(path1: OS.GetUserDataDir(), path2: "profiles");
+#if DEBUG
+        directory = System.Environment.GetEnvironmentVariable(variable: "KZ_PROFILE_ROOT") ?? directory;
+#endif
+        return directory;
     }
 
     private static int Port()

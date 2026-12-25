@@ -1,11 +1,11 @@
 'use strict';
 async function check(send,observe,requireTrue){
-  for(const control of ['Host','Join','Quit','Sound','Profiles','Name','NewProfile','Start']){
+  for(const control of ['Host','Join','Quit','Sound','Controls','Profiles','Name','NewProfile','Start']){
     await send('tap','Tab');requireTrue((await observe('tab-'+control.toLowerCase())).focusedControl===control,'TAB_FOCUS '+control);
   }
   await send('down','Shift_L');
   try{
-    for(const control of ['NewProfile','Name','Profiles','Sound','Quit','Join','Host','Start']){
+    for(const control of ['NewProfile','Name','Profiles','Controls','Sound','Quit','Join','Host','Start']){
       await send('tap','Tab');requireTrue((await observe('shift-tab-'+control.toLowerCase())).focusedControl===control,'SHIFT_TAB_FOCUS '+control);
     }
   }finally{await send('up','Shift_L');}

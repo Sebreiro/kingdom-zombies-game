@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
@@ -6,13 +7,13 @@ namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
 /// The rules of the inventory interaction that keep no state: whether an item press is modified, the branch it takes,
-/// the typed amount and whether an item fits an equipment slot.
+/// what a click does, the typed amount and the equipment slots an item fits.
 /// </summary>
 internal static class InventoryInputRules
 {
     /// <summary>
-    /// Gets whether an item press is modified. A held key counts even when the platform click carries no modifier
-    /// flag, so a physical Ctrl or Shift held across the click still selects quick transfer or a split.
+    /// Gets whether an item press is modified. A held button counts even when the platform click carries no modifier
+    /// flag, so a physical Ctrl or Shift held across the click still selects a quick move or a split.
     /// </summary>
     internal static bool Modifier(bool flagged, bool held)
     {
@@ -21,10 +22,10 @@ internal static class InventoryInputRules
 
     /// <summary>
     /// Chooses what a left or right item press does: a pending request or a stale drawn external token drops it
-    /// silently, right opens the menu, a modified left click quick-transfers when an authorized external view exists
-    /// and the item is external or that view is a stash, and every other left click starts a split or plain drag
-    /// press. A modified click that falls back names why: no external view, or a deposit into a view that is not a
-    /// stash.
+    /// silently, right opens the menu, and a left press without the quick-move button starts a split or plain
+    /// drag press. A quick-move press moves the item to the other inventory: an external item to the survivor, an own
+    /// item into an open stash or loot pile. Without such an inventory it equips an own item that is not worn yet in a
+    /// free slot. When nothing can move, the press still starts a drag press.
     /// </summary>
     internal static InventoryModelItemPressBranch PressBranch(InventoryModelItemPress press)
     {
@@ -48,9 +49,53 @@ internal static class InventoryInputRules
             return press.Split ? InventoryModelItemPressBranch.Split : InventoryModelItemPressBranch.Drag;
         }
 
-        return press.ExternalKind is null ? InventoryModelItemPressBranch.NoExternal
-                : press.External || press.ExternalKind is "Stash" ? InventoryModelItemPressBranch.Quick
-                        : InventoryModelItemPressBranch.NotStash;
+        if (press.External || press.ExternalKind is "Stash")
+        {
+            return InventoryModelItemPressBranch.Quick;
+        }
+
+        return press.ExternalKind is "Pile" ? InventoryModelItemPressBranch.Pile
+                : press.FreeSlot is not null && !press.Equipped ? InventoryModelItemPressBranch.Equip
+                        : InventoryModelItemPressBranch.NoMove;
+    }
+
+    /// <summary>
+    /// Chooses what a left click does from the item and the branch its press took. Only a press without the quick-move
+    /// and split buttons opens a container or consumes one piece of own food. A quick-move press that could
+    /// move nothing reports why.
+    /// </summary>
+    internal static InventoryModelItemClickAction Click(InventoryModelItem item, bool external,
+            InventoryModelItemPressBranch branch)
+    {
+        return branch switch
+        {
+            InventoryModelItemPressBranch.NoMove => InventoryModelItemClickAction.NoMove,
+            InventoryModelItemPressBranch.Drag when item.StorageWidth.HasValue => InventoryModelItemClickAction.Open,
+            InventoryModelItemPressBranch.Drag when item.Food && !external => InventoryModelItemClickAction.Consume,
+            _ => InventoryModelItemClickAction.None,
+        };
+    }
+
+    /// <summary>
+    /// Gets the reason to report for an own item that could move nowhere: its slots are taken, or no place takes it.
+    /// </summary>
+    internal static string NoMoveReason(InventoryModelItem item)
+    {
+        return !Equipped(item: item) && FoundationInventoryInteraction.Slots.Any(predicate: slot =>
+                Compatible(item: item, slot: slot)) ? "NoFreeSlot" : "NoDestination";
+    }
+
+    /// <summary>Gets the free slot an item goes to, the right hand before the left, or null when none fits.</summary>
+    internal static string? FreeSlot(InventoryModelItem item, IEnumerable<string> free)
+    {
+        return free.Where(predicate: slot => Compatible(item: item, slot: slot))
+                .OrderByDescending(keySelector: slot => slot is "right-hand").FirstOrDefault();
+    }
+
+    /// <summary>Gets whether an item is worn in an equipment slot.</summary>
+    internal static bool Equipped(InventoryModelItem item)
+    {
+        return item.Location.Kind is "equipment";
     }
 
     internal static int? Number(string text, int maximum)

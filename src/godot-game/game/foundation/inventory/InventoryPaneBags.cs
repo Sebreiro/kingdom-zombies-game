@@ -35,8 +35,8 @@ internal sealed class InventoryPaneBags
     internal (long id, Vector2 offset)? Moving { get => _movingBag; set => _movingBag = value; }
 
     /// <summary>
-    /// Opens a bag window beside <paramref name="source"/>, the place of the item when its menu opened. The item can
-    /// have a new control by now.
+    /// Opens a bag window beside <paramref name="source"/>, the place of the item when its menu opened or it was
+    /// pressed. The item can have a new control by now.
     /// </summary>
     internal void OpenBag(Rect2 source, InventoryModelItem item, bool external)
     {

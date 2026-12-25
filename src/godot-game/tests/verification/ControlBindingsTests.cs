@@ -1,0 +1,299 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Controls;
+using Shouldly;
+using Xunit;
+
+namespace KingdomZombies.Verification.Tests;
+
+/// <summary>
+/// Proves the buttons of the actions: the shipped ones, one meaning for each press, what the held buttons ask for
+/// after a change, and the texts that name them.
+/// </summary>
+[Trait("Tier", "1")]
+public sealed class ControlBindingsTests
+{
+    /// <summary>Every action ships with the documented buttons, and no two of them conflict.</summary>
+    [Fact]
+    public void ControlDefaults_EveryAction_HasItsShippedButtons()
+    {
+        var expected = new Dictionary<ControlAction, ControlBinding>
+        {
+            [ControlAction.MoveLeft] = new(primary: 65, secondary: 4_194_319),
+            [ControlAction.MoveRight] = new(primary: 68, secondary: 4_194_321),
+            [ControlAction.Sprint] = new(primary: 4_194_325),
+            [ControlAction.Jump] = new(primary: 32),
+            [ControlAction.Attack] = new(primary: -1),
+            [ControlAction.Interact] = new(primary: 69),
+            [ControlAction.Inventory] = new(primary: 73),
+            [ControlAction.Rotate] = new(primary: 82),
+            [ControlAction.QuickMove] = new(primary: 4_194_326),
+            [ControlAction.Split] = new(primary: 4_194_325),
+            [ControlAction.Food1] = new(primary: 49),
+            [ControlAction.Food2] = new(primary: 50),
+            [ControlAction.Food3] = new(primary: 51),
+            [ControlAction.Food4] = new(primary: 52),
+        };
+        ControlBindings.Actions.ShouldBe(expected: expected.Keys);
+        ControlBindings.Actions.ShouldAllBe(elementPredicate: action => ControlBindings.Defaults.Of(action: action)
+                == expected[action]);
+        ControlBindings.Defaults.Unset.ShouldBeEmpty();
+        Valid(bindings: ControlBindings.Defaults).ShouldBeTrue();
+        ControlBindings.Repair(stored: expected).ShouldBe(expected: ControlBindings.Defaults);
+    }
+
+    /// <summary>A new button leaves the other field and every action it conflicts with, which are reported.</summary>
+    [Fact]
+    public void ControlAssignment_TakenButton_LeavesItsOldPlaces()
+    {
+        (ControlBindings swapped, _) = ControlBindings.Defaults.Assign(action: ControlAction.MoveLeft,
+                field: ControlField.Secondary, code: 65);
+        swapped.Of(action: ControlAction.MoveLeft).ShouldBe(expected: new ControlBinding(secondary: 65));
+        (ControlBindings world, IReadOnlyList<ControlAction> lost) = ControlBindings.Defaults.Assign(
+                action: ControlAction.Jump, field: ControlField.Secondary, code: 68);
+        lost.ShouldBe(expected: [ControlAction.MoveRight]);
+        world.Of(action: ControlAction.Jump).ShouldBe(expected: new ControlBinding(primary: 32, secondary: 68));
+        world.Of(action: ControlAction.MoveRight).ShouldBe(expected: new ControlBinding(secondary: 4_194_321));
+        (ControlBindings both, IReadOnlyList<ControlAction> losers) = ControlBindings.Defaults.Assign(
+                action: ControlAction.Interact, field: ControlField.Primary, code: ControlButton.Shift);
+        losers.ShouldBe(expected: [ControlAction.Sprint, ControlAction.Split]);
+        both.Unset.ShouldBe(expected: [ControlAction.Sprint, ControlAction.Split]);
+        ControlBindings.Defaults.Unset.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// The world and the panels can use one button; a button used in both places conflicts with each.
+    /// </summary>
+    [Fact]
+    public void ControlAssignment_WorldAndPanel_ShareAButton()
+    {
+        (ControlBindings shared, IReadOnlyList<ControlAction> lost) = ControlBindings.Defaults.Assign(
+                action: ControlAction.Rotate, field: ControlField.Secondary, code: 32);
+        lost.ShouldBeEmpty();
+        shared.InWorld(code: 32).ShouldBe(expected: ControlAction.Jump);
+        shared.InWorld(code: 82).ShouldBeNull();
+        shared.InWorld(code: 73).ShouldBe(expected: ControlAction.Inventory);
+        shared.InWorld(code: -1).ShouldBe(expected: ControlAction.Attack);
+        shared.Assign(action: ControlAction.Inventory, field: ControlField.Primary, code: 32).lost.ShouldBe(
+                expected: [ControlAction.Jump, ControlAction.Rotate]);
+    }
+
+    /// <summary>
+    /// Escape, an unknown key and the wheel are refused, and so is a mouse button that would take the plain click from
+    /// the inventory. A field can always be cleared.
+    /// </summary>
+    [Fact]
+    public void ControlAssignment_FixedButtons_AreRefused()
+    {
+        foreach (int code in new[] { 0, ControlButton.Escape, ControlButton.Unknown, -4, -5, -6, -7, -10, int.MinValue,
+            int.MaxValue })
+        {
+            ControlButton.Assignable(code: code).ShouldBeFalse(customMessage: $"{code}");
+            (ControlBindings same, IReadOnlyList<ControlAction> lost) = ControlBindings.Defaults.Assign(
+                    action: ControlAction.Jump, field: ControlField.Primary, code: code);
+            same.ShouldBe(expected: ControlBindings.Defaults);
+            lost.ShouldBeEmpty();
+        }
+
+        foreach ((ControlAction action, int code) in new[] { (ControlAction.QuickMove, ControlButton.LeftMouse),
+            (ControlAction.QuickMove, ControlButton.RightMouse), (ControlAction.Split, ControlButton.LeftMouse),
+            (ControlAction.Split, ControlButton.RightMouse), (ControlAction.Rotate, ControlButton.LeftMouse) })
+        {
+            ControlBindings.Defaults.Assign(action: action, field: ControlField.Secondary, code: code).bindings
+                    .ShouldBe(expected: ControlBindings.Defaults, customMessage: $"{action} {code}");
+        }
+
+        (ControlBindings rotate, _) = ControlBindings.Defaults.Assign(action: ControlAction.Rotate,
+                field: ControlField.Secondary, code: ControlButton.RightMouse);
+        rotate.Of(action: ControlAction.Rotate).Secondary.ShouldBe(expected: ControlButton.RightMouse);
+        ControlBindings cleared = ControlBindings.Defaults.Clear(action: ControlAction.Jump,
+                field: ControlField.Primary);
+        cleared.Unset.ShouldBe(expected: [ControlAction.Jump]);
+        cleared.InWorld(code: 32).ShouldBeNull();
+    }
+
+    /// <summary>Walking, sprinting and drawing the bow follow the new buttons, and the old ones do nothing.</summary>
+    [Fact]
+    public void ControlInput_ChangedBindings_DriveTheHeldActions()
+    {
+        var settings = new ControlSettings();
+        _ = settings.Assign(action: ControlAction.MoveLeft, field: ControlField.Primary, code: 74);
+        _ = settings.Assign(action: ControlAction.MoveRight, field: ControlField.Secondary,
+                code: ControlButton.FourthMouse);
+        _ = settings.Assign(action: ControlAction.Sprint, field: ControlField.Primary, code: 75);
+        _ = settings.Assign(action: ControlAction.Attack, field: ControlField.Primary, code: 70);
+        var input = new FoundationInput(controls: settings);
+        foreach (int old in new[] { 65, 4_194_321, ControlButton.Shift })
+        {
+            input.Set(key: old, pressed: true);
+        }
+
+        input.Mouse(pressed: true);
+        input.Direction.ShouldBe(expected: 0);
+        input.Held(action: ControlAction.Sprint).ShouldBeFalse();
+        input.AttackHeld.ShouldBeFalse();
+        input.Set(key: 74, pressed: true);
+        input.Direction.ShouldBe(expected: -1);
+        input.Mouse(pressed: true, button: ControlButton.FourthMouse);
+        input.Direction.ShouldBe(expected: 0);
+        input.Set(key: 75, pressed: true);
+        input.Held(action: ControlAction.Sprint).ShouldBeTrue();
+        input.Set(key: 70, pressed: true);
+        input.AttackHeld.ShouldBeTrue();
+        input.Release(down: _ => false);
+        input.Direction.ShouldBe(expected: 1);
+        input.AttackHeld.ShouldBeFalse();
+    }
+
+    /// <summary>A press of any mouse button is taken once, by its own button; the wheel is no button.</summary>
+    [Fact]
+    public void ControlInput_MousePress_IsTakenOnceByItsButton()
+    {
+        var input = new FoundationInput();
+        input.Mouse(pressed: true, button: ControlButton.MiddleMouse);
+        input.TakeClick(world: true, button: ControlButton.MiddleMouse).ShouldBeTrue();
+        input.TakeClick(world: true, button: ControlButton.MiddleMouse).ShouldBeFalse();
+        input.Mouse(pressed: true, button: ControlButton.RightMouse);
+        input.TakeClick(world: true).ShouldBeFalse();
+        input.Mouse(pressed: true, button: -4);
+        input.Held(key: -4).ShouldBeFalse();
+        input.TakeClick(world: true, button: -4).ShouldBeFalse();
+    }
+
+    /// <summary>A click's flag counts only for the modifier key the action has.</summary>
+    [Fact]
+    public void ControlModifier_ClickFlags_CountForTheirOwnKey()
+    {
+        ControlBinding shipped = ControlBindings.Defaults.Of(action: ControlAction.QuickMove);
+        shipped.Flagged(ctrl: true, shift: false, alt: false, meta: false).ShouldBeTrue();
+        shipped.Flagged(ctrl: false, shift: true, alt: true, meta: true).ShouldBeFalse();
+        var changed = new ControlBinding(primary: 86, secondary: ControlButton.Alt);
+        changed.Flagged(ctrl: true, shift: true, alt: false, meta: true).ShouldBeFalse();
+        changed.Flagged(ctrl: false, shift: false, alt: true, meta: false).ShouldBeTrue();
+        new ControlBinding(primary: 86).Flagged(ctrl: true, shift: true, alt: true, meta: true).ShouldBeFalse();
+        new ControlBinding(primary: ControlButton.Meta).Flagged(ctrl: false, shift: false, alt: false, meta: true)
+                .ShouldBeTrue();
+    }
+
+    /// <summary>The hints name the buttons in use and leave out an action without one.</summary>
+    [Fact]
+    public void ControlCopy_Hints_NameTheButtonsInUse()
+    {
+        World(bindings: ControlBindings.Defaults).ShouldBe(expected:
+                "Move: A / D or Left / Right arrows. Esc: Menu.");
+        ControlBindings left = ControlBindings.Defaults.Clear(action: ControlAction.MoveRight,
+                field: ControlField.Secondary);
+        World(bindings: left).ShouldBe(expected: "Move left: A or Left. Move right: D. Esc: Menu.");
+        ControlBindings pair = left.Clear(action: ControlAction.MoveLeft, field: ControlField.Secondary);
+        World(bindings: pair).ShouldBe(expected: "Move: A / D. Esc: Menu.");
+        ControlBindings one = pair.Clear(action: ControlAction.MoveLeft, field: ControlField.Primary);
+        World(bindings: one).ShouldBe(expected: "Move right: D. Esc: Menu.");
+        World(bindings: one.Clear(action: ControlAction.MoveRight, field: ControlField.Primary)).ShouldBe(
+                expected: "Esc: Menu.");
+        ControlCopy.Inventory(quickMove: "Ctrl", split: "Shift", rotate: "R").ShouldBe(expected: [("Click", "Use"),
+            ("Ctrl + click", "Move"), ("Right click", "Menu"), ("Shift + drag", "Split"), ("R", "Rotate")]);
+        ControlCopy.Inventory(quickMove: null, split: null, rotate: null).ShouldBe(expected: [("Click", "Use"),
+            ("Right click", "Menu")]);
+        ControlCopy.OpenInventory(button: "I").ShouldBe(expected: "Open inventory (I)");
+        ControlCopy.OpenInventory(button: null).ShouldBe(expected: "Open inventory");
+    }
+
+    /// <summary>
+    /// Every text of the catalog that names a shipped key names the button in use instead, and no key when the action
+    /// has none.
+    /// </summary>
+    [Fact]
+    public void ControlCopy_CatalogTexts_NameTheButtonsInUse()
+    {
+        using var catalog = JsonDocument.Parse(json: File.ReadAllText(path: Path.Combine(
+                path1: ProofProtocol.Root, path2: "src/godot-game/game/content/text/en.json")));
+        string[] texts = [.. Texts(node: catalog.RootElement).Where(predicate: text =>
+                _shippedKey.IsMatch(input: text))];
+        texts.Length.ShouldBeGreaterThanOrEqualTo(expected: 5);
+        foreach (string text in texts)
+        {
+            _shippedKey.IsMatch(input: ControlCopy.Current(text: text, interact: "Mouse 4", inventory: "Tab"))
+                    .ShouldBeFalse(customMessage: text);
+            _shippedKey.IsMatch(input: ControlCopy.Current(text: text, interact: null, inventory: null))
+                    .ShouldBeFalse(customMessage: text);
+            ControlCopy.Current(text: text, interact: "E", inventory: "I").ShouldBe(expected: text);
+        }
+
+        const string Lost = "Move closer and press E to reopen the camp.";
+        ControlCopy.Current(text: Lost, interact: "F", inventory: null).ShouldBe(
+                expected: "Move closer and press F to reopen the camp.");
+        ControlCopy.Current(text: Lost, interact: null, inventory: null).ShouldBe(
+                expected: "Move closer and interact to reopen the camp.");
+        ControlCopy.Current(text: "Main building in reach (E).", interact: null, inventory: "I").ShouldBe(
+                expected: "Main building in reach.");
+        ControlCopy.Current(text: "Close the site first (I).", interact: "E", inventory: "Tab").ShouldBe(
+                expected: "Close the site first (Tab).");
+        ControlCopy.Current(text: "Main building in reach (E).", interact: "I", inventory: "E").ShouldBe(
+                expected: "Main building in reach (I).");
+    }
+
+    /// <summary>The page says what to press first, then what is wrong, and otherwise how it works.</summary>
+    [Fact]
+    public void ControlCopy_Note_SaysTheMostUrgentThing()
+    {
+        ControlCopy.Note(listening: null, saveFailed: false, unset: []).ShouldBe(expected: ControlCopy.Idle);
+        ControlCopy.Note(listening: ControlAction.Jump, saveFailed: true, unset: [ControlAction.Jump]).ShouldBe(
+                expected: "Press a key or a mouse button for Jump. Esc cancels.");
+        ControlCopy.Note(listening: ControlAction.Split, saveFailed: false, unset: []).ShouldBe(expected:
+                "Press a key or a mouse button (not left or right) for Split stack (hold + drag). Esc cancels.");
+        ControlCopy.Note(listening: ControlAction.Rotate, saveFailed: false, unset: []).ShouldBe(
+                expected: "Press a key or a mouse button (not left) for Rotate dragged item. Esc cancels.");
+        ControlCopy.Note(listening: null, saveFailed: false, unset: [ControlAction.Jump, ControlAction.Sprint])
+                .ShouldBe(expected: "Not set: Jump, Sprint.");
+        ControlCopy.Note(listening: null, saveFailed: true, unset: []).ShouldBe(expected: ControlCopy.SaveFailed);
+        ControlCopy.Note(listening: null, saveFailed: true, unset: [ControlAction.Jump]).ShouldBe(
+                expected: "Not set: Jump. " + ControlCopy.SaveFailed);
+        ControlBindings.Actions.Select(selector: ControlCopy.Action).Distinct(comparer: StringComparer.Ordinal)
+                .Count().ShouldBe(expected: ControlBindings.Actions.Length);
+        ControlButton.Mouse.Select(selector: ControlCopy.Mouse).ShouldBe(expected: ["Left mouse", "Right mouse",
+            "Middle mouse", "Mouse 4", "Mouse 5"]);
+        ControlCopy.Mouse(code: 65).ShouldBeNull();
+    }
+
+    private static readonly Regex _shippedKey = new(pattern: @"\([A-Z]\)|\b[Pp]ress [A-Z]\b",
+            options: RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+
+    /// <summary>Gets every text value below a node of the catalog.</summary>
+    private static IEnumerable<string> Texts(JsonElement node)
+    {
+        return node.ValueKind switch
+        {
+            JsonValueKind.String => [node.GetString() ?? ""],
+            JsonValueKind.Array => node.EnumerateArray().SelectMany(selector: Texts),
+            JsonValueKind.Object => node.EnumerateObject().SelectMany(selector: member => Texts(node: member.Value)),
+            _ => [],
+        };
+    }
+
+    private static string World(ControlBindings bindings)
+    {
+        return ControlCopy.World(bindings: bindings, name: code => code switch
+        {
+            ControlButton.LeftArrow => "Left",
+            ControlButton.RightArrow => "Right",
+            _ => ((char)code).ToString(),
+        });
+    }
+
+    private static bool Valid(ControlBindings bindings)
+    {
+        return ControlBindings.Actions.All(predicate: one => ControlBindings.Actions.All(predicate: other =>
+                !ControlBindings.Conflict(one: one, other: other) || Codes(binding: bindings.Of(action: one)).All(
+                        predicate: code => !bindings.Of(action: other).Has(code: code))));
+    }
+
+    private static IEnumerable<int> Codes(ControlBinding binding)
+    {
+        return new[] { binding.Primary, binding.Secondary }.OfType<int>();
+    }
+}
