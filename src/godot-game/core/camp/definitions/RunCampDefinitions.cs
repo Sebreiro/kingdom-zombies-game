@@ -41,7 +41,7 @@ internal sealed class RunCampDefinitions
 
     internal static OpeningSettings ReadOpening(JsonElement root, int survivorCount)
     {
-        CampaignFields.Retired(parent: root, field: "activeZombieCap", reason: "living zombies have no limit");
+        CampaignRules.Retired(parent: root, field: "activeZombieCap", reason: "living zombies have no limit");
         int day = Integer(parent: root, field: "initialDay", minimum: 1, maximum: 1);
         RequireText(parent: root, field: "initialPhase", expected: "dawn");
         int tier = Integer(parent: root, field: "initialMainTier", minimum: 1, maximum: 3);

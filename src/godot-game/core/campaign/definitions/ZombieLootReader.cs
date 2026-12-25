@@ -9,12 +9,13 @@ using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using static KingdomZombies.Core.Campaign.Definitions.CampaignFields;
+using static KingdomZombies.Core.Campaign.Definitions.CampaignRules;
 
 namespace KingdomZombies.Core.Campaign.Definitions;
 
 /// <summary>
 /// Reads the DT-13 belongings of zombies. A table loads only when the guaranteed items of every archetype and quality
-/// fit an empty body at their highest amounts, so no wave can fail over them later.
+/// fit an empty body at every amount that a roll can give, so no wave can fail over them later.
 /// </summary>
 internal static class ZombieLootReader
 {
@@ -82,9 +83,10 @@ internal static class ZombieLootReader
     private static ImmutableArray<string> ReadWeapons(JsonElement root, RunCombatDefinitions combat)
     {
         ImmutableArray<string> pool = List(parent: root, field: "weaponPool");
-        return pool.Contains(value: Fists, comparer: StringComparer.Ordinal) && pool.All(predicate: id =>
-                id is Fists || combat.Weapons.ContainsKey(key: id)) ? pool : throw Refuse(parent: root,
-                        field: "weaponPool", reason: "must hold fists and weapons of content/config/combat.json");
+        return pool.Length > 1 && pool.Contains(value: Fists, comparer: StringComparer.Ordinal)
+                && pool.All(predicate: id => id is Fists || combat.Weapons.ContainsKey(key: id)) ? pool
+                : throw Refuse(parent: root, field: "weaponPool", reason: "must hold fists and weapons of "
+                        + "content/config/combat.json");
     }
 
     private static ImmutableArray<string> ReadItems(JsonElement parent, string field,
@@ -272,7 +274,11 @@ internal static class ZombieLootReader
                         formattable: $"must hold {count} whole weights, at least one above 0"));
     }
 
-    /// <summary>Places the guaranteed items of every zombie with the search that a spawn uses.</summary>
+    /// <summary>
+    /// Places the guaranteed items of every zombie with the search that a spawn uses. Fewer stacks of money can leave
+    /// the pockets in a worse shape for arrows, so each number of stacks that a roll can give has its own try. Every
+    /// stack takes the first free place, so fewer arrows stand where the first ones of the highest amount stand.
+    /// </summary>
     private static void CheckMandatory(ZombieLootSettings loot, ImmutableArray<QualitySettings> qualities,
             ImmutableDictionary<string, ItemDefinition> items, ImmutableArray<string> archetypes)
     {
@@ -288,20 +294,35 @@ internal static class ZombieLootReader
         {
             foreach (string archetype in archetypes)
             {
-                List<GridCell> used = [];
                 string body = archetype + " with quality " + quality.Id;
-                if (!Place(item: items[loot.MoneyItem], amount: quality.Money.highest, pockets: pockets, used: used))
+                foreach (int money in Amounts(range: quality.Money, stack: items[loot.MoneyItem].MaxStack))
                 {
-                    throw NoPlace(field: Numbered(field: "qualities", index: index) + ".money",
-                            amount: quality.Money.highest, body: body);
-                }
+                    List<GridCell> used = [];
+                    if (!Place(item: items[loot.MoneyItem], amount: money, pockets: pockets, used: used))
+                    {
+                        throw NoPlace(field: Numbered(field: "qualities", index: index) + ".money", amount: money,
+                                body: body);
+                    }
 
-                int reserve = archetype is "archer" ? loot.ArcherArrows.highest - loot.HandArrows : 0;
-                if (!Place(item: items[loot.ArrowsItem], amount: reserve, pockets: pockets, used: used))
-                {
-                    throw NoPlace(field: "guarantees.archer.arrows", amount: loot.ArcherArrows.highest, body: body);
+                    int reserve = archetype is "archer" ? loot.ArcherArrows.highest - loot.HandArrows : 0;
+                    if (!Place(item: items[loot.ArrowsItem], amount: reserve, pockets: pockets, used: used))
+                    {
+                        throw NoPlace(field: "guarantees.archer.arrows", amount: loot.ArcherArrows.highest,
+                                body: money == quality.Money.highest ? body : body + FormattableString.Invariant(
+                                        formattable: $" and {money} money"));
+                    }
                 }
             }
+        }
+    }
+
+    /// <summary>Gives the highest amount, and the highest one of each smaller number of stacks.</summary>
+    private static IEnumerable<int> Amounts((int lowest, int highest) range, int stack)
+    {
+        yield return range.highest;
+        for (int amount = (range.highest - 1) / stack * stack; amount >= range.lowest; amount -= stack)
+        {
+            yield return amount;
         }
     }
 

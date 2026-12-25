@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.World;
 
@@ -74,9 +75,9 @@ internal static class CampaignFields
     }
 
     /// <summary>Reads an authored distance above zero as whole subunits.</summary>
-    internal static long Distance(JsonElement parent, string field)
+    internal static long Distance(JsonElement parent, string field, decimal minimum = 0.001m)
     {
-        decimal subunits = Exact(parent: parent, field: field, minimum: 0.001m, maximum: 1000)
+        decimal subunits = Exact(parent: parent, field: field, minimum: minimum, maximum: 1000)
                 * RunWorld.SubunitsPerUnit;
         return subunits == decimal.Truncate(d: subunits) ? (long)subunits
                 : throw Refuse(parent: parent, field: field, reason: "must be a multiple of 0.001 units");
@@ -94,75 +95,25 @@ internal static class CampaignFields
                         formattable: $"must be the lowest and the highest amount, from {minimum} to {MaximumCount}"));
     }
 
+    /// <summary>
+    /// Reads a text that a run can carry as an identity. The check of a restored run decides, so a save never holds a
+    /// text of a table that its own load refuses.
+    /// </summary>
     internal static string Word(JsonElement parent, string field)
     {
-        return Find(parent: parent, field: field) is { ValueKind: JsonValueKind.String } value
-                && value.GetString() is { Length: > 0 and <= 128 } text ? text
-                : throw Refuse(parent: parent, field: field, reason: "must be a text of 1 to 128 characters");
-    }
-
-    /// <summary>Checks rules that the game always follows and that a table can only repeat.</summary>
-    internal static void Words(JsonElement parent, params ReadOnlySpan<(string field, string expected)> rules)
-    {
-        foreach ((string field, string expected) in rules)
-        {
-            if (!StringComparer.Ordinal.Equals(x: Word(parent: parent, field: field), y: expected))
-            {
-                throw Refuse(parent: parent, field: field, reason: "must be \"" + expected + "\"");
-            }
-        }
-    }
-
-    /// <summary>Checks switches that the game never changes.</summary>
-    internal static void Flags(JsonElement parent, bool expected, params ReadOnlySpan<string> fields)
-    {
-        JsonValueKind kind = expected ? JsonValueKind.True : JsonValueKind.False;
-        foreach (string field in fields)
-        {
-            if (Find(parent: parent, field: field)?.ValueKind != kind)
-            {
-                throw Refuse(parent: parent, field: field, reason: expected ? "must be true" : "must be false");
-            }
-        }
+        return Find(parent: parent, field: field) is { } value && Text(value: value) is { } text
+                && RunCamp.ValidId(id: text) ? text : throw Refuse(parent: parent, field: field,
+                        reason: "must be a text of 1 to 128 characters and not only spaces");
     }
 
     /// <summary>Reads a list of different texts.</summary>
     internal static ImmutableArray<string> List(JsonElement parent, string field)
     {
         ImmutableArray<JsonElement> rows = Rows(parent: parent, field: field);
-        ImmutableArray<string> texts = [.. rows.Where(predicate: row => row.ValueKind is JsonValueKind.String)
-                .Select(selector: row => row.GetString() ?? "").Where(predicate: text => text.Length is > 0 and <= 128)
-                .Distinct(comparer: StringComparer.Ordinal)];
+        ImmutableArray<string> texts = [.. rows.Select(selector: Text).OfType<string>()
+                .Where(predicate: RunCamp.ValidId).Distinct(comparer: StringComparer.Ordinal)];
         return texts.Length == rows.Length ? texts
                 : throw Refuse(parent: parent, field: field, reason: "must hold different texts");
-    }
-
-    internal static void FixedList(JsonElement parent, string field, ImmutableArray<string> expected)
-    {
-        if (!List(parent: parent, field: field).SequenceEqual(second: expected, comparer: StringComparer.Ordinal))
-        {
-            throw Refuse(parent: parent, field: field, reason: "must be " + string.Join(separator: ", ",
-                    values: expected) + " in this order");
-        }
-    }
-
-    /// <summary>Compares a number with the one another table holds for the same rule.</summary>
-    internal static void Same(JsonElement parent, string field, decimal? other, string authority)
-    {
-        if (other is null || Exact(parent: parent, field: field, minimum: 0, maximum: decimal.MaxValue) != other)
-        {
-            throw Refuse(parent: parent, field: field, reason: FormattableString.Invariant(
-                    formattable: $"must equal {authority}, which is {(object?)other ?? "no number"}"));
-        }
-    }
-
-    /// <summary>Refuses a field that an older table still holds.</summary>
-    internal static void Retired(JsonElement parent, string field, string reason)
-    {
-        if (Find(parent: parent, field: field) is not null)
-        {
-            throw Refuse(parent: parent, field: field, reason: "the field is retired: " + reason);
-        }
     }
 
     internal static InvalidDataException Refuse(JsonElement parent, string field, string reason)
@@ -177,13 +128,26 @@ internal static class CampaignFields
                 + (value.Length > MaximumShown ? value[..MaximumShown] : value) + ", " + reason);
     }
 
-    private const int MaximumShown = 64;
-
-    private static JsonElement? Find(JsonElement parent, string field)
+    internal static JsonElement? Find(JsonElement parent, string field)
     {
         return parent.ValueKind is JsonValueKind.Object && parent.TryGetProperty(propertyName: field,
                 value: out JsonElement value) ? value : null;
     }
+
+    /// <summary>Gets the text of a value, or null for another kind and for a text with half a character.</summary>
+    internal static string? Text(JsonElement value)
+    {
+        try
+        {
+            return value.ValueKind is JsonValueKind.String ? value.GetString() : null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private const int MaximumShown = 64;
 
     /// <summary>The JSON text of a value; a list or an object that spans lines is put on one line.</summary>
     private static string Raw(JsonElement value)

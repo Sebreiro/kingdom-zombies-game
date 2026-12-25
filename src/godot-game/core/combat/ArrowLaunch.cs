@@ -50,6 +50,14 @@ internal static class ArrowLaunch
         return (target.x > origin.x ? across : -across, slope * across);
     }
 
+    /// <summary>Is true when an arrow at full speed flies over a level distance in its lifetime.</summary>
+    internal static bool Carries(ProjectileDefinition arrow, decimal distance)
+    {
+        return arrow.Gravity * distance <= arrow.Speed * arrow.Speed
+                && Arc(origin: (0, 0), target: (distance, 0), speed: arrow.Speed, gravity: arrow.Gravity) is { } flight
+                && distance <= flight.x * arrow.Lifetime;
+    }
+
     /// <summary>The smallest distance to the side, in subunits, for which an arc is calculated.</summary>
     private const decimal Upright = 0.001m;
 

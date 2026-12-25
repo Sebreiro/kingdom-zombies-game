@@ -4,7 +4,11 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Campaign.Waves;
+using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.World;
 using static KingdomZombies.Core.Campaign.Definitions.CampaignFields;
+using static KingdomZombies.Core.Campaign.Definitions.CampaignRules;
 
 namespace KingdomZombies.Core.Campaign.Definitions;
 
@@ -15,8 +19,10 @@ namespace KingdomZombies.Core.Campaign.Definitions;
 internal static class PortalReader
 {
     internal static (PortalSettings portals, AssaultSettings assault) ReadPortals(JsonElement root, JsonElement army,
-            SiteMap sites, ProgressionSettings progression)
+            SiteMap sites, ProgressionSettings progression, ProjectileDefinition arrow)
     {
+        Words(parent: root, rules: [("worldRef", "content/world/portal-assemblies.json"),
+            ("mapRef", "content/config/map-sites.json"), ("progressionRef", StagesPath)]);
         ImmutableDictionary<string, PortalProfile> profiles = ReadProfiles(root: root, sites: sites,
                 stageCount: progression.Stages.Length);
         _ = Section(parent: root, field: "regular", read: regular => CheckRegular(regular: regular,
@@ -25,11 +31,16 @@ internal static class PortalReader
         decimal retaliation = Section(parent: root, field: "retaliation", read: ReadRetaliation);
         PortalSettings portals = Section(parent: root, field: "defense", read: defense => ReadDefense(
                 defense: defense, profiles: profiles, retaliationRelease: retaliation,
-                revealRange: sites.RevealSubunits));
-        return (portals, Section(parent: root, field: "rally", read: rally => ReadRally(rally: rally, army: army)));
+                revealRange: sites.RevealSubunits, progression: progression));
+        AssaultSettings assault = Section(parent: root, field: "rally", read: rally => ReadRally(rally: rally,
+                army: army, sites: sites));
+        _ = Section(parent: root, field: "rally", read: rally => CheckShot(rally: rally,
+                range: assault.ArcherFiring, arrow: arrow));
+        return (portals, assault);
     }
 
     private const string ArmyPath = "content/config/jobs.json army.";
+    private const string StagesPath = "content/config/zombie-progression.json";
     private static readonly ImmutableArray<string> _positions = ["nearest", "middle", "farthest"];
 
     private static readonly ImmutableArray<(string field, string army)> _shared =
@@ -84,7 +95,7 @@ internal static class PortalReader
         if (stage >= stageCount)
         {
             throw Refuse(parent: row, field: "minimumStage", reason: FormattableString.Invariant(formattable:
-                    $"must be a stage of content/config/zombie-progression.json, which ends at {stageCount - 1}"));
+                    $"must be a stage of {StagesPath}, which ends at {stageCount - 1}"));
         }
 
         return (Exact(parent: row, field: "health", minimum: 0.001m, maximum: 1000000),
@@ -120,24 +131,56 @@ internal static class PortalReader
     }
 
     private static PortalSettings ReadDefense(JsonElement defense,
-            ImmutableDictionary<string, PortalProfile> profiles, decimal retaliationRelease, long revealRange)
+            ImmutableDictionary<string, PortalProfile> profiles, decimal retaliationRelease, long revealRange,
+            ProgressionSettings progression)
     {
         Retired(parent: defense, field: "warningSeconds", reason: "the delay is silent, use delaySeconds");
         Words(parent: defense, rules: [("stage", "max-current-day-stage-and-portal-minimum"),
             ("trigger", "actual-damage-day-or-night-including-grace"),
             ("continuedDamage", "may-trigger-again-after-cooldown")]);
         Flags(parent: defense, expected: false, fields: ["proximityTriggers"]);
-        return new PortalSettings(profiles: profiles,
+        var portals = new PortalSettings(profiles: profiles,
                 defenseDelay: Time(parent: defense, field: "delaySeconds", minimum: 0),
                 defenseRelease: Time(parent: defense, field: "releaseSeconds"),
-                defenseCooldown: Time(parent: defense, field: "cooldownSeconds", minimum: 0),
+                defenseCooldown: Time(parent: defense, field: "cooldownSeconds"),
                 retaliationRelease: retaliationRelease,
                 threatenedPortalRange: Distance(parent: defense, field: "threatenedPortalDistanceUnits"),
                 threatenedDefenderRange: Distance(parent: defense, field: "threatenedDefenderDistanceUnits"),
                 revealRange: revealRange);
+        CheckCrowd(defense: defense, portals: portals, progression: progression);
+        return portals;
     }
 
-    private static AssaultSettings ReadRally(JsonElement rally, JsonElement army)
+    /// <summary>
+    /// Refuses defenses that follow each other so fast that they pile up, or that can fill the waves of a saved run. A
+    /// wave without room never comes, so such a table would lose zombies without a word.
+    /// </summary>
+    private static void CheckCrowd(JsonElement defense, PortalSettings portals, ProgressionSettings progression)
+    {
+        if (portals.DefenseCooldown < portals.DefenseRelease)
+        {
+            throw Refuse(parent: defense, field: "cooldownSeconds", reason: FormattableString.Invariant(formattable:
+                    $"must be at least releaseSeconds, which is {portals.DefenseRelease / 1000}, ")
+                    + "because a portal lets out one wave at a time");
+        }
+
+        (long waves, long zombies) = WaveLimits.Highest(portals: portals, progression: progression);
+        if (waves > WaveLimits.MaximumWaves || zombies > WaveLimits.MaximumWaiting)
+        {
+            throw Refuse(parent: defense, field: "cooldownSeconds", reason: FormattableString.Invariant(formattable:
+                    $"lets {zombies} zombies in {waves} waves wait at one time, with the defenders and the times of ")
+                    + "this table and the wave sizes of " + StagesPath + FormattableString.Invariant(formattable:
+                            $", and a save holds {WaveLimits.MaximumWaiting} in {WaveLimits.MaximumWaves} waves"));
+        }
+    }
+
+    private static bool CheckShot(JsonElement rally, long range, ProjectileDefinition arrow)
+    {
+        return ArrowLaunch.Carries(arrow: arrow, distance: range) ? true : throw Refuse(parent: rally,
+                field: "archerFiringUnits", reason: ZombieReader.TooFar);
+    }
+
+    private static AssaultSettings ReadRally(JsonElement rally, JsonElement army, SiteMap sites)
     {
         CheckRally(rally: rally);
         int squad = Whole(parent: rally, field: "squadSize", minimum: 1, maximum: 100);
@@ -152,7 +195,7 @@ internal static class PortalReader
         var settings = new AssaultSettings(price: Whole(parent: rally, field: "price", minimum: 1,
                 maximum: MaximumCount), squadSize: squad, preferredMelee: melee, preferredArchers: archers,
                 insideWall: Distance(parent: rally, field: "locationInsideWallUnits"),
-                interactionRange: Distance(parent: rally, field: "interactionDistanceUnits"),
+                interactionRange: Distance(parent: rally, field: "interactionDistanceUnits", minimum: 1),
                 threatEngagement: Distance(parent: rally, field: "threatEngagementUnits"),
                 archerFiring: Distance(parent: rally, field: "archerFiringUnits"),
                 rebalanceInterval: Time(parent: rally, field: "rebalanceSeconds"));
@@ -164,7 +207,11 @@ internal static class PortalReader
                     ? number : null, authority: ArmyPath + copy);
         }
 
-        return settings;
+        long nearest = sites.Walls.Min(selector: wall => Math.Abs(value: wall.XSubunits));
+        return settings.InsideWall <= nearest ? settings : throw Refuse(parent: rally,
+                field: "locationInsideWallUnits", reason: FormattableString.Invariant(formattable:
+                        $"must be at most {nearest / (decimal)RunWorld.SubunitsPerUnit}, where the innermost wall ")
+                        + "of content/config/map-sites.json stands, so that a rally stays on its side");
     }
 
     private static void CheckRally(JsonElement rally)

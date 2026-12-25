@@ -299,9 +299,10 @@ public sealed class CampaignDefinitionsTests
         (spit.Damage, spit.Interval, spit.Reach, spit.Stamina, spit.Speed, spit.Lifetime).ShouldBe(
                 expected: (12m, 3000m, 16000L, 6m, 8m, 3000m));
         Refused(path: CombatPath, edit: root => Row(root: root, field: "projectiles", index: 1)["areaDamage"] = true,
-                expected: "projectiles.spit");
+                expected: "projectiles.spit.areaDamage, value true, must be false");
         Refused(path: CombatPath, edit: root => Row(root: root, field: "projectiles", index: 1)["targetRangeUnits"] =
-                15, expected: "projectiles.spit.targetRangeUnits != attacks.spitter.spit.reachUnits");
+                15, expected: "attacks.spitter.spit.reachUnits, value 16, must equal "
+                        + "projectiles.spit.targetRangeUnits, which is 15");
     }
 
     /// <summary>Each of the six portals of the map has the row of its rank on its side.</summary>
@@ -332,6 +333,7 @@ public sealed class CampaignDefinitionsTests
     [Fact]
     public void CampaignPortals_BadValues_NameFieldValueAndReason()
     {
+        const string NoSpawn = ", must be a place on the ground, outside the portal and inside the map";
         Refused(path: PortalsPath, edit: root => Row(root: root, field: "profiles", index: 2)["minimumStage"] = 5,
                 expected: "profiles.2.minimumStage, value 5, must be a stage of "
                         + "content/config/zombie-progression.json, which ends at 4");
@@ -356,13 +358,14 @@ public sealed class CampaignDefinitionsTests
                 expected: "profiles, value 3 rows, must fit content/config/map-sites.json, which has 2 portals on "
                         + "side Right", reported: PortalsPath);
         Refused(path: MapPath, edit: root => Row(root: root, field: "portals", index: 0)["spawnOffset"] =
-                new JsonArray(2, 0), expected: "spawnOffset");
+                new JsonArray(2, 0), expected: "portals.0.spawnOffset, value [2,0]" + NoSpawn);
         Refused(path: MapPath, edit: root => Row(root: root, field: "portals", index: 2)["spawnOffset"] =
-                new JsonArray(-40, 0), expected: "spawnOffset");
+                new JsonArray(-40, 0), expected: "portals.2.spawnOffset, value [-40,0]" + NoSpawn);
         Refused(path: MapPath, edit: root => Row(root: root, field: "portals", index: 0)["projectileRect"] =
-                new JsonArray(-1, -9, 2, 10), expected: "projectileRect");
+                new JsonArray(-1, -9, 2, 10), expected: "portals.0.projectileRect, value [-1,-9,2,10], "
+                        + "must stand on the ground and be as wide as the blocker");
         Refused(path: MapPath, edit: root => Row(root: root, field: "portals", index: 0)["revealRadius"] = 25,
-                expected: "portals.revealRadius != reveal.radiusUnits");
+                expected: "portals.0.revealRadius, value 25, must equal reveal.radiusUnits, which is 24");
     }
 
     /// <summary>The assault numbers come from DT-15, and the copies in DT-07 must be the same.</summary>
@@ -392,7 +395,8 @@ public sealed class CampaignDefinitionsTests
                     expected: expected + "no number", reported: PortalsPath);
         }
 
-        Refused(path: JobsPath, edit: root => root.Remove(propertyName: "army"), expected: "army");
+        Refused(path: JobsPath, edit: root => root.Remove(propertyName: "army"), expected:
+                "army, value missing, must be an object");
         Refused(path: PortalsPath, edit: root => Part(root: root, field: "rally")["preferredMelee"] = 5,
                 expected: "rally.squadSize, value 8, must be preferredMelee plus preferredArchers, which is 9");
     }
@@ -472,8 +476,9 @@ public sealed class CampaignDefinitionsTests
     public void CampaignLoot_MandatoryItemsWithoutRoom_AreRefused()
     {
         string full = ", does not fit an empty body: ";
-        Load(path: LootPath, edit: root => Guarantee(root: root, field: "archer")["arrows"] = new JsonArray(24, 60))
-                .Campaign.Loot.ArcherArrows.ShouldBe(expected: (24, 60));
+        Edited(edits: [(LootPath, root => Guarantee(root: root, field: "archer")["arrows"] = new JsonArray(24, 60)),
+            (ZombiesPath, root => Row(root: root, field: "archetypes", index: 5)["guarantee"] =
+                    "usable-bow-and-24-60-arrows")]).Campaign.Loot.ArcherArrows.ShouldBe(expected: (24, 60));
         Refused(path: LootPath, edit: root => Guarantee(root: root, field: "archer")["arrows"] =
                 new JsonArray(24, 61), expected: "guarantees.archer.arrows, value 61" + full
                         + "archer with quality Q0");
@@ -566,11 +571,10 @@ public sealed class CampaignDefinitionsTests
                 expected: "profiles.2.defenders" + Reason);
         Load(path: PortalsPath, edit: root => Row(root: root, field: "profiles", index: 2)["defenders"] = 1000)
                 .Campaign.Portals.Profiles["left.portal.3"].Defenders.ShouldBe(expected: 1000);
-        RunDefinitions largest = Load(path: ProgressionPath, edit: root =>
-        {
-            Stage(root: root, index: 0)["regularPerPortal"] = 1000;
-            Stage(root: root, index: 0)["retaliationPerPortal"] = 1000;
-        });
+        Load(path: ProgressionPath, edit: root => Stage(root: root, index: 0)["retaliationPerPortal"] = 1000)
+                .Campaign.Progression.Stages[0].Retaliation.ShouldBe(expected: 1000);
+        RunDefinitions largest = Load(path: ProgressionPath, edit: root => Stage(root: root, index: 0)[
+                "regularPerPortal"] = 1000);
         RunPublication dusk = ReleaseQueueTests.Settle(root: ReleaseQueueTests.Restored(data: ReleaseQueueTests.Bytes(
                 root: ReleaseQueueTests.Start(at: RegularWaveTests.Dusk - 1)), definitions: largest),
                 now: RegularWaveTests.Dusk);

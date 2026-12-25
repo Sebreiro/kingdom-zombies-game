@@ -97,7 +97,7 @@ internal sealed class RunDefinitions
                 parse: root => ReadRun(root: root, items: items));
         (RunCombatDefinitions combat, SpitSettings spit) = Read(path: CombatPath, id: "DT-05", read: read,
                 parse: root => (CombatDefinitionsReader.ReadCombat(root: root, items: items),
-                        CombatDefinitionsReader.ReadSpit(root: root)));
+                        SpitReader.ReadSpit(root: root)));
         (ImmutableDictionary<string, FoodNutrition> food, FoodSettings campFood,
                 WildlifeSettings wildlife) = Read(path: FoodPath, id: "DT-08", read: read,
                         parse: root => ReadFoodAndWildlife(root: root, items: items, opening: opening));
@@ -107,7 +107,7 @@ internal sealed class RunDefinitions
         (JobSettings jobs, JsonElement army) = Read(path: JobsPath, id: "DT-07", read: read,
                 parse: root => (CampJobsReader.ReadJobs(root: root, opening: opening, start: start,
                         survivors: survivors, inventory: inventory, items: items, combat: combat),
-                        Field(parent: root, field: "army").Clone()));
+                        CampaignFields.Section(parent: root, field: "army", read: section => section.Clone())));
         SiteMap sites = Read(path: MapSitesPath, id: "DT-09", read: read,
                 parse: root => CampWorldReader.ReadSites(root: root, food: campFood, wildlife: wildlife,
                         survivors: survivors));
@@ -120,7 +120,8 @@ internal sealed class RunDefinitions
                 wildlife: wildlife, sites: sites, structures: structures, guards: guards);
         return new RunDefinitions(start: start, survivors: survivors, inventory: inventory, items: items,
                 food: food, combat: combat, camp: camp, campaign: ReadCampaign(read: read, items: items,
-                        combat: combat, spit: spit, schedule: schedule, sites: sites, army: army));
+                        combat: combat, spit: spit, schedule: schedule, sites: sites, army: army,
+                        heaviest: survivors.Locomotion.Load.MaximumCost));
     }
 
     private const string InventoryPath = "content/config/inventory.json";
@@ -144,19 +145,21 @@ internal sealed class RunDefinitions
             throwOnInvalidBytes: true);
     private static RunCampaignDefinitions ReadCampaign(Func<string, int, byte[]?> read,
             ImmutableDictionary<string, ItemDefinition> items, RunCombatDefinitions combat, SpitSettings spit,
-            (int originDay, int intervalDays, int firstNight, int waves) schedule, SiteMap sites, JsonElement army)
+            (int originDay, int intervalDays, int firstNight, int waves) schedule, SiteMap sites, JsonElement army,
+            decimal heaviest)
     {
-        ZombieSettings zombies = Read(path: ZombiesPath, id: "DT-12", read: read,
-                parse: root => ZombieReader.ReadZombies(root: root, items: items, combat: combat, spit: spit));
         ZombieLootSettings loot = Read(path: ZombieLootPath, id: "DT-13", read: read,
                 parse: root => ZombieLootReader.ReadLoot(root: root, items: items, combat: combat,
-                        archetypes: zombies.Order));
+                        archetypes: ProgressionReader.ArchetypeIds));
+        ZombieSettings zombies = Read(path: ZombiesPath, id: "DT-12", read: read,
+                parse: root => ZombieReader.ReadZombies(root: root, items: items, combat: combat, spit: spit,
+                        arrows: loot.ArcherArrows, heaviest: heaviest));
         ProgressionSettings progression = Read(path: ZombieProgressionPath, id: "DT-14", read: read,
                 parse: root => ProgressionReader.ReadProgression(root: root, schedule: schedule,
                         qualities: loot.Qualities));
         (PortalSettings portals, AssaultSettings assault) = Read(path: PortalsPath, id: "DT-15", read: read,
                 parse: root => PortalReader.ReadPortals(root: root, army: army, sites: sites,
-                        progression: progression));
+                        progression: progression, arrow: combat.Arrow));
         return new RunCampaignDefinitions(progression: progression, zombies: zombies, loot: loot,
                 portals: portals, assault: assault);
     }
@@ -194,8 +197,7 @@ internal sealed class RunDefinitions
             return parse(arg: root);
         }
         catch (Exception error) when (error is JsonException or InvalidDataException or IOException
-                or DecoderFallbackException
-                or UnauthorizedAccessException)
+                or DecoderFallbackException or UnauthorizedAccessException or InvalidOperationException)
         {
             throw new InvalidDataException(message: "RUN_DEFINITION_INVALID " + path + ": " + error.Message,
                     innerException: error);

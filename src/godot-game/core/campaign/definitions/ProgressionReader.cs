@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using static KingdomZombies.Core.Campaign.Definitions.CampaignFields;
+using static KingdomZombies.Core.Campaign.Definitions.CampaignRules;
 
 namespace KingdomZombies.Core.Campaign.Definitions;
 
@@ -144,7 +145,7 @@ internal static class ProgressionReader
                     formattable: $"must start on day {firstDay} and name the last day"));
         }
 
-        bool open = days[1].ValueKind is JsonValueKind.String && days[1].ValueEquals(text: "onward");
+        bool open = Text(value: days[1]) is "onward";
         if (last && !open)
         {
             throw Refuse(parent: row, field: "days", reason: "must end with \"onward\": the last stage stays open");
@@ -162,7 +163,8 @@ internal static class ProgressionReader
     {
         CheckSource(parent: regular, field: "source");
         Words(parent: regular, rules: [("frequency", "once-per-eligible-night"), ("start", "nightfall"),
-            ("composition", "randomized-stage-weights"), ("inventory", "actual-per-generated-zombie")]);
+            ("composition", "randomized-stage-weights"), ("inventory", "actual-per-generated-zombie"),
+            ("openingGraceRef", "content/config/time.json")]);
         return Time(parent: regular, field: "releaseSeconds");
     }
 

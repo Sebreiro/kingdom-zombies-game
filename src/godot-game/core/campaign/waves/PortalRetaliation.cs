@@ -35,7 +35,7 @@ internal static class PortalRetaliation
         foreach ((string destroyed, string source) in fallen.SelectMany(collectionSelector: _ => sources,
                 resultSelector: (portal, source) => (portal, source)))
         {
-            string id = "wave.retaliation." + destroyed + "." + source;
+            string id = IdOf(destroyed: destroyed, source: source);
             if (WaveLimits.HasRoom(waves: waves, trigger: trigger, count: inputs.Count)
                     && !waves.Exists(match: wave => StringComparer.Ordinal.Equals(x: wave.Id, y: id)))
             {
@@ -58,6 +58,12 @@ internal static class PortalRetaliation
         return trigger == campaign.NextTrigger ? frame : frame.WithCampaign(campaign: campaign.WithWaves(
                 waves: [.. waves.OrderBy(keySelector: wave => wave.Id, comparer: StringComparer.Ordinal)])
                 .WithIssued(nextTrigger: trigger, lastZombie: campaign.LastZombie, lastOrder: campaign.LastOrder));
+    }
+
+    /// <summary>Gets the ID of the wave that a living portal sends for a destroyed one.</summary>
+    internal static string IdOf(string destroyed, string source)
+    {
+        return "wave.retaliation." + destroyed + "." + source;
     }
 
     /// <summary>
