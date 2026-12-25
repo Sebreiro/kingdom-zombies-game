@@ -84,6 +84,15 @@ internal sealed class FoundationPublicWorld
         _ = FoundationEquipmentProjection.Read(revision: 0, world: world);
     }
 
+    /// <summary>Gets whether a public world says that its run is lost.</summary>
+    internal static bool Ended(JsonElement world)
+    {
+        return world.TryGetProperty(propertyName: "Outcome", value: out JsonElement outcome)
+                && outcome.ValueKind is JsonValueKind.Object
+                && outcome.TryGetProperty(propertyName: "DefeatAt", value: out JsonElement at)
+                && at.ValueKind is JsonValueKind.Number;
+    }
+
     internal (FoundationSnapshot roster, JsonElement world)? Offer(FoundationEnvelope envelope)
     {
         FoundationSnapshot roster = envelope.Snapshot ?? throw new InvalidDataException(message: "PUBLIC_ROSTER");

@@ -125,6 +125,9 @@ internal sealed class FoundationGuestReplica
     private long _heartbeatSequence;
     private readonly FoundationViewInbox _runInbox = new();
     private JsonElement? _remoteWorld;
+
+    /// <summary>Whether the last installed world was lost. It stays known while the connection is away.</summary>
+    private bool _ended;
     private volatile FoundationRunReadback? _guestRunReadback;
     private bool Ready => _owner.Ready;
     private bool IsHost => _owner.IsHost;
@@ -170,6 +173,7 @@ internal sealed class FoundationGuestReplica
         _remoteWorld = world;
         if (world is { } publicState)
         {
+            _ended = FoundationPublicWorld.Ended(world: publicState);
             InstalledParts = parts;
             InstalledAt = Link.Now();
             _runInbox.ObservePublic(world: publicState, revision: candidate.Revision, binding: BindingId);
@@ -192,9 +196,9 @@ internal sealed class FoundationGuestReplica
     }
 
     /// <summary>
-    /// Takes an answer or a view of the host. A view that the inbox accepts has a new number, so it is a response
-    /// of the host. After the end of a run it is the only one: the public state no longer changes, and a repeated state
-    /// is no response.
+    /// Takes an answer or a view of the host. After the end of a run an accepted view is a response of the host: it has
+    /// a new number, the public state no longer changes, and a repeated state is no response. While the run goes on,
+    /// only its state is one; otherwise a guest could keep a frozen picture without a message.
     /// </summary>
     private void ReceiveGuestRun(FoundationEnvelope envelope)
     {
@@ -219,13 +223,13 @@ internal sealed class FoundationGuestReplica
                 }
             }
         }
-        else if (_runInbox.Offer(envelope: envelope, now: Link.Now()))
-        {
-            Lifetime.LastResponse = Link.Now();
-        }
-        else
+        else if (!_runInbox.Offer(envelope: envelope, now: Link.Now()))
         {
             Link.RejectedPackets++;
+        }
+        else if (_ended)
+        {
+            Lifetime.LastResponse = Link.Now();
         }
 
         RefreshGuestReadback();

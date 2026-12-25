@@ -13,6 +13,7 @@ using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
+using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
@@ -484,6 +485,32 @@ public sealed class CampDefeatTests
         guest.Error.ShouldContain(expected: "the host stopped responding");
     }
 
+    /// <summary>
+    /// In a running run only the state of the world is a sign of life. A host that sends nothing but views is lost
+    /// after ten seconds, so a guest never keeps a frozen picture without a message.
+    /// </summary>
+    [Fact]
+    public void RunningRun_HostSendsOnlyViews_IsLostAfterTenSeconds()
+    {
+        var room = new SurvivorsPublicationTests.Room(read: CampCoherenceTests.Packaged);
+        FoundationCoordinator guest = room.Join(sender: 2);
+        long revision = guest.Snapshot.ShouldNotBeNull().Revision;
+        long refused = guest.RejectedPackets;
+        long last = room.Time;
+        int views = 0;
+        while (room.Time - last < 9_900)
+        {
+            views += OnlyViews(room: room, guest: guest);
+            guest.Error.ShouldBeEmpty();
+        }
+
+        views.ShouldBeGreaterThan(expected: 10);
+        guest.Snapshot.ShouldNotBeNull().Revision.ShouldBe(expected: revision);
+        guest.RejectedPackets.ShouldBe(expected: refused);
+        _ = OnlyViews(room: room, guest: guest);
+        guest.Error.ShouldContain(expected: "the host stopped responding");
+    }
+
     /// <summary>Gives the record of a defeat without an earlier victory.</summary>
     internal static CampaignOutcome Lost(long at, bool main, bool people, int day = 1)
     {
@@ -716,5 +743,21 @@ public sealed class CampDefeatTests
     {
         return root.Inventory.CarriedBy(survivorId: SurvivorsMeleeTests.Owner).Last(predicate: item =>
                 item.DefinitionId is "IT-08");
+    }
+
+    /// <summary>Lets the host step for 100 ms and gives the guest only its views. Returns their number.</summary>
+    private static int OnlyViews(SurvivorsPublicationTests.Room room, FoundationCoordinator guest)
+    {
+        room.Receive(sender: 2, elapsed: 100);
+        byte[][] views = [.. room.HostPort.WireSent.Where(predicate: packet => packet.Peer == 2 && FoundationProtocol
+                .Decode(bytes: packet.Payload).Kind is "view-part").Select(selector: packet => packet.Payload)];
+        room.HostPort.WireSent.Clear();
+        foreach (byte[] view in views)
+        {
+            room.ReceivePart(sender: 2, guest: guest, data: view);
+        }
+
+        guest.Update(elapsedMilliseconds: 100);
+        return views.Length;
     }
 }
