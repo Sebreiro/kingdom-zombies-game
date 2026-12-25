@@ -124,8 +124,9 @@ internal static class CampPeopleValidation
     /// <summary>
     /// Gets the highest stage the host writes for an activity kind (07-29 1B-IN-02): a hunt's three stages, the way
     /// for wood, the way back, the place at the bench and the wait for room there of a workshop master, the
-    /// walk-then-act stage of hauling, gathering, the D-26 meal trip, equipment collection and the three work kinds,
-    /// the walk and then the stay inside of the night shelter and of the sawmill, the wait for room of a lumberjack at
+    /// walk-then-act stage of hauling and the walk that makes room (<see cref="RoomWalk"/>), the
+    /// walk-then-act stage of gathering, the D-26 meal trip, equipment collection and the three work kinds, the walk
+    /// and then the stay inside of the night shelter and of the sawmill, the wait for room of a lumberjack at
     /// the sawmill, the walk and then the search of a forager, a defender that answered the bell
     /// (<see cref="AlarmDuty.Answered"/>), and stage 0 for every other kind.
     /// </summary>
@@ -135,7 +136,8 @@ internal static class CampPeopleValidation
         {
             CampActivityKind.Hunting => 2,
             CampActivityKind.Crafting => CraftDuty.NoRoomStage,
-            CampActivityKind.Hauling or CampActivityKind.Gathering or CampActivityKind.RestockingFood
+            CampActivityKind.Hauling => RoomWalk.Stage,
+            CampActivityKind.Gathering or CampActivityKind.RestockingFood
                     or CampActivityKind.CollectingEquipment or CampActivityKind.Building or CampActivityKind.Repairing
                     or CampActivityKind.Clearing or CampActivityKind.Sheltering => 1,
             CampActivityKind.Sawing => SawDuty.NoRoomStage,
@@ -147,7 +149,7 @@ internal static class CampPeopleValidation
 
     /// <summary>
     /// Rejects restored hunting and hauling state (AC-43): Hunting stages outside 0 to 2 or Hauling stages outside 0 to
-    /// 1 (<c>PEOPLE_HAUL_STAGE</c>), any other kind's stage above the stages the host writes for it
+    /// 2 (<c>PEOPLE_HAUL_STAGE</c>), any other kind's stage above the stages the host writes for it
     /// (<c>PEOPLE_STAGE</c>, <see cref="MaximumStage"/>), a reservation of meat inside a living animal
     /// (<c>PEOPLE_RESERVED_REMAINS</c>), of an item already listed in a cargo (<c>PEOPLE_RESERVED_CARGO</c>), or of a
     /// corpse or pile item held by a survivor that is neither Hunting nor Hauling (<c>PEOPLE_RESERVATION_OWNER</c>).

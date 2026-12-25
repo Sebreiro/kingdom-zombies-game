@@ -94,15 +94,17 @@ internal static class StoreCarry
     /// <summary>
     /// Gives the haul return record: the survivor walks to the stash with the cargo as a hauler does. Afterwards
     /// <see cref="HaulDuty"/> owns the record by day and <see cref="ShelterDuty"/> at night, for every job. The
-    /// product load of the workshop and the walk that makes room call it. The wood of the sawmill does not: its record
-    /// must be one that a player can tell from a loot haul.
+    /// product load of the workshop and the walk that makes room call it, the second one with the stage of
+    /// <see cref="RoomWalk"/>. The wood of the sawmill does not: its record must be one that a player can tell from a
+    /// loot haul.
     /// </summary>
-    internal static CampPolicyOutcome Deliver(CampBundle bundle, CampActivity activity, ImmutableArray<long> cargo)
+    internal static CampPolicyOutcome Deliver(CampBundle bundle, CampActivity activity, ImmutableArray<long> cargo,
+            int stage = 1)
     {
         ArgumentNullException.ThrowIfNull(argument: bundle);
         ArgumentNullException.ThrowIfNull(argument: activity);
         return Walking(bundle: bundle, activity: new CampActivity(survivorId: activity.SurvivorId,
-                kind: CampActivityKind.Hauling, targetId: RunWorld.StashId, stage: 1, reason: null, cargo: cargo,
+                kind: CampActivityKind.Hauling, targetId: RunWorld.StashId, stage: stage, reason: null, cargo: cargo,
                 decidedAt: activity.DecidedAt));
     }
 

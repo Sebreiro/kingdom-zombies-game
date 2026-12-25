@@ -115,7 +115,7 @@ public sealed class CampHaulTests
             Row(root: root, survivorId: Worker)["Stage"] = 3;
         });
         Reject(session: session, baseline: baseline, problem: "PEOPLE_HAUL_STAGE", edit: root =>
-                Row(root: root, survivorId: Worker)["Stage"] = 2);
+                Row(root: root, survivorId: Worker)["Stage"] = 3);
         FoundationSession fresh = CampHuntTests.Hunting();
         fresh.TryRestoreRunSnapshot(data: baseline, error: out string? error).ShouldBeTrue(customMessage: error);
         fresh.CaptureRunSnapshot().ShouldBe(expected: baseline);

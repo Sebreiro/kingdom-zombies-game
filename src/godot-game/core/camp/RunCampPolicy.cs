@@ -22,7 +22,8 @@ namespace KingdomZombies.Core.Camp;
 /// A survivor that sleeps inside a building is left as it is, before the overrides. While the alarm of the bell is
 /// active, the bell duty decides next, in place of the overrides and the duties, for every survivor it owns. At
 /// night the shelter duty decides after the overrides and before the duties of the jobs. A record that the job of its
-/// survivor does not own ends before these duties (<see cref="RecordOwner"/>).
+/// survivor does not own ends before these duties (<see cref="RecordOwner"/>). A walk that only makes room ends before
+/// all of them in danger, at night and during an alarm (<see cref="RoomWalk"/>).
 /// </summary>
 internal static class RunCampPolicy
 {
@@ -57,7 +58,9 @@ internal static class RunCampPolicy
 
             var context = new CampPolicyContext(candidate: bundle, interval: interval, night: night,
                     nightfallAt: nightfall);
-            bundle = DecideOne(context: context, survivor: survivor);
+            CampBundle ready = RoomWalk.Halted(context: context, survivor: survivor);
+            bundle = RoomWalk.Settled(before: ready, after: DecideOne(context: context with { Candidate = ready },
+                    survivor: survivor), survivorId: survivor.Id);
         }
 
         return bundle;

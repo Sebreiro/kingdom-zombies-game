@@ -161,7 +161,8 @@ public sealed class CampForagingTests
         FoundationSession session = Barren(x: 7000, ids: Second);
         _ = CampReservesTests.Carry(session: session, survivorId: Second, definitionId: Scraps, quantity: 60);
         CampHuntTests.Stepped(session: session);
-        Doing(session: session, id: Second).ShouldBe(expected: (CampActivityKind.Hauling, RunWorld.StashId, 1));
+        Doing(session: session, id: Second).ShouldBe(expected: (CampActivityKind.Hauling, RunWorld.StashId,
+                RoomWalk.Stage));
         CampHuntTests.Until(session: session, done: () => Trip(session: session, id: Second) is not null, limit: 6);
         Stock(session: session, definition: Scraps).ShouldBe(expected: 5 + 60);
     }

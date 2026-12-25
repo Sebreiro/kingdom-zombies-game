@@ -53,7 +53,8 @@ public sealed class CampWorkshopTests
         _ = CampReservesTests.Carry(session: session, survivorId: Second, definitionId: Scraps, quantity: 60);
         Put(session: session, wood: 0, queue: [Axe]);
         CampHuntTests.Stepped(session: session);
-        Doing(session: session, id: Second).ShouldBe(expected: (CampActivityKind.Hauling, RunWorld.StashId, 1));
+        Doing(session: session, id: Second).ShouldBe(expected: (CampActivityKind.Hauling, RunWorld.StashId,
+                RoomWalk.Stage));
         CampHuntTests.Until(session: session, done: () => Bench(session: session).Wood == 5, limit: 10);
         Stock(session: session, definition: Scraps).ShouldBe(expected: 5 + 60);
     }

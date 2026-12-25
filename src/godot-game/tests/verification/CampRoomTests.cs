@@ -101,7 +101,8 @@ public sealed class CampRoomTests
     {
         FoundationSession session = FullBesideLoot(role: role);
         CampHuntTests.Stepped(session: session);
-        Doing(session: session, id: Second).ShouldBe(expected: (CampActivityKind.Hauling, RunWorld.StashId, 1));
+        Doing(session: session, id: Second).ShouldBe(expected: (CampActivityKind.Hauling, RunWorld.StashId,
+                RoomWalk.Stage));
         CampHuntTests.Until(session: session, done: () => Stock(session: session, definition: Scraps) == 5 + 60,
                 limit: 6);
     }
@@ -119,7 +120,7 @@ public sealed class CampRoomTests
         string[] makers = [.. session.Definitions.Camp.Jobs.Roles.Select(selector: job => job.Id).Where(
                 predicate: job => HaulDuty.Decide(context: CampHuntTests.Context(session: session),
                         survivor: SurvivorsMeleeTests.Survivor(session: session, id: Second) with { Role = job },
-                        activity: activity) is { Activity: { Kind: CampActivityKind.Hauling, Stage: 1,
+                        activity: activity) is { Activity: { Kind: CampActivityKind.Hauling, Stage: RoomWalk.Stage,
                             TargetId: RunWorld.StashId } })];
         makers.ShouldBe(expected: ["unassigned", "worker"]);
     }

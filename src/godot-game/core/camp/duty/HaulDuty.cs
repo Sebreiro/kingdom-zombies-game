@@ -16,9 +16,10 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// Roles duty yielded at its post) chooses in daylight the permitted corpse or pile holding the highest DT-07
 /// category, then the nearer and the ordinally smaller one, reserves by ID exactly the items it can carry, walks
 /// there (Stage 0), picks them up within reach while its load is below the return threshold and carries the cargo
-/// to the stash (Stage 1, Hauling foundation.stash), where only cargo IDs are deposited. It keeps its role and
-/// personal stacks, decides only Idle, Hauling and Guarding records and never edits another survivor's record. An
-/// idle hauler whose pack takes no loot makes room first (<see cref="PackRoom"/>).
+/// to the stash (Stage 1, Hauling foundation.stash), where only cargo IDs are deposited. The walk that makes room
+/// (<see cref="RoomWalk"/>) returns in the same way and keeps its own stage. It keeps its role and personal
+/// stacks, decides only Idle, Hauling and Guarding records and never edits another survivor's record. An idle hauler
+/// whose pack takes no loot makes room first (<see cref="PackRoom"/>).
 /// </summary>
 internal static class HaulDuty
 {
@@ -40,7 +41,7 @@ internal static class HaulDuty
 
         var trip = new Trip(context: context, survivor: survivor);
         return activity.Kind != CampActivityKind.Hauling ? trip.Start(activity: activity)
-                : activity.Stage == 1 ? trip.Return(activity: activity) : trip.Fetch(activity: activity);
+                : activity.Stage >= 1 ? trip.Return(activity: activity) : trip.Fetch(activity: activity);
     }
 
     /// <summary>
@@ -285,7 +286,8 @@ internal static class HaulDuty
 
         private CampPolicyOutcome Returning(CampActivity activity)
         {
-            return Hauling(activity: activity, targetId: RunWorld.StashId, stage: 1, targetX: StashX(),
+            return Hauling(activity: activity, targetId: RunWorld.StashId,
+                    stage: RoomWalk.Is(activity: activity) ? RoomWalk.Stage : 1, targetX: StashX(),
                     reach: Reach(units: _bundle.World.Settings.StashUnits));
         }
 

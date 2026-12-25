@@ -206,7 +206,7 @@ public sealed class CampReviewTests
 
     /// <summary>
     /// 1B-IN-02 (O-04, AC-46, D-26): restore bounds every activity's stage to the stages the host writes for its kind
-    /// (Crafting 3; Hunting and Sawing 2; Hauling, Gathering, RestockingFood, CollectingEquipment, the three work
+    /// (Crafting 3; Hunting, Hauling and Sawing 2; Gathering, RestockingFood, CollectingEquipment, the three work
     /// kinds, Sheltering, Foraging and Defending 1; every other kind 0), so a restored stage never changes duty
     /// behavior; the host's own stages still restore.
     /// </summary>
@@ -223,6 +223,7 @@ public sealed class CampReviewTests
             (CampActivityKind.Gathering, 5, "PEOPLE_STAGE"),
             (CampActivityKind.Idle, 1, "PEOPLE_STAGE"),
             (CampActivityKind.Hunting, 3, "PEOPLE_HAUL_STAGE"),
+            (CampActivityKind.Hauling, 3, "PEOPLE_HAUL_STAGE"),
             (CampActivityKind.Sheltering, 2, "PEOPLE_STAGE"),
             (CampActivityKind.Mustering, 1, "PEOPLE_STAGE"),
             (CampActivityKind.Defending, 2, "PEOPLE_STAGE"),
@@ -232,6 +233,7 @@ public sealed class CampReviewTests
             (CampActivityKind.Idle, 0, null),
             (CampActivityKind.RestockingFood, 1, null),
             (CampActivityKind.Hunting, 2, null),
+            (CampActivityKind.Hauling, 2, null),
             (CampActivityKind.Sawing, 2, null),
             (CampActivityKind.Crafting, 3, null),
             (CampActivityKind.Defending, 1, null),

@@ -82,12 +82,16 @@ internal static class PackRoom
         return stowed;
     }
 
-    /// <summary>Gives the walk of the help: the way to the stash with the load, or the equipment visit.</summary>
+    /// <summary>
+    /// Gives the walk of the help: the way to the stash with the load, or the equipment visit. The load is marked as
+    /// the survivor's own things (<see cref="RoomWalk"/>), unless goods that it already brings home are among them.
+    /// </summary>
     private static CampPolicyOutcome Walk(CampBundle bundle, RunSurvivor survivor, CampActivity activity, Help help)
     {
         CampBundle released = bundle.WithCamp(camp: bundle.Camp.WithPeople(people: bundle.Camp.People.Release(
                 survivorId: survivor.Id)));
-        return help.Way == Way.Load ? StoreCarry.Deliver(bundle: released, activity: activity, cargo: help.Items)
+        return help.Way == Way.Load ? StoreCarry.Deliver(bundle: released, activity: activity, cargo: help.Items,
+                stage: activity.Cargo.IsEmpty || RoomWalk.Is(activity: activity) ? RoomWalk.Stage : 1)
                 : new CampPolicyOutcome(candidate: released, activity: new CampActivity(survivorId: survivor.Id,
                         kind: CampActivityKind.CollectingEquipment, targetId: RunWorld.StashId, stage: 0, reason: null,
                         cargo: activity.Cargo, decidedAt: activity.DecidedAt),

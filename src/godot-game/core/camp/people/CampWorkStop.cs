@@ -1,3 +1,5 @@
+using KingdomZombies.Core.Camp.Duty;
+
 namespace KingdomZombies.Core.Camp.People;
 
 /// <summary>
@@ -16,7 +18,8 @@ namespace KingdomZombies.Core.Camp.People;
 /// </para>
 /// <para>
 /// Nothing is lost when work ends. The cargo stays on the record, so the goods go to the stash on foot through the
-/// job change flow of the role duty. Every reservation of the survivor is released and its walking intent is
+/// job change flow of the role duty. Only the load of a walk that makes room leaves the record, because it is no goods:
+/// the survivor keeps it as its own things. Every reservation of the survivor is released and its walking intent is
 /// removed, so no pile, corpse or item stays claimed by nobody. The order, the plant, the animal, the pile and the
 /// store keep their progress, and another survivor can take the target in the next step. No item is moved here.
 /// </para>
@@ -40,7 +43,7 @@ namespace KingdomZombies.Core.Camp.People;
 /// A flight from danger and a retreat at nightfall end only when the job the survivor has from now on is no
 /// civilian job: a guard fights, and no rule sends it home at nightfall. A new guard that cannot fight
 /// because of the goods in its hand begins its flight again at its next decision
-/// (<see cref="Duty.HandGoods.Flees"/>), and the safety rules end it.
+/// (<see cref="HandGoods.Flees"/>), and the safety rules end it.
 /// </para>
 /// <para>
 /// The night shelter: the walk to a building (a Sheltering record at stage 0) ends at a job change, whatever the
@@ -59,11 +62,11 @@ internal static class CampWorkStop
 {
     /// <summary>
     /// Ends the running work of the survivor and returns the people state with the record Idle (no target, stage
-    /// 0, no reason, the same cargo and decision time), the reservations of the survivor released and its intent
-    /// removed. <paramref name="civilian"/> says whether the job the survivor has from now on is a civilian job.
-    /// The same instance comes back when nothing ends: the survivor has no record, or the kind of its record is
-    /// kept. A survivor without a record gets none. A Sheltering record ends at stage 0, the walk to a building,
-    /// and is kept at stage 1.
+    /// 0, no reason, the same decision time and cargo, or no cargo after a <see cref="RoomWalk"/>), the
+    /// reservations of the survivor released and its intent removed. <paramref name="civilian"/> says whether the
+    /// job the survivor has from now on is a civilian job. The same instance comes
+    /// back when nothing ends: the survivor has no record, or the kind of its record is kept. A survivor without a
+    /// record gets none. A Sheltering record ends at stage 0, the walk to a building, and is kept at stage 1.
     /// </summary>
     internal static CampPeopleState End(CampPeopleState state, string survivorId, bool civilian)
     {
@@ -75,7 +78,8 @@ internal static class CampWorkStop
         }
 
         var idle = new CampActivity(survivorId: survivorId, kind: CampActivityKind.Idle, targetId: null, stage: 0,
-                reason: null, cargo: running.Cargo, decidedAt: running.DecidedAt);
+                reason: null, cargo: RoomWalk.Is(activity: running) ? [] : running.Cargo,
+                decidedAt: running.DecidedAt);
         return state.Release(survivorId: survivorId).WithActivity(activity: idle)
                 .WithIntent(survivorId: survivorId, direction: 0);
     }
