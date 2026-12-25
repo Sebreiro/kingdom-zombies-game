@@ -647,7 +647,7 @@ public sealed class CampWildlifeTests
 
     internal static FoundationSession Authored(RunDefinitions? definitions = null)
     {
-        return new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor",
+        return new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor", secret: "combat",
                 world: RunWorld.Foundation, definitions: definitions, authoredCamp: true);
     }
 

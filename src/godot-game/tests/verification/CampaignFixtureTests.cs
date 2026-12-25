@@ -700,7 +700,7 @@ public sealed class CampaignFixtureTests
     private static FoundationSession Start(string? mode)
     {
         return FoundationSession.CreateFromResources(sessionId: "scenario", playerId: "host", actorId: "actor",
-                read: SurvivorsLoadTests.Resource, fixture: mode);
+                secret: "scenario", read: SurvivorsLoadTests.Resource, fixture: mode);
     }
 
     private static RunPublication Root(FoundationSession session)

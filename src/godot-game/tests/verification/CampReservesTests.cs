@@ -87,7 +87,7 @@ public sealed class CampReservesTests
     [Fact]
     public void UpkeepTracer_PlainLeasedHostile_NeverEat()
     {
-        var plain = new FoundationSession(sessionId: SessionId, playerId: "host", actorId: "actor",
+        var plain = new FoundationSession(sessionId: SessionId, playerId: "host", actorId: "actor", secret: SessionId,
                 world: RunWorld.Foundation);
         plain.Step(elapsedMilliseconds: 1000);
         plain.TryUpdateVitals(survivorId: Worker, health: 50, stamina: 100).ShouldBeTrue();
@@ -287,7 +287,7 @@ public sealed class CampReservesTests
     public void Upkeep_ArrowHurtGatherer_EatsOnlyBelowThreshold()
     {
         var session = FoundationSession.CreateFromResources(sessionId: "camp", playerId: "host", actorId: "actor",
-                read: SurvivorsLoadTests.Resource, fixture: "camp");
+                secret: "camp", read: SurvivorsLoadTests.Resource, fixture: "camp");
         session.Step(elapsedMilliseconds: 1000);
         CampRolesTests.NoUpgrades(session: session);
         Place(session: session, survivorId: Third, x: 0, role: "gatherer");
@@ -514,7 +514,7 @@ public sealed class CampReservesTests
                     items: baseline.Items, food: baseline.Food, combat: baseline.Combat, camp: baseline.Camp);
         }
 
-        var session = new FoundationSession(sessionId: SessionId, playerId: "host", actorId: "actor",
+        var session = new FoundationSession(sessionId: SessionId, playerId: "host", actorId: "actor", secret: SessionId,
                 world: RunWorld.Foundation, definitions: definitions, authoredCamp: true);
         session.Step(elapsedMilliseconds: 1000);
         return session;

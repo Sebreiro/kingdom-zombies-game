@@ -461,8 +461,8 @@ public sealed class CampaignConvergenceTests
     /// <summary>Gives a run as a player starts it, without a start mode.</summary>
     private static FoundationSession Ordinary(string id)
     {
-        return new FoundationSession(sessionId: id, playerId: "host", actorId: "actor", world: RunWorld.Foundation,
-                definitions: _definitions.Value, authoredCamp: true);
+        return new FoundationSession(sessionId: id, playerId: "host", actorId: "actor", secret: id,
+                world: RunWorld.Foundation, definitions: _definitions.Value, authoredCamp: true);
     }
 
     private static FoundationSession Load(byte[] data)

@@ -859,7 +859,7 @@ public sealed class CampaignCostTests
 
     private static FoundationSession Opened()
     {
-        return new FoundationSession(sessionId: "cost", playerId: "host", actorId: "actor",
+        return new FoundationSession(sessionId: "cost", playerId: "host", actorId: "actor", secret: "cost",
                 world: RunWorld.Foundation, authoredCamp: true);
     }
 

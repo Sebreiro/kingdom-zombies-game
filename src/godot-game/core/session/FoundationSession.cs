@@ -24,9 +24,13 @@ public sealed class FoundationSession
     /// <summary>Maximum loose item rows in one selected nearby inventory page.</summary>
     public const int ExternalItemsPageSize = 64;
 
-    /// <summary>Creates a fresh configured run with one ready local participant and a legacy actor token.</summary>
-    public FoundationSession(string sessionId, string playerId, string actorId)
-            : this(sessionId: sessionId, playerId: playerId, actorId: actorId, world: RunWorld.Foundation)
+    /// <summary>
+    /// Creates a fresh configured run with one ready local participant and a legacy actor token. The secret is the one
+    /// of <see cref="CreateFromResources"/>.
+    /// </summary>
+    public FoundationSession(string sessionId, string playerId, string actorId, string secret)
+            : this(sessionId: sessionId, playerId: playerId, actorId: actorId, secret: secret,
+                    world: RunWorld.Foundation)
     {
     }
 
@@ -171,19 +175,24 @@ public sealed class FoundationSession
         Roster.Close();
     }
 
-    /// <summary>Starts the ordinary run from bounded authored bytes supplied by the native composition.</summary>
+    /// <summary>
+    /// Starts the ordinary run from bounded authored bytes supplied by the native composition. Everything random in
+    /// the run follows from the secret, so the caller draws a new one for each run and gives it to nobody. The session
+    /// ID is public and no secret.
+    /// </summary>
     public static FoundationSession CreateFromResources(string sessionId, string playerId, string actorId,
-            Func<string, int, byte[]?> read, bool observeWorld = false, string? fixture = null)
+            string secret, Func<string, int, byte[]?> read, bool observeWorld = false, string? fixture = null)
     {
         return SessionOpening.CreateFromResources(sessionId: sessionId, playerId: playerId, actorId: actorId,
-                read: read, observeWorld: observeWorld, fixture: fixture);
+                secret: secret, read: read, observeWorld: observeWorld, fixture: fixture);
     }
 
 #if DEBUG
     /// <summary>Creates the fixed world used by the owned native observation run.</summary>
-    public static FoundationSession CreateObserved(string sessionId, string playerId, string actorId)
+    public static FoundationSession CreateObserved(string sessionId, string playerId, string actorId, string secret)
     {
-        return SessionOpening.CreateObserved(sessionId: sessionId, playerId: playerId, actorId: actorId);
+        return SessionOpening.CreateObserved(sessionId: sessionId, playerId: playerId, actorId: actorId,
+                secret: secret);
     }
 
     /// <summary>
@@ -197,13 +206,13 @@ public sealed class FoundationSession
     }
 #endif
 
-    internal FoundationSession(string sessionId, string playerId, string actorId, RunWorld world,
+    internal FoundationSession(string sessionId, string playerId, string actorId, string secret, RunWorld world,
             RunDefinitions? definitions = null, string? fixtureMode = null, bool authoredCamp = false,
             IEnumerable<string>? destroyedPortals = null)
     {
         FixtureMode = fixtureMode;
         _publication = SessionOpening.FirstPublication(sessionId: sessionId, playerId: playerId, actorId: actorId,
-                world: world, definitions: definitions, fixtureMode: fixtureMode, authoredCamp: authoredCamp,
+                secret: secret, world: world, definitions: definitions, authoredCamp: authoredCamp,
                 destroyedPortals: destroyedPortals);
         ItemActions = new RunItemActions(session: this);
         Persistence = new SessionPersistence(owner: this);

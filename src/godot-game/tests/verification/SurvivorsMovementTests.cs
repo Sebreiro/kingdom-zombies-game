@@ -118,7 +118,7 @@ public sealed class SurvivorsMovementTests
 
     private static FoundationSession Start()
     {
-        return new FoundationSession(sessionId: "movement", playerId: "host", actorId: "actor");
+        return new FoundationSession(sessionId: "movement", playerId: "host", actorId: "actor", secret: "movement");
     }
 
     private static void CheckSprintExhaustion()
@@ -161,7 +161,7 @@ public sealed class SurvivorsMovementTests
     private static FoundationSession ConfiguredWalk()
     {
         return FoundationSession.CreateFromResources(sessionId: "movement", playerId: "host", actorId: "actor",
-                read: ReadWithWalk);
+                secret: "movement", read: ReadWithWalk);
     }
 
     private static byte[] ReadWithWalk(string path, int limit)

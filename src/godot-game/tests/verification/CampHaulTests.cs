@@ -380,7 +380,7 @@ public sealed class CampHaulTests
     public void HaulCorpse_EquippedBoots_EveryItemReachesTheStash()
     {
         var session = FoundationSession.CreateFromResources(sessionId: "camp", playerId: "host", actorId: "actor",
-                read: SurvivorsLoadTests.Resource, fixture: "camp");
+                secret: "camp", read: SurvivorsLoadTests.Resource, fixture: "camp");
         session.Step(elapsedMilliseconds: 1000);
         string owner = RunCombatFixture.Owner;
         CampRecruitTests.Place(session: session, id: owner, position: -27_000);

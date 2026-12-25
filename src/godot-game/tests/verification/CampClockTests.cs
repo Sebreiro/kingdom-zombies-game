@@ -227,7 +227,7 @@ public sealed class CampClockTests
         _ = second.SubmitRunAction(kind: "camp-build", request: JsonSerializer.SerializeToElement(value: new object()));
         FoundationSession host = SurvivorsPublicationTests.Session(coordinator: room.Host);
         var solo = FoundationSession.CreateFromResources(sessionId: "solo", playerId: "host",
-                actorId: "host-wire", read: read);
+                actorId: "host-wire", secret: "solo", read: read);
         solo.Step(elapsedMilliseconds: CampSeamTests.Root(session: host).ElapsedMilliseconds);
         Dictionary<long, string> published = [];
         for (int step = 0; step < 10; step++)
@@ -258,7 +258,7 @@ public sealed class CampClockTests
     public void Phase07_E165_EmptyDawnRecordsIdentitiesOnly()
     {
         var session = FoundationSession.CreateFromResources(sessionId: "run", playerId: "host",
-                actorId: "host-wire", read: Read(edits:
+                actorId: "host-wire", secret: "run", read: Read(edits:
                 [
                     ("content/config/run.json", "\"livingWildlifeCap\": 24,", "\"livingWildlifeCap\": 0,"),
                     ("content/config/food-wildlife.json", "\"livingCap\": 24,", "\"livingCap\": 0,"),

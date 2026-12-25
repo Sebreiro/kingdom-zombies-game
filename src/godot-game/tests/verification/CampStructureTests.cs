@@ -138,7 +138,7 @@ public sealed class CampStructureTests
     public void MainBuilding_ProductionStart_SeedsStructureAndHealth()
     {
         var session = FoundationSession.CreateFromResources(sessionId: "combat", playerId: "host", actorId: "actor",
-                read: SurvivorsLoadTests.Resource);
+                secret: "combat", read: SurvivorsLoadTests.Resource);
         RunPublication root = CampOrderTests.Root(session: session);
         CampStructure main = CampOrderTests.Structure(session: session, id: RunCampSites.MainId);
         (main.Kind, main.Side, main.X, main.CompletedTier, main.LastCompletedTier).ShouldBe(expected:

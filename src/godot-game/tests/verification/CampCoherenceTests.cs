@@ -496,7 +496,7 @@ public sealed class CampCoherenceTests
         Root(session: source).Camp.Guards.Slots.ShouldContain(elementPredicate: slot =>
                 slot.ReadyAt > Elapsed(session: source) + 500);
         var lowered = FoundationSession.CreateFromResources(sessionId: "combat", playerId: "host",
-                actorId: "actor", read: Reconfigured(edits: [.. Intervals]), fixture: "camp-breach");
+                actorId: "actor", secret: "combat", read: Reconfigured(edits: [.. Intervals]), fixture: "camp-breach");
         Rejects(session: lowered, data: source.CaptureRunSnapshot()).Split(separator: ' ')[0].ShouldBe(
                 expected: "RUN_SNAPSHOT_CAMP_GUARD_SLOT_SOURCE");
         TestContext.Current.TestOutputHelper?.WriteLine(message: "COHERENCE zone=" + zone + "; plant=" + plant
@@ -658,8 +658,8 @@ public sealed class CampCoherenceTests
         var configured = new RunWorld(origin: world.Origin, groundContactSubunits: world.GroundContactSubunits,
                 mainBuilding: world.MainBuilding, ranges: definitions.Ranges, defenses: world.Defenses,
                 blockers: world.Blockers, hostiles: world.Hostiles, anchors: world.Anchors);
-        return new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor", world: configured,
-                definitions: definitions, authoredCamp: true, destroyedPortals: DestroyedPortals);
+        return new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor", secret: "combat",
+                world: configured, definitions: definitions, authoredCamp: true, destroyedPortals: DestroyedPortals);
     }
 
     /// <summary>
@@ -1039,7 +1039,7 @@ public sealed class CampCoherenceTests
     private static FoundationSession Breach()
     {
         return FoundationSession.CreateFromResources(sessionId: "combat", playerId: "host", actorId: "actor",
-                read: Packaged, fixture: "camp-breach");
+                secret: "combat", read: Packaged, fixture: "camp-breach");
     }
 
     /// <summary>Is true once right.tower.1's guards have launched an arrow.</summary>

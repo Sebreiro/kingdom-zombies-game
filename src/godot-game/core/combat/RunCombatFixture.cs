@@ -54,7 +54,7 @@ internal static class RunCombatFixture
             throw new InvalidDataException(message: "FIXTURE_MODE");
         }
 
-        var session = new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId,
+        var session = new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId, secret: mode,
                 world: World(ranges: definitions.Ranges, wire: mode is "wire"), definitions: definitions,
                 fixtureMode: mode);
         Require(applied: session.TryAddHostile(id: First, position: -7110, facing: -1,

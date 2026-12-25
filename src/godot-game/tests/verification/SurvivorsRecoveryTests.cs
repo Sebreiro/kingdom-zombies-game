@@ -177,7 +177,7 @@ public sealed class SurvivorsRecoveryTests
         }
 
         var configured = FoundationSession.CreateFromResources(sessionId: "recovery", playerId: "host",
-                actorId: "actor", read: ReadWithFood);
+                actorId: "actor", secret: "recovery", read: ReadWithFood);
         Injure(session: configured, health: 92, stamina: 99);
         ItemPath food = AddFood(session: configured, id: "IT-08", quantity: 1);
         Consume(session: configured, source: food, sequence: 1).Status.ShouldBe(expected: FoodStatus.Consumed);
@@ -195,7 +195,7 @@ public sealed class SurvivorsRecoveryTests
 
     private static FoundationSession Start(RunWorld? world = null)
     {
-        return new FoundationSession(sessionId: "recovery", playerId: "host", actorId: "actor",
+        return new FoundationSession(sessionId: "recovery", playerId: "host", actorId: "actor", secret: "recovery",
                 world: world ?? World());
     }
 

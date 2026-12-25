@@ -51,11 +51,11 @@ internal sealed class RunCampaign
     /// Starts the campaign of an authored camp with the six portals of the tables. A portal that the territory starts
     /// without is destroyed from the beginning and starts no wave.
     /// </summary>
-    internal static RunCampaign Initial(RunDefinitions definitions, CampTerritoryState territory, string sessionKey)
+    internal static RunCampaign Initial(RunDefinitions definitions, CampTerritoryState territory, string secret)
     {
         var numbers = new Numbers
         {
-            Seed = SeedOf(sessionKey: sessionKey),
+            Seed = SeedOf(secret: secret),
             NextTrigger = 1,
             LastDawnDay = definitions.Camp.Opening.InitialDay,
         };
@@ -220,10 +220,10 @@ internal sealed class RunCampaign
         Outcome = outcome;
     }
 
-    private static int SeedOf(string sessionKey)
+    private static int SeedOf(string secret)
     {
         uint hash = 2166136261;
-        foreach (char unit in "campaign:" + sessionKey)
+        foreach (char unit in "campaign:" + secret)
         {
             hash = unchecked((hash ^ unit) * 16777619);
         }

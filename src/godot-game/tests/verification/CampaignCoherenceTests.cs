@@ -722,7 +722,7 @@ public sealed class CampaignCoherenceTests
 
     private static FoundationSession Empty(RunDefinitions definitions)
     {
-        return new FoundationSession(sessionId: "empty", playerId: "host", actorId: "actor",
+        return new FoundationSession(sessionId: "empty", playerId: "host", actorId: "actor", secret: "empty",
                 world: RunWorld.Foundation, definitions: definitions, authoredCamp: true);
     }
 

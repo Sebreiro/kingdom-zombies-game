@@ -384,7 +384,7 @@ public sealed class SurvivorsSnapshotTests
                 maximumContainerLevels: 3, quickSlotCount: 4, localUnits: 3, stashUnits: 4);
         var definitions = new RunDefinitions(start: start, survivors: vitals, inventory: inventory,
                 items: baseline.Items, food: baseline.Food, combat: baseline.Combat);
-        return new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor",
+        return new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor", secret: "combat",
                 world: RunWorld.Foundation, definitions: definitions);
     }
 
@@ -405,7 +405,7 @@ public sealed class SurvivorsSnapshotTests
                 appearance: old.Appearance);
         var definitions = new RunDefinitions(start: start, survivors: vitals, inventory: inventory,
                 items: baseline.Items.SetItem(key: bow.Id, value: bow), food: baseline.Food, combat: baseline.Combat);
-        return new FoundationSession(sessionId: "run", playerId: "host", actorId: "host-wire",
+        return new FoundationSession(sessionId: "run", playerId: "host", actorId: "host-wire", secret: "run",
                 world: RunWorld.Foundation, definitions: definitions);
     }
 

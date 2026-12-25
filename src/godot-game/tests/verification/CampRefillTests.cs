@@ -245,7 +245,7 @@ public sealed class CampRefillTests
         session.Inventory.Find(itemId: owned).ShouldNotBeNull().Location
                 .ShouldBeOfType<ContainerCell>();
         var plain = new FoundationSession(sessionId: CampReservesTests.SessionId, playerId: "host",
-                actorId: "actor", world: RunWorld.Foundation);
+                actorId: "actor", secret: CampReservesTests.SessionId, world: RunWorld.Foundation);
         plain.Step(elapsedMilliseconds: 1000);
         _ = CampReservesTests.Wear(session: plain, survivorId: Worker, slot: "left-hand",
                 definitionId: CampReservesTests.Bow);

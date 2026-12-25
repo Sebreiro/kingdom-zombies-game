@@ -46,15 +46,31 @@ public sealed class CampaignRootTests
         campaign.Ended.ShouldBeFalse();
     }
 
-    /// <summary>The seed comes from the session ID: equal for the same ID, different for another one.</summary>
+    /// <summary>
+    /// The seeds of the campaign, of the wildlife and of the succession follow from the secret of the run alone. Two
+    /// runs with one session ID and different secrets share none, and another session ID changes none.
+    /// </summary>
     [Fact]
-    public void CampaignRoot_Seed_FollowsTheSessionId()
+    public void CampaignRoot_Seeds_FollowTheSecretAndNotTheSessionId()
     {
-        int seed = CampSeamTests.Root(session: Authored()).Campaign.Seed;
-        CampSeamTests.Root(session: Authored()).Campaign.Seed.ShouldBe(expected: seed);
-        CampSeamTests.Root(session: new FoundationSession(sessionId: "other", playerId: "host", actorId: "actor",
-                world: CampOrderTests.Shifted(contactX: 0), authoredCamp: true)).Campaign.Seed.ShouldNotBe(
-                        expected: seed);
+        (int campaign, int wildlife, int succession) = Seeds(session: "one", secret: "first");
+        Seeds(session: "two", secret: "first").ShouldBe(expected: (campaign, wildlife, succession));
+        foreach (string secret in new[] { "second", "one" })
+        {
+            (int campaign, int wildlife, int succession) other = Seeds(session: "one", secret: secret);
+            other.campaign.ShouldNotBe(expected: campaign);
+            other.wildlife.ShouldNotBe(expected: wildlife);
+            other.succession.ShouldNotBe(expected: succession);
+        }
+    }
+
+    /// <summary>No run starts without a secret, and nothing else takes its place.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void CampaignRoot_NoSecret_StartsNoRun(string secret)
+    {
+        _ = Should.Throw<ArgumentException>(actual: () => Seeds(session: "one", secret: secret));
     }
 
     /// <summary>
@@ -713,6 +729,14 @@ public sealed class CampaignRootTests
         return new CampaignMoment(previous: root, interval: SessionRevisions.TickInterval(current: root,
                 now: root.ElapsedMilliseconds + duration), campaign: campaign ?? root.Campaign,
                 candidate: candidate ?? RunCampPolicy.Of(root: root), loot: root.Loot);
+    }
+
+    /// <summary>Starts an ordinary run as the host does and gives its three seeds.</summary>
+    private static (int campaign, int wildlife, int succession) Seeds(string session, string secret)
+    {
+        RunPublication root = CampSeamTests.Root(session: FoundationSession.CreateFromResources(sessionId: session,
+                playerId: "host", actorId: "actor", secret: secret, read: SurvivorsLoadTests.Resource));
+        return (root.Campaign.Seed, root.Camp.Resources.WildlifeSeed, root.Succession.Seed);
     }
 
     /// <summary>

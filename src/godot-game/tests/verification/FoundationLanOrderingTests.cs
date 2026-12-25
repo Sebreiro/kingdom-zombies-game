@@ -29,7 +29,7 @@ public sealed class FoundationLanOrderingTests
 
     private static void CheckAuthority(bool local)
     {
-        var session = new FoundationSession(sessionId: "s", playerId: "host", actorId: "a1");
+        var session = new FoundationSession(sessionId: "s", playerId: "host", actorId: "a1", secret: "s");
         session.AddParticipant(bindingId: "b2", playerId: "guest", actorId: "a2", label: "Guest").ShouldBeTrue();
         var command = new FoundationMovementCommand(sessionId: "s", playerId: local ? "host" : "guest",
                 actorId: local ? "a1" : "a2", direction: 1, bindingId: local ? "local" : "b2");

@@ -884,7 +884,7 @@ public sealed class HostileRowsTests
 
     private static FoundationSession Opened()
     {
-        return new FoundationSession(sessionId: "crowd", playerId: "host", actorId: "actor",
+        return new FoundationSession(sessionId: "crowd", playerId: "host", actorId: "actor", secret: "crowd",
                 world: RunWorld.Foundation, authoredCamp: true);
     }
 

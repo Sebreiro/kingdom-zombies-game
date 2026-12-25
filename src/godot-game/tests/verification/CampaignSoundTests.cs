@@ -505,7 +505,7 @@ public sealed class CampaignSoundTests
     private static FoundationSession Siege(long place)
     {
         var session = FoundationSession.CreateFromResources(sessionId: "scenario", playerId: "host",
-                actorId: "actor", read: SurvivorsLoadTests.Resource, fixture: "camp-siege");
+                actorId: "actor", secret: "scenario", read: SurvivorsLoadTests.Resource, fixture: "camp-siege");
         session.Step(elapsedMilliseconds: 1_000);
         CampOrderTests.Seed(session: session, edit: root => CampSafetyTests.Move(root: root, id: Me,
                 x: CampOrderTests.Relative(session: session, x: place)));

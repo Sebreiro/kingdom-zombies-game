@@ -1334,7 +1334,7 @@ public sealed class ZombieTargetTests
 
     private static FoundationSession Opened(int people = 1)
     {
-        return new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor",
+        return new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor", secret: "combat",
                 world: CampOrderTests.Shifted(contactX: 0),
                 definitions: CampSafetyTests.Small(count: people).Definitions, authoredCamp: true);
     }

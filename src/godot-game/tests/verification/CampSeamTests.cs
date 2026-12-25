@@ -1205,7 +1205,7 @@ public sealed class CampSeamTests
     private static FoundationSession Fixture()
     {
         return FoundationSession.CreateFromResources(sessionId: "camp", playerId: "host", actorId: "actor",
-                read: SurvivorsLoadTests.Resource, fixture: "camp");
+                secret: "camp", read: SurvivorsLoadTests.Resource, fixture: "camp");
     }
 
     private static IEnumerable<string> Processed(JsonObject root)

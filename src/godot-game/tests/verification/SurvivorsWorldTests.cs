@@ -271,7 +271,7 @@ public sealed class SurvivorsWorldTests
 
     private static FoundationSession Session(RunWorld? world = null)
     {
-        return new FoundationSession(sessionId: "session", playerId: "player", actorId: "actor",
+        return new FoundationSession(sessionId: "session", playerId: "player", actorId: "actor", secret: "session",
                 world: world ?? RunWorld.Foundation);
     }
 

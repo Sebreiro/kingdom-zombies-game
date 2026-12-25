@@ -151,7 +151,7 @@ public sealed class CampaignClockTests
     public void Phase08_E020_FractionalPhases_RoundUpOnce()
     {
         var session = FoundationSession.CreateFromResources(sessionId: "run", playerId: "host", actorId: "actor",
-                read: CampCoherenceTests.Reconfigured(edits:
+                secret: "run", read: CampCoherenceTests.Reconfigured(edits:
                 [
                     (CampClockTests.TimePath, "\"daylightSeconds\": 600,", "\"daylightSeconds\": 599.9995,"),
                     (CampClockTests.TimePath, "\"nightSeconds\": 300,", "\"nightSeconds\": 299.9991,"),

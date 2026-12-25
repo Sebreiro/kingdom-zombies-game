@@ -785,7 +785,7 @@ public sealed class CampRolesTests
     /// </summary>
     internal static FoundationSession Camp(RunWorld? world = null)
     {
-        var session = new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor",
+        var session = new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor", secret: "combat",
                 world: world ?? RunWorld.Foundation, authoredCamp: true);
         session.Step(elapsedMilliseconds: 1000);
         CampRecruitTests.AtCamp(session: session);

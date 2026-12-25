@@ -411,14 +411,14 @@ public sealed class SurvivorsInventoryTests
 
     internal static FoundationSession Start()
     {
-        return new FoundationSession(sessionId: "run", playerId: "host", actorId: "host-wire");
+        return new FoundationSession(sessionId: "run", playerId: "host", actorId: "host-wire", secret: "run");
     }
 
     internal static FoundationSession Configured(string oldValue, string newValue,
             string config = "content/config/items.json")
     {
         return FoundationSession.CreateFromResources(sessionId: "run", playerId: "host", actorId: "host-wire",
-                read: (path, _) =>
+                secret: "run", read: (path, _) =>
                 {
                     using Stream stream = typeof(FoundationSession).Assembly.GetManifestResourceStream(name: path)
                             ?? throw new InvalidOperationException(message: path);
@@ -544,7 +544,7 @@ public sealed class SurvivorsInventoryTests
                 inventory: new InventorySettings(stashGrid: baseline.StashGrid,
                         maximumContainerLevels: 3, quickSlotCount: 4, localUnits: 3, stashUnits: 4),
                 items: baseline.Items.SetItem(key: arrows.Id, value: conditional));
-        var session = new FoundationSession(sessionId: "run", playerId: "host", actorId: "host-wire",
+        var session = new FoundationSession(sessionId: "run", playerId: "host", actorId: "host-wire", secret: "run",
                 world: RunWorld.Foundation, definitions: definitions);
         InventoryItem first = Seed(session: session, definitionId: arrows.Id, quantity: 3, condition: 1.125m);
         InventoryItem second = Seed(session: session, definitionId: arrows.Id, quantity: 4, condition: 1.126m);

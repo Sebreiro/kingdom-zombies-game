@@ -235,7 +235,7 @@ public sealed class SurvivorsAccessTests
 
     private static FoundationSession Start(WorldAnchor[]? anchors = null, WorldBlocker[]? blockers = null)
     {
-        return new FoundationSession(sessionId: "session", playerId: "host", actorId: "actor",
+        return new FoundationSession(sessionId: "session", playerId: "host", actorId: "actor", secret: "session",
                 world: World(anchors: anchors ?? [], blockers: blockers));
     }
 

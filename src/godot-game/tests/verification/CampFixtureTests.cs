@@ -56,7 +56,7 @@ public sealed class CampFixtureTests
         root.Population.FindLease(bindingId: "local").ShouldNotBeNull().SurvivorId
                 .ShouldBe(expected: SurvivorsMeleeTests.Owner);
         var ordinary = FoundationSession.CreateFromResources(sessionId: "camp", playerId: "host",
-                actorId: "actor", read: SurvivorsLoadTests.Resource);
+                actorId: "actor", secret: "camp", read: SurvivorsLoadTests.Resource);
         root.Inventory.Items.Where(predicate: item => !StandInItem(item: item))
                 .ShouldBe(expected: ordinary.Inventory.Items);
         root.Inventory.Items.Count(predicate: StandInItem).ShouldBe(expected: 3);
@@ -285,7 +285,7 @@ public sealed class CampFixtureTests
     public void CampFixture_OrdinaryStart_HasNoFixtureState()
     {
         var ordinary = FoundationSession.CreateFromResources(sessionId: "camp", playerId: "host", actorId: "actor",
-                read: SurvivorsLoadTests.Resource);
+                secret: "camp", read: SurvivorsLoadTests.Resource);
         ordinary.FixtureMode.ShouldBeNull();
         RunPublication root = Root(session: ordinary);
         root.Population.Survivors.ShouldNotContain(elementPredicate: row => row.Hostile);
@@ -500,7 +500,7 @@ public sealed class CampFixtureTests
     private static FoundationSession Camp(string mode)
     {
         return FoundationSession.CreateFromResources(sessionId: "camp", playerId: "host", actorId: "actor",
-                read: SurvivorsLoadTests.Resource, fixture: mode);
+                secret: "camp", read: SurvivorsLoadTests.Resource, fixture: mode);
     }
 
     private static long ExpectedX(string mode, RunDefinitions definitions)

@@ -22,7 +22,7 @@ namespace KingdomZombies.Core.Session;
 internal static class SessionOpening
 {
     internal static FoundationSession CreateFromResources(string sessionId, string playerId, string actorId,
-            Func<string, int, byte[]?> read, bool observeWorld = false, string? fixture = null)
+            string secret, Func<string, int, byte[]?> read, bool observeWorld = false, string? fixture = null)
     {
         var definitions = RunDefinitions.Load(read: read);
         RunWorld world = RunWorld.Foundation;
@@ -41,21 +41,26 @@ internal static class SessionOpening
         var configuredWorld = new RunWorld(origin: world.Origin, groundContactSubunits: world.GroundContactSubunits,
                 mainBuilding: world.MainBuilding, ranges: definitions.Ranges, defenses: world.Defenses,
                 blockers: world.Blockers, hostiles: world.Hostiles, anchors: world.Anchors);
-        return new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId,
+        return new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId, secret: secret,
                 world: configuredWorld, definitions: definitions, authoredCamp: true);
     }
 
 #if DEBUG
-    internal static FoundationSession CreateObserved(string sessionId, string playerId, string actorId)
+    internal static FoundationSession CreateObserved(string sessionId, string playerId, string actorId, string secret)
     {
-        return new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId,
+        return new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId, secret: secret,
                 world: RunWorld.Observed);
     }
 #endif
 
-    internal static RunPublication FirstPublication(string sessionId, string playerId, string actorId, RunWorld world,
-            RunDefinitions? definitions, string? fixtureMode, bool authoredCamp, IEnumerable<string>? destroyedPortals)
+    /// <summary>
+    /// Builds the first publication. The seeds of the campaign, of the wildlife and of the succession follow from the
+    /// secret alone. The saved run holds the seeds and never the secret.
+    /// </summary>
+    internal static RunPublication FirstPublication(string sessionId, string playerId, string actorId, string secret,
+            RunWorld world, RunDefinitions? definitions, bool authoredCamp, IEnumerable<string>? destroyedPortals)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(argument: secret);
         ArgumentNullException.ThrowIfNull(argument: world);
         world.Validate();
         definitions ??= RunDefinitions.Default;
@@ -80,15 +85,15 @@ internal static class SessionOpening
         (world, LootState loot) = RunDeathAndLoot.Reconcile(world: world, inventory: inventory,
                 loot: LootState.Empty, now: 0, delay: definitions.LootEmptyDelay);
         (world, RunCamp camp, RunCampaign campaign) = StartCamp(world: world, definitions: definitions,
-                sessionKey: fixtureMode ?? sessionId, authoredCamp: authoredCamp, destroyedPortals: destroyedPortals);
+                secret: secret, authoredCamp: authoredCamp, destroyedPortals: destroyedPortals);
         return new RunPublication(snapshot: snapshot, world: world, elapsedMilliseconds: 0,
                 definitions: definitions, population: population, inventory: inventory, combat: CombatState.Empty,
-                loot: loot, succession: RunSuccession.Start(sessionId: fixtureMode ?? sessionId), camp: camp,
+                loot: loot, succession: RunSuccession.Start(secret: secret), camp: camp,
                 campaign: campaign);
     }
 
     private static (RunWorld world, RunCamp camp, RunCampaign campaign) StartCamp(RunWorld world,
-            RunDefinitions definitions, string sessionKey, bool authoredCamp, IEnumerable<string>? destroyedPortals)
+            RunDefinitions definitions, string secret, bool authoredCamp, IEnumerable<string>? destroyedPortals)
     {
         string[] destroyed = destroyedPortals is null ? [] : [.. destroyedPortals];
         if (destroyed.Length > 0 && !authoredCamp)
@@ -97,7 +102,7 @@ internal static class SessionOpening
                     paramName: nameof(destroyedPortals));
         }
 
-        var camp = RunCamp.Initial(definitions: definitions, sessionKey: sessionKey);
+        var camp = RunCamp.Initial(definitions: definitions, secret: secret);
         if (authoredCamp)
         {
             SiteMap map = definitions.Camp.Sites;
@@ -112,6 +117,6 @@ internal static class SessionOpening
                 map: definitions.Camp.Sites);
         derived.Validate();
         return (derived, camp, authoredCamp ? RunCampaign.Initial(definitions: definitions, territory: camp.Territory,
-                sessionKey: sessionKey) : RunCampaign.Empty);
+                secret: secret) : RunCampaign.Empty);
     }
 }

@@ -24,7 +24,7 @@ public sealed class HaulPlanTests
     public void Plan_RandomPiles_KeepsWhatSinglePickupsKeep()
     {
         RunPublication root = CampSeamTests.Root(session: new(sessionId: "plan", playerId: "host",
-                actorId: "actor"));
+                actorId: "actor", secret: "plan"));
         var random = new Random(Seed: 3391);
         (int bags, int all, int none) = (0, 0, 0);
         for (int index = 0; index < 400; index++)

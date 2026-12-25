@@ -240,7 +240,7 @@ public sealed class FarCrowdTests
 
     private static RunDefinitions Definitions()
     {
-        return new FoundationSession(sessionId: "crowd", playerId: "host", actorId: "actor",
+        return new FoundationSession(sessionId: "crowd", playerId: "host", actorId: "actor", secret: "crowd",
                 world: RunWorld.Foundation, authoredCamp: true).Definitions;
     }
 

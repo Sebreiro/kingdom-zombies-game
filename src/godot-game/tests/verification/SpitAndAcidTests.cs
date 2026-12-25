@@ -592,7 +592,7 @@ public sealed class SpitAndAcidTests
     /// <summary>Gives an authored run whose only survivor stands at the place under the control of the host.</summary>
     internal static FoundationSession Field(decimal person)
     {
-        var session = new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor",
+        var session = new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor", secret: "combat",
                 world: CampOrderTests.Shifted(contactX: 0),
                 definitions: CampSafetyTests.Small(count: 1).Definitions, authoredCamp: true);
         Place(session: session, id: Person, at: person);

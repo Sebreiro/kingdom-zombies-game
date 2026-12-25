@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -491,13 +493,10 @@ public sealed class CampaignWireTests
     public void Hidden_Facts_AreInNoByte()
     {
         var room = new SurvivorsPublicationTests.Room(read: CampCoherenceTests.Packaged);
-        FoundationSession host = SurvivorsPublicationTests.Session(coordinator: room.Host);
+        FoundationSession host = Begin(coordinator: room.Host);
         FoundationCoordinator guest = room.Join(sender: 2);
         CampOrderTests.Seed(session: host, edit: root =>
-        {
-            CampaignRootTests.Section(root: root)["Seed"] = Seed;
-            root["Inventory"].ShouldNotBeNull()["NextItemId"] = 770_000_000;
-        });
+                root["Inventory"].ShouldNotBeNull()["NextItemId"] = 770_000_000);
         PortalDefenseTests.Blow(session: host, portal: "left.portal.1", id: "survivor-05");
         CampVictoryTests.Destroy(session: host, portal: "right.portal.1", id: "survivor-06");
         string[] waves = [.. Root(session: host).Campaign.Waves.Select(selector: wave => wave.Id)];
@@ -531,7 +530,10 @@ public sealed class CampaignWireTests
             sent.Contains(value: known, comparisonType: StringComparison.Ordinal).ShouldBeTrue(customMessage: known);
         }
 
-        foreach (string secret in _secrets.Concat(second: waves).Concat(second: items).Concat(
+        string[] seeds = [.. Seeds(root: root).Select(selector: seed => seed.ToString(
+                provider: CultureInfo.InvariantCulture))];
+        seeds.ShouldAllBe(elementPredicate: seed => seed.Length > 7);
+        foreach (string secret in _secrets.Concat(second: waves).Concat(second: items).Concat(second: seeds).Concat(
                 second: hidden.Select(selector: row => row.Id)))
         {
             sent.Contains(value: secret, comparisonType: StringComparison.OrdinalIgnoreCase).ShouldBeFalse(
@@ -539,14 +541,38 @@ public sealed class CampaignWireTests
         }
 
         CheckPortalRows(room: room);
+        Encoding.UTF8.GetString(bytes: host.CaptureRunSnapshot()).ShouldNotContain(expected: Secret);
     }
 
-    private const int Seed = 1_873_124_990;
+    /// <summary>
+    /// A host draws a new secret for each run. So no seed of a run follows from its session ID, which every guest has,
+    /// and two runs share no seed.
+    /// </summary>
+    [Fact]
+    public void Host_EachRun_HasSeedsThatNobodyCanCompute()
+    {
+        var known = new HashSet<int>();
+        for (int run = 0; run < 2; run++)
+        {
+            RunPublication root = Root(session: SurvivorsPublicationTests.Session(coordinator:
+                    new SurvivorsPublicationTests.Room(read: CampCoherenceTests.Packaged).Host));
+            string id = root.Snapshot.SessionId;
+            int[] computed = Seeds(root: Root(session: FoundationSession.CreateFromResources(sessionId: id,
+                    playerId: "host", actorId: "actor", secret: id, read: CampCoherenceTests.Packaged)));
+            foreach (int seed in Seeds(root: root).Concat(second: computed))
+            {
+                known.Add(item: seed).ShouldBeTrue();
+            }
+        }
+    }
+
+    /// <summary>The secret of the run whose messages are searched.</summary>
+    private const string Secret = "7C1E94D2B85F40A6936D0F2BE1A7C358";
 
     /// <summary>What no message may have, in any case of its letters: the members with their quotation marks.</summary>
     private static readonly string[] _secrets =
     [
-        "1873124990", "\"Seed\"", "\"Waves\"", "\"ReadyAt\"", "\"TriggeredAt\"", "\"Released\"",
+        Secret, "\"Seed\"", "\"Waves\"", "\"ReadyAt\"", "\"TriggeredAt\"", "\"Released\"",
         "\"NextTrigger\"", "\"LastDefenseAt\"", "retaliation", "wave.", "left.portal.2", "left.portal.3",
         "right.portal.2", "right.portal.3",
     ];
@@ -575,6 +601,23 @@ public sealed class CampaignWireTests
         ("Outcome", "{\"VictoryAt\":null,\"VictoryDay\":null,\"Dismissed\":true,\"DefeatAt\":5,\"DefeatDay\":1,"
                 + "\"MainDestroyed\":true,\"NoSurvivors\":false}"),
     ];
+
+    /// <summary>Gives a new host its run, started in the ordinary way, but with a secret that the test knows.</summary>
+    private static FoundationSession Begin(FoundationCoordinator coordinator)
+    {
+        FieldInfo field = typeof(FoundationCoordinator).GetField(name: "_session",
+                bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance).ShouldNotBeNull();
+        var session = FoundationSession.CreateFromResources(sessionId: SurvivorsPublicationTests.Session(
+                coordinator: coordinator).Snapshot.SessionId, playerId: "host", actorId: "actor", secret: Secret,
+                read: CampCoherenceTests.Packaged);
+        field.SetValue(obj: coordinator, value: session);
+        return session;
+    }
+
+    private static int[] Seeds(RunPublication root)
+    {
+        return [root.Campaign.Seed, root.Camp.Resources.WildlifeSeed, root.Succession.Seed];
+    }
 
     /// <summary>
     /// Asserts that each portal row in every packet has the five public members and no other one. The structures of the

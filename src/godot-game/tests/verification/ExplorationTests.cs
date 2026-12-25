@@ -302,7 +302,7 @@ public sealed class ExplorationTests
     private static FoundationSession Packaged()
     {
         return FoundationSession.CreateFromResources(sessionId: "world", playerId: "host", actorId: "actor",
-                read: SurvivorsLoadTests.Resource);
+                secret: "world", read: SurvivorsLoadTests.Resource);
     }
 
     private static RunPublication Root(FoundationSession session)

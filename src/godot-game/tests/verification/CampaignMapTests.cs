@@ -310,7 +310,7 @@ public sealed class CampaignMapTests
     private static FoundationSession Opened(Func<string, int, byte[]?> read)
     {
         return FoundationSession.CreateFromResources(sessionId: "world", playerId: "host", actorId: "actor",
-                read: read);
+                secret: "world", read: read);
     }
 
     /// <summary>Reads the packaged tables with a change in the map file.</summary>

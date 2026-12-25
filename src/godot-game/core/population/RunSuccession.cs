@@ -9,10 +9,10 @@ namespace KingdomZombies.Core.Population;
 /// <summary>Orders explicit post-death requests and leases untouched existing survivors.</summary>
 internal static class RunSuccession
 {
-    internal static SuccessionState Start(string sessionId)
+    internal static SuccessionState Start(string secret)
     {
         uint hash = 2166136261;
-        foreach (char unit in sessionId)
+        foreach (char unit in secret)
         {
             hash = unchecked((hash ^ unit) * 16777619);
         }

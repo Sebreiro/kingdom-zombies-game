@@ -29,7 +29,7 @@ public sealed class FoundationLanProtocolTests
         guest.Join(address: "test", port: 24680);
         guest.Update(elapsedMilliseconds: 0);
         string attempt = port.Sent.Single().Envelope.AttemptId;
-        var session = new FoundationSession(sessionId: "s", playerId: "host", actorId: "a1");
+        var session = new FoundationSession(sessionId: "s", playerId: "host", actorId: "a1", secret: "s");
         session.AddParticipant(bindingId: "b2", playerId: "guest", actorId: "a2", label: "Guest").ShouldBeTrue();
         var baseline = new FoundationEnvelope(kind: "baseline", sessionId: "s", playerId: "guest", actorId: "a2",
                 bindingId: "b2", revision: session.Snapshot.Revision, snapshot: session.Snapshot, attemptId: attempt);
@@ -78,7 +78,7 @@ public sealed class FoundationLanProtocolTests
         guest.Join(address: "test", port: 24680);
         guest.Update(elapsedMilliseconds: 0);
         string attempt = port.Sent.Single().Envelope.AttemptId;
-        var session = new FoundationSession(sessionId: "s", playerId: "host", actorId: "a1");
+        var session = new FoundationSession(sessionId: "s", playerId: "host", actorId: "a1", secret: "s");
         session.AddParticipant(bindingId: "b2", playerId: "guest", actorId: "a2", label: "Guest").ShouldBeTrue();
         port.Enqueue(sender: 1, envelope: new FoundationEnvelope(kind: "baseline", sessionId: "s",
                 playerId: "guest", actorId: "a2", bindingId: "b2", revision: session.Snapshot.Revision,
@@ -190,7 +190,7 @@ public sealed class FoundationLanProtocolTests
                 .ShouldBe(expected: ids.Length);
         foreach (string id in ids)
         {
-            var session = new FoundationSession(sessionId: "s", playerId: "host", actorId: "host-actor");
+            var session = new FoundationSession(sessionId: "s", playerId: "host", actorId: "host-actor", secret: "s");
             session.AddParticipant(bindingId: "guest", playerId: "guest", actorId: id, label: "Guest").ShouldBeTrue();
             var state = new FoundationEnvelope(kind: "state", sessionId: "s", revision: session.Snapshot.Revision,
                     snapshot: session.Snapshot);

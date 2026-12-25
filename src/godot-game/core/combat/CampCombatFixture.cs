@@ -127,7 +127,7 @@ internal static class CampCombatFixture
         var configuredWorld = new RunWorld(origin: world.Origin, groundContactSubunits: world.GroundContactSubunits,
                 mainBuilding: world.MainBuilding, ranges: definitions.Ranges, defenses: world.Defenses,
                 blockers: world.Blockers, hostiles: world.Hostiles, anchors: world.Anchors);
-        var session = new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId,
+        var session = new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId, secret: mode,
                 world: configuredWorld, definitions: definitions, fixtureMode: mode, authoredCamp: true,
                 destroyedPortals: DestroyedPortals(mode: mode, definitions: definitions));
         if (mode is "camp-siege")

@@ -955,7 +955,7 @@ public sealed class ZombieRetreatTests
     /// <summary>Gives a run of 1 ms with the survivor on the left side and these destroyed portals.</summary>
     private static FoundationSession Run(string destroyed = "", int people = 1)
     {
-        var session = new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor",
+        var session = new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor", secret: "combat",
                 world: CampOrderTests.Shifted(contactX: 0),
                 definitions: CampSafetyTests.Small(count: people).Definitions, authoredCamp: true,
                 destroyedPortals: destroyed.Split(separator: ',', options: StringSplitOptions.RemoveEmptyEntries));

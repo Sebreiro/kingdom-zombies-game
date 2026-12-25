@@ -22,7 +22,7 @@ public sealed class ContainerDepthTests
     {
         RunDefinitions definitions = RunDefinitions.Default;
         RunPopulation population = CampSeamTests.Root(session: new(sessionId: "depth", playerId: "host",
-                actorId: "actor")).Population;
+                actorId: "actor", secret: "depth")).Population;
         var random = new Random(Seed: 1107);
         int[] answers = new int[2];
         int rings = 0;
