@@ -249,7 +249,18 @@ try {
                 'pointer' {
                     if ($method -ne 'physical-SendInput' -or -not ($request.x -is [ValueType]) -or
                         -not ($request.y -is [ValueType])) { throw 'DRIVER_POINTER_METHOD' }
-                    Move-OwnedPointer $subjectId $window ([int]$request.x) ([int]$request.y)
+                    try { Move-OwnedPointer $subjectId $window ([int]$request.x) ([int]$request.y) }
+                    catch {
+                        # The release still fails, but a button that this driver holds must not stay down on the desktop.
+                        $release=$request.pressed -is [bool] -and -not $request.pressed
+                        if ($release -and $request.button -eq 'left' -and $mouseHeld) {
+                            [LanDesktop]::MouseButton($false);$mouseHeld=$false
+                        }
+                        if ($release -and $request.button -eq 'right' -and $rightHeld) {
+                            [LanDesktop]::MouseButton($false,$true);$rightHeld=$false
+                        }
+                        throw
+                    }
                     if ($request.button -in 'left','right' -and $request.pressed -is [bool]) {
                         $pressed=[bool]$request.pressed
                         $isRight=$request.button -eq 'right'

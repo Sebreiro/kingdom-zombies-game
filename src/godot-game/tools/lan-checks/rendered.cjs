@@ -25,7 +25,7 @@ function lines(file){
 function draws(peer){return lines(path.join(peer.directory,'draws.ndjson'));}
 function actor(draw,id){return draw?.actors?.find(row=>row.actorId===id);}
 async function until(peers,predicate,label,milliseconds=12000){
-  milliseconds=peers.find(peer=>peer.budget)?.budget(milliseconds)??milliseconds;
+  milliseconds=peers.find(peer=>peer.budget)?.budget(milliseconds,label)??milliseconds;
   const deadline=now()+BigInt(milliseconds)*1000000n;
   while(now()<deadline){for(const peer of peers)e.requireTrue(!peer.error&&!peer.exit,'RENDERED_PROCESS_LOST '+peer.role+' '+peer.output?.slice(-1000));
     const result=predicate();if(result)return result;await delay(2);}

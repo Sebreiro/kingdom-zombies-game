@@ -113,6 +113,9 @@ function launch(context,role,port,retainedRoot=null){
   return peer;
 }
 async function waitFor(peers,deadline,predicate,message){
+  // A driver can give its peers a limit for more than one wait; rendered.cjs asks it in the same way.
+  const budget=peers.find(peer=>peer.budget)?.budget;
+  if(budget)deadline=Math.min(deadline,Date.now()+budget(deadline-Date.now(),message));
   while(Date.now()<deadline){for(const peer of peers){if(peer.error)throw peer.error;if(peer.exit&&!peer.expectedTermination)throw new Error('CHILD_EXIT '+peer.role+' '+JSON.stringify(peer.exit)+' '+peer.output.slice(-1500));}
     const result=predicate();if(result)return result;await delay(25);}
   throw new Error('SUBJECT_TIMEOUT '+message);
