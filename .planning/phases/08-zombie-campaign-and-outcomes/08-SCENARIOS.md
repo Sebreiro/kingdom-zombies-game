@@ -326,7 +326,7 @@ Real time of one row on the development machine, without the start of the proces
 | `campaign.headless.nights` | 129.4 s | 190 s |
 | `campaign.headless.sources` | 86.0 s | 130 s |
 | `campaign.headless.defenders` | 36.7 s | 60 s |
-| `campaign.headless.retaliation` | 29.4 s | 60 s |
+| `campaign.headless.retaliation` | 36.8 s | 60 s |
 | `campaign.headless.archetypes` | 189.4 s | 270 s |
 | `campaign.headless.belongings` | 127.1 s | 180 s |
 | `campaign.headless.retreat` | 262.1 s | 370 s |
@@ -358,6 +358,8 @@ The rules that say what must never happen are in `src/godot-game/tests/scenarios
 | `living-count` | AC-28 | `campaign.headless.retaliation` |
 | `rally-charge` | AC-38 | `campaign.headless.assault`, `campaign.headless.lan.orders` |
 | `hidden-place` | AC-26, AC-51 | `campaign.headless.exploration` and all LAN rows |
+
+A guest gets the list of near things and the world in two messages. In the group run of 8f1644fe the list of one guest was one message ahead twice, and it named a corpse one record before the world had its row. So `hidden-place` excuses a name in a list that is newer than the world, but the first world of that revision must have the row. Its two subjects are older than this rule, so their `revision` is only the number of the record.
 
 `basic.repository` runs the target with all subjects. This command tries one bad subject by hand and must fail with the text of its `note`:
 
