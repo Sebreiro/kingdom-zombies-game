@@ -18,8 +18,8 @@
     {
       "id": "file.913d8941c01c0b9691a7",
       "path": "docs/content/fields.md",
-      "bytes": 2840303,
-      "sha256": "b253f9e62e4a56685ca20db5a989ea8bca301b35a94543463791523bd3604df1",
+      "bytes": 2841755,
+      "sha256": "35f3ff21da83d81bf7afea090038affd93f0d240ae4d479f5ca999bde2b65519",
       "version": 1,
       "role": "source-support"
     },
@@ -675,7 +675,7 @@
       "id": "file.1de392368b796634707d",
       "path": "src/godot-game/content/fixtures/crowds.json",
       "bytes": 207148,
-      "sha256": "4d3124bcd6f753be6cdf935396c32b7626231872e82ee048d4e4de035250a8e1",
+      "sha256": "a1d82db2ecc13e60100a315dd5324353c4c5e4e2df31b8e2eb562cac82b65768",
       "version": 1,
       "role": "runtime"
     },
@@ -755,15 +755,15 @@
       "id": "file.b06c3bcbf43bbc4a501b",
       "path": "src/godot-game/content/packs/compatibility.json",
       "bytes": 1123,
-      "sha256": "28de4ee0d61ea6c449841023d9545d8c96b1f1052dbf49998513f33e68bdb8ba",
+      "sha256": "833ea24d36a8c06ecce85b349bd30e726bdbf77fa458d2733310dcf03e736822",
       "version": 1,
       "role": "runtime"
     },
     {
       "id": "file.57673fff3376dd37185b",
       "path": "src/godot-game/content/packs/corpses-wildlife.json",
-      "bytes": 30202,
-      "sha256": "843eec7baf7082ae1a5253282ffe797e9261b4783204573e08324caf50e26783",
+      "bytes": 30581,
+      "sha256": "6ed6e2ce2047c3044d0d7f3281f686e510f6fe8dfc4ba300a9ec8f7bdb38e6c2",
       "version": 1,
       "role": "runtime"
     },
@@ -778,8 +778,8 @@
     {
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
-      "bytes": 86738,
-      "sha256": "178b3924c55df7b27f32e0153d45242286876e659aae947c379c95e74018e72e",
+      "bytes": 86734,
+      "sha256": "a98b109e65b62eb3641d5c33d5cfedc257cf7ec137ad798ea030bd4638100d4d",
       "version": 1,
       "role": "runtime"
     },
@@ -850,8 +850,8 @@
     {
       "id": "file.439290d849049e1308b4",
       "path": "src/godot-game/content/packs/text-data.json",
-      "bytes": 248012,
-      "sha256": "ad29e8ea4575e33932b7638bbdc0ca71f84bfba4c6ad72e4feaa47d017c29ff9",
+      "bytes": 248244,
+      "sha256": "5153d35ea8f26dd19d2007176260eafb094fb6afb50073b293bc997fed7a4698",
       "version": 1,
       "role": "runtime"
     },
@@ -867,7 +867,7 @@
       "id": "file.0af63ae8483f5520c338",
       "path": "src/godot-game/content/packs/ui-camp.json",
       "bytes": 2212,
-      "sha256": "065e6f410dc108131596267e504649716822216bd4987c7e292fbfcec27ded72",
+      "sha256": "0b46dcf1d70e4312ce9aef0d485dfc53249cd032a3f08fae697d6430d4503315",
       "version": 1,
       "role": "runtime"
     },
@@ -986,24 +986,24 @@
     {
       "id": "file.7c253f7b2100e01272d9",
       "path": "src/godot-game/content/text/en.json",
-      "bytes": 680978,
-      "sha256": "3bafd5f63ba95b26f2f36dce2c99a7d0895bd56bc9572315d1c6c4ea8281d8b8",
+      "bytes": 686286,
+      "sha256": "e5abe52e4a71d10a164bd84ac7cb430e82b19dd8d70c99580b925ed15a824e90",
       "version": 1,
       "role": "runtime"
     },
     {
       "id": "file.de1afe83caa6895d4f03",
       "path": "src/godot-game/content/text/expanded.json",
-      "bytes": 731639,
-      "sha256": "0718588b1725e409e13d66a2fca9ef7039a4b69544e6f1e81e94e2c6fe6e5066",
+      "bytes": 738611,
+      "sha256": "bef5b106a1ed1b27d1c6492477c5d08a2df1058392d62d62dbd452e21efa9ef5",
       "version": 1,
       "role": "runtime"
     },
     {
       "id": "file.ba60dc134f747b437e1c",
       "path": "src/godot-game/content/ui/camp-panels.json",
-      "bytes": 48012,
-      "sha256": "740bce6cd0cc8001822f1727d830b4996a69b845d894eacb80a2dc6af4e0628b",
+      "bytes": 69029,
+      "sha256": "a941dc200a2b7da0d9a1798349a64ddabf81233dfda5b2c780ee41c2838244e4",
       "version": 1,
       "role": "runtime"
     },
@@ -1131,7 +1131,7 @@
       "id": "file.8ad5f271f27a8b5b02f4",
       "path": "tools/phase4/required-cases.json",
       "bytes": 582588,
-      "sha256": "41a05283bbe85c66ca31c684c616fdd37f76b0dc5abfe680a91f50bc3d96cd74",
+      "sha256": "1d3778cafcfd2601c71c63ded7dcf44290b4ef4118f05e8611df089b2bf11b65",
       "version": 1,
       "role": "source-support"
     }
@@ -1436,6 +1436,7 @@
       ],
       "dependencies": [
         "file.28ecc8b4628d64965b27",
+        "file.331bfcd205e14d8c6b12",
         "file.3e777703b743c10265d3",
         "file.489225182479822108b2",
         "file.496eb1ea251163291057",
@@ -1443,6 +1444,7 @@
         "file.57673fff3376dd37185b",
         "file.6d61b47b9b52574a102f",
         "file.9576c69175bc4d0ed95b",
+        "file.a3886db59a9e11153b26",
         "file.ca0381352bc177d69dc5"
       ],
       "sharedFileId": "shared.file.57673fff3376dd37185b",
@@ -1471,6 +1473,7 @@
       ],
       "dependencies": [
         "file.28ecc8b4628d64965b27",
+        "file.331bfcd205e14d8c6b12",
         "file.3e777703b743c10265d3",
         "file.489225182479822108b2",
         "file.496eb1ea251163291057",
@@ -1478,6 +1481,7 @@
         "file.57673fff3376dd37185b",
         "file.6d61b47b9b52574a102f",
         "file.9576c69175bc4d0ed95b",
+        "file.a3886db59a9e11153b26",
         "file.ca0381352bc177d69dc5"
       ],
       "sharedFileId": "shared.file.57673fff3376dd37185b",
@@ -1548,6 +1552,7 @@
       ],
       "dependencies": [
         "file.28ecc8b4628d64965b27",
+        "file.331bfcd205e14d8c6b12",
         "file.3e777703b743c10265d3",
         "file.489225182479822108b2",
         "file.496eb1ea251163291057",
@@ -1555,6 +1560,7 @@
         "file.57673fff3376dd37185b",
         "file.6d61b47b9b52574a102f",
         "file.9576c69175bc4d0ed95b",
+        "file.a3886db59a9e11153b26",
         "file.ca0381352bc177d69dc5"
       ],
       "sharedFileId": "shared.file.57673fff3376dd37185b",
@@ -2039,6 +2045,7 @@
       ],
       "dependencies": [
         "file.28ecc8b4628d64965b27",
+        "file.331bfcd205e14d8c6b12",
         "file.3e777703b743c10265d3",
         "file.489225182479822108b2",
         "file.496eb1ea251163291057",
@@ -2046,6 +2053,7 @@
         "file.57673fff3376dd37185b",
         "file.6d61b47b9b52574a102f",
         "file.9576c69175bc4d0ed95b",
+        "file.a3886db59a9e11153b26",
         "file.ca0381352bc177d69dc5"
       ],
       "sharedFileId": "shared.file.57673fff3376dd37185b",
@@ -2270,6 +2278,7 @@
       ],
       "dependencies": [
         "file.28ecc8b4628d64965b27",
+        "file.331bfcd205e14d8c6b12",
         "file.3e777703b743c10265d3",
         "file.489225182479822108b2",
         "file.496eb1ea251163291057",
@@ -2277,6 +2286,7 @@
         "file.57673fff3376dd37185b",
         "file.6d61b47b9b52574a102f",
         "file.9576c69175bc4d0ed95b",
+        "file.a3886db59a9e11153b26",
         "file.ca0381352bc177d69dc5"
       ],
       "sharedFileId": "shared.file.57673fff3376dd37185b",
