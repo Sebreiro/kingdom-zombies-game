@@ -252,12 +252,18 @@ public sealed class CampaignTableRuleTests
     /// is refused with file, field, value and reason. The fields that only describe the game to an author are listed.
     /// </summary>
     [Theory]
-    [InlineData(Zombies, "common.skin common.equipmentAppearance archetypes.label")]
-    [InlineData(Loot, "generation.continuingSources generation.exceptions")]
-    [InlineData(Progression, "")]
-    [InlineData(Portals, "")]
-    public void EveryField_IsReadAndNamed(string path, string described)
+    [InlineData(Zombies)]
+    [InlineData(Loot)]
+    [InlineData(Progression)]
+    [InlineData(Portals)]
+    public void EveryField_IsReadAndNamed(string path)
     {
+        string[] described = path switch
+        {
+            Zombies => ["archetypes.label", "common.equipmentAppearance", "common.skin"],
+            Loot => ["generation.continuingSources", "generation.exceptions"],
+            _ => [],
+        };
         var unread = new SortedSet<string>(comparer: StringComparer.Ordinal);
         foreach (string field in Fields(node: Table(path: path), at: "").Where(predicate: field =>
                 field is not "/id" and not "/version"))
@@ -283,8 +289,7 @@ public sealed class CampaignTableRuleTests
             }
         }
 
-        string.Join(separator: ' ', values: unread).ShouldBe(expected: string.Join(separator: ' ', values:
-                described.Split(separator: ' ').Order(comparer: StringComparer.Ordinal)));
+        unread.ShouldBe(expected: described);
     }
 
     /// <summary>
