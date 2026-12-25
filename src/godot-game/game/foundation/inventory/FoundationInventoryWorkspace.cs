@@ -122,6 +122,9 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     /// <summary>Gets the last left or right item press and the branch it took, for read-only observation.</summary>
     internal InventoryModelItemPress? LastPress => PanePointer.LastPress;
 
+    /// <summary>Gets the last left click on an item and what it did, for read-only observation.</summary>
+    internal InventoryModelItemClick? LastClick => PanePointer.LastClick;
+
     internal void Observe(FoundationRunReadback? readback, string? owner, long epoch, bool connected)
     {
         _gateway.RequireThread();

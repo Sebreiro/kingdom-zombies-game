@@ -1079,7 +1079,7 @@ test('ExplainPress_FailedWait_NamesLastItemPress', async t => {
   const peer = fakePeer(scratch(t), 'solo', 4100);
   const press = {Sequence: 3, Item: 25, External: true, Button: 'left', CtrlFlag: false, CtrlHeld: true,
     ShiftFlag: false, ShiftHeld: false, DrawnToken: 4, ExternalToken: 4, Pending: null, ExternalPending: false,
-    ExternalKind: 'Stash', Branch: 'quick'};
+    ExternalKind: 'Stash', FreeSlot: null, Equipped: false, Branch: 'quick'};
   assert.equal(run.pressMark(peer), 0);
   const draw = writeDraw(peer, {survivors: {World: {}, ItemPress: press}}, []);
   assert.deepEqual(run.itemPress(draw), press);
@@ -1098,7 +1098,7 @@ test('PressSince_StalePressAfterReopen_ReportsNoneSinceClick', async t => {
   const peer = fakePeer(scratch(t), 'solo', 4101);
   const press = sequence => ({Sequence: sequence, Item: 25, External: true, Button: 'left', CtrlFlag: false,
     CtrlHeld: true, ShiftFlag: false, ShiftHeld: false, DrawnToken: 4, ExternalToken: 4, Pending: null,
-    ExternalPending: false, ExternalKind: 'Stash', Branch: 'quick'});
+    ExternalPending: false, ExternalKind: 'Stash', FreeSlot: null, Equipped: false, Branch: 'quick'});
   writeDraw(peer, {survivors: {World: {}, ItemPress: press(1)}}, []);
   writeDraw(peer, {survivors: {World: {}}}, []);
   const mark = run.pressMark(peer);

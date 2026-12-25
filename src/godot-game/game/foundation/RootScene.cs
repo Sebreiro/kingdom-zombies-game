@@ -196,9 +196,10 @@ internal sealed class RootScene : IDisposable
                 inventorySlots: _inventory.VisibleSlotCount,
                 nearby: (_inventory.ExternalKind, _inventory.ExternalPage),
                 inventoryDetails: _inventory.FocusDetailsVisible, hud: _hud.Current, spectator: _spectator.State,
-                itemPress: _inventory.LastPress, clock: _hud.Clock, cues: _campAudio.Played,
-                camp: _camp.Observation, worldCues: _campCues.Visible, cueShown: _campCues.Shown,
-                campArt: _appearance?.CampArt, runMenu: _runMenu.Describe, sounds: _sound.Observe);
+                itemPress: _inventory.LastPress, itemClick: _inventory.LastClick, clock: _hud.Clock,
+                cues: _campAudio.Played, camp: _camp.Observation, worldCues: _campCues.Visible,
+                cueShown: _campCues.Shown, campArt: _appearance?.CampArt, runMenu: _runMenu.Describe,
+                sounds: _sound.Observe);
     }
 
     internal void Reset()

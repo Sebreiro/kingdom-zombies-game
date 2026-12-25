@@ -135,8 +135,8 @@ internal sealed class InventoryPaneScreen
     }
 
     /// <summary>
-    /// Draws the key hints from the left end of their row. Quick transfer needs an open external inventory. A hint that
-    /// would leave the row, where the clock begins, is left out with all hints after it.
+    /// Draws the key hints from the left end of their row. A hint that would leave the row, where the clock begins, is
+    /// left out with all hints after it.
     /// </summary>
     internal void DrawKeyHints(Control parent)
     {
@@ -146,16 +146,13 @@ internal sealed class InventoryPaneScreen
         _layout.Put(control: hints, frame: row);
         parent.AddChild(node: hints);
         float left = 0;
-        foreach ((string keys, string text, bool external) in _hints)
+        foreach ((string keys, string text) in _hints)
         {
-            if (external && _owner.External is null)
-            {
-                continue;
-            }
-
             Label box = _layout.Caption(parent: hints, text: keys, height: row.Height);
             box.AddThemeStyleboxOverride(name: "normal", stylebox: KeyBox());
+            box.AddThemeFontSizeOverride(name: "font_size", fontSize: HintText);
             Label caption = Quiet(parent: hints, text: text, height: row.Height);
+            caption.AddThemeFontSizeOverride(name: "font_size", fontSize: HintText);
             float middle = left + box.GetCombinedMinimumSize().X + KeyGap;
             float end = middle + caption.GetCombinedMinimumSize().X;
             if (end > row.Width)
@@ -173,13 +170,15 @@ internal sealed class InventoryPaneScreen
 
     private const float NoteGap = 12;
     private const float KeyGap = 6;
-    private const float HintGap = 16;
+    private const float HintGap = 12;
+    /// <summary>The font size of the key hints. It is small enough for all of them to fit their row.</summary>
+    private const int HintText = 13;
 
-    /// <summary>The keys and what they do. The last value tells whether the hint needs an external inventory.</summary>
-    private static readonly (string keys, string text, bool external)[] _hints =
+    /// <summary>The keys and what they do, the most important first.</summary>
+    private static readonly (string keys, string text)[] _hints =
     [
-        ("R", "Rotate", false), ("Ctrl + click", "Quick transfer", true), ("Shift + drag", "Split", false),
-        ("Right click", "Actions", false),
+        ("Click", "Open / use"), ("Ctrl + click", "Move / equip"), ("Right click", "Actions"),
+        ("Shift + drag", "Split"), ("R", "Rotate"),
     ];
 
     private readonly FoundationInventoryWorkspace _owner;
