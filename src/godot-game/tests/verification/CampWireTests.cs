@@ -827,6 +827,16 @@ public sealed class CampWireTests
                 body: Edit(source: near.header, change: node => node["Tools"] = null)));
         Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: near),
                 body: Edit(source: near.header, change: node => First(node: node, name: "Tools")["Stock"] = -1)));
+        string many = "[" + string.Join(separator: ',', values: Enumerable.Range(start: 0, count: 33)
+                .Select(selector: job => "{\"Role\":\"job-" + job + "\",\"Stock\":1}")) + "]";
+        foreach (string tools in (string[])["{}", "[7]", "[{\"Role\":\"a\"}]", "[{\"Role\":\"\",\"Stock\":1}]",
+            "[{\"Role\":\"a\",\"Stock\":1,\"More\":1}]",
+            "[{\"Role\":\"a\",\"Stock\":1},{\"Role\":\"a\",\"Stock\":2}]", many])
+        {
+            Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: near),
+                    body: Edit(source: near.header, change: node => node["Tools"] = JsonNode.Parse(json: tools))));
+        }
+
         Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: away),
                 body: Edit(source: away.header, change: node => node["Tools"] = new JsonArray())));
         Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: near),
