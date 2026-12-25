@@ -72,6 +72,7 @@ public sealed class CampFixtureTests
                 .MaximumHealth;
         AddDefense(session: session, id: TargetWall, x: Site(sites: definitions.Camp.Sites.Walls,
                 side: MapSide.Left, ordinal: 1), isWall: true, health: health);
+        WarriorHaulTests.Explore(session: session);
         long revision = session.Snapshot.Revision;
         Strike(session: session, attacker: RunCombatFixture.CampRanged, target: TargetWall, sequence: 1)
                 .ShouldBe(expected: ("Accepted", false, revision + 1));
@@ -260,7 +261,9 @@ public sealed class CampFixtureTests
         arrow.SourceId.ShouldBe(expected: RunCombatFixture.CampRanged);
     }
 
-    /// <summary>The guest wire accepts every camp mode's public world at start and with an arrow in flight.</summary>
+    /// <summary>
+    /// The guest wire accepts every camp mode's public world at start and with an arrow in flight over explored ground.
+    /// </summary>
     [Theory]
     [InlineData("camp")]
     [InlineData("camp-breach")]
@@ -274,6 +277,7 @@ public sealed class CampFixtureTests
                 .Select(selector: row => row.GetProperty(propertyName: "Id").GetString())
                 .Where(predicate: id => FixtureId(id: id))
                 .ShouldBe(expected: _standIns, ignoreOrder: true);
+        WarriorHaulTests.Explore(session: session);
         Shoot(session: session);
         JsonElement flight = session.ReadRunPublic().ShouldNotBeNull().world;
         flight.GetProperty(propertyName: "Arrows").GetArrayLength().ShouldBe(expected: 1);
