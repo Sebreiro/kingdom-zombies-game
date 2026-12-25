@@ -367,7 +367,8 @@ runner.registerCase('appearance.corpses', {
   setup: 'Strict current build, the rig scenes with the fits document, the item and common sources and the owning '
     + 'Core and game assemblies',
   actions: ['Collapse all 8 rig bodies in both facings through the death clip to the persistent corpse',
-    'Remove and repopulate the current gear, the selected pile and the wildlife meat',
+    'Remove and repopulate the current gear, the selected pile and the wildlife meat, and hold the hammer, the axe '
+      + 'and potatoes in both',
     'Repeat silent resets and restores and enforce lifetime and resource isolation',
     'Refuse changed corpse bindings and missing or changed rig sources by name'],
   expected: 'Each corpse is one frozen rig of its body that shows exactly the fitted layers of its remaining gear '
