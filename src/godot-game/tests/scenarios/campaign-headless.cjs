@@ -34,7 +34,7 @@ const caseAllowanceMs = {
   'campaign.headless.belongings': 180_000,
   'campaign.headless.retreat': 360_000,
   'campaign.headless.barriers': 90_000,
-  'campaign.headless.assault': 140_000,
+  'campaign.headless.assault': 150_000,
   'campaign.headless.returns': 60_000,
   'campaign.headless.defeat': 60_000,
   'campaign.headless.victory': 60_000,

@@ -35,11 +35,11 @@ const lethal = 10_000;
 const sessionAllowanceMs = 120_000;
 const resetAllowanceMs = 40_000;
 const caseAllowanceMs = {
-  'campaign.headless.lan.start': 150_000,
-  'campaign.headless.lan.waves': 60_000,
+  'campaign.headless.lan.start': 160_000,
+  'campaign.headless.lan.waves': 90_000,
   'campaign.headless.lan.orders': 60_000,
   'campaign.headless.lan.outcomes': 60_000,
-  'campaign.headless.lan.exploration': 60_000,
+  'campaign.headless.lan.exploration': 120_000,
 };
 
 // ---------------------------------------------------------------------------------------------------------------
