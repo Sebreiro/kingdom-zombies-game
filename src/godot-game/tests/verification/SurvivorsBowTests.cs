@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
@@ -322,6 +324,90 @@ public sealed class SurvivorsBowTests
         Combat(session: split).Arrows.ShouldBeEmpty();
         SurvivorsDeathTests.Loot(session: whole).Deaths.Count.ShouldBe(expected: lethal ? 1 : 0);
         SurvivorsDeathTests.Loot(session: split).Deaths.Count.ShouldBe(expected: lethal ? 1 : 0);
+    }
+
+    /// <summary>
+    /// A guest sends the wildest aims that a changed client can send. Each one is refused as invalid or gives an arrow
+    /// that flies and ends. The run goes on for everybody, and it saves and loads with the arrow in the air.
+    /// </summary>
+    [Theory]
+    [InlineData("-8000.0000000001", "1000000000", "Accepted")]
+    [InlineData("-7999.9999999999", "1000000000", "Accepted")]
+    [InlineData("-8000.0000000001", "-1000000000", "Accepted")]
+    [InlineData("-8000.0000000001", "1600.0000000001", "Accepted")]
+    [InlineData("-8000", "1000000000", "Accepted")]
+    [InlineData("-8000", "-1000000000", "Accepted")]
+    [InlineData("-8000", "1600.0000000001", "Accepted")]
+    [InlineData("1000000000", "1600.0000000001", "Accepted")]
+    [InlineData("-1000000000", "1000000000", "Accepted")]
+    [InlineData("-8000", "1600", "InvalidAim")]
+    [InlineData("1000000000.1", "1600", "InvalidAim")]
+    [InlineData("0", "-1e300", "InvalidAim")]
+    [InlineData("1e999", "1600", "InvalidAim")]
+    [InlineData("\"NaN\"", "1600", "InvalidAction")]
+    [InlineData("0", "\"-Infinity\"", "InvalidAction")]
+    public void Attack_WildAimOfAGuest_NeverStopsTheRun(string x, string y, string status)
+    {
+        FoundationSession session = SurvivorsMeleeTests.Start();
+        ItemActionController guest = SurvivorsDeathTests.Join(session: session);
+        string shooter = session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId;
+        CampOrderTests.Seed(session: session, edit: root => CampSafetyTests.Move(root: root, id: shooter, x: -8000));
+        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand", owner: shooter);
+        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand", owner: shooter);
+        session.Step(elapsedMilliseconds: 16);
+        using var request = JsonDocument.Parse(json: "{\"AimX\":" + x + ",\"AimY\":" + y + "}");
+        session.DispatchRunAction(identity: ("combat", "guest", "guest-player"),
+                key: (shooter, guest.Generation, 1), kind: "attack", request: request.RootElement).status
+                .ShouldBe(expected: status);
+        Combat(session: session).Arrows.Length.ShouldBe(expected: status is "Accepted" ? 1 : 0);
+        session.TryRestoreRunSnapshot(data: session.CaptureRunSnapshot(), error: out string? error).ShouldBeTrue(
+                customMessage: error);
+        long now = 16;
+        foreach (long step in new long[] { 1, 15, 16, 1000, 20_000 })
+        {
+            session.Step(elapsedMilliseconds: step);
+            now += step;
+            session.Snapshot.Participants[0].Actor.ElapsedMilliseconds.ShouldBe(expected: now);
+        }
+
+        Combat(session: session).Arrows.ShouldBeEmpty();
+        CampOrderTests.RoundTrip(session: session);
+    }
+
+    /// <summary>
+    /// A save with a projectile that hardly moves or hardly falls, or that is as fast as a save allows, loads and goes
+    /// on until the projectile ends.
+    /// </summary>
+    [Fact]
+    public void Restore_WildProjectile_NeverStopsTheRun()
+    {
+        FoundationSession session = SurvivorsMeleeTests.Start();
+        SurvivorsMeleeTests.Enemy(session: session, id: "near", x: -5000);
+        _ = ArmBow(session: session);
+        Loose(session: session).Status.ShouldBe(expected: CombatStatus.Accepted);
+        byte[] flying = session.CaptureRunSnapshot();
+        decimal[] speeds = [0, 1e-28m, -1e-28m, 1e-15m, 25, -1_000_000_000, 1_000_000_000];
+        foreach (decimal across in speeds)
+        {
+            foreach (decimal up in speeds.Where(predicate: up => up != 0 || across != 0))
+            {
+                foreach (decimal gravity in new[] { 0, 1e-28m, 0.0112m, 1 })
+                {
+                    session.TryRestoreRunSnapshot(data: flying, error: out string? error).ShouldBeTrue(
+                            customMessage: error);
+                    CampOrderTests.Seed(session: session, edit: root =>
+                    {
+                        JsonObject arrow = root["Combat"].ShouldNotBeNull()["Arrows"].ShouldNotBeNull()[0]
+                                .ShouldNotBeNull().AsObject();
+                        arrow["Velocity"] = new JsonObject { ["X"] = across, ["Y"] = up };
+                        arrow["Gravity"] = gravity;
+                    });
+                    session.Step(elapsedMilliseconds: 16);
+                    session.Step(elapsedMilliseconds: 60_000);
+                    Combat(session: session).Arrows.ShouldBeEmpty();
+                }
+            }
+        }
     }
 
     /// <summary>The aim height of a level shot from flat ground: the release height above the feet.</summary>
