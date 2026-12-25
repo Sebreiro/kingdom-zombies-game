@@ -107,10 +107,12 @@ internal static class CampWorldReader
         ReadBoundaries(root: root, survivors: survivors);
         PortalPlaceReader.CheckNames(portals: [.. portals.Select(selector: portal => portal.Id)]);
         long reveal = PortalPlaceReader.ReadReveal(root: root);
-        return new SiteMap(leftEdgeSubunits: left, rightEdgeSubunits: right,
-                portals: [.. portals.Select(selector: (portal, index) => ReadPortal(placed: portal, index: index,
-                        ordinal: Rank(group: portals, item: portal), edge: portal.Side is MapSide.Left ? left : right,
-                        reveal: reveal))],
+        ImmutableArray<MapPortal> gates = [.. portals.Select(selector: (portal, index) => ReadPortal(placed: portal,
+                index: index, ordinal: Rank(group: portals, item: portal),
+                edge: portal.Side is MapSide.Left ? left : right, reveal: reveal))];
+        PortalPlaceReader.CheckBlockers(rows: [.. portals.Select(selector: portal => portal.Row)],
+                blockers: [.. gates.Select(selector: gate => gate.Blocker)]);
+        return new SiteMap(leftEdgeSubunits: left, rightEdgeSubunits: right, portals: gates,
                 walls: [.. walls.Select(selector: wall => ReadSite(placed: wall, ordinal: Rank(group: walls,
                         item: wall), portals: portals, clearings: clearings))],
                 towers: [.. towers.Select(selector: tower => ReadSite(placed: tower, ordinal: Rank(group: towers,

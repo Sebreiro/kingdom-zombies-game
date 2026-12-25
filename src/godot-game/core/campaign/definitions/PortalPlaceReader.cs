@@ -42,6 +42,20 @@ internal static class PortalPlaceReader
         }
     }
 
+    /// <summary>
+    /// Refuses a portal that stops people with another box than the first one. A run has one shape for all of them and
+    /// does not start with a second one.
+    /// </summary>
+    internal static void CheckBlockers(ImmutableArray<JsonElement> rows, ImmutableArray<SubunitRect> blockers)
+    {
+        foreach ((int index, SubunitRect box) in blockers.Index())
+        {
+            _ = Within(prefix: Prefix(index: index) + ".blocker", read: () => box == blockers[0] ? box : throw Refuse(
+                    parent: rows[index].GetProperty(propertyName: "blocker"), field: "rect",
+                    reason: "must equal portals.0.blocker.rect, because all portals stop people alike"));
+        }
+    }
+
     /// <summary>Reads the spawn place and the box that shots and strikes hit, for a portal at x.</summary>
     internal static (long spawnX, SubunitRect hitBox) ReadPlace(JsonElement row, int index, long x, long edge,
             SubunitRect blocker, long reveal)

@@ -209,6 +209,20 @@ public sealed class CampaignTableRuleTests
         tables.Campaign.Loot.Qualities["Q0"].Money.ShouldBe(expected: (1001, 1500));
     }
 
+    /// <summary>Every portal stops people with the same box, and the first one of another size is named.</summary>
+    [Fact]
+    public void PortalWithAnotherBlocker_IsRefused()
+    {
+        const string Rect = "/blocker/rect";
+        const string Taller = ", must equal portals.0.blocker.rect, because all portals stop people alike";
+        Refused(expected: "portals.3.blocker.rect, value [-1,-64,2,71]" + Taller, path: Map, edits: Set(path: Map,
+                field: "/portals/3" + Rect, value: new JsonArray(-1, -64, 2, 71)));
+        Refused(expected: "portals.1.blocker.rect, value [-1,-64,2,70]" + Taller, path: Map, edits: Set(path: Map,
+                field: "/portals/0" + Rect, value: new JsonArray(-1, -65, 2, 70)));
+        Loads(edits: [.. Enumerable.Range(start: 0, count: 6).SelectMany(selector: index => Set(path: Map,
+                field: "/portals/" + Text(number: index) + Rect, value: new JsonArray(-1, -64, 2, 71)))]);
+    }
+
     /// <summary>A weapon pool with nothing but fists cannot give a spare weapon.</summary>
     [Fact]
     public void WeaponPoolWithoutAWeapon_IsRefused()
