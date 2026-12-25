@@ -5339,6 +5339,17 @@
       ]
     },
     {
+      "id": "source.0657416e071fe0e96cd2",
+      "text": "Workshop: a full queue and a master who waits",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/37/name"
+        }
+      ]
+    },
+    {
       "id": "source.076ab378131ac5b1dc1f",
       "text": "target.npc",
       "placeholders": {},
@@ -5401,6 +5412,17 @@
         {
           "file": "src/godot-game/content/ui/session-save-outcomes.json",
           "path": "/samples/16/message"
+        }
+      ]
+    },
+    {
+      "id": "source.111c1cee4523147268a1",
+      "text": "Barracks: people sleep inside",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/34/name"
         }
       ]
     },
@@ -5850,6 +5872,17 @@
       ]
     },
     {
+      "id": "source.1645d58c349217c7a479",
+      "text": "Seven people sleep inside and four in the barracks. The bell can ring; the next level costs more than the player carries.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/38/description"
+        }
+      ]
+    },
+    {
       "id": "source.16a51a70a00209521647",
       "text": "The sawmill and the barracks fell: lumberjacks keep the job, but nobody new gets it, and there are too few places.",
       "placeholders": {},
@@ -6280,6 +6313,17 @@
         {
           "file": "src/godot-game/content/ui/legacy-stash-targets.json",
           "path": "/samples/21/targets/2/gear/items/8/label"
+        }
+      ]
+    },
+    {
+      "id": "source.19c58aac4968760a9d0d",
+      "text": "Nothing was built here. The panel says what the building is for, what the first level gives and what it costs.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/32/description"
         }
       ]
     },
@@ -7435,6 +7479,17 @@
       ]
     },
     {
+      "id": "source.34802a313d00159f5df7",
+      "text": "Two lumberjacks saw and the third waits for an axe. The repair is offered; the next level needs a higher main building.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/35/description"
+        }
+      ]
+    },
+    {
       "id": "source.3526a119fa57370354ac",
       "text": "Saved bounds exceed current destination; unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_",
       "placeholders": {},
@@ -7699,6 +7754,17 @@
       ]
     },
     {
+      "id": "source.3c88fc9d04d8b323d146",
+      "text": "The first level is paid and two workers build it. It gives no places and has a quarter of its health until it is finished.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/33/description"
+        }
+      ]
+    },
+    {
       "id": "source.3df289d02c2a886680ba",
       "text": "Target unavailable: the selected corpse moved out of interaction range.",
       "placeholders": {},
@@ -7717,6 +7783,17 @@
         {
           "file": "src/godot-game/content/ui/inventory.json",
           "path": "/samples/12/name"
+        }
+      ]
+    },
+    {
+      "id": "source.40221f9ab565bd5602d9",
+      "text": "At night the panel counts the people inside. The building has full health, so only the next level can be bought.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/34/description"
         }
       ]
     },
@@ -8356,6 +8433,17 @@
         {
           "file": "src/godot-game/content/ui/legacy-stash-targets.json",
           "path": "/samples/21/targets/1/contents/title"
+        }
+      ]
+    },
+    {
+      "id": "source.427ab4f69337494983dc",
+      "text": "Barracks: being built",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/33/name"
         }
       ]
     },
@@ -10253,6 +10341,17 @@
         {
           "file": "src/godot-game/content/ui/map-spectator-warnings.json",
           "path": "/samples/4/reason"
+        }
+      ]
+    },
+    {
+      "id": "source.641b4307251f705d7208",
+      "text": "Eight products are ordered, so every product tile is off. The master has no room for more wood; two products are ready on the shelf.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/37/description"
         }
       ]
     },
@@ -12784,6 +12883,17 @@
       ]
     },
     {
+      "id": "source.8f49047d696b9655b867",
+      "text": "Sawmill: damaged at work",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/35/name"
+        }
+      ]
+    },
+    {
       "id": "source.8fa27b9fcff4b65c1e58",
       "text": "npc-alex.contents",
       "placeholders": {},
@@ -12898,6 +13008,17 @@
         {
           "file": "src/godot-game/content/ui/settings-errors.json",
           "path": "/samples/10/diagnostics/2/reason"
+        }
+      ]
+    },
+    {
+      "id": "source.8ff828fa9ff21adb283c",
+      "text": "Main building: the alarm is on",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/39/name"
         }
       ]
     },
@@ -13414,6 +13535,17 @@
         {
           "file": "src/godot-game/content/ui/inventory.json",
           "path": "/samples/14/warning"
+        }
+      ]
+    },
+    {
+      "id": "source.968a6f62ba9d7fe34338",
+      "text": "The bell is off while the alarm lasts, and the paid level waits. The sign on the right is the one that the HUD shows.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/39/description"
         }
       ]
     },
@@ -13972,6 +14104,17 @@
         {
           "file": "src/godot-game/content/ui/legacy-stash-targets.json",
           "path": "/samples/21/targets/2/gear/items/9/label"
+        }
+      ]
+    },
+    {
+      "id": "source.a0d6e225f6c81ca630f9",
+      "text": "The wood in its store is lost and the lumberjacks have no work. It is rebuilt at the level that it had.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/36/description"
         }
       ]
     },
@@ -16555,6 +16698,10 @@
         {
           "file": "src/godot-game/content/config/items.json",
           "path": "/definitions/27/name"
+        },
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/definitions/foods/3/label"
         }
       ]
     },
@@ -17090,6 +17237,17 @@
         {
           "file": "src/godot-game/content/ui/legacy-stash-targets.json",
           "path": "/samples/11/name"
+        }
+      ]
+    },
+    {
+      "id": "source.c622e023bd196ac8e96f",
+      "text": "Main building: a calm night",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/38/name"
         }
       ]
     },
@@ -19192,6 +19350,17 @@
       ]
     },
     {
+      "id": "source.e58efe9ca1c363f85c6a",
+      "text": "Sawmill: destroyed",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/36/name"
+        }
+      ]
+    },
+    {
       "id": "source.e7768d11e937244dcf15",
       "text": "fixture.long-text",
       "placeholders": {},
@@ -19210,6 +19379,17 @@
         {
           "file": "src/godot-game/content/ui/map-spectator-warnings.json",
           "path": "/definitions/players/0/name"
+        }
+      ]
+    },
+    {
+      "id": "source.e8a8f9ba85855bb3f5ba",
+      "text": "Sawmill: an empty site",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/32/name"
         }
       ]
     },

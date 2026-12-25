@@ -5983,7 +5983,7 @@ Source SHA256: `9379b50244a47c16da9da1c613aad621af84be1e152d8996cbd938da63e57009
 
 ### src/godot-game/content/fixtures/crowds.json
 
-Source SHA256: `4d3124bcd6f753be6cdf935396c32b7626231872e82ee048d4e4de035250a8e1`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `a1d82db2ecc13e60100a315dd5324353c4c5e4e2df31b8e2eb562cac82b65768`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -6031,7 +6031,7 @@ Source SHA256: `4d3124bcd6f753be6cdf935396c32b7626231872e82ee048d4e4de035250a8e1
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/file` | string | "content/packs/corpses-wildlife.json" |
-| `/bindings/*/sha256` | string | "843eec7baf7082ae1a5253282ffe797e9261b4783204573e08324caf50e26783" |
+| `/bindings/*/sha256` | string | "6ed6e2ce2047c3044d0d7f3281f686e510f6fe8dfc4ba300a9ec8f7bdb38e6c2" |
 
 ### src/godot-game/content/fixtures/world-states.json
 
@@ -7139,7 +7139,7 @@ Source SHA256: `96a6328ef771e2418358d5bfd9d31ee1f2b34c5c785e6985884887827c0289c5
 
 ### src/godot-game/content/packs/corpses-wildlife.json
 
-Source SHA256: `843eec7baf7082ae1a5253282ffe797e9261b4783204573e08324caf50e26783`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `6ed6e2ce2047c3044d0d7f3281f686e510f6fe8dfc4ba300a9ec8f7bdb38e6c2`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -8767,7 +8767,7 @@ Source SHA256: `e21c933b36bacd5f81206b33f7a9680bedd89bd5e580b12f5004ab212895d1f4
 
 ### src/godot-game/content/packs/ui-camp.json
 
-Source SHA256: `065e6f410dc108131596267e504649716822216bd4987c7e292fbfcec27ded72`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `0b46dcf1d70e4312ce9aef0d485dfc53249cd032a3f08fae697d6430d4503315`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -8784,7 +8784,7 @@ Source SHA256: `065e6f410dc108131596267e504649716822216bd4987c7e292fbfcec27ded72
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/path` | string | "content/ui/camp-panels.json" |
-| `/bindings/*/sha256` | string | "740bce6cd0cc8001822f1727d830b4996a69b845d894eacb80a2dc6af4e0628b" |
+| `/bindings/*/sha256` | string | "a941dc200a2b7da0d9a1798349a64ddabf81233dfda5b2c780ee41c2838244e4" |
 | `/completedObligations` | array | complete children below |
 | `/visualReview` | null | null |
 
@@ -9302,7 +9302,7 @@ Source SHA256: `e53d88ea001b147df2655c502541bb9754cd8cab4bc10ebf66b4871272a9e426
 
 ### src/godot-game/content/ui/camp-panels.json
 
-Source SHA256: `740bce6cd0cc8001822f1727d830b4996a69b845d894eacb80a2dc6af4e0628b`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `a941dc200a2b7da0d9a1798349a64ddabf81233dfda5b2c780ee41c2838244e4`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -9324,9 +9324,22 @@ Source SHA256: `740bce6cd0cc8001822f1727d830b4996a69b845d894eacb80a2dc6af4e0628b
 | `/definitions/buildings/*/site` | string | "left.barracks.1" |
 | `/definitions/buildings/*/places` | array | complete children below |
 | `/definitions/buildings/*/places/*` | number | 10 |
+| `/definitions/buildings/*/health` | array | complete children below |
+| `/definitions/buildings/*/health/*` | number | 300 |
+| `/definitions/buildings/*/price` | array | complete children below |
+| `/definitions/buildings/*/price/*` | number | 60 |
+| `/definitions/buildings/*/repair` | array | complete children below |
+| `/definitions/buildings/*/repair/*` | number | 30 |
+| `/definitions/buildings/*/work` | array | complete children below |
+| `/definitions/buildings/*/work/*` | number | 40 |
 | `/definitions/buildings/*/role` | string | "lumberjack" |
 | `/definitions/buildings/*/workers` | array | complete children below |
 | `/definitions/buildings/*/workers/*` | number | 2 |
+| `/definitions/buildings/*/wood` | array | complete children below |
+| `/definitions/buildings/*/wood/*` | number | 20 |
+| `/definitions/buildings/*/queue` | number | 8 |
+| `/definitions/buildings/*/recipes` | array | complete children below |
+| `/definitions/buildings/*/recipes/*` | string | "IT-26" |
 | `/definitions/roles` | array | complete children below |
 | `/definitions/roles/*` | object | complete children below |
 | `/definitions/roles/*/id` | string | "unassigned" |
@@ -9422,6 +9435,18 @@ Source SHA256: `740bce6cd0cc8001822f1727d830b4996a69b845d894eacb80a2dc6af4e0628b
 | `/samples/*/portal` | string | "left.portal.1" |
 | `/samples/*/active` | boolean | false |
 | `/samples/*/returning` | boolean | false |
+| `/samples/*/site` | string | "sawmill" |
+| `/samples/*/detail` | object | complete children below |
+| `/samples/*/detail/health` | number | 75 |
+| `/samples/*/detail/work` | number | 26 |
+| `/samples/*/detail/wood` | number | 23 |
+| `/samples/*/detail/stashWood` | number | 14 |
+| `/samples/*/detail/queue` | array | complete children below |
+| `/samples/*/detail/queue/*` | string | "IT-26" |
+| `/samples/*/detail/products` | array | complete children below |
+| `/samples/*/detail/products/*` | object | complete children below |
+| `/samples/*/detail/products/*/id` | string | "IT-02" |
+| `/samples/*/detail/products/*/quantity` | number | 20 |
 
 ### src/godot-game/content/ui/inventory.json
 

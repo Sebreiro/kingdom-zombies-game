@@ -179,13 +179,13 @@
     },
     {
       "path": "src/godot-game/content/packs/corpses-wildlife.json",
-      "bytes": 30202,
-      "sha256": "843eec7baf7082ae1a5253282ffe797e9261b4783204573e08324caf50e26783"
+      "bytes": 30581,
+      "sha256": "6ed6e2ce2047c3044d0d7f3281f686e510f6fe8dfc4ba300a9ec8f7bdb38e6c2"
     },
     {
       "path": "src/godot-game/content/fixtures/crowds.json",
       "bytes": 207148,
-      "sha256": "4d3124bcd6f753be6cdf935396c32b7626231872e82ee048d4e4de035250a8e1"
+      "sha256": "a1d82db2ecc13e60100a315dd5324353c4c5e4e2df31b8e2eb562cac82b65768"
     },
     {
       "path": "src/godot-game/content/world/main-assemblies.json",
@@ -229,8 +229,8 @@
     },
     {
       "path": "src/godot-game/content/ui/camp-panels.json",
-      "bytes": 48012,
-      "sha256": "740bce6cd0cc8001822f1727d830b4996a69b845d894eacb80a2dc6af4e0628b"
+      "bytes": 69029,
+      "sha256": "a941dc200a2b7da0d9a1798349a64ddabf81233dfda5b2c780ee41c2838244e4"
     },
     {
       "path": "src/godot-game/content/ui/map-spectator-warnings.json",
@@ -316,7 +316,7 @@
   },
   "textPackBinding": {
     "path": "content/packs/text-data.json",
-    "sha256": "ad29e8ea4575e33932b7638bbdc0ca71f84bfba4c6ad72e4feaa47d017c29ff9"
+    "sha256": "5153d35ea8f26dd19d2007176260eafb094fb6afb50073b293bc997fed7a4698"
   },
   "runtimeInclusion": "The exporter verifies exact indexed runtime bytes alongside Godot's imported resources, the independent register and the packaged inspection guide.",
   "futureExecutableGates": {
