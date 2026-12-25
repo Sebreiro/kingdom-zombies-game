@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
@@ -19,14 +20,18 @@ namespace KingdomZombies.Core.Camp.Definitions;
 /// </summary>
 internal static class MapIdReader
 {
-    /// <summary>Reads the ID of one place, which stands at the index of its list in the map.</summary>
+    /// <summary>
+    /// Reads the ID of one place, which stands at the index of its list in the map. It holds no control character,
+    /// because an animal carries the ID of its zone and the inventory refuses such an owner
+    /// (<see cref="StableIdentity"/>). A text with half a character is no text for the word check.
+    /// </summary>
     internal static string Read(JsonElement row, string list, int index)
     {
         return CampaignFields.Within(prefix: Prefix(list: list, index: index), read: () =>
         {
             string id = CampaignFields.Word(parent: row, field: Field);
-            return Owner(id: id) is not { } owner ? id : throw CampaignFields.Refuse(parent: row, field: Field,
-                    reason: "is an ID that a run gives to " + owner);
+            string? reason = id.Any(predicate: char.IsControl) ? "must not hold a control character" : Kept(id: id);
+            return reason is null ? id : throw CampaignFields.Refuse(parent: row, field: Field, reason: reason);
         });
     }
 
@@ -53,7 +58,10 @@ internal static class MapIdReader
         return ids;
     }
 
-    /// <summary>Refuses an archer place whose ID gets too long with the ID of the building that holds it.</summary>
+    /// <summary>
+    /// Refuses an archer place whose ID gets too long with the ID of the building that holds it, and two places of
+    /// different buildings that get one ID.
+    /// </summary>
     internal static GuardSettings CheckArchers(GuardSettings guards, SiteMap sites)
     {
         string[] sockets = [.. guards.Sockets.OrderBy(keySelector: pair => pair.Key, comparer: StringComparer.Ordinal)
@@ -66,6 +74,20 @@ internal static class MapIdReader
 
         CheckArchers(list: "mainAttachments.attachments", places: [.. guards.MainAttachments.Attachments.Select(
                 selector: place => place.Id)], building: RunCampSites.MainId, named: "the main building");
+        var posts = new Dictionary<string, string>(comparer: StringComparer.Ordinal);
+        foreach ((string building, string place) in sites.Towers.SelectMany(collectionSelector: _ => sockets.Distinct(
+                comparer: StringComparer.Ordinal), resultSelector: (tower, place) => (tower.Id, place)).Concat(
+                        second: guards.MainAttachments.Attachments.Select(selector: place => (RunCampSites.MainId,
+                                place.Id))))
+        {
+            string id = RunCampGuards.SlotId(structureId: building, socketId: place);
+            if (!posts.TryAdd(key: id, value: building))
+            {
+                throw CampaignFields.Refuse(field: "resources.sockets", value: id, reason: "is the ID of an archer on "
+                        + posts[id] + " and of one on " + building + " of content/config/map-sites.json");
+            }
+        }
+
         return guards;
     }
 
@@ -91,21 +113,22 @@ internal static class MapIdReader
     }
 
     /// <summary>
-    /// Names what has this ID in a run, or gives null for an ID that a run never gives itself. Two things of the world
-    /// with one ID stop the run, and a place with the ID of a zombie makes its save unloadable.
+    /// Says why the map cannot have this ID, or gives null for a free one. Two things of the world with one ID stop the
+    /// run, and a place with the ID of a zombie makes its save unloadable. The names of piles are kept as a form: the
+    /// map cannot have them, also where a run would never give the whole ID.
     /// </summary>
-    private static string? Owner(string id)
+    private static string? Kept(string id)
     {
         return id switch
         {
-            RunCampSites.MainId => "the main building",
-            RunWorld.StashId => "the stash",
-            _ when CampaignChecks.ZombieId(id: id) => "a zombie",
+            RunCampSites.MainId => "is an ID that a run gives to the main building",
+            RunWorld.StashId => "is an ID that a run gives to the stash",
+            _ when CampaignChecks.ZombieId(id: id) => "is an ID that a run gives to a zombie",
             _ when id.StartsWith(value: "run.", comparisonType: StringComparison.Ordinal)
                     || id.StartsWith(value: CampWildlifeResources.CarcassId(animalId: ""),
                             comparisonType: StringComparison.Ordinal)
                     || id.Contains(value: ".drop.", comparisonType: StringComparison.Ordinal)
-                    => "belongings on the ground",
+                    => "is kept for belongings on the ground",
             _ => null,
         };
     }

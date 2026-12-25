@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
@@ -26,8 +27,9 @@ internal static class PortalPlaceReader
     }
 
     /// <summary>
-    /// Refuses a portal ID that is too long for a save. The ID of a retaliation wave names two portals, and each of its
-    /// zombies keeps it. Every other rule for the IDs of the map stands in <see cref="MapIdReader"/>.
+    /// Refuses a portal ID that is too long for a save, and names with dots that give two retaliation waves one ID, so
+    /// that the second one would never come. The ID of such a wave names two portals, and each of its zombies keeps it.
+    /// Every other rule for the IDs of the map stands in <see cref="MapIdReader"/>.
     /// </summary>
     internal static void CheckNames(ImmutableArray<string> portals)
     {
@@ -38,6 +40,22 @@ internal static class PortalPlaceReader
             {
                 throw Refuse(field: Prefix(index: index) + ".id", value: id, reason: "is too long: the ID of a wave "
                         + "names two portals, and a saved run holds IDs of at most 128 characters");
+            }
+        }
+
+        var waves = new Dictionary<string, (string destroyed, string source)>(comparer: StringComparer.Ordinal);
+        foreach ((int index, string destroyed) in portals.Index())
+        {
+            foreach (string source in portals.Where(predicate: other => !StringComparer.Ordinal.Equals(x: other,
+                    y: destroyed)))
+            {
+                string wave = PortalRetaliation.IdOf(destroyed: destroyed, source: source);
+                if (!waves.TryAdd(key: wave, value: (destroyed, source)))
+                {
+                    throw Refuse(field: Prefix(index: index) + ".id", value: destroyed, reason: "makes the wave ID "
+                            + wave + " with the portal " + source + ", and the portals " + waves[wave].destroyed
+                            + " and " + waves[wave].source + " make the same one");
+                }
             }
         }
     }

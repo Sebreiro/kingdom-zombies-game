@@ -17,8 +17,9 @@ namespace KingdomZombies.Verification.Tests;
 public sealed class MapIdTests
 {
     /// <summary>
-    /// A run gives some IDs itself: to the main building, the stash, each zombie and each pile. A blank ID is refused
-    /// by every save.
+    /// A run gives some IDs itself: to the main building, the stash, each zombie and each pile. It keeps three forms of
+    /// names for its piles, also where it would never give the whole ID. A blank ID is refused by every save. An animal
+    /// carries the ID of its zone, and the inventory refuses an owner with a control character.
     /// </summary>
     [Theory]
     [InlineData("portals")]
@@ -30,14 +31,18 @@ public sealed class MapIdTests
     public void IdThatARunCannotHold_IsRefused(string group)
     {
         const string Word = "must be a text of 1 to 128 characters and not only spaces";
-        const string Pile = "is an ID that a run gives to belongings on the ground";
+        const string Control = "must not hold a control character";
+        const string Pile = "is kept for belongings on the ground";
         foreach ((string id, string reason) in new[]
         {
-            (" ", Word), ("\t", Word), ("main", "is an ID that a run gives to the main building"),
+            (" ", Word), ("\t", Word), ("left\nzone", Control), ("left\tzone", Control),
+            ("left\u007Fzone", Control), ("left\u0085zone", Control), ("left\n.drop.1", Control),
+            ("main", "is an ID that a run gives to the main building"),
             ("foundation.stash", "is an ID that a run gives to the stash"),
             ("zombie-000001", "is an ID that a run gives to a zombie"),
             ("zombie-999999", "is an ID that a run gives to a zombie"), ("run.corpse.1", Pile), ("run.pile.27", Pile),
-            ("survivor-01.drop.1", Pile), ("carcass.left.wildlife.1.d1.deer.0", Pile),
+            ("survivor-01.drop.1", Pile), ("carcass.left.wildlife.1.d1.deer.0", Pile), ("run.wall", Pile),
+            ("carcass.hill", Pile), ("left.drop.point", Pile),
         })
         {
             Message(edits: Set(path: Map, field: "/" + group + "/1/id", value: id)).ShouldBe(
@@ -64,6 +69,42 @@ public sealed class MapIdTests
                 expected: "RUN_DEFINITION_INVALID " + Map + ": wildlifeZones.0.id, value " + zone[..64]
                         + ", is too long: the ID of a dead animal has it in it, and a saved run holds IDs of at most "
                         + "128 characters");
+    }
+
+    /// <summary>
+    /// The ID of a retaliation wave is the ID of the destroyed portal, a dot and the ID of the source. With dots in the
+    /// names two pairs of portals can make one ID, and the second wave would never come. Names with dots that make
+    /// different IDs load.
+    /// </summary>
+    [Fact]
+    public void PortalNamesThatMakeOneWaveId_AreRefused()
+    {
+        (string, string, JsonNode?)[] first = [.. Named(old: "left.portal.1", name: "a.b"),
+            .. Named(old: "right.portal.1", name: "x"), .. Named(old: "left.portal.2", name: "a")];
+        Message(edits: [.. first, .. Named(old: "right.portal.2", name: "b.y")]).ShouldBeNull();
+        string? message = Message(edits: [.. first, .. Named(old: "right.portal.2", name: "b.x")]);
+        message.ShouldNotBeNull().ShouldStartWith(expected: "RUN_DEFINITION_INVALID " + Map + ": portals.");
+        message.ShouldEndWith(expected: ".id, value a, makes the wave ID wave.retaliation.a.b.x with the portal b.x, "
+                + "and the portals a.b and x make the same one");
+    }
+
+    /// <summary>
+    /// The ID of an archer is the ID of its building, a dot and the ID of its place there. A run stops when two archers
+    /// have one ID.
+    /// </summary>
+    [Fact]
+    public void TowerNamesThatMakeOneArcherId_AreRefused()
+    {
+        const string Towers = "content/config/towers.json";
+        (string, string, JsonNode?)[] places =
+        [
+            .. Set(path: Towers, field: "/resources/sockets/1/sockets/1/id", value: "b.guard-0"),
+            .. Set(path: "content/config/structures.json", field: "/tiers/7/socketRefs/1", value: "b.guard-0"),
+        ];
+        Message(edits: places).ShouldBeNull();
+        Message(edits: [.. places, .. Named(old: "left.tower.2", name: "left.tower.1.b")]).ShouldBe(
+                expected: "RUN_DEFINITION_INVALID " + Towers + ": resources.sockets, value left.tower.1.b.guard-0, is "
+                        + "the ID of an archer on left.tower.1 and of one on left.tower.1.b of " + Map);
     }
 
     /// <summary>An ID that only looks like one of the run is good at every place.</summary>
