@@ -884,6 +884,98 @@ public sealed class ZombieTargetTests
     }
 
     /// <summary>
+    /// Three zombies strike a person who then leaves their reach. Their places stay taken until they can strike again,
+    /// so three others at the person wait, also when nobody of the first three can come back to it. They do not wait a
+    /// millisecond longer.
+    /// </summary>
+    [Theory]
+    [InlineData(27_250)]
+    [InlineData(40_000)]
+    public void Slot_OfAPersonWhoStepsAway_StaysTakenForOneInterval(int away)
+    {
+        FoundationSession session = Field(person: 27_000);
+        string[] near = Group(session: session, count: 3, at: 25_900);
+        string[] others = Group(session: session, count: 3, at: away + 1100);
+        session.Step(elapsedMilliseconds: 16);
+        Strikes(session: session, ids: [.. near, .. others]).ShouldBe(expected: [1, 1, 1, 0, 0, 0]);
+        Place(session: session, id: Person, at: away);
+        foreach (int length in new[] { 1, 1198 })
+        {
+            session.Step(elapsedMilliseconds: length);
+            Strikes(session: session, ids: [.. near, .. others]).ShouldBe(expected: [1, 1, 1, 0, 0, 0]);
+        }
+
+        session.Step(elapsedMilliseconds: 1);
+        Strikes(session: session, ids: [.. near, .. others]).Sum().ShouldBe(expected: 6);
+    }
+
+    /// <summary>
+    /// Zombies that cool down after a kill, after the fall of a wall or after a spit hold no place. A ready zombie
+    /// strikes the next person at once, although three cooling ones reach this person too.
+    /// </summary>
+    [Theory]
+    [InlineData("person")]
+    [InlineData("wall")]
+    [InlineData("spit")]
+    public void Slot_AfterTheStruckTargetIsGone_IsFree(string struck)
+    {
+        FoundationSession session = Opened(people: 2);
+        Place(session: session, id: Person, at: -30_000);
+        Place(session: session, id: "survivor-02", at: struck switch
+        {
+            "person" => 27_000,
+            "wall" => -30_000,
+            _ => 35_000,
+        });
+        string[] zombies = [.. Enumerable.Range(start: 0, count: 3).Select(selector: _ => ZombieArchetypeTests.Zombie(
+                session: session, archetype: struck is "spit" ? "spitter" : "shambler", x: Local(at: 28_100)))];
+        if (struck is "wall")
+        {
+            Build(session: session, defenses: [Built(side: 1) with { Health = 24 }]);
+        }
+        else if (struck is "person")
+        {
+            Wound(session: session, id: "survivor-02", health: 24);
+        }
+        else
+        {
+            session.Step(elapsedMilliseconds: 0);
+        }
+
+        session.Step(elapsedMilliseconds: 16);
+        zombies.ShouldAllBe(elementPredicate: id => SurvivorsMeleeTests.Survivor(session: session, id: id)
+                .AttackAvailableAt > 1000);
+        Place(session: session, id: Person, at: 29_000);
+        string ready = Group(session: session, count: 1, at: 30_000)[0];
+        session.Step(elapsedMilliseconds: 16);
+        Strikes(session: session, ids: [ready]).ShouldBe(expected: [1]);
+        SurvivorsMeleeTests.Survivor(session: session, id: Person).Health.ShouldBe(expected: 92);
+    }
+
+    /// <summary>
+    /// A zombie that is ready but too tired to strike holds no place, so another one strikes in the same step. It gets
+    /// a free place when it can pay again.
+    /// </summary>
+    [Fact]
+    public void Slot_OfATiredZombie_IsFree()
+    {
+        FoundationSession session = Field(person: 27_000);
+        string[] tired = Group(session: session, count: 3, at: 28_000);
+        string ready = Group(session: session, count: 1, at: 28_100)[0];
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            foreach (string id in tired)
+            {
+                CampSafetyTests.Survivor(root: root, id: id)["Stamina"] = 0;
+            }
+        });
+        session.Step(elapsedMilliseconds: 16);
+        Strikes(session: session, ids: [.. tired, ready]).ShouldBe(expected: [0, 0, 0, 1]);
+        session.Step(elapsedMilliseconds: 300);
+        Strikes(session: session, ids: [.. tired, ready]).ShouldBe(expected: [1, 1, 0, 1]);
+    }
+
+    /// <summary>
     /// A saved strike names its target. A save from before this member loads. One whose struck target has no strike,
     /// belongs to a shot or is blank does not. The strike keeps its place until the zombie is ready again, so a ready
     /// time later than the longest interval of a table is refused too.
@@ -947,6 +1039,48 @@ public sealed class ZombieTargetTests
 
             Strikes(session: session, ids: zombies).Sum().ShouldBeGreaterThan(expected: 30);
         }
+    }
+
+    /// <summary>
+    /// Twelve zombies of all types, with and without weapons, stand around a person who walks at a wall. In no interval
+    /// more zombies than the limit strike the person or the wall, also when the struck target is out of their reach
+    /// again. No zombie that could strike waits while its target has a free place, so a place is never kept longer than
+    /// the interval of its strike.
+    /// </summary>
+    [Fact]
+    public void Slot_PersonWhoWalks_KeepsEachLimitAndNoFreePlace()
+    {
+        int people = 0;
+        int away = 0;
+        foreach (int start in Enumerable.Range(start: 1, count: 8))
+        {
+            FoundationSession session = Walked(start: start, random: out Random random);
+            for (int step = 0; step < 250; step++)
+            {
+                decimal at = Standing(session: session, id: Person);
+                int side = at < 27_000 ? 1 : at > 30_000 ? -1 : random.Next(maxValue: 3) - 1;
+                if (step % 8 == 0)
+                {
+                    session.TryAcceptMotion(controller: SurvivorsMeleeTests.Control(), sequence: step / 8 + 1,
+                            input: new LocomotionInput(left: side < 0, right: side > 0)).accepted.ShouldBeTrue();
+                }
+
+                Heal(session: session);
+                session.Step(elapsedMilliseconds: 16);
+                RunPublication root = CampSafetyTests.Root(session: session);
+                string place = FormattableString.Invariant(formattable: $"start {start} step {step}");
+                Dictionary<string, int> held = Held(root: root);
+                held.GetValueOrDefault(key: Person).ShouldBeLessThanOrEqualTo(expected: 3, customMessage: place);
+                held.GetValueOrDefault(key: Wall(side: 1)).ShouldBeLessThanOrEqualTo(expected: 6, customMessage: place);
+                Idle(root: root, held: held).ShouldBeEmpty(customMessage: place);
+                people += held.GetValueOrDefault(key: Person) == 3 ? 1 : 0;
+                away += held.GetValueOrDefault(key: Person) - Busy(session: session).Where(predicate: pair =>
+                        CampSafetyTests.Same(left: pair.targetId, right: Person)).Sum(selector: pair => pair.count);
+            }
+        }
+
+        people.ShouldBeGreaterThan(expected: 800);
+        away.ShouldBeGreaterThan(expected: 80);
     }
 
     /// <summary>The fourth zombie at a person strikes the wall that is also in its reach.</summary>
@@ -1530,6 +1664,66 @@ public sealed class ZombieTargetTests
                 && Touches(root: root, zombie: row, id: id))
                 .GroupBy(keySelector: row => row.StruckId.ShouldNotBeNull(), comparer: StringComparer.Ordinal)
                 .Select(selector: group => (group.Key, group.Count()))];
+    }
+
+    /// <summary>Counts for each target the living zombies whose strike at it still keeps them from the next.</summary>
+    private static Dictionary<string, int> Held(RunPublication root)
+    {
+        return root.Population.Survivors.Where(predicate: row => row.Hostile && row.Health > 0
+                && row.StruckId is not null && row.AttackAvailableAt > root.ElapsedMilliseconds)
+                .GroupBy(keySelector: row => row.StruckId.ShouldNotBeNull(), comparer: StringComparer.Ordinal)
+                .ToDictionary(keySelector: group => group.Key, elementSelector: group => group.Count(),
+                        comparer: StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// Lists the zombies that did not strike in this step although they are ready and reach the person or the first
+    /// right wall while it has a free place.
+    /// </summary>
+    private static string[] Idle(RunPublication root, Dictionary<string, int> held)
+    {
+        decimal wall = NearThreats.Box(definitions: root.Definitions, defense: RunCampSites.DefenseOf(
+                world: root.World, id: Wall(side: 1)).ShouldNotBeNull()).FaceFrom(x: 40_000) - root.World.Origin.X;
+        var free = new List<decimal>();
+        if (held.GetValueOrDefault(key: Person) < 3)
+        {
+            free.Add(item: CampSafetyTests.Find(root: root, id: Person).PositionSubunitsExact);
+        }
+
+        if (held.GetValueOrDefault(key: Wall(side: 1)) < 6)
+        {
+            free.Add(item: wall);
+        }
+
+        return [.. root.Population.Survivors.Where(predicate: row => row.Hostile && row.Health > 0
+                && !(row.AttackAvailableAt > root.ElapsedMilliseconds)
+                && RunCombat.MeleeReach(definitions: root.Definitions, inventory: root.Inventory, survivor: row)
+                        is { } reach && free.Exists(match: at => Math.Abs(value: row.PositionSubunitsExact - at)
+                                <= reach)).Select(selector: row => row.Id)];
+    }
+
+    /// <summary>
+    /// Gives a run with a strong wall, a person outside it and twelve zombies around them. The number of the start
+    /// decides their places, types and weapons.
+    /// </summary>
+    private static FoundationSession Walked(int start, out Random random)
+    {
+        random = new Random(Seed: start);
+        FoundationSession session = Field(person: 27_000 + random.Next(maxValue: 1500));
+        string[] types = ["shambler", "runner", "brute", "spitter", "bloater", "armored"];
+        string?[] weapons = [null, null, "IT-03", "IT-04", "IT-06"];
+        for (int index = 0; index < 12; index++)
+        {
+            string id = ZombieArchetypeTests.Zombie(session: session, archetype: types[random.Next(
+                    maxValue: types.Length)], x: Local(at: 27_000 + random.Next(maxValue: 3500)));
+            if (weapons[random.Next(maxValue: weapons.Length)] is { } weapon)
+            {
+                _ = SurvivorsMeleeTests.Equip(session: session, id: weapon, slot: "right-hand", owner: id);
+            }
+        }
+
+        Build(session: session, defenses: [Built(side: 1) with { Health = 100_000, Maximum = 100_000 }]);
+        return session;
     }
 
     private static bool Touches(RunPublication root, RunSurvivor zombie, string id)

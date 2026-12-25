@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Combat;
@@ -413,7 +414,8 @@ public sealed class ZombieAmmunitionTests
 
     /// <summary>
     /// A zombie that has nothing to take keeps the same inventory for fifty steps. One that cannot even put its empty
-    /// bow away tries again only after the interval of its fists.
+    /// bow away tries again only after the interval of its fists. This wait is no strike, so it keeps no place at
+    /// what the zombie struck before.
     /// </summary>
     [Fact]
     public void Refill_NothingToTake_DoesNotRepeatEachStep()
@@ -437,13 +439,17 @@ public sealed class ZombieAmmunitionTests
         CampOrderTests.Seed(session: full, edit: root =>
                 CampSafetyTests.Survivor(root: root, id: stuck)["Role"] = "brute");
         _ = SurvivorsMeleeTests.Equip(session: full, id: "IT-07", slot: "right-hand", owner: stuck);
-        RunPublication before = CampOrderTests.Root(session: full);
-        RunPublication after = ZombieShots.Act(frame: before, body: SpitAndAcidTests.Body(session: full, id: stuck),
-                targetId: RunCampSites.MainId);
+        RunPublication root = CampOrderTests.Root(session: full);
+        RunSurvivor body = SpitAndAcidTests.Body(session: full, id: stuck);
+        RunSurvivor struck = body with { StruckId = "right.wall.1" };
+        RunPublication before = RunCampPolicy.Frame(root: root, bundle: new CampBundle(camp: root.Camp,
+                population: root.Population.Replace(previous: body, current: struck), inventory: root.Inventory,
+                world: root.World, combat: root.Combat));
+        RunPublication after = ZombieShots.Act(frame: before, body: struck, targetId: RunCampSites.MainId);
         after.Inventory.ShouldBeSameAs(expected: before.Inventory);
         RunSurvivor waiting = after.Population.Survivors.Single(predicate: row => CampOrderTests.Same(left: row.Id,
                 right: stuck));
-        waiting.AttackAvailableAt.ShouldBe(expected: before.ElapsedMilliseconds + 1600);
+        (waiting.AttackAvailableAt, waiting.StruckId).ShouldBe(expected: (before.ElapsedMilliseconds + 1600, null));
         ZombieShots.Act(frame: after, body: waiting, targetId: RunCampSites.MainId).ShouldBeSameAs(expected: after);
     }
 

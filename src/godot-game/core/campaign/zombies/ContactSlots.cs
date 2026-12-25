@@ -18,25 +18,26 @@ internal static class ContactSlots
 {
     /// <summary>
     /// Pairs zombies with living people and structures in the reach of their hands, at most one target for each, and
-    /// gives the pairs in ordinal zombie ID order. A zombie that cools down from a strike comes first and so keeps its
-    /// place, because the limits count everybody who strikes at the same time. It keeps the place at what it struck,
-    /// also when it chose another target since. Then come the target of the zombie's record, the shorter way, the lower
-    /// zombie ID, a person before a structure and the lower target ID. A retreating zombie strikes people, and of the
-    /// structures only the wall in its way.
+    /// gives the pairs in ordinal zombie ID order. The limits count everybody who strikes in the same interval. So a
+    /// living zombie that cools down from a strike keeps its place at what it struck, in its reach or not, and gets no
+    /// pair. After a shot it keeps none. The free places go to zombies that can strike now: first to the target of the
+    /// zombie's record, then by the shorter way, the lower zombie ID, a person before a structure and the lower target
+    /// ID. A retreating zombie strikes people, and of the structures only the wall in its way.
     /// </summary>
     internal static ImmutableArray<(string zombieId, string targetId)> Grant(RunPublication root)
     {
-        List<Contact> contacts = Contacts(root: root);
+        var taken = new Dictionary<string, int>(comparer: StringComparer.Ordinal);
+        List<Contact> contacts = Contacts(root: root, taken: taken);
         contacts.Sort(comparison: Compare);
-        var free = new Dictionary<string, int>(comparer: StringComparer.Ordinal);
         var granted = new SortedDictionary<string, string>(comparer: StringComparer.Ordinal);
         foreach (Contact contact in contacts)
         {
-            int left = free.GetValueOrDefault(key: contact.TargetId, defaultValue: contact.Person
-                    ? root.Definitions.Combat.SurvivorContacts : root.Definitions.Combat.StructureContacts);
-            if (left > 0 && granted.TryAdd(key: contact.ZombieId, value: contact.TargetId))
+            int strikers = taken.GetValueOrDefault(key: contact.TargetId);
+            if (strikers < (contact.Person ? root.Definitions.Combat.SurvivorContacts
+                    : root.Definitions.Combat.StructureContacts)
+                    && granted.TryAdd(key: contact.ZombieId, value: contact.TargetId))
             {
-                free[contact.TargetId] = left - 1;
+                taken[contact.TargetId] = strikers + 1;
             }
         }
 
@@ -44,10 +45,11 @@ internal static class ContactSlots
     }
 
     /// <summary>
-    /// Lists every pair in reach. The way to a person is that between the two contacts, and terrain between them
-    /// stops the strike. The way to a structure is the one on the ground to its near side.
+    /// Lists every pair in reach of the zombies that can strike now, and counts the places that the others keep. The
+    /// way to a person is that between the two contacts, and terrain between them stops the strike. The way to a
+    /// structure is the one on the ground to its near side.
     /// </summary>
-    private static List<Contact> Contacts(RunPublication root)
+    private static List<Contact> Contacts(RunPublication root, Dictionary<string, int> taken)
     {
         var contacts = new List<Contact>();
         if (root.Campaign.Zombies.IsEmpty)
@@ -62,8 +64,23 @@ internal static class ContactSlots
                 .ToDictionary(keySelector: row => row.Id, comparer: StringComparer.Ordinal);
         foreach (ZombieRecord record in root.Campaign.Zombies)
         {
-            if (!bodies.TryGetValue(key: record.Id, value: out RunSurvivor? body) || RunCombat.MeleeReach(
-                    definitions: root.Definitions, inventory: root.Inventory, survivor: body) is not { } reach)
+            if (!bodies.TryGetValue(key: record.Id, value: out RunSurvivor? body))
+            {
+                continue;
+            }
+
+            if (RunCombat.CoolingDown(current: root, attacker: body))
+            {
+                if (body.StruckId is { } struck)
+                {
+                    taken[struck] = taken.GetValueOrDefault(key: struck) + 1;
+                }
+
+                continue;
+            }
+
+            if (RunCombat.MeleeReach(definitions: root.Definitions, inventory: root.Inventory, survivor: body)
+                    is not { } reach)
             {
                 continue;
             }
@@ -86,34 +103,18 @@ internal static class ContactSlots
                 }
             }
 
-            if (RunCombat.CoolingDown(current: root, attacker: body))
+            if (contacts.Count > start && !RunCombat.CanPayStrike(current: root, attacker: body))
             {
-                KeepStruck(contacts: contacts, start: start, struckId: body.StruckId);
+                contacts.RemoveRange(index: start, count: contacts.Count - start);
             }
         }
 
         return contacts;
     }
 
-    /// <summary>
-    /// Leaves only the contact with the struck target of all contacts from the start on. While that target is out of
-    /// reach, all of them stay.
-    /// </summary>
-    private static void KeepStruck(List<Contact> contacts, int start, string? struckId)
-    {
-        int kept = struckId is null ? -1 : contacts.FindIndex(startIndex: start, match: contact =>
-                StringComparer.Ordinal.Equals(x: contact.TargetId, y: struckId));
-        if (kept >= 0)
-        {
-            contacts[start] = contacts[kept] with { Struck = true };
-            contacts.RemoveRange(index: start + 1, count: contacts.Count - start - 1);
-        }
-    }
-
     private static int Compare(Contact left, Contact right)
     {
-        int order = right.Struck.CompareTo(value: left.Struck);
-        order = order != 0 ? order : right.Own.CompareTo(value: left.Own);
+        int order = right.Own.CompareTo(value: left.Own);
         order = order != 0 ? order : left.Square.CompareTo(value: right.Square);
         order = order != 0 ? order : StringComparer.Ordinal.Compare(x: left.ZombieId, y: right.ZombieId);
         order = order != 0 ? order : right.Person.CompareTo(value: left.Person);
@@ -135,9 +136,6 @@ internal static class ContactSlots
 
         internal string ZombieId { get; }
         internal string TargetId { get; }
-
-        /// <summary>Is true at the struck target, while that strike keeps the zombie from the next one.</summary>
-        internal bool Struck { get; init; }
 
         /// <summary>Is true for the target that the zombie chose.</summary>
         internal bool Own { get; }

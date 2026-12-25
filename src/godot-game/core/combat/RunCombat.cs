@@ -160,10 +160,21 @@ internal static class RunCombat
     /// </summary>
     internal static decimal? MeleeReach(RunDefinitions definitions, RunInventory inventory, RunSurvivor survivor)
     {
-        return Strikes(definitions: definitions.Combat, profile: ActorProfile.Of(definitions: definitions,
-                survivor: survivor), left: inventory.Equipped(survivorId: survivor.Id, slot: "left-hand"),
-                right: inventory.Equipped(survivorId: survivor.Id, slot: "right-hand"))
+        return HandStrikes(definitions: definitions, inventory: inventory, survivor: survivor)
                 .Min(selector: strike => strike.Rule.Reach);
+    }
+
+    /// <summary>
+    /// Is true when the attacker has the stamina for one strike with every hand that would strike, with the load it
+    /// carries. The load is only looked up when it decides.
+    /// </summary>
+    internal static bool CanPayStrike(RunPublication current, RunSurvivor attacker)
+    {
+        decimal cost = HandStrikes(definitions: current.Definitions, inventory: current.Inventory, survivor: attacker)
+                .Sum(selector: strike => strike.Rule.Stamina);
+        return attacker.Stamina >= cost * current.Definitions.Locomotion.Load.MaximumCost
+                || attacker.Stamina >= cost * RunLocomotion.Load(inventory: current.Inventory,
+                        definitions: current.Definitions, survivorId: attacker.Id).ActionCost;
     }
 
     /// <summary>Is true while the last attack of the survivor still keeps it from the next one.</summary>
@@ -280,6 +291,14 @@ internal static class RunCombat
             StruckId = null,
             Strikes = aim is null ? unchecked(attacker.Strikes + 1) : attacker.Strikes,
         };
+    }
+
+    private static ImmutableArray<Strike> HandStrikes(RunDefinitions definitions, RunInventory inventory,
+            RunSurvivor survivor)
+    {
+        return Strikes(definitions: definitions.Combat, profile: ActorProfile.Of(definitions: definitions,
+                survivor: survivor), left: inventory.Equipped(survivorId: survivor.Id, slot: "left-hand"),
+                right: inventory.Equipped(survivorId: survivor.Id, slot: "right-hand"));
     }
 
     private static ImmutableArray<Strike> Strikes(RunCombatDefinitions definitions, ActorProfile profile,
