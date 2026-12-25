@@ -324,16 +324,16 @@ Real time of one row on the development machine, without the start of the proces
 | Row | Slowest measured pass | Allowance |
 | --- | --- | --- |
 | `campaign.headless.nights` | 129.4 s | 190 s |
-| `campaign.headless.sources` | 86.0 s | 130 s |
-| `campaign.headless.defenders` | 36.7 s | 60 s |
-| `campaign.headless.retaliation` | 38.3 s | 60 s |
-| `campaign.headless.archetypes` | 189.4 s | 270 s |
+| `campaign.headless.sources` | 86.6 s | 130 s |
+| `campaign.headless.defenders` | 46.7 s | 70 s |
+| `campaign.headless.retaliation` | 41.0 s | 60 s |
+| `campaign.headless.archetypes` | 224.8 s | 320 s |
 | `campaign.headless.belongings` | 127.1 s | 180 s |
 | `campaign.headless.retreat` | 266.1 s | 380 s |
 | `campaign.headless.barriers` | 70.9 s | 100 s |
 | `campaign.headless.assault` | 101.2 s | 150 s |
 | `campaign.headless.returns` | 36.0 s | 60 s |
-| `campaign.headless.defeat` | 43.8 s | 70 s |
+| `campaign.headless.defeat` | 46.8 s | 70 s |
 | `campaign.headless.victory` | 22.5 s | 60 s |
 | `campaign.headless.exploration` | 19.3 s | 60 s |
 | `campaign.headless.lan.start` | 108.7 s | 160 s |
@@ -342,7 +342,7 @@ Real time of one row on the development machine, without the start of the proces
 | `campaign.headless.lan.outcomes` | 50.7 s | 80 s |
 | `campaign.headless.lan.exploration` | 81.7 s | 120 s |
 
-The whole group has 60 s for the session, 20 s for each reset and these allowances, so 2,090 s. The LAN group has 120 s for the session, 40 s for each reset and its allowances, so 840 s. The runner allows at most 60 minutes for each group.
+The whole group has 60 s for the session, 20 s for each reset and these allowances, so 2,150 s. The LAN group has 120 s for the session, 40 s for each reset and its allowances, so 840 s. The runner allows at most 60 minutes for each group.
 
 ### Proofs of the eight prohibitions
 

@@ -1712,6 +1712,8 @@ function budgetOf(driver) {
     assert.equal(allowance * 1000, allowances[id], id + ' names its allowance');
     assert(allowances[id] >= slowest * 1000 * 1.4, id + ' has room above ' + slowest + ' s');
   }
+  const sum = (whole / 1000).toLocaleString('en-US') + ' s';
+  assert(page.includes('allowances, so ' + sum + '.'), 'the page names the sum ' + sum);
 }
 
 // ---------------------------------------------------------------------------------------------------------------

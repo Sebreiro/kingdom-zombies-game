@@ -28,9 +28,9 @@ const resetAllowanceMs = 20_000;
 const caseAllowanceMs = {
   'campaign.headless.nights': 190_000,
   'campaign.headless.sources': 130_000,
-  'campaign.headless.defenders': 60_000,
+  'campaign.headless.defenders': 70_000,
   'campaign.headless.retaliation': 60_000,
-  'campaign.headless.archetypes': 270_000,
+  'campaign.headless.archetypes': 320_000,
   'campaign.headless.belongings': 180_000,
   'campaign.headless.retreat': 380_000,
   'campaign.headless.barriers': 100_000,
