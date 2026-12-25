@@ -7,8 +7,9 @@ using KingdomZombies.Core.Campaign.Definitions;
 namespace KingdomZombies.Core.Campaign.Waves;
 
 /// <summary>
-/// Starts and ends the waves of the night. A step over more than 64 whole days, which play never makes, replays only
-/// its newest dusks and dawns; the nights before them have no waves.
+/// Starts and ends the waves of the night. A step over more whole days than the clock replays
+/// (<c>RunCampClock.ReplayedCycles</c>, 128 days), which play never makes, replays only its newest dusks and dawns; the
+/// nights before them have no waves.
 /// </summary>
 internal static class RegularWaves
 {
