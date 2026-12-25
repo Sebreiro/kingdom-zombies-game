@@ -21,7 +21,7 @@ const EdgeWindowMs = 5000;
 const sessionAllowanceMs = 60_000;
 const resetAllowanceMs = 10_000;
 // Recalibrated by 07-27 Task 3: 1.4 x the slower of two measured solo runs (3793371a, 92515557), rounded up to
-// 10 000 ms with a 60 000 ms floor.
+// 10 000 ms with a 60 000 ms floor. Row 37 of 261223-m4l measured `repairs` again: 66.5 s, the walls take more hits.
 const caseAllowanceMs = {
   'camp.headless.clock': 60_000,
   'camp.headless.sales': 60_000,
@@ -31,17 +31,18 @@ const caseAllowanceMs = {
   'camp.headless.safety': 60_000,
   'camp.headless.hauling': 60_000,
   'camp.headless.walls': 60_000,
-  'camp.headless.repairs': 90_000,
+  'camp.headless.repairs': 100_000,
   'camp.headless.main-tiers': 60_000,
   'camp.headless.guards': 60_000,
   'camp.headless.clearing': 200_000,
-  // Set by row 37 of 261223-m4l with the same rule. The longest of these eight took 39 s (0b81d732).
+  // Set by row 37 of 261223-m4l with the same rule, from the slowest of four runs of the whole group (0b81d732,
+  // 7dc912e3, 82dda3d8, 5795c3a8): `workers` took 43.9 s, the next longest 39.3 s.
   'camp.headless.places': 60_000,
   'camp.headless.night-inside': 60_000,
   'camp.headless.bell': 60_000,
   'camp.headless.sawmill': 60_000,
   'camp.headless.workshop': 60_000,
-  'camp.headless.workers': 60_000,
+  'camp.headless.workers': 70_000,
   'camp.headless.foraging': 60_000,
   'camp.headless.jobs': 60_000,
 };
@@ -3240,8 +3241,8 @@ module.exports = {
     shoot, header, eligibility, foodStock, siteX, tierOf, bowDamage, allWest, arrowFlies, eventsOf, campContent,
     orderControl, rolePrice, recruitPrice, unassigned, settled, depositsBeforeWork, jobSteps, job, assignRole, employ,
     hire, crew, hammerOf, recruitPress, recruitAtMain, orderBarracks, barracksStands, buildBarracks, barracksPlaces,
-    fetchTool, giveTool, onlyWorkersWork, holds, lacks, barracksId, sawmillId, workshopId, workOf, judgeInside, judgePlaces,
-    judgeNight, judgeCalm, judgeAlarm, judgeSawmill, finishedOf, judgeBench, judgeWorkers, judgeForaging,
-    judgeJobLimits, judgePick, judgeGuardWeapons, benchTile, craft, openBench, orderBuilding, siteStands, ringBell,
-    bellReady, takeItems, compact},
+    fetchTool, giveTool, onlyWorkersWork, holds, lacks, barracksId, sawmillId, workshopId, workOf, judgeInside,
+    judgePlaces, judgeNight, judgeCalm, judgeAlarm, judgeSawmill, finishedOf, judgeBench, judgeWorkers,
+    judgeForaging, judgeJobLimits, judgePick, judgeGuardWeapons, benchTile, craft, openBench, orderBuilding,
+    siteStands, ringBell, bellReady, takeItems, compact},
 };

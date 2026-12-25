@@ -20,10 +20,11 @@ const roles = ['host', 'guest-1'];
 const sessionAllowanceMs = 120_000;
 const resetAllowanceMs = 20_000;
 // Recalibrated for a host and one guest (07-29, D-27): 1.4 x the slower of two measured LAN runs (6e1e755a, 1026ba1c),
-// rounded up to 10 000 ms with a 60 000 ms floor.
+// rounded up to 10 000 ms with a 60 000 ms floor. Row 37 of 261223-m4l measured `orders` again: 49.3 s, with the
+// new worker job in it.
 const caseAllowanceMs = {
   'camp.headless.lan.races': 60_000,
-  'camp.headless.lan.orders': 60_000,
+  'camp.headless.lan.orders': 70_000,
   'camp.headless.lan.spectator': 60_000,
 };
 
