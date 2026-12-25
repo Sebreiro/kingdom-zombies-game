@@ -1195,19 +1195,19 @@ Commit `8bea977d26d82b14d203f50d7691c26270dd0677`, 23 lanes, 23 fresh reviewers 
 | R1-L02-02 | P3 | A saved run with a dead player who was not ready yet cannot be loaded | 1 | Fixed, `08e2014d` |
 | R1-L02-03 | P3 | `Phase08_E123` still cannot fail because of a retreat order at the victory (H-09) | 1 | Fixed, `5192eb71` |
 | R1-L02-04 | P3 | No test covers the empty waiting list after a defeat in a step | 1 | Fixed, `5192eb71` |
-| R1-L03-01 | P2 | `cooldownSeconds` 0 loads and gives a run that no save can hold | 3 | open |
-| R1-L03-02 | P3 | The loader accepts texts that a restore refuses | 3 | open |
-| R1-L03-03 | P3 | The proof that the guaranteed items fit tests only the highest amounts, and a smaller amount can fail | 3 | open |
-| R1-L03-04 | P3 | Two bad values end in an error without file, field, value and reason | 3 | open |
-| R1-L03-05 | P3 | `bodyRef` is checked and loaded, but it changes nothing | 3 | open |
-| R1-L03-06 | P3 | Wrong references to other files are accepted | 3 | open |
-| R1-L03-07 | P3 | The loader demands the text "24-48" also when the archer has other numbers | 3 | open |
+| R1-L03-01 | P2 | `cooldownSeconds` 0 loads and gives a run that no save can hold | 3 | Fixed, `a8f2f4b3` |
+| R1-L03-02 | P3 | The loader accepts texts that a restore refuses | 3 | Fixed, `a8f2f4b3` |
+| R1-L03-03 | P3 | The proof that the guaranteed items fit tests only the highest amounts, and a smaller amount can fail | 3 | Fixed, `a8f2f4b3` |
+| R1-L03-04 | P3 | Two bad values end in an error without file, field, value and reason | 3 | Fixed, `a8f2f4b3` and `863cd02b` |
+| R1-L03-05 | P3 | `bodyRef` is checked and loaded, but it changes nothing | 3 | The table was right; a test now compares it with the drawn bodies, `a8f2f4b3` |
+| R1-L03-06 | P3 | Wrong references to other files are accepted | 3 | Fixed, `a8f2f4b3` |
+| R1-L03-07 | P3 | The loader demands the text "24-48" also when the archer has other numbers | 3 | Fixed, `a8f2f4b3` |
 | R1-L04-01 | P2 | A restored run with a portal that the map table does not have is accepted, and then a step throws at a dusk | 1 | Fixed, `a9f7108e` |
-| R1-L04-02 | P3 | A table with a cooldown below the release time can pile up more waves than a snapshot may hold | 3 | open |
-| R1-L04-03 | P3 | The comment of `RegularWaves` names a wrong limit | 3 | open |
+| R1-L04-02 | P3 | A table with a cooldown below the release time can pile up more waves than a snapshot may hold | 3 | Fixed, `a8f2f4b3` |
+| R1-L04-03 | P3 | The comment of `RegularWaves` names a wrong limit | 3 | Fixed, `8f3541bc` |
 | R1-L05-01 | P2 | The limits of three and six are not kept while a target or a zombie moves | 2 | Fixed, `d3e02cfc` |
 | R1-L05-02 | P2 | A zombie that cannot strike takes a place and keeps a ready one from its target | 2 | Fixed, `d3e02cfc` |
-| R1-L06-01 | P2 | The zombie table may set the unarmed stamina cost to 0, and then no zombie strikes with its hands | 3 | open |
+| R1-L06-01 | P2 | The zombie table may set the unarmed stamina cost to 0, and then no zombie strikes with its hands | 3 | Fixed, `a8f2f4b3` |
 | R1-L06-02 | P2 | An aim almost straight up stops the run for ever | 1 | Fixed, `f7211ef2` |
 | R1-L07-01 | P2 | Two containers inside each other and a very high level limit in a save make the depth check run without end | 1 | Fixed, `955915d8` |
 | R1-L07-02 | P3 | No test sees a break of the rewritten ID check or of the saved level limit | 1 | Fixed, `955915d8` and `b1b0424a` |
@@ -1228,7 +1228,7 @@ Commit `8bea977d26d82b14d203f50d7691c26270dd0677`, 23 lanes, 23 fresh reviewers 
 | R1-L12-02 | P3 | The test "window loses focus" cannot fail for its subject | 4 | open |
 | R1-L13-01 | P2 | The asset bindings are stale, and a repository test is red | 7 | open |
 | R1-L13-02 | P2 | The minimap strip crosses the action row when the window is a little higher than 16:9 | 4 | open |
-| R1-L13-03 | P3 | No test covers the refusal of a wrong singular (H-43) | 3 | open |
+| R1-L13-03 | P3 | No test covers the refusal of a wrong singular (H-43) | 3 | Fixed, `b88c5c32` |
 | R1-L13-04 | P3 | With the expanded catalog the map cuts a text that is no player name | 4 | open |
 | R1-L14-01 | P2 | "Returning" counts warriors that are already home | 2 | Fixed, `92e7d611` |
 | R1-L14-02 | P3 | The window case reads the rally after E under the inventory and never compares it | 6 | open |
@@ -1242,10 +1242,10 @@ Commit `8bea977d26d82b14d203f50d7691c26270dd0677`, 23 lanes, 23 fresh reviewers 
 | R1-L17-02 | P2 | The silence test does not check the characters | 4 | open |
 | R1-L17-03 | P3 | The comment on the own figure is wrong | 4 | open |
 | R1-L18-01 | P3 | A portal hit of a host without a living survivor gets no answer and stops the game of the test | 4 | open |
-| R1-L19-01 | P2 | Both tables, both gates, the loader and the field reference still hold the squad rule that D-05 replaced | 3 | open |
-| R1-L19-02 | P3 | DT-17 still lists saved "warnings" of the portals | 3 | open |
-| R1-L19-03 | P3 | The packaged field reference gives replaced sentences as the evidence for the new values | 3 | open |
-| R1-L19-04 | P3 | The text gate accepts a counted text without its own singular | 3 | open |
+| R1-L19-01 | P2 | Both tables, both gates, the loader and the field reference still hold the squad rule that D-05 replaced | 3 | Fixed, `2b2103ad` and `ed9117d1` |
+| R1-L19-02 | P3 | DT-17 still lists saved "warnings" of the portals | 3 | Fixed, `2b2103ad` and `ed9117d1` |
+| R1-L19-03 | P3 | The packaged field reference gives replaced sentences as the evidence for the new values | 3 | Fixed, `2b2103ad` and `ed9117d1` |
+| R1-L19-04 | P3 | The text gate accepts a counted text without its own singular | 3 | Fixed, `b88c5c32` |
 | R1-L20-01 | P3 | The game page says that `HostileRows` sends the zombies | 7 | open |
 | R1-L20-02 | P3 | Two wrong statements about the helpers for tests | 7 | open |
 | R1-L20-03 | P3 | The test page describes `CampaignCostTests` wrongly | 7 | open |
