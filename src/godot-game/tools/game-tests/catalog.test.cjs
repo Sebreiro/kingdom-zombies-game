@@ -504,7 +504,8 @@ const campDrivers = {
   'camp.headless.lan': 'src/godot-game/tests/scenarios/camp-headless-lan.cjs'
 };
 const campRows = ['clock', 'sales', 'roles', 'gathering', 'hunting', 'safety', 'hauling', 'walls', 'repairs',
-  'main-tiers', 'guards', 'clearing', 'lan.races', 'lan.orders', 'lan.spectator']
+  'main-tiers', 'guards', 'clearing', 'places', 'night-inside', 'bell', 'sawmill', 'workshop', 'workers',
+  'foraging', 'jobs', 'lan.races', 'lan.orders', 'lan.spectator']
   .map(suffix => 'camp.headless.' + suffix);
 const camp = catalog => catalog.cases.filter(row => row.tags.includes('camp'));
 

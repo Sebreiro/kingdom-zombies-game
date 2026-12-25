@@ -35,6 +35,15 @@ const caseAllowanceMs = {
   'camp.headless.main-tiers': 60_000,
   'camp.headless.guards': 60_000,
   'camp.headless.clearing': 200_000,
+  // Row 34 of 261223-m4l: estimated from the host steps of each case, not measured yet.
+  'camp.headless.places': 90_000,
+  'camp.headless.night-inside': 100_000,
+  'camp.headless.bell': 150_000,
+  'camp.headless.sawmill': 90_000,
+  'camp.headless.workshop': 400_000,
+  'camp.headless.workers': 90_000,
+  'camp.headless.foraging': 200_000,
+  'camp.headless.jobs': 150_000,
 };
 
 const stash = {TargetKind: 'Stash', TargetId: 'foundation.stash'};
@@ -2186,6 +2195,969 @@ async function clearing(state) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// The buildings, the bell and the job list (specification 17.9; row 34 of 261223-m4l). Each case records its frames
+// and hands them to a judge. The judges take compact rows and touch no game, so the self-tests feed them samples.
+
+const sawmillId = 'right.sawmill.1';
+const workshopId = 'right.workshop.1';
+const club = 'IT-04', bow = 'IT-07', arrows = 'IT-02', axe = 'IT-26';
+const workOf = (row, id) => (row.Works ?? world(row).Works).find(entry => entry.Id === id);
+const actorIn = (row, id) => row.Actors.find(entry => entry.Id === id);
+const personIn = (row, id) => row.People.find(entry => entry.Id === id);
+const handsOf = (row, id) => (actorIn(row, id)?.Equipment ?? []).map(entry => entry.DefinitionId);
+const free = row => ordinary(row).map(entry => entry.Id);
+const waitHost = (state, peer, ms, label) => {
+  const target = elapsedOf(current(peer)) + ms;
+  return waitCamp(state, peer, row => elapsedOf(row) >= target, label, {limitMs: ms + 10_000});
+};
+const eveningOf = (row, config) => world(row).Clock.PhaseEndsAt - config.time.eveningLeadSeconds * 1000;
+const recipeOf = (config, product) => config.buildings.workshop.recipes.find(entry => entry.product === product);
+// The shelf counts finished recipes, so ten arrows are one.
+const shelfOf = (config, row) => row.Products.reduce((total, entry) => total
+  + Math.ceil(entry.Quantity / recipeOf(config, entry.DefinitionId).quantity), 0);
+
+// Everybody inside a building is counted by that building and by no other one, and has no body in the world.
+function judgeInside(rows) {
+  let most = 0;
+  for (const row of rows) {
+    for (const work of row.Works.filter(entry => entry.Inside !== null && entry.Inside !== undefined)) {
+      const inside = row.People.filter(entry => entry.TargetId === work.Id && !actorIn(row, entry.Id)
+        && ['Sheltering', 'Sawing'].includes(entry.Activity));
+      assert.equal(work.Inside, inside.length, 'CAMP_INSIDE ' + work.Id + ' at ' + row.Elapsed);
+      const room = work.Places ?? work.WorkerLimit;
+      assert(work.Inside <= room, 'CAMP_INSIDE ' + work.Id + ' holds ' + work.Inside + ' of ' + room);
+      most = Math.max(most, work.Inside);
+    }
+  }
+  return most;
+}
+
+// The camp holds as many people as its standing buildings have places. The private header and the public rows can be
+// one frame apart, so only a difference that stays for three frames counts.
+function judgePlaces(rows, config) {
+  const places = tierOf(config, 'barracks-1').places;
+  const caps = [];
+  let apart = 0;
+  let previous = null;
+  for (const row of rows) {
+    const standing = row.Sites.find(entry => entry.Id === barracksId).State === 'Completed';
+    const [main, barracks] = ['main', barracksId].map(id => workOf(row, id).Places);
+    assert.equal(barracks, standing ? places : 0, 'CAMP_PLACES of the barracks at ' + row.Elapsed);
+    const {Population: population, PopulationCap: cap} = row.camp ?? {};
+    if (population === undefined || cap === undefined || cap === null) continue;
+    apart = cap === main + barracks ? 0 : apart + 1;
+    assert(apart < 3, 'CAMP_PLACES the limit ' + cap + ' is not ' + main + ' + ' + barracks);
+    if (caps.at(-1) !== cap) caps.push(cap);
+    assert(!previous || population <= previous.population || population <= Math.max(cap, previous.cap),
+      'CAMP_PLACES ' + population + ' people on ' + cap + ' places');
+    previous = {population, cap};
+  }
+  return caps;
+}
+
+async function refusedRecruit(state, peer, config) {
+  const before = current(peer);
+  const result = await campAction(state, peer, 'camp-recruit', {Price: recruitPrice(config)}, 'PopulationLimit');
+  const after = await sample(state, peer, row => row.frame > result.frame, 'after the refused recruit');
+  assert.equal(money(after), money(before), 'a refused recruit charges nothing');
+  assert.equal(world(after).People.length, world(before).People.length, 'a refused recruit adds nobody');
+  return result.runAction.status;
+}
+
+async function places(state) {
+  const {peer, first} = await enter(state, 'solo', 'camp');
+  const config = content(state.root);
+  const frames = stream(state, peer, {frame: first.frame - 1}, compact);
+  await toMain(state, peer);
+  await withdraw(state, peer, 1);
+  const start = config.run.startingSurvivors;
+  const limits = row => [header(row).Population, header(row).PopulationCap];
+  const opening = await sample(state, peer, row => header(row)?.Population !== undefined, 'opening places');
+  assert.deepEqual(limits(opening), [start, tierOf(config, 'main-1').places], 'every place of a new camp is taken');
+  const refusals = [await refusedRecruit(state, peer, config)];
+  await crew(state, peer, config);
+  await orderBarracks(state, peer, config);
+  assert.notEqual(site(current(peer), barracksId).State, 'Completed', 'the barracks is still in work');
+  refusals.push(await refusedRecruit(state, peer, config));
+  const housed = await barracksStands(state, peer, config);
+  assert.equal(header(housed).Population, start, 'a building brings nobody');
+  const recruits = [];
+  while (recruits.length < tierOf(config, 'barracks-1').places) {
+    recruits.push(await recruitAtMain(state, peer, config));
+  }
+  const full = await sample(state, peer, row => header(row)?.Population === barracksPlaces(config),
+    'every place taken');
+  refusals.push(await refusedRecruit(state, peer, config));
+  // People with a job live in the camp too, so a job frees no place.
+  await assignRole(state, peer, config, recruits[0], 'worker');
+  refusals.push(await refusedRecruit(state, peer, config));
+  // Arrows of the stand-in break the barracks. Its places go, and its people stay.
+  const x = siteX(config, barracksId);
+  const people = world(current(peer)).People.map(entry => entry.Id);
+  const needed = Math.ceil(tierOf(config, 'barracks-1').maximumHealth / bowDamage(config));
+  const shots = await volley(state, peer, barracksId, needed + 2, allEast(x + 200), 'barracks shots',
+    row => site(row, barracksId)?.State === 'Destroyed');
+  const broken = await waitCamp(state, peer, row => site(row, barracksId)?.State === 'Destroyed'
+    && header(row)?.PopulationCap === tierOf(config, 'main-1').places, 'the places of the barracks are gone',
+  {limitMs: 10_000});
+  assert.deepEqual(world(broken).People.map(entry => entry.Id), people, 'nobody leaves with the barracks');
+  refusals.push(await refusedRecruit(state, peer, config));
+  frames();
+  frames.stop();
+  const caps = judgePlaces(frames.rows, config);
+  const main = tierOf(config, 'main-1').places;
+  assert.deepEqual(caps, [main, barracksPlaces(config), main], 'the limit follows the standing buildings');
+  return evidence(state, 'camp.headless.places', [peer], {first, opening: limits(opening), housed: limits(housed),
+    recruits, full: limits(full), broken: limits(broken), shots, caps, refusals, steps: state.steps});
+}
+
+// Deep in the night every civilian sleeps in a building and nobody of them works, and every guard stands outside.
+function judgeNight(rows, {civilians, guards}) {
+  assert(rows.length > 0, 'CAMP_NIGHT no rows');
+  for (const row of rows) {
+    assert(row.Clock.Night, 'CAMP_NIGHT a row by day');
+    const asleep = ['main', barracksId].reduce((total, id) => total + workOf(row, id).Inside, 0);
+    assert.equal(asleep, civilians.length, 'CAMP_NIGHT the buildings hold every civilian');
+    for (const id of civilians) {
+      assert.equal(personIn(row, id).Activity, 'Sheltering', 'CAMP_NIGHT ' + id);
+      assert(!actorIn(row, id), 'CAMP_NIGHT ' + id + ' stands outside');
+    }
+    for (const id of guards) {
+      assert(actorIn(row, id) && personIn(row, id).Activity !== 'Sheltering', 'CAMP_NIGHT guard ' + id + ' sleeps');
+    }
+  }
+  return Object.fromEntries(['main', barracksId].map(id => [id, workOf(rows.at(-1), id).Inside]));
+}
+
+async function nightInside(state) {
+  const {peer, first} = await enter(state, 'solo', 'camp');
+  const config = content(state.root);
+  const frames = stream(state, peer, {frame: first.frame - 1}, compact);
+  await toMain(state, peer);
+  await withdraw(state, peer, 1);
+  await crew(state, peer, config);
+  await buildBarracks(state, peer, config);
+  // More sleepers than one building has places.
+  const recruits = [];
+  while (recruits.length < 9) recruits.push(await recruitAtMain(state, peer, config));
+  const [guard, gatherer] = recruits;
+  await assignRole(state, peer, config, guard, 'melee-warrior');
+  const dusk = world(current(peer)).Clock.PhaseEndsAt;
+  await advance(state, peer, dusk - 60_000, [dusk]);
+  // The gatherer works outside the building until the night begins.
+  await assignRole(state, peer, config, gatherer, 'gatherer');
+  await waitCamp(state, peer, row => person(row, gatherer)?.Activity === 'Gathering', 'the gatherer works',
+    {limitMs: 30_000});
+  const civilians = free(current(peer)).filter(id => id !== guard);
+  assert(civilians.length > tierOf(config, 'main-1').places, 'one building is too small for everybody');
+  const asleep = await waitCamp(state, peer, row => world(row).Clock.Night && civilians.every(id =>
+    xOf(row, id) === undefined), 'every civilian is inside', {limitMs: 180_000});
+  const dawn = world(asleep).Clock.PhaseEndsAt;
+  await advance(state, peer, dawn - EdgeWindowMs, [dusk, dawn], {reason: 'through the night'});
+  const last = current(peer);
+  const awake = await waitCamp(state, peer, row => !world(row).Clock.Night && civilians.every(id =>
+    xOf(row, id) !== undefined), 'everybody comes out at dawn', {limitMs: 20_000});
+  const again = await waitCamp(state, peer, row => person(row, gatherer)?.Activity === 'Gathering',
+    'the gatherer works again', {limitMs: 60_000});
+  frames();
+  frames.stop();
+  const rows = frames.rows;
+  judgeInside(rows);
+  const inside = judgeNight(rows.filter(row => row.frame >= asleep.frame && row.frame <= last.frame),
+    {civilians, guards: [guard]});
+  assert(inside[barracksId] > 0 && inside.main > 0, 'both buildings are used: ' + JSON.stringify(inside));
+  const doors = [0, siteX(config, barracksId)];
+  const out = rows.find(row => row.frame === awake.frame);
+  for (const id of civilians) {
+    assert(doors.some(x => Math.abs(actorIn(out, id).X - x) <= 7000), id + ' comes out at a building');
+  }
+  for (const id of ['main', barracksId]) assert.equal(workOf(out, id).Inside, 0, id + ' is empty by day');
+  return evidence(state, 'camp.headless.night-inside', [peer], {first, guard, gatherer, civilians, inside,
+    asleep: elapsedOf(asleep), dawn, awake: elapsedOf(awake), again: elapsedOf(again), steps: state.steps});
+}
+
+// Takes items of one definition out of the stash into the pack of the player. The player stands at the stash.
+async function takeItems(state, peer, definition, count) {
+  for (let index = 0; index < count; index++) {
+    await campAction(state, peer, 'select', stash, 'Ready');
+    let open = await sample(state, peer, row => external(row)?.Header.TargetId === stash.TargetId
+      && external(row).Header.Page === 1, 'stash page 1');
+    while (!external(open).Rows.some(entry => entry.DefinitionId === definition)) {
+      const {Token, Header} = external(open);
+      assert(Header.Page < Header.PageCount, 'the stash holds no ' + definition);
+      await campAction(state, peer, 'browse', {Token, Page: Header.Page + 1}, 'Ready');
+      open = await sample(state, peer, row => external(row)?.Header.Page === Header.Page + 1,
+        'stash page ' + (Header.Page + 1));
+    }
+    const entry = external(open).Rows.find(item => item.DefinitionId === definition);
+    await campAction(state, peer, 'quick', {Item: {Id: entry.Id, Stamp: entry.Stamp}, Token: external(open).Token,
+      Deposit: false}, 'Applied');
+    await sample(state, peer, row => external(row)?.Header.TargetId === stash.TargetId
+      && !external(row).Rows.some(item => item.Id === entry.Id), definition + ' left the stash');
+  }
+}
+
+// Orders a building from its site panel, on its far side from the main building, and walks back to the fire.
+async function orderBuilding(state, peer, config, id, tier, [near, far]) {
+  const x = siteX(config, id);
+  await standAt(state, peer, x + near, x + far, 'stand at ' + id);
+  await openSite(state, peer, id);
+  const order = await siteOrder(state, peer, 'camp-build');
+  assert.equal(order.charged, tierOf(config, tier).price, id + ' price');
+  await closeSite(state, peer);
+  await toMain(state, peer);
+  return order;
+}
+
+const siteStands = (state, peer, id) => waitCamp(state, peer, row => site(row, id)?.State === 'Completed',
+  id + ' stands', {limitMs: 180_000});
+
+const bellReady = row => eligibility(row, 'camp-bell', 'main')?.Status === 'Accepted';
+
+// Presses the bell of the open Main building tab.
+async function ringBell(state, peer) {
+  await sample(state, peer, row => bellReady(row) && !row.campWindow?.InFlight, 'the bell can ring');
+  await settled(state, peer, 'bell');
+  const rung = await press(state, peer, campContent + 'MainBell', 'camp-bell', 'bell');
+  assert.equal(rung.status, 'Accepted', 'bell');
+  return sample(state, peer, row => workOf(row, 'main')?.Alarm === true, 'the alarm is on');
+}
+
+const alarmSpan = rows => {
+  const [rung, ended] = ['AlarmRung', 'AlarmEnded'].map(kind => eventsOf(rows, kind, 'main'));
+  assert.deepEqual([rung.length, ended.length], [1, 1], 'CAMP_ALARM one ringing and one end');
+  return {rung: rung[0].At, ended: ended[0].At};
+};
+
+// The alarm waits for the last hostile near the camp and then for the calm time.
+function judgeCalm(rows, config) {
+  const {rung, ended} = alarmSpan(rows);
+  const alive = rows.filter(row => row.Elapsed >= rung && row.Actors.some(entry => entry.Hostile
+    && !row.Corpses.some(corpse => corpse.SurvivorId === entry.Id)));
+  assert(alive.length > 0, 'CAMP_ALARM no hostile lived during the alarm');
+  const last = alive.at(-1).Elapsed;
+  const calm = ended - last;
+  const wanted = config.buildings.alarm.calmSeconds * 1000;
+  assert(calm >= wanted && calm <= wanted + 4 * NearStepMs, 'CAMP_ALARM ends ' + calm + ' ms after the last hostile');
+  return {rung, last, ended, calm};
+}
+
+// A calm alarm: it lasts the calm time; every civilian leaves its work and its building; a civilian takes a club when
+// that is stronger than what it holds, else a bow; one with an axe takes nothing; a guard keeps its own weapons.
+function judgeAlarm(rows, {civilians, guards, axes, borrowed, order}, config) {
+  const {rung, ended} = alarmSpan(rows);
+  const calm = config.buildings.alarm.calmSeconds * 1000;
+  assert(ended - rung >= calm && ended - rung <= calm + 2 * NearStepMs, 'CAMP_ALARM lasts ' + (ended - rung) + ' ms');
+  const alarm = rows.filter(row => workOf(row, 'main').Alarm === true && row.Elapsed >= rung + 1500);
+  assert(alarm.length > 1, 'CAMP_ALARM no rows');
+  const kept = new Map(guards.map(id => [id, handsOf(rows[0], id).sort().join()]));
+  const done = row => row.Sites.find(entry => entry.Id === order)?.WorkDone;
+  for (const row of alarm) {
+    for (const id of civilians) {
+      assert(actorIn(row, id), 'CAMP_ALARM ' + id + ' stays inside');
+      assert(['Mustering', 'Eating', 'Defending'].includes(personIn(row, id).Activity),
+        'CAMP_ALARM ' + id + ' goes on with ' + personIn(row, id).Activity);
+    }
+    for (const id of guards) {
+      assert.notEqual(personIn(row, id).Activity, 'Mustering', 'CAMP_ALARM guard ' + id);
+      assert.equal(handsOf(row, id).sort().join(), kept.get(id), 'CAMP_ALARM guard ' + id + ' changes its weapons');
+    }
+    assert.equal(done(row), done(alarm[0]), 'CAMP_ALARM the order goes on');
+  }
+  const held = definition => civilians.filter(id => handsOf(alarm.at(-1), id).includes(definition));
+  const armed = {[club]: held(club), [bow]: held(bow)};
+  assert.deepEqual([armed[club].length, armed[bow].length], [borrowed[club], borrowed[bow]],
+    'CAMP_ALARM borrowed ' + JSON.stringify(armed));
+  for (const id of armed[bow]) {
+    assert(handsOf(alarm.at(-1), id).includes(arrows), 'CAMP_ALARM ' + id + ' has no arrows');
+  }
+  for (const id of axes) {
+    assert(handsOf(alarm.at(-1), id).includes(axe), 'CAMP_ALARM ' + id + ' lost its axe');
+    assert(![...armed[club], ...armed[bow]].includes(id), 'CAMP_ALARM ' + id + ' borrows beside an axe');
+  }
+  return {rung, ended, armed};
+}
+
+async function bell(state) {
+  const {peer, first} = await enter(state, 'solo', 'camp');
+  const config = content(state.root);
+  const towerId = 'left.tower.1';
+  const frames = stream(state, peer, {frame: first.frame - 1}, row => ({...compact(row), sounds: row.sounds}));
+  await toMain(state, peer);
+  await withdraw(state, peer, 1);
+  const workers = await crew(state, peer, config);
+  await orderBuilding(state, peer, config, sawmillId, 'sawmill-1', [-1800, -800]);
+  await siteStands(state, peer, sawmillId);
+  const [lumberjack, guard] = unassigned(current(peer)).map(entry => entry.Id);
+  await assignRole(state, peer, config, lumberjack, 'lumberjack');
+  await assignRole(state, peer, config, guard, 'melee-warrior');
+  // The tower kills the two stand-ins a while after it stands, so the first alarm begins with hostiles near the camp.
+  await orderBuilding(state, peer, config, towerId, 'tower-1', [500, 1500]);
+  await openCamp(state, peer);
+  await campTab(state, peer, 'Main');
+  await siteStands(state, peer, towerId);
+  const before = current(peer);
+  const firstRing = await ringBell(state, peer);
+  assert(standIns.some(id => !corpseOf(firstRing, id)), 'CAMP_PRECONDITION a hostile lives when the bell rings');
+  const second = await campAction(state, peer, 'camp-bell', {}, 'AlarmActive');
+  assert.equal(eligibility(current(peer), 'camp-bell', 'main')?.Status, 'AlarmActive', 'the bell rings one time');
+  const over = await waitCamp(state, peer, row => workOf(row, 'main').Alarm === false, 'the first alarm ends',
+    {limitMs: 180_000});
+  const calm = judgeCalm(frames().filter(row => row.frame > before.frame), config);
+  // The camp rests: the belongings of the dead and every borrowed weapon are in the stash.
+  await closeCamp(state, peer);
+  const civilians = [...workers, lumberjack];
+  const unarmed = row => civilians.every(id => [club, bow, arrows].every(item => !holds(row, id, item)));
+  const rested = await waitCamp(state, peer, row => elapsedOf(row) >= elapsedOf(over) + 5000 && unarmed(row)
+    && world(row).Corpses.every(entry => !entry.Equipment.length) && world(row).People.every(entry =>
+      !['Hauling', 'Returning', 'Depositing', 'Mustering'].includes(entry.Activity))
+    && xOf(row, lumberjack) === undefined, 'the camp rests', {limitMs: 240_000});
+  // Two clubs are left for three workers with hammers, so one of them must take a bow.
+  await equipBackpack(state, peer);
+  const clubs = stashCount(await stashContents(state, peer), club);
+  assert(clubs > 2, 'CAMP_PRECONDITION clubs in the stash: ' + clubs);
+  await takeItems(state, peer, club, clubs - 2);
+  const stashBefore = await stashContents(state, peer);
+  assert.equal(stashCount(stashBefore, club), 2, 'two clubs are left');
+  await orderBarracks(state, peer, config);
+  await openCamp(state, peer);
+  await campTab(state, peer, 'Main');
+  assert.notEqual(site(current(peer), barracksId).State, 'Completed', 'CAMP_PRECONDITION the barracks is in work');
+  const calmBefore = current(peer);
+  await ringBell(state, peer);
+  const ended = await waitCamp(state, peer, row => workOf(row, 'main').Alarm === false, 'the calm alarm ends',
+    {limitMs: 60_000});
+  await sample(state, peer, bellReady, 'the bell can ring again');
+  await closeCamp(state, peer);
+  const returned = await waitCamp(state, peer, row => unarmed(row) && workers.every(id => lacks(row, id, club)),
+    'the borrowed weapons are back', {limitMs: 60_000});
+  const stashAfter = await stashContents(state, peer);
+  const built = await siteStands(state, peer, barracksId);
+  const sawing = await waitCamp(state, peer, row => xOf(row, lumberjack) === undefined
+    && person(row, lumberjack)?.Activity === 'Sawing', 'the lumberjack saws again', {limitMs: 60_000});
+  frames();
+  frames.stop();
+  const rows = frames.rows;
+  judgeInside(rows);
+  onlyWorkersWork(rows);
+  const alarm = judgeAlarm(rows.filter(row => row.frame >= calmBefore.frame && row.frame <= ended.frame), {civilians,
+    guards: [guard], axes: [lumberjack], borrowed: {[club]: 2, [bow]: 1}, order: barracksId}, config);
+  const counts = list => [club, bow, arrows].map(id => stashCount(list, id));
+  assert.deepEqual(counts(stashAfter), counts(stashBefore), 'every club, bow and arrow is back in the stash');
+  const heard = native.helpers.soundsStarted(rows).filter(name => name.startsWith('camp.bell:'));
+  assert.equal(heard.length, 2, 'the bell sounds one time for each ringing: ' + heard.join());
+  return evidence(state, 'camp.headless.bell', [peer], {first, workers, lumberjack, guard,
+    refused: second.runAction, calm, rested: elapsedOf(rested), alarm, returned: elapsedOf(returned),
+    stash: {before: counts(stashBefore), after: counts(stashAfter)}, built: elapsedOf(built),
+    sawing: elapsedOf(sawing), heard, steps: state.steps});
+}
+
+// A day at the sawmill. Each lumberjack holds its axe before it saws. One of them saws one wood in the given time, and
+// only while it is inside. In the evening the wood goes to the stash in trips.
+function judgeSawmill(rows, {lumberjacks, evening}, config) {
+  const {secondsPerWood, carryPerTrip} = config.buildings.sawmill;
+  const mill = row => workOf(row, sawmillId);
+  for (const id of lumberjacks) {
+    const start = rows.findIndex(row => personIn(row, id)?.Activity === 'Sawing');
+    assert(start >= 0, 'CAMP_SAWMILL ' + id + ' never saws');
+    const seen = rows.slice(0, start + 1).findLast(row => actorIn(row, id));
+    assert(seen && handsOf(seen, id).includes(axe), 'CAMP_SAWMILL ' + id + ' saws without an axe');
+  }
+  // Somebody can go in or out inside a step, so the work of a step has a least and a most value.
+  let least = 0;
+  let most = 0;
+  let delivering = 0;
+  const produced = [];
+  for (let index = 1; index < rows.length; index++) {
+    const [previous, row] = [rows[index - 1], rows[index]];
+    const [was, now] = [mill(previous), mill(row)];
+    assert(now.Workers <= now.WorkerLimit, 'CAMP_SAWMILL ' + now.Workers + ' lumberjacks on ' + now.WorkerLimit);
+    assert(now.Wood <= now.WoodLimit, 'CAMP_SAWMILL store ' + now.Wood + ' of ' + now.WoodLimit);
+    assert(!now.Working || !row.Clock.Night && now.Inside > 0, 'CAMP_SAWMILL works at ' + row.Elapsed);
+    if (now.Wood < was.Wood) {
+      assert(row.Elapsed >= evening, 'CAMP_SAWMILL wood leaves at ' + row.Elapsed + ' before the evening');
+      assert(was.Wood - now.Wood <= carryPerTrip * lumberjacks.length,
+        'CAMP_SAWMILL a trip of ' + (was.Wood - now.Wood));
+    }
+    if (row.Elapsed < evening) {
+      const [low, high] = [was.Inside, now.Inside].sort((left, right) => left - right);
+      least += low * (row.Elapsed - previous.Elapsed);
+      most += high * (row.Elapsed - previous.Elapsed);
+      if (now.Wood > was.Wood) produced.push([row.Elapsed, now.Wood]);
+      const perWood = secondsPerWood * 1000;
+      assert(now.Wood >= Math.floor(least / perWood) && now.Wood <= Math.floor(most / perWood),
+        'CAMP_SAWMILL ' + now.Wood + ' wood after ' + least + ' to ' + most + ' ms of work');
+    }
+    if (lumberjacks.some(id => personIn(row, id)?.Activity === 'Delivering')) delivering++;
+  }
+  assert(produced.length > 0 && delivering > 0, 'CAMP_SAWMILL nobody carries wood home');
+  const stored = Math.max(...rows.map(row => mill(row).Wood));
+  const [start, end] = [rows[0], rows.at(-1)].map(row => workOf(row, workshopId).StashWood);
+  assert.equal(mill(rows.at(-1)).Wood, 0, 'CAMP_SAWMILL wood is left in the store');
+  assert(end - start >= stored && end - start <= stored + lumberjacks.length,
+    'CAMP_SAWMILL the stash got ' + (end - start) + ' of ' + stored);
+  return {stored, gain: end - start, produced, worked: [least, most]};
+}
+
+async function sawmill(state) {
+  const {peer, first} = await enter(state, 'solo', 'camp');
+  const config = content(state.root);
+  const frames = stream(state, peer, {frame: first.frame - 1}, compact);
+  await toMain(state, peer);
+  await withdraw(state, peer, 1);
+  const refuse = async (id, status) => {
+    const before = current(peer);
+    const result = await campAction(state, peer, 'camp-role', {Survivor: id, From: person(before, id).Role,
+      Role: 'lumberjack', Price: rolePrice(config, 'lumberjack')}, status);
+    const after = await sample(state, peer, row => row.frame > result.frame, 'after the refused job');
+    assert.equal(money(after), money(before), 'a refused job charges nothing');
+    assert.equal(person(after, id).Role, person(before, id).Role, 'a refused job changes nothing');
+    return result.runAction;
+  };
+  const refusals = [await refuse(unassigned(current(peer))[0].Id, 'JobFull')];
+  const workers = await crew(state, peer, config);
+  await orderBuilding(state, peer, config, sawmillId, 'sawmill-1', [-1800, -800]);
+  const stands = await siteStands(state, peer, sawmillId);
+  const limit = tierOf(config, 'sawmill-1').workers;
+  assert.deepEqual([workOf(stands, sawmillId).WorkerLimit, workOf(stands, sawmillId).Workers], [limit, 0],
+    'the new sawmill has free places');
+  const axesBefore = stashCount(await stashContents(state, peer), axe);
+  const lumberjacks = unassigned(current(peer)).slice(0, limit).map(entry => entry.Id);
+  assert.equal(lumberjacks.length, limit, 'CAMP_PRECONDITION a survivor for each place');
+  for (const id of lumberjacks) await assignRole(state, peer, config, id, 'lumberjack');
+  refusals.push(await refuse(workers[0], 'JobFull'));
+  const inside = await waitCamp(state, peer, row => workOf(row, sawmillId).Inside === limit
+    && workOf(row, sawmillId).Working === true, 'both lumberjacks work inside', {limitMs: 60_000});
+  assert.equal(axesBefore - stashCount(await stashContents(state, peer), axe), limit, 'each axe comes from the stash');
+  const evening = eveningOf(inside, config);
+  const dusk = world(inside).Clock.PhaseEndsAt;
+  await advance(state, peer, evening - EdgeWindowMs, [evening, dusk], {reason: 'a day of sawing'});
+  await waitCamp(state, peer, row => workOf(row, sawmillId).Wood === 0 && lumberjacks.every(id =>
+    !['Sawing', 'Delivering'].includes(person(row, id)?.Activity)), 'the wood is in the stash', {limitMs: 60_000});
+  const slept = await waitCamp(state, peer, row => world(row).Clock.Night && lumberjacks.every(id =>
+    person(row, id)?.Activity === 'Sheltering' && xOf(row, id) === undefined), 'the lumberjacks sleep',
+  {limitMs: 90_000});
+  assert.equal(workOf(slept, sawmillId).Inside, 0, 'nobody sleeps in the sawmill');
+  frames();
+  frames.stop();
+  judgeInside(frames.rows);
+  const day = judgeSawmill(frames.rows.filter(row => row.frame >= stands.frame), {lumberjacks, evening}, config);
+  return evidence(state, 'camp.headless.sawmill', [peer], {first, refusals, workers, lumberjacks,
+    inside: workOf(inside, sawmillId), day, slept: elapsedOf(slept), steps: state.steps});
+}
+
+// How many products left the front of the queue between two rows. A product that the player took back left another
+// place, and new orders stand at the end.
+function finishedOf(was, now) {
+  const same = (left, right) => left.length === right.length && left.every((entry, index) => entry === right[index]);
+  if (same(now, was.slice(1))) return 1;
+  if (was.some((entry, index) => index > 0 && same(now, was.toSpliced(index, 1)))) return 0;
+  for (let count = 0; count < was.length; count++) {
+    const left = was.slice(count);
+    if (same(left, now.slice(0, left.length))) return count;
+  }
+  return was.length;
+}
+
+// The bench of the workshop, step by step. A finished product leaves the front of the queue, costs its wood and lies
+// on the shelf. The master fetches at most one load of wood at a time. By day it carries the products only when the
+// shelf is full, and it can take them in the step that finishes the last one. Nothing goes on at night, without wood,
+// without a master or with a full shelf.
+function judgeBench(rows, config) {
+  const {woodPerTrip, queueLimit} = config.buildings.workshop;
+  const {productStore, woodStore} = tierOf(config, 'workshop-1');
+  const result = {finished: [], trips: 0, byDay: 0, inEvening: 0};
+  for (let index = 1; index < rows.length; index++) {
+    const [previous, row] = [rows[index - 1], rows[index]];
+    const [was, now] = [workOf(previous, workshopId), workOf(row, workshopId)];
+    const at = 'CAMP_BENCH at ' + row.Elapsed + ': ';
+    const shelf = shelfOf(config, now);
+    assert(now.Queue.length <= queueLimit, at + 'queue ' + now.Queue.length);
+    assert(now.Wood <= woodStore, at + 'wood ' + now.Wood);
+    if (now.Working) {
+      assert(now.Workers > 0, at + 'works without a master');
+      assert(!row.Clock.Night, at + 'works at night');
+      assert(now.Queue.length > 0 && now.Wood >= recipeOf(config, now.Queue[0]).wood, at + 'works without wood');
+      assert(shelf < productStore, at + 'works with a full shelf');
+    }
+    const made = was.Queue.slice(0, finishedOf(was.Queue, now.Queue));
+    const spent = made.reduce((total, product) => total + recipeOf(config, product).wood, 0);
+    const fetched = now.Wood - was.Wood + spent;
+    assert(fetched >= 0 && fetched <= woodPerTrip, at + 'wood changed by ' + (now.Wood - was.Wood) + ' for ' + spent);
+    if (fetched > 0) result.trips++;
+    const most = shelfOf(config, was) + made.length;
+    assert(most <= productStore, at + 'shelf ' + most);
+    assert(shelf <= most, at + 'the shelf grows without a finished product');
+    if (shelf < most) {
+      const evening = previous.Clock.PhaseEndsAt - config.time.eveningLeadSeconds * 1000;
+      const early = !previous.Clock.Night && row.Elapsed < evening;
+      assert(!early || most === productStore, at + 'carried by day from a shelf of ' + most);
+      assert(row.People.some(entry => entry.Role === 'workshop-master' && entry.Activity === 'Hauling'),
+        at + 'products leave the shelf without the master');
+      result[early ? 'byDay' : 'inEvening']++;
+    }
+    result.finished.push(...made.map(product => ({product, at: row.Elapsed})));
+    if (previous.Clock.Night && row.Clock.Night) {
+      assert.deepEqual([now.Progress, now.Queue], [was.Progress, was.Queue], at + 'goes on at night');
+    }
+  }
+  return result;
+}
+
+const benchTile = (frame, name) => siteBody + 'SiteBody/SiteColumn/' + frame + '/' + name;
+
+// Clicks one product tile of the open bench and proves the longer queue.
+async function craft(state, peer, product) {
+  await sample(state, peer, row => eligibility(row, 'camp-craft', product)?.Status === 'Accepted'
+    && !row.campWindow?.InFlight, product + ' can be ordered');
+  await settled(state, peer, 'bench');
+  const before = money(current(peer));
+  const pressed = await press(state, peer, benchTile('BenchProducts', 'Craft_' + product), 'camp-craft',
+    'order ' + product);
+  assert.equal(pressed.status, 'Accepted', 'order ' + product);
+  const row = await sample(state, peer, entry => entry.frame >= pressed.result.frame
+    && workOf(entry, workshopId).Queue.at(-1) === product, product + ' is in the queue');
+  assert.equal(money(row), before, 'a product costs no money');
+  return row;
+}
+
+async function openBench(state, peer, config) {
+  const x = siteX(config, workshopId);
+  await standAt(state, peer, x + 800, x + 1800, 'stand at the workshop');
+  await openSite(state, peer, workshopId);
+  return settled(state, peer, 'bench');
+}
+
+async function leaveBench(state, peer) {
+  await closeSite(state, peer);
+  return toMain(state, peer);
+}
+
+// The five wood of a new camp are enough for the first three of them.
+const firstOrders = [arrows, 'IT-25', club, axe, bow, arrows, arrows, 'IT-25'];
+
+async function workshop(state) {
+  const {peer, first} = await enter(state, 'solo', 'camp-jobs');
+  const config = content(state.root);
+  const {queueLimit} = config.buildings.workshop;
+  const frames = stream(state, peer, {frame: first.frame - 1}, compact);
+  await toMain(state, peer);
+  await withdraw(state, peer, 1);
+  const master = ordinary(current(peer)).find(entry => entry.Role === 'workshop-master').Id;
+  // The gatherers bring wood that they find, so they stop. Then only the lumberjacks bring wood, in the evening.
+  for (const {Id} of ordinary(current(peer)).filter(entry => entry.Role === 'gatherer')) {
+    await assignRole(state, peer, config, Id, 'unassigned');
+  }
+  await assignRole(state, peer, config, master, 'unassigned');
+  const stashBefore = await stashContents(state, peer);
+  const start = await openBench(state, peer, config);
+  assert.equal(workOf(start, workshopId).Workers, 0, 'the workshop has no master');
+  assert.equal(firstOrders.length, queueLimit, 'the first orders fill the queue');
+  for (const product of firstOrders) await craft(state, peer, product);
+  const fullQueue = await sample(state, peer, row => eligibility(row, 'camp-craft', axe)?.Status === 'QueueFull',
+    'the full queue');
+  assert.deepEqual(workOf(fullQueue, workshopId).Queue, firstOrders, 'the queue keeps the order of the clicks');
+  const ninth = await campAction(state, peer, 'camp-craft', {Site: workshopId, Product: axe}, 'QueueFull');
+  // A press on the last place takes that product back. A place that holds another product by now gives nothing back.
+  await settled(state, peer, 'full queue');
+  const taken = await press(state, peer, benchTile('BenchStrip', 'Queue_' + (queueLimit - 1)), 'camp-uncraft',
+    'take back the last product');
+  assert.equal(taken.status, 'Accepted', 'take back the last product');
+  const wrong = await campAction(state, peer, 'camp-uncraft', {Site: workshopId, Position: 1, Product: bow},
+    'NotEligible');
+  await waitHost(state, peer, 10_000, 'nobody works at the bench');
+  const idle = workOf(current(peer), workshopId);
+  assert.deepEqual([idle.Queue, idle.Working, idle.Progress, idle.Wood, idle.Products],
+    [firstOrders.slice(0, -1), false, 0, 0, []], 'without a master nothing is made');
+  await leaveBench(state, peer);
+  await assignRole(state, peer, config, master, 'workshop-master');
+  const three = await waitCamp(state, peer, row => shelfOf(config, workOf(row, workshopId)) === 3
+    && !workOf(row, workshopId).Working, 'three products and no more wood', {limitMs: 240_000});
+  const dry = workOf(three, workshopId);
+  assert.deepEqual([dry.Queue[0], dry.StashWood], [axe, 0], 'the axe waits for wood');
+  const [evening, dusk] = [eveningOf(three, config), world(three).Clock.PhaseEndsAt];
+  await advance(state, peer, evening - EdgeWindowMs, [evening, dusk], {reason: 'the shelf waits for the evening'});
+  assert.equal(shelfOf(config, workOf(current(peer), workshopId)), 3, 'a few products wait until the evening');
+  await waitCamp(state, peer, row => shelfOf(config, workOf(row, workshopId)) === 0
+    && person(row, master)?.Activity !== 'Hauling', 'the products are in the stash', {limitMs: 45_000});
+  const stashEvening = await stashContents(state, peer);
+  const grown = Object.fromEntries([arrows, 'IT-25', club].map(id => [id, stashCount(stashEvening, id)
+    - stashCount(stashBefore, id)]));
+  assert.deepEqual(grown, {[arrows]: 10, 'IT-25': 1, [club]: 1}, 'the stash holds the products of the day');
+  // The night: nobody makes anything and the queue stays.
+  const civilians = free(current(peer));
+  const asleep = await waitCamp(state, peer, row => world(row).Clock.Night && civilians.every(id =>
+    xOf(row, id) === undefined), 'everybody sleeps', {limitMs: 180_000});
+  const dawn = world(asleep).Clock.PhaseEndsAt;
+  await advance(state, peer, dawn - EdgeWindowMs, [dusk, dawn], {reason: 'through the night'});
+  const morning = await waitCamp(state, peer, row => !world(row).Clock.Night, 'the second day', {limitMs: 20_000});
+  // The second day has wood for more products than the shelf holds, so the master carries by day too.
+  await openBench(state, peer, config);
+  while (workOf(current(peer), workshopId).Queue.length < queueLimit) await craft(state, peer, arrows);
+  await waitCamp(state, peer, row => workOf(row, workshopId).Queue.length <= queueLimit - 2, 'two free places',
+    {limitMs: 240_000});
+  for (let index = 0; index < 2; index++) await craft(state, peer, arrows);
+  await closeSite(state, peer);
+  await toMain(state, peer);
+  const {productStore} = tierOf(config, 'workshop-1');
+  const carrying = await waitCamp(state, peer, row => person(row, master)?.Activity === 'Hauling'
+    && shelfOf(config, workOf(row, workshopId)) < productStore,
+    'the master carries a full shelf', {limitMs: 420_000});
+  assert(elapsedOf(carrying) < eveningOf(carrying, config), 'a full shelf is carried by day');
+  const delivered = await waitCamp(state, peer, row => person(row, master)?.Activity !== 'Hauling',
+    'the products are in the stash again', {limitMs: 30_000});
+  const stashDay = await stashContents(state, peer);
+  frames();
+  frames.stop();
+  const bench = judgeBench(frames.rows, config);
+  const order = [...firstOrders.slice(0, -1), ...Array(bench.finished.length).fill(arrows)];
+  assert.deepEqual(bench.finished.map(entry => entry.product), order.slice(0, bench.finished.length),
+    'the products are made in the order of the queue');
+  assert(bench.trips > 2, 'the master fetches wood more than two times: ' + bench.trips);
+  assert.deepEqual([bench.byDay, bench.inEvening > 0], [1, true], 'one load by day and the rest in the evening');
+  // Nothing is lost: what the second day made is in the stash or still on the shelf.
+  const second = bench.finished.filter(entry => entry.at > elapsedOf(morning) && entry.at <= elapsedOf(delivered));
+  for (const product of [axe, bow, arrows]) {
+    const made = second.filter(entry => entry.product === product).length * recipeOf(config, product).quantity;
+    const shelf = workOf(delivered, workshopId).Products.find(entry => entry.DefinitionId === product)?.Quantity ?? 0;
+    assert.equal(stashCount(stashDay, product) - stashCount(stashEvening, product) + shelf, made,
+      'the products of the second day: ' + product);
+  }
+  return evidence(state, 'camp.headless.workshop', [peer], {first, master, ninth: ninth.runAction,
+    wrong: wrong.runAction, dry, grown, asleep: elapsedOf(asleep), morning: elapsedOf(morning),
+    carrying: elapsedOf(carrying), bench, steps: state.steps});
+}
+
+// Paid work moves only while a worker with a hammer stands at it, and at most three work at one order.
+function judgeWorkers(rows, config) {
+  const hammer = hammerOf(config);
+  const kinds = ['Building', 'Repairing', 'Clearing'];
+  const crowd = {};
+  for (let index = 1; index < rows.length; index++) {
+    const [previous, row] = [rows[index - 1], rows[index]];
+    for (const entry of row.People.filter(item => kinds.includes(item.Activity))) {
+      assert.equal(entry.Role, config.jobs.work.workerRole, 'CAMP_WORKERS ' + entry.Id + ' is ' + entry.Role);
+      assert(handsOf(row, entry.Id).includes(hammer), 'CAMP_WORKERS ' + entry.Id + ' works without a hammer');
+    }
+    for (const now of row.Sites) {
+      const was = previous.Sites.find(entry => entry.Id === now.Id);
+      crowd[now.Id] = Math.max(crowd[now.Id] ?? 0, now.Workers);
+      assert(now.Workers <= config.jobs.work.maximumWorkers, 'CAMP_WORKERS ' + now.Workers + ' at ' + now.Id);
+      const moved = now.Order && now.Order === was?.Order && (now.WorkDone > was.WorkDone
+        || now.Order === 'Repair' && now.Health > was.Health);
+      assert(!moved || now.Workers > 0 || was.Workers > 0, 'CAMP_WORKERS ' + now.Id + ' grows alone');
+    }
+  }
+  return crowd;
+}
+
+async function workers(state) {
+  const {peer, first} = await enter(state, 'solo', 'camp');
+  const config = content(state.root);
+  const wallId = 'left.wall.1';
+  const wall = siteX(config, wallId);
+  const hammer = hammerOf(config);
+  const frames = stream(state, peer, {frame: first.frame - 1}, compact);
+  const hammers = async () => stashCount(await stashContents(state, peer), hammer);
+  await toMain(state, peer);
+  await withdraw(state, peer, 1);
+  const stock = [await hammers()];
+  const [gatherer, builder] = unassigned(current(peer)).map(entry => entry.Id);
+  await assignRole(state, peer, config, gatherer, 'gatherer');
+  // West of the wall only the wall is in reach, and the tower site is not.
+  const order = await orderBuilding(state, peer, config, wallId, 'wall-1', [-2500, -1500]);
+  await waitHost(state, peer, 10_000, 'the paid wall waits');
+  const waiting = site(current(peer), wallId);
+  assert.deepEqual([waiting.State, waiting.Workers, waiting.WorkDone, waiting.Waiting], ['Frame', 0, 0, 'Worker'],
+    'nobody builds without the job');
+  // One worker takes a hammer from the stash and builds alone. Then it leaves the job and brings the hammer back.
+  await assignRole(state, peer, config, builder, 'worker');
+  await waitCamp(state, peer, row => holds(row, builder, hammer), 'the worker takes a hammer', {limitMs: 30_000});
+  stock.push(await hammers());
+  const built = await siteStands(state, peer, wallId);
+  await assignRole(state, peer, config, builder, 'unassigned');
+  await waitCamp(state, peer, row => lacks(row, builder, hammer), 'the hammer goes back', {limitMs: 60_000});
+  stock.push(await hammers());
+  assert.deepEqual(stock, [stock[0], stock[0] - 1, stock[0]], 'the hammer comes from the stash and goes back');
+  // The same for a repair.
+  const shots = await volley(state, peer, wallId, 3, allEast(wall), 'wall shots');
+  const hurt = await waitCamp(state, peer, row => site(row, wallId).Health
+    === tierOf(config, 'wall-1').maximumHealth - 3 * bowDamage(config), 'the wall is damaged', {limitMs: 10_000});
+  await standAt(state, peer, wall - 2500, wall - 1500, 'back at ' + wallId);
+  await openSite(state, peer, wallId);
+  const repair = await siteOrder(state, peer, 'camp-repair');
+  assert.equal(repair.charged, tierOf(config, 'wall-1').repairFee, 'repair fee');
+  await closeSite(state, peer);
+  await toMain(state, peer);
+  await waitHost(state, peer, 10_000, 'the paid repair waits');
+  assert.equal(site(current(peer), wallId).Health, site(hurt, wallId).Health, 'nobody repairs without the job');
+  // Four workers and one order at a time: the fourth finds no place.
+  const team = unassigned(current(peer)).slice(0, config.jobs.work.maximumWorkers + 1).map(entry => entry.Id);
+  assert.equal(team.length, config.jobs.work.maximumWorkers + 1, 'CAMP_PRECONDITION one worker too many');
+  for (const id of team) await assignRole(state, peer, config, id, 'worker');
+  const repaired = await waitCamp(state, peer, row => site(row, wallId).Health === site(row, wallId).Maximum
+    && site(row, wallId).Order === null, 'the wall is repaired', {limitMs: 120_000});
+  await waitCamp(state, peer, row => team.every(id => holds(row, id, hammer) && person(row, id).AtMainBuilding),
+    'the team is back', {limitMs: 60_000});
+  await buildBarracks(state, peer, config);
+  frames();
+  frames.stop();
+  const crowd = judgeWorkers(frames.rows, config);
+  assert.equal(crowd[barracksId], config.jobs.work.maximumWorkers, 'three of the four workers build the barracks');
+  assert.equal(Math.max(...frames.rows.filter(row => row.frame <= built.frame)
+    .map(row => row.Sites.find(entry => entry.Id === wallId).Workers)), 1, 'one worker builds the wall');
+  return evidence(state, 'camp.headless.workers', [peer], {first, order: order.charged, waiting, builder, stock,
+    built: elapsedOf(built), shots, repair: repair.charged, repaired: elapsedOf(repaired), team, crowd,
+    steps: state.steps});
+}
+
+// The trips of one gatherer: a trip starts only by day and when no plant that it may reach has food, the search lies
+// outside the camp at the given distance and takes its time, and there is none at night.
+function judgeForaging(rows, id, config) {
+  const {searchSeconds, minimumUnits, maximumUnits} = config.buildings.foraging;
+  const danger = config.survivors.safeEnemyDistanceUnits * SubunitsPerUnit;
+  const plants = new Map(config.map.plants.map(plant => [plant.id, plant.x * SubunitsPerUnit]));
+  const reachable = row => row.Plants.filter(plant => plant.Stock > 0 && !row.Actors.some(entry => entry.Hostile
+    && Math.abs(entry.X - plants.get(plant.Id)) <= danger));
+  const trips = [];
+  let trip = null;
+  for (let index = 1; index < rows.length; index++) {
+    const [previous, row] = [rows[index - 1], rows[index]];
+    const [was, now] = [personIn(previous, id), personIn(row, id)];
+    if (now.Activity !== 'Foraging') { trip = null; continue; }
+    assert(!row.Clock.Night, 'CAMP_FORAGE a search at night at ' + row.Elapsed);
+    if (was.Activity !== 'Foraging') {
+      assert.deepEqual(reachable(previous).map(entry => entry.Id), [], 'CAMP_FORAGE plants are left at ' + row.Elapsed);
+      trip = {from: row.Elapsed, spot: null, stand: 0};
+      trips.push(trip);
+    }
+    const x = actorIn(row, id)?.X;
+    if (trip && x === actorIn(previous, id)?.X && (x < row.CampLeft || x > row.CampRight)) {
+      trip.stand = trip.spot === x ? trip.stand + row.Elapsed - previous.Elapsed : row.Elapsed - previous.Elapsed;
+      trip.spot = x;
+      trip.beyond = x < row.CampLeft ? row.CampLeft - x : x - row.CampRight;
+    }
+  }
+  const searched = trips.filter(entry => entry.stand >= (searchSeconds - 1) * 1000);
+  assert(searched.length > 0, 'CAMP_FORAGE no whole search');
+  for (const entry of searched) {
+    assert(entry.beyond >= (minimumUnits - 3) * SubunitsPerUnit && entry.beyond <= (maximumUnits + 1) * SubunitsPerUnit,
+      'CAMP_FORAGE a search ' + entry.beyond + ' outside the border');
+  }
+  return {trips: trips.length, searched};
+}
+
+async function foraging(state) {
+  const {peer, first} = await enter(state, 'solo', 'camp');
+  const config = content(state.root);
+  const {finds} = config.buildings.foraging;
+  const frames = stream(state, peer, {frame: first.frame - 1}, compact);
+  await toMain(state, peer);
+  await withdraw(state, peer, 1);
+  const gatherer = unassigned(current(peer))[0].Id;
+  await assignRole(state, peer, config, gatherer, 'gatherer');
+  const activity = row => person(row, gatherer)?.Activity;
+  const dusk = world(current(peer)).Clock.PhaseEndsAt;
+  const left = () => dusk - elapsedOf(current(peer));
+  // The gatherer empties every plant that it may reach. The first trip starts after that.
+  const empty = await waitCamp(state, peer, row => activity(row) === 'Foraging', 'nothing is left to pick',
+    {limitMs: 480_000});
+  const counts = async () => {
+    const list = await stashContents(state, peer);
+    return Object.fromEntries(finds.map(entry => [entry.item, stashCount(list, entry.item)]));
+  };
+  // No plant has food now, so the next thing that the gatherer carries home is what a search found. A search can find
+  // nothing, and then the next one follows.
+  const before = await counts();
+  const loaded = await waitCamp(state, peer, row => activity(row) === 'Delivering', 'a search finds something',
+    {limitMs: left() - 45_000});
+  await waitCamp(state, peer, row => activity(row) !== 'Delivering', 'the find is in the stash', {limitMs: 90_000});
+  const after = await counts();
+  const brought = finds.filter(({item}) => after[item] !== before[item])
+    .map(({item, minimum, maximum}) => ({item, minimum, maximum, count: after[item] - before[item]}));
+  assert.equal(brought.length, 1, 'one search brings one kind of item: ' + JSON.stringify(brought));
+  assert(brought[0].count >= brought[0].minimum && brought[0].count <= brought[0].maximum,
+    'the size of the find: ' + JSON.stringify(brought));
+  const night = await waitCamp(state, peer, row => world(row).Clock.Night && xOf(row, gatherer) === undefined,
+    'the gatherer sleeps at night', {limitMs: 630_000});
+  await waitHost(state, peer, 5000, 'the night goes on');
+  frames();
+  frames.stop();
+  const judged = judgeForaging(frames.rows, gatherer, config);
+  return evidence(state, 'camp.headless.foraging', [peer], {first, gatherer, empty: elapsedOf(empty),
+    loaded: elapsedOf(loaded), brought, judged, night: elapsedOf(night), steps: state.steps});
+}
+
+const roleCount = (row, role) => (row.People ?? world(row).People).filter(entry => entry.Role === role).length;
+
+// The jobs of the two buildings have as many holders as the rows say, and never more than the places.
+function judgeJobLimits(rows) {
+  for (const row of rows) {
+    for (const [id, role] of [[sawmillId, 'lumberjack'], [workshopId, 'workshop-master']]) {
+      const work = workOf(row, id);
+      assert.equal(work.Workers, roleCount(row, role), 'CAMP_JOBS ' + role + ' count');
+      assert(work.Workers <= work.WorkerLimit, 'CAMP_JOBS ' + role + ' ' + work.Workers + ' of ' + work.WorkerLimit);
+    }
+  }
+}
+
+// One press of a plus or a minus with nobody selected moves exactly one person, and it is one of those who lose the
+// least: a person who waits for a tool, else an idle one, else anybody.
+function judgePick(before, after, from, to) {
+  const changed = after.People.filter(entry => entry.Role !== personIn(before, entry.Id)?.Role);
+  assert.equal(changed.length, 1, 'CAMP_JOBS one press moves ' + changed.length + ' people');
+  const [{Id, Role}] = changed;
+  const was = personIn(before, Id);
+  assert.deepEqual([was.Role, Role], [from, to], 'CAMP_JOBS ' + Id);
+  const cost = entry => entry.Activity === 'WaitingForEquipment' ? 1 : entry.Activity === 'Idle' ? 2 : 3;
+  const least = Math.min(...before.People.filter(entry => entry.Role === from && !entry.ControllerSlot).map(cost));
+  assert.equal(cost(was), least, 'CAMP_JOBS ' + Id + ' leaves ' + was.Activity);
+  return Id;
+}
+
+// A guard takes the best weapons: every bat and machete is in the hands of a guard before one holds an axe.
+function judgeGuardWeapons(row, guards, config) {
+  const order = config.jobs.equipment.meleePreference;
+  const held = guards.map(id => handsOf(row, id).filter(entry => order.includes(entry)));
+  const taken = Object.fromEntries(order.map(id => [id, held.flat().filter(entry => entry === id).length]));
+  for (const id of order.slice(0, order.indexOf(axe))) {
+    const stock = config.run.initialStash.find(entry => entry.item === id).quantity;
+    assert.equal(taken[id], stock, 'CAMP_GUARDS ' + taken[id] + ' of ' + stock + ' ' + id + ' are taken');
+  }
+  assert(taken[axe] > 0, 'CAMP_GUARDS nobody holds an axe');
+  assert(held.every(entry => entry.length > 0), 'CAMP_GUARDS a guard without a weapon');
+  return taken;
+}
+
+const tabKey = 4194306;
+const personRow = id => campContent + 'JobPeople/PeopleRows/Survivor_' + id;
+const focused = (state, peer, control) => inject(state, peer, {action: 'survivors-focused', control});
+
+async function jobs(state) {
+  // A new camp has no sawmill and no workshop, so their jobs are closed for that reason alone.
+  let {peer, first} = await enter(state, 'solo', 'camp');
+  const config = content(state.root);
+  await toMain(state, peer);
+  await withdraw(state, peer, 1);
+  const reason = (row, id, role) => eligibility(row, 'camp-role', id + '/' + role)?.Status;
+  const buildingJobs = ['lumberjack', 'workshop-master'];
+  const anyone = unassigned(current(peer))[0].Id;
+  const closed = await sample(state, peer, row => reason(row, anyone, 'worker') === 'Accepted', 'the open jobs');
+  const without = Object.fromEntries(buildingJobs.map(role => [role, reason(closed, anyone, role)]));
+  assert.deepEqual(without, {lumberjack: 'JobFull', 'workshop-master': 'JobFull'}, 'a job needs its building');
+  assert.deepEqual([sawmillId, workshopId].map(id => workOf(closed, id).WorkerLimit), [0, 0], 'no building, no place');
+  await campAction(state, peer, 'camp-role', {Survivor: anyone, From: 'unassigned', Role: 'workshop-master',
+    Price: rolePrice(config, 'workshop-master')}, 'JobFull');
+  await endRun(state, peer);
+
+  // The full camp: 40 people, and every place of the two buildings taken.
+  ({peer, first} = await enter(state, 'solo', 'camp-jobs'));
+  const control = first.survivors.control;
+  const frames = stream(state, peer, {frame: first.frame - 1}, compact);
+  await toMain(state, peer);
+  const opening = await sample(state, peer, row => header(row)?.Population !== undefined
+    && eligibility(row, 'camp-recruit'), 'the full camp');
+  assert.deepEqual([header(opening).Population, header(opening).PopulationCap], [40, 40], '40 people on 40 places');
+  const roles = Object.fromEntries(config.jobs.roles.map(role => [role.roleId, roleCount(opening, role.roleId)]));
+  assert.deepEqual(roles, {unassigned: 27, gatherer: 6, hunter: 0, 'melee-warrior': 0, 'warrior-archer': 0, worker: 4,
+    lumberjack: 2, 'workshop-master': 1}, 'the jobs of the full camp, the player among the unemployed');
+  const someone = unassigned(opening)[0].Id;
+  const miller = ordinary(opening).find(entry => entry.Role === 'lumberjack').Id;
+  const reasons = {recruit: eligibility(opening, 'camp-recruit').Status, full: reason(opening, someone, 'lumberjack'),
+    master: reason(opening, someone, 'workshop-master'), poor: reason(opening, someone, 'worker'),
+    own: reason(opening, someone, 'unassigned'), player: reason(opening, control, 'worker'),
+    leave: reason(opening, miller, 'unassigned')};
+  assert.deepEqual(reasons, {recruit: 'PopulationLimit', full: 'JobFull', master: 'JobFull',
+    poor: 'InsufficientMoney', own: 'NotEligible', player: 'Controlled', leave: 'Accepted'}, 'each reason');
+  await withdraw(state, peer, 1);
+  await sample(state, peer, row => reason(row, someone, 'worker') === 'Accepted', 'money opens the job');
+  const both = await waitCamp(state, peer, row => workOf(row, sawmillId).Inside === 2, 'both lumberjacks are inside',
+    {limitMs: 60_000});
+  const axesBefore = stashCount(await stashContents(state, peer), axe);
+  await openCamp(state, peer);
+  await campTab(state, peer, 'People');
+  const change = async (line, sign, from, to) => {
+    await activate(state, peer, jobLine(line) + 'JobRow_' + line);
+    await sample(state, peer, row => !row.campWindow?.Selected && !row.campWindow?.InFlight, 'nobody is selected');
+    await settled(state, peer, line);
+    const pressed = await press(state, peer, jobLine(line) + sign + line, 'camp-role', sign + line);
+    assert.equal(pressed.status, 'Accepted', sign + line);
+    const count = roleCount(pressed.before, to) + 1;
+    const after = await sample(state, peer, row => roleCount(row, to) === count, 'one more ' + to);
+    const paid = money(pressed.before) - money(after);
+    assert.equal(paid, rolePrice(config, to), sign + line + ' costs its price');
+    // The person whom the press takes is the one the list names in the last frame before the request.
+    frames();
+    const rows = frames.rows;
+    const base = rows.findLast(row => roleCount(row, to) === count - 1);
+    return {id: judgePick(base, rows.find(row => row.frame === after.frame), from, to), paid, frame: after.frame};
+  };
+  const plus = await change('worker', 'JobPlus_', 'unassigned', 'worker');
+  // Creator decision C1: the lumberjack leaves the sawmill and its axe goes back to the stash.
+  const minus = await change('lumberjack', 'JobMinus_', 'lumberjack', 'unassigned');
+  assert(!actor(both, minus.id), 'CAMP_PRECONDITION the lumberjack was inside the sawmill');
+  const out = await waitCamp(state, peer, row => actor(row, minus.id) !== undefined
+    && workOf(row, sawmillId).Inside === 1, 'the lumberjack comes out', {limitMs: 5000});
+  const open = await sample(state, peer, row => reason(row, someone, 'lumberjack') === 'Accepted',
+    'the free place opens the job');
+  const emptied = await waitCamp(state, peer, row => lacks(row, minus.id, axe), 'the axe is given back',
+    {limitMs: 60_000});
+  assert(person(emptied, minus.id).AtMainBuilding, 'the axe is given back at the stash');
+  // The keyboard reaches the last row of the jobs and then every person of the list beside, down to the last one.
+  await activate(state, peer, jobLine(unemployed) + 'JobRow_' + unemployed);
+  await sample(state, peer, row => !row.campWindow?.Selected, 'the unemployed are listed');
+  const master = jobLine('workshop-master') + 'JobRow_workshop-master';
+  await settled(state, peer, 'people list');
+  await inject(state, peer, {action: 'focus', control: master});
+  await tap(state, peer, tabKey);
+  await settled(state, peer, 'focus');
+  await focused(state, peer, jobLine('workshop-master') + 'JobMinus_workshop-master');
+  await tap(state, peer, tabKey);
+  await settled(state, peer, 'focus');
+  await focused(state, peer, jobLine('controlled') + 'JobRow_controlled');
+  const listed = unassigned(current(peer)).map(entry => entry.Id);
+  const reached = [];
+  while (reached.length < listed.length) {
+    await tap(state, peer, tabKey);
+    await settled(state, peer, 'focus');
+    await tap(state, peer, key.enter);
+    const row = await sample(state, peer, entry => entry.campWindow?.Selected
+      && entry.campWindow.Selected !== reached.at(-1), 'person ' + (reached.length + 1) + ' by keyboard');
+    reached.push(row.campWindow.Selected);
+  }
+  assert.deepEqual([...reached].sort(), [...listed].sort(), 'the keyboard reaches every unemployed person once');
+  const last = reached.at(-1);
+  await focused(state, peer, personRow(last));
+  // With a person selected, plus takes that person and no other one.
+  await sample(state, peer, row => reason(row, last, 'gatherer') === 'Accepted' && !row.campWindow?.InFlight,
+    'the last person can change');
+  const chosen = await press(state, peer, jobLine('gatherer') + 'JobPlus_gatherer', 'camp-role', 'job of the last');
+  assert.equal(chosen.status, 'Accepted', 'job of the last');
+  await sample(state, peer, row => person(row, last)?.Role === 'gatherer', 'the last person of the list is a gatherer');
+  await closeCamp(state, peer);
+  const axesAfter = stashCount(await stashContents(state, peer), axe);
+  assert.equal(axesAfter, axesBefore + 1, 'the axe of the lumberjack is in the stash');
+  // Five guards take every bat and machete, one in each hand. The sixth one takes axes.
+  const best = config.jobs.equipment.meleePreference.slice(0, 2);
+  const stockOf = id => config.run.initialStash.find(entry => entry.item === id).quantity;
+  const stock = best.reduce((total, id) => total + stockOf(id), 0);
+  const guards = unassigned(current(peer)).filter(entry => entry.AtMainBuilding).slice(0, stock / 2 + 1)
+    .map(entry => entry.Id);
+  for (const id of guards) await assignRole(state, peer, config, id, 'melee-warrior');
+  const armed = await waitCamp(state, peer, row => guards.some(id => holds(row, id, axe)) && best.every(id =>
+    guards.flatMap(entry => handsOf(world(row), entry)).filter(entry => entry === id).length === stockOf(id)),
+  'a guard takes an axe', {limitMs: 90_000});
+  const weapons = judgeGuardWeapons(world(armed), guards, config);
+  frames();
+  frames.stop();
+  judgeJobLimits(frames.rows);
+  judgeInside(frames.rows);
+  return evidence(state, 'camp.headless.jobs', [peer], {first, without, roles, reasons, plus, minus,
+    out: elapsedOf(out), open: open.frame, reached, last, axes: [axesBefore, axesAfter], guards, weapons,
+    steps: state.steps});
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Group lifecycle.
 
 async function reset(state) {
@@ -2227,6 +3199,14 @@ module.exports = {
     'camp.headless.main-tiers': mainTiers,
     'camp.headless.guards': guards,
     'camp.headless.clearing': clearing,
+    'camp.headless.places': places,
+    'camp.headless.night-inside': nightInside,
+    'camp.headless.bell': bell,
+    'camp.headless.sawmill': sawmill,
+    'camp.headless.workshop': workshop,
+    'camp.headless.workers': workers,
+    'camp.headless.foraging': foraging,
+    'camp.headless.jobs': jobs,
   }),
   NearStepMs, MeleeStepMs, FarStepMs, EdgeWindowMs, caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs,
   helpers: {nextStep, advance, waitCamp, ledger, cueEntries, convergence, enter, join, campAction, withdraw, activate,
@@ -2235,5 +3215,8 @@ module.exports = {
     shoot, header, eligibility, foodStock, siteX, tierOf, bowDamage, allWest, eventsOf, campContent, orderControl,
     rolePrice, recruitPrice, unassigned, settled, depositsBeforeWork, jobSteps, job, assignRole, employ, hire, crew,
     hammerOf, recruitPress, recruitAtMain, orderBarracks, barracksStands, buildBarracks, barracksPlaces, fetchTool,
-    giveTool, onlyWorkersWork, holds, lacks, barracksId},
+    giveTool, onlyWorkersWork, holds, lacks, barracksId, sawmillId, workshopId, workOf, judgeInside, judgePlaces,
+    judgeNight, judgeCalm, judgeAlarm, judgeSawmill, finishedOf, judgeBench, judgeWorkers, judgeForaging,
+    judgeJobLimits, judgePick, judgeGuardWeapons, benchTile, craft, openBench, orderBuilding, siteStands, ringBell,
+    bellReady, takeItems, compact},
 };

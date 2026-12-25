@@ -1550,6 +1550,347 @@
       "phaseEnd": true
     },
     {
+      "id": "camp.headless.places",
+      "adapter": "scenario",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
+      "order": 13,
+      "owner": 7,
+      "tier": 2,
+      "title": "Places in the buildings limit the camp",
+      "requirements": [
+        "NPC-02",
+        "NPC-01",
+        "BUILD-03"
+      ],
+      "sourceIds": [
+        "A-10",
+        "A-28"
+      ],
+      "importance": "High",
+      "rationale": "The places of the standing buildings are the only limit of the camp; a wrong count lets players buy people without a bed or blocks a paid recruit.",
+      "tags": [
+        "camp",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
+      "setup": "Start the camp fixture (six survivors, one starting stash), walk to the main building and withdraw one money stack.",
+      "actions": [
+        "With all six places taken, ask for a recruit. Make three workers, order the barracks and ask again while it is in work.",
+        "When the barracks stands, buy ten recruits, ask for one more, give one recruit a job and ask again.",
+        "Break the barracks with arrows of a stand-in and ask for a recruit a last time."
+      ],
+      "expected": "The limit goes 6, 16, 6 with the standing barracks and never with the order; each request at a full camp ends as PopulationLimit and changes neither money nor people; a job frees no place; nobody leaves the camp when the barracks breaks.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "camp.headless.night-inside",
+      "adapter": "scenario",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
+      "order": 14,
+      "owner": 7,
+      "tier": 2,
+      "title": "Civilians sleep inside the buildings",
+      "requirements": [
+        "NPC-06",
+        "NPC-02"
+      ],
+      "sourceIds": [
+        "A-16"
+      ],
+      "importance": "High",
+      "rationale": "Everybody who may not fight must be off the ground at night, and the counts that the buildings show are how a player sees who is where.",
+      "tags": [
+        "camp",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
+      "setup": "Start the camp fixture (six survivors, one starting stash), walk to the main building and withdraw one money stack.",
+      "actions": [
+        "Build the barracks, buy nine recruits, make one a melee warrior and, a minute before dusk, one a gatherer.",
+        "Go through the whole night and wait at dawn until everybody is out and the gatherer works again."
+      ],
+      "expected": "At night every civilian is inside the main building or the barracks and has no place in the world; the count of each building is the number of people inside it and never more than its places; the guard stays outside; at dawn both buildings are empty and the gatherer works.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "camp.headless.bell",
+      "adapter": "scenario",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
+      "order": 15,
+      "owner": 7,
+      "tier": 2,
+      "title": "The bell calls everybody and arms them",
+      "requirements": [
+        "NPC-06",
+        "NPC-04"
+      ],
+      "sourceIds": [
+        "A-15",
+        "A-16"
+      ],
+      "importance": "High",
+      "rationale": "The alarm stops all work and moves weapons out of the shared stash; a mistake loses weapons, leaves people inside, or never ends.",
+      "tags": [
+        "camp",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
+      "setup": "Start the camp fixture (six survivors, one starting stash), walk to the main building and withdraw one money stack.",
+      "actions": [
+        "Build the sawmill, make three workers, a lumberjack and a melee warrior, build a tower and ring the bell on the tab Main while a hostile stand-in lives; ask for a second ringing.",
+        "Leave two clubs in the stash, order the barracks, ring the bell again and wait until the borrowed weapons are back and the barracks stands."
+      ],
+      "expected": "The first alarm ends 20 s after the last hostile dies and a second ringing ends as AlarmActive. In the second alarm the work at the order stops, the lumberjack leaves the sawmill, two workers take the clubs and the third a bow with arrows, the lumberjack keeps only its axe, and the guard keeps its weapons and is not called. It ends after 20 calm seconds; the stash holds the same clubs, bows and arrows as before, the barracks is completed and the lumberjack saws again; each ringing plays one bell sound.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "camp.headless.sawmill",
+      "adapter": "scenario",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
+      "order": 16,
+      "owner": 7,
+      "tier": 2,
+      "title": "A day at the sawmill",
+      "requirements": [
+        "NPC-03",
+        "NPC-04",
+        "BUILD-02"
+      ],
+      "sourceIds": [
+        "A-12"
+      ],
+      "importance": "High",
+      "rationale": "The sawmill is the steady source of wood; without its limit, axes and evening trips the workshop has no input or the camp gets free wood.",
+      "tags": [
+        "camp",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
+      "setup": "Start the camp fixture (six survivors, one starting stash), walk to the main building and withdraw one money stack.",
+      "actions": [
+        "Ask for a lumberjack before the sawmill stands. Build it, make two lumberjacks and ask for a third.",
+        "Let them work until the evening and wait until they sleep."
+      ],
+      "expected": "Without the sawmill and with two lumberjacks the job is refused as JobFull without a charge; each lumberjack takes one axe out of the stash and holds it before it saws; the store grows by one wood for each 60 s of one lumberjack inside; no wood leaves it before the evening; then it goes to the stash in trips of at most five for each lumberjack, the store is empty, and nobody sleeps in the sawmill.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "camp.headless.workshop",
+      "adapter": "scenario",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
+      "order": 17,
+      "owner": 7,
+      "tier": 2,
+      "title": "The workshop makes products from wood",
+      "requirements": [
+        "NPC-03",
+        "NPC-05"
+      ],
+      "sourceIds": [
+        "A-12",
+        "A-25"
+      ],
+      "importance": "High",
+      "rationale": "The queue, the wood and the products all move between stores; an error makes free items, loses them, or stops the only source of new tools.",
+      "tags": [
+        "camp",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
+      "setup": "Start the camp-jobs fixture (40 survivors, sawmill and workshop with their crews), walk to the main building and withdraw one money stack.",
+      "actions": [
+        "Take the job from the six gatherers and from the master. At the workshop order eight products, ask for a ninth, take the last one back and ask to take back a product from a place that holds another one. Wait 10 s.",
+        "Give the job of the master back and go through the day and the night.",
+        "On the second day fill the queue again and add two more products when it has room; wait until the master carries the full shelf to the stash."
+      ],
+      "expected": "Orders cost no money; the ninth ends as QueueFull and the wrong place as NotEligible; without a master nothing is made. The master fetches at most five wood in a trip and makes three products in the order of the queue; then the bench stops for wood. In the evening the three products go to the stash. At night the queue and the progress stay. On the second day the bench stops at eight finished products, the master carries them by day, and every product is on the shelf or in the stash.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "camp.headless.workers",
+      "adapter": "scenario",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
+      "order": 18,
+      "owner": 7,
+      "tier": 2,
+      "title": "Only workers with a hammer build and repair",
+      "requirements": [
+        "NPC-07",
+        "NPC-04",
+        "BUILD-05"
+      ],
+      "sourceIds": [
+        "A-12",
+        "A-20"
+      ],
+      "importance": "High",
+      "rationale": "Paid work without the right people would stop for ever or go on for free; the hammer must come from the shared stash and return to it.",
+      "tags": [
+        "camp",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
+      "setup": "Start the camp fixture (six survivors, one starting stash), walk to the main building and withdraw one money stack.",
+      "actions": [
+        "Make one gatherer, order left.wall.1 and wait 10 s. Make one worker, wait until the wall stands and take the job away again.",
+        "Damage the wall with three arrows of a stand-in, pay the repair and wait 10 s. Make four workers, then order the barracks."
+      ],
+      "expected": "Without a worker the paid wall stays a frame that waits for a worker and the paid repair restores nothing. One worker takes a hammer from the stash, builds the wall alone and brings the hammer back when it loses the job. Four workers restore the wall to full health, and at most three of them work at one order. Everybody who builds or repairs is a worker with a hammer in its hand.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "camp.headless.foraging",
+      "adapter": "scenario",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
+      "order": 19,
+      "owner": 7,
+      "tier": 2,
+      "title": "A gatherer searches outside when nothing is left to pick",
+      "requirements": [
+        "ECON-03",
+        "NPC-06"
+      ],
+      "sourceIds": [
+        "A-12",
+        "A-30"
+      ],
+      "importance": "High",
+      "rationale": "A gatherer without plants must still be useful, but only by day, outside the border, for a real time and with a real find.",
+      "tags": [
+        "camp",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
+      "setup": "Start the camp fixture (six survivors, one starting stash), walk to the main building and withdraw one money stack.",
+      "actions": [
+        "Make one gatherer and wait until it has emptied every plant that it may reach.",
+        "Wait until a search brings something home, then wait for the night."
+      ],
+      "expected": "A search starts only when every plant without a hostile near it is empty; the gatherer stands 20 s at one spot 4 to 14 units outside the camp border; one kind of item in its allowed number reaches the stash; at night there is no search and the gatherer sleeps inside.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "camp.headless.jobs",
+      "adapter": "scenario",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
+      "order": 20,
+      "owner": 7,
+      "tier": 2,
+      "title": "The job list of a full camp",
+      "requirements": [
+        "NPC-03",
+        "NPC-02",
+        "NPC-04"
+      ],
+      "sourceIds": [
+        "A-12",
+        "A-28"
+      ],
+      "importance": "High",
+      "rationale": "The list is the only way to give jobs; at 40 people a wrong count, reason, choice or an unreachable row takes a part of the camp out of the hands of the player.",
+      "tags": [
+        "camp",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
+      "setup": "Start the camp fixture, walk to the main building and withdraw one money stack; then start the camp-jobs fixture (40 survivors, both building jobs full) in the same process and walk to the main building.",
+      "actions": [
+        "In the first session read the two building jobs and ask for a workshop master.",
+        "In the second session read the counts and the reasons without money and withdraw one stack. On the tab People press plus of the workers and minus of the lumberjacks with nobody selected.",
+        "With Tab and Enter go from the job of the workshop master to the last job row and through all unemployed, and make the last one a gatherer. Then make six melee warriors."
+      ],
+      "expected": "Without its building a job has no places and is refused as JobFull. The full camp has 40 people on 40 places and the jobs 27 (with the player), 6, 0, 0, 0, 4, 2, 1; the reasons are PopulationLimit, JobFull, InsufficientMoney, NotEligible for the own job and Controlled for the player. Plus takes an idle unemployed person. Minus takes one lumberjack out of the sawmill, its place is free at once and its axe returns to the stash. The keyboard reaches the last job row and each unemployed person one time, and plus then moves the selected one. Five bats and five machetes are taken before a guard holds an axe.",
+      "reset": "End the first session through the menu inside the case; after the case return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
       "id": "camp.headless.lan.races",
       "adapter": "scenario",
       "group": "camp.headless",

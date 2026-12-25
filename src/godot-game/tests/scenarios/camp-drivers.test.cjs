@@ -546,6 +546,273 @@ test('Lacks_SurvivorInsideABuilding_ProvesNothing', () => {
   assert.deepEqual([holds(row([]), 'survivor-02', 'IT-25'), lacks(row([]), 'survivor-02', 'IT-25')], [false, false]);
 });
 
+// The eight cases of the buildings, the bell and the job list (row 34 of 261223-m4l), judged without a game. Each
+// judge accepts one good trail and refuses that trail with one broken fact.
+const campConfig = () => headless.helpers.content(repository);
+const altered = (rows, change) => { const copy = structuredClone(rows); change(copy); return copy; };
+const gear = (...ids) => ids.map(DefinitionId => ({DefinitionId}));
+const body = (Id, X = 0, Equipment = []) => ({Id, X, Equipment, Hostile: false});
+const folk = (Id, Role, Activity, TargetId = null) => ({Id, Role, Activity, TargetId, ControllerSlot: null});
+const day = {Night: false, PhaseEndsAt: 600_000};
+
+test('HeadlessDrivers_BuildingControls_AreNodesOfTheGame', () => {
+  const lines = sourceFile('CampBenchLines.cs') + sourceFile('CampWorkshopPanel.cs') + sourceFile('CampBellBlock.cs')
+    + sourceFile('FoundationSitePanel.cs');
+  for (const name of ['BenchStrip', 'BenchProducts', 'Craft_', 'Queue_', 'MainBell', 'SiteBody', 'SiteColumn']) {
+    assert(lines.includes('"' + name + '"'), name);
+  }
+  assert.match(headless.helpers.benchTile('BenchStrip', 'Queue_7'), /SiteBody\/SiteColumn\/BenchStrip\/Queue_7$/);
+});
+
+test('HeadlessContent_WorkBuildings_HoldWhatTheCasesNeed', () => {
+  const {siteX, tierOf, sawmillId, workshopId} = headless.helpers;
+  const config = campConfig();
+  assert.deepEqual([siteX(config, sawmillId), siteX(config, workshopId)], [siteX(config, 'right.sawmill.1'), 6600]);
+  assert.deepEqual([tierOf(config, 'sawmill-1').workers, tierOf(config, 'workshop-1').workers], [2, 1]);
+  const {queueLimit, recipes, woodPerTrip} = config.buildings.workshop;
+  const {productStore, woodStore} = tierOf(config, 'workshop-1');
+  assert.deepEqual([queueLimit, productStore, woodStore, woodPerTrip], [8, 8, 10, 5]);
+  const wood = id => recipes.find(entry => entry.product === id).wood;
+  const stock = id => config.run.initialStash.find(entry => entry.item === id).quantity;
+  assert.equal(wood('IT-02') + wood('IT-25') + wood('IT-04'), stock('IT-27'), 'three products use the whole wood');
+  assert(config.run.startingSurvivors < 40 && stock('IT-04') > 2 && stock('IT-07') > 0, 'the bell case has weapons');
+  assert.deepEqual([stock('IT-06'), stock('IT-05')], [5, 5], 'the sixth guard finds no bat and no machete');
+});
+
+test('InsideJudge_CountOfABuilding_IsTheHiddenPeople', () => {
+  const {judgeInside} = headless.helpers;
+  const rows = [{Elapsed: 1, Actors: [body('survivor-04')], Works: [{Id: 'main', Places: 6, Inside: 2}],
+    People: [folk('survivor-02', 'unassigned', 'Sheltering', 'main'),
+      folk('survivor-03', 'worker', 'Sheltering', 'main'), folk('survivor-04', 'unassigned', 'Sheltering', 'main')]}];
+  assert.equal(judgeInside(rows), 2);
+  assert.throws(() => judgeInside(altered(rows, ([row]) => { row.Works[0].Inside = 3; })), /CAMP_INSIDE main at 1/);
+  assert.throws(() => judgeInside(altered(rows, ([row]) => { row.Actors = []; })), /CAMP_INSIDE main at 1/);
+  assert.throws(() => judgeInside(altered(rows, ([row]) => { row.Works[0].Places = 1; })), /holds 2 of 1/);
+});
+
+test('PlacesJudge_LimitFollowsTheStandingBuildings_ElseRefused', () => {
+  const {judgePlaces, barracksId} = headless.helpers;
+  const row = (Elapsed, State, Population, PopulationCap) => ({Elapsed, Sites: [{Id: barracksId, State}],
+    Works: [{Id: 'main', Places: 6}, {Id: barracksId, Places: State === 'Completed' ? 10 : 0}],
+    camp: {Population, PopulationCap}});
+  const rows = [row(1, 'Frame', 6, 6), row(2, 'Completed', 6, 6), row(3, 'Completed', 6, 16),
+    row(4, 'Completed', 7, 16), row(5, 'Destroyed', 7, 6)];
+  assert.deepEqual(judgePlaces(rows, campConfig()), [6, 16, 6]);
+  assert.throws(() => judgePlaces(altered(rows, list => { list[0].Works[1].Places = 10; }), campConfig()),
+    /CAMP_PLACES of the barracks at 1/);
+  assert.throws(() => judgePlaces([1, 2, 3, 4].map(at => row(at, 'Completed', 6, 6)), campConfig()),
+    /limit 6 is not 6 \+ 10/);
+  assert.throws(() => judgePlaces([row(1, 'Frame', 6, 6), row(2, 'Frame', 7, 6)], campConfig()), /7 people on 6/);
+});
+
+test('NightJudge_CiviliansInsideGuardsOutside_ElseRefused', () => {
+  const {judgeNight, barracksId} = headless.helpers;
+  const rows = [{Clock: {Night: true}, Actors: [body('survivor-04')],
+    Works: [{Id: 'main', Inside: 1}, {Id: barracksId, Inside: 1}],
+    People: [folk('survivor-02', 'unassigned', 'Sheltering', 'main'),
+      folk('survivor-03', 'gatherer', 'Sheltering', barracksId), folk('survivor-04', 'melee-warrior', 'Guarding')]}];
+  const who = {civilians: ['survivor-02', 'survivor-03'], guards: ['survivor-04']};
+  assert.deepEqual(judgeNight(rows, who), {main: 1, [barracksId]: 1});
+  assert.throws(() => judgeNight([], who), /no rows/);
+  assert.throws(() => judgeNight(altered(rows, ([row]) => { row.Clock.Night = false; }), who), /by day/);
+  assert.throws(() => judgeNight(altered(rows, ([row]) => { row.Works[0].Inside = 0; }), who), /every civilian/);
+  assert.throws(() => judgeNight(altered(rows, ([row]) => { row.People[1].Activity = 'Gathering'; }), who),
+    /survivor-03/);
+  assert.throws(() => judgeNight(altered(rows, ([row]) => { row.Actors.push(body('survivor-02')); }), who),
+    /survivor-02 stands outside/);
+  assert.throws(() => judgeNight(altered(rows, ([row]) => { row.Actors = []; }), who), /guard survivor-04/);
+});
+
+const alarmRows = () => {
+  const {barracksId} = headless.helpers;
+  const people = ['survivor-02', 'survivor-03', 'survivor-04', 'survivor-05'];
+  const row = (Elapsed, Alarm, hands, events) => ({frame: Elapsed / 1000, Elapsed, CampEvents: events, Corpses: [],
+    Works: [{Id: 'main', Alarm}], Sites: [{Id: barracksId, WorkDone: 7}],
+    Actors: [...people.map((id, index) => body(id, index, gear(...hands[index]))),
+      body('survivor-06', 9, gear('IT-06', 'IT-05'))],
+    People: [...people.map(id => folk(id, id === 'survivor-05' ? 'lumberjack' : 'worker',
+      Alarm ? 'Mustering' : 'Idle')),
+      folk('survivor-06', 'melee-warrior', 'Guarding')]});
+  const calm = [['IT-25'], ['IT-25'], ['IT-25'], ['IT-26']];
+  const armed = [['IT-25', 'IT-04'], ['IT-25', 'IT-04'], ['IT-07', 'IT-02'], ['IT-26']];
+  const rung = {Id: 'e1', Kind: 'AlarmRung', At: 2000, Subject: 'main'};
+  const ended = {Id: 'e2', Kind: 'AlarmEnded', At: 22_000, Subject: 'main'};
+  return [row(1000, false, calm, []), row(2000, true, calm, [rung]), row(4000, true, calm, [rung]),
+    row(21_000, true, armed, [rung]), row(22_000, false, armed, [rung, ended])];
+};
+const alarmFacts = () => ({civilians: ['survivor-02', 'survivor-03', 'survivor-04', 'survivor-05'],
+  guards: ['survivor-06'], axes: ['survivor-05'], borrowed: {'IT-04': 2, 'IT-07': 1},
+  order: headless.helpers.barracksId});
+
+test('AlarmJudge_BorrowingByDamage_ElseRefused', () => {
+  const {judgeAlarm} = headless.helpers;
+  const judge = change => () => judgeAlarm(altered(alarmRows(), change), alarmFacts(), campConfig());
+  assert.deepEqual(judge(() => {})().armed, {'IT-04': ['survivor-02', 'survivor-03'], 'IT-07': ['survivor-04']});
+  const hands = (index, ...ids) => rows => { rows[3].Actors[index].Equipment = gear(...ids); };
+  assert.throws(judge(hands(1, 'IT-25')), /borrowed/, 'a club stays in the stash');
+  assert.throws(judge(hands(2, 'IT-25')), /borrowed/, 'nobody takes the bow');
+  assert.throws(judge(hands(2, 'IT-07')), /has no arrows/);
+  assert.throws(judge(hands(3, 'IT-04')), /borrowed/, 'the lumberjack takes a club');
+  assert.throws(judge(rows => { hands(1, 'IT-25')(rows); hands(3, 'IT-26', 'IT-04')(rows); }), /beside an axe/);
+  assert.throws(judge(hands(3)), /lost its axe/);
+  assert.throws(judge(hands(4, 'IT-06')), /guard survivor-06 changes/);
+  assert.throws(judge(rows => { rows[2].People[4].Activity = 'Mustering'; }), /guard survivor-06/);
+  assert.throws(judge(rows => { rows[2].People[0].Activity = 'Building'; }), /goes on with Building/);
+  assert.throws(judge(rows => { rows[2].Actors.splice(3, 1); }), /survivor-05 stays inside/);
+  assert.throws(judge(rows => { rows[3].Sites[0].WorkDone = 8; }), /the order goes on/);
+  assert.throws(judge(rows => { rows[4].CampEvents[1].At = 12_000; }), /lasts 10000 ms/);
+  assert.throws(judge(rows => { rows[4].CampEvents.push({Id: 'e3', Kind: 'AlarmRung', At: 9000, Subject: 'main'}); }),
+    /one ringing/);
+});
+
+test('CalmJudge_AlarmWaitsForTheLastHostile_ElseRefused', () => {
+  const {judgeCalm} = headless.helpers;
+  const row = (Elapsed, dead, CampEvents) => ({Elapsed, CampEvents, Actors: [{Id: 'hostile-1', Hostile: true}],
+    Corpses: dead ? [{SurvivorId: 'hostile-1'}] : []});
+  const events = [{Id: 'e1', Kind: 'AlarmRung', At: 1000, Subject: 'main'},
+    {Id: 'e2', Kind: 'AlarmEnded', At: 31_000, Subject: 'main'}];
+  const rows = [row(1000, false, events.slice(0, 1)), row(10_000, false, events.slice(0, 1)),
+    row(11_000, true, events.slice(0, 1)), row(31_000, true, events)];
+  assert.equal(judgeCalm(rows, campConfig()).calm, 21_000);
+  assert.throws(() => judgeCalm(altered(rows, list => { list[3].CampEvents[1].At = 21_000; }), campConfig()),
+    /ends 11000 ms after/);
+  assert.throws(() => judgeCalm(altered(rows, list => { list[3].CampEvents[1].At = 60_000; }), campConfig()),
+    /ends 50000 ms after/);
+  assert.throws(() => judgeCalm(altered(rows, list => { for (const entry of list) entry.Actors = []; }),
+    campConfig()), /no hostile lived/);
+});
+
+test('SawmillJudge_WoodByTimeAndEveningTrips_ElseRefused', () => {
+  const {judgeSawmill, sawmillId, workshopId} = headless.helpers;
+  const row = (Elapsed, Activity, Inside, Wood, StashWood, Working = Inside > 0) => ({Elapsed, Clock: day,
+    Actors: Inside ? [] : [body('survivor-05', 8000, gear('IT-26'))],
+    People: [folk('survivor-05', 'lumberjack', Activity, Activity === 'Sawing' ? sawmillId : null)],
+    Works: [{Id: sawmillId, Workers: 1, WorkerLimit: 2, Inside, Wood, WoodLimit: 20, Working},
+      {Id: workshopId, StashWood}]});
+  const rows = [row(0, 'Idle', 0, 0, 5), row(1000, 'Sawing', 1, 0, 5), row(61_000, 'Sawing', 1, 1, 5),
+    row(121_000, 'Sawing', 1, 2, 5), row(555_000, 'Delivering', 0, 0, 5), row(560_000, 'Idle', 0, 0, 7)];
+  const facts = {lumberjacks: ['survivor-05'], evening: 130_000};
+  const judge = change => () => judgeSawmill(altered(rows, change), facts, campConfig());
+  assert.deepEqual([judge(() => {})().stored, judge(() => {})().gain], [2, 2]);
+  assert.throws(judge(list => { list[0].Actors[0].Equipment = []; }), /saws without an axe/);
+  assert.throws(judge(list => { list[2].Works[0].Wood = 0; list[3].Works[0].Wood = 0; }), /0 wood after/);
+  assert.throws(judge(list => { list[2].Works[0].Wood = 2; }), /2 wood after/);
+  assert.throws(judge(list => { list[3].Works[0].Wood = 0; }), /before the evening/);
+  assert.throws(judge(list => { list[3].Works[0].Workers = 3; }), /3 lumberjacks on 2/);
+  assert.throws(judge(list => { list[3].Works[0].Wood = 21; }), /store 21 of 20/);
+  assert.throws(judge(list => { list[4].Works[0].Working = true; }), /works at 555000/);
+  assert.throws(judge(list => { list[5].Works[1].StashWood = 5; }), /the stash got 0 of 2/);
+  assert.throws(judge(list => { list[4].People[0].Activity = 'Idle'; }), /nobody carries wood home/);
+  assert.throws(judge(list => { list[4].Works[0].Wood = 1; list[5].Works[0].Wood = 1; }), /left in the store/);
+});
+
+test('BenchJudge_QueueWoodAndShelf_ElseRefused', () => {
+  const {judgeBench, finishedOf, workshopId} = headless.helpers;
+  assert.equal(finishedOf(['a', 'b', 'c'], ['b', 'c']), 1);
+  assert.equal(finishedOf(['a', 'b', 'c'], ['a', 'b']), 0, 'a product taken back is not finished');
+  assert.equal(finishedOf(['a', 'b'], ['a', 'b', 'c']), 0);
+  assert.equal(finishedOf(['a', 'b'], ['b', 'c']), 1);
+  assert.equal(finishedOf(['a', 'b'], []), 2);
+  const row = (Elapsed, Queue, Wood, Products, more = {}, Activity = 'Crafting') => ({Elapsed, Clock: day,
+    People: [folk('survivor-07', 'workshop-master', Activity)],
+    Works: [{Id: workshopId, Queue, Wood,
+      Products: Products.map(([DefinitionId, Quantity]) => ({DefinitionId, Quantity})), Workers: 1, Working: false,
+      Progress: 0, ...more}]});
+  const rows = [row(0, ['IT-02', 'IT-25'], 0, []), row(5000, ['IT-02', 'IT-25'], 5, [], {Working: true}),
+    row(35_000, ['IT-25'], 4, [['IT-02', 10]], {Working: true}),
+    row(75_000, [], 2, [['IT-02', 10], ['IT-25', 1]]), row(556_000, [], 2, [], {}, 'Hauling')];
+  const judge = change => () => judgeBench(altered(rows, change), campConfig());
+  const good = judge(() => {})();
+  assert.deepEqual([good.finished.map(entry => entry.product), good.trips, good.byDay, good.inEvening],
+    [['IT-02', 'IT-25'], 1, 0, 1]);
+  const bench = (index, change) => list => Object.assign(list[index].Works[0], change);
+  assert.throws(judge(bench(1, {Wood: 6})), /wood changed by 6/);
+  assert.throws(judge(bench(2, {Wood: 5})), /wood changed by -3 for 2/);
+  assert.throws(judge(bench(2, {Wood: 3})), /wood changed by -2 for 1/);
+  assert.throws(judge(bench(2, {Queue: ['IT-02', 'IT-25'], Wood: 5})), /the shelf grows without a finished product/);
+  assert.throws(judge(bench(1, {Workers: 0})), /works without a master/);
+  assert.throws(judge(list => { list[1].Clock = {Night: true, PhaseEndsAt: 900_000}; }), /works at night/);
+  assert.throws(judge(bench(1, {Wood: 0})), /works without wood/);
+  assert.throws(judge(list => { list[4].Elapsed = 500_000; }), /carried by day from a shelf of 2/);
+  assert.throws(judge(list => { list[4].People[0].Activity = 'Idle'; }), /without the master/);
+  assert.throws(judge(bench(1, {Queue: Array(9).fill('IT-02')})), /queue 9/);
+  const night = {Night: true, PhaseEndsAt: 900_000};
+  assert.throws(judge(list => { list[2].Clock = night; list[3].Clock = night; list[2].Works[0].Working = false; }),
+    /goes on at night/);
+  const full = [...Array(8)].map((_, index) => row(index * 30_000, Array(8 - index).fill('IT-02'), 8 - index,
+    index ? [['IT-02', index * 10]] : []));
+  full.push(row(240_000, [], 0, [['IT-02', 80]]), row(241_000, [], 0, [], {}, 'Hauling'));
+  assert.deepEqual([judgeBench(full, campConfig()).byDay, judgeBench(full, campConfig()).finished.length], [1, 8]);
+  assert.throws(() => judgeBench(altered(full, list => Object.assign(list[8].Works[0], {Working: true,
+    Queue: ['IT-02'], Wood: 1})), campConfig()), /works with a full shelf/);
+});
+
+test('WorkersJudge_HammerAndThreeAtOneOrder_ElseRefused', () => {
+  const {judgeWorkers} = headless.helpers;
+  const row = (Elapsed, WorkDone, Workers, Activity = 'Building') => ({Elapsed, Actors: [body('survivor-02', 0,
+    gear('IT-25'))], People: [folk('survivor-02', 'worker', Activity)],
+  Sites: [{Id: 'left.wall.1', Order: 'Build', WorkDone, Workers, Health: 0}]});
+  const rows = [row(0, 0, 0, 'Idle'), row(1000, 0, 1), row(2000, 1, 1)];
+  const judge = change => () => judgeWorkers(altered(rows, change), campConfig());
+  assert.deepEqual(judge(() => {})(), {'left.wall.1': 1});
+  assert.throws(judge(list => { list[1].Actors[0].Equipment = []; }), /works without a hammer/);
+  assert.throws(judge(list => { list[1].People[0].Role = 'gatherer'; }), /survivor-02 is gatherer/);
+  assert.throws(judge(list => { list[2].Sites[0].Workers = 4; }), /4 at left.wall.1/);
+  assert.throws(judge(list => { list[1].Sites[0].Workers = 0; list[2].Sites[0].Workers = 0; }), /grows alone/);
+  assert.throws(judge(list => { for (const entry of list) Object.assign(entry.Sites[0], {Order: 'Repair', WorkDone: 0,
+    Workers: 0, Health: entry.Elapsed}); }), /grows alone/);
+});
+
+test('ForagingJudge_OnlyOutsideWithNothingToPick_ElseRefused', () => {
+  const {judgeForaging} = headless.helpers;
+  const row = (Elapsed, Activity, X, Stock = 0) => ({Elapsed, Clock: day, CampLeft: -6000, CampRight: 6000,
+    People: [folk('survivor-02', 'gatherer', Activity)], Actors: [body('survivor-02', X),
+      {Id: 'hostile-1', X: -40_000, Hostile: true}],
+    Plants: [{Id: 'left.berry.1', Stock}, {Id: 'left.berry.2', Stock: 8}]});
+  const rows = [row(0, 'Idle', 0), row(1000, 'Foraging', 3000), row(5000, 'Foraging', 14_000),
+    row(15_000, 'Foraging', 14_000), row(25_000, 'Foraging', 14_000), row(26_000, 'Delivering', 12_000)];
+  const judge = change => () => judgeForaging(altered(rows, change), 'survivor-02', campConfig());
+  assert.deepEqual([judge(() => {})().trips, judge(() => {})().searched[0].beyond], [1, 8000]);
+  assert.throws(judge(list => { list[0].Plants[0].Stock = 1; }), /plants are left/);
+  assert.throws(judge(list => { list[0].Actors.pop(); }), /plants are left/, 'no hostile guards the far plant');
+  assert.throws(judge(list => { list[3].Clock = {Night: true}; }), /at night/);
+  assert.throws(judge(list => { list[4].Elapsed = 20_000; list[5].Elapsed = 21_000; }), /no whole search/);
+  assert.throws(judge(list => { for (const entry of list.slice(2, 5)) entry.Actors[0].X = 5000; }), /no whole search/);
+  assert.throws(judge(list => { for (const entry of list.slice(2, 5)) entry.Actors[0].X = 40_000; }),
+    /34000 outside the border/);
+});
+
+test('JobJudges_LimitsPickAndGuardWeapons_ElseRefused', () => {
+  const {judgeJobLimits, judgePick, judgeGuardWeapons, sawmillId, workshopId} = headless.helpers;
+  const works = (saw, craft) => [{Id: sawmillId, Workers: saw, WorkerLimit: 2}, {Id: workshopId, Workers: craft,
+    WorkerLimit: 1}];
+  const camp = {People: [folk('survivor-05', 'lumberjack', 'Sawing'), folk('survivor-07', 'workshop-master', 'Idle')],
+    Works: works(1, 1)};
+  judgeJobLimits([camp]);
+  assert.throws(() => judgeJobLimits([{...camp, Works: works(2, 1)}]), /lumberjack count/);
+  const three = ['survivor-05', 'survivor-06', 'survivor-08'].map(id => folk(id, 'lumberjack', 'Sawing'));
+  assert.throws(() => judgeJobLimits([{People: three, Works: works(3, 0)}]), /lumberjack 3 of 2/);
+  const before = {People: [folk('survivor-02', 'unassigned', 'Hauling'), folk('survivor-03', 'unassigned', 'Idle'),
+    folk('survivor-04', 'worker', 'WaitingForEquipment')]};
+  const moved = (...ids) => altered(before, row => {
+    for (const entry of row.People) if (ids.includes(entry.Id)) entry.Role = 'worker';
+  });
+  assert.equal(judgePick(before, moved('survivor-03'), 'unassigned', 'worker'), 'survivor-03');
+  assert.throws(() => judgePick(before, moved('survivor-02'), 'unassigned', 'worker'), /leaves Hauling/);
+  assert.throws(() => judgePick(before, moved('survivor-02', 'survivor-03'), 'unassigned', 'worker'), /moves 2 people/);
+  assert.throws(() => judgePick(before, moved(), 'unassigned', 'worker'), /moves 0 people/);
+  assert.throws(() => judgePick(before, moved('survivor-03'), 'unassigned', 'lumberjack'), /survivor-03/);
+  const ids = [1, 2, 3, 4, 5, 6].map(index => 'survivor-0' + index);
+  const guards = {Actors: ids.map((id, index) => body(id, 0,
+    index < 5 ? gear('IT-06', 'IT-05') : gear('IT-26', 'IT-26')))};
+  assert.deepEqual(judgeGuardWeapons(guards, ids, campConfig()), {'IT-06': 5, 'IT-05': 5, 'IT-26': 2, 'IT-04': 0,
+    'IT-03': 0});
+  assert.throws(() => judgeGuardWeapons(altered(guards, row => { row.Actors[0].Equipment = gear('IT-26', 'IT-05'); }),
+    ids, campConfig()), /4 of 5 IT-06/);
+  assert.throws(() => judgeGuardWeapons(altered(guards, row => { row.Actors[5].Equipment = gear('IT-04'); }), ids,
+    campConfig()), /nobody holds an axe/);
+});
+
 test('RaceJudge_OneWinnerOneCharge_Accepted', () => {
   const {judgeRace, concurrently} = lan.helpers;
   const race = {name: 'places', win: ['Accepted'], lose: ['PopulationLimit'], price: 12};
