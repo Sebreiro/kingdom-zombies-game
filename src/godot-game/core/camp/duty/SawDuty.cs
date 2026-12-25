@@ -229,16 +229,20 @@ internal static class SawDuty
 
         /// <summary>
         /// Gives the Sawing record: stage 1 and no walk when the lumberjack stands in reach of the sawmill, else
-        /// stage 0 and the walk to it, one unit inside its reach. A given stage takes the place of both.
+        /// stage 0 and the walk to it, one unit inside its reach. A given stage takes the place of both. In reach the
+        /// lumberjack turns toward the sawmill here and gets no target: a target asks whether the way is safe, and
+        /// a hostile behind the sawmill would send one away that only waits.
         /// </summary>
         private CampPolicyOutcome Entry(CampActivity activity, CampStructure sawmill, int? stage = null)
         {
             bool arrived = InReach(sawmill: sawmill);
-            return new CampPolicyOutcome(candidate: _bundle, activity: Record(activity: activity,
-                    kind: CampActivityKind.Sawing, targetId: sawmill.Id, stage: stage ?? (arrived ? 1 : 0),
-                    cargo: activity.Cargo), targetX: arrived ? null : sawmill.X, reachSubunits: arrived ? 0
-                            : RunCampSites.ReachSubunits(definitions: _definitions, world: _bundle.World,
-                                    structure: sawmill) - RunWorld.SubunitsPerUnit);
+            CampActivity record = Record(activity: activity, kind: CampActivityKind.Sawing, targetId: sawmill.Id,
+                    stage: stage ?? (arrived ? 1 : 0), cargo: activity.Cargo);
+            return arrived ? new CampPolicyOutcome(candidate: WorkFacing.Turned(bundle: _bundle, survivor: _survivor,
+                    activity: record, targetX: sawmill.X), activity: record, targetX: null, reachSubunits: 0)
+                    : new CampPolicyOutcome(candidate: _bundle, activity: record, targetX: sawmill.X,
+                            reachSubunits: RunCampSites.ReachSubunits(definitions: _definitions,
+                                    world: _bundle.World, structure: sawmill) - RunWorld.SubunitsPerUnit);
         }
 
         private bool InReach(CampStructure sawmill)

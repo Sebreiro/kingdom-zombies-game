@@ -149,6 +149,48 @@ public sealed class CampSawmillCarryTests
     }
 
     /// <summary>
+    /// The lumberjack that waits without room looks to the sawmill, from both sides, and does not move for it. A
+    /// hostile that comes too far away to frighten it, but so near to the sawmill that nobody may walk there, changes
+    /// nothing for one that already waits: it keeps its record.
+    /// </summary>
+    [Theory]
+    [InlineData(-2000, 1, false)]
+    [InlineData(2000, -1, false)]
+    [InlineData(-2000, 1, true)]
+    public void NoRoomAtAll_LooksToTheSawmill(int offset, int side, bool hostile)
+    {
+        FoundationSession session = Yard();
+        _ = CampCrew.Building(session: session, kind: SiteKind.Sawmill);
+        string bare = Bare(session: session, role: "lumberjack");
+        _ = CampCrew.Give(session: session, survivorId: bare, item: Axe);
+        long x = CampOrderTests.Structure(session: session, id: Sawmill).X;
+        CampReservesTests.Place(session: session, survivorId: bare, x: x + offset);
+        CampSafetyTests.StepTo(session: session, elapsed: Evening);
+        Store(session: session, wood: 9);
+        CampReservesTests.Place(session: session, survivorId: bare, x: x + offset);
+        session.Step(elapsedMilliseconds: 50);
+        if (hostile)
+        {
+            CampSafetyTests.Threat(session: session, id: "zombie", x: x + offset + 12_500);
+            RunPublication root = CampSafetyTests.Root(session: session);
+            RunCampSafety.Permit(camp: root.Camp, world: root.World, fromX: x + offset, toX: x)
+                    .ShouldBe(expected: SiteWaiting.Danger);
+        }
+
+        for (int step = 0; step < 3; step++)
+        {
+            CampSafetyTests.Seed(session: session, edit: root => CampSafetyTests.Survivor(root: root, id: bare)
+                    ["Facing"] = -side);
+            session.Step(elapsedMilliseconds: 50);
+            Doing(session: session, id: bare).ShouldBe(expected: (CampActivityKind.Sawing, Sawmill,
+                    SawDuty.NoRoomStage));
+            CampSafetyTests.Find(root: CampSafetyTests.Root(session: session), id: bare).Facing
+                    .ShouldBe(expected: side);
+            CampSafetyTests.Position(session: session, id: bare).ShouldBe(expected: x + offset);
+        }
+    }
+
+    /// <summary>
     /// While the way to the stash is not safe, the wood stays in the sawmill and the building says why. Then the
     /// lumberjack brings it.
     /// </summary>
