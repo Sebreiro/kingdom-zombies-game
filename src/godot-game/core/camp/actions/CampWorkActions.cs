@@ -77,17 +77,19 @@ internal static class CampWorkActions
 
     /// <summary>
     /// Takes one product out of the queue of a workshop again. The request names the site, the position in the queue
-    /// (0 is the product in work) and the product that the player saw there. It charges nothing and gives nothing
-    /// back: wood is used only when a product is finished, so all wood stays on the bench, and the product in work
-    /// loses only the time worked on it. The answers in their order: InvalidAction for a broken request or id or a
-    /// position below 0, NotEligible for a site that is no workshop record, then the status of the place
-    /// (<see cref="PlaceStatus"/>), then NotEligible when the queue holds another product or none at the position,
-    /// because the queue moved after the player looked.
+    /// (0 is the product in work), the product that the player saw there and the counter of the queue at that moment
+    /// (<see cref="CampWorksState.QueueMoves"/>). It charges nothing and gives nothing back: wood is used only when a
+    /// product is finished, so all wood stays on the bench, and the product in work loses only the time worked on it.
+    /// The answers in their order: InvalidAction for a broken request or id or a number below 0, NotEligible for a
+    /// site that is no workshop record, then the status of the place (<see cref="PlaceStatus"/>), then NotEligible
+    /// when a product left the queue after the player looked, or when the queue holds another product or none at the
+    /// position. Without the counter two clicks on one axe could take away two axes that stand side by side.
     /// </summary>
     internal static PreparedCampAction Uncraft(RunPublication current, RunSurvivor actor, JsonElement request)
     {
         UncraftData input = RunCampActions.Parse<UncraftData>(request: request);
-        if (!RunCamp.ValidId(id: input.Site) || !RunCamp.ValidId(id: input.Product) || input.Position < 0)
+        if (!RunCamp.ValidId(id: input.Site) || !RunCamp.ValidId(id: input.Product) || input.Position < 0
+                || input.Moves < 0)
         {
             return Refused(status: CampActionStatus.InvalidAction);
         }
@@ -104,7 +106,7 @@ internal static class CampWorkActions
         }
 
         var bench = WorkshopBench.Of(state: current.Camp.Works, siteId: workshop.Id);
-        return input.Position >= bench.Queue.Length
+        return input.Moves != current.Camp.Works.QueueMoves || input.Position >= bench.Queue.Length
                 || !StringComparer.Ordinal.Equals(x: bench.Queue[input.Position], y: input.Product)
                 ? Refused(status: CampActionStatus.NotEligible)
                 : Changed(current: current, bench: bench.Unqueued(index: input.Position));
@@ -236,12 +238,14 @@ internal static class CampWorkActions
     }
 
     /// <summary>
-    /// The request of a click on a queue entry: the workshop site, the position in the queue and the product there.
+    /// The request of a click on a queue entry: the workshop site, the position in the queue, the product there and
+    /// the counter of the queue.
     /// </summary>
     private sealed class UncraftData
     {
         public required string Site { get; init; }
         public required int Position { get; init; }
         public required string Product { get; init; }
+        public required int Moves { get; init; }
     }
 }

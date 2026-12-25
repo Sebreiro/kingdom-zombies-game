@@ -24,7 +24,7 @@ namespace KingdomZombies.Verification.Tests;
 public sealed class CampWorksStateTests
 {
     /// <summary>
-    /// A camp with all three buildings has four rows in the order of their ids. Each row has the same fourteen members,
+    /// A camp with all three buildings has four rows in the order of their ids. Each row has the same fifteen members,
     /// and a member that its kind of building does not use is null.
     /// </summary>
     [Fact]
@@ -35,17 +35,17 @@ public sealed class CampWorksStateTests
                 .ShouldBe(expected:
         [
             """{"Id":"left.barracks.1","Inside":0,"Places":20,"Alarm":null,"Workers":null,"WorkerLimit":null"""
-                    + ""","Working":null,"Wood":null,"WoodLimit":null,"Queue":null,"Products":null,"Progress":null"""
-                    + ""","StashWood":null,"Waiting":null}""",
+                    + ""","Working":null,"Wood":null,"WoodLimit":null,"Queue":null,"QueueMoves":null"""
+                    + ""","Products":null,"Progress":null,"StashWood":null,"Waiting":null}""",
             """{"Id":"main","Inside":0,"Places":6,"Alarm":false,"Workers":null,"WorkerLimit":null"""
-                    + ""","Working":null,"Wood":null,"WoodLimit":null,"Queue":null,"Products":null,"Progress":null"""
-                    + ""","StashWood":null,"Waiting":null}""",
+                    + ""","Working":null,"Wood":null,"WoodLimit":null,"Queue":null,"QueueMoves":null"""
+                    + ""","Products":null,"Progress":null,"StashWood":null,"Waiting":null}""",
             """{"Id":"right.sawmill.1","Inside":2,"Places":null,"Alarm":null,"Workers":2,"WorkerLimit":4"""
-                    + ""","Working":true,"Wood":7,"WoodLimit":40,"Queue":null,"Products":null,"Progress":null"""
-                    + ""","StashWood":null,"Waiting":null}""",
+                    + ""","Working":true,"Wood":7,"WoodLimit":40,"Queue":null,"QueueMoves":null"""
+                    + ""","Products":null,"Progress":null,"StashWood":null,"Waiting":null}""",
             """{"Id":"right.workshop.1","Inside":null,"Places":null,"Alarm":null,"Workers":1,"WorkerLimit":1"""
-                    + ""","Working":true,"Wood":7,"WoodLimit":10,"Queue":["IT-25","IT-02","IT-25"],"Products":"""
-                    + """[{"DefinitionId":"IT-02","Quantity":20},{"DefinitionId":"IT-25","Quantity":1}]"""
+                    + ""","Working":true,"Wood":7,"WoodLimit":10,"Queue":["IT-25","IT-02","IT-25"],"QueueMoves":6"""
+                    + ""","Products":[{"DefinitionId":"IT-02","Quantity":20},{"DefinitionId":"IT-25","Quantity":1}]"""
                     + ""","Progress":25,"StashWood":5,"Waiting":null}""",
         ]);
     }
@@ -212,7 +212,7 @@ public sealed class CampWorksStateTests
 
     /// <summary>
     /// In every state of the three buildings the check of a guest takes each row of the host, and the reader of the
-    /// client gives the same fourteen values with the kind of the building.
+    /// client gives the same fifteen values with the kind of the building.
     /// </summary>
     [Fact]
     public void Rows_EveryState_AreTheSameOnTheClient()
@@ -254,6 +254,7 @@ public sealed class CampWorksStateTests
         Store(session: session, wood: 7);
         Put(session: session, wood: 7, queue: [Hammer, Arrows, Hammer], work: 10_000,
                 products: [(Arrows, 10), (Hammer, 1), (Arrows, 10)]);
+        Moved(session: session, moves: 6);
         return session;
     }
 
@@ -303,6 +304,7 @@ public sealed class CampWorksStateTests
             (read.Workers, read.WorkerLimit, read.Working, read.Wood, read.WoodLimit).ShouldBe(expected: Numbers(
                     row: sent), customMessage: about);
             read.Queue.ShouldBe(expected: sent.Queue ?? [], customMessage: about);
+            read.QueueMoves.ShouldBe(expected: sent.QueueMoves, customMessage: about);
             read.Products.ShouldBe(expected: sent.Products ?? [], customMessage: about);
             (read.Progress, read.StashWood, read.Waiting).ShouldBe(expected: (sent.Progress, sent.StashWood,
                     sent.Waiting?.ToString()), customMessage: about);

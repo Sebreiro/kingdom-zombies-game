@@ -19,7 +19,8 @@ namespace KingdomZombies.Core.Camp.Works;
 /// </para>
 /// <para>
 /// <see cref="Benches"/> has one row for each workshop whose bench is not empty. <see cref="WorkshopBench.Put"/>
-/// keeps the rows in order.
+/// keeps the rows in order. <see cref="QueueMoves"/> changes each time products leave a queue. Only then an entry
+/// gets another place, so a place and this number together name one entry and never another one of the same product.
 /// </para>
 /// <para>
 /// <see cref="Trips"/> has one row for each survivor on a forage trip. <see cref="ForageSeed"/> and
@@ -28,6 +29,12 @@ namespace KingdomZombies.Core.Camp.Works;
 /// </summary>
 internal sealed record CampWorksState
 {
+    /// <summary>
+    /// The first number that <see cref="QueueMoves"/> does not reach: it begins at 0 again there. A guest accepts no
+    /// higher number in a Works row.
+    /// </summary>
+    internal const int QueueMovesEnd = 100_000_000;
+
     internal CampWorksState(CampAlarm? alarm, ImmutableArray<string> borrowers, ImmutableArray<SawmillStore> stores,
             ImmutableArray<WorkshopBench> benches, ImmutableArray<ForageTrip> trips, int forageSeed, long forageDraws)
     {
@@ -51,6 +58,12 @@ internal sealed record CampWorksState
 
     /// <summary>Gets the benches of the workshops in ordinal order of their ids, each once and none empty.</summary>
     internal ImmutableArray<WorkshopBench> Benches { get; init; }
+
+    /// <summary>
+    /// Gets how often products left a queue of a workshop in this run: finished, taken back, or lost with the
+    /// workshop. Products that leave in one publication count once.
+    /// </summary>
+    internal int QueueMoves { get; init; }
 
     /// <summary>Gets the forage trips in ordinal order of their survivors, at most one for each.</summary>
     internal ImmutableArray<ForageTrip> Trips { get; init; }

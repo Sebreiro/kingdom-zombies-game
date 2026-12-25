@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Works;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Session;
 using Shouldly;
@@ -33,7 +34,7 @@ public sealed class CampWorksRefusalTests
         int members = 0;
         foreach ((string name, Func<JsonObject, JsonObject> find) in new (string, Func<JsonObject, JsonObject>)[]
         {
-            ("Alarm Borrowers Stores Benches Trips ForageSeed ForageDraws", Section),
+            ("Alarm Borrowers Stores Benches QueueMoves Trips ForageSeed ForageDraws", Section),
             ("RungAt QuietSince", root => Section(root: root)["Alarm"].ShouldNotBeNull().AsObject()),
             ("Id Wood WorkMilliseconds", StoreRow), ("SiteId Wood Queue Work Products", BenchRow),
             ("ProductId Quantity", root => BenchRow(root: root)["Products"].ShouldNotBeNull().AsArray()[0]
@@ -49,7 +50,7 @@ public sealed class CampWorksRefusalTests
             }
         }
 
-        members.ShouldBe(expected: 22);
+        members.ShouldBe(expected: 23);
     }
 
     /// <summary>
@@ -102,7 +103,8 @@ public sealed class CampWorksRefusalTests
 
     /// <summary>
     /// A bench belongs to a workshop, is there once and is not empty. Its products have recipes, its queue is not
-    /// longer than any configuration allows, and there is work only on a product.
+    /// longer than any configuration allows, and there is work only on a product. The counter of the queues lies from
+    /// 0 to the number before its end.
     /// </summary>
     [Fact]
     public void Restore_ImpossibleBench_IsRefused()
@@ -133,6 +135,11 @@ public sealed class CampWorksRefusalTests
 
         Refuse(session: session, baseline: baseline, problem: "WORKSHOP_BENCH", edit: root =>
                 Twice(root: root, name: "Benches"));
+        foreach (int moves in (int[])[-1, CampWorksState.QueueMovesEnd])
+        {
+            Refuse(session: session, baseline: baseline, problem: "WORKSHOP_BENCH", edit: root =>
+                    Section(root: root)["QueueMoves"] = moves);
+        }
     }
 
     /// <summary>
@@ -151,6 +158,7 @@ public sealed class CampWorksRefusalTests
             BenchRow(root: root)["Queue"] = Texts(texts: [.. Enumerable.Repeat(element: Axe, count: 32)]);
             BenchRow(root: root)["Products"] = Made(product: Arrows, quantity: 10_000);
             TripRow(root: root)["WorkMilliseconds"] = 599_999;
+            Section(root: root)["QueueMoves"] = CampWorksState.QueueMovesEnd - 1;
             Section(root: root)["Alarm"] = Rung(at: now, quiet: now);
         });
         Stored(session: session).ShouldBe(expected: (10_000, 599_999));

@@ -106,6 +106,7 @@ internal static class CampPeopleFixture
             Wood = jobs ? 0 : (int?)null,
             WoodLimit = jobs ? limit * 10 : (int?)null,
             Queue = bench ? Array.Empty<string>() : null,
+            QueueMoves = bench ? 0 : (int?)null,
             Products = bench ? Array.Empty<string>() : null,
             Progress = bench ? 0 : (int?)null,
             StashWood = bench ? stashWood : (int?)null,

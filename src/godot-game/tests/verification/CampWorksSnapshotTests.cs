@@ -29,6 +29,7 @@ public sealed class CampWorksSnapshotTests
         Stored(session: loaded).ShouldBe(expected: (7, 10_000));
         Bench(session: loaded).Queue.ShouldBe(expected: [Hammer, Axe]);
         (Bench(session: loaded).Wood, Bench(session: loaded).Work).ShouldBe(expected: (9, 25_000));
+        Works(session: loaded).QueueMoves.ShouldBe(expected: 4);
         Finished(session: loaded).ShouldBe(expected: [(Arrows, 10), (Club, 1)]);
         Trip(session: loaded, id: Fourth).ShouldNotBeNull().WorkMilliseconds.ShouldBe(expected: 5000);
         Works(session: loaded).ForageDraws.ShouldBe(expected: 7);
@@ -37,6 +38,7 @@ public sealed class CampWorksSnapshotTests
         CampCoherenceTests.LockStep(first: saved, second: loaded, steps: Enumerable.Repeat(element: 1000L,
                 count: 40));
         Finished(session: loaded).Length.ShouldBe(expected: 3);
+        Works(session: loaded).QueueMoves.ShouldBe(expected: 5);
         Works(session: loaded).ForageDraws.ShouldBeGreaterThan(expected: 7);
     }
 
@@ -97,6 +99,7 @@ public sealed class CampWorksSnapshotTests
         Searching(session: session, work: 5000, draws: 7, ids: Fourth);
         Store(session: session, wood: 7, work: 10_000);
         Put(session: session, wood: 9, queue: [Hammer, Axe], work: 25_000, products: [(Arrows, 10), (Club, 1)]);
+        Moved(session: session, moves: 4);
         return session;
     }
 

@@ -203,6 +203,7 @@ internal static class CampBenchLines
                             Site = _context.Site.Id,
                             Position = position,
                             Product = product,
+                            Moves = _works.QueueMoves ?? 0,
                         }) : null,
             };
         }

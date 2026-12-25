@@ -100,8 +100,10 @@ internal static class BenchWork
 
     /// <summary>
     /// Refuses restored benches that no configuration can give (<c>WORKSHOP_BENCH</c>): site ids that do not ascend
-    /// strictly in ordinal order or that name no workshop record, and a bench that breaks its own rules
-    /// (<see cref="Sound"/>). A bench that only disagrees with today's numbers is accepted, and nothing of it is
+    /// strictly in ordinal order or that name no workshop record, a bench that breaks its own rules
+    /// (<see cref="Sound"/>), and a queue counter below 0 or at its end
+    /// (<see cref="CampWorksState.QueueMovesEnd"/>). A bench that only disagrees with today's numbers is accepted, and
+    /// nothing of it is
     /// lost: a queue above its limit keeps its entries and takes no new click, wood and products above their stores
     /// stay and the work or the fetching waits, and work beyond a shorter recipe finishes the product at the next
     /// step with a master at the bench.
@@ -110,7 +112,8 @@ internal static class BenchWork
     {
         ArgumentNullException.ThrowIfNull(argument: root);
         ArgumentNullException.ThrowIfNull(argument: state);
-        RunCamp.Require(valid: !state.Benches.IsDefault, problem: "WORKSHOP_BENCH");
+        RunCamp.Require(valid: !state.Benches.IsDefault && state.QueueMoves is >= 0
+                and < CampWorksState.QueueMovesEnd, problem: "WORKSHOP_BENCH");
         string? previous = null;
         foreach (WorkshopBench bench in state.Benches)
         {

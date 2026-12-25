@@ -986,7 +986,7 @@ public sealed class CampSeamTests
             (main, "camp-clear", SiteRequest(site: "left.clearing.1"), CampActionStatus.OutOfReach),
             (wall, "camp-bell", "{}", CampActionStatus.OutOfReach),
             (main, "camp-craft", """{"Site":"right.workshop.1","Product":"IT-26"}""", CampActionStatus.OutOfReach),
-            (main, "camp-uncraft", """{"Site":"right.sawmill.1","Position":0,"Product":"IT-26"}""",
+            (main, "camp-uncraft", """{"Site":"right.sawmill.1","Position":0,"Product":"IT-26","Moves":0}""",
                     CampActionStatus.NotEligible),
         ];
         routes.Select(selector: route => route.kind).Order(comparer: StringComparer.Ordinal).ShouldBe(

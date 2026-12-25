@@ -4820,7 +4820,8 @@ const campWorld = ({x = 6600, night = false, alarm = false, sites = {}, works = 
     Works: [{Id: 'main', Alarm: alarm, Places: 6, Inside: 0, ...works.main}, {Id: barracks, Places: 10, Inside: 0,
       ...works[barracks]}, {Id: sawmill, Workers: 0, WorkerLimit: 2, Inside: 0, Wood: 0, WoodLimit: 20,
       Working: false, ...works[sawmill]}, {Id: workshop, Workers: 0, WorkerLimit: 1, Inside: null, Wood: 0,
-      WoodLimit: 10, StashWood: 5, Queue: [], Products: [], Progress: 0, Working: false, ...works[workshop]}]},
+      WoodLimit: 10, StashWood: 5, Queue: [], QueueMoves: 0, Products: [], Progress: 0, Working: false,
+      ...works[workshop]}]},
   Views: {}}});
 
 const panelDraw = (row, title, texts) => ({drawFrame: 5, input: row, controls: Object.entries({SiteTitle: title,

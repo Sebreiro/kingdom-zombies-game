@@ -75,6 +75,7 @@ internal static class RunCampWorks
                     ProductId = product.ProductId, Quantity = product.Quantity,
                 })],
             })],
+            QueueMoves = state.QueueMoves,
             Trips = [.. state.Trips.OrderBy(keySelector: row => row.SurvivorId, comparer: StringComparer.Ordinal)
                     .Select(selector: row => new ForageTripData
                     {
@@ -99,7 +100,10 @@ internal static class RunCampWorks
                                 productId: product.ProductId, quantity: product.Quantity))]))],
                 trips: [.. data.Trips.Select(selector: row => new ForageTrip(survivorId: row.SurvivorId, x: row.X,
                         workMilliseconds: row.WorkMilliseconds))],
-                forageSeed: data.ForageSeed, forageDraws: data.ForageDraws);
+                forageSeed: data.ForageSeed, forageDraws: data.ForageDraws)
+        {
+            QueueMoves = data.QueueMoves,
+        };
     }
 
     /// <summary>

@@ -36,7 +36,7 @@ internal static class CampWorksRows
     }
 
     /// <summary>
-    /// Writes every row as a JSON object with the fourteen members in their fixed order. A member that is not set is
+    /// Writes every row as a JSON object with the fifteen members in their fixed order. A member that is not set is
     /// written as null, a product as an object with its definition id and its quantity, and the wait as its word.
     /// </summary>
     internal static ImmutableArray<JsonElement> Public(RunPublication root)
@@ -53,6 +53,7 @@ internal static class CampWorksRows
             row.Wood,
             row.WoodLimit,
             row.Queue,
+            row.QueueMoves,
             Products = row.Products?.Select(selector: product => new { product.DefinitionId, product.Quantity }),
             row.Progress,
             row.StashWood,
@@ -114,8 +115,9 @@ internal static class CampWorksRows
 
     /// <summary>
     /// Gives the row of a workshop: the survivors with its job and their limit, whether the product in work gets work
-    /// at this moment, the wood on the bench and its limit, the queue with the product in work first, the finished
-    /// products in items, how much of the product in work is done, the wood in the stash as the master counts it, and
+    /// at this moment, the wood on the bench and its limit, the queue with the product in work first and its counter,
+    /// the finished products in items, how much of the product in work is done, the wood in the stash as the master
+    /// counts it, and
     /// what stops the master (<see cref="WorksWait"/>). Each member but the last is set on every row: a workshop that
     /// does not stand has the limits 0 and an empty bench, and the wood in the stash is what it is. Nobody goes inside
     /// it and it has no places.
@@ -134,6 +136,7 @@ internal static class CampWorksRows
             Wood = bench.Wood,
             WoodLimit = level?.WoodStore ?? 0,
             Queue = bench.Queue,
+            QueueMoves = root.Camp.Works.QueueMoves,
             Products = [.. bench.Products
                     .GroupBy(keySelector: product => product.ProductId, comparer: StringComparer.Ordinal)
                     .OrderBy(keySelector: group => group.Key, comparer: StringComparer.Ordinal)

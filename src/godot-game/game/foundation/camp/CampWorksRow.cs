@@ -47,6 +47,12 @@ internal sealed record CampWorksRow
     /// <summary>Gets the item ids of the queue, the product in work first (workshop); empty without item ids.</summary>
     internal ImmutableArray<string> Queue { get; init; } = [];
 
+    /// <summary>
+    /// Gets how often products left a queue in this run (workshop). A click on an entry sends the number back, so
+    /// the host refuses it when the entry has moved.
+    /// </summary>
+    internal int? QueueMoves { get; init; }
+
     /// <summary>Gets the finished products that wait, counted in items (workshop); empty without item ids.</summary>
     internal ImmutableArray<(string DefinitionId, int Quantity)> Products { get; init; } = [];
 

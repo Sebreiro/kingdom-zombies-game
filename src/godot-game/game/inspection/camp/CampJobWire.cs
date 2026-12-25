@@ -297,6 +297,7 @@ internal static class CampJobWire
         if (bench)
         {
             set["Queue"] = busy > 0 ? new[] { "IT-26" } : [];
+            set["QueueMoves"] = 0;
             set["Products"] = Array.Empty<object>();
             set["Progress"] = busy > 0 ? 50 : 0;
             set["StashWood"] = 0;
@@ -310,7 +311,7 @@ internal static class CampJobWire
     }
 
     /// <summary>
-    /// Writes the fourteen members of a Works row in the order of the wire. A member that the kind of building does not
+    /// Writes the fifteen members of a Works row in the order of the wire. A member that the kind of building does not
     /// use is null, as the reader of the client asks.
     /// </summary>
     private static JsonElement WorksRow(string id, Dictionary<string, object?> set)

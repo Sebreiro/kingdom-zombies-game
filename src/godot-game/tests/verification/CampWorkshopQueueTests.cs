@@ -147,7 +147,55 @@ public sealed class CampWorkshopQueueTests
         Bench(session: session).Queue.ShouldBe(expected: [Hammer]);
     }
 
-    /// <summary>A place that the queue does not have and one below zero are refused.</summary>
+    /// <summary>
+    /// Two axes stand side by side, and two players click on the first one at the same time. One axe leaves the
+    /// queue, not two. A click on the second axe that was sent before the first one left is refused too, because the
+    /// axe has another place now. A new look at the queue makes the click good again.
+    /// </summary>
+    [Fact]
+    public void TwoPlayers_ClickOnOneOfTwoAxes_TakesOneBack()
+    {
+        FoundationSession session = AtWorkshop();
+        ItemActionController guest = SurvivorsDeathTests.Join(session: session);
+        CampReservesTests.Place(session: session, survivorId: Second, x: 7000);
+        Put(session: session, wood: 0, queue: [Axe, Axe, Bow]);
+        int seen = Works(session: session).QueueMoves;
+        TakeBack(session: session, sequence: 1, position: 0, product: Axe, moves: seen).ShouldBe(
+                expected: CampActionStatus.Accepted);
+        TakeBack(session: session, sequence: 1, position: 0, product: Axe, controller: guest, moves: seen).ShouldBe(
+                expected: CampActionStatus.NotEligible);
+        Bench(session: session).Queue.ShouldBe(expected: [Axe, Bow]);
+        TakeBack(session: session, sequence: 2, position: 0, product: Axe, controller: guest).ShouldBe(
+                expected: CampActionStatus.Accepted);
+        Bench(session: session).Queue.ShouldBe(expected: [Bow]);
+    }
+
+    /// <summary>
+    /// A product that joins the end moves nothing, so a click that was sent before it is still good. A product that is
+    /// finished moves the others, and a click that was sent before that is refused.
+    /// </summary>
+    [Fact]
+    public void TakeBack_QueueGrowsOrAProductIsFinished_CountsOnlyWhatLeft()
+    {
+        FoundationSession session = Crafting();
+        CampReservesTests.Place(session: session, survivorId: Owner, x: 6000);
+        Put(session: session, wood: 9, queue: [Axe, Axe, Axe], work: 59_500);
+        int seen = Works(session: session).QueueMoves;
+        Craft(session: session, sequence: 1, product: Axe).status.ShouldBe(expected: CampActionStatus.Accepted);
+        TakeBack(session: session, sequence: 2, position: 1, product: Axe, moves: seen).ShouldBe(
+                expected: CampActionStatus.Accepted);
+        Bench(session: session).Queue.ShouldBe(expected: [Axe, Axe, Axe]);
+        seen = Works(session: session).QueueMoves;
+        CampHuntTests.Stepped(session: session);
+        Finished(session: session).ShouldBe(expected: [(Axe, 1)]);
+        TakeBack(session: session, sequence: 3, position: 1, product: Axe, moves: seen).ShouldBe(
+                expected: CampActionStatus.NotEligible);
+        Bench(session: session).Queue.ShouldBe(expected: [Axe, Axe]);
+    }
+
+    /// <summary>
+    /// A place that the queue does not have is refused. A place and a counter below zero are no request at all.
+    /// </summary>
     [Fact]
     public void TakeBack_PlaceWithoutAProduct_IsRefused()
     {
@@ -156,6 +204,8 @@ public sealed class CampWorkshopQueueTests
         TakeBack(session: session, sequence: 1, position: 1, product: Axe).ShouldBe(
                 expected: CampActionStatus.NotEligible);
         TakeBack(session: session, sequence: 2, position: -1, product: Axe).ShouldBe(
+                expected: CampActionStatus.InvalidAction);
+        TakeBack(session: session, sequence: 3, position: 0, product: Axe, moves: -1).ShouldBe(
                 expected: CampActionStatus.InvalidAction);
         Bench(session: session).Queue.ShouldBe(expected: [Axe]);
     }
@@ -194,8 +244,11 @@ public sealed class CampWorkshopQueueTests
         return session;
     }
 
+    /// <summary>
+    /// Clicks on a product of the queue. Without a number in <paramref name="moves"/> the player saw the queue of now.
+    /// </summary>
     private static CampActionStatus TakeBack(FoundationSession session, long sequence, int position, string product,
-            ItemActionController? controller = null)
+            ItemActionController? controller = null, int? moves = null)
     {
         return Send(session: session, sequence: sequence, kind: "camp-uncraft", request: JsonSerializer.Serialize(
                 value: new
@@ -203,6 +256,7 @@ public sealed class CampWorkshopQueueTests
                     Site = Workshop,
                     Position = position,
                     Product = product,
+                    Moves = moves ?? Works(session: session).QueueMoves,
                 }), controller: controller).status;
     }
 

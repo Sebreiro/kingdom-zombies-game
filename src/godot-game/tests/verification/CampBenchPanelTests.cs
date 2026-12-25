@@ -118,7 +118,7 @@ public sealed class CampBenchPanelTests
         CampWindowTerms terms = bench.Slots[1].Terms.ShouldNotBeNull();
         (terms.Kind, terms.Subject, terms.Price, terms.Request.GetRawText()).ShouldBe(expected: ("camp-uncraft",
                 "right.workshop.1|1", 0,
-                """{"Site":"right.workshop.1","Position":1,"Product":"IT-02"}"""));
+                """{"Site":"right.workshop.1","Position":1,"Product":"IT-02","Moves":3}"""));
         foreach ((bool working, int progress, string caption) in new[] { (true, 0, "0 %"), (false, 40, "40 %"),
             (false, 0, "") })
         {
@@ -259,6 +259,7 @@ public sealed class CampBenchPanelTests
             Wood = 4,
             WoodLimit = 10,
             Queue = queue,
+            QueueMoves = 3,
             Progress = 0,
             StashWood = 6,
         };

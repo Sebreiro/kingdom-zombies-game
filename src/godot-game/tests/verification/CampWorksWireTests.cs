@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using KingdomZombies.Core.Camp.Works;
 using KingdomZombies.Foundation.Camp;
 using Shouldly;
 using Xunit;
@@ -20,13 +21,13 @@ namespace KingdomZombies.Verification.Tests;
 public sealed class CampWorksWireTests
 {
     /// <summary>
-    /// A row without one of the fourteen members is refused, and so is a row with one more. The client names the
+    /// A row without one of the fifteen members is refused, and so is a row with one more. The client names the
     /// member that it misses.
     /// </summary>
     [Fact]
     public void Row_MissingMember_IsRefused()
     {
-        CampWorksProtocol.Fields.Length.ShouldBe(expected: 14);
+        CampWorksProtocol.Fields.Length.ShouldBe(expected: 15);
         foreach (string member in CampWorksProtocol.Fields)
         {
             JsonObject row = Row();
@@ -44,7 +45,7 @@ public sealed class CampWorksWireTests
 
     /// <summary>
     /// A count must be null or a whole number from 0 to 100,000,000. Both checks refuse every other value of each of
-    /// the seven counts.
+    /// the eight counts.
     /// </summary>
     [Theory]
     [InlineData("\"1\"", "WIRE_CAMP_NUMBER")]
@@ -147,6 +148,7 @@ public sealed class CampWorksWireTests
         JsonObject bench = Row();
         (bench["Workers"], bench["WorkerLimit"], bench["Working"]) = (3, 0, false);
         (bench["Wood"], bench["WoodLimit"], bench["StashWood"]) = (100_000_000, 0, 100_000_000);
+        bench["QueueMoves"] = CampWorksState.QueueMovesEnd - 1;
         bench["Queue"] = JsonNode.Parse(json: """["IT-26","IT-26"]""");
         bench["Products"] = JsonNode.Parse(json: """[{"DefinitionId":"IT-02","Quantity":100000000}]""");
         foreach (string waiting in (string[])["Room", "Danger", "Route"])
@@ -162,6 +164,7 @@ public sealed class CampWorksWireTests
 
         (read.Workers, read.WorkerLimit, read.Wood, read.WoodLimit, read.StashWood).ShouldBe(
                 expected: (3, 0, 100_000_000, 0, 100_000_000));
+        read.QueueMoves.ShouldBe(expected: CampWorksState.QueueMovesEnd - 1);
         read.Queue.ShouldBe(expected: ["IT-26", "IT-26"]);
         read.Products.ShouldBe(expected: [("IT-02", 100_000_000)]);
     }
@@ -177,7 +180,8 @@ public sealed class CampWorksWireTests
         {
             ("Main", "Inside Places Alarm"), ("Barracks", "Inside Places"),
             ("Sawmill", "Inside Workers WorkerLimit Working Wood WoodLimit Waiting"),
-            ("Workshop", "Workers WorkerLimit Working Wood WoodLimit Queue Products Progress StashWood Waiting"),
+            ("Workshop", "Workers WorkerLimit Working Wood WoodLimit Queue QueueMoves Products Progress StashWood"
+                    + " Waiting"),
             ("Wall", ""), ("Tower", ""), ("Clearing", ""),
         })
         {
@@ -240,12 +244,12 @@ public sealed class CampWorksWireTests
     private const string Site = "right.workshop.1";
 
     private static readonly ImmutableArray<string> _counts =
-            ["Inside", "Places", "Workers", "WorkerLimit", "Wood", "WoodLimit", "StashWood"];
+            ["Inside", "Places", "Workers", "WorkerLimit", "Wood", "WoodLimit", "QueueMoves", "StashWood"];
 
     private static readonly ImmutableHashSet<string> _items = ImmutableHashSet.Create(
             equalityComparer: StringComparer.Ordinal, items: ["IT-02", "IT-26"]);
 
-    /// <summary>Makes a row with all fourteen members, each null but the id, and one of them with this JSON.</summary>
+    /// <summary>Makes a row with all fifteen members, each null but the id, and one of them with this JSON.</summary>
     private static JsonObject Row(string? member = null, string value = "null", string id = Site)
     {
         var row = new JsonObject();

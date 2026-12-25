@@ -4,14 +4,14 @@ namespace KingdomZombies.Core.Camp.Works;
 
 /// <summary>
 /// One row of the public collection Works: what a building holds and does (specification 17.9). Every row has the
-/// same fourteen members; a member that a kind of building does not use is null.
+/// same fifteen members; a member that a kind of building does not use is null.
 /// <para>
 /// The id is set on every row. Inside, the number of people inside, is set on the rows of the main building, a
 /// barracks and a sawmill. Places is set on the rows of the main building and a barracks. Alarm is set on the row
 /// of the main building, by the bell. Workers, WorkerLimit, Working, Wood and WoodLimit are set on the rows of a
-/// sawmill and a workshop, each by its building. Queue, Products, Progress and StashWood are set on the row of a
-/// workshop. Waiting is set on the rows of a sawmill and a workshop, and only while something stops the people that
-/// work there.
+/// sawmill and a workshop, each by its building. Queue, QueueMoves, Products, Progress and StashWood are set on the
+/// row of a workshop. Waiting is set on the rows of a sawmill and a workshop, and only while something stops the
+/// people that work there.
 /// </para>
 /// </summary>
 internal sealed record WorksRow
@@ -51,6 +51,12 @@ internal sealed record WorksRow
 
     /// <summary>Gets the ids of the products that wait to be made, first to last, or null.</summary>
     internal ImmutableArray<string>? Queue { get; init; }
+
+    /// <summary>
+    /// Gets how often products left a queue in this run, or null. A click on an entry sends it back, so the host
+    /// knows whether the entry is still at its place.
+    /// </summary>
+    internal int? QueueMoves { get; init; }
 
     /// <summary>Gets the finished products that wait in the building, or null.</summary>
     internal ImmutableArray<(string DefinitionId, int Quantity)>? Products { get; init; }

@@ -2763,8 +2763,13 @@ async function workshop(state) {
   const taken = await press(state, peer, benchTile('BenchStrip', 'Queue_' + (queueLimit - 1)), 'camp-uncraft',
     'take back the last product');
   assert.equal(taken.status, 'Accepted', 'take back the last product');
-  const wrong = await campAction(state, peer, 'camp-uncraft', {Site: workshopId, Position: 1, Product: bow},
-    'NotEligible');
+  const moved = await waitCamp(state, peer, row =>
+    workOf(row, workshopId).QueueMoves === workOf(fullQueue, workshopId).QueueMoves + 1, 'the queue moved');
+  const wrong = await campAction(state, peer, 'camp-uncraft', {Site: workshopId, Position: 1, Product: bow,
+    Moves: workOf(moved, workshopId).QueueMoves}, 'NotEligible');
+  // A click that was sent before the last product left names an old queue, so it takes nothing.
+  const late = await campAction(state, peer, 'camp-uncraft', {Site: workshopId, Position: 0, Product: firstOrders[0],
+    Moves: workOf(fullQueue, workshopId).QueueMoves}, 'NotEligible');
   await waitHost(state, peer, 10_000, 'nobody works at the bench');
   const idle = workOf(current(peer), workshopId);
   assert.deepEqual([idle.Queue, idle.Working, idle.Progress, idle.Wood, idle.Products],
@@ -2824,7 +2829,7 @@ async function workshop(state) {
       'the products of the second day: ' + product);
   }
   return evidence(state, 'camp.headless.workshop', [peer], {first, master, ninth: ninth.runAction,
-    wrong: wrong.runAction, dry, grown, asleep: elapsedOf(asleep), morning: elapsedOf(morning),
+    wrong: wrong.runAction, late: late.runAction, dry, grown, asleep: elapsedOf(asleep), morning: elapsedOf(morning),
     carrying: elapsedOf(carrying), bench, steps: state.steps});
 }
 

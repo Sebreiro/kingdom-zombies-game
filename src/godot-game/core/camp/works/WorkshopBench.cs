@@ -104,12 +104,16 @@ internal sealed record WorkshopBench
     }
 
     /// <summary>
-    /// Gives the works section with this bench in its ordinal place. An empty bench loses its row. The same instance
-    /// comes back when the section already says so.
+    /// Gives the works section with this bench in its ordinal place. An empty bench loses its row. A shorter queue
+    /// moves <see cref="CampWorksState.QueueMoves"/> on, whatever the reason is. The same instance comes back when the
+    /// section already says so.
     /// </summary>
     internal static CampWorksState Put(CampWorksState state, WorkshopBench bench)
     {
-        return state.WithBenches(benches: [.. state.Benches
+        bool left = bench.Queue.Length < Of(state: state, siteId: bench.SiteId).Queue.Length;
+        CampWorksState counted = left
+                ? state with { QueueMoves = (state.QueueMoves + 1) % CampWorksState.QueueMovesEnd } : state;
+        return counted.WithBenches(benches: [.. state.Benches
                 .Where(predicate: row => !StringComparer.Ordinal.Equals(x: row.SiteId, y: bench.SiteId))
                 .Append(element: bench).Where(predicate: row => !row.Empty)
                 .OrderBy(keySelector: row => row.SiteId, comparer: StringComparer.Ordinal)]);

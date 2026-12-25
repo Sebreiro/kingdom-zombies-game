@@ -66,8 +66,8 @@ internal static class CampWorksReader
                 ["Main"] = ["Inside", "Places", "Alarm"],
                 ["Barracks"] = ["Inside", "Places"],
                 ["Sawmill"] = ["Inside", "Workers", "WorkerLimit", "Working", "Wood", "WoodLimit", "Waiting"],
-                ["Workshop"] = ["Workers", "WorkerLimit", "Working", "Wood", "WoodLimit", "Queue", "Products",
-                    "Progress", "StashWood", "Waiting"],
+                ["Workshop"] = ["Workers", "WorkerLimit", "Working", "Wood", "WoodLimit", "Queue", "QueueMoves",
+                    "Products", "Progress", "StashWood", "Waiting"],
             }.ToFrozenDictionary(comparer: StringComparer.Ordinal);
 
     /// <summary>Reads the kind of every Sites row by its id; an id that is there twice fails.</summary>
@@ -85,7 +85,7 @@ internal static class CampWorksReader
     }
 
     /// <summary>
-    /// Reads all fourteen members, whatever the kind is, so a malformed row never hides as an unfit one.
+    /// Reads all fifteen members, whatever the kind is, so a malformed row never hides as an unfit one.
     /// </summary>
     private static CampWorksRow Row(JsonElement work, string id, string kind)
     {
@@ -102,6 +102,7 @@ internal static class CampWorksReader
             Wood = Count(row: work, name: "Wood"),
             WoodLimit = Count(row: work, name: "WoodLimit"),
             Queue = [.. List(row: work, name: "Queue").Select(selector: item => Text(value: item, name: "Queue"))],
+            QueueMoves = Count(row: work, name: "QueueMoves"),
             Products = Products(row: work),
             Progress = Count(row: work, name: "Progress", maximum: 100),
             StashWood = Count(row: work, name: "StashWood"),

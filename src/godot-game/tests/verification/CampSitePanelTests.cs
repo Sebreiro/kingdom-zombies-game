@@ -1252,6 +1252,7 @@ public sealed class CampSitePanelTests
             Wood = (int?)null,
             WoodLimit = (int?)null,
             Queue = (string[]?)null,
+            QueueMoves = (int?)null,
             Products = (string[]?)null,
             Progress = (int?)null,
             StashWood = (int?)null,

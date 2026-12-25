@@ -20,11 +20,11 @@ internal static class CampWorksProtocol
     /// </summary>
     internal const int MaximumCount = 100_000_000;
 
-    /// <summary>Gets the fourteen members of a Works row in their fixed order.</summary>
+    /// <summary>Gets the fifteen members of a Works row in their fixed order.</summary>
     internal static ImmutableArray<string> Fields { get; } =
     [
         "Id", "Inside", "Places", "Alarm", "Workers", "WorkerLimit", "Working", "Wood", "WoodLimit", "Queue",
-        "Products", "Progress", "StashWood", "Waiting",
+        "QueueMoves", "Products", "Progress", "StashWood", "Waiting",
     ];
 
     /// <summary>
@@ -34,9 +34,10 @@ internal static class CampWorksProtocol
     internal static ImmutableArray<string> Waitings { get; } = ["Room", "Danger", "Route"];
 
     /// <summary>
-    /// Validates one Works row or throws an InvalidDataException: exactly the fourteen members (<c>WIRE_OBJECT</c>,
+    /// Validates one Works row or throws an InvalidDataException: exactly the fifteen members (<c>WIRE_OBJECT</c>,
     /// <c>WIRE_SHAPE</c>), an id that is a text of 1 to 128 characters (<c>WIRE_CAMP_TEXT</c>), Inside, Places,
-    /// Workers, WorkerLimit, Wood, WoodLimit and StashWood each null or a whole number (<c>WIRE_CAMP_NUMBER</c>)
+    /// Workers, WorkerLimit, Wood, WoodLimit, QueueMoves and StashWood each null or a whole number
+    /// (<c>WIRE_CAMP_NUMBER</c>)
     /// from 0 to <see cref="MaximumCount"/> (<c>WIRE_CAMP_WORKS</c>), Alarm and Working each null, true or false
     /// (<c>WIRE_CAMP_WORKS</c>), Queue and Products each null or a list (<see cref="Queue"/>, <see cref="Products"/>),
     /// Progress null or a whole number from 0 to 100 (<c>WIRE_CAMP_WORKS</c>), and Waiting null or one of
@@ -55,6 +56,7 @@ internal static class CampWorksProtocol
         Count(row: row, name: "Wood");
         Count(row: row, name: "WoodLimit");
         Queue(value: row.GetProperty(propertyName: "Queue"));
+        Count(row: row, name: "QueueMoves");
         Products(value: row.GetProperty(propertyName: "Products"));
         Count(row: row, name: "Progress", maximum: 100);
         Count(row: row, name: "StashWood");

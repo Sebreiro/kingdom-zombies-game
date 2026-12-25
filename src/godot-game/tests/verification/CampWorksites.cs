@@ -145,6 +145,13 @@ internal static class CampWorksites
         });
     }
 
+    /// <summary>Says how often products left a queue of a workshop in this run.</summary>
+    internal static void Moved(FoundationSession session, int moves)
+    {
+        CampSafetyTests.Seed(session: session, edit: root =>
+                CampSeamTests.Section(root: root, name: "Works")["QueueMoves"] = moves);
+    }
+
     /// <summary>Reads the bench of the workshop; one without anything on it is empty.</summary>
     internal static WorkshopBench Bench(FoundationSession session)
     {
