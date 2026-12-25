@@ -1186,15 +1186,15 @@ Commit `8bea977d26d82b14d203f50d7691c26270dd0677`, 23 lanes, 23 fresh reviewers 
 | Finding | Severity | Subject | Package | Result |
 | --- | --- | --- | --- | --- |
 | B-01 | P1 | `gameplay-checks.runner.integrity` was red because of a path text | before round 1 | Fixed, `8bea977d` |
-| R1-L01-01 | P2 | A save with a contact of a zombie that does not exist yet loads, and later stops the host for good | 1 | open |
-| R1-L01-02 | P2 | The limits of the waves do not limit the release | 1 | open |
-| R1-L01-03 | P3 | A run with high numbers writes saves that it cannot load again | 1 | open |
-| R1-L01-04 | P3 | `Phase08_E017` cannot fail when dusk and dawn act in the wrong order | 1 | open |
-| R1-L01-05 | P3 | A saved strike time without an upper limit now holds a strike place for ever | 1 | open |
-| R1-L02-01 | P1 | Every guest can compute the seed of the campaign from the public session ID | 1 | open |
-| R1-L02-02 | P3 | A saved run with a dead player who was not ready yet cannot be loaded | 1 | open |
-| R1-L02-03 | P3 | `Phase08_E123` still cannot fail because of a retreat order at the victory (H-09) | 1 | open |
-| R1-L02-04 | P3 | No test covers the empty waiting list after a defeat in a step | 1 | open |
+| R1-L01-01 | P2 | A save with a contact of a zombie that does not exist yet loads, and later stops the host for good | 1 | Fixed, `a9f7108e` |
+| R1-L01-02 | P2 | The limits of the waves do not limit the release | 1 | Fixed, `a9f7108e` |
+| R1-L01-03 | P3 | A run with high numbers writes saves that it cannot load again | 1 | Fixed, `a9f7108e` |
+| R1-L01-04 | P3 | `Phase08_E017` cannot fail when dusk and dawn act in the wrong order | 1 | Fixed, `5192eb71` |
+| R1-L01-05 | P3 | A saved strike time without an upper limit now holds a strike place for ever | 1 | Fixed, `c073237d` |
+| R1-L02-01 | P1 | Every guest can compute the seed of the campaign from the public session ID | 1 | Fixed, `29db4ccb` |
+| R1-L02-02 | P3 | A saved run with a dead player who was not ready yet cannot be loaded | 1 | Fixed, `08e2014d` |
+| R1-L02-03 | P3 | `Phase08_E123` still cannot fail because of a retreat order at the victory (H-09) | 1 | Fixed, `5192eb71` |
+| R1-L02-04 | P3 | No test covers the empty waiting list after a defeat in a step | 1 | Fixed, `5192eb71` |
 | R1-L03-01 | P2 | `cooldownSeconds` 0 loads and gives a run that no save can hold | 3 | open |
 | R1-L03-02 | P3 | The loader accepts texts that a restore refuses | 3 | open |
 | R1-L03-03 | P3 | The proof that the guaranteed items fit tests only the highest amounts, and a smaller amount can fail | 3 | open |
@@ -1202,23 +1202,23 @@ Commit `8bea977d26d82b14d203f50d7691c26270dd0677`, 23 lanes, 23 fresh reviewers 
 | R1-L03-05 | P3 | `bodyRef` is checked and loaded, but it changes nothing | 3 | open |
 | R1-L03-06 | P3 | Wrong references to other files are accepted | 3 | open |
 | R1-L03-07 | P3 | The loader demands the text "24-48" also when the archer has other numbers | 3 | open |
-| R1-L04-01 | P2 | A restored run with a portal that the map table does not have is accepted, and then a step throws at a dusk | 1 | open |
+| R1-L04-01 | P2 | A restored run with a portal that the map table does not have is accepted, and then a step throws at a dusk | 1 | Fixed, `a9f7108e` |
 | R1-L04-02 | P3 | A table with a cooldown below the release time can pile up more waves than a snapshot may hold | 3 | open |
 | R1-L04-03 | P3 | The comment of `RegularWaves` names a wrong limit | 3 | open |
 | R1-L05-01 | P2 | The limits of three and six are not kept while a target or a zombie moves | 2 | open |
 | R1-L05-02 | P2 | A zombie that cannot strike takes a place and keeps a ready one from its target | 2 | open |
 | R1-L06-01 | P2 | The zombie table may set the unarmed stamina cost to 0, and then no zombie strikes with its hands | 3 | open |
-| R1-L06-02 | P2 | An aim almost straight up stops the run for ever | 1 | open |
-| R1-L07-01 | P2 | Two containers inside each other and a very high level limit in a save make the depth check run without end | 1 | open |
-| R1-L07-02 | P3 | No test sees a break of the rewritten ID check or of the saved level limit | 1 | open |
-| R1-L07-03 | P3 | The test of the haul board does not see answers that stay after a pickup | 1 | open |
+| R1-L06-02 | P2 | An aim almost straight up stops the run for ever | 1 | Fixed, `f7211ef2` |
+| R1-L07-01 | P2 | Two containers inside each other and a very high level limit in a save make the depth check run without end | 1 | Fixed, `955915d8` |
+| R1-L07-02 | P3 | No test sees a break of the rewritten ID check or of the saved level limit | 1 | Fixed, `955915d8` and `b1b0424a` |
+| R1-L07-03 | P3 | The test of the haul board does not see answers that stay after a pickup | 1 | Fixed, `b1b0424a` |
 | R1-L08-01 | P2 | The test for a repeated mark passes when the rule is broken | 2 | open |
 | R1-L08-02 | P3 | No test for a new warrior while a squad is out | 2 | open |
 | R1-L08-03 | P3 | No test for a member that changes its job | 2 | open |
 | R1-L08-04 | P3 | The comment of the payment leaves out the squad | 2 | open |
 | R1-L09-01 | P2 | A guard of a camp without walls no longer visits the stash, so it takes no better gear and fills no arrows | 2 | open |
 | R1-L09-02 | P3 | A melee warrior strikes the air from 15 u on | 2 | open |
-| R1-L10-01 | P1 | Every guest can compute the seed of the campaign from the public session ID | 1 | open |
+| R1-L10-01 | P1 | Every guest can compute the seed of the campaign from the public session ID | 1 | Duplicate of R1-L02-01 |
 | R1-L10-02 | P2 | The end of an arrow names a portal that nobody has explored | 2 | open |
 | R1-L10-03 | P2 | An arrow of a survivor shows where a hidden portal or zombie stands | 2 | open |
 | R1-L10-04 | P3 | `PortalRows` is dead code, and its class calls it public | 2 | open |

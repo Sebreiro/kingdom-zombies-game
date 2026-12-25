@@ -721,3 +721,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** file them as issues; repair them here
 - **Chosen:** Repair both here. (a) leaves a gap in a threat that this phase must close (T-08-103), and both are small.
 - **Follow-up:** `dev` has both faults until this pull request is merged
+
+## U-91: A changed save cannot use up the older counters either
+- **Step:** review (08-40, round 1)
+- **Kind:** scope
+- **Question or problem:** Review round 1 made the loader refuse saved numbers of the campaign that leave no room for the next one. By reading, older counters of `dev` have the same gap, for example the last number of a loot place: after such a save every step would fail. Nothing loads runs yet; Phase 9 will.
+- **Options:** file an issue for Phase 9; close the gap here with the same rule
+- **Chosen:** Close it here, for every counter of a saved run in one place, when a test confirms the fault
+- **Follow-up:** repaired with package 3 of the review
