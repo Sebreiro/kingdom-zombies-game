@@ -337,7 +337,8 @@ internal static class RunCampPolicy
     private static Turn EscapeSlot(CampPolicyContext context, RunSurvivor survivor, Turn turn)
     {
         RunWorld world = turn.Candidate.World;
-        if (!RunCampSafety.IsCivilian(definitions: context.Interval.Definitions, role: survivor.Role))
+        if (!HandGoods.Flees(inventory: turn.Candidate.Inventory, definitions: context.Interval.Definitions,
+                survivor: survivor, activity: turn.Activity))
         {
             return turn;
         }
@@ -366,8 +367,9 @@ internal static class RunCampPolicy
     private static Turn DefenseSlot(CampPolicyContext context, RunSurvivor survivor, Turn turn)
     {
         RunWorld world = turn.Candidate.World;
-        bool civilian = RunCampSafety.IsCivilian(definitions: context.Interval.Definitions, role: survivor.Role);
-        bool stands = RunCampSafety.Threatened(world: world, survivor: survivor) && (!civilian || RunCampSafety.Escape(
+        bool flees = HandGoods.Flees(inventory: turn.Candidate.Inventory, definitions: context.Interval.Definitions,
+                survivor: survivor, activity: turn.Activity);
+        bool stands = RunCampSafety.Threatened(world: world, survivor: survivor) && (!flees || RunCampSafety.Escape(
                 world: world, x: RunCampSafety.ContactX(world: world, survivor: survivor)) is null);
         if (stands && HandGoods.Fights(inventory: turn.Candidate.Inventory, definitions: context.Interval.Definitions,
                 survivorId: survivor.Id, activity: turn.Activity))
@@ -377,7 +379,8 @@ internal static class RunCampPolicy
                     reason: CampInterruption.Danger, direction: 0);
         }
 
-        return (stands || !civilian) && turn.Activity.Kind == CampActivityKind.Defending
+        return (stands || !flees) && turn.Activity.Kind == CampActivityKind.Defending
+                || stands && turn.Activity.Kind == CampActivityKind.Fleeing
                 ? Change(context: context, survivor: survivor, turn: turn, kind: CampActivityKind.Idle,
                         targetId: null, reason: null, direction: 0, done: false)
                 : turn;

@@ -38,8 +38,9 @@ namespace KingdomZombies.Core.Camp.People;
 /// </para>
 /// <para>
 /// A flight from danger and a retreat at nightfall end only when the job the survivor has from now on is no
-/// civilian job: the safety rules that end these two records act for civilian jobs only, so a new guard would
-/// walk home for ever and never guard.
+/// civilian job: a guard fights, and no rule sends it home at nightfall. A new guard that cannot fight
+/// because of the goods in its hand begins its flight again at its next decision
+/// (<see cref="Duty.HandGoods.Flees"/>), and the safety rules end it.
 /// </para>
 /// <para>
 /// The night shelter: the walk to a building (a Sheltering record at stage 0) ends at a job change, whatever the

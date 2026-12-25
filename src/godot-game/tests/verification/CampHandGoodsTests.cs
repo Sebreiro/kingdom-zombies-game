@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
@@ -54,17 +55,8 @@ public sealed class CampHandGoodsTests
     public void Day_NoWayOut_MasterKeepsTheBowAndDoesNotFight()
     {
         FoundationSession session = Carrying(product: Bow);
-        decimal here = CampSafetyTests.Position(session: session, id: Second);
-        CampSafetyTests.Threat(session: session, id: "left", x: here - 11_000);
-        CampSafetyTests.Threat(session: session, id: "right", x: here + 9000);
-        for (int step = 0; step < 50; step++)
-        {
-            session.Step(elapsedMilliseconds: 100);
-            Doing(session: session, id: Second).kind.ShouldBe(expected: CampActivityKind.Idle);
-            Hands(session: session, id: Second).ShouldBe(expected: [Bow]);
-        }
-
-        Struck(session: session).ShouldBe(expected: 0);
+        Surround(session: session);
+        Waits(session: session);
     }
 
     /// <summary>
@@ -139,28 +131,92 @@ public sealed class CampHandGoodsTests
     }
 
     /// <summary>
-    /// The master becomes a guard while the bow is in its hand and a zombie is near. The new guard keeps the bow and
-    /// does not fight with its fists. When the zombie is gone, the bow comes to the stash.
+    /// The master becomes a guard while the bow is in its hand and a zombie is near, by day or during an alarm. It
+    /// gets away step by step like a survivor without a guard job, brings the bow to the stash and does not fight on
+    /// the way. Then it is an ordinary guard: it takes its weapon and stands at its post.
     /// </summary>
-    [Fact]
-    public void Guard_WithTheBowOfItsOldJob_KeepsItUntilTheStash()
+    [Theory]
+    [InlineData("melee-warrior", false)]
+    [InlineData("melee-warrior", true)]
+    [InlineData("warrior-archer", false)]
+    [InlineData("warrior-archer", true)]
+    public void Guard_WithTheBowOfItsOldJob_FleesBringsItHomeAndGuards(string role, bool bell)
     {
+        const decimal Zombie = 15_000;
         FoundationSession session = Carrying(product: Bow);
-        decimal here = CampSafetyTests.Position(session: session, id: Second);
-        CampSafetyTests.Threat(session: session, id: "zombie", x: here + 9000);
-        _ = CampRecruitTests.Fund(session: session, amount: 50);
-        CampRoleChangeTests.Role(session: session, sequence: 1, survivor: Second, role: "melee-warrior", price: 15)
-                .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        for (int step = 0; step < 3; step++)
+        long bow = Held(session: session, id: Second, definition: Bow).Id;
+        CampSafetyTests.Threat(session: session, id: "zombie", x: Zombie);
+        if (bell)
         {
-            CampHuntTests.Stepped(session: session);
-            Doing(session: session, id: Second).kind.ShouldNotBe(expected: CampActivityKind.Defending);
-            Hands(session: session, id: Second).ShouldBe(expected: [Bow]);
+            Alarm(session: session);
         }
 
+        Enlist(session: session, role: role, sequence: 2);
+        decimal distance = Zombie - CampSafetyTests.Position(session: session, id: Second);
+        distance.ShouldBeLessThan(expected: 12_000);
+        CampHuntTests.Stepped(session: session, elapsed: 100);
+        while (distance <= 12_000)
+        {
+            Doing(session: session, id: Second).kind.ShouldBe(expected: CampActivityKind.Fleeing);
+            Hands(session: session, id: Second).ShouldBe(expected: [Bow]);
+            CampHuntTests.Stepped(session: session, elapsed: 100);
+            decimal next = Zombie - CampSafetyTests.Position(session: session, id: Second);
+            next.ShouldBeGreaterThan(expected: distance);
+            distance = next;
+        }
+
+        Short(session: session, done: () => session.Inventory.Find(itemId: bow).ShouldNotBeNull().Location
+                is StashCell, each: () => Doing(session: session, id: Second).kind.ShouldNotBe(
+                        expected: CampActivityKind.Defending));
         Struck(session: session).ShouldBe(expected: 0);
-        Leave(session: session, hostile: "zombie");
-        CampHuntTests.Until(session: session, done: () => Stock(session: session, definition: Bow) == 6, limit: 30);
+        Short(session: session, done: () => Doing(session: session, id: Second).kind == CampActivityKind.Guarding
+                && Hands(session: session, id: Second).Length > 0);
+        CampSafetyTests.Position(session: session, id: Second).ShouldBeInRange(from: -4000, to: 4000);
+        session.Inventory.CarriedBy(survivorId: Second).Any(predicate: item => RunCombatRefill.InHand(item: item)
+                && RunCombatRefill.Usable(item: item) && session.Definitions.Combat.Weapons.ContainsKey(
+                        key: item.DefinitionId)).ShouldBeTrue();
+        Alarmed(session: session).ShouldBe(expected: bell);
+    }
+
+    /// <summary>
+    /// With a zombie on both sides the new guard has no way out. It waits with the bow and does not fight. When the
+    /// zombies are gone, the bow comes to the stash.
+    /// </summary>
+    [Fact]
+    public void Guard_NoWayOut_WaitsWithTheBow()
+    {
+        FoundationSession session = Carrying(product: Bow);
+        Surround(session: session);
+        Enlist(session: session, role: "melee-warrior", sequence: 1);
+        Waits(session: session);
+        Leave(session: session, hostile: "left");
+        Leave(session: session, hostile: "right");
+        Short(session: session, done: () => Stock(session: session, definition: Bow) == 6);
+        Struck(session: session).ShouldBe(expected: 0);
+    }
+
+    /// <summary>
+    /// The way out closes during the flight: a second zombie stands in the way. The master stops at once and waits
+    /// with the bow. It does not walk on toward the zombie.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Flight_WayOutCloses_StopsAndWaits(bool guard)
+    {
+        FoundationSession session = Carrying(product: Bow);
+        CampSafetyTests.Threat(session: session, id: "right", x: CampSafetyTests.Position(session: session,
+                id: Second) + 9000);
+        if (guard)
+        {
+            Enlist(session: session, role: "melee-warrior", sequence: 1);
+        }
+
+        session.Step(elapsedMilliseconds: 100);
+        Doing(session: session, id: Second).kind.ShouldBe(expected: CampActivityKind.Fleeing);
+        CampSafetyTests.Threat(session: session, id: "left", x: CampSafetyTests.Position(session: session,
+                id: Second) - 11_000);
+        Waits(session: session);
     }
 
     /// <summary>
@@ -185,6 +241,51 @@ public sealed class CampHandGoodsTests
         CampReservesTests.Activity(session: session, survivorId: Second).Cargo.ShouldBe(expected:
                 [Held(session: session, id: Second, definition: product).Id]);
         return session;
+    }
+
+    /// <summary>Puts a zombie on both sides of the master, so that there is no way out.</summary>
+    private static void Surround(FoundationSession session)
+    {
+        decimal here = CampSafetyTests.Position(session: session, id: Second);
+        CampSafetyTests.Threat(session: session, id: "left", x: here - 11_000);
+        CampSafetyTests.Threat(session: session, id: "right", x: here + 9000);
+    }
+
+    /// <summary>
+    /// Goes on for five seconds in short steps and expects that the master stands with the bow and does not strike.
+    /// </summary>
+    private static void Waits(FoundationSession session)
+    {
+        session.Step(elapsedMilliseconds: 100);
+        decimal here = CampSafetyTests.Position(session: session, id: Second);
+        for (int step = 0; step < 50; step++)
+        {
+            Doing(session: session, id: Second).kind.ShouldBe(expected: CampActivityKind.Idle);
+            Hands(session: session, id: Second).ShouldBe(expected: [Bow]);
+            CampSafetyTests.Position(session: session, id: Second).ShouldBe(expected: here);
+            session.Step(elapsedMilliseconds: 100);
+        }
+
+        Struck(session: session).ShouldBe(expected: 0);
+    }
+
+    /// <summary>Gives the master a guard job from the main building, where the player stands.</summary>
+    private static void Enlist(FoundationSession session, string role, long sequence)
+    {
+        _ = CampRecruitTests.Fund(session: session, amount: 50);
+        CampRoleChangeTests.Role(session: session, sequence: sequence, survivor: Second, role: role, price: 15)
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
+    }
+
+    /// <summary>Goes on in steps of 100 ms for at most 30 seconds until it is done.</summary>
+    private static void Short(FoundationSession session, Func<bool> done, Action? each = null)
+    {
+        for (int step = 0; !done(); step++)
+        {
+            step.ShouldBeLessThan(expected: 300);
+            CampHuntTests.Stepped(session: session, elapsed: 100);
+            each?.Invoke();
+        }
     }
 
     /// <summary>Counts the strikes that the master has made.</summary>

@@ -23,7 +23,8 @@ internal static class RecordOwner
     /// <summary>
     /// Gives the Idle record of a survivor whose job does not own its record: the goods are kept, the reservations
     /// are released and the walk ends. Null when the record has an owner. It decides on every step, also on a step
-    /// of no length.
+    /// of no length. A flight has an owner while its survivor flees (<see cref="HandGoods.Flees"/>), so the flight of a
+    /// guard ends here when it can fight again.
     /// </summary>
     internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunSurvivor survivor, CampActivity activity)
     {
@@ -31,8 +32,13 @@ internal static class RecordOwner
         ArgumentNullException.ThrowIfNull(argument: survivor);
         ArgumentNullException.ThrowIfNull(argument: activity);
         CampBundle bundle = context.Candidate;
-        if (Owned(definitions: context.Interval.Definitions, survivor: survivor, kind: activity.Kind,
-                marked: RunCampPeople.Changing(state: bundle.Camp.People, survivorId: survivor.Id)))
+        RunDefinitions definitions = context.Interval.Definitions;
+        bool owned = activity.Kind == CampActivityKind.Fleeing
+                ? HandGoods.Flees(inventory: bundle.Inventory, definitions: definitions, survivor: survivor,
+                        activity: activity)
+                : Owned(definitions: definitions, survivor: survivor, kind: activity.Kind,
+                        marked: RunCampPeople.Changing(state: bundle.Camp.People, survivorId: survivor.Id));
+        if (owned)
         {
             return null;
         }
@@ -69,9 +75,7 @@ internal static class RecordOwner
             CampActivityKind.Returning => marked || Has(work: work, word: JobWork.IdleHauling)
                     || BuildDuty.Worker(definitions: definitions, survivor: survivor),
             CampActivityKind.Depositing => marked,
-            CampActivityKind.Fleeing
-                    or CampActivityKind.Retreating => RunCampSafety.IsCivilian(definitions: definitions,
-                            role: survivor.Role),
+            CampActivityKind.Retreating => RunCampSafety.IsCivilian(definitions: definitions, role: survivor.Role),
             _ => true,
         };
     }
