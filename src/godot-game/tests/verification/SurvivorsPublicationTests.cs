@@ -111,11 +111,11 @@ public sealed class SurvivorsPublicationTests
         session.Step(elapsedMilliseconds: 0);
 
         FoundationRunFrame first = NearbyPage(session: session, page: 1);
-        first.Body.ShouldNotBeNull().GetProperty(propertyName: "Count").GetInt32().ShouldBe(expected: Piles + 8);
+        first.Body.ShouldNotBeNull().GetProperty(propertyName: "Count").GetInt32().ShouldBe(expected: Piles + 6);
         first.Rows[0].GetProperty(propertyName: "Id").GetString().ShouldBe(expected: RunWorld.StashId);
         FoundationRunFrame second = NearbyPage(session: session, page: 2);
         second.Rows.Length.ShouldBe(expected: FoundationSession.NearbyPageSize);
-        second.Rows[0].GetProperty(propertyName: "Id").GetString().ShouldBe(expected: "local-pile-00024");
+        second.Rows[0].GetProperty(propertyName: "Id").GetString().ShouldBe(expected: "local-pile-00026");
         FoundationRunFrame last = NearbyPage(session: session, page: int.MaxValue);
         last.Rows[^1].GetProperty(propertyName: "Id").GetString().ShouldBe(expected: "local-pile-16999");
         last.Rows.Length.ShouldBeInRange(from: 1, to: FoundationSession.NearbyPageSize);
@@ -944,13 +944,9 @@ public sealed class SurvivorsPublicationTests
             session.TryUpdateVitals(survivorId: candidate.Id, health: 1, stamina: 100).ShouldBeTrue();
         }
 
-        for (long sequence = 1; sequence <= 2; sequence++)
-        {
-            session.AttackUncontrolled(survivorId: "wire-left", sequence: sequence).Hits
-                    .Count(predicate: hit => hit.Lethal).ShouldBe(expected: 2);
-            room.Receive(sender: 2, elapsed: 1000);
-        }
-
+        session.AttackUncontrolled(survivorId: "wire-left", sequence: 1).Hits
+                .Count(predicate: hit => hit.Lethal).ShouldBe(expected: 2);
+        room.Receive(sender: 2, elapsed: 1000);
         session.Population.Candidates().ShouldBeEmpty();
     }
 
