@@ -2,7 +2,7 @@
 phase: 08-zombie-campaign-and-outcomes
 status: in_progress
 depth: deep
-revision: b6de22a493e2d958cc85cb1364294a2bb6e4d704
+revision: 8bea977d26d82b14d203f50d7691c26270dd0677
 base_revision: f52d3ca0eb629f4a786e732564f5ddc6b0001f5e
 reviewer: not started
 rounds: 0
@@ -11,7 +11,7 @@ files_reviewed: 0
 
 # Phase 8: code review
 
-The baseline is done and the brief is ready. No review round has started.
+The baseline is done and the brief is ready. Round 1 reads the commit in `revision`.
 
 ## Baseline
 
@@ -40,7 +40,7 @@ Every command ran once on commit `b6de22a4` with a clean tree, on 2026-12-25, on
 
 `basic.strict-build`, `basic.repository` and `basic.pure` ran inside `basic.pr`. Nothing had to be repeated, and no test or game code changed after the baseline.
 
-**One older row is red: `gameplay-checks.runner.integrity`.** It is not repaired here. The orchestrator proves it on the base commit first.
+**One older row was red: `gameplay-checks.runner.integrity`.** The orchestrator ran it on the base commit `f52d3ca0` in a separate worktree: green (run `cd774c67-3a21-44af-9de3-b0c39a101c29`). So this phase broke it, and it counts as finding B-01, P1. Fixed in `8bea977d`: the new reader builds its path like the older readers, and the check stays as it is. After the fix the row, the strict build and `campaign.headless.exploration` pass (run `402f336c-a315-4067-8a7e-4d5cf8f9b426`).
 
 - Message: `FoundationRunnerTests.Evidence_InvalidRecords_CannotPass`: `UNDECLARED_RESOURCE content/packs/`, from `validateReferences` in [rendered.cjs](../../../src/godot-game/tools/gameplay-checks/rendered.cjs).
 - Log: `.local/runs/gameplay-checks/win32-x64/8d5c292c-2a8e-49ae-b51c-1d99e60a63fd/`, called by the run `94ec6ad0-41b7-4b29-8430-962b1a89b47a`.
@@ -224,10 +224,10 @@ Every open point of the summaries 08-01 to 08-39, 08-43 and 08-44 and of the rep
 | H-43 | The refusal of a wrong singular was checked by hand; no self-test covers it | `text-data.cjs`, `FoundationCampCopy` | L13, L19 | Look |
 | H-44 | Types near their size limit: `FoundationInventoryWorkspace` and `FoundationCampWindow` (497 lines each), `CampaignChecks` (312) | The three files | L01, L14, L15 | Known |
 | H-45 | `campaign-headless.cjs` has 4,198 lines in one file | `campaign-headless.cjs` | L21 | Known |
-| H-46 | Changed expected values of older checks that no U entry names; see the table of older tests | `survivors-packaged.cjs`, gates of the asset pipeline | L19, L20 | Orchestrator decides |
+| H-46 | Changed expected values of older checks that no U entry names; see the table of older tests | `survivors-packaged.cjs`, gates of the asset pipeline | L19, L20 | Decided in U-81. Look: is no gate looser? |
 | H-47 | The digests of `CampaignCostTests` are only written, never compared by a test. A change of a rule stays unseen until somebody compares the lists | `CampaignCostTests` | L07 | Look |
 | H-48 | Nothing of this phase ran on Linux locally. The hosted checks run `basic.pr` there | All | All | Known |
-| H-49 | The red older row `gameplay-checks.runner.integrity`: a resource path that the check does not know | `CampaignArt.Bytes`; see Baseline | L12 | Orchestrator proves it on the base commit |
+| H-49 | The red older row `gameplay-checks.runner.integrity`: a resource path that the check does not know | `CampaignArt.Bytes`; see Baseline | L12 | Repaired, B-01 (`8bea977d`) |
 | H-50 | A saved inventory keeps its own limit for nested containers. If a later table had a higher limit, a pouch of a new zombie could break the old one. Both are 3 today | `ZombieBelongings`, `InventoryBatch` | L04, L07 | Known |
 | H-51 | A wrong `id`, `version` or broken JSON in a campaign table still gives the short message of the older tables | `RunDefinitions`, `CampaignFields` | L03 | Known |
 | H-52 | A person keeps the direction for a whole step, so a very long step of a test carries walkers too far. A player never sees it, because the game steps once for each frame | `RunLocomotion` | L06, L21 | Known, as in `dev` |
@@ -246,7 +246,7 @@ The whole change of the phase against the merge base with `origin/dev`, without 
 git diff --name-only --no-renames origin/dev...HEAD -- . ':(exclude).planning'
 ```
 
-It gives 457 files. No file was deleted. Each file is in exactly one lane, and the union of the lanes is the scope; a script checked both. Round 1 reads the commit that adds this brief; the orchestrator writes its hash into `revision` in the front matter. A reviewer still follows callers and shared rules into other lanes, and reports a finding there under the lane that he was given.
+It gives 457 files. No file was deleted. Each file is in exactly one lane, and the union of the lanes is the scope; a script checked both. Round 1 reads the commit in `revision` of the front matter. Later commits changed only `.planning/`. A reviewer still follows callers and shared rules into other lanes, and reports a finding there under the lane that he was given.
 
 The seven generated files stand apart in lane G. Nobody reads them line by line: `text-data.cjs --author` writes the texts, the pack `text-data.json` and `fields.md`, `asset-bindings.cjs --write` writes the hashes, and the content cases prove the output. The reviewer of L19 takes lane G as a spot check: he runs the generator checks and compares some rows with their source.
 
@@ -1140,7 +1140,7 @@ Every test file and driver that existed at the merge base and changed on this br
 | `catalog.test.cjs` | `HandoffActivation_OtherOwners` with owner 8 | Without owner 8, because this phase activates its rows | U-23 | 08-02 |
 | `basic.cjs` | Self-tests of the older drivers | Also those of the camp and campaign drivers | U-77 | 08-40 |
 
-**Changed values without a clear entry.** The orchestrator decides about these.
+**Changed values that U-81 decides.**
 
 | File | Old value | New value | Why it follows from the phase |
 | --- | --- | --- | --- |

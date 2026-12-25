@@ -641,3 +641,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** accept the scene at the limit; make these three parts faster without a change of results
 - **Chosen:** Make them faster, in three commits (`9ce7cf81`, `3f4f4a2a`, `855cd613`) with own tests that compare the results. The step needs 9.0 ms now, and all 24 digests are equal. The setup of tests became faster for the same reason.
 - **Follow-up:** the review of 08-40 reads these commits with care, because every inventory rule goes through them
+
+## U-81: The package check and the content gates follow the changed tables
+- **Step:** execute (08-40)
+- **Kind:** verification
+- **Question or problem:** Some expected values of older checks changed without an own entry. The package check lists 10 configuration documents instead of 6. The content gates have new hashes of the changed specification sections (7.4, 9.5, 13.1, 13.2), new field counts (4,711 instead of 4,716) and six reasons that keep a squad at home instead of three.
+- **Options:** keep the old values, which the new tables cannot meet; accept the new ones with an entry
+- **Chosen:** Accept them. The game loads the four campaign tables now, for the same reason as `CampDefinitionsTests` in U-15. The gates follow the amendment that U-10 decided, and the reasons stand in section 17.7 of the specification. Two checks of removed values are replaced by a check that refuses these values.
+- **Follow-up:** the review of 08-40 checks that no gate became looser
