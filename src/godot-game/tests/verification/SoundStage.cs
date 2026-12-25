@@ -32,6 +32,9 @@ internal sealed class SoundStage
     internal List<EquipmentProjectionArrow> Arrows { get; } = [];
     internal List<EquipmentProjectionImpact> Impacts { get; } = [];
     internal SoundTerrain Terrain { get; set; } = SoundTerrain.Soil;
+
+    /// <summary>Gets or sets what the camp shows at a moment of the run.</summary>
+    internal Func<long, SoundCampWorld> Camp { get; set; } = _ => SoundCampWorld.None;
     internal string? Local { get; set; }
     internal long Elapsed { get; set; } = 100_000;
     internal double Now { get; set; } = 5_000;
@@ -83,6 +86,7 @@ internal sealed class SoundStage
                 Local = Local,
                 Listener = (0, 0),
                 Terrain = Terrain,
+                Camp = Camp(arg: Elapsed),
                 Now = Now,
             };
             Sounds.Hear(scene: _last);
