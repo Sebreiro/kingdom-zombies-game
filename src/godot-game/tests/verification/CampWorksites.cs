@@ -12,6 +12,7 @@ using KingdomZombies.Core.Camp.Works;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using Shouldly;
 using static KingdomZombies.Verification.Tests.CampNights;
 
@@ -264,6 +265,15 @@ internal static class CampWorksites
         session.Inventory.Find(itemId: itemId).ShouldNotBeNull();
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: [.. inventory.Items.Where(
                 predicate: item => item.Id != itemId)])).ShouldBeTrue();
+    }
+
+    /// <summary>Lets the zombies destroy a building of the camp.</summary>
+    internal static void Fall(FoundationSession session, string id)
+    {
+        RunWorld world = CampSafetyTests.Root(session: session).World;
+        session.TryReplaceRunWorld(candidate: world.WithDefenses(defenses: [.. world.Defenses.Select(selector: row =>
+                CampSafetyTests.Same(left: row.Id, right: id) ? row with { Living = false, Health = 0 } : row)]))
+                .ShouldBeTrue();
     }
 
     /// <summary>Gets the item of the definition in a hand of the survivor.</summary>

@@ -5,7 +5,6 @@ using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Camp.Works;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Session;
-using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 using static KingdomZombies.Verification.Tests.CampNights;
@@ -265,10 +264,7 @@ public sealed class CampSawmillTests
     {
         FoundationSession session = Sawing(tier: 1, ids: Second);
         Store(session: session, wood: 12, work: 5000);
-        RunWorld world = CampSafetyTests.Root(session: session).World;
-        session.TryReplaceRunWorld(candidate: world.WithDefenses(defenses: [.. world.Defenses.Select(selector: row =>
-                CampSafetyTests.Same(left: row.Id, right: Sawmill) ? row with { Living = false, Health = 0 }
-                        : row)])).ShouldBeTrue();
+        Fall(session: session, id: Sawmill);
         (Inside(session: session, id: Second), SurvivorsMeleeTests.Survivor(session: session, id: Second).Health,
                 CampSafetyTests.Position(session: session, id: Second)).ShouldBe(expected: (null, 100, 13_000));
         CampHuntTests.Stepped(session: session);
