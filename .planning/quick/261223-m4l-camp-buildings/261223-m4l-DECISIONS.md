@@ -305,3 +305,11 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** keep the goods and do not arm that hand; or drop them and say so in the rules.
 - **Chosen:** The survivor keeps the goods and takes no weapon into that hand, also when it is called to defend. It fights only with what its other hand already holds; otherwise it stays out of the fight and goes on to the stash.
 - **Follow-up:** none. Fixed in the fix row after the final review.
+
+## U-39: A click on the workshop queue names the queue the player saw
+- **Step:** fix row after the final review (finding G1 m1)
+- **Kind:** design
+- **Question or problem:** Two quick clicks on two equal products next to each other in the workshop queue could remove both, because the second request arrived before the player's screen showed the first removal.
+- **Options:** lock the queue strip on the client until the world shows the change; or let the request name the state of the queue the player saw.
+- **Chosen:** The request names it. Each workshop keeps a count of the changes of its queue; the request to take an order back carries the count the player saw, and the host changes nothing when the count is older. A building row on the wire and in the saved run has one more member for it (15 in place of 14). Protocol 6 and snapshot 2 stay, because neither has been released.
+- **Follow-up:** Runs saved earlier on this branch no longer load (old saves need no support, by the creator's decision).
