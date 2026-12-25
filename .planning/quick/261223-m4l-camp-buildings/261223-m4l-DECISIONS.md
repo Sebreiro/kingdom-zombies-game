@@ -297,3 +297,11 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** a new group with its own game process, or the existing group.
 - **Chosen:** The existing group `camp.headless`, as the plan asked. Its time limit grows to 2420 seconds of at most 3600. The check "a guard takes an axe when no better weapon is free" stands in the case of the job list, because only the camp of 40 has enough guards for it.
 - **Follow-up:** The verification steps measure the real time of the group.
+
+## U-38: A survivor that carries goods in its hand keeps them when a hostile comes near
+- **Step:** final review of the whole branch (reviewer G1)
+- **Kind:** design
+- **Question or problem:** A product too large for the pack (a bow, when the master has no backpack or belt) travels in a hand. When a hostile came within 12 u, the arming rule freed that hand and dropped the bow on the ground, where no hauler picks it up without a free large space. Section 17.9 says that goods a survivor carries stay with it.
+- **Options:** keep the goods and do not arm that hand; or drop them and say so in the rules.
+- **Chosen:** The survivor keeps the goods and takes no weapon into that hand, also when it is called to defend. It fights only with what its other hand already holds; otherwise it stays out of the fight and goes on to the stash.
+- **Follow-up:** none. Fixed in the fix row after the final review.

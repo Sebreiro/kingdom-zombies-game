@@ -509,7 +509,7 @@ Importance: High. False money population or paid-work presentation misrepresents
 
 Setup: Current creator-spec baselines, actual canonical definitions/theme/icons and internal compiled CampLayouts; no gameplay transactions
 
-Actions: Authenticate exact bounded bindings and independent source values → Discover and run all actual compiled CampLayoutTests with zero skips → Project31 saved native states across four genuinely distinct compositions → Observe actual stash stock/proceeds, old completed capacity, fixed low/highHP repair quote and active paid progress → Observe distinct rally target/active/readiness/cash/recall reasons → Reject parent-rebound domain faults before native attachment; separate wrong hash/path and restored positive → Check synchronous thread, stale generation, detached/closed owner, replacement texture disposal and unaffected neighbor
+Actions: Authenticate exact bounded bindings and independent source values → Discover and run all actual compiled CampLayoutTests with zero skips → Project40 saved native states across five genuinely distinct compositions → Observe actual stash stock/proceeds, old completed capacity, fixed low/highHP repair quote and active paid progress → Observe distinct rally target/active/readiness/cash/recall reasons → Reject parent-rebound domain faults before native attachment; separate wrong hash/path and restored positive → Check synchronous thread, stale generation, detached/closed owner, replacement texture disposal and unaffected neighbor
 
 Expected: All source/compiled/native predicates pass; real input/readability/appearance and gameplay remain separate later evidence
 
