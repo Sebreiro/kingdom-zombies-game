@@ -60,11 +60,12 @@ public sealed class CampaignSurfaceTests
     }
 
     /// <summary>
-    /// The map does not know the window focus: the frames that follow without it have the same survivor and the same
-    /// connection, and the map stays open. A frame without the connection closes it.
+    /// The map stays open while the frames show the same survivor and the same connection, however long that is. A
+    /// frame without the connection closes it. That it also stays open while the window has no focus needs a
+    /// window: the judge <c>mapKept</c> of campaign-window.cjs proves it in the window rows for LAN.
     /// </summary>
     [Fact]
-    public void Map_WindowLosesFocus_StaysOpen()
+    public void Map_SameSurvivorAndConnection_StaysOpen()
     {
         var workspace = new CampaignWorkspace(panels: new NoPanels(), interrupt: () => { });
         var frame = new CampaignViewFrame

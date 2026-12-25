@@ -203,7 +203,7 @@ public sealed partial class CampaignHudTests
     /// <summary>
     /// Each of the four keys has exactly one owner in each state of the UI contract. An unused Escape opens the in-run
     /// menu, so it comes back unused while nothing or only the card is open. The open in-run menu is the eighth state:
-    /// its class needs the engine, so basic.headless proves it.
+    /// its class needs the engine, so basic.headless presses all four keys there.
     /// </summary>
     [Fact]
     public void Phase08_E144_PanelsCardsAndTargets_HaveOneOwner()
@@ -856,7 +856,7 @@ public sealed partial class CampaignHudTests
             ("Outcome", ["Card", "Screen", "Day", "Causes", "EarlierVictoryDay", "MayContinue"]),
             ("Sky", ["Body", "X", "Y"]),
             ("Effect", ["Spits", "Splashes", "Bursts", "Stains"]),
-            ("Crowd", ["Built", "Animated", "Settled", "Pooled", "Bodies", "Elapsed"]),
+            ("Crowd", ["Built", "Animated", "Heard", "Settled", "Pooled", "Bodies", "Elapsed"]),
             ("Wire", ["Parts", "AgeMilliseconds"]),
         ];
         foreach ((string part, string[] fields) in parts)

@@ -314,6 +314,8 @@ async function verifyInventory(peer, subject, deadline, awaitRow) {
 async function verifyMap(peer, subject, deadline, awaitRow) {
   const interactKey = 69;
   const inventoryKey = 73;
+  // The bag needs up to 900 ms after I until its window shows (BagOpening), so a check waits longer than that.
+  const bagTime = 1000;
   const tap = async code => {
     await key(peer, subject, deadline, code, true);
     await key(peer, subject, deadline, code, false);
@@ -327,10 +329,12 @@ async function verifyMap(peer, subject, deadline, awaitRow) {
   await tap(mapKey);
   const opened = await awaitRow(row => row.campaign.Map.Open && row.direction === 0 && row.polledRight
     && row.lastAcceptedIntent?.Direction === 0, 'M opens the map and stops the walk');
-  await tap(inventoryKey);
   await tap(interactKey);
-  const running = await awaitRow(row => row.campaign.Map.Open && row.lastInput?.key === interactKey
-    && !row.lastInput.pressed && elapsed(row) > elapsed(opened) + 200, 'the world runs on under the map');
+  await tap(inventoryKey);
+  const pressed = await awaitRow(row => row.lastInput?.key === inventoryKey && !row.lastInput.pressed,
+    'E and I under the map');
+  const running = await awaitRow(row => row.campaign.Map.Open && elapsed(row) > elapsed(pressed) + bagTime,
+    'the world runs on under the map');
   assert.equal(position(running), position(opened), 'MAP_STOPS_THE_SURVIVOR');
   assert.equal(running.direction, 0, 'MAP_BLOCKS_MOVEMENT');
   assert.equal(running.inventoryOpen, false, 'MAP_KEEPS_THE_INVENTORY_CLOSED');
@@ -351,10 +355,17 @@ async function verifyMap(peer, subject, deadline, awaitRow) {
   const button = await awaitRow(row => !row.campaign.Map.Open && row.frame > again.frame, 'Close map closes the map');
   await tap(escapeKey);
   const menu = await awaitRow(row => row.runMenu.Open && row.frame > button.frame, 'Escape opens the in-run menu');
-  await tap(mapKey);
-  const kept = await awaitRow(row => row.lastInput?.key === mapKey && !row.lastInput.pressed
-    && row.frame > menu.frame, 'the in-run menu takes M');
-  assert.deepEqual([kept.campaign.Map.Open, kept.runMenu.Open], [false, true], 'RUN_MENU_OWNS_THE_MAP_KEY');
+  // The open in-run menu owns every key of a run: no panel opens under it.
+  let kept = menu;
+  for (const code of [interactKey, mapKey, inventoryKey]) {
+    await tap(code);
+    const taken = await awaitRow(row => row.lastInput?.key === code && !row.lastInput.pressed && row.frame > kept.frame,
+      'the in-run menu takes the key ' + code);
+    kept = await awaitRow(row => elapsed(row) > elapsed(taken) + (code === inventoryKey ? bagTime : 50),
+      'the time after the key ' + code);
+    assert.deepEqual([kept.inventoryOpen, kept.campWindow?.Open ?? false, kept.campWindow?.Site ?? null,
+      kept.campaign.Map.Open, kept.runMenu.Open], [false, false, null, false, true], 'RUN_MENU_OWNS_THE_KEY_' + code);
+  }
   await tap(escapeKey);
   const resumed = await awaitRow(row => !row.runMenu.Open && row.frame > kept.frame, 'Escape closes the in-run menu');
   return { walking, opened, running, closed, idle, moving, again, button, menu, kept, resumed };
