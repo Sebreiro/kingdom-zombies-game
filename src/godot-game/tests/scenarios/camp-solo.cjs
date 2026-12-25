@@ -786,6 +786,12 @@ function oneCuePerEvent(rows, events) {
   return events.map(event => event.Id + ':' + event.Kind + ':' + eventRoute[event.Kind]);
 }
 
+// CampAudioLedger leaves out a repeat of a route within that route's cooldown of game time. Two sales 98 ms apart gave
+// one cue entry (261222-i0x window run), and so did two lost jobs 98 ms apart (261223-m4l row 38a). So a press whose
+// sound is judged waits until the cooldown has passed since every earlier event of its kind. The next event is
+// committed no earlier than the game time already shown.
+const cueSpaced = (row, events, cooldown) => events.every(event => elapsedOf(row) - event.At >= cooldown);
+
 const playCount = (rows, pattern) => allPlays(rows).filter(entry => pattern.test(entry)).length;
 
 // The plays first shown in the records from frame `from` to `to` of one case record (whose first record starts its
@@ -1369,11 +1375,20 @@ function personShows(draw, id, text) {
     && entry.text === text);
 }
 
+// Waits until the cooldown of the job sound and of the payment sound has passed since every earlier event of the two.
+const jobSoundsOver = (state, peer, rows) => {
+  const earlier = eventsSince(rows(), 0).filter(event => ['JobAssigned', 'Payment'].includes(event.Kind));
+  const cooldown = Math.max(...[Route.job, Route.payment].map(route => routeCooldownMs(state.root, route)));
+  return run.after(peer, draw => cueSpaced(draw.input, earlier, cooldown), 'the sounds of the last change are over');
+};
+
 // Gives a job or takes it (jobTo), and judges the charge: one JobAssigned, one Payment of the job's price, and no
-// Payment at all for a survivor who leaves its job. The reason line names who has which job now.
+// Payment at all for a survivor who leaves its job. The reason line names who has which job now. The case judges the
+// sound of each change, so the press waits for the sounds of the change before it.
 async function judgedJob(state, peer, rows, rules, id, role) {
   const price = camp7.rolePrice(rules, role);
   await topUp(state, peer, price, 'People');
+  await jobSoundsOver(state, peer, rows);
   const {before, done} = await jobTo(state, peer, id, role);
   const events = eventsSince(rows(), before.input.frame).filter(event => ['JobAssigned', 'Payment']
     .includes(event.Kind));
@@ -1611,15 +1626,10 @@ async function quantityStep(state, peer, control, expected, food, prices) {
     && quoteMatches(draw.input, draw, food, prices), control + ' to ' + expected, before.drawFrame);
 }
 
-// CampAudioLedger leaves out a repeat of a route within that route's cooldown of game time. Two sales 98 ms apart gave
-// one cue entry (261222-i0x window run), so a sale waits until the cooldown has passed since every earlier one. The next
-// sale is committed no earlier than the game time already shown.
-const saleSpaced = (row, proceeds, cooldown) => proceeds.every(event => elapsedOf(row) - event.At >= cooldown);
-
 async function sell(state, peer, rows, food, prices) {
   const earlier = eventsSince(rows(), 0, 'SaleProceeds'), cooldown = routeCooldownMs(state.root, Route.proceeds);
   const quoted = await run.after(peer, draw => quoteMatches(draw.input, draw, food, prices)
-    && content(draw, 'SellButton')?.disabled === false && saleSpaced(draw.input, earlier, cooldown), food + ' quoted');
+    && content(draw, 'SellButton')?.disabled === false && cueSpaced(draw.input, earlier, cooldown), food + ' quoted');
   const quantity = quoted.input.campWindow.Quantity;
   const stock = camp7.foodStock(quoted.input, food);
   await activate(state, peer, campContent + 'SellButton');
@@ -2644,7 +2654,7 @@ module.exports = {open: context => run.open(context, ['solo']), reset: run.reset
   helpers: {shot, actionRowUncovered, campHeader, sameHeader, stashLayout, clamped, hintFits, inside, emptyPoint,
     toMain, openCamp, selectTab, defenseBetween, dangerStand, repairWalking, dragPressed, dragShown, dragItem,
     requestPending, quickDenied, quickWithdraw, bagRows, fillBag, wholeDrawn, routeCooldownMs, routeSpaced,
-    saleSpaced, bowIntervalMs, uiPlays, allAimedAccepted, focusLimit, personShows, repairQuote,
+    cueSpaced, jobSoundsOver, bowIntervalMs, uiPlays, allAimedAccepted, focusLimit, personShows, repairQuote,
     repairFee, tabMove, tabCycle, closeCamp, withdrawMoney, walkTo, walkDeadlineMs, uiSequence, openSite,
     structureAttack, aimedAttack, cueSpan, shootUntilFallen, followUntil, FollowSubunits, FollowNearSubunits,
     stepTo, restStepTo, stepAllowed, atRest, RestlessStepMs, NightLead, playsSince, playsFrom, spanCount, openLayers,

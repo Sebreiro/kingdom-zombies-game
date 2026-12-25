@@ -3120,14 +3120,29 @@ test('RouteSpaced_HeaderClick_WaitsTheRouteCooldown', async t => {
   });
 });
 
-// 261222-i0x window run: the last two sales were 98 ms apart, within the 100 ms cooldown of the sale cue.
-test('SaleSpaced_SecondSale_WaitsTheCueCooldown', () => {
-  const {routeCooldownMs, saleSpaced, Route} = solo.helpers;
+// 261222-i0x window run: the last two sales were 98 ms apart, within the 100 ms cooldown of the sale cue. 261223-m4l
+// row 38a: two survivors lost their jobs 98 ms apart, at 39 978 and 40 076, and only the first one had a sound.
+test('CueSpaced_SecondEvent_WaitsTheCueCooldown', async t => {
+  const {routeCooldownMs, cueSpaced, Route} = solo.helpers;
   const cooldown = routeCooldownMs(repository, Route.proceeds);
   const shown = Elapsed => ({survivors: {World: {Elapsed}}});
-  assert.equal(saleSpaced(shown(5000), [], cooldown), true, 'the first sale does not wait');
-  assert.equal(saleSpaced(shown(5098), [{At: 1000}, {At: 5000}], cooldown), false, 'the failed run');
-  assert.equal(saleSpaced(shown(5000 + cooldown), [{At: 1000}, {At: 5000}], cooldown), true);
+  assert.equal(cueSpaced(shown(5000), [], cooldown), true, 'the first sale does not wait');
+  assert.equal(cueSpaced(shown(5098), [{At: 1000}, {At: 5000}], cooldown), false, 'the failed run');
+  assert.equal(cueSpaced(shown(5000 + cooldown), [{At: 1000}, {At: 5000}], cooldown), true);
+  await t.test('a judged job change waits for the sounds of the change before it', async () => {
+    const clock = {...rendered, after: async (peer, predicate) => {
+      let elapsed = 40_010;
+      while (!predicate({input: shown(elapsed)})) elapsed += 1;
+      return elapsed;
+    }};
+    const {helpers} = loadWith(soloFile, {'./survivors-rendered.cjs': clock});
+    const over = events => helpers.jobSoundsOver({root: repository}, {role: 'solo'},
+      () => [{...shown(40_010), frame: 1, CampEvents: events}]);
+    const change = (Id, Kind, At) => ({Id, Kind, At});
+    assert.equal(await over([change(14, 'JobAssigned', 39_978)]), 40_078, 'the failed run pressed again before');
+    assert.equal(await over([change(14, 'JobAssigned', 39_978), change(15, 'Payment', 39_990)]), 40_090);
+    assert.equal(await over([change(9, 'Payment', 30_000), change(16, 'FoodSold', 40_005)]), 40_010, 'no wait');
+  });
 });
 
 // 261219-m5e rendered run: the wait returned the frame of the death while the newest draw was still the one before
