@@ -18,6 +18,34 @@ namespace KingdomZombies.Foundation.Camp.Cues;
 internal static class CampArtLayout
 {
     /// <summary>
+    /// The empty rows of the environment sheet below a trunk and a stump, in art pixels. The trees of a clearing are
+    /// drawn lower by these rows, so they stand on the ground.
+    /// </summary>
+    internal const int TreeMargin = 2;
+
+    /// <summary>
+    /// Gets the middle of the wood of a trunk or a stump, in art pixels from the left edge of its picture. The branches
+    /// reach further on one side, so this is not the middle of the picture. The chop mark, the fall and the stump of a
+    /// tree use it.
+    /// </summary>
+    internal static double TrunkMiddle(string part)
+    {
+        return part switch
+        {
+            "trunk-oak" => 32,
+            "trunk-birch" => 22,
+            "stump" or "stump-birch" => 14,
+            _ => throw Fail(code: ArtCode, detail: part),
+        };
+    }
+
+    /// <summary>Gets the stump that a felled trunk leaves: a birch leaves a birch stump.</summary>
+    internal static string Stump(string trunk)
+    {
+        return trunk is "trunk-birch" ? "stump-birch" : "stump";
+    }
+
+    /// <summary>
     /// Composes one main-buildings.json tier's intact, damage-light and damage-heavy states from its
     /// sourceComposition: the facade, the crates when authored, the fire and the closed chest, the state suffix on the
     /// facade and the crates. Each layer's bottom-centre keeps its canvas x scaled by the hall factor about the
