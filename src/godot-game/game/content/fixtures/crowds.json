@@ -9017,8 +9017,8 @@
         "torso": "IT-13",
         "headwear": "IT-18",
         "backpack": "IT-24",
-        "left": "IT-03",
-        "right": "IT-04"
+        "left": "IT-25",
+        "right": "IT-26"
       },
       "facing": -1,
       "position": [
@@ -9035,8 +9035,8 @@
         "torso": "IT-11",
         "headwear": "IT-14",
         "backpack": "IT-23",
-        "left": "IT-07",
-        "right": "IT-02"
+        "left": "IT-28",
+        "right": "IT-26"
       },
       "facing": 1,
       "position": [
@@ -10835,7 +10835,7 @@
   "bindings": [
     {
       "file": "content/packs/corpses-wildlife.json",
-      "sha256": "843eec7baf7082ae1a5253282ffe797e9261b4783204573e08324caf50e26783"
+      "sha256": "6ed6e2ce2047c3044d0d7f3281f686e510f6fe8dfc4ba300a9ec8f7bdb38e6c2"
     },
     {
       "file": "content/packs/player-identities.json",

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -18,17 +19,22 @@ namespace KingdomZombies.Inspection;
 internal sealed class CorpsePreview
 {
     internal CorpsePreview(Node2D root, MainThreadGateway gateway, Func<string, byte[]?> read,
-            JsonElement definition, JsonElement common, JsonElement weapons, JsonElement clothing,
-            RigScenes? rigs = null)
+            JsonElement definition, JsonElement common, ImmutableArray<JsonElement> packs, RigScenes? rigs = null)
     {
         _root = root;
         _gateway = gateway;
         _rigs = rigs ?? new RigScenes(gateway: gateway, read: read);
         _definition = definition;
         _common = common;
-        _packs = [weapons, clothing];
+        _packs = packs;
         _state = new AppearanceState(definition: System.Text.Encoding.UTF8.GetBytes(s: definition.GetRawText()));
     }
+
+    /// <summary>
+    /// Gets the packs with the icons of the items that a pile can show. The third one is the vector sheet of the rig
+    /// generator, the others are pixel atlases.
+    /// </summary>
+    internal static ImmutableArray<string> ItemPacks { get; } = ["items-01-10", "items-11-24", VectorPack];
 
     internal JsonElement Snapshot => _state.Snapshot;
 
@@ -68,8 +74,8 @@ internal sealed class CorpsePreview
         }
 
         return new CorpsePreview(root: root, gateway: gateway, read: read, definition: definition,
-                common: ReadPack(read: read, id: "common"), weapons: ReadPack(read: read, id: "items-01-10"),
-                clothing: ReadPack(read: read, id: "items-11-24"));
+                common: ReadPack(read: read, id: "common"), packs: [.. ItemPacks.Select(selector: id =>
+                        ReadPack(read: read, id: id))]);
     }
 
     internal void Restore(string body, string kind, JsonElement equipment, bool selected, int facing = 1)
@@ -151,12 +157,16 @@ internal sealed class CorpsePreview
         return result.Clone();
     }
 
-    /// <summary>Scale that shows a rig at the size of the world: 128 rig pixels are 16 pixels.</summary>
+    private const string VectorPack = "items-25-29";
+
+    /// <summary>
+    /// Scale that shows a rig, and an icon of the same generator, at the size of the world: 128 pixels are 16 pixels.
+    /// </summary>
     private const float RigScale = 0.125f;
 
     private static readonly string[] _requiredSources = ["content/packs/common.json", "assets/common/donor-kit.png",
-        "content/packs/items-01-10.json", "content/packs/items-11-24.json", "assets/equipment/items-01-10.png",
-        "assets/equipment/items-11-24.png"];
+        "content/packs/items-01-10.json", "content/packs/items-11-24.json", "content/packs/items-25-29.json",
+        "assets/equipment/items-01-10.png", "assets/equipment/items-11-24.png", "assets/characters/rig/icons.svg"];
     /// <summary>Where the feet of a body rest inside its 48 pixel frame.</summary>
     private static readonly Vector2 _feet = new(x: 24, y: 48);
     private readonly Node2D _root;
@@ -164,7 +174,7 @@ internal sealed class CorpsePreview
     private readonly RigScenes _rigs;
     private readonly JsonElement _definition;
     private readonly JsonElement _common;
-    private readonly JsonElement[] _packs;
+    private readonly ImmutableArray<JsonElement> _packs;
     private readonly AppearanceState _state;
     private readonly List<Texture2D> _owned = [];
     private bool _closed;
@@ -359,6 +369,12 @@ internal sealed class CorpsePreview
                             .GetString(), y: key));
             Sprite2D sprite = Sprite(parent: visual, pack: pack, part: part, name: "Loot_" + entry.Name,
                     at: new Vector2(x: 16 + index * 3, y: 38 - index % 2 * 3));
+            if (pack.GetProperty(propertyName: "id").GetString() is VectorPack)
+            {
+                sprite.Scale = new Vector2(x: RigScale, y: RigScale);
+                sprite.TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps;
+            }
+
             sprite.SetMeta(name: "item", value: id);
             sprite.SetMeta(name: "slot", value: entry.Name);
             index++;

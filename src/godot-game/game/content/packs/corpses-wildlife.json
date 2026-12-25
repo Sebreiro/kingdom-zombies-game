@@ -57,7 +57,10 @@
       "IT-07",
       "IT-08",
       "IT-09",
-      "IT-10"
+      "IT-10",
+      "IT-25",
+      "IT-26",
+      "IT-28"
     ],
     "right": [
       "IT-02",
@@ -68,7 +71,10 @@
       "IT-07",
       "IT-08",
       "IT-09",
-      "IT-10"
+      "IT-10",
+      "IT-25",
+      "IT-26",
+      "IT-28"
     ],
     "crown": [
       "K21"
@@ -1258,6 +1264,14 @@
     {
       "file": "assets/equipment/items-11-24.png",
       "sha256": "b5dafe0a20348a9b667e9eda74c4250fdcbf2ce2fffac38ab7193b19059a4219"
+    },
+    {
+      "file": "content/packs/items-25-29.json",
+      "sha256": "12e783eae3305a54e519a6097f438f241920baac0ba1ec1e28c7e857c01243cc"
+    },
+    {
+      "file": "assets/characters/rig/icons.svg",
+      "sha256": "c1b6e46a3f087dc3a48825ddc4296b54d72dfba0d8e64b06ce4d54306e62db7b"
     }
   ],
   "selection": {

@@ -39,6 +39,7 @@ const liveAssetInputs = {
     'src/godot-game/game/inspection/CorpsePreview.cs', 'src/godot-game/game/inspection/CrowdPreview.cs',
     'src/godot-game/game/inspection/crowd/',
     gameContent + 'packs/corpses-wildlife.json', gameContent + 'packs/player-identities.json',
+    gameContent + 'packs/items-25-29.json',
     gameContent + 'fixtures/crowds.json'],
   'text-data.cjs': [gameContent + 'packs/text-data.json', gameContent + 'packs/compatibility.json',
     gameContent + 'packs/delivery.json', 'docs/content/fields.md']

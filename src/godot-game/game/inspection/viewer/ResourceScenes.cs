@@ -60,7 +60,7 @@ internal sealed class ResourceScenes
             var pile = new Node2D { Name = "Pile", Position = new Vector2(x: CompanionOffset, y: 0) };
             _art.AddChild(node: pile);
             _pile = CorpsePreview.Open(root: pile, gateway: _gateway, read: _read);
-            JsonElement row = Actor(kind: "pile");
+            JsonElement row = Actor(kind: "pile", index: 1);
             _pile.Restore(body: "pile", kind: "pile", equipment: row.GetProperty(propertyName: "equipment"),
                     selected: false);
         }
@@ -214,12 +214,13 @@ internal sealed class ResourceScenes
         }
     }
 
-    private JsonElement Actor(string kind)
+    /// <summary>Gets one actor of a kind. The pile beside the body is the second one, so it shows other loot.</summary>
+    private JsonElement Actor(string kind, int index = 0)
     {
-        return _fixture.GetProperty(propertyName: "actors").EnumerateArray().First(
+        return _fixture.GetProperty(propertyName: "actors").EnumerateArray().Where(
                 predicate: row => StringComparer.Ordinal.Equals(
                         x: row.GetProperty(propertyName: "kind").GetString(),
-                        y: kind));
+                        y: kind)).ElementAt(index: index);
     }
 
     private void SelectCrowd()

@@ -72,7 +72,7 @@ internal sealed class CrowdPreview
             surface.AddChild(node: actor);
             _subjects.Add(key: id, value: new CorpsePreview(root: actor, gateway: _gateway, read: _definitions.Read,
                     definition: _definitions.CorpseDefinition, common: _definitions.Common,
-                    weapons: _definitions.Weapons, clothing: _definitions.Clothing, rigs: _rigs));
+                    packs: _definitions.ItemPacks, rigs: _rigs));
             _current.Add(key: id, value: row.Clone());
             ProjectActor(id: id, selected: false);
         }
