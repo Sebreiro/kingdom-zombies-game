@@ -211,6 +211,19 @@ internal sealed class InventoryPanePointer
         PaintSlots(item: OutcomePointer.Marks(x: point.X, y: point.Y) ? _model.Drag?.Item : null);
     }
 
+    /// <summary>
+    /// Takes the marks off the slots during a drag while the victory card is under the pointer. The card can come up
+    /// over a mouse that stands still, and then no event of the mouse does it.
+    /// </summary>
+    internal void ClearUnderCard()
+    {
+        Vector2 point = Here();
+        if (_model.Drag is not null && !OutcomePointer.Marks(x: point.X, y: point.Y))
+        {
+            MarkSlots(point: point);
+        }
+    }
+
     private const float OutlineWidth = 2;
 
     /// <summary>

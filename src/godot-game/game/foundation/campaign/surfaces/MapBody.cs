@@ -51,6 +51,17 @@ internal sealed class MapBody : IDisposable
         _scroll.AddChild(node: _picture);
     }
 
+    /// <summary>Gets how far the rows are scrolled.</summary>
+    internal int Scrolled => _scroll.ScrollVertical;
+
+    /// <summary>
+    /// Scrolls the rows to a place with the next look at the map. A new scroll area knows its length only then.
+    /// </summary>
+    internal void ScrollTo(int place)
+    {
+        _place = place;
+    }
+
     /// <summary>Goes back to the first row; an opened map starts there.</summary>
     internal void Rewind()
     {
@@ -65,6 +76,12 @@ internal sealed class MapBody : IDisposable
     internal void Show(MapContent content, int slot)
     {
         _context.Gateway.RequireThread();
+        if (_shown is not null && _place is { } place)
+        {
+            _scroll.ScrollVertical = place;
+            _place = null;
+        }
+
         int own = Math.Clamp(value: slot, min: 1, max: 4);
         if (content == _shown && own == _slot)
         {
@@ -103,6 +120,7 @@ internal sealed class MapBody : IDisposable
     private readonly List<Label> _names = [];
     private MapContent? _shown;
     private int _slot = 1;
+    private int? _place;
     private MapLayout? _places;
     private ImmutableArray<InventoryModelRect> _legend = [];
 

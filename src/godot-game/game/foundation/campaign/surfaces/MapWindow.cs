@@ -37,8 +37,10 @@ internal sealed class MapWindow : IDisposable
             return;
         }
 
+        int place = 0;
         if (_surface is not null && frame.View != _size)
         {
+            place = _surface.Visible ? _body?.Scrolled ?? 0 : 0;
             Clear();
         }
 
@@ -50,6 +52,7 @@ internal sealed class MapWindow : IDisposable
         {
             _surface.Visible = true;
             _body?.Rewind();
+            _body?.ScrollTo(place: place);
             _close?.GrabFocus();
         }
     }

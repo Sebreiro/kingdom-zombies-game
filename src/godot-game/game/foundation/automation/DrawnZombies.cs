@@ -8,8 +8,8 @@ using KingdomZombies.Foundation.Network;
 namespace KingdomZombies.Foundation.Automation;
 
 /// <summary>
-/// Finds the figures of the zombies of a draw record. Only a zombie near the camera has a figure, so only those are
-/// looked for, and the cost follows what a player can see and not how many zombies the world has.
+/// Finds the figures of the zombies of a draw record. Every zombie of the world is read, so the cost of a record grows
+/// with their number. Only a zombie near the camera has a figure, so only the figures of those are looked for.
 /// </summary>
 internal static class DrawnZombies
 {

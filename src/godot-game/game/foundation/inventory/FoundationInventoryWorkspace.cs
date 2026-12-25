@@ -160,6 +160,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         }
 
         PaneStorage.UpdateQuick();
+        PanePointer.ClearUnderCard();
     }
 
     internal void Release()

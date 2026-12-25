@@ -18,7 +18,8 @@ internal sealed class RallyPrompt
     /// Follows the offer of one frame, or null away from a rally. A change between a send and a recall, or to another
     /// order, starts a wait, so a press that was meant for the old line does nothing. A rally that comes into reach
     /// needs no wait, unless the player left it with another offer within that time. The wait stands still while the
-    /// prompt is not shown, behind the map or a panel, so nobody uses an offer that he could not read. Another control
+    /// prompt is not shown, behind the map or a panel, so nobody uses an offer that he could not read. An offer that
+    /// was away for that time counts as a new visit, also when a panel lay over the prompt then. Another control
     /// forgets all.
     /// </summary>
     internal void Observe(RallyOfferView? offer, long control, long now, bool shown = true)
