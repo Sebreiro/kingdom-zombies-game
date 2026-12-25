@@ -1,5 +1,7 @@
 using System.Linq;
 using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Duty;
+using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
@@ -116,6 +118,41 @@ public sealed class CampToolTests
         CampHuntTests.Until(session: session, done: () => Stock(session: session, definition: "IT-25") == hammers,
                 limit: 15);
         Hands(session: session, id: Second).ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// A change of gear that the stash refuses is tried once in 20 seconds and not on every step. A missing tool does
+    /// not wait for this time: it is fetched at once.
+    /// </summary>
+    [Fact]
+    public void Equipment_RefusedAtTheStash_IsTriedOnceIn20Seconds()
+    {
+        FoundationSession session = Camp();
+        CampReservesTests.Place(session: session, survivorId: Second, x: CampSafetyTests.FireX, role: "gatherer");
+        Hold(session: session, slot: "left-hand", item: "IT-03?");
+        CampBundle refusing = Refusing(session: session);
+        CampPolicyOutcome tried = Asked(session: session, bundle: refusing, now: 1000, decidedAt: null)
+                .ShouldNotBeNull();
+        (tried.Activity.Kind, tried.Activity.DecidedAt).ShouldBe(expected: (CampActivityKind.Idle, 1000L));
+        tried.Candidate.Inventory.ShouldBeSameAs(expected: refusing.Inventory);
+        Asked(session: session, bundle: refusing, now: 20_999, decidedAt: 1000).ShouldBeNull();
+        Asked(session: session, bundle: refusing, now: 21_000, decidedAt: 1000).ShouldNotBeNull();
+        CampReservesTests.Place(session: session, survivorId: Second, x: CampSafetyTests.FireX, role: "worker");
+        CampBundle stocked = RunCampPolicy.Of(root: CampSafetyTests.Root(session: session));
+        CampPolicyOutcome fetched = Asked(session: session, bundle: stocked, now: 2000, decidedAt: 1000)
+                .ShouldNotBeNull();
+        fetched.Activity.Kind.ShouldBe(expected: CampActivityKind.CollectingEquipment);
+    }
+
+    /// <summary>Asks survivor-02, idle since its last decision, whether it changes its gear now.</summary>
+    private static CampPolicyOutcome? Asked(FoundationSession session, CampBundle bundle, long now, long? decidedAt)
+    {
+        var interval = new CampInterval(previous: now - 1000, now: now, definitions: session.Definitions);
+        var idle = new CampActivity(survivorId: Second, kind: CampActivityKind.Idle, targetId: null, stage: 0,
+                reason: null, cargo: [], decidedAt: decidedAt);
+        return UpkeepDuty.Equipment(context: new CampPolicyContext(candidate: bundle, interval: interval,
+                night: false, nightfallAt: null), survivor: SurvivorsMeleeTests.Survivor(session: session, id: Second),
+                activity: idle);
     }
 
     /// <summary>

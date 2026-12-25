@@ -100,18 +100,18 @@ public sealed class CampNightGoodsTests
     public void Night_StashRefusesTheThings_SurvivorSleepsWithThem(bool changing)
     {
         FoundationSession session = changing ? Changed(x: -2000) : Camp();
-        long club = CampReservesTests.Carry(session: session, survivorId: Second, definitionId: "IT-04", quantity: 1);
+        long wood = CampReservesTests.Carry(session: session, survivorId: Second, definitionId: "IT-27", quantity: 1);
         CampPolicyContext context = CampHuntTests.Context(session: session, night: true) with
         {
             Candidate = Refusing(session: session),
         };
         var activity = new CampActivity(survivorId: Second, kind: changing ? CampActivityKind.Depositing
-                : CampActivityKind.Idle, targetId: null, stage: 0, reason: null, cargo: [club], decidedAt: null);
+                : CampActivityKind.Idle, targetId: null, stage: 0, reason: null, cargo: [wood], decidedAt: null);
         CampPolicyOutcome outcome = ShelterDuty.Decide(context: context, survivor: SurvivorsMeleeTests.Survivor(
                 session: session, id: Second), activity: activity).ShouldNotBeNull();
         (outcome.Activity.Kind, outcome.Activity.TargetId, outcome.Activity.Stage).ShouldBe(
                 expected: (CampActivityKind.Sheltering, Main, 1));
-        outcome.Activity.Cargo.ShouldBe(expected: [club]);
+        outcome.Activity.Cargo.ShouldBe(expected: [wood]);
         outcome.Candidate.Camp.People.JobChanges.ShouldBe(expected: changing ? [Second] : []);
     }
 
