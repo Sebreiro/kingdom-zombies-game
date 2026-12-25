@@ -801,6 +801,7 @@ async function enter(state, peer, mode) {
   catch (error) { if (!/^CAMPAIGN_AUDIT_MISSING /.test(error.message)) throw error; }
   const first = await run.enter(state, peer, mode);
   await base.freshAudit(state, peer);
+  if (peer.muted) await muteSound(state, peer, false);
   return first;
 }
 
@@ -906,6 +907,42 @@ async function walk(state, peer, x, label, options = {}) {
   return reading(peer);
 }
 
+// Each row fails by itself when its limit is over, so its reset runs and the next row starts. All waits of a row go
+// through render.until or network.waitFor, and both ask the budget of the peers. The first error of the limit counts,
+// also when a row goes on after a late picture. The input driver asks no budget, so a key can always be released.
+function limitedRows(cases, limits) {
+  return Object.fromEntries(Object.entries(cases).map(([id, body]) => [id, async (state, context) => {
+    const end = performance.now() + limits[id];
+    const over = label => new Error('CAMPAIGN_ROW_LIMIT ' + id + ' after ' + limits[id] / 1000 + ' s: ' + label);
+    let first = null;
+    const budget = (ms, label = 'a wait') => {
+      const left = Math.ceil(end - performance.now());
+      if (first || left <= 0) throw first ??= over(label);
+      return Math.min(ms, left);
+    };
+    const peers = [...state.peers];
+    for (const peer of peers) peer.budget = budget;
+    try { return await body(state, context); }
+    catch (error) { throw first ?? (performance.now() >= end ? over(error.message) : error); }
+    finally { for (const peer of peers) delete peer.budget; }
+  }]));
+}
+
+// Lets host time pass in steps until a state is there. Every single step ends, so without this limit a state that never
+// comes would hold the desktop until the whole group is killed. `hopeless` names what no time can cure, and the row
+// stops at once then.
+async function passUntil(state, host, label, done, limitMs, {stepMs = 500, hopeless = () => null} = {}) {
+  const from = reading(host).now;
+  while (!await done()) {
+    const why = hopeless();
+    if (why) throw new Error('CAMPAIGN_HOPELESS ' + label + ': ' + why);
+    const waited = reading(host).now - from;
+    if (waited >= limitMs) throw new Error('CAMPAIGN_TIME ' + label + ' after ' + waited + ' ms of host time');
+    await pass(state, host, stepMs, label);
+  }
+  return reading(host).now - from;
+}
+
 // Takes food out of the stash and puts it into quick slot 1, so that the key 1 has something to do.
 async function foodInSlot(state, peer) {
   const Food = 'IT-08';
@@ -945,6 +982,16 @@ async function recruit(state, peer) {
   const clicked = await solo.activate(state, peer, campContent + 'RecruitButton');
   const added = row => unassigned(row).find(entry => !known.has(entry.Id) && entry.AtMainBuilding);
   return added((await run.committed(peer, row => !!added(row), 'a recruit at the fire', clicked)).input).Id;
+}
+
+// The roles of the next warriors when the stash must arm all of them. A guard goes on fetching arrows up to 60, and the
+// stash of `camp-siege` holds 540, so a tenth archer could wait for his arrows for ever. A melee warrior comes instead.
+const SiegeArchers = 9;
+function supplied(view, warriors, count) {
+  const roleOf = new Map(view.world.People.map(({Id, Role}) => [Id, Role]));
+  let archers = warriors.filter(({SurvivorId}) => roleOf.get(SurvivorId) === 'warrior-archer').length;
+  return base.nextRoles(view, warriors, Math.max(0, count - warriors.length))
+    .map(role => role === 'warrior-archer' && ++archers > SiegeArchers ? 'melee-warrior' : role);
 }
 
 // Warriors by physical clicks in the camp window, until `count` of them have their weapons. The limit and the error
@@ -1006,7 +1053,11 @@ async function readyWarriors(state, peer, rally, count) {
 async function buyWorkers(state, peer, count) {
   const content = base.campaignContent(state.root);
   await campTab(state, peer, 'People', count * recruitPrice(content));
-  while (unassigned(run.last(peer).input).length < count) await recruit(state, peer);
+  const known = unassigned(run.last(peer).input).length;
+  for (let bought = 0; unassigned(run.last(peer).input).length < count; bought++) {
+    if (bought >= count) throw new Error('CAMPAIGN_WORKERS ' + known + ' and ' + bought + ' bought are not ' + count);
+    await recruit(state, peer);
+  }
   await solo.closeCamp(state, peer);
 }
 
@@ -1116,8 +1167,10 @@ async function shoot(state, peer, x, height) {
   return reading.of(shot.input).now;
 }
 
-// Turns the sound off or on as a player does, on the page Sound of the in-run menu.
+// Turns the sound off or on as a player does, on the page Sound of the in-run menu. The setting belongs to the process
+// and not to the run, so `enter` turns the sound on again when a failed row could not.
 async function muteSound(state, peer, wanted) {
+  peer.muted = true;
   const menu = () => run.last(peer).input.runMenu;
   const reach = async (code, rule, label) => {
     const before = run.last(peer).drawFrame;
@@ -1139,10 +1192,12 @@ async function muteSound(state, peer, wanted) {
     await to('Sound', 'Mute');
     await reach(Enter, now => now.Muted === wanted, 'the sound is ' + (wanted ? 'off' : 'on'));
   }
-  while (menu().Open) {
+  for (let count = 0; menu().Open; count++) {
+    if (count > 5) throw new Error('CAMPAIGN_MENU Escape does not leave ' + menu().Page);
     const {Page} = menu();
     await reach(key.escape, now => !now.Open || now.Page !== Page, 'Escape leaves the page ' + Page);
   }
+  peer.muted = wanted;
 }
 
 // What a player owns and does in one record: his place, his fight, his stamina and every item he carries.
@@ -1162,6 +1217,70 @@ const clickedOnly = judge({before: factShape, after: factShape}, ({before, after
   if (later.X !== before.X) return 'the player moved from ' + before.X + ' to ' + later.X;
   if (JSON.stringify(later.Items) !== JSON.stringify(before.Items)) return 'an item changed';
   return later.Request === before.Request ? null : 'a request was sent';
+});
+
+// A place in the carried storage that the card hides and that would take an item as it is now: the middle of the drawn
+// cell for its upper left corner, with all its cells free and under the card. The place where the item is now is none.
+function placeUnderCard(draw, id) {
+  const card = extent(found(draw, paths.card) ?? {drawn: null});
+  const item = carriedRows(draw.input).find(entry => entry.Id === id);
+  if (!card || !item) return null;
+  const {Width = item.FootprintWidth, Height = item.FootprintHeight, GridId, X, Y} = item.Location;
+  for (const {Header, Rows} of Object.values(draw.input.survivors.Views)) {
+    const grid = Header?.ContainerId;
+    const board = visible(draw).find(entry => entry.path.endsWith('/CarriedStorage/Rows/Storages/Storage_' + grid
+      + '/ItemCells'));
+    if (!Number.isInteger(grid) || grid === id || !board || !extent(board)) continue;
+    const {left, top} = edges(board);
+    const pitch = board.width / Header.Width;
+    for (let y = 0; y + Height <= Header.Height; y++) {
+      for (let x = 0; x + Width <= Header.Width; x++) {
+        const box = {left: left + x * pitch, top: top + y * pitch, right: left + (x + Width) * pitch,
+          bottom: top + (y + Height) * pitch};
+        const taken = Rows.some(({Id, Location: at}) => Id !== id && at.X < x + Width && x < at.X + at.Width
+          && at.Y < y + Height && y < at.Y + at.Height);
+        const here = grid === GridId && x === X && y === Y;
+        if (taken || here || !within(box, card) || !within(box, extent(board))) continue;
+        return {point: {x: box.left + pitch / 2, y: box.top + pitch / 2}, cell: cellText({GridId: grid, X: x, Y: y})};
+      }
+    }
+  }
+  return null;
+}
+const cellText = ({GridId, X, Y}) => 'storage ' + GridId + ' at ' + X + ',' + Y;
+const cellOf = (row, id) => {
+  const {Location} = carriedRows(row).find(entry => entry.Id === id) ?? {};
+  return !Location ? 'nowhere' : Location.Kind === 'container' ? cellText(Location) : 'slot ' + Location.Slot;
+};
+
+// The same drag of an item, first onto the card and then without it. Only the second one moves the item, and that shows
+// that the place was a right one all the time.
+const dropKept = judge({cell: 'text', before: 'text', under: 'text', later: 'text'}, ({cell, before, under, later}) => {
+  if (cell === before) return 'the item is at the place already';
+  if (under !== before) return 'the item went to ' + under + ' under the card';
+  return later === cell ? null : 'without the card the item is in ' + later + ' and not in ' + cell;
+});
+
+// The key E at a rally while a panel is open: no squad, no money, no request.
+const rallyFacts = (row, rally) => {
+  const {State, Order} = base.rallyOf(reading.of(row).world, rally);
+  return {State, Order: Order ?? 'none', Money: money(row) ?? 0, Request: row.runAction?.sequence ?? 0};
+};
+const factsShape = {State: 'text', Order: 'text', Money: 'number', Request: 'number'};
+const keyIgnored = judge({before: factsShape, after: factsShape}, ({before, after: later}) => {
+  if (before.State !== 'None' || before.Order !== 'none') return 'a squad is out before the key';
+  const other = Object.keys(factsShape).find(name => later[name] !== before[name]);
+  return other ? other + ' went from ' + before[other] + ' to ' + later[other] : null;
+});
+
+// The pictures of the fall of a portal by the host time since its destruction. A slow PC makes fewer of them, but a
+// person must still be able to see a jump between two pictures.
+const [ClipPictures, ClipGapMs] = [20, 1000];
+const clipSeen = judge({times: maybeEmpty('number')}, ({times}) => {
+  if (times.length < ClipPictures) return 'only ' + times.length + ' pictures of the clip';
+  const marks = [0, ...times, DestructionMs];
+  const late = marks.findIndex((time, index) => index > 0 && time - marks[index - 1] > ClipGapMs);
+  return late < 0 ? null : 'no picture from ' + marks[late - 1] + ' to ' + marks[late] + ' ms';
 });
 
 // What lies over what. The picture follows `z` and then the place among the children of the root, the mouse follows
@@ -1297,6 +1416,15 @@ function refusedInPrompt(draws, reason) {
   return textFits(told, [paths.rallyMessage, paths.rallyOffer]);
 }
 
+// The word of a refusal goes when the player leaves the rally. It would go by itself 6 s after it came (RallyPrompt), so
+// a return after that time shows nothing.
+const RefusalMs = 6000;
+const wordGone = judge({toldAt: 'number', backAt: 'number', shows: 'flag'}, ({toldAt, backAt, shows}) => {
+  const ms = backAt - toldAt;
+  if (shows) return 'the old word shows again after ' + ms + ' ms';
+  return ms > 0 && ms < RefusalMs ? null : 'the way took ' + ms + ' ms, and the word goes anyway after ' + RefusalMs;
+});
+
 // The card of a guest: he reads that only the host can go on, and he can only leave.
 function guestCard(draw) {
   if (!found(draw, paths.card)) return 'the card does not show';
@@ -1340,13 +1468,16 @@ function spectatorFocus(before, later) {
 
 module.exports = {
   cueRow, nightSound, behind, present, PresentMs, SettledMs, tokensSpread, playersOf, tokenPlaces, tokenMark, rosterFits,
-  rosterBottom, mapKept, mapRow, refusedInPrompt, guestCard, cardBesideSpectator, cardBelowNotice, spectatorChoice, spectatorFocus,
+  rosterBottom, mapKept, mapRow, refusedInPrompt, wordGone, RefusalMs, guestCard, cardBesideSpectator, cardBelowNotice,
+  spectatorChoice, spectatorFocus,
   middle, above, reachable, cardAbove, openFacts, defeatTakesInput, paths, sources, eye, windowIo, MapKey,
   SubunitsPerUnit, Strip, Band, visible, found, extent, fullScreen, surface, survivorOf, pixelsOf, mapX, uncovered,
-  textFits, markersOf, stripMarks, mapMarks, sideBySide, skyOf, skyRow, clickedOnly, ownFacts, promptState,
+  textFits, markersOf, stripMarks, mapMarks, sideBySide, skyOf, skyRow, clickedOnly, ownFacts, placeUnderCard, cellOf,
+  dropKept, rallyFacts, keyIgnored, clipSeen, DestructionMs,
+  SplashMs, BurstMs, promptState,
   takesKey, offersOf, stageLook, quietDestruction, arrivesAtNight, busiestSpan, frameTimes, crowdTimes, crowdDrawn, legPace, drawMark,
   drawsSince, drawRow, inView, zombiesInView, effectShows, fastFrames, prepareFrames, expandedText, prepareExpanded,
-  longestRejection, noticeBox, enter, shot, picturePixels, after, settled, holdFor, walk, foodInSlot, campTab,
-  buyWarriors, readyWarriors, buyWorkers, depositMoney, orderWork, takeItem, carriedRows, inSlot, dropFrom,
+  longestRejection, noticeBox, enter, shot, picturePixels, after, settled, holdFor, walk, limitedRows, passUntil, foodInSlot, campTab,
+  supplied, SiegeArchers, buyWarriors, readyWarriors, buyWorkers, depositMoney, orderWork, takeItem, carriedRows, inSlot, dropFrom,
   slotNode, openInventory, closeInventory, aimPoint, shoot, muteSound,
 };

@@ -21,7 +21,7 @@ const {paths, MapKey, windowIo, enter, shot, found, extent, visible, after, walk
   cardAbove, above, quietDestruction, takeItem, inSlot, dropFrom, slotNode, openInventory, closeInventory} = window;
 
 const at = state => state.peers[0];
-const started = state => { state.steps = []; return state.input.records.length; };
+const started = state => { [state.steps, state.earlierSteps] = [[], []]; return state.input.records.length; };
 const mapOpen = draw => draw.input.campaign?.Map?.Open === true && !!found(draw, paths.map);
 const textOf = (draw, name) => found(draw, name)?.text ?? null;
 
@@ -111,7 +111,7 @@ async function mapCase(state) {
 
   return run.finish(state, 'campaign.solo.map', [peer], start, {first: first.drawFrame, clock: clocks,
     markers: outside.draw.input.campaign.Map.Markers, portalName: extent(named[0]), facts: {before,
-      after: ownFacts(later.input)}, suns: suns.map(({draw}) => draw.input.campaign.Sky), steps: state.steps},
+      after: ownFacts(later.input)}, suns: suns.map(({draw}) => draw.input.campaign.Sky), steps: base.allSteps(state)},
   [rest, outside, large, ...suns]);
 }
 
@@ -301,7 +301,10 @@ async function mutedNight(state, peer, start, content, first) {
   const {pictures, saved, open, watch} = nightWatch(state, peer, content);
   const nightMark = drawMark(peer);
   await watch(CrowdUntil);
-  await after(peer, row => reading.of(row).now >= CrowdUntil, 'the crowd at the wall', 0);
+  // The watch ends early when it has all pictures or when the player is hurt, and then he goes behind the wall.
+  if (run.last(peer).input.hud?.Health < 50) await behind(BehindWall);
+  await after(peer, row => reading.of(row).now >= CrowdUntil, 'the crowd at the wall', 0,
+    Math.max(0, CrowdUntil - now()) + 10_000);
   if (!pictures.crowd) throw new Error('CAMPAIGN_VIEW_EMPTY ' + window.crowdDrawn(run.last(peer)));
   const nightDraws = drawsSince(peer, nightMark, drawRow);
   const span = busiestSpan(nightDraws, CrowdFrom, CrowdUntil, 10_000);
@@ -351,7 +354,7 @@ async function mutedNight(state, peer, start, content, first) {
   const warnings = {nightWarning: warned, nightClock: pictures.crowd, blockedAction: refused};
   return run.finish(state, 'campaign.solo.night', [peer], start, {first: first.drawFrame, warriors: camped, works, hits,
     fastFrames: window.fastFrames(), cues, evening, crowded, legs, warnings: Object.fromEntries(Object.entries(warnings)
-      .map(([name, {image}]) => [name, image.path])), steps: state.steps}, [warned, refused,
+      .map(([name, {image}]) => [name, image.path])), steps: base.allSteps(state)}, [warned, refused,
     ...Object.values(pictures)]);
 }
 
@@ -395,7 +398,7 @@ async function untilCalm(state, peer, limitMs) {
 }
 
 // One picture for each 200 ms of real time from the lethal hit to the end of the clip.
-const [ClipStepMs, ClipMs] = [200, 7571];
+const [ClipStepMs, ClipMs] = [200, window.DestructionMs];
 async function followClip(state, peer, at) {
   const pictures = [];
   let last = 0;
@@ -465,6 +468,8 @@ async function portalCase(state) {
   const lethal = await portalHit(state, peer, target, portal().Health);
   const destroyedAt = portal().DestroyedAt;
   const clip = await followClip(state, peer, destroyedAt);
+  const clipTimes = clip.map(({draw}) => reading.of(draw.input).now - destroyedAt);
+  requireRule('clipSeen', window.clipSeen({times: clipTimes}));
   const ruin = await look('ruin', 'Ruin');
   requireRule('quietDestruction', quietDestruction({at: destroyedAt, rows: rows()}));
   rows.stop();
@@ -475,7 +480,7 @@ async function portalCase(state) {
   const beyond = await shot(state, peer, 'campaign-portal-beyond', row => window.survivorOf(row).X > X + 4000,
     run.last(peer).drawFrame);
   return run.finish(state, 'campaign.solo.portal', [peer], start, {first: first.drawFrame, warriors, blows, own,
-    destroyedAt, clip: clip.map(({draw}) => reading.of(draw.input).now - destroyedAt), steps: state.steps},
+    destroyedAt, clip: clipTimes, steps: base.allSteps(state)},
   [...steps, ...clip, ruin, beyond]);
 }
 
@@ -483,6 +488,8 @@ async function portalCase(state) {
 // campaign.solo.rally
 
 const [Rally, FirstPortal, SquadSize] = ['left.rally', 'left.portal.1', 8];
+// How long the squad and the workers may take in host time.
+const [WorkBeginsMs, SquadLeavesMs, SquadReturnsMs, DefendersComeMs] = [60_000, 60_000, 120_000, 60_000];
 const rallyTexts = [paths.rallyName, paths.rallyPortal, paths.rallyCounts, paths.rallySquad, paths.rallyOffer];
 
 async function rallyCase(state) {
@@ -514,7 +521,8 @@ async function rallyCase(state) {
   await run.committed(peer, row => !window.carriedRows(row).some(({Id}) => Id === food), 'the food lies on the ground');
   await closeInventory(state, peer);
   const inWork = row => row.campWorldCues?.Visible.includes('Work:left.wall.1');
-  while (!inWork(run.last(peer).input)) await base.pass(state, peer, 500, 'the work begins');
+  await window.passUntil(state, peer, 'the work begins', () => inWork(run.last(peer).input), WorkBeginsMs,
+    {hopeless: () => siteOf(reading(peer).world, 'left.wall.1').Order === null ? 'the wall is ready' : null});
   const reasons = {target: await prompt('no-target', (rally, draw) => rally.Reason === 'campaign.rally.blocked.target'
     && inWork(draw.input))};
   await walk(state, peer, -76_500, 'the first left portal');
@@ -537,9 +545,11 @@ async function rallyCase(state) {
   const purse = carried();
   await openInventory(state, peer);
   await after(peer, (row, draw) => !found(draw, paths.rally), 'the inventory hides the prompt', 0);
+  const covered = {before: window.rallyFacts(run.last(peer).input, Rally)};
   await run.tap(state, peer, key.interact);
   await window.settled(peer, 20, 'the end of the key');
-  const during = base.rallyOf(reading(peer).world, Rally);
+  covered.after = window.rallyFacts(run.last(peer).input, Rally);
+  requireRule('keyIgnored', window.keyIgnored(covered));
   if (run.last(peer).input.inventoryOpen) await closeInventory(state, peer);
   await after(peer, (row, draw) => takesKey(draw), 'the prompt is back', 0);
 
@@ -556,12 +566,13 @@ async function rallyCase(state) {
   const {Orders: [order]} = await base.freshAudit(state, peer);
   const beyond = () => reading(peer).world.Actors.some(({Id, X: x}) => order.Members.includes(Id)
     && x < reading(peer).world.CampLeft - 500);
-  while (!beyond()) await base.pass(state, peer, 200, 'a member leaves the camp');
+  await window.passUntil(state, peer, 'a member leaves the camp', beyond, SquadLeavesMs, {stepMs: 200});
   await after(peer, (row, draw) => takesKey(draw), 'the recall still takes the key', 0);
   const recall = await prompt('recall', (rally, draw) => rally.State === 'Out' && takesKey(draw));
   await press();
   const returning = await prompt('returning', rally => rally.State === 'Returning' && rally.OnTheWay > 0);
-  while (base.rallyOf(reading(peer).world, Rally).State !== 'None') await base.pass(state, peer, 500, 'the way home');
+  await window.passUntil(state, peer, 'the way home', () => base.rallyOf(reading(peer).world, Rally).State === 'None',
+    SquadReturnsMs);
 
   // Away from the rally the prompt goes, and E opens the camp window at the main building only.
   assert.notEqual(run.last(peer).input.campWindow?.Open, true, 'E opens no camp window at a rally');
@@ -572,10 +583,10 @@ async function rallyCase(state) {
   const camped = await shot(state, peer, 'campaign-rally-camp', row => row.campWindow?.Open === true, run.last(peer)
     .drawFrame);
   await solo.closeCamp(state, peer);
-  return run.finish(state, 'campaign.solo.rally', [peer], start, {first: first.drawFrame, seven, eight, works, order,
-    usable: usable.drawFrame, prompts: [...Object.values(reasons), ready, out, recall, returning].map(({draw}) =>
-      draw.input.campaign.Rally), steps: state.steps}, [...Object.values(reasons), ready, out, recall, returning,
-    camped]);
+  return run.finish(state, 'campaign.solo.rally', [peer], start, {first: first.drawFrame, seven, eight, works, covered,
+    order, usable: usable.drawFrame, prompts: [...Object.values(reasons), ready, out, recall, returning].map(({draw}) =>
+      draw.input.campaign.Rally), steps: base.allSteps(state)}, [...Object.values(reasons), ready, out, recall,
+    returning, camped]);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -605,7 +616,9 @@ async function escapeTo(state, peer, rule, label) {
   return after(peer, rule, label, before);
 }
 
-// A click on the card, a press that leaves it and a drag onto it: none of them reaches the world or an item.
+// A click on the card, a press that leaves it and the drag of the arrows onto a free place under it: none of them
+// reaches the world or an item. The slot of the hand lies beside the card, so the drag can begin there, and arrows fit
+// into the small part of the storage that the card covers.
 async function cardTakesMouse(state, peer) {
   const card = extent(found(run.last(peer), paths.card));
   const on = solo.emptyPoint({controls: visible(run.last(peer)).filter(({path}) => path !== paths.card)}, card);
@@ -636,11 +649,30 @@ async function cardTakesMouse(state, peer) {
     } finally { await run.pointer(state, peer, off, 'left', false); }
   });
   await openInventory(state, peer);
-  await unchanged('drag', async () => {
-    await solo.dragItem(state, peer, await run.control(peer, slotNode('backpack')), on);
-  });
+  const item = inSlot(run.last(peer).input, RightHand).Id;
+  // The inventory draws its cells a moment after it opens.
+  const drawn = await after(peer, (row, draw) => window.placeUnderCard(draw, item) !== null,
+    'a free place for the item ' + item + ' under the card', 0);
+  const place = window.placeUnderCard(drawn, item);
+  const drop = {cell: place.cell, before: window.cellOf(run.last(peer).input, item)};
+  await unchanged('drag', () => dragArrows(state, peer, place.point));
+  drop.under = window.cellOf(run.last(peer).input, item);
   await closeInventory(state, peer);
-  return {checks, on};
+  return {checks, on, item, point: place.point, drop};
+}
+const dragArrows = async (state, peer, point) => solo.dragItem(state, peer,
+  await run.control(peer, slotNode(RightHand)), point);
+
+// The same drag after Continue, at the same point of the screen.
+async function cardGivesMouseBack(state, peer, {item, point, drop}) {
+  await openInventory(state, peer);
+  await dragArrows(state, peer, point);
+  try { await run.committed(peer, row => window.cellOf(row, item) === drop.cell, 'the arrows move without the card'); }
+  catch (error) { if (!/RENDERED_DEADLINE/.test(error.message)) throw error; }
+  const whole = {...drop, later: window.cellOf(run.last(peer).input, item)};
+  requireRule('dropKept', window.dropKept(whole));
+  await closeInventory(state, peer);
+  return whole;
 }
 
 // Every panel lies under the card and keeps its tabs and its Close button. Escape closes the panel and not the card.
@@ -680,7 +712,8 @@ async function victoryCase(state) {
   await bowAndClub(state, peer);
   const warriors = await buyWarriors(state, peer, 8);
   await portalHit(state, peer, lastPortal, 1);
-  while ((await base.freshAudit(state, peer)).Zombies.length < 3) await base.pass(state, peer, 500, 'three zombies');
+  await window.passUntil(state, peer, 'three zombies', async () => (await base.freshAudit(state, peer)).Zombies.length
+    >= 3, DefendersComeMs);
   const wonAt = await win(state, peer);
   const card = await outcome(state, peer, 'victory-card', (row, draw) => cardOf(row) ? textFits(draw, cardTexts)
     : false);
@@ -706,6 +739,7 @@ async function victoryCase(state) {
   const later = own();
   assert.deepEqual([later.X, later.Money, later.Now > kept.Now], [kept.X, kept.Money, true],
     'Continue changes nothing');
+  const drop = await cardGivesMouseBack(state, peer, mouse);
   const ends = [];
   for (const [label, side] of [['left', -1], ['right', 1]]) {
     await walk(state, peer, side * (MapEnd - 1500), 'the ' + label + ' end of the map');
@@ -713,7 +747,7 @@ async function victoryCase(state) {
       && side * window.survivorOf(row).X > MapEnd - 2500));
   }
   return run.finish(state, 'campaign.solo.victory', [peer], start, {first: first.drawFrame, warriors, wonAt,
-    mouse: mouse.checks, kept, later, steps: state.steps}, [card, ...panels, ...menus, ...ends]);
+    mouse: mouse.checks, drop, kept, later, steps: base.allSteps(state)}, [card, ...panels, ...menus, ...ends]);
 }
 
 // The in-run menu lies over the card. The card asks before it leaves, and Escape goes back to it.
@@ -816,7 +850,7 @@ async function defeatCase(state) {
     && textOf(draw, paths.clock) === copy('camp.clock.day', {day: 1, stage: 0}));
   assert.deepEqual(freshRun(reading(peer).row), supplies, 'the new run has what the first one had');
   return run.finish(state, 'campaign.solo.defeat', [peer], start, {first: first.drawFrame, arrows, early,
-    outcome: ready.input.campaign.Outcome, facts: {before, after: later}, supplies, steps: state.steps},
+    outcome: ready.input.campaign.Outcome, facts: {before, after: later}, supplies, steps: base.allSteps(state)},
   [tint, screen, fresh]);
 }
 
@@ -873,7 +907,7 @@ async function expandedCase(state) {
   const notice = window.noticeBox(prompt.draw, window.longestRejection());
   requireRule('noticeBox', notice.violation);
   return run.finish(state, expandedId, [peer], start, {first: first.drawFrame, arrows, notice, left: left.drawFrame,
-    steps: state.steps}, [play, map, note, prompt, card, over, defeat]);
+    steps: base.allSteps(state)}, [play, map, note, prompt, card, over, defeat]);
 }
 function clockInRow(draw) {
   const {top, bottom} = extent(found(draw, paths.clock));
@@ -922,7 +956,7 @@ module.exports = {
   reset: state => resetRun(state, state.peers, windowIo),
   close: state => closeCampaign(state, windowIo, run.close),
   budgetMs,
-  cases: native.tracked({
+  cases: native.tracked(window.limitedRows({
     'campaign.solo.map': mapCase,
     'campaign.solo.night': nightCase,
     'campaign.solo.portal': portalCase,
@@ -930,8 +964,8 @@ module.exports = {
     'campaign.solo.victory': victoryCase,
     'campaign.solo.defeat': defeatCase,
     [expandedId]: expandedCase,
-  }),
-  helpers: {...window, openMap, closeMap, requireMarkers, caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs,
-    preparation, shootMain, rallyTexts, cardTexts, cardOf, win, dismiss, eveningClock, nightHits,
+  }, caseAllowanceMs)),
+  helpers: {...window, openMap, closeMap, SquadReturnsMs, requireMarkers, caseAllowanceMs, sessionAllowanceMs,
+    resetAllowanceMs, preparation, shootMain, rallyTexts, cardTexts, cardOf, win, dismiss, eveningClock, nightHits,
     nightTimes: {NightAt, WarnAt, CrowdFrom, CrowdUntil, HitLateMs, BeforeWall, BehindWall}, PictureLate},
 };

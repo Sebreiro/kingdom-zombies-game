@@ -41,7 +41,7 @@ const allShots = (state, label, rule) => everyone(state, peer => shot(state, pee
 // The host opens a run and the guests join by address. From here on every draw of a guest is searched at the end.
 async function session(state, mode) {
   const [host, ...guests] = state.peers;
-  state.steps = [];
+  [state.steps, state.earlierSteps] = [[], []];
   state.marks = new Map(guests.map(peer => [peer, drawMark(peer)]));
   const first = await window.enter(state, host, mode);
   for (const guest of guests) await run.join(state, guest, first.input.snapshot.SessionId);
@@ -61,7 +61,8 @@ async function finish(state, id, start, observations, pictures) {
     assert(searched[guest.role] > 0, guest.role + ' has draws');
   }
   lan.noGuestAudit(state.peers);
-  return run.finish(state, id, state.peers, start, {...observations, searched, steps: state.steps}, pictures);
+  return run.finish(state, id, state.peers, start, {...observations, searched,
+    steps: base.allSteps(state)}, pictures);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -168,7 +169,8 @@ async function night(state, id) {
   await window.closeMap(state, host, window.MapKey);
   await walk(state, guest, 2000, 'the camp');
 
-  const camped = await turn(state, host, () => window.buyWarriors(state, host, Warriors));
+  const camped = await turn(state, host, async () => window.buyWarriors(state, host, Warriors,
+    window.supplied(reading(host), (await base.freshAudit(state, host)).Warriors, Warriors)));
   await lan.caughtUp(state, peers);
   const atWall = async (way, label) => {
     for (const [index, peer] of peers.entries()) await walk(state, peer, wall('left') + way + index * 300, label);
@@ -268,10 +270,18 @@ async function openRoad(port, limitMs = HoldMs) {
 const [Rally, FirstPortal, SquadSize, SendKind, RecallKind] = ['left.rally', 'left.portal.1', 8, 'camp-assault',
   'camp-recall'];
 const SquadOut = 'campaign.rally.blocked.out';
-// A refusal shows for this long, while the player stays (CampaignRallyPrompt).
-const RefusalMs = 6000;
 const offer = peer => run.last(peer).input.campaign.Rally;
 const purse = peer => money(run.last(peer).input) ?? 0;
+
+// Only warriors who are still on their way or without their weapons get ready with time. Fewer warriors than a squad
+// needs, no money and no target stay as they are.
+const SquadReadyMs = 120_000;
+function notCured(rally) {
+  if (!rally?.Reason) return null;
+  const short = ['campaign.rally.blocked.ready', 'campaign.rally.blocked.none'].includes(rally.Reason);
+  if (short && rally.Stationed >= rally.Needed) return null;
+  return rally.Reason + (short ? ' with ' + rally.Stationed + ' of ' + rally.Needed + ' warriors' : '');
+}
 
 // E at the rally, by a player whose own focused draw shows an offer that takes the key. The offer must be the one that
 // the row means, or no key is sent. Returns the answer of the host.
@@ -382,8 +392,10 @@ async function oneSquad(state, id, start, {host, guests: [guest], first, identit
   const returning = await both('returning', shown => shown.State === 'Returning' && shown.OnTheWay > 0);
   const same = await lan.converge(state, peers, 'one squad on its way');
   assert.deepEqual([purse(guest), purse(host)], [before.guest - sent.offer.Price, before.host], 'a recall is free');
-  while (base.rallyOf(reading(host).world, Rally).State !== 'None') await pass(state, host, 500, 'the way home');
-  while (offer(host)?.Reason) await pass(state, host, 500, 'the squad gets ready');
+  await window.passUntil(state, host, 'the way home', () => base.rallyOf(reading(host).world, Rally).State === 'None',
+    window.SquadReturnsMs);
+  await window.passUntil(state, host, 'the squad gets ready', () => offer(host) && !offer(host).Reason, SquadReadyMs,
+    {hopeless: () => notCured(offer(host))});
   await lan.caughtUp(state, peers);
 
   // Both see the offer, the host is first, and the guest reads why his squad does not go.
@@ -391,24 +403,26 @@ async function oneSquad(state, id, start, {host, guests: [guest], first, identit
   // The held messages leave the figures of the guest behind for longer than the word shows. Only the prompt counts here.
   const refused = await shot(state, guest, 'campaign-lan-rally-refused', (row, draw) => promptOf(shown =>
     shown.State === 'Out' && !!found(draw, paths.rallyMessage))(row, draw), 0, Infinity);
-  const toldAt = refused.draw.input.nowMilliseconds;
-  requireRule('refusedInPrompt', window.refusedInPrompt(drawsSince(guest, mark, draw => draw), SquadOut));
-  assert.deepEqual([purse(guest), purse(host)], [before.guest - sent.offer.Price, before.host - won.offer.Price],
-    'only the winner pays');
 
-  // Away from the rally and back again: the state of now, and no word of the old key.
+  // Away from the rally and back again: the state of now, and no word of the old key. This must be over before the word
+  // would go by itself, so the way is as short as it can be, and the draws of the refusal are judged after it.
   await walk(state, guest, X + 6000, 'away from the rally', {done: () => !found(run.last(guest), paths.rally)});
   await after(guest, (row, draw) => !found(draw, paths.rally), 'the prompt goes away', 0);
-  await toRally(guest);
+  await walk(state, guest, X + 500, 'back to the rally', {done: () => !!found(run.last(guest), paths.rally)});
   const again = await after(guest, (row, draw) => !!found(draw, paths.rally), 'the prompt comes back', 0);
-  const awayMs = again.input.nowMilliseconds - toldAt;
-  assert(!found(again, paths.rallyMessage) && awayMs < RefusalMs, 'the old word is gone after ' + awayMs + ' ms');
+  const told = drawsSince(guest, mark, draw => draw.drawFrame <= refused.draw.drawFrame ? draw : undefined);
+  requireRule('refusedInPrompt', window.refusedInPrompt(told, SquadOut));
+  const word = {toldAt: told.find(draw => found(draw, paths.rallyMessage)).input.nowMilliseconds,
+    backAt: again.input.nowMilliseconds, shows: !!found(again, paths.rallyMessage)};
+  requireRule('wordGone', window.wordGone(word));
+  assert.deepEqual([purse(guest), purse(host)], [before.guest - sent.offer.Price, before.host - won.offer.Price],
+    'only the winner pays');
   const back = await shot(state, guest, 'campaign-lan-rally-back', (row, draw) => promptOf(shown => shown.State === 'Out'
     && !found(draw, paths.rallyMessage))(row, draw), newest(guest), Infinity);
   const pictures = [...offers, ...out, ...returning, refused, back];
   return finish(state, id, start, {first: first.drawFrame, identity, squad, sent, order, recalled, returning:
     returning.map(({draw}) => draw.input.campaign.Rally), same, won, lost, price: price(),
-  awayMs}, pictures);
+  word}, pictures);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -552,8 +566,9 @@ module.exports = {
   reset: state => resetRun(state, state.peers, windowIo),
   close: state => closeCampaign(state, windowIo, run.close),
   budgetMs,
-  cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix => Object.entries(bodies)
-    .map(([name, body]) => ['campaign.lan.' + name + suffix, state => body(state, 'campaign.lan.' + name + suffix)])))),
-  helpers: {rolesFor, session, contestedSend, pressOffer, openRoad, sameNight, HoldMs, caseAllowanceMs,
-    sessionAllowanceMs, resetAllowanceMs},
+  cases: native.tracked(window.limitedRows(Object.fromEntries(['', variant].flatMap(suffix => Object.entries(bodies)
+    .map(([name, body]) => ['campaign.lan.' + name + suffix, state => body(state, 'campaign.lan.' + name + suffix)]))),
+  caseAllowanceMs)),
+  helpers: {rolesFor, notCured, oneSquad, finish, session, contestedSend, pressOffer, openRoad, sameNight, HoldMs,
+    caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs},
 };

@@ -1118,3 +1118,411 @@ test('NightSound_OldEarlyOrMissing_IsAViolation', () => {
   assert.match(judge(row(1_500_011, '74:Dawn:warning.assault.day')), /no draw has a new sound/);
   assert.match(judge(), /no draw has a new sound/);
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// What stops a row that waits for a state that never comes.
+
+// A game in which host time goes on and nothing else happens. `shows` is what the record says in every draw.
+function stuckGame(shows = {}) {
+  const game = {now: 0, steps: 0, commits: 0, shows};
+  const row = {campaign: {Rally: {State: 'Out', Price: 0, Next: 'left.portal.1'}, Map: {}}, survivors: {Views: {status: {Header: {Hud: {Money: 0}}}}},
+    campWindow: {AtMainBuilding: true}, campWorldCues: {Visible: []}, ...shows.row};
+  const world = {Actors: [], People: [], CampLeft: -25_000, Sites: [], ...shows.world,
+    Rallies: [{Id: 'left.rally', State: 'Returning', Next: 'left.portal.1', X: -20_000, ...shows.rally}]};
+  const draw = {drawFrame: 1, focused: true, controls: [], input: row};
+  const reading = Object.assign(() => ({now: game.now, row, world}), {of: () => ({now: game.now, row, world})});
+  const pass = async (state, peer, ms) => {
+    if (++game.steps > 5000) throw new Error('STUB the loop never ends');
+    game.now += ms;
+    return row;
+  };
+  const real = require('./campaign-headless.cjs').helpers;
+  const base = {...real, reading, pass, requireRule: () => {}, waitWorks: async () => {}, portalHit: async () => {},
+    freshAudit: async () => ({Orders: [{Members: ['survivor-02']}], Zombies: [], Warriors: [], ...shows.audit})};
+  const stub = {...rendered, last: () => draw, tap: async () => {}, choose: async () => {}, focus: async () => draw,
+    committed: async () => draw, control: async () => ({x: 0, y: 0}), press: async () => {}, look: async () => {}};
+  const camp = require('./camp-solo.cjs').helpers;
+  const quiet = Object.fromEntries(Object.entries(camp).map(([name, value]) => [name,
+    /^(?:openCamp|closeCamp|equipBag|topUp|selectTab|dragItem)$/.test(name) ? async () => {}
+      : name === 'activate' ? async () => 1 : value]));
+  const stubs = {'./campaign-headless.cjs': {...require('./campaign-headless.cjs'), helpers: base},
+    './survivors-rendered.cjs': stub, './camp-solo.cjs': {helpers: quiet}};
+  const own = loadWith(windowFile, stubs);
+  // Every other step of a row answers at once, and of the waits only the one under test is real.
+  const shot = async () => ({draw, image: {path: ''}});
+  const helpers = only => ({...own, enter: async () => draw, shot, after: async () => draw, walk: async () => {},
+    readyWarriors: async (state, peer, rally, count) => ({ready: count}), foodInSlot: async () => 1,
+    buyWorkers: async () => {}, orderWork: async () => ({}), openInventory: async () => {},
+    closeInventory: async () => {}, depositMoney: async () => {}, campTab: async () => {}, settled: async () => {},
+    takeItem: async () => 1, buyWarriors: async () => [], textFits: () => null, promptState: () => null,
+    passUntil: (state, peer, label, ...rest) => label === only ? own.passUntil(state, peer, label, ...rest) : 0});
+  const peer = role => ({role, directory: os.tmpdir()});
+  return {game, own, draw, stubs, helpers, state: {root: repository, peers: [peer('solo')], input: {records: []}}};
+}
+
+test('PassUntil_StateThatNeverComes_EndsAtItsLimit', async () => {
+  const {game, own, state} = stuckGame();
+  assert.equal(own.passUntil.length, 5, 'no wait without a limit');
+  const wait = (done, more) => own.passUntil(state, state.peers[0], 'the thing', done, 2000, more);
+  await assert.rejects(wait(() => false), /CAMPAIGN_TIME the thing after 2000 ms of host time/);
+  assert.equal(game.steps, 4);
+  await assert.rejects(wait(() => false, {hopeless: () => 'it is gone'}), /CAMPAIGN_HOPELESS the thing: it is gone/);
+  assert.equal(game.steps, 4, 'it does not wait for what cannot come');
+  const from = game.now;
+  assert.equal(await wait(async () => game.now >= from + 1000), 1000);
+});
+
+test('SoloRows_WaitThatNeverEnds_FailsWithItsName', async t => {
+  const ready = {Id: 'left.wall.1', Order: 'work.1'};
+  const loops = {
+    'the work begins': ['campaign.solo.rally', {world: {Sites: [ready]}}, 60_000],
+    'a member leaves the camp': ['campaign.solo.rally', {}, 60_000],
+    'the way home': ['campaign.solo.rally', {}, 120_000],
+    'three zombies': ['campaign.solo.victory', {}, 60_000],
+  };
+  for (const [label, [id, shows, limit]] of Object.entries(loops)) {
+    await t.test(label, async () => {
+      const {stubs, helpers, state} = stuckGame(shows);
+      const {cases} = loadWith(soloFile, {...stubs, './campaign-window.cjs': helpers(label)});
+      await assert.rejects(cases[id](state, {}), new RegExp('CAMPAIGN_TIME ' + label + ' after ' + limit + ' ms'));
+    });
+  }
+  const {stubs, helpers, state} = stuckGame({world: {Sites: [{...ready, Order: null}]}});
+  const {cases} = loadWith(soloFile, {...stubs, './campaign-window.cjs': helpers('the work begins')});
+  await assert.rejects(cases['campaign.solo.rally'](state, {}), /CAMPAIGN_HOPELESS the work begins: the wall is ready/);
+});
+
+test('LanRally_WaitThatNeverEnds_FailsWithItsName', async t => {
+  const waits = {reason: 'campaign.rally.blocked.ready', Stationed: 9, Needed: 8};
+  const run = async (label, offer) => {
+    const {stubs, helpers, draw} = stuckGame();
+    // The guest sends and the host recalls, so each sees the offer that he answers.
+    const shown = {host: {State: 'Out', Price: 0, ...offer}, 'guest-1': {State: 'None', Price: 0}};
+    const last = ({role}) => ({...draw, input: {...draw.input, campaign: {Rally: shown[role], Map: {}}}});
+    const lanBase = require('./campaign-headless-lan.cjs');
+    const peers = [{role: 'host'}, {role: 'guest-1'}];
+    const accepted = {runAction: {status: 'Accepted'}};
+    const {helpers: rows} = loadWith(lanFile, {...stubs,
+      './survivors-rendered.cjs': {...stubs['./survivors-rendered.cjs'], last, focus: async (state, peer) => last(peer)},
+      './campaign-solo.cjs': {helpers: {...driver.helpers,
+      ...helpers(label), after: async peer => last(peer), takesKey: () => true, SquadReturnsMs: driver.helpers.SquadReturnsMs}},
+    './campaign-headless-lan.cjs': {...lanBase, helpers: {...lanBase.helpers, caughtUp: async () => {},
+      converge: async () => ({})}},
+    './survivors-headless.cjs': {...require('./survivors-headless.cjs'), helpers: {
+      ...require('./survivors-headless.cjs').helpers, receipt: async () => accepted}}});
+    return rows.oneSquad({root: repository, peers, input: {records: []}, marks: new Map()}, 'id', 0,
+      {host: peers[0], guests: [peers[1]], first: {drawFrame: 1}}, {hold() {}, release: () => 0});
+  };
+  await t.test('the way home', () => assert.rejects(run('the way home', {}), /CAMPAIGN_TIME the way home after 120000/));
+  await t.test('the squad gets ready', () => assert.rejects(run('the squad gets ready',
+    {Reason: waits.reason, Stationed: 9, Needed: 8}), /CAMPAIGN_TIME the squad gets ready after 120000/));
+  await t.test('too few warriors', () => assert.rejects(run('the squad gets ready',
+    {Reason: waits.reason, Stationed: 7, Needed: 8}), /CAMPAIGN_HOPELESS the squad gets ready: .* 7 of 8 warriors/));
+  const {notCured} = lan.helpers;
+  assert.equal(notCured({Reason: waits.reason, Stationed: 8, Needed: 8}), null);
+  assert.equal(notCured({Reason: null}), null);
+  assert.equal(notCured({Reason: 'camp.money.need', Stationed: 9, Needed: 8}), 'camp.money.need');
+});
+
+test('PhysicalLoops_StateThatNeverComes_AreBounded', async t => {
+  const own = (row, more) => {
+    const {stubs, state} = stuckGame({row});
+    const draw = input => ({drawFrame: 1, controls: [], input});
+    const stub = {...stubs['./survivors-rendered.cjs'], last: () => draw(row), ...more(draw)};
+    return [loadWith(windowFile, {...stubs, './survivors-rendered.cjs': stub}), state, state.peers[0]];
+  };
+  await t.test('a recruit who is in no later record', async () => {
+    const camp = {campWindow: {Open: true, Tab: 'People', AtMainBuilding: true}, survivors: {Views: {}}};
+    const recruit = {Id: 'survivor-09', Ordinal: 9, Role: 'unassigned', AtMainBuilding: true, ControllerSlot: null};
+    let clicks = 0;
+    const [{buyWorkers}, ...rest] = own({...camp, survivors: {Views: {}, World: {People: []}}}, draw => ({
+      committed: async (peer, rule) => {
+        assert(++clicks < 50, 'STUB the loop never ends');
+        const row = {...camp, survivors: {Views: {}, World: {People: [recruit]}}};
+        assert(rule(row));
+        return draw(row);
+      }}));
+    await assert.rejects(buyWorkers(...rest, 3), /CAMPAIGN_WORKERS 0 and 3 bought are not 3/);
+    assert.equal(clicks, 3);
+  });
+  await t.test('a menu that Escape does not leave', async () => {
+    const row = {runMenu: {Open: true, Page: 'Main', Focused: 'Sound', Muted: true}};
+    let keys = 0;
+    const [{muteSound}, state, peer] = own(row, () => ({
+      tap: async (state, peer, code) => {
+        assert(++keys < 50, 'STUB the loop never ends');
+        row.runMenu.Page = code === 13 || keys > 1 && row.runMenu.Page === 'Main' ? 'Sound' : 'Main';
+      }, after: async () => {}}));
+    await assert.rejects(muteSound(state, peer, true), /CAMPAIGN_MENU Escape does not leave/);
+    assert.equal(peer.muted, true, 'the next run must turn the sound on');
+  });
+});
+
+// The same limit for every way in which a row can wait.
+test('LimitedRows_RowThatNeverEnds_FailsByItself', async t => {
+  const shared = require('../../tools/lan-checks/rendered.cjs');
+  const {waitFor} = require('../../tools/lan-checks/network.cjs');
+  const never = async peer => { while (true) await shared.until([peer], () => true, 'a loop'); };
+  const rows = {
+    'a wait with a longer limit': [peer => shared.until([peer], () => false, 'the door', 60_000), /: .*the door$/],
+    'a wait of the run': [peer => waitFor([peer], Date.now() + 60_000, () => false, 'the road'), /: .*the road/],
+    'a loop of short waits': [never, /: a loop$/],
+    'a row that swallows its errors': [async peer => {
+      for (let count = 0; count < 3; count++) await shared.until([peer], () => false, 'late', 60_000).catch(() => {});
+      await shared.until([peer], () => true, 'the next step');
+    }, /: late|: the next step/],
+  };
+  for (const [label, [body, reason]] of Object.entries(rows)) {
+    await t.test(label, async () => {
+      const peer = {role: 'solo', exit: null, error: null};
+      const limited = window.limitedRows({'campaign.solo.map': ({peers}) => body(peers[0])}, {'campaign.solo.map': 80});
+      const from = performance.now();
+      await assert.rejects(limited['campaign.solo.map']({peers: [peer]}, {}), error => {
+        assert.match(error.message, /^CAMPAIGN_ROW_LIMIT campaign\.solo\.map after 0\.08 s: /);
+        assert.match(error.message, reason);
+        return true;
+      });
+      assert(performance.now() - from < 5000);
+      assert(!('budget' in peer), 'the reset has a time of its own');
+    });
+  }
+  const limited = window.limitedRows({good: async () => 7, bad: async () => { throw new Error('OWN'); }},
+    {good: 1000, bad: 1000});
+  assert.equal(await limited.good({peers: [{}]}), 7);
+  await assert.rejects(limited.bad({peers: [{}]}), /^Error: OWN$/);
+});
+
+test('WindowRows_EachRow_HasItsLimit', async () => {
+  const stop = new Error('STUB_STEP');
+  for (const [file, name, peers] of [[soloFile, './campaign-window.cjs', ['solo']],
+    [lanFile, './campaign-solo.cjs', ['host', 'guest-1']]]) {
+    const seen = [];
+    const enter = (state, peer) => { seen.push(peer.budget(1e9)); return Promise.reject(stop); };
+    const own = file === soloFile ? {...window, enter} : {helpers: {...driver.helpers, enter, drawMark: () => 0}};
+    const {cases, helpers} = loadWith(file, {[name]: own});
+    for (const [id, invoke] of Object.entries(cases)) {
+      const state = {root: repository, directory: os.tmpdir(), port: 9, input: {records: []},
+        peers: peers.map(role => ({role}))};
+      await assert.rejects(invoke(state, {}), error => error === stop, id);
+      const left = seen.pop();
+      assert(left <= helpers.caseAllowanceMs[id] && left > helpers.caseAllowanceMs[id] - 10_000, id + ' has ' + left);
+    }
+  }
+});
+
+test('RowLoops_HostTimeWithoutALimit_IsNotAllowed', () => {
+  for (const file of [soloFile, lanFile, windowFile]) {
+    const text = fs.readFileSync(file, 'utf8');
+    const loops = text.match(/while \([^\n]*\) *(?:await|\{ *await) [\w.]*pass\([^\n]*/g) ?? [];
+    assert.deepEqual(loops, [], path.basename(file));
+  }
+});
+
+test('EnterRun_SoundLeftOff_IsTurnedOn', async () => {
+  const calls = [];
+  const real = require('./campaign-headless.cjs');
+  const {enter} = loadWith(windowFile, {'./survivors-rendered.cjs': {...rendered, enter: async () => ({drawFrame: 1}),
+    after: async () => {}, tap: async (state, peer, code) => {
+      calls.push(code);
+      const {runMenu} = shown.input;
+      if (code === 13 && runMenu.Page === 'Sound') runMenu.Muted = false;
+      else if (code === 13) Object.assign(runMenu, {Page: 'Sound', Focused: 'Mute'});
+      else if (runMenu.Page === 'Sound') Object.assign(runMenu, {Page: 'Main'});
+      else runMenu.Open = !runMenu.Open;
+    }, last: () => shown},
+  './campaign-headless.cjs': {...real, helpers: {...real.helpers, freshAudit: async () => ({}), auditRows: () => []}}});
+  const shown = {drawFrame: 1, focused: true, controls: [], input: {ready: true, survivors: {},
+    runMenu: {Open: false, Page: 'Main', Focused: 'Sound', Muted: true}}};
+  const peer = {role: 'solo', muted: true};
+  await enter({peers: [peer]}, peer, 'camp');
+  assert.deepEqual([shown.input.runMenu.Muted, shown.input.runMenu.Open, peer.muted], [false, false, false]);
+  const {length} = calls;
+  await enter({peers: [peer]}, peer, 'camp');
+  assert.equal(calls.length, length, 'a run with its sound gets no key');
+});
+
+test('MouseRelease_WindowWithoutFocus_FreesTheButton', () => {
+  const script = fs.readFileSync(path.join(repository, 'src/godot-game/tools/lan-checks/windows-input.ps1'), 'utf8');
+  const from = script.indexOf("'pointer' {");
+  const branch = script.slice(from, script.indexOf("'focus-sink' {", from));
+  assert.match(branch, /try \{ Move-OwnedPointer [^}]*\}\s*catch \{/);
+  const failed = branch.slice(branch.indexOf('catch {')).replace(/\s+/g, ' ');
+  for (const part of [
+    "$release -and $request.button -eq 'left' -and $mouseHeld) { [LanDesktop]::MouseButton($false);$mouseHeld=$false }",
+    "$release -and $request.button -eq 'right' -and $rightHeld) { [LanDesktop]::MouseButton($false,$true);"
+      + '$rightHeld=$false } throw }',
+  ]) assert(failed.includes(part), part);
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Judges of one step, each with the samples that it must refuse.
+
+test('PlaceUnderCard_NoFreeCellUnderTheCard_IsNone', async t => {
+  const Arrows = 39, Bag = 47;
+  const place = change => window.placeUnderCard(changed('cardBag', change), Arrows);
+  const good = window.placeUnderCard(recorded.cardBag, Arrows);
+  assert.equal(good.cell, 'storage 47 at 1,1');
+  const card = window.extent(window.found(recorded.cardBag, paths.card));
+  assert(good.point.x > card.left && good.point.x < card.right && good.point.y > card.top && good.point.y < card.bottom);
+  const board = at => at('InventoryWorkspace/InventoryPanels/CarriedStorage/Rows/Storages/Storage_' + Bag + '/ItemCells');
+  const none = {
+    'no card': draw => { draw.controls = draw.controls.filter(({path: name}) => name !== paths.card); },
+    'the card beside the storage': (draw, at) => move(at(paths.card), 0, 200),
+    'a storage that is not drawn': (draw, at) => { board(at).drawn = null; },
+    'a full storage': draw => { draw.input.survivors.Views['own.3'].Rows.push({Id: 900, Location: {Kind: 'container',
+      GridId: Bag, X: 0, Y: 0, Width: 4, Height: 4}}); },
+    'an item that is too high': draw => {
+      draw.input.survivors.Views.own.Rows.find(({Id}) => Id === Arrows).FootprintHeight = 5; },
+  };
+  for (const [label, change] of Object.entries(none)) {
+    await t.test(label, () => assert.equal(place(change), null));
+  }
+  assert.equal(window.placeUnderCard(recorded.cardBag, 9999), null, 'an item that nobody carries');
+  assert.equal(window.cellOf(recorded.cardBag.input, Arrows), 'slot right-hand');
+  assert.equal(window.cellOf(recorded.cardBag.input, 29), 'storage 47 at 0,0');
+  assert.equal(window.cellOf(recorded.cardBag.input, 9999), 'nowhere');
+});
+
+test('DropKept_DragThatProvesNothing_IsAViolation', () => {
+  const good = {cell: 'storage 47 at 1,1', before: 'slot right-hand', under: 'slot right-hand',
+    later: 'storage 47 at 1,1'};
+  const judge = change => window.dropKept({...good, ...change});
+  assert.equal(judge({}), null);
+  assert.match(judge({cell: undefined}), /cell/, 'no place under the card');
+  assert.match(judge({under: good.cell}), /went to storage 47 at 1,1 under the card/);
+  assert.match(judge({later: good.before}), /without the card the item is in slot right-hand/);
+  assert.match(judge({before: good.cell, under: good.cell}), /at the place already/);
+});
+
+test('KeyIgnored_SquadOrMoneyAfterTheKey_IsAViolation', () => {
+  const before = {State: 'None', Order: 'none', Money: 500, Request: 71};
+  const judge = change => window.keyIgnored({before, after: {...before, ...change}});
+  assert.equal(judge({}), null);
+  assert.match(judge({State: 'Out'}), /State went from None to Out/);
+  assert.match(judge({Order: 'assault.left.1'}), /Order went from none/);
+  assert.match(judge({Money: 475}), /Money went from 500 to 475/);
+  assert.match(judge({Request: 72}), /Request went from 71 to 72/, 'a request that the host refused');
+  assert.match(judge({Money: undefined}), /Money/);
+  const out = {...before, State: 'Out'};
+  assert.match(window.keyIgnored({before: out, after: out}), /before the key/);
+});
+
+test('ClipSeen_FewPicturesOrAGap_IsAViolation', () => {
+  const every = step => Array.from({length: Math.floor(window.DestructionMs / step)},
+    (value, index) => (index + 1) * step);
+  const judge = times => window.clipSeen({times});
+  assert.equal(judge(every(200)), null);
+  assert.equal(judge(every(350)), null, 'a slow PC');
+  assert.match(judge([]), /only 0 pictures/);
+  assert.match(judge(every(200).slice(0, 19)), /only 19 pictures/);
+  assert.match(judge(every(200).filter(time => time < 3000 || time > 4200)), /no picture from 2800 to 4400/);
+  assert.match(judge(every(200).filter(time => time > 1200)), /no picture from 0 to 1400/);
+  assert.match(judge(every(200).filter(time => time < 6000)), /no picture from 5800 to 7571/);
+});
+
+test('WordGone_OldWordOrLongWay_IsAViolation', () => {
+  const judge = (backAt, shows = false) => window.wordGone({toldAt: 1000, backAt, shows});
+  assert.equal(judge(5000), null);
+  assert.match(judge(5000, true), /old word shows again after 4000 ms/);
+  assert.match(judge(7000), /the way took 6000 ms/, 'after that time the word is gone anyway');
+  assert.match(judge(1000), /the way took 0 ms/);
+});
+
+test('Supplied_TenthArcher_IsAMeleeWarrior', () => {
+  const role = index => index < 3 ? 'melee-warrior' : 'warrior-archer';
+  const warriors = Array.from({length: 6}, (value, index) => ({SurvivorId: 's' + index,
+    Side: index % 2 ? 'Right' : 'Left'}));
+  const view = {world: {People: warriors.map(({SurvivorId}, index) => ({Id: SurvivorId, Role: role(index)}))}};
+  const roles = window.supplied(view, warriors, 24);
+  assert.equal(roles.length, 18);
+  assert.equal(roles.filter(name => name === 'warrior-archer').length, window.SiegeArchers - 3);
+  const [ammunition, stacks] = [60, 18];
+  const [jobs, start] = ['jobs', 'run'].map(name => fs.readFileSync(path.join(gameRoot, 'content/config',
+    name + '.json'), 'utf8'));
+  assert.match(jobs, new RegExp('"archerArrowReserve": ' + ammunition));
+  assert.match(start, /"item": "IT-02", "quantity": 240, "stackQuantity": 30, "stacks": 8/);
+  assert.match(fs.readFileSync(path.join(gameRoot, '../core/combat/CampCombatFixture.cs'), 'utf8'), /SiegeStock = 10;/);
+  assert.equal(window.SiegeArchers, stacks * 30 / ammunition, 'the arrows of the siege start');
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Copies of numbers and texts of the view, and the calls of the judges.
+
+test('PromptAndEffectNumbers_Judge_AreThoseOfTheView', () => {
+  const number = (file, name) => Number(sourceFile(file).match(new RegExp('const \\w+ ' + name + ' = ([\\d_]+);'))[1]
+    .replaceAll('_', ''));
+  assert.deepEqual([window.SplashMs, window.BurstMs, window.RefusalMs, window.DestructionMs],
+    [number('EffectLedger.cs', 'SplashMilliseconds'), number('EffectLedger.cs', 'BurstMilliseconds'),
+      number('RallyPrompt.cs', 'RefusalMilliseconds'), number('PortalStage.cs', 'DestructionMilliseconds')]);
+});
+
+test('OffersOf_EachState_HasTheWordsOfTheView', () => {
+  const text = sourceFile('RallyText.cs').replace(/\s+/g, ' ');
+  for (const part of [
+    'RallyReach.SendKind => copy.Text(id: "campaign.rally.sending")',
+    'RallyReach.RecallKind => copy.Text(id: "campaign.rally.recalling")',
+    'RallyOfferView.Out => copy.Text(id: usable ? "campaign.rally.recall" : "campaign.rally.recall-wait")',
+    'RallyOfferView.Returning when offer.Row.OnTheWay == 0 => copy.Text(id: "campaign.rally.blocked.returning")',
+    'RallyOfferView.Returning => copy.Format(id: "campaign.rally.returning"',
+    '_ => copy.Format(id: usable ? "campaign.rally.send" : "campaign.rally.send-blocked"',
+  ]) assert(text.includes(part), part);
+  const judge = draw => window.promptState(draw, draw.input.campaign.Rally);
+  const draws = [recorded.lanOffer, recorded.lanRecall, recorded.lanReturning];
+  assert.deepEqual(draws.map(judge), [null, null, null]);
+  assert.deepEqual(draws.map(window.takesKey), [true, true, false]);
+  const nobody = words => changed('lanReturning', (draw, at) => {
+    draw.input.campaign.Rally.OnTheWay = 0;
+    if (words) at(paths.rallyOffer).text = rendered.copy(words);
+  });
+  assert.equal(judge(nobody('campaign.rally.blocked.returning')), null, 'the order waits, and nobody is on his way');
+  assert.match(judge(nobody()), /does not fit the state Returning/);
+  assert.match(judge(changed('lanRecall', draw => { draw.input.campaign.Rally.State = 'None'; })), /does not fit|says/);
+});
+
+// A judge that no row calls proves nothing. The numbers are the calls in each file (and one is the definition of
+// `requireMarkers` and `requireMaps`), so a removed call fails here.
+test('RowFiles_EachJudge_IsCalled', async t => {
+  const Call = /requireRule\('(\w+)|\b(requireMarkers|requireMaps)\(state|\bwindow\.(crowdTimes)\(/g;
+  const wanted = {
+    [soloFile]: {requireMarkers: 4, markersOf: 1, clickedOnly: 2, skyOf: 1, crowdTimes: 1, nightSound: 1, clipSeen: 1,
+      quietDestruction: 1, keyIgnored: 1, dropKept: 1, defeatTakesInput: 1, noticeBox: 1},
+    [lanFile]: {tokensSpread: 1, requireMaps: 4, requireMarkers: 1, mapKept: 1, crowdTimes: 1, nightSound: 1,
+      refusedInPrompt: 1, wordGone: 1, spectatorFocus: 1},
+  };
+  for (const [file, expected] of Object.entries(wanted)) {
+    await t.test(path.basename(file), () => {
+      const count = {};
+      for (const [, ...names] of fs.readFileSync(file, 'utf8').matchAll(Call)) {
+        const name = names.find(Boolean);
+        count[name] = (count[name] ?? 0) + 1;
+      }
+      assert.deepEqual(count, expected);
+    });
+  }
+});
+
+test('LanFinish_HiddenFactOrGuestAudit_FailsTheRow', async () => {
+  const shared = require('./campaign-headless-lan.cjs');
+  const real = require('./campaign-headless.cjs');
+  const run = async change => {
+    const asked = [];
+    const {helpers: {finish}} = loadWith(lanFile, {
+      './campaign-headless.cjs': {...real, helpers: {...real.helpers, freshAudit: async () => ({Seed: 7}),
+        auditRows: () => [], allSteps: () => ['step']}},
+      './campaign-headless-lan.cjs': {...shared, helpers: {...shared.helpers, hiddenNames: () => ['name'],
+        hiddenFacts: (role, input) => { asked.push(role + ' ' + input); }, noGuestAudit: () => { asked.push('audit'); },
+        ...change}},
+      './survivors-rendered.cjs': {...rendered, finish: async (state, id, peers, start, facts) => facts},
+      './campaign-solo.cjs': {helpers: {...driver.helpers, drawsSince: (peer, mark, read) => ['a', 'b']
+        .map(input => read({input}))}}});
+    const facts = await finish({peers: [{role: 'host'}, {role: 'guest-1'}], marks: new Map([[{role: 'guest-1'}, 0]])},
+      'id', 0, {}, []);
+    return {asked, facts};
+  };
+  const {asked, facts} = await run({});
+  assert.deepEqual(asked, ['guest-1 a', 'guest-1 b', 'audit']);
+  assert.deepEqual([facts.searched, facts.steps], [{'guest-1': 2}, ['step']]);
+  const leak = () => { throw new Error('LEAK'); };
+  await assert.rejects(run({hiddenFacts: leak}), /LEAK/);
+  await assert.rejects(run({noGuestAudit: leak}), /LEAK/);
+});
