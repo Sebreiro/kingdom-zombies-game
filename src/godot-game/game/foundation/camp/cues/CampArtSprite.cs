@@ -4,8 +4,8 @@ namespace KingdomZombies.Foundation.Camp.Cues;
 internal sealed record CampArtSprite
 {
     /// <summary>
-    /// The layer of an animal, a carcass pile and the ruin of a portal: in front of the stain of a bloater, behind the
-    /// plants and the characters.
+    /// The layer of an animal, a carcass pile, the ruin of a portal and the stump of a tree: in front of the stain of a
+    /// bloater, behind the plants and the characters.
     /// </summary>
     internal const int Layer = 1;
 

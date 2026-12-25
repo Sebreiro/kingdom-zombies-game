@@ -25,8 +25,9 @@ namespace KingdomZombies.Verification.Tests;
 public sealed class EffectLedgerTests
 {
     /// <summary>
-    /// Animals, carcass piles and the ruin of a portal stand in front of a stain, and so do the plants and the living
-    /// portals of the map. The first three stay behind the plants.
+    /// Animals, carcass piles, stumps and the ruin of a portal stand in front of a stain, and so do the plants and the
+    /// living portals of the map. The first four stay behind the plants. The trees of the clearings are the background
+    /// and lie behind a stain.
     /// </summary>
     [Fact]
     public void Stain_AmongTheThingsOnTheGround_LiesBehindThem()
@@ -37,6 +38,10 @@ public sealed class EffectLedgerTests
         CampArtSprite.Layer.ShouldBeGreaterThan(expected: EffectLedger.StainLayer);
         CampArtSprite.Layer.ShouldBeLessThan(expected: plants);
         Math.Min(val1: plants, val2: portals).ShouldBeGreaterThan(expected: EffectLedger.StainLayer);
+        foreach (string tree in new[] { "left.clearing.1.trunk.0", "right.clearing.3.leaves.0" })
+        {
+            Z(art: art, id: tree).ShouldBeLessThan(expected: EffectLedger.StainLayer, customMessage: tree);
+        }
     }
 
     /// <summary>

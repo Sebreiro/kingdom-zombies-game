@@ -36,7 +36,9 @@ internal static class EffectLedger
     internal const double StainAlpha = 0.5;
 
     /// <summary>
-    /// The layer of a stain. It lies over the ground and the walls; everything else on the ground is in front of it.
+    /// The layer of a stain. It lies over the ground, the walls and the trees of the clearings, which are the layers
+    /// behind everybody. Everything else on the ground is in front of it: stumps, animals, carcass piles, plants and
+    /// portals.
     /// </summary>
     internal const int StainLayer = 0;
 

@@ -49,7 +49,8 @@ internal sealed class FoundationCampWorld : IDisposable
 
     /// <summary>
     /// Gets <c>{id}:{partKey}</c> for every drawn structure, plant layer count, clearing state, portal state, animal
-    /// clip or sprite, carcass sprite and archer body (frames.ndjson evidence).
+    /// clip or sprite, carcass sprite and archer body (frames.ndjson evidence). The entry of a carcass ends with the
+    /// layer of its sprite.
     /// </summary>
     internal IReadOnlyList<string> Drawn => _drawn.AsReadOnly();
 
@@ -241,9 +242,9 @@ internal sealed class FoundationCampWorld : IDisposable
             string key = CampArtLayout.Stump(trunk: trunk.Part);
             AtlasTexture texture = _assets.Part(pack: Art.Environment, key: key);
             float size = (float)CampArtScale.Pixels(factor: CampArtScale.Of(pack: Art.Environment, key: key));
-            _ = Sprite(parent: group, texture: texture, position: new Vector2(x: pivot.X
+            Sprite(parent: group, texture: texture, position: new Vector2(x: pivot.X
                     - (float)(CampArtLayout.TrunkMiddle(part: key) * size), y: (CampArtLayout.TreeMargin
-                            - texture.Region.Size.Y) * size), facing: 1, scale: size);
+                            - texture.Region.Size.Y) * size), facing: 1, scale: size).ZIndex = CampArtSprite.Layer;
             return;
         }
 
@@ -358,7 +359,8 @@ internal sealed class FoundationCampWorld : IDisposable
 
         _groups.Place(name: name, position: new Vector2(x: scene.Local(x: row.GetProperty(propertyName: "X")
                 .GetDecimal()), y: scene.Height(y: row.GetProperty(propertyName: "Y").GetDecimal())));
-        _drawn.Add(item: id + ":" + sprite.Id);
+        _drawn.Add(item: id + ":" + sprite.Id + ":layer-" + _root.GetNode<Node2D>(path: name).GetChild<Sprite2D>(idx: 0)
+                .ZIndex.ToString(provider: CultureInfo.InvariantCulture));
     }
 
     /// <summary>
