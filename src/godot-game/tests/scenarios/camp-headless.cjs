@@ -880,7 +880,8 @@ async function roles(state) {
   assert.equal(allBows, bows + 1, 'no bow was created (the armed hunters and the ranged stand-in)');
   // A job changes wherever the survivor is: the hunter away from the camp is a gatherer at once and pays once, then it
   // walks home with its bow. A request that still names the old job is refused, and so is the own job.
-  const isAway = (row, id) => !person(row, id).AtMainBuilding && person(row, id).Activity === 'Hunting';
+  // The hunter is far enough out that it is still on its way home when the two refused requests are answered.
+  const isAway = (row, id) => person(row, id).Activity === 'Hunting' && Math.abs(xOf(row, id)) >= 10_000;
   const away = await waitCamp(state, peer, row => armed.some(id => isAway(row, id)), 'a hunter away',
     {limitMs: 60_000});
   const awayId = armed.find(id => isAway(away, id));
@@ -1498,8 +1499,15 @@ async function strike(state, peer, target) {
   return result;
 }
 
+// An arrow of the stand-in is still on its way to the structure. Arrows at the stand-in fly the other way.
+const arrowFlies = (row, target) => {
+  const way = site(row, target).X - xOf(row, 'fixture.camp.ranged');
+  return world(row).Arrows.some(entry => entry.VelocityX * way > 0);
+};
+
 // Fires up to `count` arrows at a structure (or until `stop` holds), each only once `clear` holds on a committed
-// frame (no ordinary survivor between the stand-in and the target), stepping through flight and the bow interval.
+// frame (no ordinary survivor between the stand-in and the target), stepping through flight and the bow interval. A
+// far arrow flies longer than that, and the next shot waits for it: the structure may be gone with this hit.
 async function volley(state, peer, target, count, clear, label, stop = () => false) {
   const shots = [];
   for (let index = 0; index < count && !stop(current(peer)); index++) {
@@ -1508,7 +1516,11 @@ async function volley(state, peer, target, count, clear, label, stop = () => fal
     shots.push({frame: ready.frame, Elapsed: elapsedOf(ready), health: site(ready, target)?.Health,
       status: (await strike(state, peer, target)).runAction.status});
     await step(state, peer, NearStepMs, 'arrow flight');
-    await step(state, peer, MeleeStepMs, 'bow interval');
+    const later = await step(state, peer, MeleeStepMs, 'bow interval');
+    if (arrowFlies(later, target)) {
+      await waitCamp(state, peer, row => !arrowFlies(row, target), label + ': the arrow lands',
+        {near: MeleeStepMs, limitMs: 10_000});
+    }
   }
   return shots;
 }
@@ -3225,10 +3237,10 @@ module.exports = {
   helpers: {nextStep, advance, waitCamp, ledger, cueEntries, convergence, enter, join, campAction, withdraw, activate,
     tap, hold, move, camp, person, site, money, campView, stream, sample, step, content, world, tracked, stash,
     elapsedOf, summary, toMain, openCamp, campTab, closeCamp, press, standAt, openSite, closeSite, siteOrder, volley,
-    shoot, header, eligibility, foodStock, siteX, tierOf, bowDamage, allWest, eventsOf, campContent, orderControl,
-    rolePrice, recruitPrice, unassigned, settled, depositsBeforeWork, jobSteps, job, assignRole, employ, hire, crew,
-    hammerOf, recruitPress, recruitAtMain, orderBarracks, barracksStands, buildBarracks, barracksPlaces, fetchTool,
-    giveTool, onlyWorkersWork, holds, lacks, barracksId, sawmillId, workshopId, workOf, judgeInside, judgePlaces,
+    shoot, header, eligibility, foodStock, siteX, tierOf, bowDamage, allWest, arrowFlies, eventsOf, campContent,
+    orderControl, rolePrice, recruitPrice, unassigned, settled, depositsBeforeWork, jobSteps, job, assignRole, employ,
+    hire, crew, hammerOf, recruitPress, recruitAtMain, orderBarracks, barracksStands, buildBarracks, barracksPlaces,
+    fetchTool, giveTool, onlyWorkersWork, holds, lacks, barracksId, sawmillId, workshopId, workOf, judgeInside, judgePlaces,
     judgeNight, judgeCalm, judgeAlarm, judgeSawmill, finishedOf, judgeBench, judgeWorkers, judgeForaging,
     judgeJobLimits, judgePick, judgeGuardWeapons, benchTile, craft, openBench, orderBuilding, siteStands, ringBell,
     bellReady, takeItems, compact},

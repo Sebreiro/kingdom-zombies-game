@@ -431,6 +431,16 @@ test('HeadlessDriver_Budget_SumsSelectedCaseAllowances', () => {
   assert.throws(() => headless.budgetMs(['camp.headless.unknown']), /HEADLESS_BUDGET_CASE/);
 });
 
+test('HeadlessDriver_ArrowFlies_CountsOnlyTheArrowsOfTheStandIn', () => {
+  const {arrowFlies} = headless.helpers;
+  const row = (from, ...speeds) => ({survivors: {World: {Actors: [{Id: 'fixture.camp.ranged', X: from}],
+    Sites: [{Id: 'left.barracks.1', X: -6700}], Arrows: speeds.map((VelocityX, Id) => ({Id, VelocityX}))}}});
+  assert.equal(arrowFlies(row(-40_000), 'left.barracks.1'), false);
+  assert.equal(arrowFlies(row(-40_000, -23.8), 'left.barracks.1'), false, 'an arrow at the stand-in');
+  assert.equal(arrowFlies(row(-40_000, -23.8, 23.8), 'left.barracks.1'), true);
+  assert.equal(arrowFlies(row(40_000, -23.8), 'left.barracks.1'), true, 'the stand-in on the other side');
+});
+
 // The two-peer headless driver (07-27 Task 4; the host and guest-1 since 07-29 K-21, D-27): catalog order,
 // convergence and race judgments on fake frames.
 const lan = require('./camp-headless-lan.cjs');
