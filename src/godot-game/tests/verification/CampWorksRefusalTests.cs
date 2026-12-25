@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Camp.Works;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Session;
@@ -198,6 +199,38 @@ public sealed class CampWorksRefusalTests
         {
             Refuse(session: session, baseline: baseline, problem: "INSIDE", edit: edit);
         }
+    }
+
+    /// <summary>
+    /// A guard, a dead person and a zombie are never inside a building. The guard and the dead person have the same
+    /// record in the document that lets a lumberjack in.
+    /// </summary>
+    [Fact]
+    public void Restore_GuardDeadOrZombieInside_IsRefused()
+    {
+        FoundationSession session = CampWorksSnapshotTests.Busy();
+        Refuse(session: session, baseline: session.CaptureRunSnapshot(), problem: "INSIDE", edit: root =>
+                CampSafetyTests.Survivor(root: root, id: Second)["Role"] = "melee-warrior");
+        session = WithTheDead();
+        _ = CampCrew.Building(session: session, kind: SiteKind.Sawmill);
+        byte[] baseline = session.CaptureRunSnapshot();
+        Refuse(session: session, baseline: baseline, problem: "INSIDE", edit: root =>
+        {
+            CampSafetyTests.Survivor(root: root, id: Third)["InsideId"] = Sawmill;
+            JsonArray rows = CampSafetyTests.Activities(root: root);
+            foreach (JsonNode? old in rows.Where(predicate: row => CampSafetyTests.Same(left: row.ShouldNotBeNull()[
+                    "SurvivorId"].ShouldNotBeNull().GetValue<string>(), right: Third)).ToArray())
+            {
+                _ = rows.Remove(item: old);
+            }
+
+            JsonNode record = CampSafetyTests.ActivityRow(id: Third, kind: CampActivityKind.Sawing, target: Sawmill,
+                    cargo: []);
+            record["Stage"] = 1;
+            rows.Add(item: record);
+        });
+        Refuse(session: session, baseline: baseline, problem: "INSIDE", edit: root =>
+                CampSafetyTests.Survivor(root: root, id: "killer")["InsideId"] = Main);
     }
 
     /// <summary>

@@ -2,6 +2,7 @@ using System.Linq;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Works;
+using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
 using Shouldly;
 using Xunit;
@@ -60,7 +61,10 @@ public sealed class CampBellReturnTests
         CampReservesTests.Activity(session: session, survivorId: Second).Cargo.ShouldBeEmpty();
     }
 
-    /// <summary>A borrower that dies in the alarm leaves the list. Nobody has to bring its club back.</summary>
+    /// <summary>
+    /// A borrower that dies in the alarm leaves the list, and its club drops with the body. Nobody has to bring it
+    /// back.
+    /// </summary>
     [Fact]
     public void AlarmEnds_DeadBorrower_LeavesTheList()
     {
@@ -71,6 +75,11 @@ public sealed class CampBellReturnTests
         CampSafetyTests.Threat(session: session, id: "killer", x: -8500);
         session.TryUpdateVitals(survivorId: Second, health: 1, stamina: 100).ShouldBeTrue();
         session.AttackUncontrolled(survivorId: "killer", sequence: 1).Hits.Single().Lethal.ShouldBeTrue();
+        string corpse = SurvivorsDeathTests.Loot(session: session).Deaths[Second].CorpseId;
+        session.Inventory.Items.Where(predicate: item => CampSafetyTests.Same(left: item.DefinitionId, right: Club)
+                && session.Inventory.PathTo(itemId: item.Id)?.Root is CorpseEquipment body
+                && CampSafetyTests.Same(left: body.CorpseId, right: corpse)).Sum(selector: item => item.Quantity)
+                .ShouldBe(expected: 1);
         CampHuntTests.Until(session: session, done: () => CampSafetyTests.Root(session: session).World.Hostiles
                 .IsEmpty, limit: 15);
         Returned(session: session);

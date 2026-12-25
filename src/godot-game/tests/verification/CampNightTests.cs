@@ -192,7 +192,8 @@ public sealed class CampNightTests
 
     /// <summary>
     /// When no building stands, the survivor waits where it is and does not work: the worker does not go to its paid
-    /// frame, and the gatherer does not go to a plant.
+    /// frame, and the gatherer does not go to a plant. A run without its main building goes on until Phase 8 brings the
+    /// defeat of the specification.
     /// </summary>
     [Fact]
     public void Nightfall_NoBuildingStands_EverybodyWaitsWithoutWork()

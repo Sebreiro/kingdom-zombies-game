@@ -163,6 +163,27 @@ public sealed class CampWorkshopTests
     }
 
     /// <summary>
+    /// The bell calls the master away from the bench. The begun product, the wood and the queue stay as they are, and
+    /// after the alarm the master goes on with the same product.
+    /// </summary>
+    [Fact]
+    public void Alarm_StopsTheWorkUntilItIsOver()
+    {
+        FoundationSession session = Crafting();
+        Put(session: session, wood: 10, queue: [Axe, Club], work: 20_000);
+        Alarm(session: session);
+        CampHuntTests.Stepped(session: session);
+        Doing(session: session, id: Second).kind.ShouldBe(expected: CampActivityKind.Mustering);
+        decimal begun = Bench(session: session).Work;
+        begun.ShouldBeInRange(from: 20_000, to: 21_000);
+        Calm(session: session);
+        Bench(session: session).Work.ShouldBe(expected: begun);
+        CampHuntTests.Until(session: session, done: () => Bench(session: session).Work > begun, limit: 15);
+        (Bench(session: session).Work, Bench(session: session).Wood).ShouldBe(expected: (begun + 1000, 10));
+        Bench(session: session).Queue.ShouldBe(expected: [Axe, Club]);
+    }
+
+    /// <summary>
     /// Only a workshop master makes products. Another survivor at the bench makes nothing, and neither does a master
     /// that a player controls.
     /// </summary>

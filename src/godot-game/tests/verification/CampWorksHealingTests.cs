@@ -207,6 +207,23 @@ public sealed class CampWorksHealingTests
     }
 
     /// <summary>
+    /// A saved lumberjack that stands outside but may go in is taken as it is. The next step lets it in, and it saws.
+    /// </summary>
+    [Fact]
+    public void Inside_OutsideAtTheDoor_GoesInAtTheNextStep()
+    {
+        FoundationSession session = Sawing(tier: 1, ids: Second);
+        CampSafetyTests.Seed(session: session, edit: root => CampSafetyTests.Survivor(root: root, id: Second)[
+                "InsideId"] = null);
+        Inside(session: session, id: Second).ShouldBeNull();
+        decimal begun = Stored(session: session).work;
+        CampHuntTests.Stepped(session: session);
+        Inside(session: session, id: Second).ShouldBe(expected: Sawmill);
+        CampHuntTests.Stepped(session: session);
+        Stored(session: session).work.ShouldBeGreaterThan(expected: begun);
+    }
+
+    /// <summary>
     /// A lumberjack that is inside but not in the shorter reach of today is outside at the next step. It walks closer
     /// and goes in again.
     /// </summary>

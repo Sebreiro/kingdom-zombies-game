@@ -2216,7 +2216,8 @@ const recipeOf = (config, product) => config.buildings.workshop.recipes.find(ent
 const shelfOf = (config, row) => row.Products.reduce((total, entry) => total
   + Math.ceil(entry.Quantity / recipeOf(config, entry.DefinitionId).quantity), 0);
 
-// Everybody inside a building is counted by that building and by no other one, and has no body in the world.
+// Everybody inside a building is counted by that building and by no other one, and has no body in the world. Only the
+// main building takes more people than it has places, because the rest of the camp sleeps there (specification 17.9).
 function judgeInside(rows) {
   let most = 0;
   for (const row of rows) {
@@ -2225,7 +2226,8 @@ function judgeInside(rows) {
         && ['Sheltering', 'Sawing'].includes(entry.Activity));
       assert.equal(work.Inside, inside.length, 'CAMP_INSIDE ' + work.Id + ' at ' + row.Elapsed);
       const room = work.Places ?? work.WorkerLimit;
-      assert(work.Inside <= room, 'CAMP_INSIDE ' + work.Id + ' holds ' + work.Inside + ' of ' + room);
+      assert(work.Id === 'main' || work.Inside <= room,
+        'CAMP_INSIDE ' + work.Id + ' holds ' + work.Inside + ' of ' + room);
       most = Math.max(most, work.Inside);
     }
   }
@@ -2576,8 +2578,11 @@ function judgeSawmill(rows, {lumberjacks, evening}, config) {
     assert(!now.Working || !row.Clock.Night && now.Inside > 0, 'CAMP_SAWMILL works at ' + row.Elapsed);
     if (now.Wood < was.Wood) {
       assert(row.Elapsed >= evening, 'CAMP_SAWMILL wood leaves at ' + row.Elapsed + ' before the evening');
-      assert(was.Wood - now.Wood <= carryPerTrip * lumberjacks.length,
-        'CAMP_SAWMILL a trip of ' + (was.Wood - now.Wood));
+      // The wood leaves in the step in which a lumberjack begins to carry, at most one load for each that does.
+      const starts = lumberjacks.filter(id => personIn(row, id)?.Activity === 'Delivering'
+        && personIn(previous, id)?.Activity !== 'Delivering').length;
+      assert(was.Wood - now.Wood <= carryPerTrip * starts,
+        'CAMP_SAWMILL a trip of ' + (was.Wood - now.Wood) + ' for ' + starts);
     }
     if (row.Elapsed < evening) {
       const [low, high] = [was.Inside, now.Inside].sort((left, right) => left - right);
@@ -2917,9 +2922,12 @@ async function workers(state) {
 }
 
 // The trips of one gatherer: a trip starts only by day and when no plant that it may reach has food, the search lies
-// outside the camp at the given distance and takes its time, and there is none at night.
+// outside the camp at the given distance and takes its time, and there is none at night. The gatherer never walks past
+// its spot. It stops up to one step before it, so in steps of NearStepMs the place can be that much nearer. The pure
+// foraging tests compare the drawn distance itself.
 function judgeForaging(rows, id, config) {
   const {searchSeconds, minimumUnits, maximumUnits} = config.buildings.foraging;
+  const nearest = (minimumUnits - config.survivors.walkSpeedUnitsPerSecond * NearStepMs / 1000) * SubunitsPerUnit;
   const danger = config.survivors.safeEnemyDistanceUnits * SubunitsPerUnit;
   const plants = new Map(config.map.plants.map(plant => [plant.id, plant.x * SubunitsPerUnit]));
   const reachable = row => row.Plants.filter(plant => plant.Stock > 0 && !row.Actors.some(entry => entry.Hostile
@@ -2946,7 +2954,7 @@ function judgeForaging(rows, id, config) {
   const searched = trips.filter(entry => entry.stand >= (searchSeconds - 1) * 1000);
   assert(searched.length > 0, 'CAMP_FORAGE no whole search');
   for (const entry of searched) {
-    assert(entry.beyond >= (minimumUnits - 3) * SubunitsPerUnit && entry.beyond <= (maximumUnits + 1) * SubunitsPerUnit,
+    assert(entry.beyond >= nearest && entry.beyond <= maximumUnits * SubunitsPerUnit,
       'CAMP_FORAGE a search ' + entry.beyond + ' outside the border');
   }
   return {trips: trips.length, searched};

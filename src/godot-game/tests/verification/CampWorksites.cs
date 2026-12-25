@@ -47,11 +47,13 @@ internal static class CampWorksites
     }
 
     /// <summary>
-    /// Starts the yard with a sawmill and these lumberjacks, who went inside in the first second of the day.
+    /// Starts the yard with a main building and a sawmill of this level and these lumberjacks, who went inside in the
+    /// first second of the day.
     /// </summary>
     internal static FoundationSession Sawing(int tier, params string[] ids)
     {
         FoundationSession session = Yard();
+        CampRepairTests.Completed(session: session, id: RunCampSites.MainId, tier: tier);
         CampCrew.Building(session: session, kind: SiteKind.Sawmill, tier: tier).ShouldBe(expected: Sawmill);
         CampCrew.Employ(session: session, role: "lumberjack", ids: ids);
         foreach (string id in ids)

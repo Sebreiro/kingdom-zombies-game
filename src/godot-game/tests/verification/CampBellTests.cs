@@ -1,11 +1,14 @@
 using System;
 using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Actions;
 using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Camp.Works;
+using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 using Shouldly;
@@ -39,6 +42,44 @@ public sealed class CampBellTests
         (alarm.RungAt, alarm.QuietSince).ShouldBe(expected: (1000L, 1000L));
         CampPaymentTests.Carried(session: session).ShouldBe(expected: 5);
         Told(session: session, kind: CampEventKind.AlarmRung).ShouldBe(expected: [(1000L, Main)]);
+    }
+
+    /// <summary>
+    /// A guest rings the bell as the host does, and the world that both players get has the sign and one ring. A ring
+    /// of the host in the same alarm is refused. The end of the alarm is in that world too.
+    /// </summary>
+    [Fact]
+    public void Ring_ByAGuest_BothPlayersGetTheAlarm()
+    {
+        FoundationSession session = Camp();
+        ItemActionController guest = SurvivorsDeathTests.Join(session: session);
+        CampReservesTests.Place(session: session, survivorId: Second, x: 4001);
+        Ring(session: session, controller: guest).ShouldBe(expected: (CampActionStatus.OutOfReach, false));
+        Sign(session: session).ShouldBeFalse();
+        CampReservesTests.Place(session: session, survivorId: Second, x: 2000);
+        Ring(session: session, sequence: 2, controller: guest).ShouldBe(expected: (CampActionStatus.Accepted, false));
+        Sign(session: session).ShouldBeTrue();
+        Heard(session: session).ShouldBe(expected: ["AlarmRung"]);
+        Ring(session: session).ShouldBe(expected: (CampActionStatus.AlarmActive, false));
+        Heard(session: session).ShouldBe(expected: ["AlarmRung"]);
+        Calm(session: session);
+        Sign(session: session).ShouldBeFalse();
+        Heard(session: session).ShouldBe(expected: ["AlarmRung", "AlarmEnded"]);
+    }
+
+    /// <summary>Two players ring at the same moment: one of them starts the alarm, and the bell rings once.</summary>
+    [Fact]
+    public async Task Ring_ByTwoPlayersAtOnce_StartsOneAlarm()
+    {
+        FoundationSession session = Camp();
+        ItemActionController guest = SurvivorsDeathTests.Join(session: session);
+        CampReservesTests.Place(session: session, survivorId: Second, x: 2000);
+        Task<(CampActionStatus status, bool replayed)> host = Task.Run(function: () => Ring(session: session));
+        Task<(CampActionStatus status, bool replayed)> other = Task.Run(function: () => Ring(session: session,
+                controller: guest));
+        (await Task.WhenAll(tasks: [host, other])).ShouldBe(expected: [(CampActionStatus.Accepted, false),
+            (CampActionStatus.AlarmActive, false)], ignoreOrder: true);
+        Heard(session: session).ShouldBe(expected: ["AlarmRung"]);
     }
 
     /// <summary>
@@ -215,8 +256,8 @@ public sealed class CampBellTests
     }
 
     /// <summary>
-    /// Nightfall during the alarm sends nobody inside. When the alarm is over the people bring the weapons back and
-    /// go to sleep in the same night.
+    /// Nightfall does not end the alarm and sends nobody inside: the alarm ends 20 seconds after the ring, as by day.
+    /// Then the people bring the weapons back and go to sleep in the same night.
     /// </summary>
     [Fact]
     public void Alarm_Nightfall_SendsNobodyInsideUntilItIsOver()
@@ -225,17 +266,20 @@ public sealed class CampBellTests
         CampSafetyTests.StepTo(session: session, elapsed: Dusk - 5000);
         Alarm(session: session);
         CampSafetyTests.StepTo(session: session, elapsed: Dusk);
-        while (Alarmed(session: session))
+        CampSafetyTests.Root(session: session).Camp.Clock.Night.ShouldBeTrue();
+        for (int step = 0; step < 15; step++)
         {
+            Alarmed(session: session).ShouldBeTrue(customMessage: $"step {step}");
             foreach (string id in _others)
             {
                 Inside(session: session, id: id).ShouldBeNull(customMessage: id);
             }
 
-            CampReservesTests.Now(session: session).ShouldBeLessThan(expected: Dusk + 30_000);
             CampHuntTests.Stepped(session: session);
         }
 
+        Alarmed(session: session).ShouldBeFalse();
+        Told(session: session, kind: CampEventKind.AlarmEnded).ShouldBe(expected: [(Dusk + 15_000L, Main)]);
         Sleep(session: session, ids: _others);
         foreach (string id in _others)
         {
@@ -374,6 +418,28 @@ public sealed class CampBellTests
                 activity: bundle.Camp.People.ActivityOf(survivorId: Second).ShouldNotBeNull(), goods: "test",
                 fits: inventory => !inventory.CarriedBy(survivorId: Second).Any(predicate: item =>
                         CampSafetyTests.Same(left: item.DefinitionId, right: Scraps)));
+    }
+
+    /// <summary>Reads the sign of the alarm from the world that every player gets.</summary>
+    private static bool Sign(FoundationSession session)
+    {
+        return Public(session: session, collection: "Works").Single(predicate: row => CampSafetyTests.Same(
+                left: row.GetProperty(propertyName: "Id").GetString(), right: Main))
+                .GetProperty(propertyName: "Alarm").GetBoolean();
+    }
+
+    /// <summary>Lists the events of the bell in the world that every player gets.</summary>
+    private static string[] Heard(FoundationSession session)
+    {
+        return [.. Public(session: session, collection: "CampEvents").Select(selector: row => row.GetProperty(
+                propertyName: "Kind").GetString().ShouldNotBeNull()).Where(predicate: kind => kind.StartsWith(
+                        value: "Alarm", comparisonType: StringComparison.Ordinal))];
+    }
+
+    private static JsonElement[] Public(FoundationSession session, string collection)
+    {
+        return [.. session.ReadRunPublic().ShouldNotBeNull().world.GetProperty(propertyName: collection)
+                .EnumerateArray()];
     }
 
     /// <summary>Lists the time and the subject of every event of the kind.</summary>

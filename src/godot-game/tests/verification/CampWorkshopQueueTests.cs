@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Inventory;
@@ -145,6 +146,28 @@ public sealed class CampWorkshopQueueTests
         TakeBack(session: session, sequence: 2, position: 0, product: Axe).ShouldBe(
                 expected: CampActionStatus.NotEligible);
         Bench(session: session).Queue.ShouldBe(expected: [Hammer]);
+    }
+
+    /// <summary>
+    /// One place is free, and two players click on a product at the same time. One product joins, and the other click
+    /// is told that the queue is full.
+    /// </summary>
+    [Fact]
+    public async Task TwoPlayers_ClickForTheLastPlace_OneGetsIt()
+    {
+        FoundationSession session = AtWorkshop();
+        ItemActionController guest = SurvivorsDeathTests.Join(session: session);
+        CampReservesTests.Place(session: session, survivorId: Second, x: 7000);
+        string[] seven = [.. Enumerable.Repeat(element: Arrows, count: 7)];
+        Put(session: session, wood: 0, queue: seven);
+        Task<(CampActionStatus status, bool replayed)> host = Task.Run(function: () => Craft(session: session,
+                sequence: 1, product: Axe));
+        Task<(CampActionStatus status, bool replayed)> other = Task.Run(function: () => Craft(session: session,
+                sequence: 1, product: Hammer, controller: guest));
+        (await Task.WhenAll(tasks: [host, other])).ShouldBe(expected: [(CampActionStatus.Accepted, false),
+            (CampActionStatus.QueueFull, false)], ignoreOrder: true);
+        Bench(session: session).Queue.ShouldBe(expected: [.. seven, (await host).status == CampActionStatus.Accepted
+                ? Axe : Hammer]);
     }
 
     /// <summary>

@@ -141,11 +141,26 @@ public sealed class CampJobsFixtureTests
         FoundationSession session = CampSafetyTests.Camp();
         CampCrew.Building(session: session, kind: SiteKind.Barracks).ShouldBe(expected: "left.barracks.1");
         RunCampPeople.Counts(root: CampRecruitTests.Root(session: session)).PopulationCap.ShouldBe(expected: 16);
+        CampRepairTests.Completed(session: session, id: RunCampSites.MainId, tier: 2);
         CampCrew.Building(session: session, kind: SiteKind.Sawmill, tier: 2).ShouldBe(expected: "right.sawmill.1");
         RunPublication root = CampRecruitTests.Root(session: session);
         CampJobLimits.Vacancy(root: root, role: root.Definitions.Camp.Jobs.Roles.Single(predicate: role =>
                 role.Id is "lumberjack")).ShouldBe(expected: CampActionStatus.Accepted);
-        Standing(root: root).ShouldBe(expected: [(SiteKind.Main, 1), (SiteKind.Barracks, 1), (SiteKind.Sawmill, 2)]);
+        Standing(root: root).ShouldBe(expected: [(SiteKind.Main, 2), (SiteKind.Barracks, 1), (SiteKind.Sawmill, 2)]);
+    }
+
+    /// <summary>
+    /// The helper makes no camp that the game cannot have: a level that needs a higher main building is refused, and
+    /// the run stays as it is.
+    /// </summary>
+    [Fact]
+    public void Crew_Building_NeedsTheMainBuildingOfItsLevel()
+    {
+        FoundationSession session = CampSafetyTests.Camp();
+        RunPublication before = CampRecruitTests.Root(session: session);
+        _ = Should.Throw<ShouldAssertException>(actual: () => CampCrew.Building(session: session,
+                kind: SiteKind.Sawmill, tier: 2));
+        CampRecruitTests.Root(session: session).ShouldBeSameAs(expected: before);
     }
 
     private static FoundationSession Camp()

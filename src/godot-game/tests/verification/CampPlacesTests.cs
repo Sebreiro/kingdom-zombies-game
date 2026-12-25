@@ -92,6 +92,7 @@ public sealed class CampPlacesTests
     {
         FoundationSession session = Camp();
         CampRecruitTests.Grow(session: session, count: 4, role: "unassigned");
+        CampRepairTests.Completed(session: session, id: RunCampSites.MainId, tier: tier);
         _ = CampCrew.Building(session: session, kind: SiteKind.Sawmill, tier: tier);
         _ = CampRecruitTests.Fund(session: session, amount: 100);
         for (int index = 0; index < limit; index++)
@@ -144,6 +145,7 @@ public sealed class CampPlacesTests
     public void SawmillJob_SawmillFalls_HoldersKeepTheJobAndNobodyNewGetsIt()
     {
         FoundationSession session = Camp();
+        CampRepairTests.Completed(session: session, id: RunCampSites.MainId, tier: 2);
         _ = CampCrew.Building(session: session, kind: SiteKind.Sawmill, tier: 2);
         CampRecruitTests.Assign(session: session, role: "lumberjack", ids: [Second, Third]);
         _ = CampRecruitTests.Fund(session: session, amount: 10);
@@ -156,6 +158,11 @@ public sealed class CampPlacesTests
         }
 
         ExpectFull(session: session, sequence: 1, id: Fourth, role: "lumberjack", price: 10);
+        _ = CampCrew.Building(session: session, kind: SiteKind.Sawmill);
+        ExpectFull(session: session, sequence: 2, id: Fourth, role: "lumberjack", price: 10);
+        _ = CampCrew.Building(session: session, kind: SiteKind.Sawmill, tier: 2);
+        Assign(session: session, sequence: 3, id: Fourth, role: "lumberjack", price: 10).ShouldBe(
+                expected: CampActionStatus.Accepted);
     }
 
     /// <summary>A lumberjack that a player controls keeps its job, so it still takes a place of the sawmill.</summary>

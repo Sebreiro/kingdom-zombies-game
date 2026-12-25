@@ -46,7 +46,10 @@ public sealed class CampDefinitionsTests
         ]);
     }
 
-    /// <summary>A missing or invalid time document, or an invalid opening field, stops run creation.</summary>
+    /// <summary>
+    /// A missing or invalid time document, or an invalid opening field, stops run creation. A cap of nine people is
+    /// enough for the six at the start, but not for the ten places of the last main building.
+    /// </summary>
     [Fact]
     public void CampDefinitions_InvalidTimeOrOpening_RejectBeforeSession()
     {
@@ -77,6 +80,8 @@ public sealed class CampDefinitionsTests
                 field: "initialMainTier");
         RejectChange(path: run, original: "\"recruitedSurvivorCap\": 100", changed: "\"recruitedSurvivorCap\": 5",
                 field: "recruitedSurvivorCap");
+        RejectChange(path: run, original: "\"recruitedSurvivorCap\": 100", changed: "\"recruitedSurvivorCap\": 9",
+                field: "placesByMainTier", reported: "content/config/jobs.json");
     }
 
     /// <summary>The packaged DT-07 document yields typed recruitment, roles, equipment, work and hauling.</summary>

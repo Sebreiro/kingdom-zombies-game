@@ -160,8 +160,8 @@ public sealed class CampNightRestTests
     }
 
     /// <summary>
-    /// A sleeper that gets a guard job is outside with the job change and frees its place at once. A sleeper that
-    /// gets another job sleeps on.
+    /// A sleeper that gets a guard job is outside with the job change and frees its place at once. It takes a weapon
+    /// from the stash and guards in the same night. A sleeper that gets another job sleeps on.
     /// </summary>
     [Fact]
     public void Night_JobChangeOfASleeper_OnlyANewGuardGetsUp()
@@ -179,11 +179,15 @@ public sealed class CampNightRestTests
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         Inside(session: session, id: Third).ShouldBeNull();
         Free(session: session).ShouldBeTrue();
-        for (int step = 0; step < 10; step++)
+        CampRolesTests.NoUpgrades(session: session);
+        CampHuntTests.Until(session: session, done: () =>
         {
-            CampHuntTests.Stepped(session: session);
             Inside(session: session, id: Third).ShouldBeNull();
-        }
+            return Doing(session: session, id: Third).kind == CampActivityKind.Guarding;
+        }, limit: 30);
+        Hands(session: session, id: Third).ShouldNotBeEmpty();
+        CampSafetyTests.Root(session: session).Camp.Clock.Night.ShouldBeTrue();
+        Inside(session: session, id: Second).ShouldBe(expected: Barracks);
     }
 
     /// <summary>
@@ -236,6 +240,7 @@ public sealed class CampNightRestTests
     private static FoundationSession Barracked(int people, int tier = 1)
     {
         FoundationSession session = Camp();
+        CampRepairTests.Completed(session: session, id: RunCampSites.MainId, tier: tier);
         CampCrew.Building(session: session, kind: SiteKind.Barracks, tier: tier).ShouldBe(expected: Barracks);
         CampReservesTests.Place(session: session, survivorId: Owner, x: 9000);
         foreach (string id in _others)

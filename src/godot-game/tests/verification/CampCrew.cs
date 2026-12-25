@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
@@ -34,7 +35,7 @@ internal static class CampCrew
 
     /// <summary>
     /// Gives the survivors the job as if they had it for a while: no pending job change, no walk to the fire, and
-    /// every item that the job requires in a hand, taken from the stash. A job with a bow gets no arrows here.
+    /// every item that the job requires in a hand, taken from the stash.
     /// </summary>
     internal static void Employ(FoundationSession session, string role, params string[] ids)
     {
@@ -140,14 +141,17 @@ internal static class CampCrew
 
     /// <summary>
     /// Puts a finished building with full health on its site of buildings.json and returns the site id. A barracks
-    /// gives the camp places, a sawmill and a workshop give their jobs places. For the main building use
-    /// <see cref="CampRecruitTests.MainTier"/>.
+    /// gives the camp places, a sawmill and a workshop give their jobs places. The main building must have the level
+    /// that this level needs, as in the game: raise it first with <see cref="CampRepairTests.Completed"/>.
     /// </summary>
     internal static string Building(FoundationSession session, SiteKind kind, int tier = 1)
     {
         StructureSite site = CampBuildingSites.Seeds(buildings: session.Definitions.Camp.Buildings)
                 .First(predicate: row => row.kind == kind).site;
-        decimal health = RunCampSites.TierOf(definitions: session.Definitions, kind: kind, tier: tier).MaximumHealth;
+        StructureTier level = RunCampSites.TierOf(definitions: session.Definitions, kind: kind, tier: tier);
+        RunCampPeople.CompletedMainTier(root: CampSafetyTests.Root(session: session)).ShouldBeGreaterThanOrEqualTo(
+                expected: level.RequiredCompletedMainTier, customMessage: "the main building is too low");
+        decimal health = level.MaximumHealth;
         CampSafetyTests.Seed(session: session, edit: root =>
         {
             Drop(rows: CampSeamTests.Rows(root: root, section: "Sites", name: "Structures"), id: site.Id);

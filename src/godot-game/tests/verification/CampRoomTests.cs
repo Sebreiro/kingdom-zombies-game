@@ -107,6 +107,24 @@ public sealed class CampRoomTests
     }
 
     /// <summary>
+    /// Of all jobs only the unemployed and the workers make room for loot. This asks the hauling alone with the same
+    /// survivor in every job, because a gatherer and a hunter also empty their pockets for their own work
+    /// (<see cref="CampForagingTests.Trip_FullPockets_AreEmptiedFirst"/>).
+    /// </summary>
+    [Fact]
+    public void Loot_EveryJob_OnlyTheUnemployedAndWorkersMakeRoom()
+    {
+        FoundationSession session = FullBesideLoot(role: "unassigned");
+        CampActivity activity = CampReservesTests.Activity(session: session, survivorId: Second);
+        string[] makers = [.. session.Definitions.Camp.Jobs.Roles.Select(selector: job => job.Id).Where(
+                predicate: job => HaulDuty.Decide(context: CampHuntTests.Context(session: session),
+                        survivor: SurvivorsMeleeTests.Survivor(session: session, id: Second) with { Role = job },
+                        activity: activity) is { Activity: { Kind: CampActivityKind.Hauling, Stage: 1,
+                            TargetId: RunWorld.StashId } })];
+        makers.ShouldBe(expected: ["unassigned", "worker"]);
+    }
+
+    /// <summary>
     /// The other jobs make no room for loot, also when they have nothing else to do: they leave it where it is.
     /// </summary>
     [Theory]

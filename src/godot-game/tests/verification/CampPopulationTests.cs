@@ -194,6 +194,31 @@ public sealed class CampPopulationTests
     }
 
     /// <summary>
+    /// A guest leaves at the moment in which the host buys a survivor. Both happen: the survivor of the guest stays in
+    /// the camp, the new one joins, and the money is taken once.
+    /// </summary>
+    [Fact]
+    public async Task Recruit_WhileAGuestLeaves_LosesNobody()
+    {
+        FoundationSession session = CampRecruitTests.Start();
+        _ = CampCrew.Building(session: session, kind: SiteKind.Barracks);
+        _ = CampRecruitTests.Fund(session: session, amount: 24);
+        _ = SurvivorsDeathTests.Join(session: session);
+        string taken = session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId;
+        string[] before = [.. session.Population.Ordinary().Select(selector: survivor => survivor.Id)];
+        Task<(CampActionStatus, bool)> bought = Task.Run(function: () => CampRecruitTests.Recruit(session: session,
+                sequence: 1));
+        Task<bool> left = Task.Run(function: () => session.RemoveParticipant(bindingId: "guest"));
+        (await bought).ShouldBe(expected: (CampActionStatus.Accepted, false));
+        (await left).ShouldBeTrue();
+        session.Population.Leased(survivorId: taken).ShouldBeFalse();
+        session.Population.Ordinary().Select(selector: survivor => survivor.Id).ShouldBe(expected: [.. before,
+            RunPopulation.SurvivorId(ordinal: before.Length + 1)], ignoreOrder: true);
+        Counts(session: session).ShouldBe(expected: (before.Length + 1, 16));
+        CampPaymentTests.Carried(session: session).ShouldBe(expected: 12);
+    }
+
+    /// <summary>
     /// No limit counts the unemployed: in a camp with more people than places two players make two survivors
     /// unemployed at the same time, and both changes are accepted.
     /// </summary>

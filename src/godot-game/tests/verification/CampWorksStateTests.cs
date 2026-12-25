@@ -37,7 +37,7 @@ public sealed class CampWorksStateTests
             """{"Id":"left.barracks.1","Inside":0,"Places":20,"Alarm":null,"Workers":null,"WorkerLimit":null"""
                     + ""","Working":null,"Wood":null,"WoodLimit":null,"Queue":null,"QueueMoves":null"""
                     + ""","Products":null,"Progress":null,"StashWood":null,"Waiting":null}""",
-            """{"Id":"main","Inside":0,"Places":6,"Alarm":false,"Workers":null,"WorkerLimit":null"""
+            """{"Id":"main","Inside":0,"Places":8,"Alarm":false,"Workers":null,"WorkerLimit":null"""
                     + ""","Working":null,"Wood":null,"WoodLimit":null,"Queue":null,"QueueMoves":null"""
                     + ""","Products":null,"Progress":null,"StashWood":null,"Waiting":null}""",
             """{"Id":"right.sawmill.1","Inside":2,"Places":null,"Alarm":null,"Workers":2,"WorkerLimit":4"""
@@ -125,6 +125,7 @@ public sealed class CampWorksStateTests
     public void Rows_Levels_GiveTheirLimits(int tier, int places, int workers, int wood)
     {
         FoundationSession session = Camp();
+        CampRepairTests.Completed(session: session, id: RunCampSites.MainId, tier: tier);
         _ = CampCrew.Building(session: session, kind: SiteKind.Barracks, tier: tier);
         _ = CampCrew.Building(session: session, kind: SiteKind.Sawmill, tier: tier);
         if (tier < 3)
@@ -240,8 +241,8 @@ public sealed class CampWorksStateTests
             [(Barracks, SiteKind.Barracks), (Sawmill, SiteKind.Sawmill), (Workshop, SiteKind.Workshop)];
 
     /// <summary>
-    /// A camp by day with a barracks and a sawmill of level 2 and a workshop. Two lumberjacks saw with 7 wood in the
-    /// store. The master at the bench has done 10 of the 40 seconds of a hammer.
+    /// A camp by day with a main building, a barracks and a sawmill of level 2 and a workshop. Two lumberjacks saw
+    /// with 7 wood in the store. The master at the bench has done 10 of the 40 seconds of a hammer.
     /// </summary>
     private static FoundationSession Busy()
     {

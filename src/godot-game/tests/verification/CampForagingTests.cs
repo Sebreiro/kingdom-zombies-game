@@ -1,3 +1,6 @@
+using System.Linq;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Works;
 using KingdomZombies.Core.Session;
@@ -64,6 +67,36 @@ public sealed class CampForagingTests
         }
 
         Works(session: session).ForageDraws.ShouldBe(expected: 0);
+    }
+
+    /// <summary>
+    /// A portal stands before the drawn spot: then the gatherer searches at the least distance. With the portal before
+    /// that place too, it goes to the other border. In the real camp every portal is farther away, so the test puts
+    /// one there.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Trip_PortalBeforeTheSpot_IsShorterOrOnTheOtherSide(bool room)
+    {
+        const long Least = 4000;
+        FoundationSession session = Barren(x: 3000, ids: Second);
+        long distance = Distance(session: session, counter: 0);
+        distance.ShouldBeGreaterThan(expected: Least);
+        long portal = Border + (room ? distance : Least) - 1;
+        CampPolicyContext context = CampHuntTests.Context(session: session);
+        CampBundle bundle = context.Candidate;
+        var barrier = new WorldSurvivorBarrier(id: "near.portal", minimum: new WorldPoint(x: portal, y: -6000),
+                maximum: new WorldPoint(x: portal + 2000, y: 64_000));
+        CampPolicyOutcome? outcome = ForageDuty.Decide(context: context with
+        {
+            Candidate = new CampBundle(camp: bundle.Camp, population: bundle.Population, inventory: bundle.Inventory,
+                    world: bundle.World.WithSurvivorBarriers(barriers: [barrier]), combat: bundle.Combat),
+        }, survivor: SurvivorsMeleeTests.Survivor(session: session, id: Second), activity:
+                CampReservesTests.Activity(session: session, survivorId: Second));
+        CampWorksState works = outcome.ShouldNotBeNull().Candidate.Camp.Works;
+        works.Trips.Single().X.ShouldBe(expected: room ? Border + Least : -Border - distance);
+        works.ForageDraws.ShouldBe(expected: 1);
     }
 
     /// <summary>

@@ -93,6 +93,7 @@ public sealed class CampSawmillTests
     public void Level_LimitsTheLumberjacksInside(int tier, int workers)
     {
         FoundationSession session = Yard();
+        CampRepairTests.Completed(session: session, id: RunCampSites.MainId, tier: tier);
         _ = CampCrew.Building(session: session, kind: SiteKind.Sawmill, tier: tier);
         CampRecruitTests.Grow(session: session, count: 2, role: "unassigned");
         string[] crew = [.. session.Population.Ordinary().Select(selector: row => row.Id)

@@ -580,14 +580,23 @@ test('HeadlessContent_WorkBuildings_HoldWhatTheCasesNeed', () => {
 });
 
 test('InsideJudge_CountOfABuilding_IsTheHiddenPeople', () => {
-  const {judgeInside} = headless.helpers;
+  const {judgeInside, barracksId} = headless.helpers;
   const rows = [{Elapsed: 1, Actors: [body('survivor-04')], Works: [{Id: 'main', Places: 6, Inside: 2}],
     People: [folk('survivor-02', 'unassigned', 'Sheltering', 'main'),
       folk('survivor-03', 'worker', 'Sheltering', 'main'), folk('survivor-04', 'unassigned', 'Sheltering', 'main')]}];
   assert.equal(judgeInside(rows), 2);
   assert.throws(() => judgeInside(altered(rows, ([row]) => { row.Works[0].Inside = 3; })), /CAMP_INSIDE main at 1/);
   assert.throws(() => judgeInside(altered(rows, ([row]) => { row.Actors = []; })), /CAMP_INSIDE main at 1/);
-  assert.throws(() => judgeInside(altered(rows, ([row]) => { row.Works[0].Places = 1; })), /holds 2 of 1/);
+  // Specification 17.9: when no building has a free place, the main building takes the rest above its own places. A
+  // barracks never holds more people than it has places.
+  assert.equal(judgeInside(altered(rows, ([row]) => { row.Works[0].Places = 1; })), 2);
+  const barracks = places => altered(rows, ([row]) => {
+    row.Works.push({Id: barracksId, Places: places, Inside: 2});
+    row.Works[0].Inside = 0;
+    for (const entry of row.People) entry.TargetId = barracksId;
+  });
+  assert.equal(judgeInside(barracks(2)), 2);
+  assert.throws(() => judgeInside(barracks(1)), /holds 2 of 1/);
 });
 
 test('PlacesJudge_LimitFollowsTheStandingBuildings_ElseRefused', () => {
@@ -702,8 +711,26 @@ test('SawmillJudge_WoodByTimeAndEveningTrips_ElseRefused', () => {
   assert.throws(judge(list => { list[3].Works[0].Wood = 21; }), /store 21 of 20/);
   assert.throws(judge(list => { list[4].Works[0].Working = true; }), /works at 555000/);
   assert.throws(judge(list => { list[5].Works[1].StashWood = 5; }), /the stash got 0 of 2/);
-  assert.throws(judge(list => { list[4].People[0].Activity = 'Idle'; }), /nobody carries wood home/);
+  assert.throws(judge(list => { list[4].People[0].Activity = 'Idle'; }), /a trip of 2 for 0/);
+  assert.throws(judge(list => {
+    list[4].People[0].Activity = 'Idle';
+    for (const entry of list.slice(4)) entry.Works[0].Wood = 2;
+  }), /nobody carries wood home/);
   assert.throws(judge(list => { list[4].Works[0].Wood = 1; list[5].Works[0].Wood = 1; }), /left in the store/);
+  assert.throws(judge(list => { for (const entry of list) entry.People[0].Activity = 'Idle'; }), /never saws/);
+  // Two lumberjacks and one trip: a double load of one of them is refused, one load for each of them is not.
+  const pair = second => {
+    const list = altered(rows, () => {});
+    list.splice(4, 0, row(540_000, 'Sawing', 2, 6, 5));
+    for (const [index, entry] of list.entries()) {
+      entry.People.push(folk('survivor-06', 'lumberjack', index === 5 ? second : entry.People[0].Activity));
+      if (entry.Actors.length > 0) entry.Actors.push(body('survivor-06', 8000, gear('IT-26')));
+    }
+    list.at(-1).Works[1].StashWood = 11;
+    return () => judgeSawmill(list, {...facts, lumberjacks: ['survivor-05', 'survivor-06']}, campConfig());
+  };
+  assert.equal(pair('Delivering')().gain, 6);
+  assert.throws(pair('Sawing'), /a trip of 6 for 1/);
 });
 
 test('BenchJudge_QueueWoodAndShelf_ElseRefused', () => {
@@ -736,6 +763,9 @@ test('BenchJudge_QueueWoodAndShelf_ElseRefused', () => {
   assert.throws(judge(list => { list[4].Elapsed = 500_000; }), /carried by day from a shelf of 2/);
   assert.throws(judge(list => { list[4].People[0].Activity = 'Idle'; }), /without the master/);
   assert.throws(judge(bench(1, {Queue: Array(9).fill('IT-02')})), /queue 9/);
+  assert.throws(judge(bench(1, {Wood: 11})), /wood 11$/);
+  assert.throws(() => judgeBench([row(0, ['IT-02'], 1, [['IT-02', 80]]), row(30_000, [], 0, [['IT-02', 90]])],
+    campConfig()), /shelf 9$/);
   const night = {Night: true, PhaseEndsAt: 900_000};
   assert.throws(judge(list => { list[2].Clock = night; list[3].Clock = night; list[2].Works[0].Working = false; }),
     /goes on at night/);
@@ -778,8 +808,13 @@ test('ForagingJudge_OnlyOutsideWithNothingToPick_ElseRefused', () => {
   assert.throws(judge(list => { list[3].Clock = {Night: true}; }), /at night/);
   assert.throws(judge(list => { list[4].Elapsed = 20_000; list[5].Elapsed = 21_000; }), /no whole search/);
   assert.throws(judge(list => { for (const entry of list.slice(2, 5)) entry.Actors[0].X = 5000; }), /no whole search/);
-  assert.throws(judge(list => { for (const entry of list.slice(2, 5)) entry.Actors[0].X = 40_000; }),
-    /34000 outside the border/);
+  const standing = X => judge(list => { for (const entry of list.slice(2, 5)) entry.Actors[0].X = X; });
+  assert.throws(standing(40_000), /34000 outside the border/);
+  // The band is 4 to 14 units, and the last step of the walk can end 3 units before the spot.
+  assert.equal(standing(20_000)().searched[0].beyond, 14_000);
+  assert.throws(standing(20_001), /14001 outside the border/);
+  assert.equal(standing(7000)().searched[0].beyond, 1000);
+  assert.throws(standing(6999), /999 outside the border/);
 });
 
 test('JobJudges_LimitsPickAndGuardWeapons_ElseRefused', () => {
@@ -792,6 +827,9 @@ test('JobJudges_LimitsPickAndGuardWeapons_ElseRefused', () => {
   assert.throws(() => judgeJobLimits([{...camp, Works: works(2, 1)}]), /lumberjack count/);
   const three = ['survivor-05', 'survivor-06', 'survivor-08'].map(id => folk(id, 'lumberjack', 'Sawing'));
   assert.throws(() => judgeJobLimits([{People: three, Works: works(3, 0)}]), /lumberjack 3 of 2/);
+  assert.throws(() => judgeJobLimits([{...camp, Works: works(1, 0)}]), /workshop-master count/);
+  const masters = ['survivor-07', 'survivor-08'].map(id => folk(id, 'workshop-master', 'Idle'));
+  assert.throws(() => judgeJobLimits([{People: masters, Works: works(0, 2)}]), /workshop-master 2 of 1/);
   const before = {People: [folk('survivor-02', 'unassigned', 'Hauling'), folk('survivor-03', 'unassigned', 'Idle'),
     folk('survivor-04', 'worker', 'WaitingForEquipment')]};
   const moved = (...ids) => altered(before, row => {
@@ -811,6 +849,8 @@ test('JobJudges_LimitsPickAndGuardWeapons_ElseRefused', () => {
     ids, campConfig()), /4 of 5 IT-06/);
   assert.throws(() => judgeGuardWeapons(altered(guards, row => { row.Actors[5].Equipment = gear('IT-04'); }), ids,
     campConfig()), /nobody holds an axe/);
+  assert.throws(() => judgeGuardWeapons(altered(guards, row => { row.Actors.push(body('survivor-07')); }),
+    [...ids, 'survivor-07'], campConfig()), /a guard without a weapon/);
 });
 
 test('RaceJudge_OneWinnerOneCharge_Accepted', () => {
