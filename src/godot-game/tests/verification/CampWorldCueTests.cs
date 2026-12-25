@@ -66,6 +66,7 @@ public sealed class CampWorldCueTests
                 mode: MidpointRounding.AwayFromZero));
         (waiting.Frame.Y + waiting.Frame.Height).ShouldBe(expected: 540 - 240 - 8);
         Inside(cue: waiting);
+        CampCrew.Workers(session: SurvivorsPublicationTests.Session(coordinator: solo));
         FoundationRunReadback working = Staffed(coordinator: solo);
         CampCueSite row = Row(readback: working);
         Cue bar = Build(state: state, copy: copy, readback: working, art: art).ShouldHaveSingleItem();

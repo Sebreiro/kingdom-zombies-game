@@ -22,8 +22,8 @@ public sealed class CampBuildingPanelTests
     /// row lacks the one that was named, so every line is seen while all later causes are true too.
     /// </summary>
     [Theory]
-    [InlineData(0, 0, true, true, true, "Room", 20, Unequipped, "camp.sawmill.none")]
-    [InlineData(1, 0, true, true, true, "Room", 20, Unequipped, "camp.site.controlled")]
+    [InlineData(0, 1, true, true, true, "Room", 20, Unequipped, "camp.sawmill.none")]
+    [InlineData(1, 1, true, true, true, "Room", 20, Unequipped, "camp.site.controlled")]
     [InlineData(1, null, true, true, true, "Room", 20, Unequipped, "camp.sawmill.alarm")]
     [InlineData(1, null, false, true, true, "Room", 20, Unequipped, "camp.sawmill.night")]
     [InlineData(1, null, false, false, true, "Room", 20, Unequipped, "camp.sawmill.working")]
@@ -49,7 +49,7 @@ public sealed class CampBuildingPanelTests
     [Fact]
     public void Sawmill_OtherPeople_AreNoCause()
     {
-        JsonElement played = Fixture.Person(id: "a", ordinal: 1, role: "lumberjack", slot: 0);
+        JsonElement played = Fixture.Person(id: "a", ordinal: 1, role: "lumberjack", slot: 1);
         JsonElement free = Fixture.Person(id: "b", ordinal: 2, role: "lumberjack", activity: "Delivering");
         JsonElement hunter = Fixture.Person(id: "c", ordinal: 3, role: "hunter", activity: Unequipped);
         View(kind: "Sawmill", world: CampPanels.World(people: [played, free, hunter]), alarm: false,
@@ -113,26 +113,27 @@ public sealed class CampBuildingPanelTests
     /// will give. A destroyed sawmill or workshop says first what was lost.
     /// </summary>
     [Theory]
-    [InlineData("Barracks", "Unbuilt", 0, "about gives", "Tier 1 gives 10 places.")]
-    [InlineData("Barracks", "Destroyed", 3, "about gives", "Tier 3 gives 30 places.")]
+    [InlineData("Barracks", "Unbuilt", 0, "about gives", "Tier 1 gives 10 places.", "")]
+    [InlineData("Barracks", "Destroyed", 3, "about gives", "Tier 3 gives 30 places.", "")]
     [InlineData("Sawmill", "Unbuilt", 0, "about gives",
-            "Tier 1 gives work for 2 lumberjacks and a store for 20 wood.")]
+            "Tier 1 gives work for 2 lumberjacks", " and a store for 20 wood.")]
     [InlineData("Sawmill", "Frame", 0, "about gives",
-            "Tier 1 gives work for 2 lumberjacks and a store for 20 wood.")]
+            "Tier 1 gives work for 2 lumberjacks", " and a store for 20 wood.")]
     [InlineData("Sawmill", "Destroyed", 2, "lost about gives",
-            "Tier 2 gives work for 4 lumberjacks and a store for 40 wood.")]
+            "Tier 2 gives work for 4 lumberjacks", " and a store for 40 wood.")]
     [InlineData("Workshop", "Unbuilt", 0, "about gives",
-            "It gives work for 1 workshop master and a queue for 8 products.")]
+            "It gives work for 1 workshop master", " and a queue for 8 products.")]
     [InlineData("Workshop", "Destroyed", 1, "lost about gives",
-            "It gives work for 1 workshop master and a queue for 8 products.")]
-    public void NotStanding_SaysWhatItIsFor(string kind, string state, int tier, string parts, string gives)
+            "It gives work for 1 workshop master", " and a queue for 8 products.")]
+    public void NotStanding_SaysWhatItIsFor(string kind, string state, int tier, string parts, string gives,
+            string more)
     {
         CampBuildingView view = CampBuildingLines.Build(context: CampPanels.Context(
                 world: CampPanels.World(people: []), site: CampPanels.Site(id: "site", kind: kind, tier: tier,
                         state: state, target: state is "Frame" ? 1 : null), inFlight: null), facts: CampPanels.Facts)
                 .ShouldNotBeNull();
-        view.Benefits.ShouldBe(expected: parts.Split(separator: ' ').Select(selector: part => part is "gives" ? gives
-                : Fixture.Line(id: "camp." + kind.ToLowerInvariant() + "." + part)));
+        view.Benefits.ShouldBe(expected: parts.Split(separator: ' ').Select(selector: part => part is "gives"
+                ? gives + more : Fixture.Line(id: "camp." + kind.ToLowerInvariant() + "." + part)));
         view.StateLine.ShouldBe(expected: state is "Frame" ? Fixture.Line(id: "camp.site.frame.building") : null);
         view.TierLine.ShouldBe(expected: state is "Destroyed" && kind is not "Workshop"
                 ? Level(name: kind, tier: tier) : null);

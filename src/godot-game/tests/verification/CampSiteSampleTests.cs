@@ -29,8 +29,8 @@ public sealed class CampSiteSampleTests
     /// </summary>
     [Theory]
     [InlineData("building.not-built", "right.sawmill.1", null, null, "camp-build+")]
-    [InlineData("building.being-built", "right.barracks.1", 75, 300, "")]
-    [InlineData("building.night", "right.barracks.1", 300, 300, "camp-upgrade+ camp-repair-")]
+    [InlineData("building.being-built", "left.barracks.1", 75, 300, "")]
+    [InlineData("building.night", "left.barracks.1", 300, 300, "camp-upgrade+ camp-repair-")]
     [InlineData("building.damaged", "right.sawmill.1", 140, 375, "camp-upgrade- camp-repair+")]
     [InlineData("building.destroyed", "right.sawmill.1", 0, 375, "camp-rebuild+")]
     [InlineData("building.bench", "right.workshop.1", 300, 300, "")]
@@ -41,8 +41,9 @@ public sealed class CampSiteSampleTests
     {
         using var wire = JsonDocument.Parse(json: Samples.Wire(document: Samples.Document(), id: id));
         CampOrderView view = View(wire: wire.RootElement, site: site);
-        view.HealthLine.ShouldBe(expected: health is null || full is null ? null : Fixture.Line(id: "camp.site.health",
-                arguments: [("current", health), ("maximum", full)]));
+        view.HealthLine.ShouldBe(expected: health is not { } current || full is not { } maximum ? null
+                : Fixture.English.Format(id: "camp.site.health", arguments: [CampCopyArgument.Number(name: "current",
+                        value: current), CampCopyArgument.Number(name: "maximum", value: maximum)]));
         string.Join(separator: ' ', values: view.Orders.Select(selector: order => order.Kind
                 + (order.Enabled ? "+" : "-"))).ShouldBe(expected: orders);
     }

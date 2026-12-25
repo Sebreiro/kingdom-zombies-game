@@ -213,7 +213,8 @@ public sealed class CampWorksStateTests
 
     /// <summary>
     /// In every state of the three buildings the check of a guest takes each row of the host, and the reader of the
-    /// client gives the same fifteen values with the kind of the building.
+    /// client gives the same fifteen values with the kind of the building. A building that is not built has its row
+    /// too.
     /// </summary>
     [Fact]
     public void Rows_EveryState_AreTheSameOnTheClient()
@@ -227,14 +228,14 @@ public sealed class CampWorksStateTests
         Agree(session: session, count: 4, state: "destroyed");
         session = Asleep();
         Sleep(session: session, ids: [Second, Third, Fourth, Fifth, Sixth]);
-        Agree(session: session, count: 1, state: "night");
+        Agree(session: session, count: 4, state: "night");
         session = Camp();
         _ = CampCrew.Building(session: session, kind: SiteKind.Workshop);
         CampCrew.Employ(session: session, role: "workshop-master", ids: Second);
         Record(session: session, id: Second, kind: CampActivityKind.Crafting, target: Workshop,
                 stage: CraftDuty.NoRoomStage);
         Row(session: session, id: Workshop).Waiting.ShouldBe(expected: WorksWaiting.Room);
-        Agree(session: session, count: 2, state: "no room");
+        Agree(session: session, count: 4, state: "no room");
     }
 
     private static readonly ImmutableArray<(string id, SiteKind kind)> _buildings =

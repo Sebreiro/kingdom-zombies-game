@@ -21,8 +21,8 @@ public sealed class CampBenchPanelTests
     /// and each next row lacks the one that was named.
     /// </summary>
     [Theory]
-    [InlineData(0, 0, true, true, true, "Room", 8, 0, 0, "camp.workshop.no-master")]
-    [InlineData(1, 0, true, true, true, "Room", 8, 0, 0, "camp.site.controlled")]
+    [InlineData(0, 1, true, true, true, "Room", 8, 0, 0, "camp.workshop.no-master")]
+    [InlineData(1, 1, true, true, true, "Room", 8, 0, 0, "camp.site.controlled")]
     [InlineData(1, null, true, true, true, "Room", 8, 0, 0, "camp.workshop.alarm")]
     [InlineData(1, null, false, true, true, "Room", 8, 0, 0, "camp.workshop.night")]
     [InlineData(1, null, false, false, true, "Room", 8, 0, 0, "camp.workshop.working")]
