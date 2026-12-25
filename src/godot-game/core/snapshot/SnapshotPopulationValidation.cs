@@ -59,7 +59,7 @@ internal static class SnapshotPopulationValidation
                     && MatchesParticipant(participant: participant, lease: retired));
             Require(valid: population.IssuedBindings.Contains(item: participant.BindingId)
                     && participant.Actor.ElapsedMilliseconds <= root.ElapsedMilliseconds
-                    && (bindings.Contains(item: participant.BindingId) || participant.Ready && death),
+                    && (bindings.Contains(item: participant.BindingId) || death),
                     problem: "PARTICIPATION");
         }
     }
