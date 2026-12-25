@@ -47,6 +47,9 @@ public sealed class FoundationSession
     /// </summary>
     public bool HasPlace => !Ended && Roster.HasPlace;
 
+    /// <summary>Gets whether all player numbers of the run are taken.</summary>
+    public bool IsFull => Roster.IsFull;
+
     /// <summary>Gets the exact resource paths and per-file size limit used by the guarded native reader.</summary>
     public static (ImmutableArray<string> paths, int maximumBytes) RequiredRunResources =>
             (RunDefinitions.DocumentPaths, RunDefinitions.MaximumDocumentBytes);

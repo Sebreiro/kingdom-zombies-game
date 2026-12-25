@@ -24,7 +24,7 @@ internal sealed class FoundationHostAdmission
     internal string Availability => Session switch
     {
         { HasPlace: true } => "Available",
-        { Ended: false, Snapshot.Participants.Length: >= 4 } => "Full",
+        { Ended: false, IsFull: true } => "Full",
         _ => "Unavailable",
     };
 

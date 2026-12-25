@@ -82,14 +82,13 @@ internal static class GuardErrand
     }
 
     /// <summary>
-    /// Is true while a survivor may go on with a stash trip. A warrior whose side is attacked goes on only for a meal
-    /// that it needs now or for its first arrow.
+    /// Is true while a survivor may go on with a stash trip. A warrior whose side is attacked goes on only for its
+    /// first arrow. The trip of a hungry one for food goes on by itself, because <see cref="UpkeepDuty.NecessaryFood"/>
+    /// comes before.
     /// </summary>
     internal static bool GoesOn(CampPolicyContext context, RunSurvivor survivor, CampActivity activity)
     {
         return !context.Board.Attacked(context: context, survivor: survivor)
-                || activity.Kind == CampActivityKind.RestockingFood && RunCampSupplies.Hungry(survivor: survivor,
-                        definitions: context.Interval.Definitions)
                 || activity.Kind == CampActivityKind.RestockingArrows && RunCampSupplies.CarriedArrows(
                         inventory: context.Candidate.Inventory, survivorId: survivor.Id,
                         cargo: RunCampSupplies.Cargo(activity: activity)) == 0;

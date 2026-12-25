@@ -341,7 +341,7 @@ internal static class RunCampGuards
     {
         RunSurvivor? target = Target(mount: mount, population: candidate.Population,
                 world: candidate.World, attackers: attackers);
-        if (target is null || slot.ReadyAt > interval.Now || combat.LastArrowId == long.MaxValue)
+        if (target is null || slot.ReadyAt > interval.Now)
         {
             return (Aimed(slot: slot, targetId: target?.Id), combat);
         }
