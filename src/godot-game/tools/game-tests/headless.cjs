@@ -30,6 +30,9 @@ const escapeKey = GODOT_KEYS.escape;
 // The saved volumes the game starts with: one invalid value, which must fall back to its shipped default alone.
 const savedSound = { masterPercent: 90, effectsPercent: 40, ambiencePercent: 60, musicPercent: 'loud', muted: false };
 const instructions = 'Move: A / D or Left / Right arrows. Esc: Menu.';
+// The player starts at x = -8. The barracks site at x = -6.7 is in reach (3 u) there, and its panel opens before it is
+// built (section 17.9), so the hint names it in place of the stash.
+const startReach = '\nBarracks in reach (E).';
 const fixtureInputs = {
   coordinateScale: '1000 subunits per world unit',
   origin: [0, 0], groundContact: 0, mainBuilding: [0, 0], refugeRange: 12000, dangerRange: 12000, stashRange: 4000,
@@ -69,7 +72,7 @@ function verifyTransitions(peer, nonce, stopped) {
   });
   assert.deepEqual(transitions.map(transition => transition.state), [unsafe, safe], 'RUN_WORLD_TRANSITION_ORDER');
   const [before, after] = transitions;
-  assert.equal(before.hint, instructions + '\nShared stash out of reach. Rest is unsafe with an enemy nearby.',
+  assert.equal(before.hint, instructions + startReach + ' Rest is unsafe with an enemy nearby.',
     'RUN_WORLD_UNSAFE_HINT');
   assert.equal(after.hint, instructions + '\nMain building in reach (E). Safe to rest.', 'RUN_WORLD_SAFE_HINT');
   assert.equal(before.position, -8000, 'RUN_WORLD_SPAWN');
@@ -240,7 +243,7 @@ async function verifyFreshStart(peer, subject, deadline, awaitRow, seeded) {
   const receipts = checked.events.filter(event => event.startsWith('run-world:'));
   assert.equal(receipts.length, 1, 'ORDINARY_START_SINGLE_WORLD_STATE');
   assert.equal(receipts[0].split('|').slice(1).join('|'),
-    'visible|' + instructions + '\nShared stash out of reach. Safe to rest.', 'ORDINARY_START_HINT');
+    'visible|' + instructions + startReach + ' Safe to rest.', 'ORDINARY_START_HINT');
   await key(peer, subject, deadline, rightKey, false);
   return { menu, started, checked };
 }
