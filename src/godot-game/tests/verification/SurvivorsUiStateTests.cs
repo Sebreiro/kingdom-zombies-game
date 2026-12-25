@@ -290,6 +290,25 @@ public sealed class SurvivorsUiStateTests
         }
     }
 
+    /// <summary>
+    /// The first control of the spectator card gets the focus after a death, and after a cover when the control that
+    /// had it is gone. A control that got its focus back keeps it, and a card without the focus takes none.
+    /// </summary>
+    [Fact]
+    public void SpectatorCard_AfterACover_IsNeverWithoutItsFocus()
+    {
+        (bool entering, bool returned, bool held, bool chooses)[] cases =
+        [
+            (true, false, false, true), (true, false, true, true), (false, true, false, true),
+            (false, true, true, false), (false, false, false, false), (false, false, true, false),
+        ];
+        foreach ((bool entering, bool returned, bool held, bool chooses) in cases)
+        {
+            SpectatorFocus.Chooses(entering: entering, returned: returned, held: held).ShouldBe(expected: chooses,
+                    customMessage: entering + " " + returned + " " + held);
+        }
+    }
+
     private static FoundationRunReadback Readback(FoundationSession session,
             (long sequence, string status, bool replayed)? receipt = null)
     {

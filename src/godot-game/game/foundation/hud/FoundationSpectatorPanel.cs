@@ -187,7 +187,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
             return;
         }
 
-        bool entering = _cover.Reveal(card: _card, spectating: State.Visible, covered: Covered);
+        (bool entering, bool returned) = _cover.Reveal(card: _card, spectating: State.Visible, covered: Covered);
         _respawn.Disabled = !State.CanRespawn;
         _respawn.ThemeTypeVariation = State.CanRespawn ? "AccentButton" : "";
         _status.Text = State.Status;
@@ -198,7 +198,8 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _transfer.Text = State.TransferNotice;
         _transfer.Visible = State.TransferNotice.Length > 0;
         DrawChoices();
-        if (entering)
+        if (SpectatorFocus.Chooses(entering: entering, returned: returned,
+                held: _root.GetViewport().GuiGetFocusOwner() is not null))
         {
             Control first = State.CanRespawn ? _respawn : State.Teammates.IsEmpty ? _card : _next;
             first.GrabFocus();

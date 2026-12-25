@@ -13,11 +13,12 @@ internal sealed class SpectatorCardCover
     }
 
     /// <summary>
-    /// Shows the card, or hides it when nobody spectates or a screen covers it. Returns true when it shows for the
+    /// Shows the card, or hides it when nobody spectates or a screen covers it. Entering says that it shows for the
     /// first time since the death; then the caller chooses the focus. After a cover, the control that had the focus
-    /// gets it back. The focus is read from the root: when the game exits, the card has already left the tree.
+    /// gets it back, and returned says so also when that control is gone. The focus is read from the root: when the
+    /// game exits, the card has already left the tree.
     /// </summary>
-    internal bool Reveal(Panel card, bool spectating, bool covered)
+    internal (bool entering, bool returned) Reveal(Panel card, bool spectating, bool covered)
     {
         _gateway.RequireThread();
         bool shown = spectating && !covered;
@@ -32,6 +33,7 @@ internal sealed class SpectatorCardCover
 
         _entered = spectating && (_entered || shown);
         card.Visible = shown;
+        bool returned = returning && _focused is not null;
         if (returning && _focused is { } last && GodotObject.IsInstanceValid(instance: last)
                 && last.IsVisibleInTree())
         {
@@ -43,7 +45,7 @@ internal sealed class SpectatorCardCover
             _focused = null;
         }
 
-        return entering;
+        return (entering, returned);
     }
 
     private readonly Control _root;
