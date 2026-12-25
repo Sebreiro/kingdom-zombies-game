@@ -112,6 +112,24 @@ public sealed class CampSawmillTests
     }
 
     /// <summary>
+    /// A lumberjack that a player takes over stands outside at once, and its place inside is free for another one.
+    /// </summary>
+    [Fact]
+    public void PlayerTakesALumberjack_ItsPlaceIsFree()
+    {
+        FoundationSession session = Sawing(tier: 1, ids: [Second, Third]);
+        CampCrew.Employ(session: session, role: "lumberjack", ids: Fourth);
+        CampReservesTests.Place(session: session, survivorId: Fourth, x: 13_000);
+        Go(session: session, seconds: 2);
+        Inside(session: session, id: Fourth).ShouldBeNull();
+        _ = SurvivorsDeathTests.Join(session: session);
+        session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId.ShouldBe(expected: Second);
+        Inside(session: session, id: Second).ShouldBeNull();
+        CampHuntTests.Until(session: session, done: () => Inside(session: session, id: Fourth) is not null, limit: 3);
+        Inside(session: session, id: Third).ShouldBe(expected: Sawmill);
+    }
+
+    /// <summary>
     /// A lumberjack without work in a sawmill hauls loot: when it finds no place, when the store is full and when the
     /// sawmill was destroyed.
     /// </summary>

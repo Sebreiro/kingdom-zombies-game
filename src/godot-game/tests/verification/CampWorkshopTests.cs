@@ -2,6 +2,7 @@ using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 using static KingdomZombies.Verification.Tests.CampNights;
@@ -40,6 +41,21 @@ public sealed class CampWorkshopTests
         Carried(session: session, id: Second, definition: Wood).ShouldBe(expected: 0);
         CampHuntTests.Stepped(session: session);
         Bench(session: session).Work.ShouldBe(expected: 1000);
+    }
+
+    /// <summary>
+    /// A master whose pockets are full of loot brings the loot to the stash and then takes the wood. Nothing is lost.
+    /// </summary>
+    [Fact]
+    public void Wood_NoRoomInThePockets_LootGoesToTheStashFirst()
+    {
+        FoundationSession session = Crafting();
+        _ = CampReservesTests.Carry(session: session, survivorId: Second, definitionId: Scraps, quantity: 60);
+        Put(session: session, wood: 0, queue: [Axe]);
+        CampHuntTests.Stepped(session: session);
+        Doing(session: session, id: Second).ShouldBe(expected: (CampActivityKind.Hauling, RunWorld.StashId, 1));
+        CampHuntTests.Until(session: session, done: () => Bench(session: session).Wood == 5, limit: 10);
+        Stock(session: session, definition: Scraps).ShouldBe(expected: 5 + 60);
     }
 
     /// <summary>With an empty queue the master stands at the bench and fetches nothing.</summary>
