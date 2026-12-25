@@ -248,6 +248,8 @@ public sealed partial class InventoryHarness:Node{
   Check("actual-production-alc",AssemblyLoadContext.GetLoadContext(core)==alc&&AssemblyLoadContext.GetLoadContext(game)==alc&&_type.IsSealed&&!_type.IsPublic&&!typeof(GodotObject).IsAssignableFrom(_type),game.FullName!);
   _pack=Read("content/packs/ui-camp.json");using var pack=JsonDocument.Parse(_pack);_inputs=pack.RootElement.GetProperty("bindings").EnumerateArray().Select(x=>Read(x.GetProperty("path").GetString()!)).ToArray();using var data=JsonDocument.Parse(_inputs[0]);using var icons=JsonDocument.Parse(_inputs[5]);using var drawn=JsonDocument.Parse(Read("content/animation/fits-a.json"));using var expected=JsonDocument.Parse(Convert.FromBase64String(PeopleExpect));using var built=JsonDocument.Parse(Convert.FromBase64String(BuildingExpect));
   ParserControls();
+  // A headless window does not take its size from the project. The game measures its panels on this screen.
+  GetTree().Root.Size=new Vector2I(1280,720);var screen=GetViewport().GetVisibleRect().Size;Check("game-screen",screen==new Vector2(1280,720),screen.ToString());
   var root=new Control{Name="CampRoot",Size=new Vector2(1280,720)};var neighbor=new Control{Name="Neighbor",Size=new Vector2(1280,720)};AddChild(root);AddChild(neighbor);var subject=New(root);var other=New(neighbor);
   try{
    Invoke(other,"Open","people.normal");
