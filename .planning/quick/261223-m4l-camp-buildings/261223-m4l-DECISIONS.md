@@ -281,3 +281,19 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** none.
 - **Chosen:** One wood takes 60 seconds; a full crew fills its store to about 90% by the evening, so the store sizes 20 / 40 / 60 stay. One gatherer foraging a whole day brings about 3.3 wood, 6.7 potatoes, 4.4 arrows and 3.4 metal scraps with no wall, a little less behind the first wall and about half behind the second. The additions to section 11.2 stand in section 17.9, because 11.2 is pinned by hash.
 - **Follow-up:** none.
+
+## U-36: The new scenario cases are described in the camp scenarios document of Phase 7
+- **Step:** execution 34
+- **Kind:** design
+- **Question or problem:** The plan put the description of the new scenario cases into a new file in the task folder. The catalog test accepts only the camp scenarios document of Phase 7 as the procedure of a camp row.
+- **Options:** change the catalog test, or put the text where the test allows it.
+- **Chosen:** The text is a new section of `.planning/phases/07-camp-economy-and-development/07-SCENARIOS.md`. The catalog test stays as it is.
+- **Follow-up:** none.
+
+## U-37: All eight new headless cases run in the existing headless camp group
+- **Step:** execution 34
+- **Kind:** design
+- **Question or problem:** Eight new cases need a run group.
+- **Options:** a new group with its own game process, or the existing group.
+- **Chosen:** The existing group `camp.headless`, as the plan asked. Its time limit grows to 2420 seconds of at most 3600. The check "a guard takes an axe when no better weapon is free" stands in the case of the job list, because only the camp of 40 has enough guards for it.
+- **Follow-up:** The verification steps measure the real time of the group.

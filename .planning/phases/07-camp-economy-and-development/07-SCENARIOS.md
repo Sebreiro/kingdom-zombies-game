@@ -45,6 +45,48 @@ Delivered choreography (07-27 measurements; the driver is the executable form of
 
 Fixture evidence rule (07-11, research A7, C-05): fixture worlds run only production rules (production arrows, the production attack fence, ammunition, cooldown and defense damage), so their observations count for Phase 7 rule acceptance as in Phase 6. The stationary stand-ins are not zombies: zombie AI, pursuit, waves and portal destruction stay with Phase 8.
 
+## Buildings, bell and job list (specification 17.9)
+
+Quick task 261223-m4l adds these cases. Their IDs, and the IDs of all older rows of this document, now begin with `camp.` in `catalog.json` (`phase07.headless.walls` is `camp.headless.walls`). The catalog and the driver are current where an older row above still describes the fire, the roster or work without the worker job.
+
+### Run groups
+
+| Run group | Command | Cases of this section | Processes |
+| --- | --- | --- | --- |
+| `camp.headless` | `node src/godot-game/tools/game-tests/check.cjs --group camp.headless` | Orders 13 to 20 below, after the twelve older cases | One game without a window |
+
+One case alone: `node src/godot-game/tools/game-tests/check.cjs --case camp.headless.<name>`. The eight cases need about 10 minutes of real time together. This is an estimate from their host steps (0.15 to 0.3 s for one step of 1 s), not a measurement. The time limits of the driver add up to 1270 s for them.
+
+### Cases without a window
+
+The driver is `src/godot-game/tests/scenarios/camp-headless.cjs`. Each case records every published frame and gives the frames to a judge (`judgePlaces`, `judgeInside` and so on). `camp-drivers.test.cjs` proves that each judge refuses a broken trail. The step discipline below applies.
+
+| Order and ID | Mode | requirements / sourceIds | Production input and stimulus | Required current observations |
+| --- | --- | --- | --- | --- |
+| 13 `camp.headless.places` | camp | NPC-02, NPC-01, BUILD-03 / A-10, A-28 | Withdraw one stack. `camp-recruit` at 6 of 6. Three workers; order the barracks from its panel; `camp-recruit` while it is in work. Ten recruits when it stands; an eleventh; a job for one recruit; one more try. `fixture-structure-attack` until the barracks is Destroyed; a last try. | `PopulationCap` 6, then 16 with the Completed barracks, then 6. It is the sum of `Places` in the Works rows. Six refusals `PopulationLimit`, each with the same money and people. The barracks row has 0 places unless its site is Completed. The same People IDs after the destruction. |
+| 14 `camp.headless.night-inside` | camp | NPC-06, NPC-02 / A-16 | Barracks, nine recruits, one `melee-warrior`. Far steps to 60 s before dusk. One `gatherer`, which begins to pick. Near steps until all civilians are inside, far steps to 5 s before dawn, near steps over dawn. | In every frame `Inside` of a building is the number of people with that TargetId who have no Actors row, and is at most `Places` (`WorkerLimit` for the sawmill). At night each civilian is Sheltering, both buildings are used, and the warrior has an Actors row. After dawn both counts are 0, each civilian stands within 7 u of a building, and the gatherer is Gathering. |
+| 15 `camp.headless.bell` | camp | NPC-06, NPC-04 / A-15, A-16 | Three workers, sawmill, one `lumberjack`, one `melee-warrior`, left.tower.1. `MainBell` when the tower stands and a stand-in still lives; `camp-bell` again. When the camp rests: backpack, clubs into the pack until two are left, order the barracks, `MainBell`. | First ringing: `AlarmActive` for the second request; one AlarmRung and one AlarmEnded, 20 s (up to four steps more) after the last frame with a living hostile. Second ringing: 20 s; every civilian has an Actors row and is Mustering, Eating or Defending; WorkDone of the barracks stands still; two workers hold IT-04, one holds IT-07 with IT-02, the lumberjack holds IT-26 only; the warrior is never Mustering and keeps its weapons. Afterwards the stash has the same number of IT-04, IT-07 and IT-02, the barracks is Completed and the lumberjack is Sawing. One `camp.bell` sound for each ringing. |
+| 16 `camp.headless.sawmill` | camp | NPC-03, NPC-04, BUILD-02 / A-12 | `camp-role` lumberjack before the sawmill stands. Build it, two lumberjacks, a third. Far steps to 5 s before the evening (555 s), near steps until both sleep. | `JobFull` two times without a charge. Stash IT-26 down by two; each lumberjack holds one in its last frame before it is Sawing. Wood in the store follows the time of the lumberjacks inside (one for 60 s). It never falls before the evening; then by at most 5 for each lumberjack in a step. StashWood grows by what was in the store, and by at most one wood more for each lumberjack. The store ends at 0 and `Inside` of the sawmill at 0. |
+| 17 `camp.headless.workshop` | camp-jobs | NPC-03, NPC-05 / A-12, A-25 | The gatherers and the master lose their jobs. At the bench `Craft_` eight times (IT-02, IT-25, IT-04, IT-26, IT-07, IT-02, IT-02, IT-25), `camp-craft` a ninth time, `Queue_7`, `camp-uncraft` with a wrong product; 10 s. The master gets its job back. Evening, night. On day 2 the queue is filled again and gets two more. | `QueueFull`, `NotEligible`, the same money. Nothing moves without a master. Wood rises by at most 5 in a step and never above 10; each product leaves the front of the queue for its wood; three products, then IT-26 waits for wood with StashWood 0. In the evening the stash gets 10 IT-02, one IT-25 and one IT-04. Queue and Progress stand still at night. On day 2 the shelf is carried by day one time, from eight finished products; what was made is in the stash or on the shelf. |
+| 18 `camp.headless.workers` | camp | NPC-07, NPC-04, BUILD-05 / A-12, A-20 | One `gatherer`; order left.wall.1; 10 s. One `worker` until the wall stands, then no job. Three arrows at the wall, `camp-repair`, 10 s. Four workers; then the barracks. | Frame with Workers 0, WorkDone 0 and Waiting Worker. Stash IT-25: one less while the worker has the job, then the old number. The wall keeps its damage until there are workers, then has full health. At most three Workers at an order, and three at the barracks. Everybody Building or Repairing has the role worker and holds IT-25. |
+| 19 `camp.headless.foraging` | camp | ECON-03, NPC-06 / A-12, A-30 | One `gatherer`. Near steps until a search brings something home, then until the night. | Foraging starts only from a frame in which every plant without a hostile within 12 u has stock 0. The gatherer stands at least 19 s at one spot, 1 to 15 u outside `CampLeft` or `CampRight` (the rule says 4 to 14 u; it may stop a little earlier). One of IT-28, IT-02, IT-29 and IT-27 grows in the stash by a number that its find allows. No Foraging at night. |
+| 20 `camp.headless.jobs` | camp, then camp-jobs | NPC-03, NPC-02, NPC-04 / A-12, A-28 | First session: `camp-role` workshop-master. Second session: read all reasons; withdraw one stack; tab People: `JobPlus_worker` and `JobMinus_lumberjack` with nobody selected; Tab from `JobRow_workshop-master` to `JobRow_controlled` and into the list, Enter on each person; `JobPlus_gatherer` for the last one; six `melee-warrior`. | `JobFull` and WorkerLimit 0 without the buildings. 40 of 40; 27 (with the player), 6, 0, 0, 0, 4, 2, 1 people in the jobs; `PopulationLimit`, `JobFull`, `InsufficientMoney`, `NotEligible`, `Controlled`. Plus moves one person who waits or is Idle. Minus: one lumberjack comes out, Inside 1, the job is Accepted again, stash IT-26 up by one (decision C1). The focus and `campWindow.Selected` reach every unemployed person one time. Five IT-06 and five IT-05 are in the hands of the guards and one guard holds IT-26. |
+
+A guard takes an axe only in `camp.headless.jobs`, not in `camp.headless.workers`: each melee warrior holds two weapons, so five of them use up the bats and machetes, and six are needed. The camp of `camp.headless.workers` has too few people for that.
+
+A full store of the sawmill (20 wood) is not part of a case: two lumberjacks make at most 18 wood in one day. The .NET tests own that limit.
+
+### Seen by a person only
+
+A game without a window publishes no texts of labels, no scroll position and no pictures. These facts need a person or a window case:
+
+- the words of each reason beside a job, on a product tile and at the bell;
+- the job list and the people list by the mouse wheel, and that the row with the focus is scrolled into view;
+- the pictures of the buildings, the lit windows, the smoke, the sign with the count, and people who go in and out at the door;
+- the hammer, the axe and the saw in the hands and the work clips;
+- how loud the bell and the work sounds are and from where they come;
+- the tiles of the bench: picture, wood price, progress bar and count.
+
 ## Step discipline
 
 Every `fixture-step` request goes through the driver's `nextStep` (research Pitfall 4). A step is at most 1 000 ms while NPC work, arrival, delivery, completion, shots or events are awaited, and within 5 000 ms of a scheduled clock edge (the night warning at PhaseEndsAt − 30 000 and the phase end itself). It is at most 300 ms during a melee approach, and at most 180 000 ms otherwise. A larger request throws `STEP_BOUNDS` before it is sent. Far steps stop at the edge minus the window, so the near steps cover every edge. Each step is recorded as `{before, size, reason}` in the case evidence.
