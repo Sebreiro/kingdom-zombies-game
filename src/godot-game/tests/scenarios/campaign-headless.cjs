@@ -329,25 +329,40 @@ function shareOut(strikes) {
 }
 
 // The highest number of attackers that one structure and one survivor had at once.
+const kindOf = target => contactLimit(target) === 3 ? 'survivor' : 'structure';
 function mostAttackers(rows) {
   const most = {structure: 0, survivor: 0};
   for (const {strikes} of rows) {
     for (const [target, attackers] of Object.entries(shareOut(strikes).counts)) {
-      const kind = contactLimit(target) === 3 ? 'survivor' : 'structure';
-      most[kind] = Math.max(most[kind], attackers);
+      most[kindOf(target)] = Math.max(most[kindOf(target)], attackers);
     }
   }
   return most;
 }
 
-const contactLimits = judge([{Elapsed: 'number', strikes: [{Id: 'text', Targets: ['text']}]}], rows => {
+// Whether in a moment more zombies stand around a survivor than may strike him, and as many as may do it.
+const limitHolds = ({strikes, around}) => Object.entries(around).some(([target, count]) => kindOf(target) === 'survivor'
+  && count > contactLimit(target) && shareOut(strikes).counts[target] === contactLimit(target));
+// `around` counts the zombies that could strike each target at that moment, whether they do or not. A limit is seen
+// at work only when more zombies stand there than may strike, and as many strike as may. `needs` names what the row
+// must have seen: 'survivor' for that, or 'structure' for two attackers at one structure.
+const contactLimits = judge({needs: 'text', rows: [{Elapsed: 'number', strikes: [{Id: 'text', Targets: ['text']}],
+  around: {}}]}, ({needs, rows}) => {
   const broken = first(rows, ({Elapsed, strikes}) => {
     if (new Set(strikes.map(strike => strike.Id)).size < strikes.length) return 'a zombie strikes twice at ' + Elapsed;
     const {left} = shareOut(strikes);
     return left && strikes.length + ' strikes at ' + Elapsed + ', and ' + left.Id + ' is one too many at '
       + left.Targets.join(' or ');
   });
-  return broken ?? (mostAttackers(rows).structure >= 2 ? null : 'no structure had two attackers at once');
+  if (broken) return broken;
+  const lone = first(rows, ({Elapsed, strikes, around}) => {
+    const target = strikes.flatMap(({Targets}) => Targets).find(id => !(around[id] > 0));
+    return target ? 'nobody counted the zombies around ' + target + ' at ' + Elapsed : null;
+  });
+  if (lone) return lone;
+  if (needs === 'structure') return mostAttackers(rows).structure >= 2 ? null : 'no structure had two attackers at once';
+  if (needs !== 'survivor') return 'nobody knows the need ' + needs;
+  return rows.some(limitHolds) ? null : 'no survivor had more zombies around him than may strike him';
 });
 
 // An impact stays in many records. One end of a shot is its shot, its time and its victim, so a shot that hits two in
@@ -593,16 +608,32 @@ const dawnOnce = judge({until: 'number', events: [{Id: 'number', Kind: 'text', S
   });
 });
 
+// A dawn fills up every plant. That is seen only when somebody took something from one before. A row holds the stock of
+// all plants from its time on.
+const plantsRefilled = judge({dawn: 'number', full: [{Id: 'text', Stock: 'number'}], rows: [{Elapsed: 'number',
+  Plants: [{Id: 'text', Stock: 'number'}]}]}, ({dawn, full, rows}) => {
+  const [evening, morning] = [rows.findLast(row => row.Elapsed < dawn), rows.find(row => row.Elapsed >= dawn)];
+  const stockOf = (row, id) => row.Plants.find(plant => plant.Id === id)?.Stock;
+  if (!evening) return 'the plants were not seen before the dawn at ' + dawn;
+  if (full.every(({Id, Stock}) => stockOf(evening, Id) === Stock)) {
+    return 'nobody took anything before the dawn at ' + dawn;
+  }
+  if (!morning || morning.Elapsed > dawn + SeenWithinMs) return 'no plant changed at the dawn at ' + dawn;
+  const other = full.find(({Id, Stock}) => stockOf(morning, Id) !== Stock);
+  return other ? other.Id + ' has ' + stockOf(morning, other.Id) + ' after the dawn, not ' + other.Stock : null;
+});
+
 const AtTargetSubunits = 2000;
 const HarmWithinMs = 20_000;
 // The places of an audit row and its time are of one moment, so only rounding is left.
 const PlaceSlack = 100;
 
 // The zombies of a wave come out of its portal, walk at their own speed at most, reach the wall or a defender, and then
-// something loses health or one of them dies. `Guard` is the place of the nearest defender at that time.
+// one of them harms somebody or dies. `Guard` is the place of the nearest defender at that time. `By` names the zombies
+// whose blow can have done a harm, and the zombie itself for its death.
 const waveWalks = judge({wave: 'text', spawnX: 'number', faceX: 'number', speeds: {}, zombies: [{Id: 'text',
   Archetype: 'text', trail: [{Elapsed: 'number', X: 'number', Health: 'number', Guard: nullable('number')}]}],
-harm: [{Subject: 'text', At: 'number'}]}, ({wave, spawnX, faceX, speeds, zombies, harm}) => {
+harm: [{Subject: 'text', At: 'number', By: maybeEmpty('text')}]}, ({wave, spawnX, faceX, speeds, zombies, harm}) => {
   const moved = first(zombies, ({Id, Archetype, trail}) => {
     const speed = speeds[Archetype];
     if (!Number.isFinite(speed)) return Id + ' has no speed for ' + Archetype;
@@ -619,7 +650,8 @@ harm: [{Subject: 'text', At: 'number'}]}, ({wave, spawnX, faceX, speeds, zombies
   const arrivals = zombies.flatMap(zombie => zombie.trail.filter(there).slice(0, 1).map(point => point.Elapsed));
   if (!arrivals.length) return wave + ' never arrived';
   const arrival = Math.min(...arrivals);
-  return harm.some(entry => entry.At >= arrival && entry.At <= arrival + HarmWithinMs) ? null
+  return harm.some(entry => entry.At >= arrival && entry.At <= arrival + HarmWithinMs
+    && entry.By.some(id => zombies.some(zombie => zombie.Id === id))) ? null
     : wave + ' arrived at ' + arrival + ' and harmed nobody until ' + (arrival + HarmWithinMs);
 });
 
@@ -676,10 +708,14 @@ const judges = {
     good: {until: 30_000, events: [{Id: 1, Kind: 'Dawn', Subject: 'dawn.2', At: 9000},
       {Id: 2, Kind: 'Dawn', Subject: 'dawn.3', At: 18_000}],
     days: [{Day: 2, At: 9000}, {Day: 3, At: 18_000}]}},
+  plantsRefilled: {judge: plantsRefilled, mayBeEmpty: [], good: {dawn: 5000, full: [{Id: 'left.berry.1', Stock: 8},
+    {Id: 'left.mushroom.1', Stock: 4}], rows: [[1000, 8, 4], [2000, 5, 4], [5100, 8, 4]].map(([Elapsed, ...stock]) => ({
+    Elapsed, Plants: ['left.berry.1', 'left.mushroom.1'].map((Id, index) => ({Id, Stock: stock[index]}))}))}},
   waveWalks: {judge: waveWalks, mayBeEmpty: [],
     good: {wave: 'wave.a', spawnX: 102_000, faceX: 28_000, speeds: {shambler: 1.5}, zombies: [{Id: 'zombie-1',
       Archetype: 'shambler', trail: [[1000, 101_000], [26_000, 63_500], [50_000, 29_500]]
-        .map(([Elapsed, X]) => ({Elapsed, X, Health: 65, Guard: null}))}], harm: [{Subject: 'zombie-1', At: 55_000}]}},
+        .map(([Elapsed, X]) => ({Elapsed, X, Health: 65, Guard: null}))}],
+    harm: [{Subject: 'zombie-1', At: 55_000, By: ['zombie-1']}]}},
 };
 
 // The zombies that an audit row before the dawn already names must retreat in the first row at or after it. One that
@@ -776,14 +812,22 @@ function duskRow() {
     Items: [itemShape()]};
 }
 
-// No place of a survivor lies in or beyond the blocker of a living portal.
-const behindBarrier = judge({portal: 'text', portalX: 'number', halfWidth: 'number', positions: ['number']},
-  ({portal, portalX, halfWidth, positions}) => {
-    const side = Math.sign(portalX);
-    const face = Math.abs(portalX) - halfWidth;
-    const past = positions.find(x => x * side > face);
-    return past === undefined ? null : 'a survivor stood at ' + past + ', beyond ' + face * side + ' at ' + portal;
-  });
+// No place of a survivor lies in or beyond the blocker of a living portal, although he stood at its face, jumped there
+// and ran against it.
+const RunUp = 2000;
+const behindBarrier = judge({portal: 'text', portalX: 'number', halfWidth: 'number',
+  rows: [{X: 'number', Height: 'number', Movement: 'text'}]}, ({portal, portalX, halfWidth, rows}) => {
+  const side = Math.sign(portalX);
+  const face = Math.abs(portalX) - halfWidth;
+  const past = rows.find(({X}) => X * side > face);
+  if (past) return 'a survivor stood at ' + past.X + ', beyond ' + face * side + ' at ' + portal;
+  const at = rows.map(({X}) => X * side === face);
+  if (!at.includes(true)) return 'nobody came to ' + face * side + ' at ' + portal;
+  if (!rows.some(({Height}, index) => at[index] && Height > 0)) return 'nobody jumped at ' + portal;
+  const running = rows.findIndex(({X, Movement}) => Movement === 'faster' && X * side < face
+    && X * side >= face - RunUp);
+  return running >= 0 && at.includes(true, running) ? null : 'nobody ran against ' + portal;
+});
 
 const memberSample = (Id, more = {}) => ({Id, Health: 90, Status: 'living', X: 24_000, Speed: 3, Durability: 150,
   Collides: true, ...more});
@@ -808,11 +852,13 @@ Object.assign(judges, {
     good: {dusk: 5000, speed: 1.5, portals: [100_000], before: duskSample(4900, {Mode: 'Retreat',
       DestinationId: 'right.portal.1'}), after: duskSample(5000)}},
   behindBarrier: {judge: behindBarrier, mayBeEmpty: [],
-    good: {portal: 'left.portal.1', portalX: -100_000, halfWidth: 1000, positions: [-50_000, -98_990]}},
+    good: {portal: 'left.portal.1', portalX: -100_000, halfWidth: 1000, rows: [[-50_000, 0, 'walk'], [-99_000, 0, 'idle'],
+      [-99_000, 700, 'jump'], [-98_200, 0, 'faster'], [-99_000, 0, 'idle']]
+      .map(([X, Height, Movement]) => ({X, Height, Movement}))}},
   contactLimits: {judge: contactLimits, mayBeEmpty: [],
-    good: [{Elapsed: 1000, strikes: [...[1, 2, 3, 4, 5, 6].map(index => ({Id: 'zombie-' + index,
-      Targets: ['right.wall.1']})), ...[7, 8, 9, 10].map(index => ({Id: 'zombie-' + index,
-      Targets: ['survivor-01', 'survivor-02']}))]}]},
+    good: {needs: 'survivor', rows: [{Elapsed: 1000, strikes: [...[1, 2, 3, 4, 5, 6].map(index => ({
+      Id: 'zombie-' + index, Targets: ['right.wall.1']})), ...[7, 8, 9, 10].map(index => ({Id: 'zombie-' + index,
+      Targets: ['survivor-01', 'survivor-02']}))], around: {'right.wall.1': 6, 'survivor-01': 5, 'survivor-02': 4}}]}},
   oneHitPerSpit: {judge: oneHitPerSpit, mayBeEmpty: [],
     good: {spits: ['a', 'b', 'c'], impacts: [...Array(10).fill({Id: 'a', At: 5000, Type: 'Spit', Kind: 'Defense',
       TargetId: 'right.wall.1'}), {Id: 'b', At: 6000, Type: 'Spit', Kind: 'Terrain', TargetId: 'ground'},
@@ -1070,6 +1116,7 @@ async function portalHit(state, host, target, damage, expected = 'Accepted') {
 }
 
 const meleeRole = 'melee-warrior';
+const gathererRole = 'gatherer';
 const archerRole = 'warrior-archer';
 
 // Whether a survivor of a complete record carries what its warrior role needs.
@@ -1222,25 +1269,36 @@ const nearestTo = (places, x) => places.length
   ? places.reduce((best, place) => Math.abs(place - x) < Math.abs(best - x) ? place : best) : null;
 
 // What the complete records of a run tell: the camp events, the first moment at which each zombie stood beside a
-// person, the structures that lost health and the zombies that died.
-function chronicle(state, peer, before) {
+// person, the structures that lost health with the zombies that can have done it, the zombies that died, and the stock of
+// the plants each time it changed.
+function chronicle(state, peer, before, content) {
   const events = new Map();
   const harm = [];
   const guards = [];
   const health = new Map();
   const dead = new Set();
   const contacts = new Map();
+  const plants = [];
+  // A blow lands when its strike begins, so only a strike since the last record can have done a harm of this one.
+  let last = -Infinity;
+  const strikers = (world, id) => {
+    const box = boxOf(content, id);
+    return world.Hostiles.flatMap(({Ids, X, Strikes}) => Strikes.filter(([index, since, , aim]) => aim === null
+      && since > last && wayTo(box, X[index] * 10) <= AtTargetSubunits).map(([index]) => Ids[index]));
+  };
   const pull = stream(state, peer, before, row => {
     const {world, now} = reading.of(row);
     for (const {Id, Kind, Subject, At} of world.CampEvents) events.set(Id, {Id, Kind, Subject, At});
     for (const site of world.Sites) {
       if (site.Health === null) continue;
-      if (site.Health < (health.get(site.Id) ?? site.Health)) harm.push({Subject: site.Id, At: now});
+      if (site.Health < (health.get(site.Id) ?? site.Health)) {
+        harm.push({Subject: site.Id, At: now, By: strikers(world, site.Id)});
+      }
       health.set(site.Id, site.Health);
     }
     for (const chunk of world.Bodies) {
       chunk.Ids.forEach((id, index) => {
-        if (!dead.has(id)) harm.push({Subject: id, At: chunk.Died[index]});
+        if (!dead.has(id)) harm.push({Subject: id, At: chunk.Died[index], By: [id]});
         dead.add(id);
       });
     }
@@ -1254,10 +1312,13 @@ function chronicle(state, peer, before) {
         contacts.set(id, {Elapsed: now, X, Guard});
       });
     }
+    const stock = world.Plants.map(({Id, Stock}) => ({Id, Stock}));
+    if (JSON.stringify(stock) !== JSON.stringify(plants.at(-1)?.Plants)) plants.push({Elapsed: now, Plants: stock});
+    last = now;
     return undefined;
   });
   return {events: () => { pull(); return [...events.values()]; }, dead: () => { pull(); return [...dead]; },
-    harm: () => { pull(); return harm; },
+    harm: () => { pull(); return harm; }, plants: () => { pull(); return plants; },
     guards: () => { pull(); return guards; },
     contacts: () => { pull(); return contacts; }, stop: pull.stop};
 }
@@ -1342,6 +1403,7 @@ function combatSpan(state, peer, before, content) {
       ...boxes.map(box => ({Id: box.Id, way: wayTo(box, x)}))].filter(({way}) => way <= reach)
       .sort((a, b) => a.way - b.way).map(entry => entry.Id);
     const active = [];
+    const around = {};
     for (const {Ids, X, Bits, Strikes} of world.Hostiles) {
       for (const [index, since, until, aim] of Strikes) {
         const Id = Ids[index];
@@ -1360,8 +1422,16 @@ function combatSpan(state, peer, before, content) {
         if (now < until && Targets.length) active.push({Id, Targets});
       }
     }
-    const text = JSON.stringify(active);
-    if (active.length && text !== shown) told.contacts.push({Elapsed: now, strikes: active});
+    // Everybody whose fists or blade reach somebody could strike him, whether a place is free or not. A zombie that
+    // shoots or spits comes no nearer to strike.
+    if (active.length) for (const {Ids, X, Bits} of world.Hostiles) {
+      Ids.forEach((id, index) => {
+        if (['archer', 'spitter'].includes(kinds[Bits[index] >> 3 & 7]) && !active.some(({Id}) => Id === id)) return;
+        for (const target of inReach(X[index] * 10, reachOf(id))) around[target] = (around[target] ?? 0) + 1;
+      });
+    }
+    const text = JSON.stringify([active, around]);
+    if (active.length && text !== shown) told.contacts.push({Elapsed: now, strikes: active, around});
     shown = text;
     for (const spit of world.Spits) told.spits.add(String(spit.Id));
     for (const {Id, X, At, Type, Kind, TargetId} of world.Impacts) {
@@ -1647,7 +1717,7 @@ async function nights(state) {
   const [Day, Night] = [content.time.daylightSeconds * 1000, content.time.nightSeconds * 1000];
   const dawnOf = day => (day - 1) * (Day + Night);
   const expected = firstStage(content);
-  const told = chronicle(state, peer, newest(peer));
+  const told = chronicle(state, peer, newest(peer), content);
   const edges = clockEdges(content, dawnOf(4));
   // The clock line, the sky and the public clock say the same.
   const shown = async (day, night, stage, label) => {
@@ -1658,6 +1728,10 @@ async function nights(state) {
     return {at: reading.of(row).now, text: row.campClock.Text};
   };
   const camped = await moreDefenders(state, peer, 16, [meleeRole]);
+  await withdraw(state, peer, 1);
+  const gatherer = await recruitOne(state, peer, content);
+  await campAction(state, peer, 'camp-role', {Survivor: gatherer, Role: gathererRole,
+    Price: rolePrice(content, gathererRole)}, 'Accepted');
 
   await fightTo(state, peer, Day + 1000, edges);
   const looks = [await shown(1, true, 0, 'night 1')];
@@ -1668,8 +1742,9 @@ async function nights(state) {
   requireRule('nightWaves', nightWaves(nightOf(content, auditRows(peer), 1, expected)));
   requireRule('dawnOnce', dawnOnce({until: reading(peer).now, events: told.events(), days: [{Day: 2, At: dawnOf(2)}]}));
   const morning = reading(peer).world;
-  assert.deepEqual(morning.Plants.map(plant => [plant.Id, plant.Stock]), content.map.plants
-    .map(plant => [plant.id, plant.dawnStock]), 'the dawn refills the plants');
+  const plants = {dawn: dawnOf(2), full: content.map.plants.map(({id, dawnStock}) => ({Id: id, Stock: dawnStock})),
+    rows: told.plants().filter(row => row.Elapsed <= dawnOf(2) + 10_500)};
+  requireRule('plantsRefilled', plantsRefilled(plants));
   assert(morning.Wildlife.some(entry => !wild.includes(entry.Id)), 'the dawn brings wildlife');
   assert(morning.Wildlife.length <= content.run.livingWildlifeCap, 'wildlife stays below its limit');
 
@@ -1734,7 +1809,8 @@ async function nights(state) {
     days: [2, 3, 4].map(day => ({Day: day, At: dawnOf(day)}))}));
   const end = requireTime(reading(peer).now, dawn, dawn + 20_000, 'the end');
   return campaignEvidence(state, 'campaign.headless.nights', peer, {first: opening.frame, camped, looks, second, walks,
-    defense: released, spawns: called, compared: {before: before.Elapsed, after: after.Elapsed, home}, change,
+    plants: {...plants, rows: plants.rows.slice(-3)}, defense: released, spawns: called,
+    compared: {before: before.Elapsed, after: after.Elapsed, home}, change,
     events, end});
 }
 
@@ -1803,6 +1879,39 @@ async function sources(state) {
     spawns, end});
 }
 
+// A second run in which the player waits in armor for the defenders that his hit calls. He stands so far away that all
+// six are outside before the first one reaches him. Then he walks between them, so they come from both sides in the same
+// moment, and soon more stand around him than may strike him.
+async function crowdAround(state) {
+  const {peer} = await enterCampaign(state, 'solo', 'camp');
+  const content = campaignContent(state.root);
+  const portal = 'right.portal.1';
+  await toMain(state, peer);
+  await equip(state, peer, 'IT-20', 'body-armor');
+  await equip(state, peer, 'IT-18', 'headwear');
+  await walk(state, peer, 85_000, 'the place in front of the portal');
+  const {Id} = reading(peer).brief.Survivor;
+  const combat = combatSpan(state, peer, newest(peer), content);
+  const {audit: row} = await portalHit(state, peer, portal, 10);
+  const called = row.Waves[0].TriggeredAt;
+  await waitAudit(state, peer, entry => entry.Waves[0]?.Released === entry.Waves[0]?.Inputs.Count, 'all six are outside',
+    {near: 250});
+  const places = reading(peer).world.Hostiles.flatMap(chunk => chunk.X.map(x => x * 10)).sort((a, b) => a - b);
+  await walk(state, peer, places[Math.floor(places.length / 2)], 'between the defenders', null, {near: 100});
+  while (!combat.read().contacts.some(limitHolds)) {
+    if (reading(peer).brief.Survivor?.Id !== Id) {
+      throw new Error('CAMPAIGN_CROWD the player died before three struck him');
+    }
+    requireTime(reading(peer).now, called, called + 30_000, 'more than three zombies around the player');
+    await watchTo(state, peer, reading(peer).now + 100, {near: 100});
+  }
+  const {contacts} = combat.read();
+  combat.stop();
+  requireRule('contactLimits', contactLimits({needs: 'survivor', rows: contacts}));
+  return {called, crowd: contacts.find(limitHolds), records: contacts.length, end: requireTime(reading(peer).now, 0,
+    120_000, 'the end of the second run')};
+}
+
 async function defenders(state) {
   const {peer, first: opening} = await enterCampaign(state, 'solo', 'camp');
   const portal = 'right.portal.1';
@@ -1861,7 +1970,9 @@ async function defenders(state) {
   }
   const end = requireTime(reading(peer).now, T, T + 40_000, 'the last check');
   requireTime(end, 0, 120_000, 'the end');
-  return campaignEvidence(state, 'campaign.headless.defenders', peer, {first: opening.frame, arrived, T,
+  await resetRun(state);
+  const crowd = await crowdAround(state);
+  return campaignEvidence(state, 'campaign.headless.defenders', peer, {first: opening.frame, arrived, T, crowd,
     refused: refused.status, wave: released, spawns, silence: cueSubject, soon: soon.at, second, farther, end});
 }
 
@@ -2009,7 +2120,7 @@ function siegeFacts(content, rows, told, {walked, outpost, player}) {
       ...measured};
   });
   requireRule('variantTraits', variantTraits({table, seen: seenKinds}));
-  requireRule('contactLimits', contactLimits(contacts));
+  requireRule('contactLimits', contactLimits({needs: 'structure', rows: contacts}));
   requireRule('warriorsHold', warriorsHold({rows, trips: told.trips}));
   const ends = [...impacts.values()];
   const flown = flownSpits(told, content);
@@ -2573,17 +2684,22 @@ async function retreat(state) {
   return campaignEvidence(state, 'campaign.headless.retreat', peer, {first, second});
 }
 
-// Every place of the player in the complete records.
+// Every place of the player in the complete records, with the height of his jump and how he moves.
 function placesOf(state, peer, before) {
   const id = reading(peer).brief.Survivor.Id;
-  return stream(state, peer, before, row => reading.of(row).world.Actors
-    .find(actor => actor.Id === id)?.X);
+  return stream(state, peer, before, row => {
+    const actor = reading.of(row).world.Actors.find(entry => entry.Id === id);
+    return actor && {X: actor.X, Height: row.runPose?.Height ?? 0, Movement: actor.Movement};
+  });
 }
+const xOf = place => place.X;
 
-// The key stays down against a portal. The survivor stands, jumps, sprints and takes one long step, and stays there.
+// The survivor runs the last units to a portal. Then the key stays down against it: he stands, jumps, sprints and takes
+// one long step, and stays there.
 async function pushAgainst(state, peer, portal, action) {
   const code = portal.x < 0 ? key.left : key.right;
   await inject(state, peer, {action: 'point-world', x: portal.x < 0 ? 0 : 1279, y: 360});
+  await hold(state, peer, key.shift, true);
   await hold(state, peer, code, true);
   try {
     let still = 0;
@@ -2594,6 +2710,7 @@ async function pushAgainst(state, peer, portal, action) {
       last = {frame: row.frame, X};
       return still >= 10;
     }, 'stopped at ' + portal.id);
+    await hold(state, peer, key.shift, false);
     const settledAt = async (frames, label) => {
       const {frame} = newest(peer);
       await seen(state, peer, row => row.frame >= frame + frames, label);
@@ -2635,7 +2752,7 @@ async function axisRun(state) {
   const barrier = {portal: portal.id, portalX: portal.x * SubunitsPerUnit, halfWidth};
   const found = await pushAgainst(state, peer, portal, async stoppedAt => {
     const before = [...positions()];
-    requireRule('behindBarrier', behindBarrier({...barrier, positions: before}));
+    requireRule('behindBarrier', behindBarrier({...barrier, rows: before}));
     const blow = await portalHit(state, peer, portal.id, lethal);
     assert(blow.audit.Portals.every(entry => entry.DestroyedAt !== null), 'no portal lives');
     // The key is still down, so nothing but the portal held the survivor.
@@ -2643,9 +2760,9 @@ async function axisRun(state) {
       requireTime(reading(peer).now, blow.at, blow.at + 100_000, 'the way to the other edge');
       await pass(state, peer, NearStepMs, 'past the ruin');
     }
-    return {stoppedAt, farthest: Math.max(...before), records: before.length, blowAt: blow.at};
+    return {stoppedAt, farthest: Math.max(...before.map(xOf)), records: before.length, blowAt: blow.at};
   });
-  const all = [...positions()];
+  const all = positions().map(xOf);
   positions.stop();
   assert.deepEqual([Math.min(...all), Math.max(...all)], [low, high], 'the whole axis was walked');
   return {peer, barrier, ...found, reached: Math.max(...all), end: requireTime(reading(peer).now, 0, 590_000,
@@ -2671,8 +2788,12 @@ async function siteRun(state) {
   const positions = placesOf(state, peer, newest(peer));
   await walk(state, peer, -98_000, 'the barrier');
   const refused = await campAction(state, peer, 'camp-clear', {Site: clearing, Price}, 'OutOfReach');
-  const barrier = {portal: gate, portalX: -100_000, halfWidth: SubunitsPerUnit};
-  requireRule('behindBarrier', behindBarrier({...barrier, positions: [...positions()]}));
+  // The left barrier holds like the right one of the first run.
+  const portal = content.map.portals.find(entry => entry.id === gate);
+  const barrier = {portal: gate, portalX: portal.x * SubunitsPerUnit, halfWidth: portal.blocker.rect[2] / 2
+    * SubunitsPerUnit};
+  const stoppedAt = await pushAgainst(state, peer, portal, async at => at);
+  requireRule('behindBarrier', behindBarrier({...barrier, rows: [...positions()]}));
   const blow = await portalHit(state, peer, gate, lethal);
   const T0 = requireTime(portalOf(blow.audit, gate).DestroyedAt, 0, 140_000, 'the destruction of ' + gate);
   await walk(state, peer, -5000, 'behind the warriors');
@@ -2712,9 +2833,9 @@ async function siteRun(state) {
   }
   const added = [...await kinds()].filter(id => !known.has(id));
   assert.deepEqual(added, [], 'a clearing gives no new kind of item');
-  const places = [...positions()];
+  const places = positions().map(xOf);
   positions.stop();
-  return {peer, refused: refused.runAction.status, T0, quietAt: quiet.Elapsed, blocked, order, clearedAt, open,
+  return {peer, stoppedAt, refused: refused.runAction.status, T0, quietAt: quiet.Elapsed, blocked, order, clearedAt, open,
     repeated: again.status, reached: Math.min(...places), end: requireTime(reading(peer).now, 0, 590_000,
       'the end of the second run')};
 }
@@ -3111,6 +3232,7 @@ async function firstSquad(state) {
   await command(sendTerms(leftRally, portal), 'OutOfReach');
   await atRally(state, peer, leftRally);
   await command(sendTerms(leftRally, portal, RallyPrice - 1), 'StaleQuote');
+  await command(sendTerms(leftRally, next), 'StaleQuote');
   requireTime(reading(peer).now, 0, 580_000, 'the squad is ready');
 
   await passTo(state, peer, HitAt - 200, [HitAt]);
@@ -3779,6 +3901,14 @@ async function stillRecords(state, peer, from) {
     Health: Object.fromEntries([...People, ...Zombies].map(({Id, Health}) => [Id, Health]))}))};
 }
 
+// Three requests that a player can give in a living run: a job, a recruit and a squad. `livingRun` proves that the game
+// takes each of them, so after a defeat only the end of the run refuses them.
+const lostOrders = state => {
+  const content = campaignContent(state.root);
+  return [['camp-role', {Survivor: 'survivor-08', Role: gathererRole, Price: rolePrice(content, gathererRole)}],
+    ['camp-recruit', {Price: recruitPrice(content)}], ['camp-assault', sendTerms(leftRally, 'left.portal.1')]];
+};
+
 // The lost run shows its screen and nothing else, and it answers no order and no key.
 async function requireLost(state, peer, expected) {
   const shown = await seen(state, peer, row => row.campaign?.Outcome?.Screen === true, 'the defeat screen');
@@ -3788,12 +3918,11 @@ async function requireLost(state, peer, expected) {
   requireRule('frozen', frozen(still));
   const refused = {};
   // After the last death the player has no survivor who could give an order. He can only ask for a new one.
-  const orders = reading(peer).brief.Survivor ? [['camp-role', {Survivor: 'survivor-08', Role: 'gatherer', Price: 8}],
-    ['camp-recruit', {Price: recruitPrice(campaignContent(state.root))}],
-    ['camp-assault', sendTerms(leftRally, null)]] : [['respawn', {}]];
+  const [orders, answer] = reading(peer).brief.Survivor ? [lostOrders(state), 'AccessLost'] : [[['respawn', {}]],
+    'Defeated'];
   for (const [kind, request] of orders) {
     const {runAction: {status}} = await campAction(state, peer, kind, request);
-    assert.notEqual(status, 'Accepted', kind + ' after the end');
+    assert.equal(status, answer, kind + ' after the end');
     refused[kind] = status;
   }
   const before = newest(peer);
@@ -3902,11 +4031,36 @@ async function lastDeath(state) {
     left: await leaveFrom(state, peer, 'screen')};
 }
 
+// The same three requests in a run that goes on, where the game takes every one.
+async function livingRun(state) {
+  const {peer} = await enterCampaign(state, 'solo', 'camp-siege');
+  const [role, recruit, assault] = lostOrders(state);
+  const taken = {};
+  const send = async ([kind, request]) => {
+    taken[kind] = (await campAction(state, peer, kind, request, 'Accepted')).runAction.status;
+  };
+  await toMain(state, peer);
+  await withdraw(state, peer, 1);
+  await send(role);
+  await send(recruit);
+  await readySide(state, peer, 'Left', SquadSize);
+  await walk(state, peer, -76_500, 'the first left portal');
+  await sample(state, peer, row => rallyOf(reading.of(row).world, leftRally).Next === assault[1].Target,
+    'the portal is known');
+  await atRally(state, peer, leftRally);
+  await send(assault);
+  const {Orders} = await freshAudit(state, peer);
+  assert.deepEqual(Orders.map(order => order.PortalId), [assault[1].Target], 'the squad is out');
+  return {taken, end: requireTime(reading(peer).now, 0, 300_000, 'the end of the living run')};
+}
+
 async function defeat(state) {
+  const living = await livingRun(state);
+  await resetRun(state);
   const {peer, ...first} = await fallenMain(state);
   const {peer: again, ...second} = await lastDeath(state);
   assert.equal(again, peer, 'one process');
-  return campaignEvidence(state, 'campaign.headless.defeat', peer, {first, second});
+  return campaignEvidence(state, 'campaign.headless.defeat', peer, {living, first, second});
 }
 
 // The state of the player for `onlyDismissed`.
@@ -4264,7 +4418,7 @@ module.exports = {
     calledBy, lastWear, leaveFrom, clickOn, leaveByCard, clearForMain, endRows, outcomeCues,
     stepToEnd, requireLost, ownStateOf,
     continueRun, siteOf, rallyOf, sendTerms, ownPeople, textsOf, placeRow, placeSpan},
-  rules, judges, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
+  rules, judges, plantsRefilled, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
   stashKept, contactLimits, warriorsHold, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, atDawn,
   retreatSet, retreatTarget, wayOut, exitClean, noJump, holdTime, duskChange, behindBarrier, aimHeight,
   sidesBalanced, squadKept, squadDestroys, threatsFirst, firstThreat, throughDusk, rallyPlace,

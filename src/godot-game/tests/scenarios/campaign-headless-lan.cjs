@@ -609,7 +609,15 @@ async function orders(state) {
   }
   await waitHome(state, host, rally);
 
+  // The host takes no other target from a guest than the one that the rally shows.
   const sent = [];
+  const [asker] = pair;
+  const full = await purses(state, peers);
+  const refusedTarget = await campAction(state, asker, 'camp-assault', sendTerms(rally, portal.replace(/1$/, '2')),
+    'StaleQuote');
+  sent.push({kind: 'send', status: refusedTarget.runAction.status, price: RallyPrice, payer: asker.role, before: full,
+    after: await purses(state, peers)});
+  assert.deepEqual((await freshAudit(state, host)).Orders, [], 'no squad leaves for a wrong target');
   const {winner, loser, ...race} = await raceToSend(state, peers, pair, rally, sent);
   // A record has the ID of the message. RallyPromptTests holds the sentence with the reason that belongs to it.
   const refusal = await seen(state, loser, row => row.campaign.Rally?.Message, 'the refused player reads why');

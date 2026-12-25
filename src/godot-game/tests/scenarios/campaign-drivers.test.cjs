@@ -890,6 +890,18 @@ test('DawnOnce_RepeatedOrOpeningDawn_Violates', () => {
     null, 'other events are no dawn');
 });
 
+test('PlantsRefilled_FullEveningOrPoorMorning_Violates', () => {
+  const {plantsRefilled} = headless;
+  const stock = (row, value) => sample => { sample.rows[row].Plants[0].Stock = value; };
+  refuses(plantsRefilled, stock(1, 8), /^nobody took anything before the dawn at 5000$/);
+  refuses(plantsRefilled, stock(2, 5), /^left\.berry\.1 has 5 after the dawn, not 8$/);
+  refuses(plantsRefilled, stock(2, 9), /^left\.berry\.1 has 9 after the dawn, not 8$/);
+  refuses(plantsRefilled, ({rows}) => rows.pop(), /^no plant changed at the dawn at 5000$/);
+  refuses(plantsRefilled, ({rows}) => { rows[2].Elapsed = 60_000; }, /^no plant changed at the dawn at 5000$/);
+  refuses(plantsRefilled, ({rows}) => { rows[2].Plants.pop(); }, /^left\.mushroom\.1 has undefined/);
+  refuses(plantsRefilled, ({rows}) => rows.splice(0, 2), /^the plants were not seen before the dawn/);
+});
+
 test('WaveWalks_StandingJumpingOrHarmless_Violates', () => {
   const {judge} = judges.waveWalks;
   const trail = edit => sample => edit(sample.zombies[0].trail);
@@ -898,6 +910,7 @@ test('WaveWalks_StandingJumpingOrHarmless_Violates', () => {
   refuses(judge, trail(points => { points[0].X = 90_000; }), /^zombie-1 began at 90000$/);
   refuses(judge, sample => { sample.harm[0].At = 71_000; }, /^wave\.a arrived at 50000 and harmed nobody until 70000$/);
   refuses(judge, sample => { sample.harm[0].At = 49_000; }, /harmed nobody/, 'harm before the arrival proves nothing');
+  refuses(judge, sample => { sample.harm[0].By = ['zombie-9']; }, /harmed nobody/, 'the harm of another wave');
   refuses(judge, sample => { sample.zombies[0].Archetype = 'runner'; }, /has no speed for runner$/);
   assert.equal(judged(judge, sample => {
     sample.zombies[0].trail.pop();
@@ -981,19 +994,26 @@ test('RequireBodies_BodyThatLoadsLater_Fails', () => {
 
 test('ContactLimits_TooManyOrNoStrikers_Violates', () => {
   const {contactLimits, shareOut} = headless;
-  const strikes = sample => sample[0].strikes;
+  const strikes = sample => sample.rows[0].strikes;
   const at = (index, ...Targets) => ({Id: 'zombie-' + index, Targets});
-  assert.deepEqual(shareOut(judges.contactLimits.good[0].strikes).counts, {'right.wall.1': 6, 'survivor-01': 3,
+  assert.deepEqual(shareOut(judges.contactLimits.good.rows[0].strikes).counts, {'right.wall.1': 6, 'survivor-01': 3,
     'survivor-02': 1});
   assert.deepEqual(shareOut([at(1, 'survivor-01', 'main'), at(2, 'survivor-01'), at(3, 'survivor-01'),
     at(4, 'survivor-01')]).counts, {'survivor-01': 3, main: 1}, 'the one with a choice makes room');
   refuses(contactLimits, sample => strikes(sample).push(at(20, 'right.wall.1')), /11 strikes at 1000, and zombie-20/);
   refuses(contactLimits, sample => strikes(sample).push(at(20, 'survivor-01'), at(21, 'survivor-01'),
     at(22, 'survivor-01')), /too many at survivor-01/);
-  refuses(contactLimits, sample => { sample[0].strikes = [1, 2, 3, 4].map(index => at(index, 'survivor-01')); },
+  refuses(contactLimits, sample => { sample.rows[0].strikes = [1, 2, 3, 4].map(index => at(index, 'survivor-01')); },
     /too many at survivor-01/);
   refuses(contactLimits, sample => { strikes(sample)[1].Id = 'zombie-1'; }, /strikes twice/);
-  refuses(contactLimits, sample => strikes(sample).splice(0, 5), /no structure had two attackers/);
+  const few = sample => { strikes(sample).splice(0, 5); sample.needs = 'structure'; };
+  refuses(contactLimits, few, /no structure had two attackers/);
+  assert.equal(judged(contactLimits, sample => { sample.needs = 'structure'; }), null);
+  const nobody = /^no survivor had more zombies around him than may strike him$/;
+  refuses(contactLimits, sample => { sample.rows[0].around['survivor-01'] = 3; }, nobody, 'nobody had to wait');
+  refuses(contactLimits, sample => strikes(sample).splice(6, 2), nobody, 'a free place that nobody took');
+  refuses(contactLimits, sample => { delete sample.rows[0].around['survivor-02']; }, /^nobody counted .* survivor-02 at/);
+  refuses(contactLimits, sample => { sample.needs = 'camp'; }, /^nobody knows the need camp$/);
 });
 
 test('WarriorsHold_TripFromAnAttackedSide_Violates', () => {
@@ -1319,9 +1339,17 @@ test('DuskChange_NewZombieItemsOrMode_Violates', () => {
 
 test('BehindBarrier_OnePlaceBeyond_Violates', () => {
   const {behindBarrier} = headless;
-  refuses(behindBarrier, sample => sample.positions.push(-99_500), /stood at -99500, beyond -99000/);
-  assert.equal(behindBarrier({portal: 'right.portal.1', portalX: 100_000, halfWidth: 1000,
-    positions: [98_000, -300_000]}), null);
+  refuses(behindBarrier, ({rows}) => { rows[4].X = -99_500; }, /stood at -99500, beyond -99000/);
+  refuses(behindBarrier, ({rows}) => rows.splice(1), /^nobody came to -99000 at left\.portal\.1$/);
+  refuses(behindBarrier, ({rows}) => rows.splice(2, 1), /^nobody jumped at left\.portal\.1$/);
+  refuses(behindBarrier, ({rows}) => { rows[2].X = -98_000; }, /^nobody jumped at/, 'a jump somewhere else');
+  refuses(behindBarrier, ({rows}) => { rows[3].Movement = 'walk'; }, /^nobody ran against left\.portal\.1$/);
+  refuses(behindBarrier, ({rows}) => { rows[3].X = -60_000; }, /^nobody ran against/, 'a run far away');
+  refuses(behindBarrier, ({rows}) => rows.pop(), /^nobody ran against/, 'a run that ends before the portal');
+  assert.equal(judged(behindBarrier, sample => {
+    Object.assign(sample, {portal: 'right.portal.1', portalX: 100_000});
+    for (const row of sample.rows) row.X = -row.X;
+  }), null, 'the other side');
 });
 
 test('RallyCharge_RefusedStashOrTwice_Violates', () => {
@@ -1771,6 +1799,37 @@ const spanRecord = (Elapsed, world = {}, more = {}) => ({provenance: 'read-only-
     'People', 'CampEvents', 'Spits', 'Impacts'].map(name => [name, []])), ...world}}, ...more});
 const crowd = (X, Strikes = []) => [{Ids: X.map((_, index) => 'zombie-' + (index + 1)), X: X.map(x => x / 10),
   Bits: X.map(() => 0), Strikes}];
+
+test('CombatSpan_TwoVictimsAndACrowd_AreBothTold', t => {
+  const peer = gamePeer(t);
+  const content = headless.helpers.campaignContent(repository);
+  peer.record(auditRow({Zombies: [1, 2, 3, 4].map(index => ({Id: 'zombie-' + index, TargetId: 'survivor-01', Items: []}))}));
+  peer.write(spanRecord(100));
+  const span = headless.helpers.combatSpan({nonce: 'n'}, peer, {frame: 1}, content);
+  const hit = TargetId => ({Id: 5, X: 0, At: 110, Type: 'Spit', Kind: 'Survivor', TargetId});
+  const Strikes = [0, 1, 2].map(index => [index, 110, 900, null]);
+  peer.write(spanRecord(120, {Actors: [{Id: 'survivor-01', X: 0, Hostile: false}], Impacts: [hit('survivor-01'),
+    hit('survivor-02')], Hostiles: crowd([500, 600, -700, 800, 5000], Strikes)}));
+  const told = span.read();
+  assert.equal(told.impacts.size, 2, 'one spit in one moment at two people');
+  assert.match(headless.oneHitPerSpit({spits: ['5'], impacts: [...told.impacts.values()]}), /^spit 5 ended twice/);
+  assert.deepEqual(told.contacts.map(({around, strikes}) => [around, strikes.length]), [[{'survivor-01': 4}, 3]]);
+  assert.equal(headless.contactLimits({needs: 'survivor', rows: told.contacts}), null);
+});
+
+test('Chronicle_WallLosesHealth_NamesWhoCouldReachIt', t => {
+  const peer = gamePeer(t);
+  const content = headless.helpers.campaignContent(repository);
+  const wall = content.map.walls.find(site => site.id === 'right.wall.1');
+  const face = headless.helpers.boxOf(content, wall.id).right;
+  peer.write(spanRecord(100));
+  const span = headless.helpers.chronicle({nonce: 'n'}, peer, {frame: 1}, content);
+  const at = (time, Health, hostiles) => spanRecord(time, {Sites: [{Id: wall.id, Health}], Hostiles: hostiles});
+  peer.write(at(120, 900, []), at(500, 890, crowd([face + 1000, face + 30_000, face + 1000], [[0, 300, 900, null],
+    [1, 300, 900, null], [2, 100, 900, null]])), at(900, 880, []));
+  assert.deepEqual(span.harm(), [{Subject: wall.id, At: 500, By: ['zombie-1']}, {Subject: wall.id, At: 900, By: []}],
+    'neither the one far away nor the one that struck before');
+});
 
 test('Silence_ZombieNearOrNewValue_IsMarked', t => {
   const peer = gamePeer(t);
