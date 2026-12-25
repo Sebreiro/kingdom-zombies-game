@@ -1605,7 +1605,9 @@ test('Revealed_WrongReachOrShrunkGround_Violates', () => {
   refuses(revealed, ({rows}) => { rows[1].People[1].X = 24_000; }, /not from -32000 to 48000/);
   refuses(revealed, ({rows}) => { rows[1].Spans.push(60_000); }, /^an open span at 2000/);
   refuses(revealed, ({rows}) => { for (const row of rows) row.Spans.splice(1, 0, -1000, 1000); },
-    /^the ground has a hole from -1000 to 1000$/);
+    /^the ground has a hole from -1000 to 1000 at 1000$/);
+  refuses(revealed, ({rows}) => { rows[0].Spans.splice(1, 0, -1000, 1000); }, /from -1000 to 1000 at 1000$/,
+    'a hole that somebody walks over later');
   assert.equal(judged(revealed, sample => { sample.edges[1] = 46_000; sample.rows[1].Spans[1] = 46_000;
     sample.rows[2].Spans[1] = 46_000; }), null, 'the map ends the ground');
 });

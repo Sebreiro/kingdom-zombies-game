@@ -186,4 +186,4 @@ Each run leaks every sound or none. Four sounds give the 8 objects that some hea
 
 **No workaround.** The system frees the memory of the process at once, so a player loses nothing. A repair would hold back the end of the game for some frames on each way out: the menu, the window and the test drivers. The game stops its players in `_ExitTree`, which is right but does not change the message.
 
-**What to do.** Ignore the message in a scenario or in play. A check that needs an empty error output must stop its sounds 30 frames before it quits, or wait for one audio step.
+**What to do.** Ignore the message in a scenario or in play. A check that needs an empty error output must stop its sounds 200 ms before it quits, or wait for one audio step.

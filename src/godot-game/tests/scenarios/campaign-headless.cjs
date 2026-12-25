@@ -4357,8 +4357,9 @@ const revealed = judge({edges: ['number'], rows: [{Elapsed: 'number', Spans: spa
   const ends = [Math.max(edges[0], Math.ceil(places.reduce((low, x) => Math.min(low, x)) - RevealUnits)),
     Math.min(edges[1], Math.floor(places.reduce((high, x) => Math.max(high, x)) + RevealUnits))];
   const {Spans} = rows.at(-1);
-  // Everybody walks, so the ground has no hole.
-  if (Spans.length !== 2) return 'the ground has a hole from ' + Spans[1] + ' to ' + Spans[2];
+  // Everybody walks, so the ground has no hole in any record. Somebody who walks over one later would hide it.
+  const hole = rows.find(row => row.Spans.length !== 2);
+  if (hole) return 'the ground has a hole from ' + hole.Spans[1] + ' to ' + hole.Spans[2] + ' at ' + hole.Elapsed;
   return Spans[0] !== ends[0] || Spans[1] !== ends[1]
     ? 'the ground goes from ' + Spans[0] + ' to ' + Spans[1] + ', not from ' + ends.join(' to ') : null;
 });
