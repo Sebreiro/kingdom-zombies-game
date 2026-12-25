@@ -80,7 +80,7 @@ public sealed partial class FoundationRoot : Control
                     echo: received.Echo);
         }
 
-        bool handled = _scene.Route(input: @event);
+        bool handled = _choice.Waits && @event is not InputEventMouseMotion || _scene.Route(input: @event);
         if (handled)
         {
             GetViewport().SetInputAsHandled();
@@ -118,16 +118,7 @@ public sealed partial class FoundationRoot : Control
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (_coordinator?.Ready != true && key.Keycode is Key.Enter or Key.Space or Key.KpEnter
-                && GetViewport().GuiGetFocusOwner() is Button and not OptionButton)
-        {
-            if (!key.Echo && _input.FreshPress)
-            {
-                ActivateFocused();
-            }
-
-            GetViewport().SetInputAsHandled();
-        }
+        PressFocused(key: key);
     }
 
     /// <summary>Converts elapsed time with a carried remainder and submits one identified command.</summary>
@@ -403,6 +394,22 @@ public sealed partial class FoundationRoot : Control
         hint.Text = _coordinator.WorldHint(instructions: hint.Text, reach: _scene.ReachHint);
         hint.Visible = _scene.CanDrive && WorkspaceInput?.CapturesWorld != true;
         _coordinator.ObserveWorldHint(hint: hint.Text, visible: hint.IsVisibleInTree());
+    }
+
+    /// <summary>Presses the button with the focus for a key that no part of a run took.</summary>
+    private void PressFocused(InputEventKey key)
+    {
+        _gateway.RequireThread();
+        if (_coordinator?.Ready != true && key.Keycode is Key.Enter or Key.Space or Key.KpEnter
+                && GetViewport().GuiGetFocusOwner() is Button and not OptionButton)
+        {
+            if (!key.Echo && _input.FreshPress)
+            {
+                ActivateFocused();
+            }
+
+            GetViewport().SetInputAsHandled();
+        }
     }
 
     private void ActivateFocused()

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -529,6 +530,31 @@ public sealed class OutcomeCardTests
         }
     }
 
+    /// <summary>
+    /// The place of New run on the defeat screen crosses a button of the start menu, and the start menu shows while the
+    /// old session closes. So a second click would press that button and the new run would never start (U-94). Until
+    /// the new run starts, the choice says that it waits, and the scene root lets no click and no key through.
+    /// </summary>
+    [Fact]
+    public void Request_NewRun_WaitsWithoutInput()
+    {
+        var defeat = OutcomeLayout.Defeat(lines: [1, 1, 1, 1, 1, 1, 1], causes: 2, buttons: [104, 104]);
+        InventoryModelRect place = defeat.Buttons[index: 0];
+        InventoryModelRect newRun = place with { X = place.X + defeat.Frame.X, Y = place.Y + defeat.Frame.Y };
+        MenuButton(name: "Join").Intersects(other: newRun).ShouldBeTrue();
+
+        var choice = new OutcomeChoice(leave: () => { }, start: _ => { });
+        choice.Waits.ShouldBeFalse();
+        choice.Step(request: CampaignRequest.NewRun, hosting: true, closed: true, busy: true);
+        choice.Waits.ShouldBeTrue();
+        choice.Step(request: CampaignRequest.None, hosting: true, closed: false, busy: false);
+        choice.Waits.ShouldBeTrue();
+        choice.Step(request: CampaignRequest.None, hosting: true, closed: true, busy: false);
+        choice.Waits.ShouldBeFalse();
+        choice.Step(request: CampaignRequest.MainMenu, hosting: true, closed: true, busy: true);
+        choice.Waits.ShouldBeFalse(customMessage: "the menu itself takes input at once");
+    }
+
     /// <summary>Main menu leaves once and never starts a run; without a request nothing happens.</summary>
     [Fact]
     public void Request_MainMenu_LeavesOnceAndStartsNothing()
@@ -709,6 +735,30 @@ public sealed class OutcomeCardTests
     private static CampaignWorkspace Workspace(bool panel)
     {
         return new CampaignWorkspace(panels: new Panels { CapturesWorld = panel }, interrupt: () => { });
+    }
+
+    /// <summary>Gets the place of a button of the start menu at 16:9, from the scene file.</summary>
+    private static InventoryModelRect MenuButton(string name)
+    {
+        string[] lines = File.ReadAllLines(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/foundation/Foundation.tscn"));
+        int left = 640 + Offset(lines: lines, node: "\"Menu\"", side: "left");
+        int top = Offset(lines: lines, node: "\"Menu\"", side: "top");
+        string node = "\"" + name + "\" type=\"Button\" parent=\"Menu\"";
+        int x = Offset(lines: lines, node: node, side: "left");
+        int y = Offset(lines: lines, node: node, side: "top");
+        int right = Offset(lines: lines, node: node, side: "right");
+        int bottom = Offset(lines: lines, node: node, side: "bottom");
+        return new InventoryModelRect(x: left + x, y: top + y, width: right - x, height: bottom - y);
+    }
+
+    private static int Offset(string[] lines, string node, string side)
+    {
+        string key = "offset_" + side + " = ";
+        IEnumerable<string> rows = lines.SkipWhile(predicate: line => !line.StartsWith(value: "[node name=" + node,
+                comparisonType: StringComparison.Ordinal));
+        return (int)double.Parse(s: rows.First(predicate: line => line.StartsWith(value: key,
+                comparisonType: StringComparison.Ordinal))[key.Length..], provider: CultureInfo.InvariantCulture);
     }
 
     /// <summary>Lays the card out as the view does, without anything above it.</summary>

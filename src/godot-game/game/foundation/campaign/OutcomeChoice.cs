@@ -18,6 +18,12 @@ internal sealed class OutcomeChoice
     }
 
     /// <summary>
+    /// Gets whether a chosen new run waits for the old session to close. The start menu shows in that time, and one of
+    /// its buttons lies where New run was, so no click and no key may reach it.
+    /// </summary>
+    internal bool Waits => _next.HasValue;
+
+    /// <summary>
     /// Gets whether the leave question comes first. A victory ends no play, so leaving asks as usual. After a defeat
     /// there is nothing left to lose.
     /// </summary>
