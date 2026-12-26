@@ -917,3 +917,15 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 ## Decision of the creator, 2026-12-26: a short rerun after the last repairs
 
 This is not a decision of an agent. After package 22 the creator said in the chat: only the failed tests run again after the repairs, not the full run, because it takes too long. For this phase that goes before step 8 of [local-testing](../../../docs/workflow/local-testing.md) and before the last part of AC-57. The rows of the repaired places run again; every other row keeps its newest pass. [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) says on which commit each row passed last.
+
+## U-115: The checks for a person wait for the creator
+- **Step:** verification
+- **Kind:** verification
+- **Question or problem:** The verification of the phase ends with `human_needed`. No criterion failed, but the look, the sounds and the pace need a person, and the selected row `verification.rules` has no complete run.
+- **Options:** wait for the creator; defer the checks and go on to the phase end
+- **Chosen:** Defer them, as the rule for unattended runs says. The state is `verification_deferred_human` in the table "Deferred Verification" of STATE.md, and the verification is not set to passed. The state of the pull request was put to the creator, see the next section.
+- **Follow-up:** deferred; resume with `/gsd-verify-work 8`
+
+## Decision of the creator, 2026-12-26: ready without `verification.rules`
+
+This is not a decision of an agent. The question named the facts: the row `verification.rules` (about 80 minutes) never ran completely in this phase, and nobody has judged the look, the sounds and the pace yet. By the [rule for the phase end](../../../docs/workflow/unattended-decisions.md#phase-end) the pull request would stay a draft. The creator answered in the chat: mark it ready, without this run, once the hosted checks are green. So the pull request becomes ready for review as an approved exception. This gives the row no pass and does not close AC-57 or the checks for a person. The merge stays with the creator.

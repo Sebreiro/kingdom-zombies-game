@@ -423,7 +423,7 @@ The [rule for unattended runs](../docs/workflow/unattended-decisions.md#what-the
 
 | Phase | Status | Open items | Deferred At | Resume with |
 | --- | --- | --- | --- | --- |
-| 8 | `verification_deferred_human` | `verification.rules` has no complete run (about 80 minutes), so AC-57 is open. A person has to look at the new screens, at a night and a portal in motion and at the older screens, listen to the new sounds, play to the first assault, and try other window shapes. The steps are in [08-VERIFICATION](phases/08-zombie-campaign-and-outcomes/08-VERIFICATION.md), "Human verification". Later phases need no change because of them | 2026-12-26 | `/gsd-verify-work 8` |
+| 8 | `verification_deferred_human` | `verification.rules` has no complete run (about 80 minutes), so AC-57 is open; the creator decided that PR #37 becomes ready without it. A person has to look at the new screens, at a night and a portal in motion and at the older screens, listen to the new sounds, play to the first assault, and try other window shapes. The steps are in [08-VERIFICATION](phases/08-zombie-campaign-and-outcomes/08-VERIFICATION.md), "Human verification". Later phases need no change because of them | 2026-12-26 | `/gsd-verify-work 8` |
 
 ## Session Continuity
 
@@ -431,7 +431,7 @@ Last session: 2026-12-26T16:03:17.374Z
 Stopped at: Phase 8: all 44 plans done; the verification waits for the creator
 Resume file: None
 
-Phase 8 works on branch `feature/08-zombie-campaign-and-outcomes` in the worktree `D:/GitWorktrees/KingdomZombies/kz-08-zombie-campaign`, created from `origin/dev` at `4ddfe37e`. Its draft pull request to `dev` is [PR #37](https://github.com/Sebreiro/kingdom-zombies-game/pull/37). The run is unattended; its choices are in the [decisions record](phases/08-zombie-campaign-and-outcomes/08-DECISIONS.md).
+Phase 8 works on branch `feature/08-zombie-campaign-and-outcomes` in the worktree `D:/GitWorktrees/KingdomZombies/kz-08-zombie-campaign`, created from `origin/dev` at `4ddfe37e`. Its pull request to `dev`, ready for review by the creator's decision of 2026-12-26, is [PR #37](https://github.com/Sebreiro/kingdom-zombies-game/pull/37). The run is unattended; its choices are in the [decisions record](phases/08-zombie-campaign-and-outcomes/08-DECISIONS.md).
 
 Phase 7 works on branch `feature/07-camp-economy-and-development` in the worktree `D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development`. The 32 plans are committed there; the independent plan check is in progress, and 07-01 records the baseline `check.cjs --pr` and opens the draft PR to `dev` when execution starts.
 

@@ -667,7 +667,7 @@ covered_files:
   - "src/godot-game/tools/lan-checks/rendered.cjs"
   - "src/godot-game/tools/lan-checks/runner-fixture.cjs"
   - "src/godot-game/tools/lan-checks/windows-input.ps1"
-covered_digest: "v4:sha256:ae1a0c9c9a64ccd1acf9759d29cca437a3eca56e8e5b71586e91288e15fcf084"
+covered_digest: "v4:sha256:00e0c57639965a4ffe81d02637811eed49406a52999caa2a0bf31bb82c884f08"
 behavior_unverified: 0
 overrides_applied: 0 # The entry below covers only one part of AC-57, so AC-57 is not counted in the score
 overrides:
@@ -689,9 +689,9 @@ deferred:
     addressed_in: "Phase 10"
     evidence: "Phase 10 criteria 1 and 4"
 human_verification:
-  - test: "Decide about verification.rules: run it once (about 80 minutes), or accept that this phase has no result of it"
-    expected: "A result with a run ID, or a decision in 08-DECISIONS"
-    why_human: "The row is part of the declared selection and has no complete run in this phase. The decision about the short rerun speaks of repeats, not of a row without any result"
+  - test: "Run verification.rules once (about 80 minutes), if this phase shall have a result of it"
+    expected: "A result with a run ID. Without it AC-57 stays open"
+    why_human: "The row is part of the declared selection and has no complete run in this phase. The creator decided on 2026-12-26 that the pull request becomes ready without it, which gives it no pass"
   - test: "Look at the pictures of the campaign rows: clock, sky, strip, map, rally prompt, victory card, defeat screen"
     expected: "Texts are readable at 1280x720 and the new parts fit the look of the inventory and the camp window. The clock has no countdown (U-02)"
     why_human: "The drivers prove place, clipping and overlap, but not looks. U-02 replaces a later choice of the creator"
@@ -725,7 +725,7 @@ The code does what the goal asks. Every rule of the campaign exists, is called b
 
 These points are open:
 
-1. **AC-57.** One selected row, `verification.rules`, has no complete run in this phase. It is left out, because the creator wants a short rerun, but no decision names this row. Until it runs, or the creator accepts the gap, AC-57 stays open.
+1. **AC-57.** One selected row, `verification.rules`, has no complete run in this phase. The creator decided on 2026-12-26 that the pull request becomes ready without it: "Decision of the creator, 2026-12-26: ready without `verification.rules`" in [08-DECISIONS](08-DECISIONS.md). That gives it no pass, so AC-57 stays open.
 2. **Six checks for a person**, for the eye, the ear and the pace.
 
 By the [rule for unattended runs](../../../docs/workflow/unattended-decisions.md#what-the-run-decides) these points are deferred to the creator (`verification_deferred_human`). So the phase is not marked as complete. The creator resumes with `/gsd-verify-work 8`.
@@ -935,12 +935,12 @@ AC-57 has several parts:
 | --- | --- |
 | Selection, order and omissions declared before the first window | Done, with later changes written down |
 | Windows, 1280x720, no virtual machine, failures kept | Done. Each red run is on the page with its cause |
-| Every selected row has a result | **Open.** 183 of 184 have a pass. `verification.rules` has none: it is left out, and no decision accepts that |
+| Every selected row has a result | **Open.** 183 of 184 have a pass. `verification.rules` has none. The creator lets the pull request become ready without it |
 | The entire selection again after a repair | **Accepted deviation.** The creator decided on 2026-12-26 that only failed tests and the tests of the repaired places run again |
 
 What the decision means: on `fd93aa4e` only the 16 rows of L1 to L4 have a pass. The other rows have their newest pass on the older commits in the table above. A fault that a late repair brings into another place would not be found by them.
 
-**`verification.rules` is a separate question.** It tests the code rules of the repository. It belongs to the declared selection and has no complete run in this phase, so it is no repeat, and the decision does not clearly cover it. What did run: the architecture and namespace rules passed alone on `55d53b29`, 18 of 18 (from the evidence page), and the strict build with all analyzers passed in L3. The other rule classes have no result.
+**`verification.rules` is a separate question.** It tests the code rules of the repository. It belongs to the declared selection and has no complete run in this phase, so it is no repeat, and the decision about the short rerun does not cover it. A second decision of the creator does: the pull request becomes ready without this row. The row still has no result. What did run: the architecture and namespace rules passed alone on `55d53b29`, 18 of 18 (from the evidence page), and the strict build with all analyzers passed in L3. The other rule classes have no result.
 
 ## Requirements
 
@@ -1046,8 +1046,9 @@ Take the pictures from W1 to W3 and from L1 and L2. A person has not judged any 
 
 ### 1. The row `verification.rules`
 
-**Do:** Decide: run it once on the last commit (about 80 minutes, no window), or leave it out for this phase.
-**Expect:** A result, or a written decision. Until then AC-57 stays open.
+**Decided on 2026-12-26:** the pull request becomes ready for review without this run.
+**Do, if a result is wanted:** run it once on the last commit (about 80 minutes, no window).
+**Expect:** A result. Until then AC-57 stays open.
 
 ### 2. Look of the new screens
 
@@ -1085,7 +1086,7 @@ Take the pictures from W1 to W3 and from L1 and L2. A person has not judged any 
 
 What is left is not code:
 
-1. Settle `verification.rules`, and with it AC-57.
+1. `verification.rules` has no result, so AC-57 is open. The creator lets the pull request become ready without it.
 2. The creator's look, ear and feeling for the pace.
 
 If a later run of an older row is red because of the game, the criterion of that row must be checked again.

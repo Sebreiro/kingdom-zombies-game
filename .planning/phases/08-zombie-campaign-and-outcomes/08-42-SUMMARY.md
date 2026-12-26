@@ -126,7 +126,7 @@ After `640a802f` the queue of the rows without a window was stopped on purpose, 
 
 ### What has no pass on the last commit
 
-- `verification.rules`, about 80 minutes, has no pass in this phase. It is left out, because the creator wants a short rerun; whether that is accepted is open. `ArchitectureRuleTests` and `NamespaceRuleTests` ran alone on `55d53b29`, 18 of 18.
+- `verification.rules`, about 80 minutes, has no pass in this phase. It is left out, because the creator wants a short rerun; the creator decided on 2026-12-26 that the pull request becomes ready without it. That gives it no pass. `ArchitectureRuleTests` and `NamespaceRuleTests` ran alone on `55d53b29`, 18 of 18.
 - 71 rows without a window passed last before packages 16 to 20. After `55d53b29` one file of the game rules changed, `RallyOffer.cs`.
 - 82 of the 85 rows with a window, all except map, portal and the night on the LAN, passed before the repair of the markers, the "!" and "Ready arrows".
 
@@ -221,12 +221,12 @@ The records of a pass with windows need about 7 GB. They were compressed after e
 
 Tasks 1 to 3 are done. Of task 4 the verification is done; the push, the text of the pull request and the cleanup are the steps of the orchestrator.
 
-#37 is an open draft without a conflict. Both hosted checks, Windows and Ubuntu, are green on `fd93aa4e`. The commits after it change only `.planning/` and are not pushed yet. The new text is written. While the verification waits for the creator, the pull request stays a draft by the [rule for unattended runs](../../../docs/workflow/unattended-decisions.md#phase-end).
+#37 has no conflict, and its new text is published. Both hosted checks, Windows and Ubuntu, are green on `da72a5b1`; the commits after `fd93aa4e` change only `.planning/`. By the [rule for unattended runs](../../../docs/workflow/unattended-decisions.md#phase-end) it would stay a draft while the verification waits. The creator decided on 2026-12-26 that it becomes ready for review without `verification.rules`, once the hosted checks are green: "Decision of the creator, 2026-12-26: ready without `verification.rules`" in [08-DECISIONS](08-DECISIONS.md). The merge is the creator's.
 
 ## Deviations
 
 - **No complete pass after the last repair.** The plan, AC-57 and step 8 of the local testing strategy ask for one. The creator chose the short rerun on 2026-12-26, because a complete pass takes too long.
-- **`verification.rules` did not run completely.** The plan wanted it at the end.
+- **`verification.rules` did not run completely.** The plan wanted it at the end. The creator lets the pull request become ready without it.
 - The cost of a game step, which 08-40 left to this plan, was measured after the summary was first written: `6aa65dcc`, two runs, while another session may have used the PC too, medians from 1.95 to 9.88 ms, `retreat-morning` 8.42 and 8.74 ms. The target of 16 ms is met on the final code.
 - **The phase is not marked as complete.** The verification ends with `human_needed`. By the rule for unattended runs such a phase is deferred to the creator.
 - The plan checks each line of the final runs for red rows. 24 rows have their newest pass in three runs that also had a red row. These runs have no such line; the page names them beside the lines.
