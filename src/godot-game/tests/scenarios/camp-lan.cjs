@@ -15,7 +15,8 @@ const {helpers: camp7} = require('./camp-headless.cjs');
 const {draws} = require('../../tools/lan-checks/rendered.cjs');
 const solo = require('./camp-solo.cjs');
 const {shot, hintFits, panelRules, toMain, openCamp, selectTab, withdrawMoney, walkTo, openSite, escapeSite, activate,
-  typeText, eventsSince, record, stopRecording, oneCuePerEvent, campContent, sitePanels} = solo.helpers;
+  typeText, eventsSince, record, stopRecording, oneCuePerEvent, cuesReady,
+  campContent, sitePanels} = solo.helpers;
 const {key, actor} = run;
 
 const pair = ['host', 'guest-1'];
@@ -315,6 +316,7 @@ async function purchase(state, id) {
   // The host recruits until the fireside is full.
   const hostRecruits = [];
   for (let count = 0; count < 16; count++) {
+    await cuesReady(state, host, rows.host, ['Recruited', 'Payment'], 'host recruit ' + count);
     const now = run.last(host);
     const button = now.controls.find(entry => entry.visible && entry.path === campContent + 'RecruitButton');
     if (!button || button.disabled) break;

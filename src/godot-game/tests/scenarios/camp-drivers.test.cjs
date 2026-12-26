@@ -2581,13 +2581,25 @@ test('CueSpaced_SecondSale_WaitsTheCueCooldown', () => {
 });
 
 // 08-42 window run: two jobs 79 ms apart, each with its payment, gave one cue entry per route.
-test('CueSpaced_SecondJob_WaitsTheJobAndPaymentCooldown', () => {
-  const {routeCooldownMs, cueSpaced, Route} = solo.helpers;
-  const cooldown = Math.max(routeCooldownMs(repository, Route.job), routeCooldownMs(repository, Route.payment));
-  const shown = Elapsed => ({survivors: {World: {Elapsed}}});
-  const events = [{Kind: 'JobAssigned', At: 9501}, {Kind: 'Payment', At: 9501}];
-  assert.equal(cueSpaced(shown(9580), events, cooldown), false, 'the failed run');
-  assert.equal(cueSpaced(shown(9501 + cooldown), events, cooldown), true);
+test('CuesReady_SecondJob_WaitsTheJobAndPaymentCooldown', async () => {
+  const cooldown = Math.max(...[solo.helpers.Route.job, solo.helpers.Route.payment]
+    .map(route => solo.helpers.routeCooldownMs(repository, route)));
+  const rows = [{frame: 5, CampEvents: [{Id: 9, Kind: 'JobAssigned', At: 9501}, {Id: 10, Kind: 'Payment', At: 9501}]},
+    {frame: 6, CampEvents: [{Id: 11, Kind: 'SaleProceeds', At: 9590}]}];
+  const waits = [];
+  const stubRun = {...rendered, after: async (peer, predicate, label) => {
+    const shown = Elapsed => predicate({input: {survivors: {World: {Elapsed}}}});
+    waits.push({label, failedRun: shown(9580), early: shown(9500 + cooldown), ready: shown(9501 + cooldown)});
+    return {drawFrame: 7};
+  }};
+  const {cuesReady} = loadWith(soloFile, {'./survivors-rendered.cjs': stubRun}).helpers;
+  for (const kind of ['JobAssigned', 'Payment']) {
+    await cuesReady({root: repository}, {role: 'solo'}, () => rows, [kind], kind);
+  }
+  assert.deepEqual(await cuesReady({root: repository}, {role: 'solo'}, () => rows, ['JobAssigned', 'Payment'], 'job'),
+    {drawFrame: 7});
+  assert.deepEqual(waits, ['JobAssigned', 'Payment', 'job'].map(label => ({label: label + ' after the cue cooldown',
+    failedRun: false, early: false, ready: true})), 'an event of another route does not wait');
 });
 
 // 261219-m5e rendered run: the wait returned the frame of the death while the newest draw was still the one before

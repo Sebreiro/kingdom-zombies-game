@@ -1314,16 +1314,13 @@ async function peopleCase(state) {
   const workers = unassigned(grouped.input).slice(0, crew);
   if (workers.length < crew) throw new Error('CAMP_PRECONDITION ' + crew + ' unassigned survivors');
   const jobs = [];
-  const jobCooldown = Math.max(routeCooldownMs(state.root, Route.job), routeCooldownMs(state.root, Route.payment));
   for (const [index, worker] of workers.entries()) {
     const role = index <= bows.total ? 'hunter' : 'gatherer';
     await nearUntil(state, peer, row => camp7.person(row, worker.Id)?.AtMainBuilding === true
       && camp7.eligibility(row, 'camp-role', worker.Id + '/' + role)?.Status === 'Accepted', worker.Id + ' at the fire');
     await topUp(state, peer, jobPrices[role], 'People');
     await selectRow(state, peer, worker.Id);
-    const earlier = [...eventsSince(rows(), 0, 'JobAssigned'), ...eventsSince(rows(), 0, 'Payment')];
-    await run.after(peer, draw => cueSpaced(draw.input, earlier, jobCooldown),
-      worker.Id + ' job after the cue cooldown');
+    await cuesReady(state, peer, rows, ['JobAssigned', 'Payment'], worker.Id + ' job');
     const before = run.last(peer);
     await activate(state, peer, campContent + 'Detail/DetailBody/Job_' + role);
     const done = await run.committed(peer, row => camp7.person(row, worker.Id)?.Role === role, worker.Id + ' is a '
@@ -1462,6 +1459,13 @@ async function quantityStep(state, peer, control, expected, food, prices) {
 // cooldown has passed since every earlier event of their routes. The next one is committed no earlier than the game
 // time already shown.
 const cueSpaced = (row, events, cooldown) => events.every(event => elapsedOf(row) - event.At >= cooldown);
+
+// Waits until a new event of each of `kinds` gets its own cue entry. `rows` returns the record so far.
+async function cuesReady(state, peer, rows, kinds, label) {
+  const earlier = kinds.flatMap(kind => eventsSince(rows(), 0, kind));
+  const cooldown = Math.max(...kinds.map(kind => routeCooldownMs(state.root, eventRoute[kind])));
+  return run.after(peer, draw => cueSpaced(draw.input, earlier, cooldown), label + ' after the cue cooldown');
+}
 
 async function sell(state, peer, rows, food, prices) {
   const earlier = eventsSince(rows(), 0, 'SaleProceeds'), cooldown = routeCooldownMs(state.root, Route.proceeds);
@@ -2251,9 +2255,9 @@ module.exports = {open: context => run.open(context, ['solo']), reset: run.reset
   helpers: {shot, actionRowUncovered, campHeader, sameHeader, stashLayout, clamped, hintFits, inside, emptyPoint,
     toMain, openCamp, selectTab, defenseBetween, dangerStand, repairWalking, dragPressed, dragShown, dragItem,
     requestPending, quickDenied, quickWithdraw, bagRows, fillBag, wholeDrawn, rowInView, routeCooldownMs, routeSpaced,
-    cueSpaced, bowIntervalMs, uiPlays, allAimedAccepted, rosterTabLimit, rosterNamed, repairQuote, repairFee, tabMove, tabCycle,
-    closeCamp, withdrawMoney, walkTo, walkDeadlineMs, uiSequence, openSite, structureAttack, aimedAttack, cueSpan,
-    bowReady, bowRequest, shootUntilFallen, followUntil, FollowSubunits, FollowNearSubunits,
+    cueSpaced, cuesReady, bowIntervalMs, uiPlays, allAimedAccepted, rosterTabLimit, rosterNamed, repairQuote, repairFee,
+    tabMove, tabCycle, closeCamp, withdrawMoney, walkTo, walkDeadlineMs, uiSequence, openSite, structureAttack,
+    aimedAttack, cueSpan, bowReady, bowRequest, shootUntilFallen, followUntil, FollowSubunits, FollowNearSubunits,
     stepTo, restStepTo, stepAllowed, atRest, RestlessStepMs, NightLead, playsSince, playsFrom, spanCount, openLayers,
     closePanels, equipBag, stashPage, stashCount, edges, record, stopRecording, eventsSince, oneCuePerEvent, allPlays,
     selectRow, rosterOrder, rosterScroll, bodyScroll, headerRects, headerKept, activate, typeText, topUp, escapeSite, panelRules, Route,
