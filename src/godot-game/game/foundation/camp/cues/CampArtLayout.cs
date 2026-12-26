@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Linq;
 using System.Text.Json;
 using static KingdomZombies.Foundation.Camp.Cues.CampArtCatalog;
 using static KingdomZombies.Foundation.Camp.Cues.CampArtJson;
@@ -22,6 +23,9 @@ internal static class CampArtLayout
     /// drawn lower by these rows, so they stand on the ground.
     /// </summary>
     internal const int TreeMargin = 2;
+
+    /// <summary>The end of the key of the lowest row of wood of a picture with empty rows below it.</summary>
+    internal const string FootSuffix = ".foot";
 
     /// <summary>
     /// Gets the middle of the wood of a trunk or a stump, in art pixels from the left edge of its picture. The branches
@@ -115,6 +119,31 @@ internal static class CampArtLayout
             {
                 Mirrored = part.Mirrored,
             },
+        ];
+    }
+
+    /// <summary>
+    /// Gets the rows that a wall or a tower with empty rows below its picture is longer, from top to bottom: its
+    /// lowest row of wood, repeated down to the ground. So its legs and its earth stand on the ground, and its archers
+    /// keep their place. It is empty for every other part.
+    /// </summary>
+    internal static ImmutableArray<CampArtLayer> Foot(CampArtModel model, CampArtPart part)
+    {
+        if (part.Pack is not Defenses || !model.EmptyRows.TryGetValue(key: part.Key, value: out int rows))
+        {
+            return [];
+        }
+
+        CampArtLayer body = Layers(model: model, part: part)[0];
+        string key = part.Key + FootSuffix;
+        return
+        [
+            .. Enumerable.Range(start: 0, count: rows).Select(selector: row => new CampArtLayer(pack: part.Pack,
+                    key: key, x: body.X, y: body.Y + body.Height - ((rows - row) * body.Scale), scale: body.Scale,
+                    width: body.Width, height: body.Scale)
+            {
+                Mirrored = body.Mirrored,
+            }),
         ];
     }
 

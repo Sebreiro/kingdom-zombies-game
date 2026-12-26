@@ -155,6 +155,11 @@ internal sealed class CampArtReader
                 Anchors[key] = x >= 0 && x <= rect.Width && y > 0 && y <= rect.Height ? (x, y)
                         : throw Fail(code: ArtCode, detail: key);
             }
+
+            if (part.TryGetProperty(propertyName: "emptyRows", value: out JsonElement rows))
+            {
+                AddFoot(key: key, rows: ArtInteger(value: rows, detail: key));
+            }
         }
 
         foreach (JsonElement tier in ArtField(parent: root, name: "tiers").EnumerateArray())
@@ -184,6 +189,23 @@ internal sealed class CampArtReader
         _model.IntactAbove = ArtNumber(parent: visibility, name: "intactAbove");
         _model.LightAbove = ArtNumber(parent: visibility, name: "lightDamageAbove");
         _model.FrameDamagedBelow = ArtNumber(parent: visibility, name: "newFrameMaxHealthFraction");
+    }
+
+    /// <summary>
+    /// Adds the lowest row of wood of a picture with empty rows below it. The layout repeats this row down to the
+    /// ground.
+    /// </summary>
+    private void AddFoot(string key, int rows)
+    {
+        Rect rect = Rects[(Defenses, key)];
+        if (rows <= 0 || rows >= rect.Height)
+        {
+            throw Fail(code: ArtCode, detail: key);
+        }
+
+        _model.EmptyRows[key] = rows;
+        Rects.Add(key: (Defenses, key + CampArtLayout.FootSuffix), value: new Rect(x: rect.X,
+                y: rect.Y + rect.Height - rows - 1, width: rect.Width, height: 1));
     }
 
     private void ReadMain(JsonElement root)

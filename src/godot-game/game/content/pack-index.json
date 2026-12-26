@@ -683,7 +683,7 @@
       "id": "file.710ca76c7dc75b9e44de",
       "path": "src/godot-game/content/fixtures/world-states.json",
       "bytes": 3010,
-      "sha256": "6944b980772b26a7f1a03a85ee673a565041739cccfaa51c9d21156e20aac960",
+      "sha256": "31e825c5594b53e2acf2743520aaa123ee00394a7b955d2d4e2e4f6779caad89",
       "version": 1,
       "role": "runtime"
     },
@@ -771,7 +771,7 @@
       "id": "file.13a18df7e051cb94190e",
       "path": "src/godot-game/content/packs/defenses.json",
       "bytes": 66664,
-      "sha256": "7c771d90cc4edcca66fb6c9fd7a8173cee53e47e59afe352749295a513a39d0f",
+      "sha256": "632eb05c2e219d13709709d3e5bc2003df031285ddbcf6bcac3e3d24823379ca",
       "version": 1,
       "role": "runtime"
     },

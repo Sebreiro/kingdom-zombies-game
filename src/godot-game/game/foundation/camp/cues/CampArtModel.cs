@@ -16,6 +16,10 @@ internal sealed class CampArtModel
     internal Dictionary<string, string> Atlases { get; } = new(comparer: StringComparer.Ordinal);
     internal Dictionary<(string Kind, int Tier), Dictionary<string, string>> Tiers { get; } = [];
     internal Dictionary<string, (int X, int Y)> Anchors { get; } = new(comparer: StringComparer.Ordinal);
+
+    /// <summary>Gets the empty rows below the wood of a wall or tower picture that does not reach its edge.</summary>
+    internal Dictionary<string, int> EmptyRows { get; } = new(comparer: StringComparer.Ordinal);
+
     internal Dictionary<(string Structure, string Socket), (int X, int Y, int Facing)> Sockets { get; } = [];
     internal Dictionary<string, CampMapNode> Nodes { get; } = new(comparer: StringComparer.Ordinal);
     internal Dictionary<string, (int Layers, int Capacity, long Reach)> Plants { get; } =
