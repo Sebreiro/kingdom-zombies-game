@@ -7,7 +7,7 @@ This page tells what the merge of `origin/dev` (`ef7ca704`) into the phase branc
 | `b467f4b4` | Merge commit, parents `20dca37d` and `ef7ca704` |
 | `62758ee9` | New hashes of the bound sources, last step of the hash chain |
 
-The later merge of pull request #38 has its own section, [number 10](#10-merge-of-dev-with-pull-request-38). It also corrects what is out of date above it. The merge of pull request #40 is [number 11](#11-merge-of-dev-with-pull-request-40).
+The later merge of pull request #38 has its own section, [number 10](#10-merge-of-dev-with-pull-request-38). It also corrects what is out of date above it. The merge of pull request #40 is [number 11](#11-merge-of-dev-with-pull-request-40). The merge of pull request #49 is [number 13](#13-merge-of-dev-with-pull-request-49-2026-12-26).
 
 Short names of paths: `core/` is `src/godot-game/core/`, `F/` is `src/godot-game/game/foundation/`, `V/` is `src/godot-game/tests/verification/`, `S/` is `src/godot-game/tests/scenarios/`, `T/` is `src/godot-game/tools/`.
 
@@ -642,3 +642,85 @@ Not checked: every row with a game window, so nobody has seen the merged picture
 - **#42** (`1e9532ba`) draws walls and towers on the left side as the mirror image of the right ones, and the idle archers there look away from the camp. No text conflict. `CampArtCatalog.Portal` and the portals of `PortalView` are untouched by it: only `CampArtCatalog.Structure` and `Post` set `Mirrored`.
 - Checked after the merge: `basic.strict-build` and `basic.repository`; `WorldProportionTests`, `CampWorldCueTests`, `PortalStageTests`, `CampaignHudTests`, `CampaignWireTests`, `CampWireTests`, `CampaignSurfaceTests`, `EffectLedgerTests`, `CampFixtureTests` and `HostileRowsTests`, 265 of 265.
 - **08-42:** #42 was merged without a look at the picture. Look at the left wall, the left tower and its archer in the window run.
+
+## 13. Merge of `dev` with pull request #49 (2026-12-26)
+
+The merge of `origin/dev` (`cf1eecf0`) brought clicks in the inventory and changeable controls. The merge base is `3efe6510`. What #49 did is in the specification, section 17.10. U-103 decides the place of the map key.
+
+| Commit | Content |
+| --- | --- |
+| `16168868` | Merge commit, parents `10fdcb73` and `cf1eecf0` |
+| `1b76ff88` | The map key as an action of the controls page |
+| `b4cb0540` | Its tests |
+| `3dc269d3` | Content generated again |
+| `0d65cccf` | New hashes of the bound sources, last step of the hash chain |
+
+At `16168868` alone, `ControlBindingsTests` has one red test: the texts with "(M)" get their button with the next commit. #49 changed no save and no network data. The protocol number, the refused older number and the discovery text are ours, unchanged.
+
+### 13.1 Conflicts
+
+| File | Solution |
+| --- | --- |
+| `specs/0.1/initial-spec.md` | Section 17.7 (ours), then 17.10 (`dev`) |
+| `game/docs/README.md` | Our section about the campaign, then "Controls" of `dev` |
+| `F/FoundationRoot.cs` | Every mouse button goes to the input (`dev`), and the victory card still covers what is below it (ours) |
+| `F/RootScene.cs` | `RootCampaign` stays. The HUD, the in-run menu and the capture reason get the button names of `dev` |
+| `F/automation/FoundationDiagnostics.cs` | Our short and complete records, with the item click of `dev` |
+| `F/hud/FoundationHud.cs`, `F/hud/HudPaneActions.cs` | The hint comes from the bindings (`dev`); usings of both |
+| `F/inventory/FoundationInventoryWorkspace.cs` | The rotate button asks the bindings, with our pointer that respects the victory card |
+| `F/inventory/InventoryPanePointer.cs` | Our slot marks and card rules, and the press and click rules of `dev` |
+| `F/menu/FoundationRunMenu.cs`, `F/menu/RunMenuModel.cs` | The leave question of the victory card and the controls page, both opened alone |
+| `F/world/FoundationWorldInput.cs` | Structure of `dev`. The map opens without a survivor too (ours) |
+| `T/game-tests/headless.cjs` | Constants of both |
+| `schema/fields-foundation.json`, `schema/fields-items-combat.json` | `sourceSha256` is the hash of the merged specification |
+| `pack-index.json`, `packs/compatibility.json`, `packs/delivery.json`, `packs/text-data.json` | Version of `dev` taken, then generated again |
+
+One file merged without a conflict and was wrong: `core/inventory/RunStash.cs` had 21 methods, because each side had added some.
+
+### 13.2 Code that moved because of the size limits
+
+No behaviour changed with these moves.
+
+| From | To |
+| --- | --- |
+| `RunStash` | `CarriedPlacement`: the places on a survivor for an item from outside |
+| `FoundationDiagnostics` | `PressRecord`: the last item press and the last item click |
+| `FoundationRoot` | `RootPlaces`: the profile folder and the port |
+| `RootScene.ViewFrame` | `RootCampaign.Before` |
+| `FoundationInventoryWorkspace.Input` | `InventoryPanePointer.Route`: rotating, motion and release |
+| `FoundationRunMenu.OpenLeave` | `OpenAlone(page: RunMenuPage.Leave)` |
+
+### 13.3 The map key
+
+- `ControlAction.Map` is the last action, shipped as M, in the context `Both`. A controls file without it gets M when M is free. Otherwise the page says "Not set: Expand / close map."
+- A mouse button of the map opens it from the world, also for a player who watches the others. Under the open map a mouse button of the world does nothing. Escape stays fixed.
+- These texts name the button in use, or no button: the world hint, `campaign.hud.close-map-first`, `campaign.map.unavailable`, `campaign.rally.send` and `campaign.rally.recall`. The catalog still holds the shipped keys. A new text with "E: " at its start, "(E)", "(I)", "(M)", "press E" or "press M" goes through `ControlNames.InText` before it is shown.
+- `MapBody` writes its rows again when the note names another button than before.
+
+### 13.4 Tests of `dev` that changed
+
+| File | Change |
+| --- | --- |
+| `ControlBindingsTests` | The map in the list of all actions; "M: Map. " in the five whole hints; the button of the map in the loop over the catalog texts |
+| `ControlSettingsTests` | `"Map":[77,null]` at the end of the stored file |
+| `T/gameplay-checks/run-menu.cjs` | `Map` in the list of the actions |
+| `T/game-tests/headless.cjs` | "M: Map. " in the hint; the last row of the page is `Map`; new steps for the map with another key and with the left mouse button, alive and as a spectator |
+
+### 13.5 Checks of this merge
+
+| Check | Result |
+| --- | --- |
+| `basic.strict-build`, `basic.headless`, `campaign.headless.defeat`, `camp.headless.clock`, `survivors.headless.inventory` | 5 of 5 passed, run `ac07bdc3` |
+| `basic.pure` | Passed, 2,854 tests, run `ba9c62a2` |
+| 13 content cases | 13 of 13 passed, run `f403a114` |
+| `asset-bindings.cjs --check` | Passed, 180 bindings |
+| Self-tests of the drivers, the catalog and the runner | 994 passed |
+| `edge-check.cjs` 06, 07 and 08 | 132, 168 and 164 |
+| `ArchitectureRuleTests` and `NamespaceRuleTests` alone | 18 passed |
+| The main rules of the map key broken on purpose | All six tests of `MapControlTests` failed, and `basic.headless` failed at the mouse button of the spectator (run `53b7bd52`) |
+
+The runs used the commit `0d65cccf`. The self-tests and the edge check ran there too; the broken rules were a changed copy of it.
+
+The world hint keeps its two lines at the shipped buttons. That was measured with the default font of the engine and a width of 290 px. With long button names in every place it has three lines instead of two.
+
+Not checked: every row with a game window. Nobody has looked at the controls page with 15 rows, at the new hint or at the rally prompt with a long button name.
