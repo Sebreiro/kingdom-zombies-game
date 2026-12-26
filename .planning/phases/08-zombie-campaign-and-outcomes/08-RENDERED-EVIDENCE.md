@@ -508,6 +508,12 @@ Median, p95 and slowest time in ms, then the zombies in view. The medians of the
 
 One picture of the first pass took 164.7 ms. 149 ms of it lay after a finished picture and before the next one began. In that gap the test writes its record of about 74 KB. So the drawing of the crowd did not cause it. A pause of the .NET runtime or of Windows was not recorded and is not excluded.
 
+### Cost of a game step: not measured again
+
+The declaration above asks for the step cost of `retreat-morning` once more on a quiet PC. **This did not run and is open.** The last quiet values are 2.10 to 8.97 ms on `855cd613`, with a target of 16 ms (U-09). After that commit 63 code files of the game rules changed. Review round 3 measured 17.3 to 28.3 ms for `retreat-morning` on a busy PC, above the target; old and new code cost the same there. So the target is met on `855cd613` and not proven on the final code.
+
+The five headless rows named beside it did not run again on a quiet PC either. Each passed within its limit in its newest run.
+
 ### Limits of this measurement
 
 - **Never more than 17 zombies were in view at once.** The plan wanted a look at 20. A larger crowd in a window is not measured.

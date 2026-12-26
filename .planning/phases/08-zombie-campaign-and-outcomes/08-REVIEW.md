@@ -153,7 +153,7 @@ Targets do not move. Step costs and the build of the public world come from Rele
 | `basic.repository` | no limit of its own | 30.9 s | — |
 | Frame time with a crowd | none (a report) | Measured in 08-42, because it needs a window. Median with a crowd: solo 25.1 ms with 14 zombies in view (`37e2a3a5`), host 26.3 ms with 13 and guest 20.7 ms with 12 (`fd93aa4e`). See [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md#measurements). No finding | — |
 
-The step values are from `CampaignCostTests` on commit `855cd613`. Later commits changed notices and a test helper only. The 24 digests were equal to the list above in every run.
+The step values are from `CampaignCostTests` on commit `855cd613`. **They were not measured again on the final code.** The repairs of the review and of 08-42 changed 63 code files of the game rules after it. The only later values are from a busy PC: 13.13 ms once, and 17.3 to 28.3 ms in review round 3 for the morning with a retreat. Old and new code cost the same there, so the reviewer blamed the load. The repeat on a quiet PC that 08-40 asked for did not run, so "yes" holds for `855cd613` only. The 24 digests were equal to the list above in every run.
 
 **Rigs.** The live rows without a window drew up to 37 figures at once for one player (the median is 14), 34 of them moving, and up to 20 for the host of four players. At most 16 rigs of a kind wait for the next figure. In the measurement of 08-13 one frame needed 5.46 ms of processor time for 300 walking zombies, 6.27 ms for a mixed crowd and 13.75 to 14.06 ms for 300 that strike at once.
 
