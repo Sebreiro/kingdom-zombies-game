@@ -314,6 +314,9 @@ test('MapRecipes_AuthoredSamples_ExpectTheirOwnTexts', async t => {
       assert.equal(value(checks, '/Surface/Map', 'metadata/resource_id'), sample.id);
       assert.equal(value(checks, '/Content/Status', 'text'), sample.reason);
       assert.equal(value(checks, '/Content/Status', 'autowrap_mode'), 3);
+      assert.equal(value(checks, '/Surface/Warnings', 'mouse_filter'), 2, 'the messages are in the preview');
+      const messages = checks.find(check => check.node.endsWith('/Surface/Warnings/WarningScroll/Messages'));
+      assert.deepEqual([messages.match, messages.value], ['child-count', sample.notifications.length]);
       assert.equal(value(checks, '/Content/Scope', 'text'), 'Layout example · shared explored map · world continues');
       const [from, to] = suffix === 'empty' ? [0, 0] : [-120, 120];
       assert.equal(value(checks, '/Content/Legend', 'text'), 'Shared explored ' + from + ' to ' + to
@@ -358,10 +361,18 @@ test('MapRecipes_AuthoredSamples_ExpectTheirOwnTexts', async t => {
       '"UI-20" => id.StartsWith(value: "map."', '_camp is not null ? "CampLayouts"', 'SetMeta(name: "ui_library"',
       'panel.SetMeta(name: "resource_id", value: Text(value: state, key: "id"))',
       'name: "Status", text: Text(value: state, key: "reason")',
-      'name: "Transfer", text: Text(value: state, key: "succession")']) {
+      'name: "Transfer", text: Text(value: state, key: "succession")',
+      // The messages lie over the whole window only where the map has the window for itself, never in the hub.
+      'Node warnings = InPanel ? new Control', 'InPanel = true']) {
       assert(source.includes(text), text);
     }
   });
+});
+
+test('MapMessages_Numbers_StandApartFromTheWords', () => {
+  const {definitions} = authored(mapFile);
+  assert(definitions.notifications.length > 1);
+  for (const {id, text} of definitions.notifications) assert.doesNotMatch(text, /[a-z]\d|\d[a-z]/i, id);
 });
 
 test('MapRecipes_AmbiguousOrMissingBackstop_Rejected', async t => {

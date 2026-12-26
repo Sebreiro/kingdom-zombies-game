@@ -280,6 +280,7 @@ const mapSelector = library + '/InspectionControls/State';
 const mapPanel = library + '/Map';
 const mapScroll = mapPanel + '/Scroll';
 const mapContent = mapScroll + '/Content';
+const mapMessages = library + '/Warnings';
 const openedLibrary = (key, value) =>
   ({node: library, property: 'metadata/ui_library', key, value, match: 'field'});
 const labels = (node, count) => ({node, property: null, childClass: 'Label', value: count, match: 'child-count'});
@@ -309,11 +310,13 @@ function leaveFirst(samples, sample) {
 
 // CampMapView writes the texts: MapView the scope and the reason, MapTerrain the legend, MapMarkers one label for each
 // known portal, each defence and each player, and Spectator the follow line. Label.autowrap_mode 3 is WordSmart.
+// Only a control has a mouse filter (2 is Ignore): the messages belong to the preview and do not lie over the hub.
 const mapChecks = sample => [
   text(mapContent + '/Scope', 'Layout example · shared explored map · world continues'),
   text(mapContent + '/Status', sample.reason), check(mapContent + '/Status', 'autowrap_mode', 3),
   text(mapContent + '/Legend', 'Shared explored ' + sample.exploredFrom + ' to ' + sample.exploredTo
     + ' · Dark: unexplored · Portal: active/destroyed · Defense · P1–P4 number/name/shape'),
+  check(mapMessages, 'mouse_filter', 2), labels(mapMessages + '/WarningScroll/Messages', sample.notifications.length),
   labels(mapContent + '/players', sample.players.length),
   labels(mapContent + '/portals', sample.portals.filter(portal => portal.known).length),
   labels(mapContent + '/defenses', sample.defenses.length),

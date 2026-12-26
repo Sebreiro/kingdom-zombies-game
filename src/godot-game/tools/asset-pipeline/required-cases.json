@@ -7722,8 +7722,8 @@
         },
         {
           "path": "src/godot-game/content/ui/map-spectator-warnings.json",
-          "bytes": 67190,
-          "sha256": "2887b8c699daa1d460d67c541876bbcd5a2313d635d2bcf4f580ee2aff3bc109"
+          "bytes": 67191,
+          "sha256": "ee423fd58d5c669926b6b52ca176c2ccd5b3c92d4fd1b4d88701a7a4d8de04d8"
         },
         {
           "path": "src/godot-game/content/ui/session-save-outcomes.json",

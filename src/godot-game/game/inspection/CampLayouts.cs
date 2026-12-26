@@ -60,6 +60,12 @@ internal sealed class CampLayouts
         }
     }
 
+    /// <summary>Sets that the map is one preview among other controls, so its messages stay inside it.</summary>
+    internal bool InPanel
+    {
+        init => _map.InPanel = value;
+    }
+
     /// <summary>Quotes the stash balance after selling selected stored food.</summary>
     internal static int SaleMoney(int stashStock, int selected, int unitPrice, int stashMoney, int carriedFood)
     {

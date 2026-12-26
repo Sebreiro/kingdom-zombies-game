@@ -8682,7 +8682,7 @@ Source SHA256: `d68fa18b4687f3cd7f12fe6e62960eb5aba665d36d3db46b7276881971be14df
 
 ### src/godot-game/content/packs/ui-map-warnings.json
 
-Source SHA256: `28b053481693dffc80dc1e601d7ddf9be0a4d6a4cfc1387ee9131e7ae84ffc15`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `6ea4fd980c04a805cce808d8cdf4be62e65154f21736af7aca06349c94cbca6c`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -8699,7 +8699,7 @@ Source SHA256: `28b053481693dffc80dc1e601d7ddf9be0a4d6a4cfc1387ee9131e7ae84ffc15
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/path` | string | "content/ui/map-spectator-warnings.json" |
-| `/bindings/*/sha256` | string | "2887b8c699daa1d460d67c541876bbcd5a2313d635d2bcf4f580ee2aff3bc109" |
+| `/bindings/*/sha256` | string | "ee423fd58d5c669926b6b52ca176c2ccd5b3c92d4fd1b4d88701a7a4d8de04d8" |
 | `/completedObligations` | array | complete children below |
 | `/visualReview` | null | null |
 | `/nativePermissions` | array | complete children below |
@@ -9196,7 +9196,7 @@ Source SHA256: `30022521793976a185dae6b0b2140dadcc48b3a1c7b57327495444073a7cedc1
 
 ### src/godot-game/content/ui/map-spectator-warnings.json
 
-Source SHA256: `2887b8c699daa1d460d67c541876bbcd5a2313d635d2bcf4f580ee2aff3bc109`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `ee423fd58d5c669926b6b52ca176c2ccd5b3c92d4fd1b4d88701a7a4d8de04d8`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |

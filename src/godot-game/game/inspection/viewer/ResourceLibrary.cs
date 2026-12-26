@@ -193,7 +193,10 @@ internal sealed class ResourceLibrary
         {
             _uiData = CampLayouts.Read(bytes: inputs[0]);
             _camp = new CampLayouts(root: Surface, gateway: _gateway, pack: pack,
-                    inputs: inputs, mapWarnings: true);
+                    inputs: inputs, mapWarnings: true)
+            {
+                InPanel = true
+            };
         }
         else
         {

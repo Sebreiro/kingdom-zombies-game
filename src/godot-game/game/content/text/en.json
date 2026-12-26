@@ -7206,17 +7206,6 @@
       ]
     },
     {
-      "id": "source.3a1855a843578c773e12",
-      "text": "Retaliation: every surviving known portal releases an additional wave after10 seconds.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/map-spectator-warnings.json",
-          "path": "/definitions/notifications/1/text"
-        }
-      ]
-    },
-    {
       "id": "source.3df289d02c2a886680ba",
       "text": "Target unavailable: the selected corpse moved out of interaction range.",
       "placeholders": {},
@@ -18489,6 +18478,17 @@
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
           "path": "/samples/16/reason"
+        }
+      ]
+    },
+    {
+      "id": "source.dba97e1a967842a7d57b",
+      "text": "Retaliation: every surviving known portal releases an additional wave after 10 seconds.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/map-spectator-warnings.json",
+          "path": "/definitions/notifications/1/text"
         }
       ]
     },

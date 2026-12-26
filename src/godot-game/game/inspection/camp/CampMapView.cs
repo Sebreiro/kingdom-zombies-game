@@ -28,6 +28,12 @@ internal sealed class CampMapView
         _open = open;
     }
 
+    /// <summary>
+    /// Gets or sets whether the map is one preview among other controls. Its messages then stay inside the preview.
+    /// Without it the map has the window for itself, and its messages lie over everything.
+    /// </summary>
+    internal bool InPanel { get; set; }
+
     internal void MapView(JsonElement state)
     {
         _gateway.RequireThread();
@@ -250,9 +256,11 @@ internal sealed class CampMapView
     private void Notifications(JsonElement state)
     {
         _gateway.RequireThread();
-        var layer = new CanvasLayer { Name = "Warnings", Layer = 40 };
-        _root.AddChild(node: layer);
-        _widgets.Own(node: layer);
+        Node warnings = InPanel ? new Control { MouseFilter = Control.MouseFilterEnum.Ignore }
+                : new CanvasLayer { Layer = 40 };
+        warnings.Name = "Warnings";
+        _root.AddChild(node: warnings);
+        _widgets.Own(node: warnings);
         var scroll = new ScrollContainer
         {
             Name = "WarningScroll",
@@ -262,7 +270,7 @@ internal sealed class CampMapView
             Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
                     path: "res://assets/ui/InspectionTheme.tres"))
         };
-        layer.AddChild(node: scroll);
+        warnings.AddChild(node: scroll);
         var rows = new VBoxContainer
         {
             Name = "Messages",
