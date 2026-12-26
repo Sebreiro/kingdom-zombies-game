@@ -123,6 +123,7 @@ Contrast, calculated from the values above:
 | --- | --- | --- |
 | Text on `Panel` / on `Button` / on `EmptySlot` | 13.24 / 12.11 / 14.06 | 4.5 |
 | Warning emphasis on `Panel` / on `EmptySlot` | 10.46 / 11.11 | 4.5 |
+| Name of the dark **Ready arrows** tile while no bow is held, over dark / bright scenery | 4.14 / 3.50 | 3.0, disabled text |
 | Dark text on an accent button | 6.00 | 4.5 |
 | Accent edge on `Panel` / on `Button` | 5.74 / 5.25 | 3.0 |
 | Cream markers on explored / unexplored | 3.97 / 12.66 | 3.0 |

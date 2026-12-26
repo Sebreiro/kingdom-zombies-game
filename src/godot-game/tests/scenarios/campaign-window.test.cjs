@@ -139,6 +139,24 @@ test('ClockWarning_Sign_HasTheColourOfItsText', () => {
   assert.notDeepEqual(warning, text);
 });
 
+test('ReadyArrows_WithoutABow_StayReadable', () => {
+  const actions = sourceFile('HudPaneActions.cs').replace(/\s+/g, ' ');
+  // Only the box itself is dark. Modulate would darken its texts too.
+  assert.doesNotMatch(actions, /Box\.Modulate/);
+  assert.match(actions, /tile\.Box\.SelfModulate = count\.HasValue \? Colors\.White : Colors\.DimGray;/);
+  assert.match(actions, /tile\.Name\.ThemeTypeVariation = count\.HasValue \? "QuietLabel" : "DisabledLabel";/);
+  assert.match(sourceFile('StyleTheme.cs'), /AddLabel\(type: "DisabledLabel",[^;]*color: StylePalette\.TextDisabled\);/);
+  const [panel, disabled, quiet] = ['Panel', 'TextDisabled', 'TextQuiet'].map(name => colourIn('StylePalette.cs', name));
+  const alpha = Number(sourceFile('HudRunScene.cs').match(/_boxFill = StylePalette\.Panel with \{ A = (0\.\d+)f \};/)[1]);
+  const dimmed = colour => colour.map(part => part * 0x69 / 0xff);
+  // The world shows a little through the tile. A white sky is the worst case.
+  for (const behind of [0, 255]) {
+    const tile = dimmed(panel).map(part => part * alpha + behind * (1 - alpha));
+    assert(contrast(disabled, tile) >= 3, 'a disabled text over ' + behind);
+    assert(contrast(dimmed(quiet), tile) < 2, 'the old look over ' + behind);
+  }
+});
+
 test('RallyBanner_InTheWorld_IsItsFirstNode', () => {
   // It shares its layer with the archers of the towers, and of two nodes on one layer the later one is in front.
   const banner = sourceFile('RallyBanner.cs').replace(/\s+/g, ' ');
