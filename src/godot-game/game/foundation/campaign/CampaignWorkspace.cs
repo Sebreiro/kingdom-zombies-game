@@ -73,8 +73,8 @@ internal sealed class CampaignWorkspace : IInputWorkspace
     internal Action? Changed { get; set; }
 
     /// <summary>
-    /// Gets or sets who is asked first for a fresh E while nothing is open. True means that the key is used; then a
-    /// bag that opens stops. False leaves the key to the panels.
+    /// Gets or sets who is asked first for a fresh press of Interact while nothing is open. True means that the key is
+    /// used; then a bag that opens stops. False leaves the key to the panels.
     /// </summary>
     internal Func<bool>? Interact { get; set; }
 

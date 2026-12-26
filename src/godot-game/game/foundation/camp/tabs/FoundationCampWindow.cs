@@ -23,8 +23,9 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
     public bool CapturesWorld => _model.Open || _model.Site is not null || _inventory.CapturesWorld;
 
     /// <summary>
-    /// Routes E, I and Escape through the model: the site panel's route first (UA-3: the main building, then a site,
-    /// then the Phase 6 nearby workspace), then the window's; closed, the delivered workspace keeps its routes.
+    /// Routes Interact, Inventory and Escape through the model: the site panel's route first (UA-3: the main building,
+    /// then a site, then the Phase 6 nearby workspace), then the window's; closed, the delivered workspace keeps its
+    /// routes.
     /// </summary>
     public bool Handle(InputWorkspaceCommand command)
     {

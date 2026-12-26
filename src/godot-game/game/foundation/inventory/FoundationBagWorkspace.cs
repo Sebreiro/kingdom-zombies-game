@@ -4,8 +4,8 @@ namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
 /// Stands before the panels and lets the own inventory wait until the survivor has opened its bag. Every other
-/// command reaches the panels at once: only the own bag takes time, a window opened with E does not. While the bag
-/// opens, the world keeps its input, so the player can move away or fight instead.
+/// command reaches the panels at once: only the own bag takes time, a window opened with Interact does not. While
+/// the bag opens, the world keeps its input, so the player can move away or fight instead.
 /// </summary>
 internal sealed class FoundationBagWorkspace : IInputWorkspace
 {
