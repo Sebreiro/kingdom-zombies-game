@@ -508,15 +508,34 @@ function promptState(draw, rally) {
   const offer = found(draw, paths.rallyOffer)?.text ?? null;
   return offersOf(rally).includes(offer) ? null : 'the offer "' + offer + '" does not fit the state ' + State;
 }
-// Stationed, out and on the way are always the whole side (U-111). The first rally is the offer before the squad goes,
-// the others are those of the draws from there until the squad is home. Nobody of the side may be lost or bought then.
-function wholeSide([before, ...rallies]) {
-  const sideOf = rally => rally.Stationed + rally.Out + rally.OnTheWay;
-  if (before?.State !== 'None') return 'the first draw is not the offer before the squad goes';
-  if (!rallies.some(({State}) => State === 'Returning')) return 'no draw shows a return';
-  const wrong = rallies.find(rally => sideOf(rally) !== sideOf(before));
-  return wrong ? 'the side has ' + sideOf(before) + ' warriors, and the state ' + wrong.State + ' says '
-    + [wrong.Stationed + ' stationed', wrong.Out + ' out', wrong.OnTheWay + ' on the way'].join(', ') : null;
+// What `warriorsCounted` needs of one draw; a draw without the prompt is left out. `Warriors` are the living warriors of
+// the same world.
+const warriorRoles = ['melee-warrior', 'warrior-archer'];
+function rallyCounts(draw) {
+  const {campaign, survivors} = draw.input;
+  return campaign?.Rally ? {Rally: campaign.Rally, Rallies: survivors?.World?.Rallies,
+    Warriors: survivors?.World?.People?.filter(({Role}) => warriorRoles.includes(Role)).length} : undefined;
+}
+// Every living warrior is stationed, out or on the way at one of the two rallies (U-111), and the prompt shows the
+// numbers of the world. One side alone does not keep its sum: every 20 seconds free warriors go to the emptier side. So
+// a death, a recruit or such a move is right when the counts follow in the same draw. The first draw is the offer before
+// the squad goes, the others are those from there until the squad is home.
+function warriorsCounted([before, ...draws]) {
+  if (before?.Rally.State !== 'None') return 'the first draw is not the offer before the squad goes';
+  if (!draws.some(({Rally}) => Rally.State === 'Returning')) return 'no draw shows a return';
+  const sumOf = rally => rally.Stationed + rally.Out + rally.OnTheWay;
+  for (const {Rally: shown, Rallies, Warriors} of [before, ...draws]) {
+    const row = Rallies?.find(({Id}) => Id === shown.Id);
+    if (!row) return 'the world has no ' + shown.Id;
+    const wrong = ['State', 'Stationed', 'Out', 'OnTheWay'].find(name => shown[name] !== row[name]);
+    if (wrong) return 'the prompt says ' + wrong + ' ' + shown[wrong] + ' and the world ' + row[wrong];
+    const others = Rallies.filter(rally => rally !== row).reduce((sum, rally) => sum + sumOf(rally), 0);
+    if (sumOf(shown) + others !== Warriors) {
+      return Warriors + ' warriors live, and the state ' + shown.State + ' says ' + [shown.Stationed + ' stationed',
+        shown.Out + ' out', shown.OnTheWay + ' on the way'].join(', ') + ', with ' + others + ' on the other side';
+    }
+  }
+  return null;
 }
 // Whether the offer that shows takes the key E now.
 const takesKey = draw => {
@@ -1676,7 +1695,7 @@ module.exports = {
   SubunitsPerUnit, Strip, Band, visible, found, extent, fullScreen, surface, survivorOf, pixelsOf, mapX, uncovered,
   textFits, markersOf, stripMarks, mapMarks, sideBySide, skyOf, skyRow, clickedOnly, ownFacts, placeUnderCard, cellOf,
   dropKept, rallyFacts, keyIgnored, clipSeen, DestructionMs,
-  SplashMs, BurstMs, promptState, wholeSide,
+  SplashMs, BurstMs, promptState, rallyCounts, warriorsCounted,
   takesKey, offersOf, stageLook, quietDestruction, arrivesAtNight, busiestSpan, frameTimes, crowdTimes, crowdDrawn, legPace, drawMark,
   drawsSince, drawRow, inView, zombiesInView, effectShows, fastFrames, prepareFrames, expandedText, prepareExpanded,
   longestRejection, noticeBox, enter, shot, picturePixels, after, settled, holdFor, walk, limitedRows, passUntil, foodInSlot, campTab,

@@ -428,10 +428,9 @@ async function oneSquad(state, id, start, {host, guests: [guest], first, identit
   assert.deepEqual([purse(guest), purse(host)], [before.guest - sent.offer.Price, before.host], 'a recall is free');
   await window.passUntil(state, host, 'the way home', () => base.rallyOf(reading(host).world, Rally).State === 'None',
     window.SquadReturnsMs);
-  const [{draw: {input: {campaign: {Rally: whole}}}}] = offers;
   for (const [peer, from] of marks) {
-    requireRule('wholeSide ' + peer.role, window.wholeSide([whole,
-      ...drawsSince(peer, from, draw => draw.input.campaign?.Rally ?? undefined)]));
+    requireRule('warriorsCounted ' + peer.role, window.warriorsCounted([window.rallyCounts(offers[0].draw),
+      ...drawsSince(peer, from, window.rallyCounts)]));
   }
   await window.passUntil(state, host, 'the squad gets ready', () => offer(host) && !offer(host).Reason, SquadReadyMs,
     {hopeless: () => notCured(offer(host))});

@@ -584,8 +584,8 @@ async function rallyCase(state) {
   const returning = await prompt('returning', rally => rally.State === 'Returning' && rally.OnTheWay > 0);
   await window.passUntil(state, peer, 'the way home', () => base.rallyOf(reading(peer).world, Rally).State === 'None',
     SquadReturnsMs);
-  requireRule('wholeSide', window.wholeSide([ready.draw.input.campaign.Rally,
-    ...drawsSince(peer, sent, draw => draw.input.campaign?.Rally ?? undefined)]));
+  requireRule('warriorsCounted', window.warriorsCounted([window.rallyCounts(ready.draw),
+    ...drawsSince(peer, sent, window.rallyCounts)]));
 
   // Away from the rally the prompt goes, and E opens the camp window at the main building only.
   assert.notEqual(run.last(peer).input.campWindow?.Open, true, 'E opens no camp window at a rally');

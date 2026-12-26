@@ -1287,7 +1287,7 @@ function stuckGame(shows = {}) {
     buyWorkers: async () => {}, orderWork: async () => ({}), openInventory: async () => {},
     closeInventory: async () => {}, depositMoney: async () => {}, campTab: async () => {}, settled: async () => {},
     takeItem: async () => 1, buyWarriors: async () => [], textFits: () => null, promptState: () => null,
-    drawMark: () => 0, drawsSince: () => [], wholeSide: () => null,
+    drawMark: () => 0, drawsSince: () => [], warriorsCounted: () => null,
     passUntil: (state, peer, label, ...rest) => label === only ? own.passUntil(state, peer, label, ...rest) : 0});
   const peer = role => ({role, directory: os.tmpdir()});
   return {game, own, draw, stubs, helpers, state: {root: repository, peers: [peer('solo')], input: {records: []}}};
@@ -1690,18 +1690,40 @@ test('FlashOver_PictureInsideTheFlash_IsAViolation', () => {
   assert.match(window.flashOver(draw, id, undefined), /NaN ms/, 'no draw shows the hit');
 });
 
-test('WholeSide_WarriorInNoNumber_IsAViolation', () => {
-  const [offer, out, returning] = ['lanOffer', 'lanRecall', 'lanReturning'].map(name =>
-    recorded[name].input.campaign.Rally);
-  assert.equal(window.wholeSide([offer, offer, out, returning, offer]), null);
+test('WarriorsCounted_WarriorInNoNumber_IsAViolation', () => {
+  // One draw as the judge reads it: the numbers of both sides are [stationed, out, on the way].
+  const drawOf = (State, left, right, warriors, shown = left) => {
+    const rally = (Id, state, [Stationed, Out, OnTheWay]) => ({Id, State: state, Stationed, Out, OnTheWay});
+    const People = Array.from({length: warriors}, (_, index) => ({Id: 'survivor-' + index,
+      Role: index % 2 ? 'warrior-archer' : 'melee-warrior'}));
+    return window.rallyCounts({input: {campaign: {Rally: rally('left.rally', State, shown)}, survivors: {Brief: {Elapsed: 1},
+      World: {Rallies: [rally('left.rally', State, left), rally('right.rally', 'None', right)],
+        People: [...People, {Id: 'worker', Role: 'unassigned'}]}}}});
+  };
+  const judge = (...draws) => window.warriorsCounted(draws);
+  const home = [8, 0, 0];
+  const offer = drawOf('None', [9, 0, 0], home, 17), out = drawOf('Out', [1, 8, 0], home, 17);
+  const returning = drawOf('Returning', [7, 0, 2], home, 17);
+  assert.equal(judge(offer, offer, out, returning, offer), null);
+  // Every 20 seconds free warriors go to the emptier side, also while the squad is out.
+  assert.equal(judge(offer, out, drawOf('Out', [4, 8, 0], [5, 0, 0], 17), drawOf('Returning', [4, 0, 8], [5, 0, 0], 17),
+    drawOf('None', [12, 0, 0], [5, 0, 0], 17)), null);
+  // A death and a recruit change the number of the living, and the counts must follow in the same draw.
+  assert.equal(judge(offer, drawOf('Out', [1, 7, 0], home, 16), drawOf('Returning', [1, 0, 7], [9, 0, 0], 17)), null);
+  assert.match(judge(offer, out, drawOf('Returning', [1, 0, 7], home, 17)),
+    /17 warriors live, and the state Returning says 1 stationed, 0 out, 7 on the way, with 8 on the other side/);
+  assert.match(judge(offer, drawOf('Out', [1, 8, 0], home, 16), returning), /16 warriors live/, 'a dead one still counts');
   // The record of 26 December: six of eight warriors were home and stood in no number.
-  assert.match(window.wholeSide([offer, out, {...returning, Stationed: 1}]),
-    /has 9 warriors, and the state Returning says 1 stationed, 0 out, 2 on the way/);
-  assert.match(window.wholeSide([offer, {...out, Stationed: 9}, returning]), /the state Out says 9 stationed, 8 out/);
-  assert.match(window.wholeSide([offer, {...returning, OnTheWay: undefined}]), /says/);
-  assert.match(window.wholeSide([offer, out]), /no draw shows a return/);
-  assert.match(window.wholeSide([out, returning]), /not the offer before/);
-  assert.match(window.wholeSide([]), /not the offer before/);
+  assert.match(judge(offer, out, drawOf('Returning', [1, 0, 2], home, 17)), /1 stationed, 0 out, 2 on the way/);
+  assert.match(judge(offer, drawOf('Out', [9, 8, 0], home, 17), returning), /the state Out says 9 stationed, 8 out/);
+  assert.match(judge(offer, drawOf('Returning', [7, 0, undefined], home, 17)), /undefined on the way/);
+  assert.match(judge(offer, drawOf('Returning', [7, 0, 2], home, 17, [6, 0, 2])), /the prompt says Stationed 6 and the world 7/);
+  assert.match(judge(offer, {...returning, Warriors: undefined}), /undefined warriors live/);
+  assert.match(judge(offer, {...returning, Rallies: undefined}), /the world has no left\.rally/);
+  assert.match(judge(offer, out), /no draw shows a return/);
+  assert.match(judge(out, returning), /not the offer before/);
+  assert.match(judge(), /not the offer before/);
+  assert.equal(window.rallyCounts({input: {campaign: {Rally: null}}}), undefined, 'away from a rally nothing is shown');
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1942,9 +1964,9 @@ test('RowFiles_EachJudge_IsCalled', async t => {
   const wanted = {
     [soloFile]: {requireMarkers: 4, markersOf: 1, clickedOnly: 2, skyOf: 1, crowdTimes: 1, nightSound: 1, clipSeen: 1,
       quietDestruction: 1, keyIgnored: 1, dropKept: 1, defeatTakesInput: 1, noticeBox: 1, crossBesideCard: 1,
-      controlsShown: 1, flashSeen: 1, beamRight: 1, wholeSide: 1},
+      controlsShown: 1, flashSeen: 1, beamRight: 1, warriorsCounted: 1},
     [lanFile]: {tokensSpread: 1, requireMaps: 4, requireMarkers: 1, mapKept: 1, crowdTimes: 1, nightSound: 1,
-      refusedInPrompt: 1, refusedInSlot: 1, wordGone: 1, spectatorFocus: 1, wholeSide: 1},
+      refusedInPrompt: 1, refusedInSlot: 1, wordGone: 1, spectatorFocus: 1, warriorsCounted: 1},
   };
   for (const [file, expected] of Object.entries(wanted)) {
     await t.test(path.basename(file), () => {
