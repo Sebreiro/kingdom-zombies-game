@@ -508,6 +508,16 @@ function promptState(draw, rally) {
   const offer = found(draw, paths.rallyOffer)?.text ?? null;
   return offersOf(rally).includes(offer) ? null : 'the offer "' + offer + '" does not fit the state ' + State;
 }
+// Stationed, out and on the way are always the whole side (U-111). The first rally is the offer before the squad goes,
+// the others are those of the draws from there until the squad is home. Nobody of the side may be lost or bought then.
+function wholeSide([before, ...rallies]) {
+  const sideOf = rally => rally.Stationed + rally.Out + rally.OnTheWay;
+  if (before?.State !== 'None') return 'the first draw is not the offer before the squad goes';
+  if (!rallies.some(({State}) => State === 'Returning')) return 'no draw shows a return';
+  const wrong = rallies.find(rally => sideOf(rally) !== sideOf(before));
+  return wrong ? 'the side has ' + sideOf(before) + ' warriors, and the state ' + wrong.State + ' says '
+    + [wrong.Stationed + ' stationed', wrong.Out + ' out', wrong.OnTheWay + ' on the way'].join(', ') : null;
+}
 // Whether the offer that shows takes the key E now.
 const takesKey = draw => {
   const {Rally: rally} = draw.input.campaign;
@@ -1658,7 +1668,7 @@ module.exports = {
   SubunitsPerUnit, Strip, Band, visible, found, extent, fullScreen, surface, survivorOf, pixelsOf, mapX, uncovered,
   textFits, markersOf, stripMarks, mapMarks, sideBySide, skyOf, skyRow, clickedOnly, ownFacts, placeUnderCard, cellOf,
   dropKept, rallyFacts, keyIgnored, clipSeen, DestructionMs,
-  SplashMs, BurstMs, promptState,
+  SplashMs, BurstMs, promptState, wholeSide,
   takesKey, offersOf, stageLook, quietDestruction, arrivesAtNight, busiestSpan, frameTimes, crowdTimes, crowdDrawn, legPace, drawMark,
   drawsSince, drawRow, inView, zombiesInView, effectShows, fastFrames, prepareFrames, expandedText, prepareExpanded,
   longestRejection, noticeBox, enter, shot, picturePixels, after, settled, holdFor, walk, limitedRows, passUntil, foodInSlot, campTab,

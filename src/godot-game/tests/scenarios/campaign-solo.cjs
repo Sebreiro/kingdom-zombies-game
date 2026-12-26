@@ -564,6 +564,7 @@ async function rallyCase(state) {
   await after(peer, (row, draw) => takesKey(draw), 'the prompt is back', 0);
 
   // One squad out: the prompt changes to the recall and takes no key for a second.
+  const sent = drawMark(peer);
   const press = () => run.tap(state, peer, key.interact);
   await press();
   await after(peer, () => offer()?.State === 'Out', 'the squad goes', 0);
@@ -583,6 +584,8 @@ async function rallyCase(state) {
   const returning = await prompt('returning', rally => rally.State === 'Returning' && rally.OnTheWay > 0);
   await window.passUntil(state, peer, 'the way home', () => base.rallyOf(reading(peer).world, Rally).State === 'None',
     SquadReturnsMs);
+  requireRule('wholeSide', window.wholeSide([ready.draw.input.campaign.Rally,
+    ...drawsSince(peer, sent, draw => draw.input.campaign?.Rally ?? undefined)]));
 
   // Away from the rally the prompt goes, and E opens the camp window at the main building only.
   assert.notEqual(run.last(peer).input.campWindow?.Open, true, 'E opens no camp window at a rally');

@@ -2,7 +2,8 @@
 
 // Self-tests of the window rows of the zombie campaign that open no window: the control names against the views, the
 // catalog, and each judge with good and damaged samples. The draws in campaign-window/draws.json were recorded by the
-// real game without a window and cut down to what the judges read. Pictures are painted here, because a game without a
+// real game without a window and cut down to what the judges read. Where a text or a rule changed later, the lines were
+// changed by hand with it. Pictures are painted here, because a game without a
 // window has none.
 
 const test = require('node:test');
@@ -93,6 +94,14 @@ test('MapNumbers_Judge_AreThoseOfTheView', () => {
     assert(sourceFile('HudRunScene.cs').includes('\n        ' + name + '.ZIndex = HudPaneCover.HudLayer;'), name);
   }
   assert.equal(window.mapX(100), 830);
+});
+
+test('RallyBanner_InTheWorld_IsItsFirstNode', () => {
+  // It shares its layer with the archers of the towers, and of two nodes on one layer the later one is in front.
+  const banner = sourceFile('RallyBanner.cs').replace(/\s+/g, ' ');
+  assert.match(banner, /world\.AddChild\(node: _layer\); world\.MoveChild\(childNode: _layer, toIndex: 0\);/);
+  assert.match(sourceFile('CampArcher.cs'), /const int Layer = 4;/);
+  assert.match(sourceFile('RallyFlag.cs'), /const int Layer = 4;/);
 });
 
 test('Uncovered_CoveredControl_IsAViolation', async t => {
@@ -1278,6 +1287,7 @@ function stuckGame(shows = {}) {
     buyWorkers: async () => {}, orderWork: async () => ({}), openInventory: async () => {},
     closeInventory: async () => {}, depositMoney: async () => {}, campTab: async () => {}, settled: async () => {},
     takeItem: async () => 1, buyWarriors: async () => [], textFits: () => null, promptState: () => null,
+    drawMark: () => 0, drawsSince: () => [], wholeSide: () => null,
     passUntil: (state, peer, label, ...rest) => label === only ? own.passUntil(state, peer, label, ...rest) : 0});
   const peer = role => ({role, directory: os.tmpdir()});
   return {game, own, draw, stubs, helpers, state: {root: repository, peers: [peer('solo')], input: {records: []}}};
@@ -1669,6 +1679,20 @@ test('OffersOf_EachState_HasTheWordsOfTheView', () => {
   assert.match(judge(changed('lanRecall', draw => { draw.input.campaign.Rally.State = 'None'; })), /does not fit|says/);
 });
 
+test('WholeSide_WarriorInNoNumber_IsAViolation', () => {
+  const [offer, out, returning] = ['lanOffer', 'lanRecall', 'lanReturning'].map(name =>
+    recorded[name].input.campaign.Rally);
+  assert.equal(window.wholeSide([offer, offer, out, returning, offer]), null);
+  // The record of 26 December: six of eight warriors were home and stood in no number.
+  assert.match(window.wholeSide([offer, out, {...returning, Stationed: 1}]),
+    /has 9 warriors, and the state Returning says 1 stationed, 0 out, 2 on the way/);
+  assert.match(window.wholeSide([offer, {...out, Stationed: 9}, returning]), /the state Out says 9 stationed, 8 out/);
+  assert.match(window.wholeSide([offer, {...returning, OnTheWay: undefined}]), /says/);
+  assert.match(window.wholeSide([offer, out]), /no draw shows a return/);
+  assert.match(window.wholeSide([out, returning]), /not the offer before/);
+  assert.match(window.wholeSide([]), /not the offer before/);
+});
+
 // ---------------------------------------------------------------------------------------------------------------
 // The left portal: the flash of a hit and the beam. The pictures are painted at the measured places of a real one.
 
@@ -1907,9 +1931,9 @@ test('RowFiles_EachJudge_IsCalled', async t => {
   const wanted = {
     [soloFile]: {requireMarkers: 4, markersOf: 1, clickedOnly: 2, skyOf: 1, crowdTimes: 1, nightSound: 1, clipSeen: 1,
       quietDestruction: 1, keyIgnored: 1, dropKept: 1, defeatTakesInput: 1, noticeBox: 1, crossBesideCard: 1,
-      controlsShown: 1, flashSeen: 1, beamRight: 1},
+      controlsShown: 1, flashSeen: 1, beamRight: 1, wholeSide: 1},
     [lanFile]: {tokensSpread: 1, requireMaps: 4, requireMarkers: 1, mapKept: 1, crowdTimes: 1, nightSound: 1,
-      refusedInPrompt: 1, refusedInSlot: 1, wordGone: 1, spectatorFocus: 1},
+      refusedInPrompt: 1, refusedInSlot: 1, wordGone: 1, spectatorFocus: 1, wholeSide: 1},
   };
   for (const [file, expected] of Object.entries(wanted)) {
     await t.test(path.basename(file), () => {

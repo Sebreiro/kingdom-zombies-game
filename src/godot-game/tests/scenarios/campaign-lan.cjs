@@ -401,6 +401,7 @@ async function oneSquad(state, id, start, {host, guests: [guest], first, identit
   await takeMoney(host);
   await toRally(host);
   const offers = await ready('ready');
+  const marks = new Map([host, guest].map(peer => [peer, drawMark(peer)]));
 
   // The guest pays, and both prompts show his squad.
   const before = {guest: purse(guest), host: purse(host)};
@@ -427,6 +428,11 @@ async function oneSquad(state, id, start, {host, guests: [guest], first, identit
   assert.deepEqual([purse(guest), purse(host)], [before.guest - sent.offer.Price, before.host], 'a recall is free');
   await window.passUntil(state, host, 'the way home', () => base.rallyOf(reading(host).world, Rally).State === 'None',
     window.SquadReturnsMs);
+  const [{draw: {input: {campaign: {Rally: whole}}}}] = offers;
+  for (const [peer, from] of marks) {
+    requireRule('wholeSide ' + peer.role, window.wholeSide([whole,
+      ...drawsSince(peer, from, draw => draw.input.campaign?.Rally ?? undefined)]));
+  }
   await window.passUntil(state, host, 'the squad gets ready', () => offer(host) && !offer(host).Reason, SquadReadyMs,
     {hopeless: () => notCured(offer(host))});
   await lan.caughtUp(state, peers);
