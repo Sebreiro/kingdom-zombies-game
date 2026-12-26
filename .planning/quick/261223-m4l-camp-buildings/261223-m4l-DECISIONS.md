@@ -336,7 +336,7 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Question or problem:** The plan named "tier 2" for row 37 and "tier 3" for row 38. Those two lists leave out tier 1 cases that are not pure tests (the six verification groups and the core checks of gameplay and LAN). This branch added helper files to the verification tests, and by the local testing rules such a change selects all six verification groups.
 - **Options:** keep the tier lists; or take the selection that the runner itself computes for a phase end against `origin/dev` with phase 7, as quick task 261222-i0x did.
 - **Chosen:** The runner's selection: 157 cases, 90 without and 67 with a game window. Rows 37 and 38 repair on smaller lists first, and the final pass runs all 157 on the final commit.
-- **Follow-up:** none.
+- **Follow-up:** none. Since U-55 the selection has 163 cases, 96 without and 67 with a game window.
 
 ## U-43: An old fault of the verification runner is repaired in this task
 - **Step:** verification 3 (row 37)
@@ -360,7 +360,7 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Question or problem:** The rules did not say what the bell does when the main building is destroyed. The run goes on then, until the zombie campaign brings the defeat. The bell of the ruin still rang.
 - **Options:** let it ring; or refuse the ring and say why.
 - **Chosen:** The ring is refused, no alarm starts, the button is off and the line says "The main building is destroyed. Its bell cannot ring." An alarm that is on when the building falls goes on until it ends by itself. Section 17.9 says both.
-- **Follow-up:** Nobody has seen the new line on a screen; the inspection hub has no sample of a destroyed main building.
+- **Follow-up:** none. A picture of the running game shows the button off and the whole line readable (U-54). The inspection hub has no sample of a destroyed main building.
 
 ## U-46: The walk that only makes room is a state of its own
 - **Step:** fix row H (review H, finding H-02)
@@ -416,7 +416,7 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Question or problem:** On 2026-12-25 at 17:45 drive C: had 9.19 GiB free and drive D: 51.5 GiB. The cleanup rules ask for 10 GiB on C: and 20 GiB on the checkout drive before a heavy step. Everything this checkout writes is on D:, so deleting its run payload frees nothing on C:. What fills C: are the transcripts and scratch folders of the three sessions of this day, a new version of the tool and package caches; none of them belongs to this checkout.
 - **Options:** none for the run. The rules name this as a stop ("Free space stays below the minimum after cleanup") and leave everything outside the checkout to the creator.
 - **Chosen:** The final pass did not start: 0 of 157 cases ran on `b530ab76`. The work that needs no heavy run was done first (the verification by reading). The creator was asked what to do: free space on C:, allow named deletions, or allow the pass at 9.19 GiB.
-- **Follow-up:** Solved. The creator freed space and answered "already freed. continue" (2026-12-25). At 18:13 C: had 14 GiB free and D: 58 GiB. The final pass starts after the merge of `dev`.
+- **Follow-up:** Solved. The creator freed space and answered "already freed. continue" (2026-12-25). At 18:13 C: had 14 GiB free and D: 58 GiB. The final pass started after the merge of `dev` and is complete (row 38b).
 
 ## U-53: The hub check starts its clock after the preparation
 - **Step:** verification 4b (row 38b), after the 67 cases with a game window

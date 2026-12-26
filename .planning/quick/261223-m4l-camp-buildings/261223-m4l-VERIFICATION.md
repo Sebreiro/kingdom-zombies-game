@@ -604,7 +604,7 @@ Three runs failed at first and passed in a repeat: `camp.headless` and `survivor
 3. **40 people in a normal window.** Whether it feels smooth.
 4. **40 people as the limit.** A decision of the creator (U-03).
 
-The bell line of a destroyed main building was on this list. A picture of the running game shows it: the button is off and the line is whole and readable (row 38b).
+The bell line of a destroyed main building was on this list. A picture of the running game shows it: the button is off and the line is whole and readable (U-54).
 
 ## Gaps
 
