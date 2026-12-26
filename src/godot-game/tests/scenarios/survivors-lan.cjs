@@ -157,8 +157,8 @@ async function withdraw(state, peer, point, frames) {
   } finally { await run.press(state, peer, key.control, false); }
 }
 
-// Whether an item press asked the host for something. The workspace answers a press on a cell of an older view, or during
-// another request, with nothing, so only these two and no press at all are sure to have sent no request.
+// Whether no item press asked the host for something: there was none, or it met a cell of an older view or came during
+// another request, and then the workspace sends nothing.
 const sentNothing = press => press === 'none-since-click' || ['token', 'pending'].includes(press.Branch);
 
 // The two ends of the losing click. The host sees the item no more, so a request is denied. But the corrected view can
