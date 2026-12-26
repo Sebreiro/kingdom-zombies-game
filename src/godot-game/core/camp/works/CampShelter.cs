@@ -21,11 +21,12 @@ namespace KingdomZombies.Core.Camp.Works;
 /// <para>
 /// A survivor is inside the building that its record names when all of this holds: it lives, it is not hostile, its
 /// job is no guard job, no player controls it, the record admits the building (a Sheltering record at stage 1 with
-/// the main building or a barracks; a Sawing record at stage 1 with a sawmill, and only by day), the building stands
-/// (completed and living), the survivor stands in reach of it, a lumberjack carries a usable axe, and the building has
-/// a place for it. In every other case the survivor is outside. A lumberjack inside a sawmill is inside like a
-/// sleeper. A Sheltering record lets a survivor in only at night. By day it only keeps one inside that is there
-/// already: the shelter duty keeps such a record while a hostile is near (<see cref="ShelterDuty.Early"/>).
+/// the main building or a barracks; a Sawing record at stage 1 with a sawmill), the building stands (completed and
+/// living), the survivor stands in reach of it, a lumberjack carries a usable axe, and the building has a place for
+/// it. In every other case the survivor is outside. A lumberjack inside a sawmill is inside like a sleeper. A
+/// Sheltering record lets a survivor in only at night, and a Sawing record only by day. At the other time each of them
+/// only keeps one inside that is there already: the duties keep such a record while a hostile is near
+/// (<see cref="ShelterDuty.Early"/>).
 /// </para>
 /// <para>
 /// The place rule: a barracks never holds more people inside than it has places, and a sawmill never more than the

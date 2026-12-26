@@ -222,6 +222,10 @@ public sealed class CampWorksRefusalTests
                         = ((int)CampActivityKind.Sawing, Sawmill));
         CampReservesTests.Place(session: session, survivorId: Second, x: 13_000);
         Record(session: session, id: Second, kind: CampActivityKind.Sawing, target: Sawmill, stage: 1);
+        RunPublication outside = CampSafetyTests.Root(session: session);
+        CampShelter.Settle(population: outside.Population, camp: outside.Camp, inventory: outside.Inventory,
+                world: outside.World, definitions: outside.Definitions).ShouldBeSameAs(expected: outside.Population,
+                        customMessage: "at night the record of the saw lets nobody in");
         CampSafetyTests.Seed(session: session, edit: root =>
                 CampSafetyTests.Survivor(root: root, id: Second)["InsideId"] = Sawmill);
         Inside(session: session, id: Second).ShouldBe(expected: Sawmill);

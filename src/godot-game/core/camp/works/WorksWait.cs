@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
+using KingdomZombies.Core.Camp.Clock;
 using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
@@ -57,7 +58,8 @@ internal static class WorksWait
 
     /// <summary>
     /// Gets what stops one survivor. One that may not walk to the building or to the stash stands Idle, so for an Idle
-    /// one the very check of the walk is asked again. By day only a hostile near the door keeps a sleeper inside.
+    /// one the very check of the walk is asked again. Only a hostile near the door keeps a sleeper inside by day and
+    /// a lumberjack in the evening.
     /// </summary>
     private static WorksWaiting? Cause(RunPublication root, RunSurvivor survivor, CampStructure structure)
     {
@@ -67,10 +69,23 @@ internal static class WorksWait
                     or { Kind: CampActivityKind.Crafting, Stage: CraftDuty.NoRoomStage } => WorksWaiting.Room,
             { Kind: CampActivityKind.Fleeing or CampActivityKind.Defending }
                     or { Kind: CampActivityKind.Retreating or CampActivityKind.Sheltering } => WorksWaiting.Danger,
+            { Kind: CampActivityKind.Sawing } when Held(root: root, survivor: survivor, structure: structure) =>
+                    WorksWaiting.Danger,
             null or { Kind: CampActivityKind.Idle } => Refused(root: root, survivor: survivor, toX: structure.X)
                     ?? Refused(root: root, survivor: survivor, toX: RunCampSupplies.StashX(world: root.World)),
             _ => null,
         };
+    }
+
+    /// <summary>
+    /// Is true for a lumberjack inside the sawmill in the evening. The evening calls everyone out to carry the wood, so
+    /// only a hostile near the door keeps one there (<see cref="SawDuty.Holds"/>).
+    /// </summary>
+    private static bool Held(RunPublication root, RunSurvivor survivor, CampStructure structure)
+    {
+        return StringComparer.Ordinal.Equals(x: survivor.InsideId, y: structure.Id)
+                && RunCampClock.Evening(state: root.Camp.Clock, definitions: root.Definitions,
+                        now: root.ElapsedMilliseconds);
     }
 
     private static WorksWaiting? Refused(RunPublication root, RunSurvivor survivor, long toX)

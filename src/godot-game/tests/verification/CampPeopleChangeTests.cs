@@ -210,6 +210,23 @@ public sealed class CampPeopleChangeTests
     }
 
     /// <summary>
+    /// In the evening a zombie near the door may keep the lumberjacks inside a full sawmill. The host then says that
+    /// danger stops it, and the people inside read that too, not that they have no room for the goods.
+    /// </summary>
+    [Theory]
+    [InlineData("Danger", "staying-inside")]
+    [InlineData("Room", "no-room")]
+    public void PeopleActivity_CrewInsideAStoppedSawmill_NamesTheReasonOfTheHost(string waiting, string line)
+    {
+        var roster = new Roster();
+        roster.SelectRow(id: "lumberjack");
+        JsonElement camp = Checks.Camp(people: [Checks.Person(ordinal: 2, role: "lumberjack", activity: "Sawing",
+                target: "sawmill.1")], buildings: [("Sawmill", 2, waiting)]);
+        Fixture.View(roster: roster, readback: Checks.Read(world: camp)).Board.People.Single().Activity.ShouldBe(
+                expected: Fixture.Line(id: "camp.activity." + line));
+    }
+
+    /// <summary>
     /// Gives the change of survivor 6 to a gatherer as the request tracker keeps it after the host accepted it and the
     /// notice was dismissed.
     /// </summary>

@@ -254,6 +254,30 @@ public sealed class CampSawmillCarryTests
     }
 
     /// <summary>
+    /// A full store stops the saw, and by day the crew waits for the evening. When a zombie then keeps the crew inside,
+    /// the sawmill says that danger is the reason, because nobody carries the wood.
+    /// </summary>
+    [Fact]
+    public void Evening_FullStoreAndAZombie_TheSawmillNamesTheDanger()
+    {
+        FoundationSession session = Sawing(tier: 1, ids: Second);
+        CampSafetyTests.StepTo(session: session, elapsed: Evening - 2000);
+        Store(session: session, wood: 20);
+        CampSafetyTests.Threat(session: session, id: "zombie", x: 14_000);
+        CampSafetyTests.StepTo(session: session, elapsed: Evening - 1000);
+        (Row(session: session, id: Sawmill).Working, Row(session: session, id: Sawmill).Waiting).ShouldBe(
+                expected: (false, null));
+        CampSafetyTests.StepTo(session: session, elapsed: Evening + 2000);
+        Inside(session: session, id: Second).ShouldBe(expected: Sawmill);
+        (Row(session: session, id: Sawmill).Working, Row(session: session, id: Sawmill).Waiting).ShouldBe(
+                expected: (false, WorksWaiting.Danger));
+        Leave(session: session, hostile: "zombie");
+        CampHuntTests.Stepped(session: session);
+        Row(session: session, id: Sawmill).Waiting.ShouldBeNull();
+        Carried(session: session, id: Second, definition: Wood).ShouldBe(expected: 5);
+    }
+
+    /// <summary>
     /// The bell brings out a crew that a zombie keeps inside after the evening, and the crew fights.
     /// </summary>
     [Fact]
