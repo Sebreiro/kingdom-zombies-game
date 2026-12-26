@@ -1395,6 +1395,16 @@ His complete answer stands in [08-REVIEW-ROUND-5](08-REVIEW-ROUND-5.md). **Resul
 | --- | --- | --- | --- | --- |
 | R5-L01-01 | P3 | With Map on Tab, a dead player whose card has the focus itself opens the map and never reaches Respawn with the keyboard | 13 | Fixed, `7dd459eb` (Tab and the arrows lead from the card to Respawn) and `fc9867a3` (the card keeps the focus when the row of a teammate goes away). `campaign.headless.defeat` fails without the rule of the first one. The two weak places of the test steps: `7dd459eb` (sentence) and `09494207` (reset after a failed row) |
 
+### Round 6
+
+Commit `e3532ad3`. Scope: package 13 (`7dd459eb` to `e3532ad3`) with every caller and reader of the focus of the spectator card. One fresh reviewer, by U-105.
+
+His complete answer stands in [08-REVIEW-ROUND-6](08-REVIEW-ROUND-6.md). **Result of round 5:** accepted. **New findings:** 1, P3. Package 14 repairs it, and also his suggestion that the focus stays on the row of a teammate who did not change.
+
+| Finding | Severity | Subject | Package | Result |
+| --- | --- | --- | --- | --- |
+| R6-L01-01 | P3 | The spectator card loses the focus until the next life when a teammate changes while the in-run menu is open | 14 | open |
+
 ## Verdict
 
-Open. Package 13 repairs the finding of round 5, and a fresh reviewer reads the repair (U-105).
+Open. Package 14 repairs the finding of round 6, and a fresh reviewer reads the repair (U-105).
