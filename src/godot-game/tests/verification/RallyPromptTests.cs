@@ -619,6 +619,47 @@ public sealed class RallyPromptTests
     }
 
     /// <summary>
+    /// A guest whose connection stalls after his command gets the answer and the newest world in one frame. When this
+    /// world shows the next squad of another player already, no message about the first one starts. A send names its
+    /// portal, so it says nothing wrong about a squad to the same one.
+    /// </summary>
+    [Fact]
+    public void Message_NextSquadWithTheAnswer_NeverStarts()
+    {
+        const string Next = "assault.left.2";
+        RallyOfferView elsewhere = Away(order: Next, target: "left.portal.2");
+        (string name, RallyOfferView before, RallyOfferView newest, string? message)[] cases =
+        [
+            ("recalled, the same one is on the way", Away(), Back(count: 8), "campaign.rally.recalled"),
+            ("recalled, the next one is out", Away(), Away(order: Next), null),
+            ("recalled, the next one is on the way", Away(), Back(count: 8, order: Next), null),
+            ("sent, a squad is out to its portal", Side(), Away(), "campaign.rally.sent"),
+            ("sent, the next one is out to another portal", Side(), elsewhere, null),
+        ];
+        foreach ((string name, RallyOfferView before, RallyOfferView newest, string? message) in cases)
+        {
+            foreach (bool worldFirst in new[] { true, false })
+            {
+                RallyPrompt prompt = Prompt();
+                prompt.Observe(offer: before, control: Epoch, now: 0);
+                Send(prompt: prompt, now: 0);
+                prompt.Observe(offer: worldFirst ? newest : before, control: Epoch, now: 1500);
+                prompt.Resolve(feedback: (Sequence, "Accepted", false), now: 1500);
+                prompt.Observe(offer: newest, control: Epoch, now: 1500);
+                prompt.Show(now: 1500).ShouldNotBeNull().MessageId.ShouldBe(expected: message, customMessage: name);
+            }
+        }
+
+        RallyPrompt late = Prompt();
+        late.Observe(offer: Side(), control: Epoch, now: 0);
+        Send(prompt: late, now: 0, status: "Accepted");
+        late.Observe(offer: Side(), control: Epoch, now: 1000);
+        late.Show(now: 1000).ShouldNotBeNull().MessageId.ShouldBe(expected: "campaign.rally.sent");
+        late.Observe(offer: elsewhere, control: Epoch, now: 1100);
+        late.Show(now: 1100).ShouldNotBeNull().MessageId.ShouldBeNull();
+    }
+
+    /// <summary>
     /// A squad that is recalled inside the border is back at once, so no message says that somebody is returning. The
     /// next send waits.
     /// </summary>
@@ -988,7 +1029,7 @@ public sealed class RallyPromptTests
     }
 
     /// <summary>The left side with a squad of eight on its way to the first portal and nobody at home.</summary>
-    private static RallyOfferView Away(string order = "assault.left.1")
+    private static RallyOfferView Away(string order = "assault.left.1", string target = "left.portal.1")
     {
         RallyOfferView side = Side(money: 0, send: "SquadOut");
         return side with
@@ -1002,16 +1043,16 @@ public sealed class RallyPromptTests
                 Melee = 0,
                 Archers = 0,
                 Order = order,
-                Target = "left.portal.1",
+                Target = target,
                 Out = 8,
             },
         };
     }
 
     /// <summary>The left side whose squad comes back from the first portal.</summary>
-    private static RallyOfferView Back(int count)
+    private static RallyOfferView Back(int count, string order = "assault.left.1")
     {
-        RallyOfferView away = Away();
+        RallyOfferView away = Away(order: order);
         return away with
         {
             Send = "SquadReturning",

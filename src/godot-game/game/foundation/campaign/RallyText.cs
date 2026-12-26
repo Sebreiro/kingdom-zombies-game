@@ -94,18 +94,20 @@ internal static class RallyText
     /// <summary>
     /// Gets the message of a done command from its old offer and the shown one. A squad that was still inside the
     /// border is back at once. Then nobody is returning, and a recall has no message. A send has none when the squad
-    /// was called back before the player saw it go.
+    /// was called back before the player saw it go. Neither has one when the shown offer is already about the next
+    /// squad: a recall names its order, and a send the portal that the host accepted.
     /// </summary>
     internal static (string id, string text)? Done(FoundationCampCopy copy, RallyOfferView sent, RallyOfferView offer)
     {
         if (sent.Row.State is not RallyOfferView.Out)
         {
-            return offer.Row.State is RallyOfferView.Returning ? null
+            return offer.Row.State is RallyOfferView.Returning || Elsewhere(before: sent.Row, now: offer.Row) ? null
                     : (Sent, Named(copy: copy, id: Sent, portal: sent.Row.Next ?? ""));
         }
 
         int away = offer.Row.State is RallyOfferView.Out ? offer.Row.Out : offer.Row.OnTheWay;
-        return away == 0 ? null : (Recalled, copy.Format(id: Recalled, arguments: [Whole(name: "count", value: away)]));
+        return away == 0 || !StringComparer.Ordinal.Equals(x: sent.Row.Order, y: offer.Row.Order) ? null
+                : (Recalled, copy.Format(id: Recalled, arguments: [Whole(name: "count", value: away)]));
     }
 
     /// <summary>
@@ -118,10 +120,21 @@ internal static class RallyText
         bool ended = !StringComparer.Ordinal.Equals(x: before.Order, y: now.Order);
         return message switch
         {
-            Sent => now.State is RallyOfferView.Returning || before.State is RallyOfferView.Out && ended,
+            Sent => now.State is RallyOfferView.Returning || before.State is RallyOfferView.Out && ended
+                    || Elsewhere(before: before, now: now),
             Recalled => ended,
             _ => false,
         };
+    }
+
+    /// <summary>
+    /// Gets whether a side that had no squad shows one that is out to another portal than the offered one. The host
+    /// accepts a send only to the offered portal, so this is a later squad.
+    /// </summary>
+    private static bool Elsewhere(RallyRow before, RallyRow now)
+    {
+        return before.State is RallyOfferView.Home && now.State is RallyOfferView.Out
+                && !StringComparer.Ordinal.Equals(x: before.Next, y: now.Target);
     }
 
     /// <summary>
