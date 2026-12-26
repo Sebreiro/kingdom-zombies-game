@@ -2,16 +2,16 @@
 phase: 08-zombie-campaign-and-outcomes
 status: clean
 depth: deep
-revision: bc631855b4e9fb8fbe8254bc50c3c64ff57706c0
+revision: 6bfaa34760c2af2e9ba4d9dc2df0baeda72235d0
 base_revision: cf1eecf0060a292945feb90b9fd57b90cee6e2ad
 reviewer: fresh gsd-code-reviewer agents, one per lane
-rounds: 13
+rounds: 15
 files_reviewed: 574
 ---
 
 # Phase 8: code review
 
-Thirteen rounds are done, and round 13 is clean on the commit in `revision`. Round 7 found nothing in the game on `115872090f98d36a011a00ff1d1e56d2da4ebf83`. Rounds 8 and 9 read what came after it, only a test script and one comment, and round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all window rows ran once, and package 16 repaired what they and their pictures showed. Round 4 is also the check of the merge and the bindings that plan 08-41 asks for (U-103). The review is closed; see the [verdict](#verdict).
+Fifteen rounds are done, and round 15 is clean on the commit in `revision`. Round 7 found nothing in the game on `115872090f98d36a011a00ff1d1e56d2da4ebf83`. Rounds 8 and 9 read what came after it, only a test script and one comment, and round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all window rows ran once, and package 16 repaired what they and their pictures showed. Round 4 is also the check of the merge and the bindings that plan 08-41 asks for (U-103). The review is closed; see the [verdict](#verdict).
 
 ## Baseline
 
@@ -1470,6 +1470,20 @@ The complete answer stands in [08-REVIEW-ROUND-12](08-REVIEW-ROUND-12.md). **Res
 
 Commit `bc631855`. Scope: package 20 (`bc631855`) with everything it touches. One fresh reviewer, by U-105. **Clean.** The complete answer stands in [08-REVIEW-ROUND-13](08-REVIEW-ROUND-13.md). **New findings:** 0.
 
+### Round 14
+
+Commit `9c027374`. Scope: one repair in a test script. `campaign.headless.returns` went red before the second window pass, because it compared the place of a walking squad with a fixed limit on a loaded PC. The new judge `endedInside` reads every record from the send to the recall. One fresh reviewer, by U-105.
+
+Accepted. The complete answer stands in [08-REVIEW-ROUND-14](08-REVIEW-ROUND-14.md). **New findings:** 1, P3, in older lines of two window rows.
+
+| Finding | Severity | Subject | Package | Result |
+| --- | --- | --- | --- | --- |
+| R14-L01-01 | P3 | The rally rows call the squad back 0.5 u outside, so the state for the picture of the return lasts only about 0.27 s | after 20 | Fixed, `6bfaa347`: 3 u outside. Round 15 accepted it |
+
+### Round 15
+
+Commit `6bfaa347`. Scope: the repair of R14-L01-01, and two suggestions of round 14 for the judge. One fresh reviewer, by U-105. **Clean.** The complete answer stands in [08-REVIEW-ROUND-15](08-REVIEW-ROUND-15.md). **New findings:** 0.
+
 ## Check of the merge and the bindings
 
 Plan 08-41 asks for this check. Round 4 did it on commit `bc97a946`, with fresh reviewers. This is the short form; the complete answers of lanes L01 and L02 stand in [08-REVIEW-ROUND-4](08-REVIEW-ROUND-4.md).
@@ -1492,7 +1506,7 @@ The scope of the review grew from 457 files in round 1 to 574 files at the revie
 
 Round 7 is clean on `115872090f98d36a011a00ff1d1e56d2da4ebf83`, and every finding of rounds 1 to 6 has a result that a later round accepted. Round 8 found one more fault, in a test script. Package 15 repairs it, and round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Together with B-01 that are 131 findings: 5 P1, 34 P2 and 92 P3.
 
-**The review was closed on 2026-12-26 at round 9. The window rows led to changes of code, so rounds 10 to 13 followed, and it is closed again: clean.** They brought 12 more findings, 2 P2 and 10 P3, so the sum is 143: 5 P1, 36 P2 and 102 P3. No finding is open. Every check without a window that belongs before the window rows has a pass on the reviewed code; [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) records each run, also the failed ones, and says which commit it used. The content cases and the complete `verification.rules` run once more after the window rows. If one of them or a window row asks for a change of code, a fresh reviewer reads that change.
+**The review was closed on 2026-12-26 at round 9. The window rows led to changes of code, so rounds 10 to 15 followed, and it is closed again: clean.** They brought 13 more findings, 2 P2 and 11 P3, so the sum is 144: 5 P1, 36 P2 and 103 P3. No finding is open. Every check without a window that belongs before the window rows has a pass on the reviewed code; [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) records each run, also the failed ones, and says which commit it used. The content cases and the complete `verification.rules` run once more after the window rows. If one of them or a window row asks for a change of code, a fresh reviewer reads that change.
 
 What this review does not prove:
 

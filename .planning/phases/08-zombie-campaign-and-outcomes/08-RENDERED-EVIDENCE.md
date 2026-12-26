@@ -4,7 +4,7 @@ This page holds the runs at the end of phase 8 on the Windows development PC. Ev
 
 ## Current status
 
-**The checks before the windows are complete (2026-12-26): each of the 75 rows has a pass on the reviewed code.** Five of them failed first. One had a fault in its script; it is repaired and reviewed. Four failed by a time limit while another session loaded the PC, and passed alone later. The review is closed: round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all 85 rows with a window ran once: 83 passed at once, one passed when it was repeated alone, and one had a fault in its script. The pictures showed faults that no judge caught. Packages 16 to 20 repaired all of this, and rounds 10 to 13 reviewed it; round 13 is clean on `bc631855`. Because game code changed, the complete selection runs again on the commit with that record.
+**The checks before the windows are complete (2026-12-26): each of the 75 rows has a pass on the reviewed code.** Five of them failed first. One had a fault in its script; it is repaired and reviewed. Four failed by a time limit while another session loaded the PC, and passed alone later. The review is closed: round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all 85 rows with a window ran once: 83 passed at once, one passed when it was repeated alone, and one had a fault in its script. The pictures showed faults that no judge caught. Packages 16 to 20 repaired all of this, and rounds 10 to 15 reviewed it; round 15 is clean on `6bfaa347`. Because game code changed, the complete selection runs again on the commit with that record.
 
 ## Declaration
 
@@ -239,12 +239,24 @@ All on `420ea24852c0046c314188d4970851150d8e807a` (reviewed revision `9e3b815b`)
 
 | Point | Value |
 | --- | --- |
-| Reviewed revision | `bc631855`, clean in round 13 |
+| Reviewed revision | `6bfaa347`, clean in round 15. The declaration first named `bc631855`; the red row below led to two more commits before any window opened |
 | Tested commit | The commit that adds this section |
 | Rows | The complete selection again, because packages 16 to 20 changed game code that nearly every row draws. It has 183 rows now, 98 without a window and the same 85 with one. New since the first declaration, by changed inputs of the inspection hub: `asset-pipeline.layouts.camp`, `.layouts.map-warnings`, `.world.map`, `.world.effects`, `.world.inspector` and `.world.replacement`. `.content.census` runs too, as plan 08-41 asks |
 | Order | `basic.strict-build`, `basic.headless` and the rows of `campaign.headless` about rally, return and defeat; then all 85 rows with a window, the campaign first; then every other row without a window, `verification.rules` last |
 | New pictures | The controls page, the pointer at the victory card, the flash of a hit, a portal of the left side from the first hit to the ruin, a damaged portal at night, the refusal in the notice slot |
 | Rule for a repeat | As before: once, alone, only for a proved cause in the environment. Both results stay here |
+
+**Before the windows, 2026-12-26 from 12:03.**
+
+| Run | Commit | Rows | Result |
+| --- | --- | --- | --- |
+| `711fd551` | `a441e86e` | `basic.strict-build` | Passed |
+| `187c8e4a` | `a441e86e` | `basic.headless`, `campaign.headless.assault`, `.returns`, `.defeat`, `.lan.orders` | **4 of 5**, red: `campaign.headless.returns`, "the whole squad is well inside" |
+| `1c57b55a` | `a441e86e` | `campaign.headless.returns` alone | Passed |
+| `b845b9b4` | `9c027374` | The same row with the repair | Passed |
+| `26a43db3` | `6bfaa347` | `basic.strict-build` and the same row | 2 of 2 passed |
+
+The cause was the script, not the game. It wanted every member of the squad more than 3 u inside the border, but read the places while the squad already walks 3 u/s. Builds of another session ran beside it (gaps between two records up to 275 ms instead of 21 ms), and one member was 0.017 u past that line, 3 u inside the real border.
 
 ## Repairs
 
@@ -259,6 +271,7 @@ All on `420ea24852c0046c314188d4970851150d8e807a` (reviewed revision `9e3b815b`)
 | `2af9bb85` to `a78d3d1e` (package 18) | The findings of round 10 and of lane L01 of round 11 (U-113) | Five new or changed tests failed on the old code | round 11: two findings |
 | `dc547de7` to `da09c90a` (package 19) | The findings of round 11; the race in `survivors.lan.conflicts`; the stones on the hub page | Self-tests, `Message_NextSquadWithTheAnswer_NeverStarts` | round 12: one finding |
 | `bc631855` (package 20) | The clip and the ruin on the hub page | `Clips_OnThePageOfTheHub_HaveThePlaceOfTheGame`; `asset-pipeline.world.effects` red once with the old number of pictures (`69157fab`), then passed (`8e157730`) | round 13: clean |
+| `9c027374`, `6bfaa347` | `campaign.headless.returns`: a judge over all records replaces the comparison with one place. The two rally rows with a window call the squad back 3 u outside instead of 0.5 u | `EndedInside_MemberOutsideOrOpenOrder_Violates` | round 14: one finding; round 15: clean |
 
 The first four repairs change functions of `campaign-headless.cjs` that only this row uses. So the 16 rows that passed in run `69ca23ec` keep their pass.
 
