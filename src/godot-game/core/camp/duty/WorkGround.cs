@@ -6,13 +6,14 @@ using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Territory;
 using KingdomZombies.Core.Content;
+using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Camp.Duty;
 
 /// <summary>
-/// A stretch of ground on one side of a target from which its workers work, as distances from the middle of the
-/// target. A building has one: its whole reach. A clearing has one at each trunk that a worker on this side has in
-/// front of it: from the reach of the axe before the wood to the middle of the trunk.
+/// A stretch of ground on one side of a target from which its workers work, as distances from the pivot
+/// (<see cref="Pivot"/>). A building has one: its whole reach. A clearing has one at each trunk: from the reach of the
+/// axe before the wood to the middle of the trunk.
 /// </summary>
 internal sealed record WorkGround
 {
@@ -29,36 +30,39 @@ internal sealed record WorkGround
     internal long Lowest { get; }
 
     /// <summary>
-    /// Lists the grounds of the target on this side of it (-1 left, 1 right), the outer one first. A trunk without
-    /// room for one place on this side of the middle has none.
+    /// Gets the x that the workers of a target walk to and look at: the middle of a building, or the middle of the
+    /// trunk that is nearest to the middle of a clearing. So a worker has a trunk in front of it from both sides.
     /// </summary>
-    internal static ImmutableArray<WorkGround> Of(RunDefinitions definitions, PaidWork work, int side)
+    internal static long Pivot(RunDefinitions definitions, PaidWork work)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
         ArgumentNullException.ThrowIfNull(argument: work);
-        ImmutableArray<ClearingTree> trees = Trees(definitions: definitions, work: work);
-        return trees.IsEmpty
-                ? [new WorkGround(top: work.ReachSubunits, bottom: 0, lowest: WorkPlaces.SpacingSubunits)]
-                : [.. trees.Select(selector: tree => At(tree: tree, reach: work.ReachSubunits, side: side))
-                        .Where(predicate: ground => ground.Top >= ground.Lowest)
-                        .OrderByDescending(keySelector: ground => ground.Top)];
+        return work.X + (Trees(definitions: definitions, work: work)
+                .MinBy(keySelector: tree => Math.Abs(value: tree.OffsetSubunits))?.OffsetSubunits ?? 0);
     }
 
     /// <summary>
-    /// Gets the middle of the nearest trunk when the worker of a clearing has no trunk between itself and the middle
-    /// or behind the middle: it stands past the last one and turns back to it. Else null.
+    /// Lists the grounds on this side of the pivot (-1 left, 1 right), the outer one first. Behind the middle of an
+    /// outer trunk there is nothing to hit, so its last place keeps the longest walk of a step from it. The trunk at
+    /// the pivot is in front of a worker from both sides, so its places go down to its middle. While a hostile is near
+    /// the pivot, they end before the middle of the clearing: only the way up to there is known to be safe.
     /// </summary>
-    internal static long? Passed(RunDefinitions definitions, PaidWork work, decimal x)
+    internal static ImmutableArray<WorkGround> Of(RunDefinitions definitions, RunWorld world, PaidWork work, int side)
     {
-        ArgumentNullException.ThrowIfNull(argument: definitions);
-        ArgumentNullException.ThrowIfNull(argument: work);
-        decimal offset = x - work.X;
-        int side = Math.Sign(value: offset);
+        long pivot = Pivot(definitions: definitions, work: work);
+        long centre = (work.X - pivot) * side;
+        long edge = centre + work.ReachSubunits;
         ImmutableArray<ClearingTree> trees = Trees(definitions: definitions, work: work);
-        return trees.IsEmpty || Math.Abs(value: offset) > work.ReachSubunits
-                || side != 0 && trees.Any(predicate: tree => tree.OffsetSubunits * side < offset * side) ? null
-                : work.X + trees.Select(selector: tree => tree.OffsetSubunits)
-                        .MinBy(keySelector: middle => Math.Abs(value: middle - offset));
+        long last = RunCampSafety.Clear(world: world, x: pivot) ? 0
+                : Math.Max(val1: 0, val2: centre + WorkPlaces.LongestWalkSubunits);
+        return trees.IsEmpty ? [new WorkGround(top: edge, bottom: 0, lowest: WorkPlaces.SpacingSubunits)]
+                : [.. trees.Select(selector: tree => (Middle: (work.X + tree.OffsetSubunits - pivot) * side,
+                        Wood: tree.WidthSubunits / 2))
+                        .Where(predicate: trunk => trunk.Middle >= 0)
+                        .Select(selector: trunk => new WorkGround(top: Math.Min(val1: edge, val2: trunk.Middle
+                                + trunk.Wood + AxeReachSubunits), bottom: trunk.Middle, lowest: trunk.Middle == 0
+                                        ? last : trunk.Middle + WorkPlaces.LongestWalkSubunits))
+                        .OrderByDescending(keySelector: ground => ground.Top)];
     }
 
     /// <summary>Is true for a worker that stands at this distance: it works here.</summary>
@@ -89,14 +93,6 @@ internal sealed record WorkGround
     private decimal Part(decimal distance)
     {
         return decimal.Floor(d: (Top - distance) / WorkPlaces.SpacingSubunits);
-    }
-
-    private static WorkGround At(ClearingTree tree, long reach, int side)
-    {
-        long middle = tree.OffsetSubunits * side;
-        long bottom = Math.Max(val1: 0, val2: middle);
-        return new WorkGround(top: Math.Min(val1: reach, val2: middle + tree.WidthSubunits / 2 + AxeReachSubunits),
-                bottom: bottom, lowest: bottom + WorkPlaces.LongestWalkSubunits);
     }
 
     private static ImmutableArray<ClearingTree> Trees(RunDefinitions definitions, PaidWork work)

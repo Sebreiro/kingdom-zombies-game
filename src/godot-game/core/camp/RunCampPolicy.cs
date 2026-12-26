@@ -131,8 +131,9 @@ internal static class RunCampPolicy
 
     /// <summary>
     /// Applies a duty outcome: its bundle and activity, plus a camp intent toward its target. A target outside
-    /// Guarding and Defending is gated by <see cref="RunCampSafety.Permit"/>: a refusal gives Idle with the outcome's
-    /// cargo, no intent and released reservations. Duties also call Permit before committing effects at a spot.
+    /// Guarding and Defending is gated by <see cref="RunCampSafety.Permit"/>, unless the duty has asked it already: a
+    /// refusal gives Idle with the outcome's cargo, no intent and released reservations. Duties also call Permit before
+    /// committing effects at a spot.
     /// A survivor that stands in reach of its work turns toward it (<see cref="WorkFacing"/>).
     /// </summary>
     internal static CampBundle Apply(CampPolicyContext context, RunSurvivor survivor,
@@ -145,7 +146,7 @@ internal static class RunCampPolicy
         if (outcome.TargetX is { } target)
         {
             decimal x = RunCampSafety.ContactX(world: bundle.World, survivor: survivor);
-            bool gated = activity.Kind is not (CampActivityKind.Guarding
+            bool gated = !outcome.Permitted && activity.Kind is not (CampActivityKind.Guarding
                     or CampActivityKind.Defending);
             if (gated && RunCampSafety.Permit(camp: bundle.Camp, world: bundle.World, fromX: x, toX: target)
                     is not null)
