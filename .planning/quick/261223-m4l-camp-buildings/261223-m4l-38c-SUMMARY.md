@@ -4,14 +4,14 @@ row: 38c
 title: Final pass of the game merged with the zombie campaign
 status: complete
 completed: 2026-12-26
-tested_commit: b8bb53d1548805b9f96f04e5d305944382ecc3a8
+tested_commit: 76e5e742ce2fe8c01a8b2642164aabc85c23f7ff
 ---
 
 # Row 38c: the final pass of the merged game. Summary
 
 The zombie campaign (#37) went into `dev` first, as the creator decided, and was then merged into this branch. The tests had to run again on the result.
 
-**All 202 selected cases passed.** One complete run was done on `50fbda36`. After it, the failed cases and the cases of the repaired places ran again, as the creator decided (U-68). `verification.rules` takes almost an hour, so only its two failed inner checks ran again; the other 363 passed in the complete run. `b8bb53d1` is the last commit that changes the game, a test or a tool. Between the two commits only the repairs below changed.
+**All 202 selected cases passed.** One complete run was done on `50fbda36`. After it, the failed cases and the cases of the repaired places ran again, as the creator decided (U-68). `verification.rules` takes almost an hour, so only its two failed inner checks ran again; the other 363 passed in the complete run. `76e5e742` is the last commit that changes the game, a test or a tool. Between the two commits only the repairs below changed.
 
 `50fbda36` is a commit of the local merge copy. Its tree outside `.planning` is the same as the one of `16910571` on this branch.
 
@@ -74,10 +74,10 @@ No failure came from the rules of the game.
 ## The repairs after the complete run, and what ran again
 
 - **U-72.** A fresh agent read the last repairs of the merge and found one real flaw and two small ones. By day, when a zombie keeps people inside, the people list, the barracks and a waiting order did not name the danger, and two "Danger" signs could cover each other at the edge of the screen.
-- **U-75.** A second fresh agent compared the merged game with the request again. All 19 truths hold. It found that the lumberjacks stepped out of the sawmill beside a zombie at the start of the evening. They stay inside now until the zombie is gone.
+- **U-75.** A second fresh agent compared the merged game with the request again. All 19 truths hold. It found that the lumberjacks stepped out of the sawmill beside a zombie at the start of the evening. They stay inside now until the zombie is gone. A review of this repair found that the panel of a full sawmill then did not name the danger; `76e5e742` repairs that too, with .NET tests.
 - **U-74.** The same agent found that the text of section 17.9 did not say that arrows and spit hit a building in their way. The text says it now.
 
-The repairs of U-72 and U-75 have .NET tests. The cases of these places ran again:
+The repairs of U-72 and U-75 have .NET tests. The cases of these places ran again, on `b8bb53d1` where the table names no other commit:
 
 | What | Passed | Report |
 | --- | --- | --- |
@@ -90,12 +90,13 @@ The repairs of U-72 and U-75 have .NET tests. The cases of these places ran agai
 | `verification.pins`; `.state`; `.runner` | 3/3 | `9a2deba3`; `f9f17874`; `29171e84` |
 | `rules.source-format` and `R-47.positive` of `verification.rules` | 2/2 | `113bee55` |
 | `basic` (`--pr`) | 4/4 | `339b0658` |
+| The eight cases that touch the panel of the sawmill or the people list, on `76e5e742`: `camp.headless.sawmill`, `.night-inside`, `.bell`, `.workshop`; `camp.solo.people`, `.buildings`, `.night-inside`; `camp.lan.buildings` | 8/8 | `00d909e4` |
 
 ## Closing commands
 
 | Command | Result |
 | --- | --- |
-| `basic.pure` inside `--pr` | 3866 of 3866 |
+| `basic.pure` inside `--pr` | 3866 of 3866 on `b8bb53d1`; 3869 of 3869 on the last commit |
 | `node --test` over `tests/scenarios/*.test.cjs` and `catalog.test.cjs` | 1091 of 1091 |
 | `asset-bindings.cjs --check` | `PASS asset-bindings valid=180` |
 

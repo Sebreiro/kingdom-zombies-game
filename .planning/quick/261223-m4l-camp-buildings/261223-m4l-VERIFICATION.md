@@ -1,12 +1,12 @@
 ---
 phase: quick-261223-m4l
 verified: 2026-12-26
-verified_commit: b8bb53d1
+verified_commit: 76e5e742
 base: 69fa4d95
 method: a fresh verifier read code, data, tests and records on b530ab76, another one the merged game on 99049087; then every selected case passed on the merged game
 status: human_needed
 score: 19/19 truths verified
-final_pass: passed, 202 of 202 cases on the game with the zombie campaign (50fbda36; repaired places again on b8bb53d1)
+final_pass: passed, 202 of 202 cases on the game with the zombie campaign (50fbda36; repaired places again on b8bb53d1 and 76e5e742)
 behavior_unverified: 0
 overrides_applied: 0
 gaps: []
@@ -452,7 +452,7 @@ covered_files:
   - src/godot-game/game/inspection/viewer/ResourceScenes.cs
   - src/godot-game/game/inspection/world/WorldMapScene.cs
   - src/godot-game/game/inspection/world/WorldPortalScene.cs
-covered_digest: "v4:sha256:32ca23d7f88ca6bfddf4380a0ae0ddf4628974da828645a9a5ccce261dea1bed"
+covered_digest: "v4:sha256:3946919185353e5b89612fb179b975ef80a70d807f4068d34ca92bc2815788f9"
 human_verification:
   - test: "Listen to the four new sounds: camp.bell, saw.stroke (five variants), workshop.work, forage.dig"
     expected: "Each fits what it stands for, and the saw does not get on your nerves over a whole day"
@@ -472,20 +472,20 @@ human_verification:
 
 **The code delivers what the creator asked for.** No stub, no dead rule and no balance number in the rule code was found. The three buildings, the three jobs, the night, the bell, foraging, the job list and the tooltip are wired from the configuration to the screen. **All 202 selected cases passed on the game with the zombie campaign** ([final pass](#final-pass)). The status stays `human_needed`, because four points need a person ([list](#human-verification)). None of them blocks the pull request.
 
-The tables were written by reading `b530ab76`. After it came the merges of `dev` (#48 and #49) and the repairs of rows L, M and N and of the ground line (U-53 to U-55). Fresh reviews checked these repairs. On 2026-12-26 the zombie campaign (#37) was merged in, and a second fresh verifier compared all 19 truths, the key links and the rules of section 17.9 with the code of `99049087`. All 19 hold. Four of them changed on purpose through U-65 and five through U-61 and U-66. The remarks of this verifier became U-74 and U-75, and the line numbers in the tables below are those of `b8bb53d1`.
+The tables were written by reading `b530ab76`. After it came the merges of `dev` (#48 and #49) and the repairs of rows L, M and N and of the ground line (U-53 to U-55). Fresh reviews checked these repairs. On 2026-12-26 the zombie campaign (#37) was merged in, and a second fresh verifier compared all 19 truths, the key links and the rules of section 17.9 with the code of `99049087`. All 19 hold. Four of them changed on purpose through U-65 and five through U-61 and U-66. The remarks of this verifier became U-74 and U-75, and the line numbers in the tables below are those of `76e5e742`.
 
 Paths: `core/` and `game/` stand for `src/godot-game/core/` and `src/godot-game/game/`. Test classes are in `src/godot-game/tests/verification/`.
 
 ## Observable truths
 
-"Verified" means: read in code, data, wiring and tests. The .NET tests named here passed on `27538724` (2121 of 2121). They passed again on `71bd723f` and, with the tests of the zombie campaign, on `b8bb53d1` (3866 of 3866).
+"Verified" means: read in code, data, wiring and tests. The .NET tests named here passed on `27538724` (2121 of 2121). They passed again on `71bd723f` and, with the tests of the zombie campaign, on `76e5e742` (3869 of 3869).
 
 | # | A player sees | Status | Evidence |
 | --- | --- | --- | --- |
 | 1 | The places are the only limit on people: 6/8/10 and 10/20/30 | VERIFIED | `jobs.json` 37-41, `buildings.json` 41, 56, 71; `core/camp/sites/CampBuildingSites.cs` 112; `RunCampPeople.cs` 162; `CampEconomyActions.cs` 130. Tests: `CampPlacesTests.Places_OfMainAndBarracks_AddUp`, `CampPopulationTests.Phase07_E060_MorePeopleThanPlacesKeepsEverybody` |
 | 2 | A new run has 6 people and the new stash | VERIFIED | `run.json` 4, 20, 44-48. Test: `SurvivorsInventoryTests` (6 people, 29 items; summary 36) |
 | 3 | Barracks, sawmill and workshop are ordered at fixed sites, built, upgraded, damaged, repaired, rebuilt | VERIFIED | Sites `buildings.json` 6-24 (-6.7, 6.6, 13.1); `CampBuildActions.cs`; panel `CampSiteFlow.cs`. Tests: `CampBuildingTests.Building_WholeLife_IsOrderedByAPlayerAndDoneByWorkers`, `Building_HitByAnArrow_LosesHealth` |
-| 4 | At night everyone but guards and players is inside, safe and not drawn; labels count them | VERIFIED | `ShelterDuty.cs` 36, 62; `CampShelter.cs` 48, 77; `SessionRevisions.cs` 115, 212; `RunProjections.cs` 67; `RunCombat.cs` 101, 422; label `CampInsideLabel.cs` 44. Tests: `CampNightTests`, `CampNightRestTests.Sleeper_ZombieBesideIt_IsNotHitAndDoesNotFight`, `CampDawnTests` (12, people stay inside at dawn while a zombie is near), `CampBuildingCueTests.Label_StandsOverItsBuilding` |
+| 4 | At night everyone but guards and players is inside, safe and not drawn; labels count them | VERIFIED | `ShelterDuty.cs` 36, 62; `CampShelter.cs` 49, 78; `SessionRevisions.cs` 115, 212; `RunProjections.cs` 67; `RunCombat.cs` 101, 422; label `CampInsideLabel.cs` 44. Tests: `CampNightTests`, `CampNightRestTests.Sleeper_ZombieBesideIt_IsNotHitAndDoesNotFight`, `CampDawnTests` (12, people stay inside at dawn while a zombie is near), `CampBuildingCueTests.Label_StandsOverItsBuilding` |
 | 5 | The bell calls everyone but guards; they arm, defend and go back after 20 calm seconds | VERIFIED | `CampWorkActions.cs` 29; `AlarmWatch.cs` 35, 57; `AlarmDuty.cs` 61; `AlarmBorrow.cs` 81; button `CampBellBlock.cs` 25; sign `HudPaneAlarm.cs` 48; notice `CampSiteFlow.cs` 216. Tests: `CampBellTests.Alarm_QuietCamp_EndsAfterTwentySeconds`, `CampBellWeaponTests.Bell_AtTheStash_GivesTheStrongestWeapon`, `CampBellReturnTests.AlarmEnds_BorrowedWeaponsGoBackAndOwnThingsStay` |
 | 6 | Lumberjacks 2/4/6 make wood by day into the sawmill store and carry it in the evening | VERIFIED | `buildings.json` 86-119, 140-141; `CampSawmill.cs` 32, 127; `SawDuty.cs` 82, 260. Tests: `CampSawmillTests.Wood_IsMadeInSixtySecondsOfOneLumberjack`, `CampSawmillCarryTests.Carry_TwelveWood_AreThreeTrips`, `Evening_ZombieAtTheSawmill_TheCrewStaysInsideUntilItIsGone` |
 | 7 | A working sawmill shows a moving saw and sounds | VERIFIED (the sound itself: by ear) | `CampBuildingArt.cs` 81; `SoundCamp.cs` 29; `CharacterSounds.cs` 58. Tests: `CampSoundTests.Saw_EveryStroke_HasOneSound`, `CampBuildingCueTests.Saw_Picture_FollowsTheWorksRow` |
@@ -536,7 +536,7 @@ All artifacts of the master plan exist and have real content, except one: `26122
 
 | Rule | Code |
 | --- | --- |
-| The main building takes the rest when all is full | `CampShelter.cs` 77 |
+| The main building takes the rest when all is full | `CampShelter.cs` 78 |
 | A destroyed main building has no bell | `CampWorkActions.cs` 234 |
 | 20 calm seconds, 30 u | `AlarmWatch.cs` 35, 57 |
 | A stash weapon only when it is stronger; club before bow | `AlarmBorrow.cs` 81 |
@@ -606,7 +606,7 @@ The final pass closes what these runs left open: the cases with a window after `
 
 ## Final pass
 
-The game with the zombie campaign. One complete run on `50fbda36`; the failed cases and the cases of the repaired places again on `b8bb53d1`, the last commit that changes the game, a test or a tool (U-68). The causes and all reports are in the [summary of row 38c](261223-m4l-38c-SUMMARY.md).
+The game with the zombie campaign. One complete run on `50fbda36`; the failed cases and the cases of the repaired places again on `b8bb53d1` and `76e5e742`, the last commit that changes the game, a test or a tool (U-68). The causes and all reports are in the [summary of row 38c](261223-m4l-38c-SUMMARY.md).
 
 | What | Passed | Reports |
 | --- | --- | --- |
@@ -619,7 +619,8 @@ The game with the zombie campaign. One complete run on `50fbda36`; the failed ca
 | Assets and content | 30/30 | `1945a8dc`, `bff712f8`, `aee40b06`, `521fd247`, `8e4deb92` |
 | LAN and gameplay checks without a window | 25/25 | `77f90f3c`, `2e8983bc`, `7a69bcb4`, `c854bea8`, `6d19f0f6` |
 | Tests of the test tools (`verification`) | 6/6 | `52114569`, `2363a69d`, `9a2deba3`, `f9f17874`, `29171e84`; `46157045` with `113bee55` |
-| `--pr`, with 3866 .NET tests | 4/4 | `339b0658` |
+| `--pr`, with 3866 .NET tests, on `b8bb53d1` | 4/4 | `339b0658` |
+| The eight cases that touch the last repair, once more on `76e5e742` | 8/8 | `00d909e4` |
 
 ### Before the merge of the zombie campaign
 

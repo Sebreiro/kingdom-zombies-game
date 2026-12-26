@@ -71,11 +71,11 @@ Every group of rows was reviewed by a fresh agent (reviews A to J), and the find
 
 ## Checks
 
-All 202 selected cases passed on the game with the zombie campaign on 2026-12-26: 88 with a game window and 114 without one. One complete run was done; the failed cases and the cases of the repaired places ran again on `b8bb53d1` (U-68). No failure came from the rules of the game. Before the merge all 163 cases of that time had passed on `71bd723f`.
+All 202 selected cases passed on the game with the zombie campaign on 2026-12-26: 88 with a game window and 114 without one. One complete run was done; the failed cases and the cases of the repaired places ran again on `b8bb53d1` and `76e5e742` (U-68). No failure came from the rules of the game. Before the merge all 163 cases of that time had passed on `71bd723f`.
 
 | Check | Result |
 | --- | --- |
-| `check.cjs --pr` | 4/4, with 3866 of 3866 .NET tests |
+| `check.cjs --pr` | 4/4, with 3869 of 3869 .NET tests |
 | Selected cases | 202 of 202 |
 | Self-tests of the scenario drivers and the catalog | 1091 of 1091 |
 | Asset bindings | 180 valid |
