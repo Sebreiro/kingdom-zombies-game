@@ -1378,6 +1378,13 @@ Commit `bc97a9460f6c949c4893984480d372479eae9492`. Scope: the 8 results of round
 | L02 | The merge: each file that both sides changed, and the meeting of the two changes |
 | L03 | The map key, the texts that name a key, and the window drivers |
 
+Their complete answers stand in [08-REVIEW-ROUND-4](08-REVIEW-ROUND-4.md). **Results of round 3:** all 8 accepted, three of them by breaking the rule in a copy of the core. **The merge:** no rule, guard, test or comment of one side is lost, doubled or turned around. **New findings:** 3, all P3. Two lanes found the first one independently. Package 12 repairs them.
+
+| Finding | Severity | Subject | Package | Result |
+| --- | --- | --- | --- | --- |
+| R4-L02-01, R4-L03-01 | P3 | Enter, Space, Tab or an arrow key stops working on the defeat screen, the open map, the panels and the card of a watching player when the player gives it to Interact, Inventory or Map | 12 | open |
+| R4-L03-02 | P3 | "Close the map first" can name a mouse button that does not close the map | 12 | open |
+
 ## Verdict
 
-Open. Round 4 runs.
+Open. Package 12 repairs the findings of round 4, and a fresh reviewer reads the repair.

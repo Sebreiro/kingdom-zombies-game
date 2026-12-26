@@ -825,3 +825,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** add the map key in this phase; leave it to a later task. Finish the review first and merge then; merge now and review the repairs and the merge together
 - **Chosen:** The map gets its action in this phase, with M as the default, and all campaign texts that name E or M follow the player's keys. It works in the world and closes the open map, so it shares its button with no other action. Tests of `dev` that list all actions, count the fields or compare the whole hint line get this one action and this one hint. The merge comes before review round 4, so that one round reads the state that the last tests run on.
 - **Follow-up:** none
+
+## U-104: A key that works inside menus belongs to the open screen, also when the player gave it to an action
+- **Step:** execute (08-40)
+- **Kind:** UX
+- **Question or problem:** The controls page allows Enter, Space, Tab and the arrow keys for Interact, Inventory and Map. Such a key then did its action inside our defeat screen and map, and the button with the focus never got it. Section 17.10 says that the keys inside menus cannot be changed. `dev` has the same fault in the camp window and the inventory.
+- **Options:** forbid these keys on the controls page; repair only the new screens; one rule for all screens
+- **Chosen:** One rule for all screens. While a screen is open these keys work the screen. The key of the map still closes the open map. For a player who watches others they press the button of his card. In the open world every key does its action as before. Forbidding the keys would take away a choice that pull request #49 gave on purpose. A text that says how to close a window names a key, never a mouse button, because mouse buttons do nothing while a window is open.
+- **Follow-up:** none
