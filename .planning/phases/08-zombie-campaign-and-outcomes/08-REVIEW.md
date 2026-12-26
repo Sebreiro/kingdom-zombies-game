@@ -5,13 +5,13 @@ depth: deep
 revision: 115872090f98d36a011a00ff1d1e56d2da4ebf83
 base_revision: cf1eecf0060a292945feb90b9fd57b90cee6e2ad
 reviewer: fresh gsd-code-reviewer agents, one per lane
-rounds: 7
+rounds: 8
 files_reviewed: 561
 ---
 
 # Phase 8: code review
 
-Seven rounds are done. Round 7 found nothing on the commit in `revision`, and no finding is open. Round 4 is also the check of the merge and the bindings that plan 08-41 asks for (U-103). The [verdict](#verdict) says what is still missing.
+Eight rounds are done. Round 7 found nothing on the commit in `revision`. Round 8 read the two small commits after it and found one fault in a test script. Package 15 repairs it and waits for its reading. Round 4 is also the check of the merge and the bindings that plan 08-41 asks for (U-103). The [verdict](#verdict) says what is still missing.
 
 ## Baseline
 
@@ -1411,6 +1411,16 @@ Commit `11587209`. Scope: package 14 (`76aaa8c5` to `11587209`) with the whole l
 
 **Clean.** His complete answer stands in [08-REVIEW-ROUND-7](08-REVIEW-ROUND-7.md). **Result of round 6:** accepted. The results of rounds 4 and 5 about the same card are kept. **New findings:** 0. Two suggestions: the summary of one test in `MenuKeyTests.cs` still states the old focus rule, and no live step loses a row behind the open map. The first one goes with the next change of code, because a change of a comment alone would ask for one more round.
 
+### Round 8
+
+Commit `9fc5802a`. Scope: the two commits after round 7 (`55d53b29..9fc5802a`, 4 files): the repair of the script of `campaign.headless.retaliation` and one corrected comment. One fresh reviewer, by U-105.
+
+His complete answer stands in [08-REVIEW-ROUND-8](08-REVIEW-ROUND-8.md). **The cause of the failed run and the comment:** accepted. **New findings:** 1, P2, in the test script and not in the game. Package 15 repairs it, and also his suggestion about a zombie that comes into view in silence.
+
+| Finding | Severity | Subject | Package | Result |
+| --- | --- | --- | --- | --- |
+| R8-L01-01 | P2 | When the first zombie dies before its step, the row waits for one that the archers do not let come, does not notice the step that it needs, and fails although the game is right | 15 | Fixed, `180e1891`: the wait ends also with a step or with the time, the small steps begin at 38 u, and both sides count. `farSteps` now names a zombie that comes 3 u nearer in small steps without its own step, also when another one is heard. `676c4def`: several people who come into view in one step of the game wait some frames for their figures, and the judge allows that. Four new self-tests, each failed with the code before or with a broken copy. Package 15 is not reviewed yet |
+
 ## Check of the merge and the bindings
 
 Plan 08-41 asks for this check. Round 4 did it on commit `bc97a946`, with fresh reviewers. This is the short form; the complete answers of lanes L01 and L02 stand in [08-REVIEW-ROUND-4](08-REVIEW-ROUND-4.md).
@@ -1425,15 +1435,15 @@ Plan 08-41 asks for this check. Round 4 did it on commit `bc97a946`, with fresh 
 | Bindings (L01) | `asset-bindings.cjs --check` passed with 180 bindings |
 | Protocol | Number 5, the refused older number 4 and the discovery text `KZ5?` are unchanged. #49 brought no new message |
 
-After `bc97a946` packages 12, 13 and 14 changed code. Rounds 5, 6 and 7 read each of these repairs with every caller. The first pass of the checks in 08-42 found a fault in the script of one row. Its repair and one corrected comment (`d9beeb79` and `9fc5802a`) came after `115872090f98d36a011a00ff1d1e56d2da4ebf83`; nobody has reviewed them yet.
+After `bc97a946` packages 12, 13 and 14 changed code. Rounds 5, 6 and 7 read each of these repairs with every caller. The first pass of the checks in 08-42 found a fault in the script of one row. Its repair and one corrected comment (`d9beeb79` and `9fc5802a`) came after `115872090f98d36a011a00ff1d1e56d2da4ebf83`; round 8 read them and found R8-L01-01. Its repair, package 15 (`180e1891` and `676c4def`), waits for its reading.
 
 The scope of the review grew from 457 files in round 1 to 561 files at the reviewed commit. This is the number of files outside `.planning/` that differ from the merge base.
 
 ## Verdict
 
-Round 7 is clean on `115872090f98d36a011a00ff1d1e56d2da4ebf83`, and every finding of rounds 1 to 6 has a result that a later round accepted. Together with B-01 that are 130 findings: 5 P1, 33 P2 and 92 P3.
+Round 7 is clean on `115872090f98d36a011a00ff1d1e56d2da4ebf83`, and every finding of rounds 1 to 6 has a result that a later round accepted. Round 8 found one more fault, in a test script. Package 15 repairs it, and a fresh reviewer still has to read that repair. Together with B-01 that are 131 findings: 5 P1, 34 P2 and 92 P3.
 
-The review is not closed yet, so the front matter still says `in_progress`. Plan 08-40 closes it only after the checks without a window passed on the final commit, and after a fresh reviewer has read the repair that these checks asked for. [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) declares and records these runs.
+The review is not closed yet, so the front matter still says `in_progress`. Plan 08-40 closes it only after the checks without a window passed on the final commit, and after a fresh reviewer has read package 15. [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) declares and records these runs.
 
 What this review does not prove:
 
