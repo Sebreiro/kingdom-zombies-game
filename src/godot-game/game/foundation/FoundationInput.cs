@@ -29,6 +29,28 @@ internal sealed class FoundationInput
     /// <summary>Gets whether an attack button is held since a fresh press in the world.</summary>
     internal bool AttackHeld => Held(action: ControlAction.Attack);
 
+    /// <summary>
+    /// Gets who gets a key. A key that works inside menus belongs to the open screen, also when the player gave it to
+    /// an action; only the key of the map still closes the open map. For a player who watches the others it belongs to
+    /// the button with the focus on his card. A key that was down while a screen opened or closed starts nothing until
+    /// its release.
+    /// </summary>
+    /// <param name="key">The label of the key, which the controls of a screen read, and its place on the keyboard,
+    /// which an action has.</param>
+    /// <param name="screen">Whether a screen or a panel covers the world.</param>
+    /// <param name="map">Whether the large map is that screen.</param>
+    /// <param name="card">Whether a button of the spectator card has the focus.</param>
+    internal KeyOwner Owner((int label, int code) key, bool screen, bool map, bool card)
+    {
+        bool closes = map && Controls.Current.InWorld(code: key.code) is ControlAction.Map;
+        if (!ControlButton.MenuKeys.Contains(item: key.label) || !(screen ? !closes : card))
+        {
+            return KeyOwner.World;
+        }
+
+        return _blocked.Contains(item: key.code) ? KeyOwner.Nobody : KeyOwner.Screen;
+    }
+
     internal static bool WorldAllowed(bool alive, bool focused, bool popup, bool panel, bool guiFocused)
     {
         return alive && focused && !popup && !panel && !guiFocused;
@@ -112,6 +134,19 @@ internal sealed class FoundationInput
         }
     }
 
+    /// <summary>
+    /// Follows whether a screen covers the world. A key that is down when a screen opens or closes starts nothing more
+    /// until its release, also for a player who only watches.
+    /// </summary>
+    internal void SetScreen(bool open)
+    {
+        if (_screen != open)
+        {
+            _screen = open;
+            Clear();
+        }
+    }
+
     /// <summary>Records a fresh physical key transition.</summary>
     internal void Set(int key, bool pressed)
     {
@@ -153,6 +188,7 @@ internal sealed class FoundationInput
     private readonly HashSet<int> _held = [];
     private readonly HashSet<int> _blocked = [];
     private bool _gameplay = true;
+    private bool _screen;
     private bool _jump;
     private int? _click;
 }

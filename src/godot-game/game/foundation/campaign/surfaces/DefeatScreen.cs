@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using Godot;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Style;
 
@@ -75,7 +76,7 @@ internal sealed class DefeatScreen : IDisposable
         {
             InputEventMouseMotion or InputEventMouseButton { Pressed: false } => false,
             InputEventMouse mouse => _surface?.GetRect().HasPoint(point: mouse.Position) != true,
-            InputEventKey key => !_guard.open || !_own.Contains(item: key.Keycode),
+            InputEventKey key => !_guard.open || !ControlButton.MenuKeys.Contains(item: (int)key.Keycode),
             _ => true,
         };
     }
@@ -93,10 +94,6 @@ internal sealed class DefeatScreen : IDisposable
 
     /// <summary>How much of the steel covers what lies below.</summary>
     private const float Opacity = 0.98f;
-
-    /// <summary>The keys that the own buttons need.</summary>
-    private static readonly HashSet<Key> _own =
-            [Key.Tab, Key.Up, Key.Down, Key.Left, Key.Right, Key.Enter, Key.KpEnter, Key.Space];
 
     private readonly SurfaceContext _context;
     private readonly OutcomeRows _rows;

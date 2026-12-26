@@ -40,6 +40,17 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     /// </summary>
     internal bool Covered { get; set; }
 
+    /// <summary>Gets whether a button of the shown card has the focus. Such a button gets the keys of a menu.</summary>
+    internal bool Focused
+    {
+        get
+        {
+            _gateway.RequireThread();
+            return _root.GetViewport().GuiGetFocusOwner() is Button button && button.IsVisibleInTree()
+                    && _card?.IsAncestorOf(node: button) == true;
+        }
+    }
+
     internal void Observe(Node2D world, FoundationRunReadback? readback, FoundationCoordinator coordinator, long now)
     {
         _gateway.RequireThread();

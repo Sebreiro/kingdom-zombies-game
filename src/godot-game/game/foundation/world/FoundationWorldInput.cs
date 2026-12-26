@@ -20,14 +20,14 @@ internal sealed class FoundationWorldInput : IDisposable
 
     internal FoundationWorldInput(Control root, MainThreadGateway gateway, FoundationInput input,
             Func<FoundationCoordinator?> coordinator, Func<IInputWorkspace?> workspace,
-            Func<bool> controlVisible)
+            Func<(bool control, bool map, bool card)> view)
     {
         _root = root;
         _gateway = gateway;
         _input = input;
         _coordinator = coordinator;
         _workspace = workspace;
-        _controlVisible = controlVisible;
+        _view = view;
         _nearby = new FoundationNearbyInput(coordinator: coordinator);
     }
 
@@ -110,7 +110,7 @@ internal sealed class FoundationWorldInput : IDisposable
     {
         _gateway.RequireThread();
         FoundationCoordinator? coordinator = _coordinator();
-        (string id, long epoch)? identity = _controlVisible() && coordinator is { Ready: true, WaitingForHost: false }
+        (string id, long epoch)? identity = _view().control && coordinator is { Ready: true, WaitingForHost: false }
                 && coordinator.LocalRunControl is { generation: > 0 } control
                 ? ((string id, long epoch)?)(control.survivorId, control.generation) : null;
         if (_identity != identity)
@@ -122,6 +122,7 @@ internal sealed class FoundationWorldInput : IDisposable
 
         bool focus = _root.GetViewport().GuiGetFocusOwner() is { } owner && owner.IsVisibleInTree();
         bool panel = _workspace()?.CapturesWorld == true;
+        _input.SetScreen(open: panel);
         bool gameplay = _world is not null && FoundationInput.WorldAllowed(alive: identity.HasValue,
                 focused: _focused, popup: popup, panel: panel, guiFocused: focus);
         _input.SetContext(gameplay: gameplay);
@@ -187,7 +188,8 @@ internal sealed class FoundationWorldInput : IDisposable
 
     /// <summary>
     /// Does what the key's action does. Escape is fixed and goes by the key's label, every other key by its place on
-    /// the keyboard. Returns whether the key is used up.
+    /// the keyboard. A key that works inside menus is left to the open screen, see <see cref="FoundationInput.Owner"/>.
+    /// Returns whether the key is used up.
     /// </summary>
     internal bool HandleKey(InputEventKey key)
     {
@@ -201,6 +203,14 @@ internal sealed class FoundationWorldInput : IDisposable
         if (key.Keycode is Key.Escape)
         {
             return HandleWorkspace(command: InputWorkspaceCommand.Escape, fresh: fresh);
+        }
+
+        (_, bool map, bool card) = _view();
+        KeyOwner owner = _input.Owner(key: ((int)key.Keycode, (int)key.PhysicalKeycode),
+                screen: _workspace()?.CapturesWorld == true, map: map, card: card);
+        if (owner is not KeyOwner.World)
+        {
+            return owner is KeyOwner.Nobody;
         }
 
         ControlAction? action = _input.Controls.Current.InWorld(code: (int)key.PhysicalKeycode);
@@ -242,7 +252,12 @@ internal sealed class FoundationWorldInput : IDisposable
     private readonly FoundationInput _input;
     private readonly Func<FoundationCoordinator?> _coordinator;
     private readonly Func<IInputWorkspace?> _workspace;
-    private readonly Func<bool> _controlVisible;
+
+    /// <summary>
+    /// Gets whether the player has a survivor under control, whether the large map is open, and whether a button of the
+    /// spectator card has the focus.
+    /// </summary>
+    private readonly Func<(bool control, bool map, bool card)> _view;
     private readonly FoundationMotionInput _motion = new();
     private readonly FoundationAttackInput _attack = new();
     private readonly FoundationNearbyInput _nearby;

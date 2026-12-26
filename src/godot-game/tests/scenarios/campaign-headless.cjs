@@ -4092,6 +4092,59 @@ async function requireLost(state, peer, expected) {
 }
 
 const MapKey = 77;
+// The keys that work inside menus. The row gives them to two actions of the world, and its screens still get them.
+const [RightKey, KeypadEnter] = [4194321, 4194310];
+const menuKeys = {Map: key.enter, Inventory: KeypadEnter};
+
+// Uses the controls page of the start menu as a player does: Up from the first row goes over Back and Reset to the last
+// action. `keys` gives each action its second key; without them the shipped buttons come back.
+async function setKeys(state, peer, keys = null) {
+  const menu = (predicate, label) => seen(state, peer, row => row.runMenu && predicate(row.runMenu), label);
+  await network.activate(peer, state, Date.now() + 5000, 'Menu/Controls');
+  await menu(({Page}) => Page === 'Controls', 'the controls page');
+  const upTo = async (at, label) => {
+    for (let step = 0; step < 20 && !at(newest(peer).runMenu); step++) {
+      const {frame} = newest(peer);
+      await camp.helpers.tap(state, peer, UpKey);
+      await seen(state, peer, row => row.frame > frame + 1, 'one row up');
+    }
+    await menu(at, label);
+  };
+  for (const [action, code] of Object.entries(keys ?? {})) {
+    await upTo(({BindingAction}) => BindingAction === action, 'the row of ' + action);
+    await camp.helpers.tap(state, peer, RightKey);
+    await menu(({BindingField}) => BindingField === 'Secondary', 'the second field of ' + action);
+    await camp.helpers.tap(state, peer, key.enter);
+    await menu(({Listening}) => Listening, action + ' waits for a key');
+    await camp.helpers.tap(state, peer, code);
+    await menu(({Bindings}) => Bindings[action][1] === code, 'the new key of ' + action);
+  }
+  if (keys === null) {
+    await upTo(({Focused}) => Focused === 'Reset', 'Reset');
+    await camp.helpers.tap(state, peer, key.enter);
+    await menu(({Bindings}) => Object.keys(menuKeys).every(action => Bindings[action][1] === null),
+      'the shipped buttons');
+  }
+  const {runMenu: {Bindings}} = newest(peer);
+  await camp.helpers.tap(state, peer, key.escape);
+  await menu(({Open}) => !Open, 'the start menu');
+  return Object.fromEntries(Object.keys(menuKeys).map(action => [action, Bindings[action]]));
+}
+
+// With a menu key on Inventory the button of the open map still gets that key. The key of the map closes the map too.
+async function menuKeysOnTheMap(state, peer) {
+  const closed = [];
+  for (const [name, code] of [['Close', KeypadEnter], ['Map', key.enter]]) {
+    await camp.helpers.tap(state, peer, MapKey);
+    const {frame} = await seen(state, peer, row => surfaceOf(row) === 'map', 'the map before ' + name);
+    await seen(state, peer, row => row.frame > frame + 3, 'the focus on the button');
+    await camp.helpers.tap(state, peer, code);
+    await seen(state, peer, row => surfaceOf(row) === 'play', 'no map after ' + name);
+    closed.push(name);
+  }
+  return closed;
+}
+
 // The others stop 4 u from the fire. A near step of 1,000 ms would carry them 3 u on, into the way of the arrows, so
 // they come home in short steps.
 async function gather(state, peer) {
@@ -4104,6 +4157,7 @@ async function fallenMain(state) {
   const content = campaignContent(state.root);
   const heard = outcomeCues(state, peer, newest(peer));
   await gather(state, peer);
+  const mapClosedBy = await menuKeysOnTheMap(state, peer);
   await walk(state, peer, 3000, 'behind the main building');
   const damage = camp.helpers.bowDamage(content);
   const {maximumHealth: full} = camp.helpers.tierOf(content, 'main-1');
@@ -4128,7 +4182,7 @@ async function fallenMain(state) {
   heard.stop();
   requireRule('outcomeOnce', outcomeOnce(once));
   requireTime(lost.at, 0, 300_000, 'the end of the first run');
-  return {peer, opening: opening.frame, shots: count, standing, Outcome, lost, cues: once.cues,
+  return {peer, opening: opening.frame, mapClosedBy, shots: count, standing, Outcome, lost, cues: once.cues,
     left: await leaveFrom(state, peer, 'screen')};
 }
 
@@ -4208,10 +4262,14 @@ async function livingRun(state) {
 async function defeat(state) {
   const living = await livingRun(state);
   await resetRun(state);
+  // From here Enter also belongs to Map and the keypad Enter to Inventory. Enter still presses Respawn and the buttons
+  // of both defeat screens, which is how the driver leaves them.
+  const keys = await setKeys(state, state.peers[0], menuKeys);
   const {peer, ...first} = await fallenMain(state);
   const {peer: again, ...second} = await lastDeath(state);
   assert.equal(again, peer, 'one process');
-  return campaignEvidence(state, 'campaign.headless.defeat', peer, {living, first, second});
+  const shipped = await setKeys(state, peer);
+  return campaignEvidence(state, 'campaign.headless.defeat', peer, {living, keys, first, second, shipped});
 }
 
 // The state of the player for `onlyDismissed`.
