@@ -127,7 +127,7 @@ Contrast, calculated from the values above:
 | Dark text on an accent button | 6.00 | 4.5 |
 | Accent edge on `Panel` / on `Button` | 5.74 / 5.25 | 3.0 |
 | Cream markers on explored / unexplored | 3.97 / 12.66 | 3.0 |
-| Cream line around camp, portal and ruin against their dark body `#50493D` | 6.55 | 3.0 |
+| Cream line around camp, portal and ruin against their dark body `#50493D` | 6.54 | 3.0 |
 | Explored against unexplored | 3.19 | 3.0 |
 | Player colours on `Panel` | 7.51 to 10.99 | 3.0 |
 | Sun rim on day / dawn sky | 4.67 / 3.65 | 3.0 |
