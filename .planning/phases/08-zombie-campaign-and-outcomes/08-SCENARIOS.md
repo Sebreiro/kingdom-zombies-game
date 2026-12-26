@@ -323,21 +323,21 @@ The spectator view of a solo player stays where he died, because it follows only
 
 ### Measured seconds
 
-Real time of one row on the development machine, without the start of the process. An allowance is at least 1.4 times the slowest pass, rounded up to 10 s, and never below 60 s. The driver checks its limits against this table. Most of the seconds are from a machine that did nothing else, the newer ones from one with other work beside them. Beside ten busy threads on 16 logical processors all LAN rows pass too, and `start` takes 133 s. The number of `campaign.headless.lan.exploration` has two measured parts: the slowest pass before the steps for the focus of the spectator card, 81.7 s, and these steps, 10.5 s. The passes with the steps took 78.4 s.
+Real time of one row on the development machine, without the start of the process. An allowance is at least 1.4 times the slowest pass, rounded up to 10 s, and never below 60 s. The driver checks its limits against this table. Most of the seconds are from a machine that did nothing else, the newer ones from one with other work beside them. Beside ten busy threads on 16 logical processors all LAN rows pass too, and `start` takes 133 s. The number of `campaign.headless.lan.exploration` has two measured parts: the slowest pass before the steps for the focus of the spectator card, 81.7 s, and these steps, 10.5 s. The passes with the steps took 78.4 s. The numbers of `nights`, `belongings`, `retreat`, `barriers`, `assault`, `returns` and `defeat` are from 2026-12-26 with the camp buildings of quick task 261223-m4l, which make the camp of these rows bigger. The window rows ran beside them.
 
 | Row | Slowest measured pass | Allowance |
 | --- | --- | --- |
-| `campaign.headless.nights` | 129.4 s | 190 s |
+| `campaign.headless.nights` | 136.1 s | 200 s |
 | `campaign.headless.sources` | 86.6 s | 130 s |
 | `campaign.headless.defenders` | 46.7 s | 70 s |
 | `campaign.headless.retaliation` | 41.0 s | 60 s |
 | `campaign.headless.archetypes` | 224.8 s | 320 s |
-| `campaign.headless.belongings` | 127.1 s | 180 s |
-| `campaign.headless.retreat` | 266.1 s | 380 s |
-| `campaign.headless.barriers` | 70.9 s | 100 s |
-| `campaign.headless.assault` | 101.2 s | 150 s |
-| `campaign.headless.returns` | 36.0 s | 60 s |
-| `campaign.headless.defeat` | 49.8 s | 70 s |
+| `campaign.headless.belongings` | 188.7 s | 270 s |
+| `campaign.headless.retreat` | 299.2 s | 420 s |
+| `campaign.headless.barriers` | 86.6 s | 130 s |
+| `campaign.headless.assault` | 106.2 s | 150 s |
+| `campaign.headless.returns` | 56.0 s | 80 s |
+| `campaign.headless.defeat` | 54.1 s | 80 s |
 | `campaign.headless.victory` | 39.7 s | 60 s |
 | `campaign.headless.exploration` | 19.3 s | 60 s |
 | `campaign.headless.lan.start` | 108.7 s | 160 s |
@@ -346,7 +346,7 @@ Real time of one row on the development machine, without the start of the proces
 | `campaign.headless.lan.outcomes` | 50.7 s | 80 s |
 | `campaign.headless.lan.exploration` | 92.2 s | 130 s |
 
-The whole group has 60 s for the session, 20 s for each reset and these allowances, so 2,150 s. The LAN group has 120 s for the session, 40 s for each reset and its allowances, so 850 s. The runner allows at most 60 minutes for each group.
+The whole group has 60 s for the session, 20 s for each reset and these allowances, so 2,350 s. The LAN group has 120 s for the session, 40 s for each reset and its allowances, so 850 s. The runner allows at most 60 minutes for each group.
 
 ### Proofs of the eight prohibitions
 
@@ -520,7 +520,7 @@ The limit of a row counts from its start. A window row that needs longer fails b
 
 | Group | Limit of a row | Session, reset | Limit of the group | Expected |
 | --- | --- | --- | --- | --- |
-| `campaign.headless` (13 rows) and `campaign.headless.lan` (5) | see [Measured seconds](#measured-seconds) | see there | 34 and 14 minutes | 24 minutes with the build |
+| `campaign.headless` (13 rows) and `campaign.headless.lan` (5) | see [Measured seconds](#measured-seconds) | see there | 39 and 14 minutes | 24 minutes with the build |
 | `campaign.solo` (6) | 240 s; night and rally 420 s | 120 s, 20 s | 34 minutes | 5 to 6 minutes |
 | `campaign.solo.expanded` (1) | 240 s | 120 s, 20 s | 6.3 minutes | 1 to 2 minutes |
 | `campaign.lan` (3) | 360 s | 180 s, 30 s | 22.5 minutes | 6 to 8 minutes |

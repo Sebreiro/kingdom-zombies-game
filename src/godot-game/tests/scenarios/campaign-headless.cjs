@@ -26,17 +26,17 @@ const sessionAllowanceMs = 60_000;
 const resetAllowanceMs = 20_000;
 // 1.4 times the slowest measured pass, rounded up to 10 s, at least 60 s. The scenario page holds the measured seconds.
 const caseAllowanceMs = {
-  'campaign.headless.nights': 190_000,
+  'campaign.headless.nights': 200_000,
   'campaign.headless.sources': 130_000,
   'campaign.headless.defenders': 70_000,
   'campaign.headless.retaliation': 60_000,
   'campaign.headless.archetypes': 320_000,
-  'campaign.headless.belongings': 180_000,
-  'campaign.headless.retreat': 380_000,
-  'campaign.headless.barriers': 100_000,
+  'campaign.headless.belongings': 270_000,
+  'campaign.headless.retreat': 420_000,
+  'campaign.headless.barriers': 130_000,
   'campaign.headless.assault': 150_000,
-  'campaign.headless.returns': 60_000,
-  'campaign.headless.defeat': 70_000,
+  'campaign.headless.returns': 80_000,
+  'campaign.headless.defeat': 80_000,
   'campaign.headless.victory': 60_000,
   'campaign.headless.exploration': 60_000,
 };

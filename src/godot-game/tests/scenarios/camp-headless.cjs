@@ -40,7 +40,8 @@ const caseAllowanceMs = {
   // 7dc912e3, 82dda3d8, 5795c3a8): `workers` took 43.9 s, the next longest 39.3 s.
   'camp.headless.places': 60_000,
   'camp.headless.night-inside': 60_000,
-  'camp.headless.bell': 60_000,
+  // 49.3 s in the run of 2026-12-26 on the merged game, beside the rows with a window.
+  'camp.headless.bell': 70_000,
   'camp.headless.sawmill': 60_000,
   'camp.headless.workshop': 60_000,
   'camp.headless.workers': 70_000,
