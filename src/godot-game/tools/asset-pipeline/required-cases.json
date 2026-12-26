@@ -7727,8 +7727,8 @@
         },
         {
           "path": "src/godot-game/content/ui/session-save-outcomes.json",
-          "bytes": 19895,
-          "sha256": "2510ce30d33e0aa27963b63ac517723778e082d5ca6c43708bb7386cde1a3dd7"
+          "bytes": 19897,
+          "sha256": "1bc526b042dccc597e1bd1171c73f8e1e98ceaa6453340abe95835422e0e772e"
         },
         {
           "path": "src/godot-game/content/ui/settings-errors.json",

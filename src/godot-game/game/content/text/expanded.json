@@ -8328,17 +8328,6 @@
       ]
     },
     {
-      "id": "source.4b6720a496e30e7525ae",
-      "text": "Host connection lost after10seconds — Extended inspection label: Host connection lost after10seconds",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/session-save-outcomes.json",
-          "path": "/samples/19/message"
-        }
-      ]
-    },
-    {
       "id": "source.4c5880f9bf18e2b57b44",
       "text": "target.corpse — Extended inspection label: target.corpse",
       "placeholders": {},
@@ -9110,6 +9099,17 @@
         {
           "file": "src/godot-game/content/ui/legacy-stash-targets.json",
           "path": "/samples/21/targets/2/gear/items/5/label"
+        }
+      ]
+    },
+    {
+      "id": "source.5cc197f2d8d09477b57f",
+      "text": "Host connection lost after 10 seconds — Extended inspection label: Host connection lost after 10 seconds",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/session-save-outcomes.json",
+          "path": "/samples/19/message"
         }
       ]
     },

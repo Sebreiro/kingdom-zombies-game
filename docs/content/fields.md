@@ -8709,7 +8709,7 @@ Source SHA256: `6ea4fd980c04a805cce808d8cdf4be62e65154f21736af7aca06349c94cbca6c
 
 ### src/godot-game/content/packs/ui-session.json
 
-Source SHA256: `9e011c40686a2ecf40b1e7487273864a1ea863ec0780d622b6c0babc9b9fe183`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `4652a8e89c3a0e2afd8aac1517e4b462e6f863247261168bf5637f0ebdc6d653`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -8726,7 +8726,7 @@ Source SHA256: `9e011c40686a2ecf40b1e7487273864a1ea863ec0780d622b6c0babc9b9fe183
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/path` | string | "content/ui/session-save-outcomes.json" |
-| `/bindings/*/sha256` | string | "2510ce30d33e0aa27963b63ac517723778e082d5ca6c43708bb7386cde1a3dd7" |
+| `/bindings/*/sha256` | string | "1bc526b042dccc597e1bd1171c73f8e1e98ceaa6453340abe95835422e0e772e" |
 | `/completedObligations` | array | complete children below |
 | `/visualReview` | null | null |
 
@@ -9276,7 +9276,7 @@ Source SHA256: `ee423fd58d5c669926b6b52ca176c2ccd5b3c92d4fd1b4d88701a7a4d8de04d8
 
 ### src/godot-game/content/ui/session-save-outcomes.json
 
-Source SHA256: `2510ce30d33e0aa27963b63ac517723778e082d5ca6c43708bb7386cde1a3dd7`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `1bc526b042dccc597e1bd1171c73f8e1e98ceaa6453340abe95835422e0e772e`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
