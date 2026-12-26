@@ -2,16 +2,16 @@
 phase: 08-zombie-campaign-and-outcomes
 status: in_progress
 depth: deep
-revision: bc97a9460f6c949c4893984480d372479eae9492
+revision: 115872090f98d36a011a00ff1d1e56d2da4ebf83
 base_revision: cf1eecf0060a292945feb90b9fd57b90cee6e2ad
 reviewer: fresh gsd-code-reviewer agents, one per lane
-rounds: 4
-files_reviewed: 457
+rounds: 7
+files_reviewed: 561
 ---
 
 # Phase 8: code review
 
-Rounds 1 to 3 are done and their findings are repaired. Round 4 reads the commit in `revision`. It also is the check of the merge and the bindings that plan 08-41 asks for (U-103).
+Seven rounds are done. Round 7 found nothing on the commit in `revision`, and no finding is open. Round 4 is also the check of the merge and the bindings that plan 08-41 asks for (U-103). The [verdict](#verdict) says what is still missing.
 
 ## Baseline
 
@@ -151,7 +151,7 @@ Targets do not move. Step costs and the build of the public world come from Rele
 | Build of the public world, median | 8 ms (U-14) | 6.3 to 7.0 ms (08-24, not repeated here) | yes |
 | `basic.pure` | limit 240 s | 121.6 s for 2,575 tests | yes |
 | `basic.repository` | no limit of its own | 30.9 s | — |
-| Frame time with a crowd | — | Needs a window: 08-42 | open |
+| Frame time with a crowd | none (a report) | A measurement of 08-42, because it needs a window. No finding | not measured yet |
 
 The step values are from `CampaignCostTests` on commit `855cd613`. Later commits changed notices and a test helper only. The 24 digests were equal to the list above in every run.
 
@@ -1411,6 +1411,32 @@ Commit `11587209`. Scope: package 14 (`76aaa8c5` to `11587209`) with the whole l
 
 **Clean.** His complete answer stands in [08-REVIEW-ROUND-7](08-REVIEW-ROUND-7.md). **Result of round 6:** accepted. The results of rounds 4 and 5 about the same card are kept. **New findings:** 0. Two suggestions: the summary of one test in `MenuKeyTests.cs` still states the old focus rule, and no live step loses a row behind the open map. The first one goes with the next change of code, because a change of a comment alone would ask for one more round.
 
+## Check of the merge and the bindings
+
+Plan 08-41 asks for this check. Round 4 did it on commit `bc97a946`, with fresh reviewers. This is the short form; the complete answers of lanes L01 and L02 stand in [08-REVIEW-ROUND-4](08-REVIEW-ROUND-4.md).
+
+| Point | Result |
+| --- | --- |
+| Merge | `16168868` brings `dev` at `cf1eecf0` (pull request #49). The merge base before it was `3efe6510`. `dev` did not move since; checked again on 2026-12-26 |
+| Files that both sides changed (L02) | 33. For the 31 that are not JSON, a script counted each line in the base, in both sides and in the result. No rule, guard, test or comment of one side is lost, doubled or turned around. No file of `dev` is missing |
+| Code that moved because of the size limits (L02) | No behaviour changed, in all six places |
+| Meeting of the clicks and keys of `dev` with the map, the victory card and the defeat screen (L02) | One finding, R4-L02-01 (P3), the same as R4-L03-01. Repaired in `59c99652` |
+| Generated content (L01) | `fields.md`, the texts, the packs and `pack-index.json` equal what their generators write. Every change follows from the merged specification. No old hash is left |
+| Bindings (L01) | `asset-bindings.cjs --check` passed with 180 bindings |
+| Protocol | Number 5, the refused older number 4 and the discovery text `KZ5?` are unchanged. #49 brought no new message |
+
+After `bc97a946` packages 12, 13 and 14 changed code. Rounds 5, 6 and 7 read each of these repairs with every caller. Nothing outside `.planning/` changed after `115872090f98d36a011a00ff1d1e56d2da4ebf83`.
+
+The scope of the review grew from 457 files in round 1 to 561 files at the reviewed commit. This is the number of files outside `.planning/` that differ from the merge base.
+
 ## Verdict
 
-Round 7 is clean. The checks without a window on the reviewed commit close the review.
+Round 7 is clean on `115872090f98d36a011a00ff1d1e56d2da4ebf83`, and every finding of rounds 1 to 6 has a result that a later round accepted. Together with B-01 that are 130 findings: 5 P1, 33 P2 and 92 P3.
+
+The review is not closed yet, so the front matter still says `in_progress`. Plan 08-40 closes it only after the checks without a window passed on the final commit. [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) declares and records these runs.
+
+What this review does not prove:
+
+- No reviewer opened a game window. Nobody has judged a picture, a sound or the pace of the game.
+- No run used two computers, or Windows and Linux together.
+- No person approved anything. All reviewers are agents, and the review of the creator is open.
