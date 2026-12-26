@@ -353,6 +353,8 @@ test('PromptState_LineThatTheRecordDoesNotSay_IsAViolation', async t => {
     at(paths.rallyOffer).text = 'E: ' + at(paths.rallyOffer).text;
   });
   assert.deepEqual([judge(free), window.takesKey(free)], [null, true]);
+  const two = changed('prompt', draw => { draw.input.campaign.Rally.Archers = 2; });
+  assert.match(judge(two), /RallySquad says "Squad: 2 melee · 1 archer" and not "Squad: 2 melee · 2 archers"/);
 });
 
 test('StageLook_LookThatDoesNotFitTheHealth_IsAViolation', () => {
@@ -1570,6 +1572,12 @@ test('OffersOf_EachState_HasTheWordsOfTheView', () => {
   });
   assert.equal(judge(nobody('campaign.rally.blocked.returning')), null, 'the order waits, and nobody is on his way');
   assert.match(judge(nobody()), /does not fit the state Returning/);
+  for (const line of [paths.rallyPortal, paths.rallySquad]) {
+    const planned = changed('lanReturning', draw => {
+      draw.controls.push({...recorded.lanOffer.controls.find(entry => entry.path === line)});
+    });
+    assert.match(judge(planned), /says ".+" and not "null"/, 'nothing is planned while a squad comes back');
+  }
   assert.match(judge(changed('lanRecall', draw => { draw.input.campaign.Rally.State = 'None'; })), /does not fit|says/);
 });
 

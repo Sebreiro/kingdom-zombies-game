@@ -9,6 +9,12 @@ namespace KingdomZombies.Foundation.Campaign;
 /// </summary>
 internal static class RallyText
 {
+    /// <summary>The text ID of the message of an accepted send.</summary>
+    internal const string Sent = "campaign.rally.sent";
+
+    /// <summary>The text ID of the message of an accepted recall.</summary>
+    internal const string Recalled = "campaign.rally.recalled";
+
     /// <summary>
     /// Builds the prompt of an offer. The line of a request on its way replaces the offer. A line that waits after a
     /// change shows its offer without the key and without a reason, and so does an offer whose parts disagree.
@@ -24,12 +30,10 @@ internal static class RallyText
         {
             Title = copy.Format(id: "campaign.rally.name", arguments: [CampCopyArgument.Label(name: "side",
                     value: copy.Text(id: row.Side is "Left" ? "camp.side.left" : "camp.side.right"))]),
-            Portal = row is { State: RallyOfferView.Out, Target: { } target } ? Named(copy: copy,
-                    id: "campaign.rally.target", portal: target) : row.Next is { } next ? Named(copy: copy,
-                            id: "campaign.rally.next", portal: next) : copy.Text(id: "campaign.rally.next-none"),
+            Portal = row.State is RallyOfferView.Returning ? null : Portal(copy: copy, row: row),
             Counts = copy.Format(id: "campaign.rally.counts", arguments:
                     [Whole(name: "stationed", value: row.Stationed), Whole(name: "count", value: row.Ready)]),
-            Squad = Squad(copy: copy, row: row),
+            Squad = row.State is RallyOfferView.Returning ? null : Squad(copy: copy, row: row),
             Action = sending switch
             {
                 RallyReach.SendKind => copy.Text(id: "campaign.rally.sending"),
@@ -89,19 +93,33 @@ internal static class RallyText
 
     /// <summary>
     /// Gets the message of a done command from its old offer and the shown one. A squad that was still inside the
-    /// border is back at once. Then nobody is returning, and a recall has no message.
+    /// border is back at once. Then nobody is returning, and a recall has no message. A send has none when the squad
+    /// was called back before the player saw it go.
     /// </summary>
     internal static (string id, string text)? Done(FoundationCampCopy copy, RallyOfferView sent, RallyOfferView offer)
     {
-        const string Sent = "campaign.rally.sent";
-        const string Recalled = "campaign.rally.recalled";
         if (sent.Row.State is not RallyOfferView.Out)
         {
-            return (Sent, Named(copy: copy, id: Sent, portal: sent.Row.Next ?? ""));
+            return offer.Row.State is RallyOfferView.Returning ? null
+                    : (Sent, Named(copy: copy, id: Sent, portal: sent.Row.Next ?? ""));
         }
 
         int away = offer.Row.State is RallyOfferView.Out ? offer.Row.Out : offer.Row.OnTheWay;
         return away == 0 ? null : (Recalled, copy.Format(id: Recalled, arguments: [Whole(name: "count", value: away)]));
+    }
+
+    /// <summary>
+    /// Gets whether the message of a done command is no longer true after a change of the state: the sent squad is not
+    /// out any more, or the recalled one is not on its way home any more.
+    /// </summary>
+    internal static bool Outdated(string message, string before, string now)
+    {
+        return message switch
+        {
+            Sent => now is RallyOfferView.Returning || before is RallyOfferView.Out && now is not RallyOfferView.Out,
+            Recalled => before is RallyOfferView.Returning && now is not RallyOfferView.Returning,
+            _ => false,
+        };
     }
 
     /// <summary>
@@ -129,6 +147,14 @@ internal static class RallyText
         };
     }
 
+    private static string Portal(FoundationCampCopy copy, RallyRow row)
+    {
+        return row is { State: RallyOfferView.Out, Target: { } target }
+                ? Named(copy: copy, id: "campaign.rally.target", portal: target)
+                : row.Next is { } next ? Named(copy: copy, id: "campaign.rally.next", portal: next)
+                        : copy.Text(id: "campaign.rally.next-none");
+    }
+
     private static string Squad(FoundationCampCopy copy, RallyRow row)
     {
         if (row.State is RallyOfferView.Out)
@@ -137,7 +163,7 @@ internal static class RallyText
         }
 
         CampCopyArgument melee = Whole(name: "melee", value: row.Melee);
-        CampCopyArgument archers = Whole(name: "archers", value: row.Archers);
+        CampCopyArgument archers = Whole(name: "count", value: row.Archers);
         return row.Unarmed > 0 ? copy.Format(id: "campaign.rally.squad-unarmed", arguments:
                 [melee, archers, Whole(name: "unarmed", value: row.Unarmed)])
                 : copy.Format(id: "campaign.rally.squad", arguments: [melee, archers]);

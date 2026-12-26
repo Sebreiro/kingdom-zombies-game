@@ -5,14 +5,16 @@ internal sealed record RallyView
 {
     internal string Title { get; init; } = "";
 
-    /// <summary>Gets the next known portal, or the target while a squad is out.</summary>
-    internal string Portal { get; init; } = "";
+    /// <summary>
+    /// Gets the next known portal, or the target while a squad is out. Null while a squad comes back.
+    /// </summary>
+    internal string? Portal { get; init; }
 
     /// <summary>Gets how many warriors belong to this side and how many could go now.</summary>
     internal string Counts { get; init; } = "";
 
-    /// <summary>Gets who would go, or how many are out while a squad is out.</summary>
-    internal string Squad { get; init; } = "";
+    /// <summary>Gets who would go, or how many are out while a squad is out. Null while a squad comes back.</summary>
+    internal string? Squad { get; init; }
 
     /// <summary>
     /// Gets the offer of the last line. It begins with the shipped key only while the key does something; on the screen

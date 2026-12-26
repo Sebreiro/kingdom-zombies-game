@@ -157,7 +157,25 @@ public sealed class RallyPromptTests
         View(offer: Side() with { Row = Side().Row with { Side = "Right" } }).Title
                 .ShouldBe(expected: "Rally point (right)");
         (View(offer: Side()).Portal, View(offer: Away()).Portal, View(offer: Back(count: 5)).Portal).ShouldBe(expected:
-                ("Next: Portal 1 (left)", "Target: Portal 1 (left)", "Next: Portal 2 (left)"));
+                ("Next: Portal 1 (left)", "Target: Portal 1 (left)", null));
+    }
+
+    /// <summary>
+    /// While a squad comes back the side sends nobody, so its next portal and its next squad do not show, also when
+    /// nobody is on the way any more. They are there again as soon as the side is free.
+    /// </summary>
+    [Fact]
+    public void Returning_NextSquad_IsHidden()
+    {
+        foreach (int count in new[] { 8, 1, 0 })
+        {
+            RallyView view = View(offer: Back(count: count));
+            (view.Portal, view.Squad).ShouldBe(expected: (null, null));
+            view.Counts.ShouldStartWith(expected: "Stationed ");
+        }
+
+        (View(offer: Side()).Portal, View(offer: Side()).Squad).ShouldBe(expected:
+                ("Next: Portal 1 (left)", "Squad: 4 melee · 4 archers"));
     }
 
     /// <summary>Exactly the squad size and exactly the price are enough, and one less gives its reason.</summary>
@@ -278,6 +296,9 @@ public sealed class RallyPromptTests
         View(offer: Mix(melee: 4, archers: 2, unarmed: 2)).Squad.ShouldBe(
                 expected: "Squad: 4 melee · 2 archers · 2 unarmed");
         View(offer: Mix(melee: 0, archers: 0, unarmed: 0)).Squad.ShouldBe(expected: "Squad: 0 melee · 0 archers");
+        View(offer: Mix(melee: 7, archers: 1, unarmed: 0)).Squad.ShouldBe(expected: "Squad: 7 melee · 1 archer");
+        View(offer: Mix(melee: 1, archers: 1, unarmed: 1)).Squad.ShouldBe(
+                expected: "Squad: 1 melee · 1 archer · 1 unarmed");
     }
 
     /// <summary>
@@ -525,6 +546,53 @@ public sealed class RallyPromptTests
             late.Observe(offer: before, control: Epoch, now: 1100);
             late.Press(now: 1100).ShouldNotBeNull(customMessage: "the wait for the world ends");
         }
+    }
+
+    /// <summary>
+    /// A message tells what the squad does, so it goes as soon as a newer world says something else: another player
+    /// calls the sent squad back, the sent squad is gone, or the recalled one is home. Another world with the same
+    /// state changes nothing, and neither does one that shows the sent squad late.
+    /// </summary>
+    [Fact]
+    public void Message_SideDoesSomethingElse_GoesAtOnce()
+    {
+        (string name, RallyOfferView[] worlds, string? message)[] cases =
+        [
+            ("sent, still out", [Side(), Away(), Away()], "campaign.rally.sent"),
+            ("sent, called back", [Side(), Away(), Back(count: 8)], null),
+            ("sent, called back between two worlds", [Side(), Back(count: 8)], null),
+            ("sent, nobody left", [Side(), Away(), Side()], null),
+            ("recalled, one is home", [Away(), Back(count: 8), Back(count: 7)], "campaign.rally.recalled"),
+            ("recalled, all are home", [Away(), Back(count: 8), Side()], null),
+            ("recalled, the next one is out", [Away(), Back(count: 1), Away(order: "assault.left.2")], null),
+        ];
+        foreach ((string name, RallyOfferView[] worlds, string? message) in cases)
+        {
+            RallyPrompt prompt = Prompt();
+            prompt.Observe(offer: worlds[0], control: Epoch, now: 0);
+            Send(prompt: prompt, now: 0, status: "Accepted");
+            for (int index = 1; index < worlds.Length; index++)
+            {
+                prompt.Observe(offer: worlds[index], control: Epoch, now: index * 10);
+            }
+
+            prompt.Show(now: worlds.Length * 10).ShouldNotBeNull().MessageId.ShouldBe(expected: message,
+                    customMessage: name);
+        }
+
+        RallyPrompt late = Prompt();
+        late.Observe(offer: Side(), control: Epoch, now: 0);
+        Send(prompt: late, now: 0, status: "Accepted");
+        late.Observe(offer: Side(), control: Epoch, now: 1000);
+        late.Observe(offer: Away(), control: Epoch, now: 1010);
+        late.Show(now: 1010).ShouldNotBeNull().MessageId.ShouldBe(expected: "campaign.rally.sent");
+
+        RallyPrompt refused = Prompt();
+        refused.Observe(offer: Side(), control: Epoch, now: 0);
+        Send(prompt: refused, now: 0, status: "SquadOut");
+        refused.Observe(offer: Away(), control: Epoch, now: 10);
+        refused.Observe(offer: Back(count: 2), control: Epoch, now: 20);
+        refused.Show(now: 20).ShouldNotBeNull().MessageId.ShouldBe(expected: "campaign.rally.send-failed");
     }
 
     /// <summary>

@@ -169,9 +169,11 @@ internal sealed class RallyPanel : IDisposable
         Label title = Row(panel: panel, name: "RallyName", text: view.Title, width: RallyLayout.ColumnWidth);
         title.ThemeTypeVariation = "ControlLabel";
         title.AddThemeConstantOverride(name: "line_spacing", constant: 0);
-        Label portal = Row(panel: panel, name: "RallyPortal", text: view.Portal, width: RallyLayout.ColumnWidth);
+        Label? portal = view.Portal is null ? null : Row(panel: panel, name: "RallyPortal", text: view.Portal,
+                width: RallyLayout.ColumnWidth);
         Label counts = Row(panel: panel, name: "RallyCounts", text: view.Counts, width: RallyLayout.ColumnWidth);
-        Label squad = Row(panel: panel, name: "RallySquad", text: view.Squad, width: RallyLayout.ColumnWidth);
+        Label? squad = view.Squad is null ? null : Row(panel: panel, name: "RallySquad", text: view.Squad,
+                width: RallyLayout.ColumnWidth);
         Label? message = view.Message is null ? null : Row(panel: panel, name: "RallyMessage", text: view.Message,
                 width: RallyLayout.TextWidth, warns: view.Refused);
         Label offer = Row(panel: panel, name: "RallyOffer", text: view.Action, width: null);
@@ -179,8 +181,8 @@ internal sealed class RallyPanel : IDisposable
         Wrap(label: offer, width: beside ? left - RallyLayout.TextLeft : RallyLayout.TextWidth);
         Label? reason = view.Reason is null ? null : Row(panel: panel, name: "RallyReason", text: view.Reason,
                 width: width, warns: true);
-        var at = RallyLayout.Of(title: Math.Max(val1: title.GetLineCount(), val2: portal.GetLineCount()),
-                squad: Math.Max(val1: counts.GetLineCount(), val2: squad.GetLineCount()),
+        var at = RallyLayout.Of(title: Math.Max(val1: title.GetLineCount(), val2: portal?.GetLineCount() ?? 0),
+                squad: Math.Max(val1: counts.GetLineCount(), val2: squad?.GetLineCount() ?? 0),
                 message: message?.GetLineCount() ?? 0, offer: offer.GetLineCount(),
                 reason: reason?.GetLineCount() ?? 0, beside: beside);
         _frame = at.Panel;

@@ -3139,9 +3139,9 @@
     },
     {
       "id": "campaign.rally.squad",
-      "text": "Squad: {melee} melee · {archers} archers — Extended inspection label: Squad: {melee} melee · {archers} archers",
+      "text": "Squad: {melee} melee · {count} archers — Extended inspection label: Squad: {melee} melee · {count} archers",
       "placeholders": {
-        "archers": "integer",
+        "count": "integer",
         "melee": "integer"
       },
       "sources": [
@@ -3149,13 +3149,18 @@
           "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
           "path": "Copywriting Contract"
         }
-      ]
+      ],
+      "plural": {
+        "zero": "Squad: {melee} melee · {count} archers — Extended inspection label: Squad: {melee} melee · {count} archers",
+        "one": "Squad: {melee} melee · {count} archer — Extended inspection label: Squad: {melee} melee · {count} archer",
+        "other": "Squad: {melee} melee · {count} archers — Extended inspection label: Squad: {melee} melee · {count} archers"
+      }
     },
     {
       "id": "campaign.rally.squad-unarmed",
-      "text": "Squad: {melee} melee · {archers} archers · {unarmed} unarmed — Extended inspection label: Squad: {melee} melee · {archers} archers · {unarmed} unarmed",
+      "text": "Squad: {melee} melee · {count} archers · {unarmed} unarmed — Extended inspection label: Squad: {melee} melee · {count} archers · {unarmed} unarmed",
       "placeholders": {
-        "archers": "integer",
+        "count": "integer",
         "melee": "integer",
         "unarmed": "integer"
       },
@@ -3164,7 +3169,12 @@
           "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
           "path": "Copywriting Contract"
         }
-      ]
+      ],
+      "plural": {
+        "zero": "Squad: {melee} melee · {count} archers · {unarmed} unarmed — Extended inspection label: Squad: {melee} melee · {count} archers · {unarmed} unarmed",
+        "one": "Squad: {melee} melee · {count} archer · {unarmed} unarmed — Extended inspection label: Squad: {melee} melee · {count} archer · {unarmed} unarmed",
+        "other": "Squad: {melee} melee · {count} archers · {unarmed} unarmed — Extended inspection label: Squad: {melee} melee · {count} archers · {unarmed} unarmed"
+      }
     },
     {
       "id": "campaign.rally.target",

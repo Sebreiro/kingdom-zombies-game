@@ -69,16 +69,21 @@ public sealed partial class CampaignHudTests
         }
     }
 
-    /// <summary>Four rows have a singular of their own; the ready count reads the same for every number.</summary>
+    /// <summary>Six rows have a singular of their own; the ready count reads the same for every number.</summary>
     [Fact]
     public void CampaignCopy_CountRows_SelectZeroOneAndOther()
     {
         FoundationCampCopy copy = English();
         CampCopyArgument needed = Whole(name: "needed", value: 8);
         CampCopyArgument stationed = Whole(name: "stationed", value: 3);
+        CampCopyArgument melee = Whole(name: "melee", value: 1);
+        CampCopyArgument unarmed = Whole(name: "unarmed", value: 1);
         (string Id, CampCopyArgument[] Others, string One, string Other)[] rows =
         [
             ("campaign.rally.counts", [stationed], "Stationed 3 · Ready #", "Stationed 3 · Ready #"),
+            ("campaign.rally.squad", [melee], "Squad: 1 melee · # archer", "Squad: 1 melee · # archers"),
+            ("campaign.rally.squad-unarmed", [melee, unarmed], "Squad: 1 melee · # archer · 1 unarmed",
+                "Squad: 1 melee · # archers · 1 unarmed"),
             ("campaign.rally.out", [], "Squad out: # warrior", "Squad out: # warriors"),
             ("campaign.rally.returning", [], "Returning · # warrior on the way", "Returning · # warriors on the way"),
             ("campaign.rally.recalled", [], "Squad recalled. # warrior is returning.",
@@ -1034,9 +1039,9 @@ public sealed partial class CampaignHudTests
             ("campaign.rally.counts", "Stationed 12 · Ready 9",
                 [Whole(name: "stationed", value: 12), Whole(name: "count", value: 9)]),
             ("campaign.rally.squad", "Squad: 4 melee · 4 archers",
-                [Whole(name: "melee", value: 4), Whole(name: "archers", value: 4)]),
+                [Whole(name: "melee", value: 4), Whole(name: "count", value: 4)]),
             ("campaign.rally.squad-unarmed", "Squad: 4 melee · 2 archers · 2 unarmed",
-                [Whole(name: "melee", value: 4), Whole(name: "archers", value: 2), Whole(name: "unarmed", value: 2)]),
+                [Whole(name: "melee", value: 4), Whole(name: "count", value: 2), Whole(name: "unarmed", value: 2)]),
             ("campaign.rally.out", "Squad out: 8 warriors", [Whole(name: "count", value: 8)]),
             ("campaign.rally.send", "E: Send squad · 25 money", [Whole(name: "price", value: 25)]),
             ("campaign.rally.send-blocked", "Send squad · 25 money", [Whole(name: "price", value: 25)]),

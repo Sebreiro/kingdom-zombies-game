@@ -188,8 +188,8 @@ Every string below is a row in [en.json](../../../src/godot-game/game/content/te
 | `campaign.rally.next-none` | Next: no known portal | |
 | `campaign.rally.target` | Target: {portal} | |
 | `campaign.rally.counts` | Stationed {stationed} · Ready {count} | same text in all forms |
-| `campaign.rally.squad` | Squad: {melee} melee · {archers} archers | |
-| `campaign.rally.squad-unarmed` | Squad: {melee} melee · {archers} archers · {unarmed} unarmed | |
+| `campaign.rally.squad` | Squad: {melee} melee · {count} archers | one: "Squad: {melee} melee · {count} archer" (U-108) |
+| `campaign.rally.squad-unarmed` | Squad: {melee} melee · {count} archers · {unarmed} unarmed | one: "Squad: {melee} melee · {count} archer · {unarmed} unarmed" (U-108) |
 | `campaign.rally.out` | Squad out: {count} warriors | one: "Squad out: {count} warrior" |
 | `campaign.rally.send` | E: Send squad · {price} money | Send can be used |
 | `campaign.rally.send-blocked` | Send squad · {price} money | Send cannot be used; the reason stands beside it |
@@ -416,8 +416,8 @@ Only the winner shows a prompt or hint. A tower stands 1 u from the rally, so on
 
 | Row | Left column (16, 296 wide) | Right column (328, 296 wide) |
 | --- | --- | --- |
-| y 8, 24 high | `campaign.rally.name`, 20 px | Next portal; during an assault the target |
-| y 32, 24 high | Stationed and ready | Planned squad; during an assault the warriors out |
+| y 8, 24 high | `campaign.rally.name`, 20 px | Next portal; during an assault the target; nothing while a squad comes back (U-108) |
+| y 32, 24 high | Stationed and ready | Planned squad; during an assault the warriors out; nothing while a squad comes back, because the action line has the number on the way (U-108) |
 | Message, 24 high | Only when there is one: result of the last command, across both columns, 592 wide | |
 | Last row, 32 high | Action line across both columns, 608 wide, text inset 8 | |
 
@@ -451,7 +451,7 @@ Only the winner shows a prompt or hint. A tower stands 1 u from the rally, so on
 | Accepted | `campaign.rally.sent` / `.recalled`, cream | 2 s |
 | Rejected | `campaign.rally.send-failed` / `.recall-failed`, warning colour | 6 s |
 
-A new command or the end of the prompt removes the message earlier. Normal messages fit one line of 592 px (the longest is 578 px). Text 40 % longer may take two lines, the expanded catalog three. Each more line makes the panel 24 px higher.
+A new command or the end of the prompt removes the message earlier. So does the first world that no longer agrees with an accepted one: the sent squad is not out any more, or the recalled one is not on its way any more (U-108). Normal messages fit one line of 592 px (the longest is 578 px). Text 40 % longer may take two lines, the expanded catalog three. Each more line makes the panel 24 px higher.
 
 **One press, one command.**
 

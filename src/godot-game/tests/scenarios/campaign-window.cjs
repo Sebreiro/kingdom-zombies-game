@@ -480,11 +480,12 @@ function promptState(draw, rally) {
   if (!['None', 'Out', 'Returning'].includes(State)) return 'the state ' + State + ' is unknown';
   const lines = {
     [paths.rallyName]: copy('campaign.rally.name', {side: copy('camp.side.' + Id.split('.')[0])}),
-    [paths.rallyPortal]: State === 'Out' && Target ? copy('campaign.rally.target', {portal: portalName(Target)})
+    [paths.rallyPortal]: State === 'Returning' ? null
+      : State === 'Out' && Target ? copy('campaign.rally.target', {portal: portalName(Target)})
       : Next ? copy('campaign.rally.next', {portal: portalName(Next)}) : copy('campaign.rally.next-none'),
     [paths.rallyCounts]: copy('campaign.rally.counts', {stationed: rally.Stationed, count: rally.Ready}),
-    [paths.rallySquad]: State === 'Out' ? copy('campaign.rally.out', {count: rally.Out})
-      : copy('campaign.rally.squad' + (rally.Unarmed ? '-unarmed' : ''), {melee: rally.Melee, archers: rally.Archers,
+    [paths.rallySquad]: State === 'Returning' ? null : State === 'Out' ? copy('campaign.rally.out', {count: rally.Out})
+      : copy('campaign.rally.squad' + (rally.Unarmed ? '-unarmed' : ''), {melee: rally.Melee, count: rally.Archers,
         ...rally.Unarmed ? {unarmed: rally.Unarmed} : {}}),
     [paths.rallyReason]: Reason ? copy(Reason, reasonValues(rally, money(draw.input))) : null,
   };
