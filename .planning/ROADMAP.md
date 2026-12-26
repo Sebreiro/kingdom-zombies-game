@@ -36,7 +36,7 @@ Integer phases execute in order. Decimal phases are reserved for explicitly inse
 - [x] **Phase 5: CI and repeatable game testing** - Developers and AI agents run stored cases locally and in CI with trustworthy evidence.
 - [x] **Phase 6: Survivors, inventory, and combat** - Players manage real belongings, fight, die, and continue through ordinary-survivor succession. (completed 2026-11-30)
 - [x] **Phase 7: Camp economy and development** - Players recruit, equip, feed, employ, and expand a functioning camp. (completed 2026-12-07)
-- [ ] **Phase 8: Zombie campaign and outcomes** - Players face the full zombie campaign and assault six portals through victory or defeat.
+- [ ] **Phase 8: Zombie campaign and outcomes** - Players face the full zombie campaign and assault six portals through victory or defeat. (all 44 plans done 2026-12-26; the verification waits for the creator)
 - [ ] **Phase 9: Persistence and complete player experience** - Players save, resume, reconnect, configure, and use the complete game reliably.
 - [ ] **Phase 10: Release validation and balancing** - Complete campaigns and measured desktop, LAN, performance, endurance, and pacing evidence establish release readiness.
 - [ ] **Phase 11: Nightly full regression testing**
@@ -590,7 +590,7 @@ Include the rendered case IDs assigned to Phase 8 in the [asset handoff](phases/
 4. Warriors defend allocated sides and fall back with borders; players pay a valid side rally squad to attack its next surviving portal, with invalid/duplicate requests uncharged. Free recall, success, or an obsolete target returns survivors without teleportation, refunds, or an automatic next assault.
 5. Either main destruction or loss of all living controlled/eligible survivors defeats the camp. Final-portal destruction immediately awards victory while zombies/possessions persist and further dawn retreat stops; simultaneous first victory/defeat resolves as defeat, and an earlier victory remains recorded after a later continuation defeat.
 
-**Plans:** 43/44 plans executed in 20 waves ([outline](phases/08-zombie-campaign-and-outcomes/08-PLAN-OUTLINE.md)); plan check in two rounds on 2026-12-22
+**Plans:** 44/44 plans executed in 20 waves ([outline](phases/08-zombie-campaign-and-outcomes/08-PLAN-OUTLINE.md)); plan check in two rounds on 2026-12-22
 
 Plans:
 **Wave 1**
@@ -675,7 +675,7 @@ Plans:
 - [x] 08-41-PLAN.md — Bindings: Merge of dev, content hash chain, bindings, hash cases
 
 **Wave 20** *(blocked on Wave 19 completion)*
-- [ ] 08-42-PLAN.md — Phase end: New window cases first, full selection, repair cycle, evidence, cleanup, pull request
+- [x] 08-42-PLAN.md — Phase end: New window cases first, full selection, repair cycle, evidence, cleanup, pull request
 **UI hint:** yes
 
 **Delivery boundary:** Integrate produced map/roster/equipment/building resources, shared exploration/minimap, campaign time/HUD, rally controls, and outcome overlays into actual play now; defenders, retaliation and portal destruction get no warning or message. Full persisted and late-join exploration acceptance remains Phase 9. Carry snapshot proofs for queues, wave ready times, generated loadouts/randomness, accepted assault orders, once-only event identities, portal destruction, exploration, and outcome precedence. Preserve the documented A-08 interpretation: remaining zombies stop dawn retreat after the final portal; civilian retreat rules remain unchanged. Proposed balance stays configurable and unproven until playtesting.
@@ -806,7 +806,7 @@ Execution order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11
 | 5. CI and repeatable game testing | 4/4 | Complete | 2026-11-24 |
 | 6. Survivors, inventory, and combat | 26/26 | Complete    | 2026-11-30 |
 | 7. Camp economy and development | 32/32 | Complete | 2026-12-07 |
-| 8. Zombie campaign and outcomes | 43/44 | In progress | - |
+| 8. Zombie campaign and outcomes | 44/44 | Verification deferred to the creator | - |
 | 9. Persistence and complete player experience | 0/TBD | Not started | - |
 | 10. Release validation and balancing | 0/TBD | Not started | - |
 | 11. Nightly full regression testing | 0/TBD | Not started | - |
