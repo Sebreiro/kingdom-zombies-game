@@ -80,19 +80,21 @@ internal static class ControlCopy
 
     /// <summary>
     /// Gets the hint of the world. Buttons in the same field of both directions are named as a pair; when a field has a
-    /// button for only one direction, each direction has its own list. The map follows with its first button. A line
-    /// never breaks between a button and what it does.
+    /// button for only one direction, each direction has its own list. The map with its first button and the menu have
+    /// the second line. A fixed break keeps a button beside what it does: an exported game has no data that tells where
+    /// a text may break, and then even a no-break space does not hold.
     /// </summary>
     internal static string World(ControlBindings bindings, Func<int, string> name)
     {
-        string end = (bindings.Of(action: ControlAction.Map).First is { } map ? Pair(button: name(arg: map),
-                text: "Map.") + " " : "") + Pair(button: "Esc", text: "Menu.");
+        string end = (bindings.Of(action: ControlAction.Map).First is { } map ? name(arg: map) + ": Map. " : "")
+                + "Esc: Menu.";
         ControlBinding left = bindings.Of(action: ControlAction.MoveLeft);
         ControlBinding right = bindings.Of(action: ControlAction.MoveRight);
         if (left.Primary.HasValue != right.Primary.HasValue || left.Secondary.HasValue != right.Secondary.HasValue)
         {
-            return Direction(text: "Move left: ", binding: left, name: name)
-                    + Direction(text: "Move right: ", binding: right, name: name) + end;
+            string?[] lists = [Direction(text: "Move left: ", binding: left, name: name),
+                Direction(text: "Move right: ", binding: right, name: name)];
+            return string.Join(separator: " ", values: lists.OfType<string>()) + "\n" + end;
         }
 
         List<string> pairs = [];
@@ -105,7 +107,7 @@ internal static class ControlCopy
             }
         }
 
-        return (pairs.Count == 0 ? "" : "Move: " + string.Join(separator: " or ", values: pairs) + ". ") + end;
+        return (pairs.Count == 0 ? "" : "Move: " + string.Join(separator: " or ", values: pairs) + ".\n") + end;
     }
 
     /// <summary>Gets the keys and what they do in the inventory. An action without a button has no hint.</summary>
@@ -152,23 +154,15 @@ internal static class ControlCopy
         return text;
     }
 
-    /// <summary>Keeps two words on one line. A label breaks its text at every plain space.</summary>
-    private const char NoBreak = '\u00A0';
-
-    /// <summary>Gets a button and what it does as one piece, also when the name of the button has spaces.</summary>
-    private static string Pair(string button, string text)
-    {
-        return (button + ": " + text).Replace(oldChar: ' ', newChar: NoBreak);
-    }
-
     private static string Brackets(string? button)
     {
         return button is null ? "" : " (" + button + ")";
     }
 
-    private static string Direction(string text, ControlBinding binding, Func<int, string> name)
+    /// <summary>Gets the list of a direction, or null without a button.</summary>
+    private static string? Direction(string text, ControlBinding binding, Func<int, string> name)
     {
         string[] names = [.. new[] { binding.Primary, binding.Secondary }.OfType<int>().Select(selector: name)];
-        return names.Length == 0 ? "" : text + string.Join(separator: " or ", value: names) + ". ";
+        return names.Length == 0 ? null : text + string.Join(separator: " or ", value: names) + ".";
     }
 }

@@ -186,16 +186,16 @@ public sealed class ControlBindingsTests
     public void ControlCopy_Hints_NameTheButtonsInUse()
     {
         World(bindings: ControlBindings.Defaults).ShouldBe(expected:
-                "Move: A / D or Left / Right arrows. M:\u00A0Map. Esc:\u00A0Menu.");
+                "Move: A / D or Left / Right arrows.\nM: Map. Esc: Menu.");
         ControlBindings left = ControlBindings.Defaults.Clear(action: ControlAction.MoveRight,
                 field: ControlField.Secondary);
-        World(bindings: left).ShouldBe(expected: "Move left: A or Left. Move right: D. M:\u00A0Map. Esc:\u00A0Menu.");
+        World(bindings: left).ShouldBe(expected: "Move left: A or Left. Move right: D.\nM: Map. Esc: Menu.");
         ControlBindings pair = left.Clear(action: ControlAction.MoveLeft, field: ControlField.Secondary);
-        World(bindings: pair).ShouldBe(expected: "Move: A / D. M:\u00A0Map. Esc:\u00A0Menu.");
+        World(bindings: pair).ShouldBe(expected: "Move: A / D.\nM: Map. Esc: Menu.");
         ControlBindings one = pair.Clear(action: ControlAction.MoveLeft, field: ControlField.Primary);
-        World(bindings: one).ShouldBe(expected: "Move right: D. M:\u00A0Map. Esc:\u00A0Menu.");
+        World(bindings: one).ShouldBe(expected: "Move right: D.\nM: Map. Esc: Menu.");
         World(bindings: one.Clear(action: ControlAction.MoveRight, field: ControlField.Primary)).ShouldBe(
-                expected: "M:\u00A0Map. Esc:\u00A0Menu.");
+                expected: "M: Map. Esc: Menu.");
         ControlCopy.Inventory(quickMove: "Ctrl", split: "Shift", rotate: "R").ShouldBe(expected: [("Click", "Use"),
             ("Ctrl + click", "Move"), ("Right click", "Menu"), ("Shift + drag", "Split"), ("R", "Rotate")]);
         ControlCopy.Inventory(quickMove: null, split: null, rotate: null).ShouldBe(expected: [("Click", "Use"),
