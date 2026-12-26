@@ -667,7 +667,7 @@ covered_files:
   - "src/godot-game/tools/lan-checks/rendered.cjs"
   - "src/godot-game/tools/lan-checks/runner-fixture.cjs"
   - "src/godot-game/tools/lan-checks/windows-input.ps1"
-covered_digest: "v4:sha256:b806d1af930b02cf242fc180d76945e5023598d11e9f08f8f9a53e257034c467"
+covered_digest: "v4:sha256:ae1a0c9c9a64ccd1acf9759d29cca437a3eca56e8e5b71586e91288e15fcf084"
 behavior_unverified: 0
 overrides_applied: 0 # The entry below covers only one part of AC-57, so AC-57 is not counted in the score
 overrides:
