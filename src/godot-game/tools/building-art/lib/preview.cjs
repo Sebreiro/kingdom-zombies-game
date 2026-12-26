@@ -136,9 +136,13 @@ function neighbours(game, level = 3) {
     list.push({sheet: 'main', box, x: left + box[2] / 2 - centre - box[2] * scale / 2, y: -box[3] * scale, scale, z: 0});
   }
   for (const side of level === 3 ? [-1, 1] : []) {
-    const box = rect(defenses, 'tower-1');
-    list.unshift({sheet: 'defenses', box, x: side * PLATFORM * UNIT - box[2], y: -box[3] * AUTHORED, scale: AUTHORED,
-      z: 0, mirrored: side < 0});
+    // Below the platform are empty rows. The game repeats its lowest row of wood there down to the ground.
+    const box = rect(defenses, 'tower-1'), empty = defenses.parts.find((part) => part.key === 'tower-1').emptyRows;
+    const foot = [box[0], box[1] + box[3] - empty - 1, box[2], 1];
+    for (let row = empty; row >= 0; row--) {
+      list.unshift({sheet: 'defenses', box: row ? foot : box, x: side * PLATFORM * UNIT - box[2],
+        y: -(row || box[3]) * AUTHORED, scale: AUTHORED, z: 0, mirrored: side < 0});
+    }
   }
   for (const rally of map.rallies) {
     for (const key of ['banner-pole', 'banner-0']) {

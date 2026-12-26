@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
@@ -61,9 +62,11 @@ public sealed class SiteMarkerArtTests
             foreach (bool mirrored in new[] { false, true })
             {
                 CampArtPart placed = part with { Mirrored = mirrored };
-                CampArtLayer body = CampArtLayout.Layers(model: art.Model, part: placed).ShouldHaveSingleItem();
-                ImmutableArray<CampArtLayer> foot = CampArtLayout.Foot(model: art.Model, part: placed);
-                foot.Length.ShouldBe(expected: below, customMessage: part.Key);
+                ImmutableArray<CampArtLayer> drawn = CampArtLayout.Layers(model: art.Model, part: placed);
+                drawn.Length.ShouldBe(expected: 1 + below, customMessage: part.Key);
+                CampArtLayer body = drawn[0];
+                body.Key.ShouldBe(expected: part.Key);
+                ImmutableArray<CampArtLayer> foot = drawn[1..];
                 foot.Select(selector: layer => layer.Y).ShouldBe(expected: Enumerable.Range(start: 0, count: below)
                         .Select(selector: row => (row - below) * body.Scale));
                 foot.ShouldAllBe(elementPredicate: layer => layer.X == body.X && layer.Width == body.Width
@@ -77,26 +80,38 @@ public sealed class SiteMarkerArtTests
         }
     }
 
-    /// <summary>Only the pictures that name empty rows get longer: a marker and the camp buildings do not.</summary>
+    /// <summary>Only these nine pictures get longer.</summary>
     [Fact]
-    public void Foot_OfAnotherPart_IsEmpty()
+    public void EmptyRows_OfThePack_AreNine()
     {
-        Art art = CampWorldCueTests.Packaged();
-        art.Model.EmptyRows.Count.ShouldBe(expected: 9);
-        CampArtLayout.Foot(model: art.Model, part: art.Model.Marker(kind: "wall")).ShouldBeEmpty();
-        CampArtLayout.Foot(model: art.Model, part: new CampArtPart(pack: Art.MainBuildings, key: "wall-1",
-                anchorX: 0, anchorY: 0, scaffold: false)).ShouldBeEmpty();
+        CampWorldCueTests.Packaged().Model.EmptyRows.Keys.Order(comparer: StringComparer.Ordinal)
+                .ShouldBe(expected: _long);
     }
 
-    /// <summary>A number of empty rows that leaves no row of wood is refused.</summary>
+    /// <summary>
+    /// A number of empty rows that leaves no row of wood is refused, and so is one of a marker, whose anchor already
+    /// says where its picture meets the ground.
+    /// </summary>
     [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    [InlineData(35)]
-    public void EmptyRows_OutsideThePicture_AreRefused(int rows)
+    [InlineData("wall-1", 0)]
+    [InlineData("wall-1", -1)]
+    [InlineData("wall-1", 35)]
+    [InlineData("site-wall", 2)]
+    public void EmptyRows_OutsideThePicture_AreRefused(string key, int rows)
     {
         JsonNode root = Pack();
-        Part(root: root, key: "wall-1")["emptyRows"] = rows;
+        Part(root: root, key: key)["emptyRows"] = rows;
+        Refused(root: root);
+    }
+
+    /// <summary>A part with the name of the row that the reader adds for another one is refused.</summary>
+    [Fact]
+    public void Part_WithTheNameOfAFoot_IsRefused()
+    {
+        JsonNode root = Pack();
+        JsonNode foot = Part(root: root, key: "wall-1").DeepClone();
+        foot["key"] = "wall-1" + CampArtLayout.FootSuffix;
+        root["parts"].ShouldNotBeNull().AsArray().Add(item: foot);
         Refused(root: root);
     }
 
@@ -119,6 +134,12 @@ public sealed class SiteMarkerArtTests
 
         Refused(root: root);
     }
+
+    private static readonly string[] _long =
+    [
+        "tower-1", "tower-1-damage-heavy", "tower-1-damage-light", "wall-1", "wall-1-damage-heavy",
+        "wall-1-damage-light", "wall-2", "wall-2-damage-heavy", "wall-2-damage-light",
+    ];
 
     private static readonly string[] _states =
     [

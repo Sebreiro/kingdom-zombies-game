@@ -99,7 +99,7 @@ internal static class CampArtLayout
     /// Gets the drawn layers of a chosen part: the composition of a composed main-building state, otherwise one layer
     /// at the part's factor with its ground anchor at the origin (factor 1 draws exactly the authored size). A
     /// mirrored part's layer is flipped about the anchor: its box spans from the anchor as far left as the authored
-    /// box spans right.
+    /// box spans right. A wall or a tower with empty rows below its picture has its foot after this layer.
     /// </summary>
     internal static ImmutableArray<CampArtLayer> Layers(CampArtModel model, CampArtPart part)
     {
@@ -112,39 +112,12 @@ internal static class CampArtLayout
         Rect rect = Region(model: model, pack: part.Pack, key: part.Key);
         double scale = CampArtScale.Pixels(factor: CampArtScale.Of(pack: part.Pack, key: part.Key));
         int left = part.Mirrored ? part.AnchorX - rect.Width : -part.AnchorX;
-        return
-        [
-            new CampArtLayer(pack: part.Pack, key: part.Key, x: left * scale, y: -part.AnchorY * scale, scale: scale,
-                    width: rect.Width * scale, height: rect.Height * scale)
-            {
-                Mirrored = part.Mirrored,
-            },
-        ];
-    }
-
-    /// <summary>
-    /// Gets the rows that a wall or a tower with empty rows below its picture is longer, from top to bottom: its
-    /// lowest row of wood, repeated down to the ground. So its legs and its earth stand on the ground, and its archers
-    /// keep their place. It is empty for every other part.
-    /// </summary>
-    internal static ImmutableArray<CampArtLayer> Foot(CampArtModel model, CampArtPart part)
-    {
-        if (part.Pack is not Defenses || !model.EmptyRows.TryGetValue(key: part.Key, value: out int rows))
+        var body = new CampArtLayer(pack: part.Pack, key: part.Key, x: left * scale, y: -part.AnchorY * scale,
+                scale: scale, width: rect.Width * scale, height: rect.Height * scale)
         {
-            return [];
-        }
-
-        CampArtLayer body = Layers(model: model, part: part)[0];
-        string key = part.Key + FootSuffix;
-        return
-        [
-            .. Enumerable.Range(start: 0, count: rows).Select(selector: row => new CampArtLayer(pack: part.Pack,
-                    key: key, x: body.X, y: body.Y + body.Height - ((rows - row) * body.Scale), scale: body.Scale,
-                    width: body.Width, height: body.Scale)
-            {
-                Mirrored = body.Mirrored,
-            }),
-        ];
+            Mirrored = part.Mirrored,
+        };
+        return [body, .. Foot(model: model, part: part, body: body)];
     }
 
     /// <summary>
@@ -184,6 +157,30 @@ internal static class CampArtLayout
         }
 
         return layers.MoveToImmutable();
+    }
+
+    /// <summary>
+    /// Gets the rows that a wall or a tower with empty rows below its picture is longer, from top to bottom: its
+    /// lowest row of wood, repeated down to the ground. So its legs and its earth stand on the ground, and its archers
+    /// keep their place. It is empty for every other part.
+    /// </summary>
+    private static ImmutableArray<CampArtLayer> Foot(CampArtModel model, CampArtPart part, CampArtLayer body)
+    {
+        if (part.Pack is not Defenses || !model.EmptyRows.TryGetValue(key: part.Key, value: out int rows))
+        {
+            return [];
+        }
+
+        string key = part.Key + FootSuffix;
+        return
+        [
+            .. Enumerable.Range(start: 0, count: rows).Select(selector: row => new CampArtLayer(pack: part.Pack,
+                    key: key, x: body.X, y: body.Y + body.Height - ((rows - row) * body.Scale), scale: body.Scale,
+                    width: body.Width, height: body.Scale)
+            {
+                Mirrored = body.Mirrored,
+            }),
+        ];
     }
 
     /// <summary>Places one main-buildings part by its canvas left edge, standing on the ground line.</summary>

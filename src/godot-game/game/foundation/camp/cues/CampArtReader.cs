@@ -193,19 +193,19 @@ internal sealed class CampArtReader
 
     /// <summary>
     /// Adds the lowest row of wood of a picture with empty rows below it. The layout repeats this row down to the
-    /// ground.
+    /// ground. A marker has no such rows: its anchor already says where its picture meets the ground.
     /// </summary>
     private void AddFoot(string key, int rows)
     {
         Rect rect = Rects[(Defenses, key)];
-        if (rows <= 0 || rows >= rect.Height)
+        if (rows <= 0 || rows >= rect.Height || Anchors.ContainsKey(key: key) || !Rects.TryAdd(
+                key: (Defenses, key + CampArtLayout.FootSuffix), value: new Rect(x: rect.X,
+                        y: rect.Y + rect.Height - rows - 1, width: rect.Width, height: 1)))
         {
             throw Fail(code: ArtCode, detail: key);
         }
 
         _model.EmptyRows[key] = rows;
-        Rects.Add(key: (Defenses, key + CampArtLayout.FootSuffix), value: new Rect(x: rect.X,
-                y: rect.Y + rect.Height - rows - 1, width: rect.Width, height: 1));
     }
 
     private void ReadMain(JsonElement root)

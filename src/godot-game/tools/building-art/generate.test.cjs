@@ -254,6 +254,18 @@ test('the camp line page reads the real neighbours from their packs', () => {
   assert.deepEqual(list.map((item) => item.z), list.map((item) => item.z).sort((one, other) => one - other));
 });
 
+test('the watch platforms of the camp line stand on the ground on both sides', () => {
+  const sheet = JSON.parse(fs.readFileSync(path.join(GAME, 'content/packs/defenses.json'), 'utf8'));
+  const [left, top, width, height] = sheet.parts.find((part) => part.key === 'tower-1').atlasRect;
+  const rows = neighbours(GAME).filter((item) => item.sheet === 'defenses' && item.box[0] === left && item.box[1] >= top
+    && item.box[1] < top + height);
+  for (const mirrored of [true, false]) {
+    const side = rows.filter((item) => item.mirrored === mirrored);
+    assert.deepEqual(side.map((item) => [item.y, item.box[3]]), [[-height * 2, height], [-2, 1], [-4, 1]]);
+    assert.ok(side.every((item) => item.box[2] === width));
+  }
+});
+
 test('every neighbour of the camp line stands behind the layer of the three buildings', () => {
   const source = fs.readFileSync(path.join(GAME, 'foundation/camp/cues/CampWorldLayer.cs'), 'utf8');
   const buildings = Number(/int Buildings = (\d+);/.exec(source)[1]);

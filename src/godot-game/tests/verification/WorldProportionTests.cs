@@ -186,7 +186,7 @@ public sealed class WorldProportionTests
                     Id = kind,
                 };
                 CampArtPart part = art.Structure(site: site).ShouldNotBeNull();
-                Layer layer = CampArtLayout.Layers(model: art.Model, part: part).ShouldHaveSingleItem();
+                Layer layer = CampArtLayout.Layers(model: art.Model, part: part)[0];
                 int height = art.Region(pack: part.Pack, key: part.Key).ShouldNotBeNull().Height;
                 Near(actual: layer.Scale, expected: scale);
                 Near(actual: layer.X, expected: -part.AnchorX * scale);
@@ -221,14 +221,18 @@ public sealed class WorldProportionTests
                 right.Mirrored.ShouldBeFalse(customMessage: detail);
                 (left.Key, left.AnchorX, left.AnchorY, left.Mirrored).ShouldBe(
                         expected: (right.Key, right.AnchorX, right.AnchorY, true), customMessage: detail);
-                Layer authored = CampArtLayout.Layers(model: art.Model, part: right).ShouldHaveSingleItem();
-                Layer mirrored = CampArtLayout.Layers(model: art.Model, part: left).ShouldHaveSingleItem();
-                authored.Mirrored.ShouldBeFalse(customMessage: detail);
-                mirrored.Mirrored.ShouldBeTrue(customMessage: detail);
-                Near(actual: mirrored.X, expected: -(authored.X + authored.Width));
-                Near(actual: mirrored.Y, expected: authored.Y);
-                Near(actual: mirrored.Width, expected: authored.Width);
-                Near(actual: mirrored.Scale, expected: authored.Scale);
+                ImmutableArray<Layer> away = CampArtLayout.Layers(model: art.Model, part: right);
+                ImmutableArray<Layer> flipped = CampArtLayout.Layers(model: art.Model, part: left);
+                flipped.Length.ShouldBe(expected: away.Length, customMessage: detail);
+                foreach ((Layer authored, Layer mirrored) in away.Zip(second: flipped))
+                {
+                    authored.Mirrored.ShouldBeFalse(customMessage: detail);
+                    mirrored.Mirrored.ShouldBeTrue(customMessage: detail);
+                    Near(actual: mirrored.X, expected: -(authored.X + authored.Width));
+                    Near(actual: mirrored.Y, expected: authored.Y);
+                    Near(actual: mirrored.Width, expected: authored.Width);
+                    Near(actual: mirrored.Scale, expected: authored.Scale);
+                }
             }
         }
 

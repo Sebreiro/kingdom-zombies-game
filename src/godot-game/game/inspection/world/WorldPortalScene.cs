@@ -10,6 +10,12 @@ namespace KingdomZombies.Inspection.World;
 /// <summary>Projects the portals and the loop effects of a world preview: ruins, interiors and clips.</summary>
 internal sealed class WorldPortalScene
 {
+    /// <summary>
+    /// The top of the two pictures of a portal, in art pixels: they are 70 rows high and have two empty rows below the
+    /// rock, so the rock stands on the ground.
+    /// </summary>
+    private const int Top = -68;
+
     internal WorldPortalScene(MainThreadGateway gateway, WorldCanvas canvas, JsonElement definition,
             JsonElement effects, WorldEffectScene effectScene)
     {
@@ -35,12 +41,12 @@ internal sealed class WorldPortalScene
 
             Sprite2D back = _canvas.Sprite(key: WorldJson.Text(row: portal, name: "back"), world: false,
                     id: id + ".back");
-            back.Position = new Vector2(x: x - 22, y: -70);
+            back.Position = new Vector2(x: x - 22, y: Top);
             back.ZIndex = 1;
             ProjectInterior(id: id, x: x, active: state is not "closed", time: time);
             Sprite2D front = _canvas.Sprite(key: WorldJson.Text(row: portal, name: "front"), world: false,
                     id: id + ".front");
-            front.Position = new Vector2(x: x - 24, y: -70);
+            front.Position = new Vector2(x: x - 24, y: Top);
             front.ZIndex = 5;
             ProjectPortalClip(portal: portal, state: state, x: x, previewTime: time);
             if (WorldJson.Same(left: state, right: "warning"))
