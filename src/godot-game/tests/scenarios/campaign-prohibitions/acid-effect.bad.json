@@ -1,0 +1,28 @@
+{
+  "rule": "acid-effect",
+  "source": "campaign.headless.archetypes",
+  "note": "survivor-05 came within 3 units of the burst and lost 5 health, and no strike explains it. The rule answers: exposed survivor-05 lost 5 health, explained 0",
+  "exposed": {
+    "before": [
+      {"Id": "survivor-01", "Health": 100, "Status": "living", "X": 611, "Speed": 3, "Durability": 160, "Collides": true},
+      {"Id": "survivor-05", "Health": 100, "Status": "living", "X": 9616, "Speed": null, "Durability": 151, "Collides": true},
+      {"Id": "survivor-17", "Health": 100, "Status": "living", "X": 10176, "Speed": null, "Durability": 395.6, "Collides": true}
+    ],
+    "after": [
+      {"Id": "survivor-01", "Health": 100, "Status": "living", "X": 19916, "Speed": 3, "Durability": 160, "Collides": true},
+      {"Id": "survivor-05", "Health": 95, "Status": "living", "X": 18847, "Speed": null, "Durability": 150, "Collides": true},
+      {"Id": "survivor-17", "Health": 100, "Status": "living", "X": 12192, "Speed": null, "Durability": 395.6, "Collides": true}
+    ]
+  },
+  "control": {
+    "before": [
+      {"Id": "survivor-02", "Health": 100, "Status": "living", "X": -31754, "Speed": null, "Durability": 150, "Collides": true},
+      {"Id": "survivor-03", "Health": 100, "Status": "living", "X": 6007, "Speed": null, "Durability": 390, "Collides": true}
+    ],
+    "after": [
+      {"Id": "survivor-02", "Health": 100, "Status": "living", "X": -5246, "Speed": null, "Durability": 150, "Collides": true},
+      {"Id": "survivor-03", "Health": 100, "Status": "living", "X": 13654, "Speed": null, "Durability": 390, "Collides": true}
+    ]
+  },
+  "explained": [{"Id": "survivor-05", "Health": 0, "Wear": 1}]
+}

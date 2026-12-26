@@ -13,8 +13,11 @@ internal sealed class ControlNames
     internal ControlNames(MainThreadGateway gateway, ControlSettings settings)
     {
         _gateway = gateway;
-        _settings = settings;
+        Settings = settings;
     }
+
+    /// <summary>Gets the buttons it names.</summary>
+    internal ControlSettings Settings { get; }
 
     /// <summary>Gets the keys and what they do in the inventory.</summary>
     internal ImmutableArray<(string keys, string text)> InventoryHints => ControlCopy.Inventory(
@@ -23,14 +26,27 @@ internal sealed class ControlNames
 
     internal string OpenInventory => ControlCopy.OpenInventory(button: Of(action: ControlAction.Inventory));
 
-    internal string WorldHint => ControlCopy.World(bindings: _settings.Current, name: Name);
+    internal string WorldHint => ControlCopy.World(bindings: Settings.Current, name: Name);
 
     /// <summary>Names the buttons in use in a text of the catalog, which has the shipped ones.</summary>
     [return: NotNullIfNotNull(parameterName: nameof(text))]
     internal string? InText(string? text)
     {
         return text is null ? null : ControlCopy.Current(text: text, interact: Of(action: ControlAction.Interact),
-                inventory: Of(action: ControlAction.Inventory));
+                inventory: Of(action: ControlAction.Inventory), map: Of(action: ControlAction.Map));
+    }
+
+    /// <summary>
+    /// Names keys in a catalog text that says how to close the open window, see <see cref="ControlBindings.Closing"/>.
+    /// </summary>
+    [return: NotNullIfNotNull(parameterName: nameof(text))]
+    internal string? InClosingText(string? text)
+    {
+        ControlBindings current = Settings.Current;
+        return text is null ? null : ControlCopy.Current(text: text,
+                interact: Named(code: current.Closing(action: ControlAction.Interact)),
+                inventory: Named(code: current.Closing(action: ControlAction.Inventory)),
+                map: Named(code: current.Closing(action: ControlAction.Map)));
     }
 
     /// <summary>
@@ -52,12 +68,15 @@ internal sealed class ControlNames
     }
 
     private readonly MainThreadGateway _gateway;
-    private readonly ControlSettings _settings;
 
     /// <summary>Gets the name of the first button of an action, or null when it has none.</summary>
     private string? Of(ControlAction action)
     {
-        ControlBinding binding = _settings.Current.Of(action: action);
-        return (binding.Primary ?? binding.Secondary) is { } code ? Name(code: code) : null;
+        return Named(code: Settings.Current.Of(action: action).First);
+    }
+
+    private string? Named(int? code)
+    {
+        return code is { } button ? Name(code: button) : null;
     }
 }

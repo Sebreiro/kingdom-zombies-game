@@ -7,6 +7,7 @@ using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Territory;
+using KingdomZombies.Core.Campaign.Army;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -44,6 +45,7 @@ internal static class RunCampPolicy
         long? nightfall = RunCampClock.Segments(state: candidate.Camp.Clock, interval: interval)
                 .FirstOrDefault(predicate: segment => segment.Night && segment.From > interval.Previous)?.From;
         CampBundle bundle = candidate;
+        var board = new HaulBoard();
         foreach (RunSurvivor survivor in candidate.Population.Ordinary())
         {
             if (candidate.Population.Leased(survivorId: survivor.Id))
@@ -52,7 +54,7 @@ internal static class RunCampPolicy
             }
 
             var context = new CampPolicyContext(candidate: bundle, interval: interval, night: night,
-                    nightfallAt: nightfall);
+                    nightfallAt: nightfall, board: board);
             bundle = DecideOne(context: context, survivor: survivor);
         }
 
@@ -119,8 +121,9 @@ internal static class RunCampPolicy
 
     /// <summary>
     /// Applies a duty outcome: its bundle and activity, plus a camp intent toward its target. A target outside
-    /// Guarding and Defending is gated by <see cref="RunCampSafety.Permit"/>: a refusal gives Idle with the outcome's
-    /// cargo, no intent and released reservations. Duties also call Permit before committing effects at a spot.
+    /// Guarding, Defending and a squad order is gated by <see cref="RunCampSafety.Permit"/>: a refusal gives Idle with
+    /// the outcome's cargo, no intent and released reservations. Duties also call Permit before committing effects at a
+    /// spot.
     /// </summary>
     internal static CampBundle Apply(CampPolicyContext context, RunSurvivor survivor,
             CampPolicyOutcome outcome)
@@ -132,8 +135,8 @@ internal static class RunCampPolicy
         if (outcome.TargetX is { } target)
         {
             decimal x = RunCampSafety.ContactX(world: bundle.World, survivor: survivor);
-            bool gated = activity.Kind is not (CampActivityKind.Guarding
-                    or CampActivityKind.Defending);
+            bool gated = activity.Kind is not (CampActivityKind.Guarding or CampActivityKind.Defending
+                    or CampActivityKind.Assaulting or CampActivityKind.AssaultReturning);
             if (gated && RunCampSafety.Permit(camp: bundle.Camp, world: bundle.World, fromX: x, toX: target)
                     is not null)
             {
@@ -171,7 +174,7 @@ internal static class RunCampPolicy
         return new RunPublication(snapshot: root.Snapshot, world: bundle.World,
                 elapsedMilliseconds: root.ElapsedMilliseconds, definitions: root.Definitions,
                 population: bundle.Population, inventory: bundle.Inventory, combat: bundle.Combat, loot: root.Loot,
-                succession: root.Succession, camp: bundle.Camp);
+                succession: root.Succession, camp: bundle.Camp, campaign: root.Campaign);
     }
 
     /// <summary>
@@ -235,6 +238,12 @@ internal static class RunCampPolicy
 
     private static Turn Duties(CampPolicyContext context, RunSurvivor survivor, Turn turn)
     {
+        if (!turn.Done)
+        {
+            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: AssaultDuty.Decide(
+                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
+        }
+
         if (!turn.Done)
         {
             turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RoleDuty.Decide(
@@ -329,16 +338,28 @@ internal static class RunCampPolicy
                         targetId: null, reason: CampInterruption.Danger, direction: home.Direction);
     }
 
+    /// <summary>
+    /// Makes a warrior defend against a hostile within its own reach (<see cref="SideAllocation.Reach"/>), and a
+    /// civilian only against one within the danger range that it cannot escape. A warrior without a target stops.
+    /// </summary>
     private static Turn DefenseSlot(CampPolicyContext context, RunSurvivor survivor, Turn turn)
     {
         RunWorld world = turn.Candidate.World;
         bool civilian = RunCampSafety.IsCivilian(definitions: context.Interval.Definitions, role: survivor.Role);
-        if (RunCampSafety.Threatened(world: world, survivor: survivor) && (!civilian || RunCampSafety.Escape(
-                world: world, x: RunCampSafety.ContactX(world: world, survivor: survivor)) is null))
+        bool cornered = civilian && RunCampSafety.Threatened(world: world, survivor: survivor)
+                && RunCampSafety.Escape(world: world, x: RunCampSafety.ContactX(world: world, survivor: survivor))
+                        is null;
+        RunSurvivor? target = cornered ? NearestHostile(bundle: turn.Candidate, survivor: survivor) : null;
+        if (!civilian)
+        {
+            target = SideAllocation.Threat(definitions: context.Interval.Definitions, bundle: turn.Candidate,
+                    survivor: survivor);
+        }
+
+        if (target is not null)
         {
             return Change(context: context, survivor: survivor, turn: turn, kind: CampActivityKind.Defending,
-                    targetId: NearestHostile(bundle: turn.Candidate, survivor: survivor)?.Id,
-                    reason: CampInterruption.Danger, direction: 0);
+                    targetId: target.Id, reason: CampInterruption.Danger, direction: 0);
         }
 
         return !civilian && turn.Activity.Kind == CampActivityKind.Defending

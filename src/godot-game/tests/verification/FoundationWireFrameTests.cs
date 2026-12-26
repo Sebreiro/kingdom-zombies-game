@@ -26,6 +26,15 @@ internal static class FoundationWireFrameTests
         CheckCompressed(frame: frame);
     }
 
+    /// <summary>Expects a payload to come back equal and compressed; returns the length of its frame.</summary>
+    internal static int CheckPayload(byte[] payload)
+    {
+        byte[] frame = FoundationWireFrame.Encode(payload: payload);
+        frame[3].ShouldBe(expected: (byte)1);
+        FoundationWireFrame.Decode(frame: frame).ShouldBe(expected: payload);
+        return frame.Length;
+    }
+
     private static void CheckRaw()
     {
         byte[] payload = [(byte)'K', (byte)'Z'];

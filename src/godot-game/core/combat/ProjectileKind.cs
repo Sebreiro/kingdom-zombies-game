@@ -1,3 +1,3 @@
 namespace KingdomZombies.Core.Combat;
 
-internal enum ProjectileKind { Terrain, Defense, Survivor, Wildlife }
+internal enum ProjectileKind { Terrain, Defense, Survivor, Wildlife, Portal }

@@ -254,7 +254,7 @@ public sealed class CampScenarioFixtureTests
     private static FoundationSession Camp(string mode)
     {
         return FoundationSession.CreateFromResources(sessionId: "camp", playerId: "host", actorId: "actor",
-                read: SurvivorsLoadTests.Resource, fixture: mode);
+                secret: "camp", read: SurvivorsLoadTests.Resource, fixture: mode);
     }
 
     private static FoundationSession SurvivorsSession(string mode)

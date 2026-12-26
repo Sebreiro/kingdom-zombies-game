@@ -125,8 +125,8 @@ public sealed class CampHaulTests
     [Fact]
     public void HaulWarrior_AtPost_HaulsAndReturns()
     {
-        Guard(x: 0).ShouldBe(expected: CampActivityKind.Hauling);
-        Guard(x: 5000).ShouldBe(expected: CampActivityKind.Guarding);
+        Guard(x: CampRolesTests.LeftRefuge).ShouldBe(expected: CampActivityKind.Hauling);
+        Guard(x: CampRolesTests.LeftRefuge + 5000).ShouldBe(expected: CampActivityKind.Guarding);
     }
 
     /// <summary>R15 boundary: 16 kg is the inclusive return load, and the last free cell is used exactly.</summary>
@@ -380,7 +380,7 @@ public sealed class CampHaulTests
     public void HaulCorpse_EquippedBoots_EveryItemReachesTheStash()
     {
         var session = FoundationSession.CreateFromResources(sessionId: "camp", playerId: "host", actorId: "actor",
-                read: SurvivorsLoadTests.Resource, fixture: "camp");
+                secret: "camp", read: SurvivorsLoadTests.Resource, fixture: "camp");
         session.Step(elapsedMilliseconds: 1000);
         string owner = RunCombatFixture.Owner;
         CampRecruitTests.Place(session: session, id: owner, position: -27_000);
@@ -513,7 +513,7 @@ public sealed class CampHaulTests
     }
 
     /// <summary>
-    /// Seeds a warrior-archer Guarding with TargetId null at x (its refuge post is the main building's x) with a bow,
+    /// Seeds a warrior-archer Guarding with TargetId null at x (its post is the left side of the refuge) with a bow,
     /// arrows and DecidedAt now, beside a money pile 10 u from the post; returns its activity after one Step.
     /// </summary>
     private static CampActivityKind Guard(decimal x)
@@ -523,8 +523,8 @@ public sealed class CampHaulTests
         CampHuntTests.Park(session: session, keep: Worker);
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand", owner: Worker);
         _ = SurvivorsMeleeTests.Equip(session: session, id: Arrow, slot: "right-hand", owner: Worker, quantity: 30);
-        _ = Pile(session: session, pileId: TestPile, x: CampHuntTests.Root(session: session).World.MainBuilding.X
-                + 10_000, items: [(Money, 25)]);
+        _ = Pile(session: session, pileId: TestPile, x: CampRolesTests.LeftRefuge + 10_000,
+                items: [(Money, 25)]);
         CampHuntTests.Record(session: session, survivorId: Worker, kind: CampActivityKind.Guarding,
                 target: null, decidedAt: CampHuntTests.Root(session: session).ElapsedMilliseconds);
         CampHuntTests.Stepped(session: session);

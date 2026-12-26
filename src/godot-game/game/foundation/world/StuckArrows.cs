@@ -35,7 +35,8 @@ internal sealed class StuckArrows
         _ = _arrows.RemoveAll(match: arrow => arrow.EndsAt <= now);
         foreach (EquipmentProjectionImpact impact in frame.Impacts)
         {
-            if (_known.Contains(item: impact.Id) || impact.Kind is not ("Terrain" or "Defense"))
+            if (_known.Contains(item: impact.Id) || impact.Type is "Spit"
+                    || impact.Kind is not ("Terrain" or "Defense"))
             {
                 continue;
             }

@@ -42,6 +42,9 @@ internal sealed class EquipmentProjectionSubject
     internal bool ArrowReady { get; }
     internal double? DiedAt { get; }
 
+    /// <summary>Gets the archetype of a living or dead zombie; none for a survivor and for a test stand-in.</summary>
+    internal string? Archetype { get; init; }
+
     /// <summary>
     /// Gets the start of the running bow draw; it can lie ahead while the arm recovers from the last shot. The aim
     /// then is the aim of the draw.
@@ -71,7 +74,7 @@ internal sealed class EquipmentProjectionSubject
     /// <summary>Gets which player controls the character; none for everybody else and for a body.</summary>
     internal string? Binding { get; init; }
 
-    /// <summary>Gets who a body was; none for a living character.</summary>
+    /// <summary>Gets who a body was, a survivor or a zombie; none for a living character.</summary>
     internal string? Survivor { get; init; }
 
     /// <summary>
@@ -97,6 +100,7 @@ internal sealed class EquipmentProjectionSubject
             BagOpen = BagOpen,
             EatAt = EatAt,
             ReachAt = ReachAt,
+            Archetype = Archetype,
             Strike = Strike,
             Survivor = Survivor,
             Stamina = Stamina,

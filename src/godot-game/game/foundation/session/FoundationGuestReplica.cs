@@ -21,10 +21,21 @@ internal sealed class FoundationGuestReplica
     internal FoundationViewInbox RunInbox => _runInbox;
     internal JsonElement? RemoteWorld { get => _remoteWorld; set => _remoteWorld = value; }
     internal FoundationRunReadback? GuestRunReadback { get => _guestRunReadback; set => _guestRunReadback = value; }
+
+    /// <summary>Gets how many payloads carried the last installed public world.</summary>
+    internal int InstalledParts { get; private set; }
+
+    /// <summary>Gets the time of the link's clock at which the last public world was installed.</summary>
+    internal long InstalledAt { get; private set; }
+
     internal FoundationPublicWorld PublicWorld => _publicWorld;
     internal string LocalActorId { get => _localActor; set => _localActor = value; }
     internal string HostPeerGeneration { get => _hostPeerGeneration; set => _hostPeerGeneration = value; }
 
+    /// <summary>
+    /// Takes one message of the host. The public world is encoded once for all guests, so it names no attempt; every
+    /// other message must name the attempt of this visit.
+    /// </summary>
     internal void ReceiveGuest(FoundationEnvelope envelope)
     {
         if (envelope.AttemptId.Length > 0 && !StringComparer.Ordinal.Equals(x: envelope.AttemptId, y: Link.Attempt))
@@ -43,7 +54,7 @@ internal sealed class FoundationGuestReplica
             return;
         }
 
-        if (!StringComparer.Ordinal.Equals(x: envelope.AttemptId, y: Link.Attempt))
+        if (envelope.AttemptId.Length == 0 && envelope.Kind is not ("state" or "world-part"))
         {
             Link.RejectedPackets++;
             return;
@@ -84,7 +95,7 @@ internal sealed class FoundationGuestReplica
         }
         else
         {
-            InstallState(candidate: candidate, world: envelope.Game?.Body);
+            InstallState(candidate: candidate, world: envelope.Game?.Body, parts: 1);
         }
     }
 
@@ -114,6 +125,9 @@ internal sealed class FoundationGuestReplica
     private long _heartbeatSequence;
     private readonly FoundationViewInbox _runInbox = new();
     private JsonElement? _remoteWorld;
+
+    /// <summary>Whether the last installed world was lost. It stays known while the connection is away.</summary>
+    private bool _ended;
     private volatile FoundationRunReadback? _guestRunReadback;
     private bool Ready => _owner.Ready;
     private bool IsHost => _owner.IsHost;
@@ -143,11 +157,11 @@ internal sealed class FoundationGuestReplica
         Lifetime.LastResponse = Link.Now();
         if (_publicWorld.Offer(envelope: envelope) is { } complete)
         {
-            InstallState(candidate: complete.roster, world: complete.world);
+            InstallState(candidate: complete.roster, world: complete.world, parts: envelope.Game?.Parts ?? 0);
         }
     }
 
-    private void InstallState(FoundationSnapshot candidate, JsonElement? world)
+    private void InstallState(FoundationSnapshot candidate, JsonElement? world, int parts)
     {
         if (!CurrentRoster(candidate: candidate) || world is null && _remoteWorld is not null)
         {
@@ -159,6 +173,9 @@ internal sealed class FoundationGuestReplica
         _remoteWorld = world;
         if (world is { } publicState)
         {
+            _ended = FoundationPublicWorld.Ended(world: publicState);
+            InstalledParts = parts;
+            InstalledAt = Link.Now();
             _runInbox.ObservePublic(world: publicState, revision: candidate.Revision, binding: BindingId);
         }
 
@@ -178,6 +195,11 @@ internal sealed class FoundationGuestReplica
         Lifetime.Fail(reason: "The host ended the session. Host or join another session.");
     }
 
+    /// <summary>
+    /// Takes an answer or a view of the host. After the end of a run an accepted view is a response of the host: it has
+    /// a new number, the public state no longer changes, and a repeated state is no response. While the run goes on,
+    /// only its state is one; otherwise a guest could keep a frozen picture without a message.
+    /// </summary>
     private void ReceiveGuestRun(FoundationEnvelope envelope)
     {
         if (Link.Connection?.Connected != true || !IsCurrentHostMessage(envelope: envelope)
@@ -204,6 +226,10 @@ internal sealed class FoundationGuestReplica
         else if (!_runInbox.Offer(envelope: envelope, now: Link.Now()))
         {
             Link.RejectedPackets++;
+        }
+        else if (_ended)
+        {
+            Lifetime.LastResponse = Link.Now();
         }
 
         RefreshGuestReadback();

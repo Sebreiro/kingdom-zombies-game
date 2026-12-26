@@ -18,10 +18,10 @@ namespace KingdomZombies.Core.Camp.Resources;
 /// <summary>Holds the camp food plants, the living wildlife and the wildlife replay stream.</summary>
 internal static class RunCampResources
 {
-    internal static CampResourcesState Initial(string sessionKey)
+    internal static CampResourcesState Initial(string secret)
     {
         uint hash = 2166136261;
-        foreach (char unit in "camp.wildlife:" + sessionKey)
+        foreach (char unit in "camp.wildlife:" + secret)
         {
             hash = unchecked((hash ^ unit) * 16777619);
         }

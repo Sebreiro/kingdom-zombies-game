@@ -72,6 +72,13 @@ internal sealed class RunMenuModel
         Go(page: RunMenuPage.Sound, focus: RunMenuEntry.Master);
     }
 
+    /// <summary>Opens only the leave question, from the victory card; staying closes the menu.</summary>
+    internal void ShowLeave()
+    {
+        _alone = true;
+        Go(page: RunMenuPage.Leave, focus: RunMenuEntry.Stay);
+    }
+
     /// <summary>Opens only the controls page, from the start menu; leaving the page closes the menu.</summary>
     internal void ShowControls()
     {
@@ -253,7 +260,7 @@ internal sealed class RunMenuModel
             case RunMenuPage.Controls when !_alone:
                 Go(page: RunMenuPage.Main, focus: RunMenuEntry.Controls);
                 break;
-            case RunMenuPage.Leave:
+            case RunMenuPage.Leave when !_alone:
                 Go(page: RunMenuPage.Main, focus: RunMenuEntry.Leave);
                 break;
             case RunMenuPage.Quit:

@@ -63,7 +63,8 @@ internal sealed record Trajectory
 
         decimal height = At(now: span.from).y;
         decimal? contact = height >= bounds.bottom && height <= bounds.top ? span.from
-                : Reaches(level: height < bounds.bottom ? bounds.bottom : bounds.top, after: span.from);
+                : Reaches(level: height < bounds.bottom ? bounds.bottom : bounds.top, after: span.from,
+                        to: span.to);
         return contact is { } at && at <= span.to
                 ? Math.Clamp(value: decimal.Round(d: at, decimals: 6), min: from, max: to) : null;
     }
@@ -88,8 +89,9 @@ internal sealed record Trajectory
             return Position.x >= left && Position.x <= right ? (from, to) : null;
         }
 
-        decimal first = Start + ((Velocity.x > 0 ? left : right) - Position.x) / Velocity.x;
-        decimal last = Start + ((Velocity.x > 0 ? right : left) - Position.x) / Velocity.x;
+        decimal first = After(way: (Velocity.x > 0 ? left : right) - Position.x, speed: Velocity.x, from: from,
+                to: to);
+        decimal last = After(way: (Velocity.x > 0 ? right : left) - Position.x, speed: Velocity.x, from: from, to: to);
         decimal entered = Math.Max(val1: from, val2: first);
         decimal leaves = Math.Min(val1: to, val2: last);
         return entered <= leaves ? (entered, leaves) : null;
@@ -97,9 +99,10 @@ internal sealed record Trajectory
 
     /// <summary>
     /// Finds the first time after a moment at which the motion reaches a height it does not have at that moment. The
-    /// two roots come from the numerically stable form, which also covers a motion without acceleration.
+    /// two roots come from the numerically stable form, which also covers a motion without acceleration. A moment
+    /// after the end of the interval may be any later one.
     /// </summary>
-    private decimal? Reaches(decimal level, decimal after)
+    private decimal? Reaches(decimal level, decimal after, decimal to)
     {
         decimal rise = Position.y - level;
         decimal square = Velocity.y * Velocity.y - 2 * Acceleration * rise;
@@ -110,9 +113,28 @@ internal sealed record Trajectory
 
         decimal root = SquareRoot(value: square);
         decimal sum = Velocity.y < 0 ? root - Velocity.y : -root - Velocity.y;
-        decimal? one = Acceleration == 0 ? null : Start + sum / Acceleration;
-        decimal? other = sum == 0 ? null : Start + 2 * rise / sum;
+        decimal? one = Acceleration == 0 ? null : After(way: sum, speed: Acceleration, from: after, to: to);
+        decimal? other = sum == 0 ? null : After(way: 2 * rise, speed: sum, from: after, to: to);
         return one > after && (other is null || other <= after || one <= other) ? one
                 : other > after ? other : null;
+    }
+
+    /// <summary>
+    /// Gets the moment at which a way ends that is covered at this speed from the start of the motion on. A tiny speed
+    /// can give a time that no number holds. Such a moment lies outside the interval, and the result is then another
+    /// moment outside it on the same side.
+    /// </summary>
+    private decimal After(decimal way, decimal speed, decimal from, decimal to)
+    {
+        if (Math.Abs(value: speed) < 1)
+        {
+            decimal limit = 1 + Math.Max(val1: Math.Abs(value: from - Start), val2: Math.Abs(value: to - Start));
+            if (Math.Abs(value: way) > Math.Abs(value: speed) * limit)
+            {
+                return way > 0 == speed > 0 ? Start + limit : Start - limit;
+            }
+        }
+
+        return Start + way / speed;
     }
 }

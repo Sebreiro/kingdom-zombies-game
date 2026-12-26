@@ -17,6 +17,23 @@ const soloFile = path.join(__dirname, 'survivors-solo.cjs');
 const lanFile = path.join(__dirname, 'survivors-lan.cjs');
 const gameProject = path.resolve(__dirname, '../../game');
 
+// The shared line reader keeps only the newest 256 records. A driver that was away while more came still gets them all.
+test('FramesAfter_ManyRecordsAtOnce_AreAllRead', t => {
+  const peer = {directory: scratch(t)};
+  const file = path.join(peer.directory, 'frames.ndjson');
+  const write = (from, to) => fs.appendFileSync(file, Array.from({length: to - from + 1}, (_, index) =>
+    JSON.stringify({frame: from + index}) + '\n').join(''));
+  write(1, 5);
+  const frames = native.framesAfter(peer, {frame: 5});
+  assert.deepEqual(frames(), []);
+  write(6, 705);
+  assert.deepEqual(frames().map(row => row.frame), Array.from({length: 700}, (_, index) => index + 6));
+  fs.appendFileSync(file, '{"frame":706');
+  assert.equal(frames().length, 700, 'a line that is still written waits');
+  fs.appendFileSync(file, '}\n{"frame":708}\n');
+  assert.throws(frames, /FRAME_SPAN_GAP frame 707 missing before 708/);
+});
+
 // Reads the one runtime source with this exact file name anywhere under the game project (Godot and build output
 // skipped), so moving a file into a feature folder changes no assertion; an unknown or repeated name fails the test.
 function sourceFile(name) {
@@ -543,6 +560,28 @@ test('SettledView_OverlappingOrPlaceholder_Rejected', async t => {
   });
 });
 
+// Only characters near the camera have a figure. The view ends 16 u from the camera, so a figure that is missing 27 u or
+// farther away is no flaw of a picture. A row without a place counts as near.
+test('SettledView_FarActor', async t => {
+  const cameraX = 0;
+  const draw = (kind, X) => ({...bowDraw(11, true), cameraX,
+    input: {inventoryOpen: false, survivors: {World: {OriginX: 5000, Actors: [], Corpses: [],
+      [kind]: [{Id: 'far', X: 5000 + X}]}}}});
+  await t.test('a missing figure 26.9 u from the camera is rejected', () => {
+    assert.equal(run.settledView(draw('Actors', 26_900)), false);
+    assert.equal(run.settledView(draw('Actors', -26_900)), false);
+  });
+  await t.test('a missing figure 27 u from the camera is accepted, wherever the camera is', () => {
+    assert.equal(run.settledView(draw('Actors', 27_000)), true);
+    assert.equal(run.settledView(draw('Actors', -27_000)), true);
+    assert.equal(run.settledView({...draw('Actors', 27_000), cameraX: 16}), false);
+  });
+  await t.test('the same holds for a corpse', () => {
+    assert.equal(run.settledView(draw('Corpses', 26_900)), false);
+    assert.equal(run.settledView(draw('Corpses', 27_000)), true);
+  });
+});
+
 // FoundationSpectatorPanel.Arrange at 1280×720. The theme gives 36 px follow and teammate rows, 8 px apart in the list,
 // and its follow buttons keep their least widths of 176 and 180 px, so the card is 24–424 wide. listHeight is the height
 // the layout gives the teammate list; each teammate row draws its full height whatever the list is given.
@@ -856,6 +895,9 @@ test('Menu_EscapeEffects_FollowD14Order', async t => {
 test('CampStash_MainBuildingReach_OpensCampOnStash', async t => {
   const directory = scratch(t);
   const peer = fakePeer(directory, 'solo', 4301);
+  // The scene below changes by a real timer, so a busy machine needs more than the usual 400 ms. The budget is only
+  // the longest wait: a run that works ends as soon as the last scene is drawn.
+  peer.budget = () => 5000;
   const world = () => ({World: {Elapsed: 0}, Views: {}});
   const away = {inventoryOpen: false, survivors: world(), nearby: null,
     campWindow: {Open: false, Tab: 'Stash', Pending: false, AtMainBuilding: false}};
@@ -1122,11 +1164,57 @@ test('PressSince_StalePressAfterReopen_ReportsNoneSinceClick', async t => {
   assert.doesNotMatch(solo + lan, /run\.itemPress\(/, 'no saved press reads only the latest draw');
 });
 
-test('Conflicts_StaleCell_DecidedFromTheRestingDraw', () => {
+test('Conflicts_LosingClick_EndsWithADenialOrAnEmptyCell', async t => {
+  const {losingEnd} = require('./survivors-lan.cjs').helpers;
+  const {within} = run;
+  const {draws} = require('../../tools/lan-checks/rendered.cjs');
+  const [Item, Mark] = [25, 3];
+  // One losing click: the draws after it, each with the cell shown or not and the last item press, and the receipts.
+  const ending = async (t, rows, receipts = []) => {
+    const peer = fakePeer(scratch(t), 'guest-1', 4102);
+    const press = Branch => ({Sequence: Branch ? Mark + 1 : Mark, Item, External: true, Branch: Branch ?? 'quick'});
+    const draw = ([shown, branch]) => writeDraw(peer, {survivors: {World: {}, ItemPress: press(branch),
+      Views: {external: {Rows: shown ? [{Id: Item}] : []}}}},
+    shown ? [control('Run/NearbyStorage/Item_' + Item)] : []);
+    draw([true]);
+    fs.writeFileSync(path.join(peer.directory, 'frames.ndjson'), receipts.map(([kind, status], index) =>
+      JSON.stringify({frame: index + 2, pid: peer.pid, nonce, provenance: 'read-only-state-observation',
+        survivors: {World: {}}, runAction: {sequence: index + 6, kind, status, replayed: false}}) + '\n').join(''));
+    const before = {frame: 1, runAction: {sequence: 5}};
+    const later = native.contiguous(() => draws(peer), 'drawFrame', peer.frame + 1);
+    rows.forEach(draw);
+    return run.explainPress(peer, Mark, losingEnd({nonce, peers: [peer]}, peer, {before,
+      frames: native.framesAfter(peer, before), mark: Mark, later, cell: within('/NearbyStorage/', 'Item_' + Item),
+      item: Item}, 'contested withdrawal denial'));
+  };
+  const [Shown, Gone] = [true, false];
+  await t.test('a sent request is denied', async t => {
+    const row = await ending(t, [[Shown, 'quick'], [Gone, 'quick']], [['workspace', 'Ready'], ['quick', 'StaleItem']]);
+    assert.deepEqual([row.runAction.sequence, row.runAction.status], [7, 'StaleItem']);
+  });
+  await t.test('an applied request is returned, and the case refuses it', async t => {
+    assert.equal((await ending(t, [[Gone, 'quick']], [['quick', 'Applied']])).runAction.status, 'Applied');
+  });
+  await t.test('the cell was gone before the click', async t => assert.equal(await ending(t, [[Gone], [Gone]]), null));
+  await t.test('the press met a cell of an older view', async t => {
+    assert.equal(await ending(t, [[Shown, 'token'], [Gone, 'token']]), null);
+  });
+  const lost = {
+    'a sent request without an answer': [[[Shown, 'quick'], [Gone, 'quick']], /"Branch":"quick"/],
+    'a sent request with the answer to another one': [[[Gone, 'quick']], /"Branch":"quick"/, [['workspace', 'Ready']]],
+    'a click on a cell that still shows, without a press': [[[Shown], [Gone]], /itemPress=none-since-click/],
+    'a press without Ctrl': [[[Shown, 'drag'], [Gone, 'drag']], /"Branch":"drag"/],
+    'a cell that stays': [[[Shown, 'token'], [Shown, 'token']], /"Branch":"token"/],
+  };
+  for (const [name, [rows, message, receipts]] of Object.entries(lost)) {
+    await t.test(name, async t => assert.rejects(ending(t, rows, receipts), error =>
+      /contested withdrawal denial/.test(error.message) && message.test(error.message)));
+  }
   const source = fs.readFileSync(lanFile, 'utf8');
-  assert.match(source, /async function withdraw\([^)]*\) \{[^]*?return resting;/, 'withdraw returns the resting draw');
-  assert.match(source, /const resting = await withdraw\(state, second, [^;]*;[^]*?const staleCell = resting\.controls/);
-  assert.doesNotMatch(source, /staleCell = before\./, 'a draw sampled before the pointer moved cannot decide it');
+  assert.match(source, /await withdraw\(state, second, [^;]*;[^]*?const later = [^;]*;[^]*?losingEnd\(state, second,/,
+    'only draws after the released Ctrl count');
+  assert.match(source, /assert\(!laterReceipts\.some\(entry => entry\.status === 'Applied'\)/);
+  assert.match(source, /assert\(observedStale \|\| sentNothing\(loserPress\)/);
 });
 
 test('OthersUnchanged_LoserTotalChangedAfterConflict_IsRejected', () => {
@@ -2122,6 +2210,20 @@ test('Privacy_PublicSiteHealth_OnlyMemberExcused', () => {
   assert.equal(scan({Actors: [], Sites: [{Id: 'right.wall.1', Health: 250, Stamp: 3}]}), true,
     'another private member inside a site is still found');
   assert.equal(scan({Actors: [], Loot: [{Health: 1}]}), true, 'a world without Sites is scanned whole');
+});
+
+// The health of a known portal is public in the same way: every peer sees its bar.
+test('Privacy_PublicPortalHealth_OnlyMemberExcused', () => {
+  const row = world => ({survivors: {World: world}});
+  const scan = world => /"(?:Stamp|Quantity|ItemId|RootTime|Quick|Health|Stamina)"/
+    .test(JSON.stringify(native.publicWorld(row(world))));
+  assert.equal(scan({Actors: [{Id: 'a'}], Sites: [], Portals: [{Id: 'left.portal.1', Health: 2500, Maximum: 2500}]}),
+    false);
+  assert.equal(scan({Actors: [{Id: 'a', Health: 100}], Sites: [], Portals: []}), true, 'actor health stays private');
+  assert.equal(scan({Actors: [], Sites: [], Portals: [{Id: 'left.portal.1', Health: 2500, Stamp: 3}]}), true,
+    'another private member inside a portal is still found');
+  assert.equal(scan({Actors: [], Sites: [], Loot: [{Health: 1}]}), true, 'a world without Portals is scanned whole');
+  assert.equal(scan({Actors: [], Portals: [{Id: 'left.portal.1', Health: 0}]}), false, 'Portals need no Sites');
 });
 
 // 07-31 Run 1 F24, F26: the guest's Phase 7 spawn (-4544) already lies east of the old absolute -7700 line, so

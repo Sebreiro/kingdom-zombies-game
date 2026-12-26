@@ -21,25 +21,7 @@ internal static class AnalyzerVerifier
 {
     internal static ImmutableArray<MetadataReference> References()
     {
-        (int Exit, string Output) result = ConfigurationTests.Dotnet("msbuild", ConfigurationTests.Projects[0],
-                "-nologo", "-target:ResolveReferences", "-getItem:ReferencePath");
-        if (result.Exit != 0)
-        {
-            throw new InvalidOperationException(message: "Reference resolution failed: " + result.Output);
-        }
-
-        using var json = System.Text.Json.JsonDocument.Parse(json: result.Output);
-        string[] paths = [..json.RootElement.GetProperty(propertyName: "Items").GetProperty(
-                propertyName: "ReferencePath").EnumerateArray().Select(selector: r => (r.GetProperty(
-                        propertyName: "FullPath").GetString() ?? throw new System.InvalidOperationException(
-                                message: "Required proof value is null")))];
-        if (paths.Length < 100 || !paths.All(predicate: p => p.Replace(oldChar: '\\', newChar: '/').Contains(
-                value: "/ref/net10.0/", comparisonType: StringComparison.Ordinal)))
-        {
-            throw new InvalidOperationException(message: "Expected evaluated .NET 10 reference pack");
-        }
-
-        return [.. paths.Select(selector: p => (MetadataReference)MetadataReference.CreateFromFile(path: p))];
+        return _references.Value;
     }
 
     internal static async Task VerifyAsync(string source, Expected[] expected,
@@ -108,6 +90,32 @@ internal static class AnalyzerVerifier
                     separator: "; ", values: wanted.Select(selector: d => d.ToString())) + " actual=" + string
                             .Join(separator: "; ", values: actual.Select(selector: d => d.ToString())));
         }
+    }
+
+    // The reference pack is the same for the whole test process, and each question starts msbuild.
+    private static readonly Lazy<ImmutableArray<MetadataReference>> _references = new(valueFactory: Resolve);
+
+    private static ImmutableArray<MetadataReference> Resolve()
+    {
+        (int Exit, string Output) result = ConfigurationTests.Dotnet("msbuild", ConfigurationTests.Projects[0],
+                "-nologo", "-target:ResolveReferences", "-getItem:ReferencePath");
+        if (result.Exit != 0)
+        {
+            throw new InvalidOperationException(message: "Reference resolution failed: " + result.Output);
+        }
+
+        using var json = System.Text.Json.JsonDocument.Parse(json: result.Output);
+        string[] paths = [..json.RootElement.GetProperty(propertyName: "Items").GetProperty(
+                propertyName: "ReferencePath").EnumerateArray().Select(selector: r => (r.GetProperty(
+                        propertyName: "FullPath").GetString() ?? throw new System.InvalidOperationException(
+                                message: "Required proof value is null")))];
+        if (paths.Length < 100 || !paths.All(predicate: p => p.Replace(oldChar: '\\', newChar: '/').Contains(
+                value: "/ref/net10.0/", comparisonType: StringComparison.Ordinal)))
+        {
+            throw new InvalidOperationException(message: "Expected evaluated .NET 10 reference pack");
+        }
+
+        return [.. paths.Select(selector: p => (MetadataReference)MetadataReference.CreateFromFile(path: p))];
     }
 
     private static SyntaxTree Parse(string text, string path)

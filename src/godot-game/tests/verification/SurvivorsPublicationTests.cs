@@ -40,7 +40,7 @@ public sealed class SurvivorsPublicationTests
     {
         var hello = new FoundationEnvelope(kind: "hello", playerId: "peer", label: "Guest");
         FoundationProtocol.Decode(bytes: FoundationProtocol.Encode(envelope: hello)).ProtocolVersion
-                .ShouldBe(expected: 4);
+                .ShouldBe(expected: 5);
     }
 
     /// <summary>Real oversized wire parts keep roster and world paired while private death fencing proceeds.</summary>
@@ -107,7 +107,8 @@ public sealed class SurvivorsPublicationTests
         var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
                 ranges: new WorldRanges(refugeUnits: 12, dangerUnits: 12, localUnits: 9, stashUnits: 4),
                 defenses: [], blockers: [], hostiles: [], anchors: anchors);
-        var session = new FoundationSession(sessionId: "pages", playerId: "host", actorId: "actor", world: world);
+        var session = new FoundationSession(sessionId: "pages", playerId: "host", actorId: "actor", secret: "pages",
+                world: world);
         session.Step(elapsedMilliseconds: 0);
 
         FoundationRunFrame first = NearbyPage(session: session, page: 1);
@@ -132,7 +133,8 @@ public sealed class SurvivorsPublicationTests
         var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
                 ranges: new WorldRanges(refugeUnits: 12, dangerUnits: 12, localUnits: 9, stashUnits: 4),
                 defenses: [], blockers: [], hostiles: [], anchors: anchors);
-        var session = new FoundationSession(sessionId: "pages", playerId: "host", actorId: "actor", world: world);
+        var session = new FoundationSession(sessionId: "pages", playerId: "host", actorId: "actor", secret: "pages",
+                world: world);
         FoundationRunFrame page = NearbyPage(session: session, page: 2);
 
         page.Rows.Length.ShouldBe(expected: FoundationSession.NearbyPageSize);

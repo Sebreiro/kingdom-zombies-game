@@ -1,4 +1,5 @@
 using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Campaign;
 
 namespace KingdomZombies.Core.Snapshot;
 
@@ -23,4 +24,5 @@ internal sealed class RunSnapshotDocument
     public required SnapshotItemReceiptData[] ItemReceipts { get; init; }
     public required CampData Camp { get; init; }
     public required SnapshotCampReceiptData[] CampReceipts { get; init; }
+    public required CampaignData Campaign { get; init; }
 }

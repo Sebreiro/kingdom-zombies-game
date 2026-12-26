@@ -566,7 +566,7 @@ public sealed class CampOrderTests
     /// </summary>
     internal static FoundationSession Authored(long contactX, IEnumerable<string>? destroyedPortals = null)
     {
-        return new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor",
+        return new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor", secret: "combat",
                 world: Shifted(contactX: contactX), authoredCamp: true, destroyedPortals: destroyedPortals);
     }
 

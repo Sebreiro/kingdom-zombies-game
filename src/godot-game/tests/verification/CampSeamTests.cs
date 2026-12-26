@@ -273,15 +273,14 @@ public sealed class CampSeamTests
         (FoundationSession session, byte[] seeded) = Seeded(seed: SeedSites);
         RunPublication root = Root(session: session);
         root.Camp.Clock.Processed.ShouldBe(expected: ["dawn.1.advance-day"]);
-        root.Camp.Territory.Portals.Select(selector: portal => (portal.Id, portal.Active))
-                .ShouldBe(expected: [("left.portal.1", true), ("right.portal.1", false)]);
+        root.Camp.Territory.Portals.Select(selector: portal => (portal.Id, portal.X, portal.Active))
+                .ShouldBe(expected: [("left.portal.1", -40_000, true), ("right.portal.1", 40_000, false)]);
         CampStructure wall = root.Camp.Sites.Structures.Single(predicate: item =>
                 StringComparer.Ordinal.Equals(x: item.Id, y: "left.wall.1"));
         wall.Order.ShouldNotBeNull().Contributors.ShouldBe(expected: ["survivor-02", "survivor-03"]);
         root.Camp.Sites.Structures.Single(predicate: item => StringComparer.Ordinal.Equals(x: item.Id,
                 y: "left.tower.1")).LastCompletedTier.ShouldBe(expected: 2);
         Load(data: seeded).CaptureRunSnapshot().ShouldBe(expected: seeded);
-        CampTerritoryRecords.PortalRows(root: root).Select(selector: row => row.X).ShouldBe(expected: [-40000, 40000]);
         ImmutableArray<CampSiteRow> clearings = CampTerritoryRecords.ClearingRows(root: root);
         clearings.Select(selector: row => (row.Id, row.Kind, row.State, row.Order)).ShouldBe(expected:
         [
@@ -549,7 +548,7 @@ public sealed class CampSeamTests
         }
 
         session.Snapshot.Revision.ShouldBe(expected: before.Snapshot.Revision);
-        RunCamp.ActionKinds.Length.ShouldBe(expected: 8);
+        RunCamp.ActionKinds.Length.ShouldBe(expected: 10);
         RouteRequests();
     }
 
@@ -580,7 +579,7 @@ public sealed class CampSeamTests
     }
 
     /// <summary>
-    /// The eligibility rows name only the eight camp kinds and none reports Unavailable (07-29 1A-IN-03: the stub
+    /// The eligibility rows name only the ten camp kinds and none reports Unavailable (the stub
     /// rows are gone); every priced row carries a non-negative price.
     /// </summary>
     [Fact]
@@ -976,6 +975,10 @@ public sealed class CampSeamTests
             (main, "camp-repair", SiteRequest(site: RunCampSites.MainId), CampActionStatus.FullHealth),
             (ruin, "camp-rebuild", SiteRequest(site: CampRepairTests.Wall), CampActionStatus.StaleQuote),
             (main, "camp-clear", SiteRequest(site: "left.clearing.1"), CampActionStatus.OutOfReach),
+            (main, "camp-assault", """{"Rally":"left.rally","Price":0,"Target":"left.portal.1"}""",
+                    CampActionStatus.OutOfReach),
+            (main, "camp-recall", """{"Rally":"left.rally","Order":"assault.left.1"}""",
+                    CampActionStatus.OutOfReach),
         ];
         routes.Select(selector: route => route.kind).Order(comparer: StringComparer.Ordinal).ShouldBe(
                 expected: RunCamp.ActionKinds.Order(comparer: StringComparer.Ordinal));
@@ -1201,7 +1204,7 @@ public sealed class CampSeamTests
     private static FoundationSession Fixture()
     {
         return FoundationSession.CreateFromResources(sessionId: "camp", playerId: "host", actorId: "actor",
-                read: SurvivorsLoadTests.Resource, fixture: "camp");
+                secret: "camp", read: SurvivorsLoadTests.Resource, fixture: "camp");
     }
 
     private static IEnumerable<string> Processed(JsonObject root)

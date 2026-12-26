@@ -33,7 +33,7 @@ public sealed class ControlSettingsTests
                 {"schema":1,"bindings":{"MoveLeft":[65,4194319],"MoveRight":[null,4194321],
                 "Sprint":[4194325,null],"Jump":[68,null],"Attack":[-1,null],"Interact":[69,null],
                 "Inventory":[73,null],"Rotate":[82,null],"QuickMove":[4194326,null],"Split":[4194325,null],
-                "Food1":[49,null],"Food2":[50,null],"Food3":[51,null],"Food4":[null,null]}}
+                "Food1":[49,null],"Food2":[50,null],"Food3":[51,null],"Food4":[null,null],"Map":[77,null]}}
                 """.ReplaceLineEndings(replacementText: ""));
         settings.Reset();
         Restored(directory: directory).Current.ShouldBe(expected: ControlBindings.Defaults);

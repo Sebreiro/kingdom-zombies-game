@@ -1,0 +1,299 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
+
+namespace KingdomZombies.Foundation.Campaign.Surfaces;
+
+/// <summary>
+/// Owns the prompt of the rally point, the node <c>RallyPanel</c>, and the one button that sends its command. The panel
+/// only shows: it has no controls, takes no focus and lets the mouse through.
+/// </summary>
+internal sealed class RallyPanel : IDisposable
+{
+    public void Dispose()
+    {
+        _context.Gateway.RequireThread();
+        _context.Workspace.Interact = null;
+        _layout.Retire(node: _notice);
+        _notice = null;
+        _layout.Retire(node: _surface);
+        _surface = null;
+        _art?.Dispose();
+        _art = null;
+    }
+
+    /// <summary>
+    /// Takes the interaction before the camp window. The scene is read only from the first frame on.
+    /// </summary>
+    internal RallyPanel(SurfaceContext context)
+    {
+        _context = context;
+        _layout = new FoundationCampLayout(gateway: context.Gateway);
+        _prompt = new RallyPrompt(copy: context.Copy);
+        context.Workspace.Interact = Press;
+    }
+
+    /// <summary>Gets the prompt that shows, or null.</summary>
+    internal RallyReport? Report { get; private set; }
+
+    /// <summary>
+    /// Shows the offer of the rally that an interaction uses now. The prompt keeps following it behind an open panel,
+    /// so a request goes on there; only the wait after a changed offer stands still.
+    /// </summary>
+    internal void Observe(CampaignViewFrame frame)
+    {
+        _context.Gateway.RequireThread();
+        _now = frame.Now;
+        _rally = frame is { Connected: true, Spectator: false, World.Defeated: false } ? RallyReach.Winner(
+                readback: frame.Readback, epoch: frame.Generation, survivor: frame.Survivor) : null;
+        _shown = !frame.PanelOpen && !frame.MapOpen;
+        _prompt.Observe(offer: RallyOfferView.Read(world: frame.World, readback: frame.Readback,
+                epoch: frame.Generation, survivor: frame.Survivor, rally: _rally), control: frame.Generation,
+                now: _now, shown: _shown);
+        _prompt.Resolve(feedback: _context.Coordinator()?.CampActionFeedback is { } answer
+                ? (answer.sequence, answer.status, answer.replayed) : null, now: _now);
+        Draw(view: _shown && _prompt.Show(now: _now) is { } view
+                ? view with { Action = _context.Names.InText(text: view.Action) } : null);
+        InventoryModelRect place = ViewPlaces.Low(frame: _frame, view: frame.View);
+        _surface?.Position = new Vector2(x: place.X, y: place.Y);
+        Report = _shown ? _prompt.Report(now: _now) : null;
+        DrawNotice();
+    }
+
+    /// <summary>Hides the prompt and forgets the run.</summary>
+    internal void Reset()
+    {
+        _context.Gateway.RequireThread();
+        _rally = null;
+        _prompt.Reset();
+        Draw(view: null);
+        Report = null;
+        DrawNotice();
+    }
+
+    /// <summary>How much of the steel covers the world.</summary>
+    private const float Opacity = 0.88f;
+
+    /// <summary>The place of short notices, shared with the camp window and the inventory.</summary>
+    private static readonly InventoryModelRect _slot = new(x: 24, y: 76, width: 580, height: 36);
+
+    private readonly SurfaceContext _context;
+    private readonly FoundationCampLayout _layout;
+    private readonly RallyPrompt _prompt;
+    private readonly List<Control> _rows = [];
+    private FoundationInventoryArt? _art;
+    private Panel? _surface;
+    private Label? _notice;
+    private RallyView? _drawn;
+
+    /// <summary>The frame for the shown texts in the smallest view.</summary>
+    private InventoryModelRect _frame;
+    private string? _rally;
+    private bool _shown;
+    private long _now;
+
+    /// <summary>
+    /// Sends the shown command. The button is used whenever the rally wins, also when there is nothing to send, so no
+    /// other window opens in place of a blocked offer.
+    /// </summary>
+    private bool Press()
+    {
+        _context.Gateway.RequireThread();
+        if (_rally is null)
+        {
+            return false;
+        }
+
+        if (_shown && _prompt.Press(now: _now) is { } terms)
+        {
+            _prompt.Track(terms: terms, receipt: _context.Coordinator()?.SubmitRunAction(kind: terms.Kind,
+                    request: terms.Request), now: _now);
+        }
+
+        return true;
+    }
+
+    /// <summary>Draws the rows again only when a text changed.</summary>
+    private void Draw(RallyView? view)
+    {
+        _context.Gateway.RequireThread();
+        if (view is null)
+        {
+            _surface?.Hide();
+            return;
+        }
+
+        _surface ??= Build();
+        _surface.Show();
+        if (view == _drawn)
+        {
+            return;
+        }
+
+        _drawn = view;
+        foreach (Control row in _rows)
+        {
+            _layout.Retire(node: row);
+        }
+
+        _rows.Clear();
+        Fill(panel: _surface, view: view);
+    }
+
+    private Panel Build()
+    {
+        _context.Gateway.RequireThread();
+        Theme theme = Art().Theme;
+        Panel panel = _layout.Surface(parent: _context.Root, name: "RallyPanel", frame: RallyLayout.Of(title: 1,
+                squad: 1, message: 0, offer: 1, reason: 0, beside: true).Panel, opacity: Opacity, theme: theme);
+        panel.Theme = theme;
+        panel.ZIndex = HudPaneCover.HudLayer;
+        panel.MouseFilter = Control.MouseFilterEnum.Ignore;
+        return panel;
+    }
+
+    /// <summary>Adds every text at its width, counts its lines, and then places the rows and the panel.</summary>
+    private void Fill(Panel panel, RallyView view)
+    {
+        _context.Gateway.RequireThread();
+        var line = new Panel { Name = "RallyAction", MouseFilter = Control.MouseFilterEnum.Ignore };
+        line.AddThemeStyleboxOverride(name: "panel", stylebox: Box(usable: view.CanPress));
+        panel.AddChild(node: line);
+        _rows.Add(item: line);
+        Label title = Row(panel: panel, name: "RallyName", text: view.Title, width: RallyLayout.ColumnWidth);
+        title.ThemeTypeVariation = "ControlLabel";
+        title.AddThemeConstantOverride(name: "line_spacing", constant: 0);
+        Label? portal = view.Portal is null ? null : Row(panel: panel, name: "RallyPortal", text: view.Portal,
+                width: RallyLayout.ColumnWidth);
+        Label counts = Row(panel: panel, name: "RallyCounts", text: view.Counts, width: RallyLayout.ColumnWidth);
+        Label? squad = view.Squad is null ? null : Row(panel: panel, name: "RallySquad", text: view.Squad,
+                width: RallyLayout.ColumnWidth);
+        Label? message = view.Message is null ? null : Row(panel: panel, name: "RallyMessage", text: view.Message,
+                width: RallyLayout.TextWidth, warns: view.Refused);
+        Label offer = Row(panel: panel, name: "RallyOffer", text: view.Action, width: null);
+        (int left, int width, bool beside) = RallyLayout.Reason(offerWidth: offer.GetCombinedMinimumSize().X);
+        Wrap(label: offer, width: beside ? left - RallyLayout.TextLeft : RallyLayout.TextWidth);
+        Label? reason = view.Reason is null ? null : Row(panel: panel, name: "RallyReason", text: view.Reason,
+                width: width, warns: true);
+        var at = RallyLayout.Of(title: Math.Max(val1: title.GetLineCount(), val2: portal?.GetLineCount() ?? 0),
+                squad: Math.Max(val1: counts.GetLineCount(), val2: squad?.GetLineCount() ?? 0),
+                message: message?.GetLineCount() ?? 0, offer: offer.GetLineCount(),
+                reason: reason?.GetLineCount() ?? 0, beside: beside);
+        _frame = at.Panel;
+        _layout.Put(control: panel, frame: _frame);
+        panel.GetNode<Control>(path: "PanelBacking").Size = panel.Size;
+        _layout.Put(control: line, frame: at.Action);
+        Place(label: title, left: RallyLayout.ColumnLeft, top: RallyLayout.TitleTop);
+        Place(label: portal, left: RallyLayout.ColumnRight, top: RallyLayout.TitleTop);
+        Place(label: counts, left: RallyLayout.ColumnLeft, top: at.SquadTop);
+        Place(label: squad, left: RallyLayout.ColumnRight, top: at.SquadTop);
+        Place(label: message, left: RallyLayout.TextLeft, top: at.MessageTop);
+        Place(label: offer, left: RallyLayout.TextLeft, top: at.OfferTop);
+        Place(label: reason, left: left, top: beside ? at.OfferTop
+                : at.OfferTop + (offer.GetLineCount() * RallyLayout.TextLine));
+    }
+
+    /// <summary>
+    /// Adds a text of the prompt. It enters the tree unwrapped and wraps at the width, or it stays on one line.
+    /// </summary>
+    private Label Row(Panel panel, string name, string text, int? width, bool warns = false)
+    {
+        _context.Gateway.RequireThread();
+        Label label = _layout.Caption(parent: panel, text: text, height: RallyLayout.TextLine);
+        label.Name = name;
+        label.AddThemeColorOverride(name: "font_color", color: warns ? StylePalette.WarningTint : StylePalette.Text);
+        if (width is { } limit)
+        {
+            Wrap(label: label, width: limit);
+        }
+
+        _rows.Add(item: label);
+        return label;
+    }
+
+    /// <summary>
+    /// Wraps a label at a width. The engine keeps the width of the unwrapped text as the smallest one until it is asked
+    /// to measure again.
+    /// </summary>
+    private void Wrap(Label label, int width)
+    {
+        _context.Gateway.RequireThread();
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.UpdateMinimumSize();
+        label.Size = new Vector2(x: width, y: RallyLayout.TextLine);
+    }
+
+    private void Place(Label? label, int left, int top)
+    {
+        _context.Gateway.RequireThread();
+        if (label is not null)
+        {
+            label.Position = new Vector2(x: left, y: top);
+            label.Size = new Vector2(x: label.Size.X, y: label.GetLineCount() * RallyLayout.TextLine);
+        }
+    }
+
+    /// <summary>Gets the box of the action line. The accent edge shows only while the button sends a command.</summary>
+    private StyleBoxFlat Box(bool usable)
+    {
+        _context.Gateway.RequireThread();
+        return new StyleBoxFlat
+        {
+            BgColor = usable ? StylePalette.Button : StylePalette.EmptySlot,
+            BorderColor = StylePalette.Accent,
+            BorderWidthLeft = usable ? 4 : 0,
+            AntiAliasing = false,
+        };
+    }
+
+    /// <summary>
+    /// Shows a refusal that came after the player left the rally, in the notice slot. Another notice there takes the
+    /// slot over.
+    /// </summary>
+    private void DrawNotice()
+    {
+        _context.Gateway.RequireThread();
+        if (_prompt.Notice(now: _now) is not null && _context.Root.GetChildren().OfType<Label>().Any(
+                predicate: other => other != _notice && other.Visible
+                        && other.Position == new Vector2(x: _slot.X, y: _slot.Y)))
+        {
+            _prompt.DropNotice();
+        }
+
+        string? text = _prompt.Notice(now: _now);
+        if (_notice is not null && !StringComparer.Ordinal.Equals(x: _notice.Text, y: text))
+        {
+            _layout.Retire(node: _notice);
+            _notice = null;
+        }
+
+        if (_notice is null && text is not null)
+        {
+            _notice = Notice(text: text);
+        }
+    }
+
+    /// <summary>Adds a notice as wide as its text; a text that is wider than the slot wraps.</summary>
+    private Label Notice(string text)
+    {
+        _context.Gateway.RequireThread();
+        Label label = _layout.LabelAt(parent: _context.Root, text: text, at: _slot);
+        label.Name = "RallyNotice";
+        label.ZIndex = 52;
+        StyleDecor.Notice(gateway: _context.Gateway, label: label, theme: Art().Theme);
+        return label;
+    }
+
+    /// <summary>Gets the pictures and the theme of the screens inside a run, loaded with the first use.</summary>
+    private FoundationInventoryArt Art()
+    {
+        _context.Gateway.RequireThread();
+        return _art ??= new FoundationInventoryArt(gateway: _context.Gateway);
+    }
+}

@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Campaign.Surfaces;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Style;
@@ -46,6 +48,54 @@ internal sealed class InventoryPanePointer
     /// <summary>Gets or sets whether the drag target the pointer last hit lies in the nearby pane.</summary>
     internal bool ExternalDestination { get => _externalDestination; set => _externalDestination = value; }
 
+    /// <summary>Gets where the mouse is now, as the inventory may use it. The victory card covers what is below it.
+    /// </summary>
+    internal Vector2 Here()
+    {
+        _gateway.RequireThread();
+        Vector2 mouse = _root.GetViewport().GetMousePosition();
+        return OutcomeCard.Allowed(covered: OutcomeCard.Covers(root: _root, point: mouse), point: mouse);
+    }
+
+    /// <summary>
+    /// Uses the rotate button and every motion and release of the mouse for a drag, a click or a moved bag window. What
+    /// the victory card covers counts as outside the inventory.
+    /// </summary>
+    internal bool Route(InputEvent input)
+    {
+        _gateway.RequireThread();
+        Vector2 pointer = input is InputEventMouse mouse ? mouse.Position : _root.GetViewport().GetMousePosition();
+        (bool hold, bool outside) = OutcomePointer.Decide(covered: OutcomeCard.Covers(root: _root, point: pointer),
+                release: input is InputEventMouseButton, bag: _bags.Moving.HasValue);
+        pointer = OutcomeCard.Allowed(covered: outside, point: pointer);
+        if (ControlInput.Pressed(input: input) is { } button
+                && _owner.Controls.Current.Of(action: ControlAction.Rotate).Has(code: button) && _model.Rotate())
+        {
+            PaintPreview(point: pointer);
+            MarkSlots(point: pointer);
+            return true;
+        }
+        if (input is InputEventMouseMotion)
+        {
+            if (!hold)
+            {
+                PointerMove(point: pointer);
+            }
+            if (outside)
+            {
+                MarkSlots(point: pointer);
+            }
+
+            return _model.Drag is not null || _bags.Moving.HasValue;
+        }
+        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
+        {
+            return PointerRelease(point: pointer);
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Forgets the item press before a new left click, wherever that click lands. Only an item press after it can be
     /// the first half of a double click: the click can also close a bag window that covered another item.
@@ -86,7 +136,7 @@ internal sealed class InventoryPanePointer
         }
 
         _preview.QueueRedraw();
-        PaintSlots(item: drag.Item);
+        MarkSlots(point: point);
     }
 
     internal void CancelPreview()
@@ -189,18 +239,25 @@ internal sealed class InventoryPanePointer
         return true;
     }
 
-    internal void PaintSlots(InventoryModelItem? item)
+    /// <summary>
+    /// Marks the slots that the dragged item fits, while the pointer is where the inventory may use it. Without a drag
+    /// no slot is marked.
+    /// </summary>
+    internal void MarkSlots(Vector2 point)
     {
-        _gateway.RequireThread();
-        foreach (InventoryPaneTargetRegion region in _targets)
-        {
-            if (region.Slot is not { } slot)
-            {
-                continue;
-            }
+        PaintSlots(item: OutcomePointer.Marks(x: point.X, y: point.Y) ? _model.Drag?.Item : null);
+    }
 
-            region.Control.Modulate = item is not null && InventoryInputRules.Compatible(item: item, slot: slot)
-                    ? region.Occupied is null ? _fits : _fitsButOccupied : Colors.White;
+    /// <summary>
+    /// Takes the marks off the slots during a drag while the victory card is under the pointer. The card can come up
+    /// over a mouse that stands still, and then no event of the mouse does it.
+    /// </summary>
+    internal void ClearUnderCard()
+    {
+        Vector2 point = Here();
+        if (_model.Drag is not null && !OutcomePointer.Marks(x: point.X, y: point.Y))
+        {
+            MarkSlots(point: point);
         }
     }
 
@@ -229,6 +286,21 @@ internal sealed class InventoryPanePointer
     private InventoryPanePress? _press;
     private InventoryModelItemPress? _firstPress;
     private bool _externalDestination;
+
+    private void PaintSlots(InventoryModelItem? item)
+    {
+        _gateway.RequireThread();
+        foreach (InventoryPaneTargetRegion region in _targets)
+        {
+            if (region.Slot is not { } slot)
+            {
+                continue;
+            }
+
+            region.Control.Modulate = item is not null && InventoryInputRules.Compatible(item: item, slot: slot)
+                    ? region.Occupied is null ? _fits : _fitsButOccupied : Colors.White;
+        }
+    }
 
     /// <summary>Reads an item press with everything its branch depends on.</summary>
     private InventoryModelItemPress ReadPress(InventoryModelItem item, bool external, long token,
@@ -408,7 +480,7 @@ internal sealed class InventoryPanePointer
         return new ColorRect
         {
             Name = "PlacementPreview",
-            ZIndex = 12,
+            ZIndex = InventoryLayers.PlacementPreview,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
     }

@@ -82,16 +82,20 @@ internal sealed class HudPaneCover
     }
 
     /// <summary>
-    /// Fills the bars and the load meter, and gives each name and value the width of its text. Call it after the vitals
-    /// pane wrote the values. It does nothing while the screen is not covered.
+    /// Fills the bars and the load meter, gives each name and value the width of its text, and lifts a clock plate of
+    /// several lines into the window. Call it after the vitals pane wrote the values. It does nothing while the screen
+    /// is not covered.
     /// </summary>
     internal void UpdateCover(HudState state)
     {
         _gateway.RequireThread();
-        if (_frames is null || _load is null)
+        if (_frames is null || _load is null || _clock is null)
         {
             return;
         }
+
+        _clock.Position = new Vector2(x: _clock.Position.X, y: HudState.CoveredClockTop(rowTop: _frames.Clock.Y,
+                plateHeight: (int)_clock.Size.Y, screenHeight: _frames.Height));
 
         _owner.SetText(label: _load.Title, value: "Load · " + state.Load);
         _owner.SetText(label: _load.Value, value: state.LoadText);

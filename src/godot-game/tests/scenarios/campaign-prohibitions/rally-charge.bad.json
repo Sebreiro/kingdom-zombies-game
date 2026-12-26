@@ -1,0 +1,39 @@
+{
+  "rule": "rally-charge",
+  "source": "campaign.headless.assault",
+  "note": "A send that is refused with NotEnoughReady costs the player 25. The rule answers: order 1 (send, NotEnoughReady) took 25 from solo, not 0",
+  "orders": [
+    {
+      "kind": "send",
+      "status": "NotEnoughReady",
+      "price": 25,
+      "payer": "solo",
+      "before": {"carried": {"solo": 323}, "stash": 6500},
+      "after": {"carried": {"solo": 298}, "stash": 6500}
+    },
+    {
+      "kind": "send",
+      "status": "InsufficientMoney",
+      "price": 25,
+      "payer": "solo",
+      "before": {"carried": {"solo": 0}, "stash": 6769},
+      "after": {"carried": {"solo": 0}, "stash": 6769}
+    },
+    {
+      "kind": "send",
+      "status": "Accepted",
+      "price": 25,
+      "payer": "solo",
+      "before": {"carried": {"solo": 269}, "stash": 6500},
+      "after": {"carried": {"solo": 244}, "stash": 6500}
+    },
+    {
+      "kind": "send",
+      "status": "SquadOut",
+      "price": 25,
+      "payer": "solo",
+      "before": {"carried": {"solo": 244}, "stash": 6500},
+      "after": {"carried": {"solo": 244}, "stash": 6500}
+    }
+  ]
+}

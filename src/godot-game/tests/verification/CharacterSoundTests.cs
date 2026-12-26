@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Foundation.Inventory;
@@ -277,6 +279,169 @@ public sealed class CharacterSoundTests
                 comparisonType: StringComparison.Ordinal)).ShouldBe(expected: 1);
     }
 
+    /// <summary>
+    /// A survivor at a portal hears the swing and then the metal in the moment of the drawn blow, also for the blow
+    /// that destroys it, and also when the news of the loss comes 100 ms before or after the strike.
+    /// </summary>
+    [Theory]
+    [InlineData(0, 180, -1_500)]
+    [InlineData(0, 0, -1_500)]
+    [InlineData(100, 180, -1_500)]
+    [InlineData(-100, 180, -1_500)]
+    [InlineData(100, 0, -1_500)]
+    [InlineData(-100, 0, -1_500)]
+    [InlineData(0, 180, -3_000)]
+    public void Blow_AtAPortal_SoundsLikeMetal(int strikeAfter, int health, double x)
+    {
+        SoundStage stage = AtThePortal(x: x);
+        double start = stage.Elapsed + 1 + Math.Max(val1: 0, val2: strikeAfter);
+        if (strikeAfter > 0)
+        {
+            stage.Terrain = Portal(health: health);
+            _ = stage.Play(milliseconds: strikeAfter);
+        }
+
+        stage.Actors[SoundStage.Me] = Striker(x: x, start: start);
+        _ = stage.Play(milliseconds: Math.Max(val1: 0, val2: -strikeAfter));
+        stage.Terrain = Portal(health: health);
+        _ = stage.Play(milliseconds: 600);
+        stage.After(cue: "hit.wall.metal", moment: start).ShouldBeInRange(from: 48, to: strikeAfter < 0 ? 128 : 66);
+        SoundPlay blow = stage.Heard.Single(predicate: heard => heard.Play.Cue is "hit.wall.metal").Play;
+        (blow.Source, blow.At.x).ShouldBe(expected: ("right.portal.1", -1_000));
+        stage.Take().Where(predicate: cue => cue is not "effort.strike").ShouldBe(expected: ["swing.club.right",
+            "hit.wall.metal"]);
+    }
+
+    /// <summary>Two weapons land one after the other, and a second loss brings no third sound.</summary>
+    [Fact]
+    public void Blow_AtAPortal_WithTwoWeapons_LandsTwice()
+    {
+        SoundStage stage = AtThePortal(x: -1_500);
+        double start = stage.Elapsed + 1;
+        stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, x: -1_500, right: "IT-04", left: "IT-03",
+                strikeAt: start);
+        stage.Terrain = Portal(health: 180);
+        _ = stage.Play(milliseconds: 300);
+        stage.Terrain = Portal(health: 160);
+        _ = stage.Play(milliseconds: 600);
+        double[] blows = [.. stage.Heard.Where(predicate: heard => heard.Play.Cue is "hit.wall.metal")
+                .Select(selector: heard => heard.At - start)];
+        blows.Length.ShouldBe(expected: 2);
+        blows[0].ShouldBeInRange(from: 48, to: 66);
+        blows[1].ShouldBeInRange(from: 188, to: 206);
+    }
+
+    /// <summary>
+    /// Nothing at a portal sounds like a blow on it without a survivor who strikes at it from its reach in the moment
+    /// in which it loses health. A blow that meets a zombie beside it is heard on the body only.
+    /// </summary>
+    [Theory]
+    [InlineData("too far")]
+    [InlineData("turned away")]
+    [InlineData("no loss")]
+    [InlineData("no strike")]
+    [InlineData("a shot")]
+    [InlineData("a zombie strikes")]
+    [InlineData("the own wall")]
+    [InlineData("destroyed before")]
+    [InlineData("explored now")]
+    [InlineData("on a body")]
+    [InlineData("on a dying body")]
+    public void Blow_AtNothing_StaysASwing(string way)
+    {
+        double x = way switch { "too far" => -3_001, "turned away" => 1_500, _ => -1_500 };
+        SoundStage stage = AtThePortal(x: x, terrain: way switch
+        {
+            "the own wall" => Walls(tier: 3, health: 200),
+            "destroyed before" => Portal(health: 0),
+            "explored now" => SoundTerrain.Soil,
+            _ => Portal(health: 200),
+        });
+        stage.Actors["z"] = SoundStage.Person(id: "z", x: -500, hostile: true, body: "CH-02");
+        _ = stage.Play();
+        double start = stage.Elapsed + 1;
+        stage.Actors[SoundStage.Me] = way is "no strike" or "a zombie strikes" ? SoundStage.Person(id: SoundStage.Me,
+                x: x) : Striker(x: x, start: start, aim: way is "a shot" ? (1, 0) : null);
+        if (way is "a zombie strikes" or "on a body")
+        {
+            stage.Actors["z"] = SoundStage.Person(id: "z", x: -500, hostile: true, body: "CH-02",
+                    strikeAt: way is "a zombie strikes" ? start : null, flinchAt: way is "on a body" ? start : null);
+        }
+        else if (way is "on a dying body")
+        {
+            _ = stage.Actors.Remove(key: "z");
+            stage.Corpses.Add(item: SoundStage.Person(id: "corpse", x: -500, hostile: true, body: "CH-02",
+                    diedAt: start));
+        }
+
+        stage.Terrain = way switch
+        {
+            "the own wall" => Walls(tier: 3, health: 180),
+            "destroyed before" => Portal(health: 0),
+            "no loss" => Portal(health: 200),
+            _ => Portal(health: 180),
+        };
+        string[] cues = stage.Play(milliseconds: 900).Take();
+        cues.ShouldNotContain(elementPredicate: cue => cue.StartsWith(value: "hit.wall",
+                comparisonType: StringComparison.Ordinal));
+        cues.Contains(value: "swing.club.right", comparer: StringComparer.Ordinal).ShouldBe(
+                expected: way is not ("no strike" or "a zombie strikes" or "a shot"));
+        cues.Contains(value: "hit.flesh.blunt", comparer: StringComparer.Ordinal).ShouldBe(
+                expected: way is "on a body" or "on a dying body");
+    }
+
+    /// <summary>An arrow that ends at a structure never takes the material of a portal.</summary>
+    [Fact]
+    public void Structure_WithTheIdOfAPortal_IsUnknown()
+    {
+        SoundTerrain terrain = Portal(health: 200);
+        terrain.Walls.ShouldHaveSingleItem().Surface.ShouldBe(expected: "metal");
+        terrain.Structure(id: "right.portal.1").ShouldBe(expected: "wood");
+        Portal(health: 0).Walls.ShouldBeEmpty();
+    }
+
+    /// <summary>Sixty zombies that strike a wall in one step are one sound on the wall.</summary>
+    [Fact]
+    public void Blows_OfACrowd_BecomeOneSound()
+    {
+        SoundStage stage = AtTheWall(tier: 1);
+        double start = stage.Elapsed + 1;
+        Crowd(stage: stage, zombies: 60, survivors: 0, corpses: 0, start: null);
+        _ = stage.Play();
+        Crowd(stage: stage, zombies: 60, survivors: 0, corpses: 0, start: start);
+        stage.Terrain = Walls(tier: 1, health: 180);
+        _ = stage.Play(milliseconds: 900);
+        stage.Take().Count(predicate: cue => cue is "hit.wall.wood").ShouldBe(expected: 1);
+    }
+
+    /// <summary>
+    /// A frame in which 300 zombies strike at a wall that loses health, beside 100 survivors and 200 bodies, is heard
+    /// in at most 4 ms. The fastest of 40 such frames counts, after 20 that warm up: slow code is slow in each of them,
+    /// while another program on the PC only makes some of them slower.
+    /// </summary>
+    [Fact]
+    public void Blows_OfTheLargestCrowd_AreHeardInTime()
+    {
+        SoundStage stage = AtTheWall(tier: 1);
+        List<double> costs = [];
+        for (int strike = 0; strike < 60; strike++)
+        {
+            Crowd(stage: stage, zombies: 300, survivors: 100, corpses: 200, start: stage.Elapsed + 1);
+            stage.Terrain = Walls(tier: 1, health: 199 - strike);
+            long from = Stopwatch.GetTimestamp();
+            _ = stage.Play();
+            costs.Add(item: Stopwatch.GetElapsedTime(startingTimestamp: from).TotalMilliseconds);
+            stage.Elapsed += 900;
+            stage.Now += 900;
+        }
+
+        stage.Take().Count(predicate: cue => cue is "hit.wall.wood").ShouldBeGreaterThanOrEqualTo(expected: 40);
+        double best = costs.Skip(count: 20).Min();
+        TestContext.Current.TestOutputHelper?.WriteLine(message: FormattableString.Invariant(
+                formattable: $"one heard frame with 300 striking zombies: {best:F2} ms"));
+        best.ShouldBeLessThanOrEqualTo(expected: 4);
+    }
+
     /// <summary>Two weapons strike in one motion, right then left; one weapon strikes with its own hand.</summary>
     [Fact]
     public void Hands_OfAStrike_FollowTheDrawnMotion()
@@ -335,21 +500,46 @@ public sealed class CharacterSoundTests
         cues.ShouldBe(expected: ["zombie.death", "zombie.burst", "death.fall"], ignoreOrder: true);
     }
 
-    /// <summary>A zombie that aims without a bow spits: the rig draws the same strikes as spits.</summary>
-    [Fact]
-    public void Spit_AtASurvivor_LeavesTheMouthAndSplashes()
+    /// <summary>
+    /// A zombie that aims without a bow spits. The spit leaves the mouth, flies and splashes where it meets the
+    /// survivor, who cries right after. Each comes once, also when a second spitter strikes in the moment of the hit.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Spit_AtASurvivor_LeavesTheMouthAndSplashes(bool second)
     {
         var stage = new SoundStage();
         stage.Actors["s"] = SoundStage.Person(id: "s", x: 6_000, hostile: true, body: "CH-06");
+        if (second)
+        {
+            stage.Actors["t"] = SoundStage.Person(id: "t", x: 6_500, hostile: true, body: "CH-06");
+        }
+
         _ = stage.Play();
         double start = stage.Elapsed + 1;
         stage.Actors["s"] = SoundStage.Person(id: "s", x: 6_000, hostile: true, body: "CH-06", strikeAt: start,
                 interval: 3_000, aim: (-1, 0));
-        stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, flinchAt: start);
-        _ = stage.Play(milliseconds: 1_000);
+        _ = stage.Play(milliseconds: 400);
         stage.After(cue: "spit.release", moment: start).ShouldBeInRange(from: 48, to: 66);
-        stage.After(cue: "spit.hit", moment: start).ShouldBeInRange(from: 138, to: 156);
-        stage.Take().ShouldBe(expected: ["spit.release", "spit.hit", "hurt"]);
+        stage.Take().ShouldBe(expected: ["spit.release"]);
+        double hit = stage.Elapsed + 1;
+        stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, flinchAt: hit);
+        stage.Impacts.Add(item: new EquipmentProjectionImpact(id: 7, at: (300, 1_300), velocity: (-8, 0),
+                kind: "Survivor", target: SoundStage.Me, time: hit)
+        {
+            Type = "Spit",
+        });
+        if (second)
+        {
+            stage.Actors["t"] = SoundStage.Person(id: "t", x: 6_500, hostile: true, body: "CH-06", strikeAt: hit,
+                    interval: 3_000, aim: (-1, 0));
+        }
+
+        _ = stage.Play(milliseconds: 1_000);
+        stage.After(cue: "spit.hit", moment: hit).ShouldBeInRange(from: 0, to: 16);
+        stage.After(cue: "hurt", moment: hit).ShouldBeInRange(from: 40, to: 64);
+        stage.Take().ShouldBe(expected: second ? ["spit.hit", "hurt", "spit.release"] : ["spit.hit", "hurt"]);
     }
 
     /// <summary>A death is heard once, when it happens, with the blow that caused it.</summary>
@@ -659,6 +849,65 @@ public sealed class CharacterSoundTests
     {
         stage.Actors["z"] = SoundStage.Person(id: "z", x: x, right: "IT-04", hostile: true, body: "CH-02",
                 strikeAt: start, interval: 900);
+    }
+
+    /// <summary>A stage with a survivor beside a portal at 0 that has 200 health, or beside another place.</summary>
+    private static SoundStage AtThePortal(double x, SoundTerrain? terrain = null)
+    {
+        var stage = new SoundStage(seed: 5) { Terrain = terrain ?? Portal(health: 200) };
+        stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, x: x, right: "IT-04");
+        _ = stage.Play(milliseconds: 200);
+        _ = stage.Take();
+        return stage;
+    }
+
+    /// <summary>Gives the own survivor in a strike with a club. It looks to the right.</summary>
+    private static EquipmentProjectionSubject Striker(double x, double start, (double x, double y)? aim = null)
+    {
+        return SoundStage.Person(id: SoundStage.Me, x: x, right: "IT-04", strikeAt: start, interval: 900, aim: aim);
+    }
+
+    private static SoundTerrain Portal(int health)
+    {
+        using var world = JsonDocument.Parse(json: JsonSerializer.Serialize(value: new
+        {
+            Portals = new[]
+            {
+                new
+                {
+                    Id = "right.portal.1",
+                    X = 0,
+                    Health = health,
+                    Maximum = 2_500,
+                    DestroyedAt = health > 0 ? null : (long?)90_000,
+                },
+            },
+        }));
+        return SoundTerrain.Read(world: world.RootElement);
+    }
+
+    /// <summary>
+    /// Puts zombies in one crowd at the wall, survivors behind it and bodies before it. The zombies strike at the given
+    /// time and nobody is hurt.
+    /// </summary>
+    private static void Crowd(SoundStage stage, int zombies, int survivors, int corpses, double? start)
+    {
+        for (int index = 0; index < zombies; index++)
+        {
+            string id = "crowd-" + index;
+            stage.Actors[id] = SoundStage.Person(id: id, x: 1_500 + index, right: "IT-04", hostile: true,
+                    body: "CH-02", strikeAt: start, interval: 900);
+        }
+
+        for (int index = 0; index < survivors; index++)
+        {
+            string id = "friend-" + index;
+            stage.Actors[id] = SoundStage.Person(id: id, x: -4_000 - index, right: "IT-04");
+        }
+
+        stage.Corpses.Clear();
+        stage.Corpses.AddRange(collection: Enumerable.Range(start: 0, count: corpses).Select(selector: index =>
+                SoundStage.Person(id: "body-" + index, x: 3_000 + index, hostile: true, body: "CH-02", diedAt: 1_000)));
     }
 
     private static SoundTerrain Walls(int tier, int health, string kind = "Wall", string state = "Completed")

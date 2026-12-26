@@ -19,7 +19,7 @@ public sealed class FoundationLanAuthorityTests
     [Fact]
     public void Accept_OwnedIntent_SucceedsBeforeElapsedStep()
     {
-        var session = new FoundationSession(sessionId: "s", playerId: "host", actorId: "host-actor");
+        var session = new FoundationSession(sessionId: "s", playerId: "host", actorId: "host-actor", secret: "s");
         var command = new FoundationMovementCommand(sessionId: "s", playerId: "host",
                 actorId: "host-actor", direction: 1);
         session.TryAccept(command: command, trustedBinding: "local", trustedPlayer: "host",
@@ -36,7 +36,7 @@ public sealed class FoundationLanAuthorityTests
 
     private static void CheckSequencesAndReadiness()
     {
-        var session = new FoundationSession(sessionId: "s", playerId: "host", actorId: "a1");
+        var session = new FoundationSession(sessionId: "s", playerId: "host", actorId: "a1", secret: "s");
         session.AddParticipant(bindingId: "guest-binding", playerId: "guest", actorId: "a2", label: "Guest")
                 .ShouldBeTrue();
         var command = new FoundationMovementCommand(sessionId: "s", playerId: "guest", actorId: "a2",
@@ -203,7 +203,7 @@ public sealed class FoundationLanAuthorityTests
 
     private static void CheckProtocol()
     {
-        var session = new FoundationSession(sessionId: "s", playerId: "p", actorId: "a");
+        var session = new FoundationSession(sessionId: "s", playerId: "p", actorId: "a", secret: "s");
         byte[] encoded = FoundationProtocol.Encode(envelope: new FoundationEnvelope(kind: "state", sessionId: "s",
                 revision: session.Snapshot.Revision, snapshot: session.Snapshot));
         FoundationEnvelope decoded = FoundationProtocol.Decode(bytes: encoded);

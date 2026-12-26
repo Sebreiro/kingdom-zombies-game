@@ -8,7 +8,7 @@ using System.Text.Json.Serialization;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Camp;
-using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation.Network;
@@ -19,7 +19,8 @@ internal static class FoundationProtocol
     internal const string Content =
             "foundation.fixture.v1|foundation.ground.v1|foundation.building.v1|foundation.player.v1";
     internal const int MaximumBytes = 32768;
-    internal const int Version = 4;
+    internal const int Version = 5;
+    internal const int NativeHeaderBytes = 8;
     internal const int MaximumWindowSelectors = 16;
     internal const int MaximumViewRows = 4096;
     internal const int MaximumViewParts = 256;
@@ -45,23 +46,20 @@ internal static class FoundationProtocol
 
     internal static bool ValidateWorld(JsonElement body)
     {
-        Shape(value: body, names: ["Elapsed", "OriginX", "Ground", "CampLeft", "CampRight", "Clock", "Actors",
-            "Defenses", "Loot", "Arrows", "Impacts", "Corpses", .. FoundationCampProtocol.Collections]);
+        Shape(value: body, names: ["Elapsed", "OriginX", "Ground", "CampLeft", "CampRight", "Clock", "Outcome",
+            "Actors", "Defenses", "Loot", "Arrows", "Spits", "Impacts", "Corpses", "Hostiles", "Bodies",
+            .. FoundationCampProtocol.Collections]);
         FoundationCampProtocol.ValidateClock(clock: body.GetProperty(propertyName: "Clock"));
+        CampaignProtocol.ValidateOutcome(outcome: body.GetProperty(propertyName: "Outcome"));
         foreach (string collection in _publicCollections)
         {
-            var identities = new HashSet<string>(comparer: StringComparer.Ordinal);
             foreach (JsonElement row in body.GetProperty(propertyName: collection).EnumerateArray())
             {
                 ValidatePublicRow(collection: collection, row: row);
-                if (!identities.Add(item: row.GetProperty(propertyName: "Id").ToString()))
-                {
-                    throw new InvalidDataException(message: "WIRE_PUBLIC_ID");
-                }
             }
         }
 
-        _ = FoundationEquipmentProjection.Read(revision: 0, world: body);
+        FoundationPublicWorld.Check(world: body);
         return true;
     }
 
@@ -200,6 +198,12 @@ internal static class FoundationProtocol
             return;
         }
 
+        if (HostileRows.IsCollection(name: collection))
+        {
+            HostileRows.Validate(collection: collection, row: row);
+            return;
+        }
+
         string[] fields = collection switch
         {
             "Actors" => ["Id", "X", "Y", "Facing", "Hostile", "BindingId", "Equipment", "Movement",
@@ -208,8 +212,8 @@ internal static class FoundationProtocol
             "Corpses" => ["Id", "SurvivorId", "X", "Y", "Facing", "Hostile", "At", "Equipment"],
             "Defenses" => ["Id", "X", "Y", "Living", "Completed", "IsWall"],
             "Loot" => ["Id", "X", "Y", "Kind"],
-            "Arrows" => ["Id", "X", "Y", "VelocityX", "VelocityY"],
-            "Impacts" => ["Id", "X", "Y", "VelocityX", "VelocityY", "Kind", "TargetId", "At"],
+            "Arrows" or "Spits" => ["Id", "X", "Y", "VelocityX", "VelocityY"],
+            "Impacts" => ["Id", "X", "Y", "VelocityX", "VelocityY", "Kind", "TargetId", "At", "Type"],
             _ => throw new InvalidDataException(message: "WIRE_PUBLIC_COLLECTION"),
         };
         Shape(value: row, names: fields);
@@ -227,10 +231,12 @@ internal static class FoundationProtocol
         }
     }
 
-    private const int NativeHeaderBytes = 8;
     private static readonly string[] _contentFields = ["FixtureId", "GroundId", "BuildingId", "PlayerContentId"];
     private static readonly string[] _publicCollections =
-            ["Actors", "Corpses", "Defenses", "Loot", "Arrows", "Impacts", .. FoundationCampProtocol.Collections];
+    [
+        "Actors", "Hostiles", "Corpses", "Bodies", "Defenses", "Loot", "Arrows", "Spits", "Impacts",
+        .. FoundationCampProtocol.Collections,
+    ];
     private static readonly JsonSerializerOptions _gameOptions = new()
     {
         AllowDuplicateProperties = false,

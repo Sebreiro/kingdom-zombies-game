@@ -188,7 +188,7 @@ internal sealed class InventoryPaneBags
         InventoryModelRect frame = window.Frame;
         Control panel = _layout.Surface(parent: _owner.Content, name: "Bag_" + window.Item.Id.ToString(
                 provider: CultureInfo.InvariantCulture), frame: frame, opacity: 1);
-        panel.ZIndex = 2;
+        panel.ZIndex = InventoryLayers.BagWindow;
         _bagPanels[window.Item.Id] = panel;
         string title = _owner.Art?.Name(item: window.Item) ?? window.Item.Definition;
         var grip = new Button { Name = "MoveBag", Text = title, TooltipText = "Move " + title };

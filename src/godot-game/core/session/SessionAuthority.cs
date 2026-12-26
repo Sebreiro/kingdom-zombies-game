@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
 using System.Threading;
+using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Projections;
@@ -30,9 +31,27 @@ internal sealed class SessionAuthority
                 identity: identity));
     }
 
+    /// <summary>
+    /// Reads the public world. It is built once for each publication: every reader of the same one gets the same
+    /// document.
+    /// </summary>
     internal (FoundationSnapshot roster, JsonElement world)? ReadRunPublic()
     {
-        return UnderInventoryAuthority(action: RunProjections.Public);
+        return UnderInventoryAuthority(action: root =>
+        {
+            if (root is null)
+            {
+                return null;
+            }
+
+            if (!ReferenceEquals(objA: _publicSource, objB: root))
+            {
+                _publicWorld = RunProjections.Public(root: root);
+                _publicSource = root;
+            }
+
+            return _publicWorld;
+        });
     }
 
     internal (long revision, ImmutableArray<(string scope, long generation, long token, JsonElement header,
@@ -83,7 +102,7 @@ internal sealed class SessionAuthority
         {
             RunPublication root = Publication;
             (string survivorId, long generation, long deathGeneration)? control = RunProjections.Control(
-                    root: Active ? root : null, identity: identity);
+                    root: Open ? root : null, identity: identity);
             if (control is not { generation: > 0 } lease || lease.generation != key.epoch
                     || !StringComparer.Ordinal.Equals(x: lease.survivorId, y: key.survivor))
             {
@@ -160,6 +179,13 @@ internal sealed class SessionAuthority
             }
 
             RunPublication current = Publication;
+            if (current.Campaign.Ended)
+            {
+                return [.. requests.Select(selector: request => new SuccessionOutcome(
+                        status: SuccessionStatus.Defeated, view: RunSuccession.Read(current: current,
+                                binding: request.BindingId)))];
+            }
+
             SuccessionBatch batch = RunSuccession.Prepare(current: current, requests: requests,
                     acknowledgments: RespawnReceipts);
             bool published = ReferenceEquals(objA: current.Succession, objB: batch.State)
@@ -175,21 +201,22 @@ internal sealed class SessionAuthority
         lock (Gate)
         {
             RunPublication current = Publication;
-            if (!Active || position < -RunWorld.TravelLimitSubunits || position > RunWorld.TravelLimitSubunits
-                    || facing is not (-1 or 1)
-                    || health <= 0 || health > current.Definitions.MaximumHealth
-                    || current.Population.Survivors.Any(predicate: item => StringComparer.Ordinal.Equals(
-                            x: item.Id, y: id)))
-            {
-                return false;
-            }
-
             var hostile = new RunSurvivor(id: id, positionSubunits: 0, facing: facing, health: health,
                     stamina: current.Definitions.MaximumStamina, role: "hostile")
             {
                 Hostile = true,
                 PositionSubunitsExact = position,
             };
+            if (!Open || position < -RunWorld.TravelLimitSubunits || position > RunWorld.TravelLimitSubunits
+                    || facing is not (-1 or 1)
+                    || health <= 0 || health > ActorProfile.Of(definitions: current.Definitions, survivor: hostile)
+                            .MaximumHealth
+                    || current.Population.Survivors.Any(predicate: item => StringComparer.Ordinal.Equals(
+                            x: item.Id, y: id)))
+            {
+                return false;
+            }
+
             RunWorld world = current.World.WithHostiles(hostiles: current.World.Hostiles.Add(item:
                     new WorldHostile(id: id, contact: current.World.ActorContact(survivor: hostile))));
             return _owner.Revisions.TryPublish(participants: current.Snapshot.Participants, world: world,
@@ -212,9 +239,13 @@ internal sealed class SessionAuthority
             RunPublication current = Publication;
             RunSurvivor? survivor = current.Population.Survivors.FirstOrDefault(predicate: item =>
                     StringComparer.Ordinal.Equals(x: item.Id, y: survivorId));
-            if (!Active || survivor is null || survivor.Health <= 0 || health <= 0
-                    || health > current.Definitions.MaximumHealth || stamina < 0
-                    || stamina > current.Definitions.MaximumStamina
+            if (!Open || survivor is null || survivor.Health <= 0)
+            {
+                return false;
+            }
+
+            var profile = ActorProfile.Of(definitions: current.Definitions, survivor: survivor);
+            if (health <= 0 || health > profile.MaximumHealth || stamina < 0 || stamina > profile.MaximumStamina
                     || health == survivor.Health && stamina == survivor.Stamina)
             {
                 return false;
@@ -250,7 +281,7 @@ internal sealed class SessionAuthority
     {
         lock (Gate)
         {
-            return Active && candidate is not null && _owner.Revisions.TryPublish(
+            return Open && candidate is not null && _owner.Revisions.TryPublish(
                     participants: _owner.Snapshot.Participants, world: candidate);
         }
     }
@@ -258,11 +289,16 @@ internal sealed class SessionAuthority
     private readonly FoundationSession _owner;
     private RunInventory? _announcedInventory;
     private long _announcedInventoryVersion;
+    private RunPublication? _publicSource;
+    private (FoundationSnapshot roster, JsonElement world)? _publicWorld;
     private Lock Gate => _owner.Gate;
     private ref ImmutableDictionary<(string binding, long epoch), SuccessionAck> RespawnReceipts =>
             ref _owner.RespawnReceipts;
     private RunPublication Publication => _owner.Publication;
     private bool Active => _owner.Active;
+
+    /// <summary>Is true while the session is active and the run has not ended.</summary>
+    private bool Open => _owner.Active && !_owner.Publication.Campaign.Ended;
 
     private FoundationParticipantState? ReadyActor(RunPublication current, string bindingId)
     {

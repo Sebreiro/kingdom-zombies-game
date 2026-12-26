@@ -182,6 +182,7 @@ internal sealed class StyleTheme
         AddLabel(type: "Label", font: _font, size: TextSize, spacing: 5, color: StylePalette.Text);
         AddLabel(type: "Body", font: _font, size: TextSize, spacing: 5, color: StylePalette.Text);
         AddLabel(type: "QuietLabel", font: _font, size: TextSize, spacing: 5, color: StylePalette.TextQuiet);
+        AddLabel(type: "DisabledLabel", font: _font, size: TextSize, spacing: 5, color: StylePalette.TextDisabled);
         AddLabel(type: "ControlLabel", font: _font, size: 20, spacing: 7, color: StylePalette.Text);
         AddLabel(type: "Heading", font: Bold(spacing: 0), size: 24, spacing: 1, color: StylePalette.Text);
         AddLabel(type: "TapeLabel", font: Bold(spacing: 1), size: TextSize, spacing: 1, color: StylePalette.OnTape);

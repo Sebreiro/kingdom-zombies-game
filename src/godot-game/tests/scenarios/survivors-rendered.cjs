@@ -83,9 +83,10 @@ function copy(id, values = {}) {
 // before the current epoch's camp scope arrives (UIC-04).
 const pendingCopy = new Set(['Opening inventory…', 'Opening stash page…', copy('camp.pending.opening')]);
 // Every observed run text (FoundationDrawObserver): the HUD, workspace, spectator card, transfer notice, camp window,
-// site panel and camp world cue layers, the world help and each roster row.
-const textLayers = new RegExp('^(?:(?:RunHud|InventoryWorkspace|SpectatorCard|ControlTransferred|CampWindow|SitePanel'
-  + '|CampCues)(?:/|$)|Hint$|Roster/[^/]+$)');
+// site panel, camp world cue and campaign layers, the world help and each roster row. Only a player name on the map may
+// be cut, and campaign-window.cjs judges its width; the own line (Own_) has no name and must be whole.
+const textLayers = new RegExp('^(?!CampaignMap/Body/Picture/Player_\\d+$)(?:(?:RunHud|InventoryWorkspace|SpectatorCard|ControlTransferred|CampWindow|SitePanel'
+  + '|CampCues|MapStrip|CampaignMap|RallyPanel|OutcomeCard|DefeatScreen)(?:/|$)|Hint$|Roster/[^/]+$)');
 // FoundationInventoryWorkspace.PointerMove starts a drag once the pointer is this far from the press.
 const dragStart = 4;
 
@@ -125,16 +126,22 @@ function escaping(shown, draw) {
     && (outside(edges(entry), screen) || outside(edges(entry), entry.bounds)));
 }
 
-// FoundationAppearance builds one subject per frame after the player's own, so for a few frames of a new world some
-// characters are missing (as in Run 3 combat-ready-14 and combat-fired-15). A settled world view draws every world
-// actor and corpse with its visible authored node.
+// FoundationAppearanceCrowd builds the figures near the camera over several frames, the player's own first, so for a few
+// frames of a new world some characters are missing (as in Run 3 combat-ready-14 and combat-fired-15). A settled world
+// view draws every world actor, corpse and zombie near the camera, living or dead, with its visible authored node. A row
+// 27 u or more from the camera needs no figure: figures reach 28 u, the drawn state is up to 100 ms behind, and the view
+// ends at 16 u. A row without a place counts as near. The public chunks of the zombies hold places in steps of 10.
+const zombiesOf = (world, kind) => (world[kind] ?? []).flatMap(({Ids, X}) => Ids.map((Id, index) => ({Id,
+  X: X[index] * 10})));
 function builtAppearance(draw) {
   const world = draw?.input?.survivors?.World;
   if (!world || typeof world !== 'object') return true;
-  const drawn = (kind, id) => (draw.appearance ?? []).some(art => art.kind === kind && String(art.id) === String(id)
-    && art.visible === true);
-  return (world.Actors ?? []).every(entry => drawn('Actors', entry.Id))
-    && (world.Corpses ?? []).every(entry => drawn('Corpses', entry.Id));
+  const far = entry => Math.abs((entry.X - (world.OriginX ?? 0)) * 16 / 1000 - draw.cameraX) >= 27 * 16;
+  const drawn = new Set((draw.appearance ?? []).filter(art => art.visible === true)
+    .map(art => art.kind + ' ' + art.id));
+  const built = (kind, rows) => rows.every(entry => far(entry) || drawn.has(kind + ' ' + entry.Id));
+  return ['Actors', 'Corpses'].every(kind => built(kind, world[kind] ?? []))
+    && ['Hostiles', 'Bodies'].every(kind => built(kind, zombiesOf(world, kind)));
 }
 
 // The bands of the two full-screen layers, the inventory and the camp window, at 1280x720 (spec 17.6,
@@ -252,10 +259,11 @@ function settledView(draw) {
   });
 }
 
-async function open(context, roles) {
+async function open(context, roles, prepare = null) {
   assert.equal(process.platform, 'win32', 'saved physical procedure needs Windows');
   const state = await native.open(context, true);
   try {
+    await prepare?.(state);
     for (const role of roles) await native.launch(state, role);
     await render.until(state.peers, () => state.peers.every(peer => last(peer)?.drawn), 'current native root draws');
     state.input = render.driver(state, state.peers);
@@ -533,6 +541,8 @@ async function picture(state, peer, label, predicate, minimumFrame = 0) {
   return {draw, image};
 }
 
+// `finish` names the record of the physical input too, which its driver writes when it closes.
+const endFiles = [...native.endFiles, render.inputRecord];
 function finish(state, id, peers, start, observations, pictures) {
   const interactions = state.input.records.slice(start);
   assert(interactions.some(row => row.method === method && ['key', 'click', 'pointer', 'text'].includes(row.action)),
@@ -585,7 +595,7 @@ async function drag(state, peer, from, to, held = async () => null) {
   } finally { await pointer(state, peer, to, 'left', false); }
 }
 
-module.exports = {open, close, reset, enter, join, menu, key, last, after, committed, focus, send, press, tap,
+module.exports = {open, close, reset, endFiles, enter, join, menu, key, last, after, committed, focus, send, press, tap,
   pointer, look, click, choose, control, named, title, within, actor, own, nearby, item, external, moveUntil, picture,
   finish, stash, bagWindow, drag, settledView, bandsKept, vitalsKept, inTooltip, copy, itemPress, pressMark, pressSince,
   explainPress, fixture: native.inject, privacy: native.privacy, motionInterval: native.motionInterval,

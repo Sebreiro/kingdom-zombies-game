@@ -173,10 +173,10 @@ public sealed class SurvivorsLoadTests
         if (heavyMoney)
         {
             return FoundationSession.CreateFromResources(sessionId: "load", playerId: "host",
-                    actorId: "actor", read: HeavyMoney);
+                    actorId: "actor", secret: "load", read: HeavyMoney);
         }
 
-        return new FoundationSession(sessionId: "load", playerId: "host", actorId: "actor");
+        return new FoundationSession(sessionId: "load", playerId: "host", actorId: "actor", secret: "load");
     }
 
     private static FoundationSession Loaded(int quantity)

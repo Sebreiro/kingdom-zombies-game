@@ -35,28 +35,43 @@ internal sealed class RigActor : IDisposable
         _layers = new RigLayers(rig: _rig, gateway: gateway);
         _tree.Active = true;
         _tree.Advance(delta: 0);
+        Body = body;
     }
 
-    /// <summary>Reads the numbers the motion needs from the rig; the offset is the actor's own.</summary>
-    internal RigFacts Facts(double offset, double collapseMilliseconds)
+    internal string Body { get; }
+
+    /// <summary>Takes the rig off its actor and out of the world, so that it can wait for another one.</summary>
+    internal void Leave()
     {
         _gateway.RequireThread();
-        float[] pack = _rig.GetMeta(name: "bag_front").AsFloat32Array();
-        return new RigFacts
+        _rig.Visible = false;
+        _rig.GetParent().RemoveChild(node: _rig);
+    }
+
+    /// <summary>
+    /// Gives a rig that has waited to another actor. Nothing of the last one stays: it wears nothing, and its tree
+    /// stands like that of a new rig. The step that ends a fade still shows the old pose, so an empty one follows.
+    /// </summary>
+    internal void Enter(Node2D root)
+    {
+        _gateway.RequireThread();
+        root.AddChild(node: _rig);
+        _rig.Visible = true;
+        _layers.Wear(layers: [], crowned: false);
+        _layers.Show(frame: new RigFrame());
+        _head.Scale = Vector2.One;
+        _headSide = 1;
+        _rested = 0;
+        _tree.Set(property: _locoRequest, value: RigNames.Idle);
+        for (int index = 0; index < _blends.Length; index++)
         {
-            Walk = Cycle(gait: "walk"),
-            Jog = Cycle(gait: "jog"),
-            Run = Cycle(gait: "run"),
-            Back = Cycle(gait: "back"),
-            Punch = Number(key: "contact_punch"),
-            Thrust = Number(key: "contact_thrust"),
-            Swing = Number(key: "contact_swing"),
-            Second = Number(key: "contact_second"),
-            PackFront = pack[0],
-            PackBack = pack[1],
-            Offset = offset,
-            CollapseMilliseconds = collapseMilliseconds,
-        };
+            _shown[index] = 0;
+            _tree.Set(property: _blends[index], value: 0f);
+        }
+
+        _tree.Advance(delta: RestSeconds);
+        _tree.Advance(delta: 0);
+        (_loco, _fidget, _act, _full) = (null, null, null, null);
     }
 
     internal void Wear(ImmutableArray<EquipmentProjectionLayer> layers, bool crowned)
@@ -190,18 +205,6 @@ internal sealed class RigActor : IDisposable
             Request(node: _fullRequest, input: act, current: ref _full);
             _tree.Set(property: _fullSeek, value: (float)frame.ActSeek);
         }
-    }
-
-    private RigCycle Cycle(string gait)
-    {
-        float[] steps = _rig.GetMeta(name: "steps_" + gait).AsFloat32Array();
-        return new RigCycle(stride: Number(key: "stride_" + gait) / RigNames.RigPixelsPerUnit, near: steps[0],
-                far: steps[2]);
-    }
-
-    private double Number(string key)
-    {
-        return _rig.GetMeta(name: key).AsDouble();
     }
 
     private void Request(StringName node, string? input, ref string? current)

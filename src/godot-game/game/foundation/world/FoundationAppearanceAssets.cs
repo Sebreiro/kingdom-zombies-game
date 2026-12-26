@@ -59,6 +59,17 @@ internal sealed class FoundationAppearanceAssets : IDisposable
         }
     }
 
+    /// <summary>Gets the numbers that move an actor of a body. The name of its node makes the offset its own.</summary>
+    internal RigFacts Facts(string body, string node)
+    {
+        _gateway.RequireThread();
+        return Rigs.Facts(body: body) with
+        {
+            Offset = RigBodies.Hash(text: node) % 1000 / 1000.0,
+            CollapseMilliseconds = CollapseMilliseconds,
+        };
+    }
+
     internal byte[]? Read(string path)
     {
         _gateway.RequireThread();

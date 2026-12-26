@@ -6,7 +6,9 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
 using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
@@ -47,16 +49,18 @@ internal sealed class FoundationCampWorld : IDisposable
 
     /// <summary>
     /// Gets <c>{id}:{partKey}</c> for every drawn structure, plant layer count, clearing state, portal state, animal
-    /// clip or sprite, carcass sprite and archer body (frames.ndjson evidence).
+    /// clip or sprite, carcass sprite and archer body (frames.ndjson evidence). The entry of a carcass ends with the
+    /// layer of its sprite.
     /// </summary>
     internal IReadOnlyList<string> Drawn => _drawn.AsReadOnly();
 
     /// <summary>
     /// Reconciles the camp art of one public world: creates missing nodes, updates present ones and frees absent
     /// ones. The placeholder Building polygon hides while a Main row is drawn. A malformed row or pack hides the camp
-    /// layer and records its code instead of throwing into the frame.
+    /// layer and records its code instead of throwing into the frame. The guards aim at the characters of the newest
+    /// typed frame, which has the zombies too.
     /// </summary>
-    internal void Project(JsonElement world, long elapsed)
+    internal void Project(JsonElement world, long elapsed, EquipmentProjectionFrame? newest)
     {
         _gateway.RequireThread();
         _drawn.Clear();
@@ -73,7 +77,7 @@ internal sealed class FoundationCampWorld : IDisposable
                 ProjectSite(site: site, art: art, scene: scene);
             }
 
-            ProjectRows(world: world, art: art, scene: scene, sites: sites);
+            ProjectRows(world: world, art: art, scene: scene, sites: sites, newest: newest);
             if (_world.GetNodeOrNull<Node2D>(path: "Building") is { } building)
             {
                 building.Visible = !sites.Any(predicate: site => site.Kind is "Main");
@@ -108,7 +112,8 @@ internal sealed class FoundationCampWorld : IDisposable
     }
 
     /// <summary>Draws the plants, portals, wildlife, carcass piles and archers of one world.</summary>
-    private void ProjectRows(JsonElement world, Art art, Scene scene, ImmutableArray<Site> sites)
+    private void ProjectRows(JsonElement world, Art art, Scene scene, ImmutableArray<Site> sites,
+            EquipmentProjectionFrame? newest)
     {
         _gateway.RequireThread();
         foreach (JsonElement row in Rows(world: world, name: "Plants"))
@@ -135,13 +140,8 @@ internal sealed class FoundationCampWorld : IDisposable
                 .Select(selector: row => (row.GetProperty(propertyName: "Id").GetInt64(),
                         row.GetProperty(propertyName: "X").GetDecimal(),
                         row.GetProperty(propertyName: "Y").GetDecimal() - scene.GroundY))];
-        var actors = new Dictionary<string, (double X, double Y)>(comparer: StringComparer.Ordinal);
-        foreach (JsonElement row in Rows(world: world, name: "Actors"))
-        {
-            _ = actors.TryAdd(key: row.GetProperty(propertyName: "Id").GetString() ?? "",
-                    value: (row.GetProperty(propertyName: "X").GetDouble(),
-                            row.GetProperty(propertyName: "Y").GetDouble()));
-        }
+        Dictionary<string, (double X, double Y)> actors = (newest?.Actors ?? []).ToDictionary(
+                keySelector: actor => actor.Id, elementSelector: actor => actor.At, comparer: StringComparer.Ordinal);
 
         foreach (JsonElement row in Rows(world: world, name: "Guards"))
         {
@@ -242,9 +242,9 @@ internal sealed class FoundationCampWorld : IDisposable
             string key = CampArtLayout.Stump(trunk: trunk.Part);
             AtlasTexture texture = _assets.Part(pack: Art.Environment, key: key);
             float size = (float)CampArtScale.Pixels(factor: CampArtScale.Of(pack: Art.Environment, key: key));
-            _ = Sprite(parent: group, texture: texture, position: new Vector2(x: pivot.X
+            Sprite(parent: group, texture: texture, position: new Vector2(x: pivot.X
                     - (float)(CampArtLayout.TrunkMiddle(part: key) * size), y: (CampArtLayout.TreeMargin
-                            - texture.Region.Size.Y) * size), facing: 1, scale: size);
+                            - texture.Region.Size.Y) * size), facing: 1, scale: size).ZIndex = CampArtSprite.Layer;
             return;
         }
 
@@ -283,10 +283,21 @@ internal sealed class FoundationCampWorld : IDisposable
                 provider: CultureInfo.InvariantCulture));
     }
 
-    /// <summary>Draws an Active portal's authored back and front, or the final frame of its destroying clip.</summary>
+    /// <summary>
+    /// Draws a standing portal's authored back and front, or the final frame of its destroying clip. While that clip
+    /// plays, the campaign view draws the portal alone.
+    /// </summary>
     private void ProjectPortal(JsonElement row, Art art, Scene scene)
     {
         _gateway.RequireThread();
+        if (PortalStage.Of(health: row.GetProperty(propertyName: "Health").GetDecimal(),
+                maximum: row.GetProperty(propertyName: "Maximum").GetDecimal(),
+                destroyedAt: row.GetProperty(propertyName: "DestroyedAt") is { ValueKind: JsonValueKind.Number } time
+                        ? time.GetInt64() : null, elapsed: scene.Elapsed) is { Stage: "Destroying" })
+        {
+            return;
+        }
+
         string id = row.GetProperty(propertyName: "Id").GetString() ?? "";
         CampPortalArt portal = art.Portal(row: row);
         string name = NodeName(prefix: "Portal", id: id);
@@ -348,7 +359,8 @@ internal sealed class FoundationCampWorld : IDisposable
 
         _groups.Place(name: name, position: new Vector2(x: scene.Local(x: row.GetProperty(propertyName: "X")
                 .GetDecimal()), y: scene.Height(y: row.GetProperty(propertyName: "Y").GetDecimal())));
-        _drawn.Add(item: id + ":" + sprite.Id);
+        _drawn.Add(item: id + ":" + sprite.Id + ":layer-" + _root.GetNode<Node2D>(path: name).GetChild<Sprite2D>(idx: 0)
+                .ZIndex.ToString(provider: CultureInfo.InvariantCulture));
     }
 
     /// <summary>
@@ -427,9 +439,10 @@ internal sealed class FoundationCampWorld : IDisposable
         _gateway.RequireThread();
         float scale = (float)CampArtScale.Pixels(factor: sprite.Factor);
         int facing = sprite.Flip ? -1 : 1;
-        _ = Sprite(parent: group, texture: _assets.Common(spriteId: sprite.Id), position: new Vector2(
+        Sprite2D drawn = Sprite(parent: group, texture: _assets.Common(spriteId: sprite.Id), position: new Vector2(
                 x: (float)(facing * sprite.OffsetX * scale), y: (float)(sprite.OffsetY * scale)), facing: facing,
                 scale: scale);
+        drawn.ZIndex = sprite.Z;
     }
 
     /// <summary>

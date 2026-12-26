@@ -548,5 +548,6 @@ async function reset(state) {
 }
 
 module.exports = {open, close, reset, budgetMs, recipes, fixture, columnFaults, requireColumn, bodyInset,
+  endFiles: [/^inspection-cleanup\.json$/, /^terminal\.json$/],
   cases:Object.fromEntries(handoff.map(id => ['asset-pipeline.' + id, state => perform(state, id)]))};
 

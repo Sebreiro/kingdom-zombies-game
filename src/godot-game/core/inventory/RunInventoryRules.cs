@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
 using KingdomZombies.Core.Content;
@@ -18,18 +19,17 @@ internal static class RunInventoryRules
             return false;
         }
 
-        var items = new Dictionary<long, InventoryItem>();
-        foreach (InventoryItem item in inventory.Items)
+        if (Counted(inventory: inventory) is not (int worn, int dead, int cells))
         {
-            if (item.Id <= 0 || item.Id >= inventory.NextItemId || !items.TryAdd(key: item.Id, value: item))
-            {
-                return false;
-            }
+            return false;
         }
 
-        var equipment = new Dictionary<Equipment, string>();
-        var corpses = new Dictionary<Equipment, string>();
-        var occupied = new HashSet<(GridKind kind, long id, int x, int y)>();
+        var living = population.Survivors.Where(predicate: survivor => survivor.Health > 0)
+                .Select(selector: survivor => survivor.Id).ToHashSet(comparer: StringComparer.Ordinal);
+        var equipment = new Dictionary<Equipment, string>(capacity: worn);
+        var corpses = new Dictionary<Equipment, string>(capacity: dead);
+        var occupied = new HashSet<(GridKind kind, long id, int x, int y)>(capacity: cells);
+        var sources = new Dictionary<string, bool>(comparer: StringComparer.Ordinal);
         foreach (InventoryItem item in inventory.Items)
         {
             if (!definitions.Items.TryGetValue(key: item.DefinitionId, value: out ItemDefinition? current))
@@ -45,14 +45,15 @@ internal static class RunInventoryRules
 
             bool valid = item.Location switch
             {
-                Equipment slot => SlotAccepts(location: slot, definition: rule, population: population)
+                Equipment slot => AcceptsDefinition(slot: slot.Slot, definition: rule)
+                        && living.Contains(item: slot.SurvivorId)
                         && equipment.TryAdd(key: slot, value: rule.Id),
-                CorpseEquipment corpse => CorpseSlotAccepts(location: corpse, definition: rule)
+                CorpseEquipment corpse => CorpseSlotAccepts(location: corpse, definition: rule, known: sources)
                         && corpses.TryAdd(key: new Equipment(survivorId: corpse.CorpseId,
                                 slot: corpse.Slot), value: rule.Id),
                 GridCell cell => AddGridPlacement(cell: cell, definition: rule,
-                        bounds: GridBounds(inventory: inventory, cell: cell, items: items), occupied: occupied),
-                Ground ground => IsPileId(pileId: ground.PileId),
+                        bounds: GridBounds(inventory: inventory, cell: cell), occupied: occupied),
+                Ground ground => IsPileId(pileId: ground.PileId, known: sources),
                 AnimalBody body => IsPileId(pileId: body.AnimalId)
                         && StringComparer.Ordinal.Equals(x: rule.Id, y: definitions.Camp.Wildlife.MeatItemId),
                 _ => false,
@@ -64,7 +65,7 @@ internal static class RunInventoryRules
         }
 
         return ValidHandPairs(equipment: equipment) && ValidHandPairs(equipment: corpses)
-                && ValidContainerDepth(items: items, maximum: inventory.SavedLayout?.MaximumContainerLevels
+                && ValidContainerDepth(inventory: inventory, maximum: inventory.SavedLayout?.MaximumContainerLevels
                         ?? definitions.MaximumContainerLevels);
     }
 
@@ -88,10 +89,9 @@ internal static class RunInventoryRules
             return false;
         }
 
-        var known = current.Items.ToDictionary(keySelector: item => item.Id);
         foreach (InventoryItem item in candidate.Items)
         {
-            if (item.Id < current.NextItemId && (!known.TryGetValue(key: item.Id, value: out InventoryItem? old)
+            if (item.Id < current.NextItemId && (current.Find(itemId: item.Id) is not { } old
                     || !StringComparer.Ordinal.Equals(x: old.DefinitionId, y: item.DefinitionId)
                     || old.StorageGrid != item.StorageGrid))
             {
@@ -115,9 +115,41 @@ internal static class RunInventoryRules
         return IsPileId(pileId: location.CorpseId) && AcceptsDefinition(slot: location.Slot, definition: definition);
     }
 
+    private static readonly FrozenSet<string> _slots =
+            RunDefinitions.EquipmentSlots.ToFrozenSet(comparer: StringComparer.Ordinal);
+
+    /// <summary>
+    /// Counts the items that people wear, that corpses wear and that lie in a grid. Null when an ID is outside of the
+    /// issued ones or stands twice.
+    /// </summary>
+    private static (int worn, int dead, int cells)? Counted(RunInventory inventory)
+    {
+        (int worn, int dead, int cells) = (0, 0, 0);
+        foreach (InventoryItem item in inventory.Items)
+        {
+            if (item.Id <= 0 || item.Id >= inventory.NextItemId)
+            {
+                return null;
+            }
+
+            worn += item.Location is Equipment ? 1 : 0;
+            dead += item.Location is CorpseEquipment ? 1 : 0;
+            cells += item.Location is GridCell ? 1 : 0;
+        }
+
+        return inventory.RepeatsAnId ? null : (worn, dead, cells);
+    }
+
+    private static bool CorpseSlotAccepts(CorpseEquipment location, ItemDefinition definition,
+            Dictionary<string, bool> known)
+    {
+        return IsPileId(pileId: location.CorpseId, known: known)
+                && AcceptsDefinition(slot: location.Slot, definition: definition);
+    }
+
     private static bool AcceptsDefinition(string slot, ItemDefinition definition)
     {
-        return RunDefinitions.EquipmentSlots.Contains(value: slot, comparer: StringComparer.Ordinal)
+        return _slots.Contains(item: slot)
                 && (StringComparer.Ordinal.Equals(x: definition.Slot, y: slot)
                         || definition.Slot is "either-logical-hand" && slot is "left-hand" or "right-hand");
     }
@@ -129,14 +161,13 @@ internal static class RunInventoryRules
                         ? item.Condition >= 0 && item.Condition <= maximum : item.Condition is null);
     }
 
-    private static GridSize? GridBounds(RunInventory inventory, GridCell cell,
-            Dictionary<long, InventoryItem> items)
+    private static GridSize? GridBounds(RunInventory inventory, GridCell cell)
     {
         return cell switch
         {
             StashCell stash when stash.Page >= 0 && stash.Page < inventory.StashPageCount =>
                     inventory.StashGrid,
-            ContainerCell container => items.GetValueOrDefault(key: container.ContainerId)?.StorageGrid,
+            ContainerCell container => inventory.Find(itemId: container.ContainerId)?.StorageGrid,
             _ => null,
         };
     }
@@ -167,6 +198,23 @@ internal static class RunInventoryRules
         return true;
     }
 
+    /// <summary>Checks each ID once; the items of one corpse or pile share it.</summary>
+    private static bool IsPileId(string pileId, Dictionary<string, bool> known)
+    {
+        if (string.IsNullOrEmpty(value: pileId))
+        {
+            return false;
+        }
+
+        if (!known.TryGetValue(key: pileId, value: out bool valid))
+        {
+            valid = IsPileId(pileId: pileId);
+            known.Add(key: pileId, value: valid);
+        }
+
+        return valid;
+    }
+
     private static bool IsPileId(string pileId)
     {
         if (string.IsNullOrWhiteSpace(value: pileId))
@@ -185,52 +233,31 @@ internal static class RunInventoryRules
         }
     }
 
-    private static bool ValidContainerDepth(Dictionary<long, InventoryItem> items, int maximum)
+    /// <summary>
+    /// Is true when each container reaches a place outside of all containers within the allowed levels. A ring of
+    /// containers never reaches one. No chain is longer than the number of items, so that number ends a ring also when
+    /// a save allows more levels. The placement check ran before, so every container of an item exists.
+    /// </summary>
+    private static bool ValidContainerDepth(RunInventory inventory, int maximum)
     {
-        var depths = new Dictionary<long, int>();
-        foreach (InventoryItem item in items.Values)
+        int most = Math.Min(val1: maximum, val2: inventory.Items.Length);
+        foreach (InventoryItem item in inventory.Items)
         {
-            if (item.StorageGrid.HasValue
-                    && !SaveDepth(item: item, items: items, depths: depths, maximum: maximum))
+            if (!item.StorageGrid.HasValue)
+            {
+                continue;
+            }
+
+            int levels = 1;
+            for (InventoryItem? current = item; levels <= most && current?.Location is ContainerCell cell; levels++)
+            {
+                current = inventory.Find(itemId: cell.ContainerId);
+            }
+
+            if (levels > most)
             {
                 return false;
             }
-        }
-
-        return true;
-    }
-
-    private static bool SaveDepth(InventoryItem item, Dictionary<long, InventoryItem> items,
-            Dictionary<long, int> depths, int maximum)
-    {
-        var pending = new List<long>();
-        var visited = new HashSet<long>();
-        InventoryItem current = item;
-        while (!depths.ContainsKey(key: current.Id) && current.Location is ContainerCell cell)
-        {
-            if (!visited.Add(item: current.Id) || pending.Count >= maximum)
-            {
-                return false;
-            }
-
-            pending.Add(item: current.Id);
-            current = items[cell.ContainerId];
-        }
-
-        if (!depths.TryGetValue(key: current.Id, value: out int depth))
-        {
-            depth = 1;
-            depths.Add(key: current.Id, value: depth);
-        }
-
-        if (pending.Count > maximum - depth)
-        {
-            return false;
-        }
-
-        for (int index = pending.Count - 1; index >= 0; index--)
-        {
-            depths.Add(key: pending[index], value: ++depth);
         }
 
         return true;

@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -16,7 +18,8 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// category, then the nearer and the ordinally smaller one, reserves by ID exactly the items it can carry, walks
 /// there (Stage 0), picks them up within reach while its load is below the return threshold and carries the cargo
 /// to the stash (Stage 1, Hauling foundation.stash), where only cargo IDs are deposited. It keeps its role and
-/// personal stacks, decides only Idle, Hauling and Guarding records and never edits another survivor's record.
+/// personal stacks, decides only Idle, Hauling and Guarding records and never edits another survivor's record. A
+/// warrior whose side is attacked starts no trip, and its trip without cargo ends (specification 7.3).
 /// </summary>
 internal static class HaulDuty
 {
@@ -65,11 +68,12 @@ internal static class HaulDuty
 
         /// <summary>
         /// Starts a trip from an Idle or at-post record in daylight: held cargo goes to the stash first, a full
-        /// load starts nothing, otherwise the best source with a non-empty fit plan is reserved and approached.
+        /// load starts nothing, otherwise the best source with a non-empty fit plan is reserved and approached. A
+        /// warrior whose side is attacked stays at its post, also with cargo.
         /// </summary>
         internal CampPolicyOutcome? Start(CampActivity activity)
         {
-            if (_context.Night)
+            if (_context.Night || _context.Board.Attacked(context: _context, survivor: _survivor))
             {
                 return null;
             }
@@ -85,7 +89,8 @@ internal static class HaulDuty
                 return null;
             }
 
-            foreach ((WorldAnchor anchor, ImmutableArray<InventoryItem> available) in Choices())
+            foreach ((WorldAnchor anchor, ImmutableArray<InventoryItem> available) in Choices()
+                    .Where(predicate: choice => choice.available.Any(predicate: Fits)))
             {
                 ImmutableArray<InventoryItem> kept = RunCampLoot.Plan(bundle: _bundle,
                         definitions: _definitions, survivorId: _survivor.Id, candidates: available,
@@ -112,10 +117,16 @@ internal static class HaulDuty
         /// Continues Stage 0: reservations outside the source are released; with the source or its reserved items
         /// gone, or with a load already at the current return threshold (a threshold lowered under a restored trip,
         /// AC-44), the trip ends and any cargo heads to the stash; within reach the reserved items are picked in
-        /// (rank, ID) order up to the load threshold, the rest released, and the cargo heads to the stash.
+        /// (rank, ID) order up to the load threshold, the rest released, and the cargo heads to the stash. The trip of
+        /// a warrior whose side is attacked ends before all this: only cargo that it already holds goes to the stash.
         /// </summary>
         internal CampPolicyOutcome Fetch(CampActivity activity)
         {
+            if (_context.Board.Attacked(context: _context, survivor: _survivor))
+            {
+                return Carry(activity: activity);
+            }
+
             string source = activity.TargetId ?? string.Empty;
             RunInventory inventory = _bundle.Inventory;
             CampPeopleState people = _bundle.Camp.People;
@@ -133,10 +144,8 @@ internal static class HaulDuty
 
             UsePeople(people: people);
             RunWorld world = _bundle.World;
-            if (RunCampLoot.Sources(world: world).Where(predicate: anchor => StringComparer.Ordinal.Equals(
-                    x: anchor.Id, y: source)).Cast<WorldAnchor?>().FirstOrDefault() is not { } found
-                    || mine.IsEmpty || RunCampLoot.Full(inventory: inventory, definitions: _definitions,
-                            survivorId: _survivor.Id))
+            if (RunCampLoot.SourceAt(world: world, sourceId: source) is not { } found || mine.IsEmpty
+                    || RunCampLoot.Full(inventory: inventory, definitions: _definitions, survivorId: _survivor.Id))
             {
                 return Carry(activity: activity);
             }
@@ -177,25 +186,37 @@ internal static class HaulDuty
         private readonly RunSurvivor _survivor;
         private readonly RunDefinitions _definitions;
         private readonly decimal _x;
+        private readonly Dictionary<string, bool> _fits = new(comparer: StringComparer.Ordinal);
         private CampBundle _bundle;
 
         /// <summary>
-        /// Lists the permitted sources with unclaimed items, by best category rank, then distance, then ordinal ID,
-        /// each with its available items in (rank, ID) order.
+        /// Lists the permitted sources with unclaimed items from the shared board, by best category rank, then
+        /// distance, then ordinal ID, each with its available items in (rank, ID) order.
         /// </summary>
-        private (WorldAnchor anchor, ImmutableArray<InventoryItem> available)[] Choices()
+        private IEnumerable<(WorldAnchor anchor, ImmutableArray<InventoryItem> available)> Choices()
         {
-            RunInventory inventory = _bundle.Inventory;
-            CampPeopleState people = _bundle.Camp.People;
-            return [.. RunCampLoot.Sources(world: _bundle.World)
-                    .Where(predicate: anchor => Allowed(targetX: anchor.Contact.X))
-                    .Select(selector: anchor => (anchor, available: RunCampLoot.Available(inventory: inventory,
-                            definitions: _definitions, people: people, sourceId: anchor.Id)))
-                    .Where(predicate: choice => !choice.available.IsEmpty)
-                    .OrderBy(keySelector: choice => RunCampLoot.Rank(definitions: _definitions,
-                            item: choice.available[0]))
+            return _context.Board.Choices(bundle: _bundle, definitions: _definitions, x: _x, permits: Allowed)
+                    .OrderBy(keySelector: choice => choice.rank)
                     .ThenBy(keySelector: choice => Math.Abs(value: choice.anchor.Contact.X - _x))
-                    .ThenBy(keySelector: choice => choice.anchor.Id, comparer: StringComparer.Ordinal)];
+                    .ThenBy(keySelector: choice => choice.anchor.Id, comparer: StringComparer.Ordinal)
+                    .Select(selector: choice => (choice.anchor, choice.available));
+        }
+
+        /// <summary>
+        /// Is true when the survivor has a free cell for an item of this kind before a new trip. A trip starts without
+        /// cargo, so nothing merges, and a source in which no item fits gives an empty plan. All items of one kind
+        /// need the same cells, so one search per kind is enough.
+        /// </summary>
+        private bool Fits(InventoryItem item)
+        {
+            if (!_fits.TryGetValue(key: item.DefinitionId, value: out bool fits))
+            {
+                fits = RunCombatRefill.FreeCarriedCell(inventory: _bundle.Inventory, definitions: _definitions,
+                        survivorId: _survivor.Id, itemId: item.Id) is not null;
+                _fits.Add(key: item.DefinitionId, value: fits);
+            }
+
+            return fits;
         }
 
         /// <summary>

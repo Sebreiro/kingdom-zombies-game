@@ -23,6 +23,15 @@ internal sealed class SessionRoster
         _owner = owner;
     }
 
+    /// <summary>Gets whether a player number and a living survivor without a player are free.</summary>
+    internal bool HasPlace => Active && Publication is { } current
+            && current.Snapshot.Participants.Length < current.Definitions.PlayerLimit
+            && !current.Population.Candidates().IsEmpty;
+
+    /// <summary>Gets whether all player numbers are taken.</summary>
+    internal bool IsFull => Publication is { } current
+            && current.Snapshot.Participants.Length >= current.Definitions.PlayerLimit;
+
     internal bool AddParticipant(string bindingId, string playerId, string actorId, string label)
     {
         lock (Gate)

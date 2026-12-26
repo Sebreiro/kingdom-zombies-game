@@ -27,6 +27,7 @@ internal sealed class SnapshotSurvivorData
     public decimal? StrikeAt { get; init; }
     public int Strikes { get; init; }
     public SnapshotAimData? StrikeAim { get; init; }
+    public string? StruckId { get; init; }
     public decimal? FlinchAt { get; init; }
     public decimal? EatAt { get; init; }
     public decimal? ReachAt { get; init; }

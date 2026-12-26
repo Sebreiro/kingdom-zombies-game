@@ -185,6 +185,59 @@ public sealed class RunMenuModelTests
     }
 
     /// <summary>
+    /// The victory card opens the leave question alone, with the harmless entry focused. Keep playing and Escape go
+    /// back to the card, the confirmation leaves the run, and in the normal menu the same page leads back as before.
+    /// </summary>
+    [Fact]
+    public void RunMenu_LeaveQuestionAlone_GoesBackToTheCard()
+    {
+        RunMenuModel menu = Menu();
+        foreach (RunMenuKey stay in new[] { RunMenuKey.Accept, RunMenuKey.Escape })
+        {
+            menu.ShowLeave();
+            (menu.Page, menu.Focused).ShouldBe(expected: (RunMenuPage.Leave, RunMenuEntry.Stay));
+            Press(menu: menu, keys: [stay]).ShouldBe(expected: RunMenuAction.None);
+            menu.Open.ShouldBeFalse();
+        }
+
+        menu.ShowLeave();
+        Press(menu: menu, keys: [RunMenuKey.Next, RunMenuKey.Accept]).ShouldBe(expected: RunMenuAction.LeaveRun);
+        menu.Open.ShouldBeFalse();
+        Show(menu: menu, page: RunMenuPage.Leave);
+        Press(menu: menu, keys: [RunMenuKey.Escape]).ShouldBe(expected: RunMenuAction.None);
+        (menu.Page, menu.Focused).ShouldBe(expected: (RunMenuPage.Main, RunMenuEntry.Leave));
+    }
+
+    /// <summary>A lost run closes the menu on every page, also on a page that stands alone, and saves the volumes.
+    /// </summary>
+    [Fact]
+    public void RunMenu_CloseFromEveryPage_LeavesNothingOpen()
+    {
+        string directory = System.IO.Path.Combine(path1: WorkspacePaths.Temp(purpose: "run-menu"),
+                path2: Guid.NewGuid().ToString(format: "N"));
+        var file = new SoundPreferenceFile(directory: directory);
+        var sound = new SoundSettings(defaults: _defaults, apply: _ => { });
+        sound.Restore(file: file);
+        var menu = new RunMenuModel(sound: sound);
+        Action[] pages =
+        [
+            menu.Show, () => Show(menu: menu, page: RunMenuPage.Sound), () => Show(menu: menu, page: RunMenuPage.Leave),
+            () => Show(menu: menu, page: RunMenuPage.Quit), menu.ShowSound, menu.ShowLeave,
+        ];
+        int percent = 10;
+        foreach (Action open in pages)
+        {
+            open();
+            menu.Open.ShouldBeTrue();
+            percent += 10;
+            sound.Change(volumes: sound.Current.With(bus: SoundBus.Music, percent: percent), now: percent);
+            menu.Close();
+            (menu.Open, menu.Page).ShouldBe(expected: (false, null));
+            file.Read(defaults: _defaults).Music.ShouldBe(expected: percent);
+        }
+    }
+
+    /// <summary>
     /// The open menu counts as a panel: a held walk key, a jump and a click stop at once, and a key that stayed down
     /// moves the survivor again only after a new press.
     /// </summary>

@@ -21,6 +21,12 @@ internal sealed class FoundationDrawObserver
     /// <summary>Gets or sets the newest frame record; none until the first frame is sampled.</summary>
     internal string? Sample { get; set; }
 
+    /// <summary>Gets whether it draws, so it needs the complete world of every frame.</summary>
+    internal bool Attached => _attached;
+
+    /// <summary>Gets whether a driver asked for a picture that is not taken yet.</summary>
+    internal bool CaptureWaits => _attached && File.Exists(path: Path.Combine(path1: Directory, path2: RequestFile));
+
     internal void Start()
     {
         _gateway.RequireThread();
@@ -46,6 +52,8 @@ internal sealed class FoundationDrawObserver
         ObserveControls();
         return Serialize(width: 1280, height: 720, focused: false, cameraX: 0);
     }
+
+    private const string RequestFile = "draw.request";
 
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
@@ -100,60 +108,8 @@ internal sealed class FoundationDrawObserver
         {
             if (participant.GetProperty(propertyName: "Ready").GetBoolean()) { ObserveActor(participant: participant); }
         }
-        ObserveAppearance();
-    }
-
-    private void ObserveAppearance()
-    {
-        _gateway.RequireThread();
-        if (_world is null || !_sample.TryGetProperty(propertyName: "survivors", value: out JsonElement phase)
-                || phase.ValueKind is not JsonValueKind.Object
-                || !phase.TryGetProperty(propertyName: "World", value: out JsonElement state)
-                || state.ValueKind is not JsonValueKind.Object
-                || _world.GetNodeOrNull<Node2D>(path: "RunAppearance") is not { } native)
-        {
-            return;
-        }
-
-        if (_world.GetNodeOrNull<Polygon2D>(path: "NearbySelection") is { } selection
-                && selection.GetNodeOrNull<Line2D>(path: "NearbyOutline") is { } outline)
-        {
-            Vector2 screen = outline.GetGlobalTransformWithCanvas().Origin;
-            _appearance.Add(item: new
-            {
-                id = selection.GetMeta(name: "subject").AsString(),
-                kind = "NearbySelection",
-                screenX = screen.X,
-                screenY = screen.Y,
-                visible = selection.IsVisibleInTree(),
-                outlined = outline.IsVisibleInTree() && outline.Closed && outline.Points.Length >= 3
-            });
-        }
-
-        foreach (string kind in new[] { "Actors", "Corpses", "Arrows" })
-        {
-            foreach (JsonElement row in state.GetProperty(propertyName: kind).EnumerateArray())
-            {
-                string id = row.GetProperty(propertyName: "Id").ToString();
-                string name = kind is "Arrows" ? "Arrow_" + id : FoundationActorNode.Name(actorId: id);
-                if (native.GetNodeOrNull<Node2D>(path: name) is { } found)
-                {
-                    Vector2 screen = found.GetGlobalTransformWithCanvas().Origin;
-                    _appearance.Add(item: new
-                    {
-                        id,
-                        kind,
-                        screenX = screen.X,
-                        screenY = screen.Y,
-                        visible = found.IsVisibleInTree(),
-                        crown = found.GetNodeOrNull<CanvasItem>(path: "Rig/Art/Crown")
-                                ?.IsVisibleInTree() == true,
-                        bowStage = found.GetMeta(
-                                name: "bow_stage", @default: "inactive").AsString()
-                    });
-                }
-            }
-        }
+        _appearance.AddRange(collection: FoundationDrawFigures.Observe(world: _world, sample: _sample,
+                gateway: _gateway));
     }
 
     private void ObserveActor(JsonElement participant)
@@ -215,7 +171,8 @@ internal sealed class FoundationDrawObserver
 
         var remaining = new Stack<Node>();
         foreach (string layer in new[] { "RunHud", "InventoryWorkspace", "SpectatorCard", "DamageTint",
-                "ControlTransferred", "CampWindow", "SitePanel", "CampCues", "RunMenu" })
+                "ControlTransferred", "CampWindow", "SitePanel", "CampCues", "RunMenu", "CampaignMap", "MapStrip",
+                "RallyPanel", "RallyNotice", "OutcomeCard", "DefeatScreen" })
         {
             if (_root.GetNodeOrNull<Control>(path: layer) is { } present)
             {
@@ -227,7 +184,9 @@ internal sealed class FoundationDrawObserver
         {
             if (node is Control control && control.IsVisibleInTree()
                     && (control is Button or Label or LineEdit
-                            || (string)control.Name is "ItemCells" or "PlacementPreview" or "DamageTint"))
+                            || (string)control.Name is "ItemCells" or "PlacementPreview" or "DamageTint" or "MapStrip"
+                                    or "CampaignMap" or "Picture" or "RallyPanel" or "OutcomeCard" or "DefeatScreen"
+                                    or "Surface"))
             {
                 ObserveControl(path: _root.GetPathTo(node: control).ToString());
             }
@@ -277,12 +236,7 @@ internal sealed class FoundationDrawObserver
                     lineSpacing: words.GetThemeConstant(name: "line_spacing"),
                     marginTop: style.GetMargin(margin: Side.Top), marginBottom: style.GetMargin(margin: Side.Bottom));
         }
-        var clips = new List<(float Left, float Top, float Right, float Bottom)>();
-        for (Node? node = control.GetParent(); node is Control parent; node = parent.GetParent())
-        {
-            Rect2 clip = parent.GetGlobalRect();
-            if (parent.ClipContents) { clips.Add(item: (clip.Position.X, clip.Position.Y, clip.End.X, clip.End.Y)); }
-        }
+        (int z, int layer, List<(float Left, float Top, float Right, float Bottom)> clips) = Above(control: control);
         (float Left, float Top, float Right, float Bottom)? drawn = FoundationPresentation.Clipped(
                 extent: (rect.Position.X, band.Top, rect.End.X, band.Top + band.Height), clips: clips);
         _controls.Add(item: new
@@ -293,6 +247,8 @@ internal sealed class FoundationDrawObserver
             session = control.GetMeta(name: "session", @default: "").AsString(),
             width = rect.Size.X,
             height = rect.Size.Y,
+            z,
+            layer,
             visible = control.IsVisibleInTree(),
             selectedIndex = control is OptionButton selector ? selector.Selected : -1,
             popupVisible = control is OptionButton popup ? popup.GetPopup().Visible : false,
@@ -306,6 +262,33 @@ internal sealed class FoundationDrawObserver
             bounds = Edges(edges: enclosure is { } box ? (box.Position.X, box.Position.Y, box.End.X, box.End.Y) : null),
             drawn = Edges(edges: drawn)
         });
+    }
+
+    /// <summary>
+    /// Gets what the ancestors of a control decide: which of two controls draws over the other, by the higher Z and at
+    /// equal Z by the later child of the scene root, and the rects that cut what it draws.
+    /// </summary>
+    private (int z, int layer, List<(float Left, float Top, float Right, float Bottom)> clips) Above(Control control)
+    {
+        _gateway.RequireThread();
+        int z = 0;
+        int layer = 0;
+        bool relative = true;
+        for (CanvasItem? item = control; item is not null && item != _root; item = item.GetParent() as CanvasItem)
+        {
+            z += relative ? item.ZIndex : 0;
+            relative &= item.ZAsRelative;
+            layer = item.GetIndex();
+        }
+
+        var clips = new List<(float Left, float Top, float Right, float Bottom)>();
+        for (Node? node = control.GetParent(); node is Control parent; node = parent.GetParent())
+        {
+            Rect2 clip = parent.GetGlobalRect();
+            if (parent.ClipContents) { clips.Add(item: (clip.Position.X, clip.Position.Y, clip.End.X, clip.End.Y)); }
+        }
+
+        return (z, layer, clips);
     }
 
     /// <summary>
@@ -385,7 +368,7 @@ internal sealed class FoundationDrawObserver
 
     private string? Request()
     {
-        string file = Path.Combine(path1: Directory, path2: "draw.request");
+        string file = Path.Combine(path1: Directory, path2: RequestFile);
         return FoundationDrawRequest.Consume(file: file, nonce:
                 _sample.GetProperty(propertyName: "nonce").GetString() ?? "");
     }

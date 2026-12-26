@@ -54,7 +54,7 @@ internal static class RunCombatFixture
             throw new InvalidDataException(message: "FIXTURE_MODE");
         }
 
-        var session = new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId,
+        var session = new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId, secret: mode,
                 world: World(ranges: definitions.Ranges, wire: mode is "wire"), definitions: definitions,
                 fixtureMode: mode);
         Require(applied: session.TryAddHostile(id: First, position: -7110, facing: -1,
@@ -115,7 +115,7 @@ internal static class RunCombatFixture
     /// <summary>Reports whether a fixture name selects the camp family; names compare ordinally.</summary>
     internal static bool IsCamp(string? mode)
     {
-        return mode is "camp" or "camp-breach" or "camp-portal" or "camp-works";
+        return mode is "camp" or "camp-breach" or "camp-portal" or "camp-works" or "camp-last-portal" or "camp-siege";
     }
 
     internal static void Require(bool applied)

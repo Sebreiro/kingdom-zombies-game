@@ -5,7 +5,6 @@ using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp.Sites;
-using KingdomZombies.Core.Camp.Territory;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 using Shouldly;
@@ -52,7 +51,7 @@ public sealed class CampTerritoryTests
     public void TravelLimit_MismatchedDesignEdges_RejectSessionStart()
     {
         Should.Throw<InvalidDataException>(actual: () => FoundationSession.CreateFromResources(sessionId: "world",
-                playerId: "player", actorId: "actor", read: (path, limit) =>
+                playerId: "player", actorId: "actor", secret: "world", read: (path, limit) =>
                 {
                     byte[] bytes = SurvivorsLoadTests.Resource(path: path, limit: limit);
                     if (!StringComparer.Ordinal.Equals(x: path, y: MapSitesPath))
@@ -99,7 +98,7 @@ public sealed class CampTerritoryTests
         Barrier(world: root.World, id: "left.portal.1").ShouldBe(expected: (-101_000L, -6_000L, -99_000L, 64_000L));
         CampSiteRecords.Rows(root: root).Where(predicate: row => row.Kind != SiteKind.Main)
                 .Select(selector: row => row.State).Distinct().ShouldBe(expected: [SiteState.Unbuilt]);
-        CampTerritoryRecords.PortalRows(root: root).Count(predicate: row => row.Active).ShouldBe(expected: 6);
+        root.Camp.Territory.Portals.Count(predicate: portal => portal.Active).ShouldBe(expected: 6);
         root.World.CampBorders.ShouldBe(expected: (-12_000L, 12_000L));
     }
 
@@ -154,7 +153,7 @@ public sealed class CampTerritoryTests
     [Fact]
     public void AuthoredCamp_PlainSession_StaysEmpty()
     {
-        var plain = new FoundationSession(sessionId: "s", playerId: "p", actorId: "a");
+        var plain = new FoundationSession(sessionId: "s", playerId: "p", actorId: "a", secret: "s");
         foreach (FoundationSession session in new[] { plain, SurvivorsMeleeTests.Start() })
         {
             RunPublication root = CampWorldTests.Root(session: session);
@@ -215,12 +214,12 @@ public sealed class CampTerritoryTests
     private static FoundationSession Authored()
     {
         return FoundationSession.CreateFromResources(sessionId: "world", playerId: "player", actorId: "actor",
-                read: SurvivorsLoadTests.Resource);
+                secret: "world", read: SurvivorsLoadTests.Resource);
     }
 
     private static FoundationSession Start(bool authoredCamp, string[] destroyedPortals)
     {
-        return new FoundationSession(sessionId: "world", playerId: "player", actorId: "actor",
+        return new FoundationSession(sessionId: "world", playerId: "player", actorId: "actor", secret: "world",
                 world: CampWorldTests.World(), authoredCamp: authoredCamp, destroyedPortals: destroyedPortals);
     }
 

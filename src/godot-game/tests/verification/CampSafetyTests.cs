@@ -104,7 +104,7 @@ public sealed class CampSafetyTests
     [Fact]
     public void SafetyTracer_PlainSession_RunsNoPolicy()
     {
-        var session = new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor",
+        var session = new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor", secret: "safety",
                 world: RunWorld.Foundation);
         session.Step(elapsedMilliseconds: 1000);
         _ = SeedWorker(session: session, x: 30_000, step: false);
@@ -419,7 +419,7 @@ public sealed class CampSafetyTests
         _ = SeedWorker(session: blocked, x: 98_500);
         Threat(session: blocked, id: "hostile-1", x: 97_800, facing: 1);
         RunPublicationCheck(session: blocked);
-        var plain = new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor",
+        var plain = new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor", secret: "safety",
                 world: RunWorld.Foundation);
         CampPeopleState people = Root(session: plain).Camp.People;
         RunPublicationCheck(session: plain);
@@ -738,7 +738,7 @@ public sealed class CampSafetyTests
 
     internal static FoundationSession Camp(RunWorld? world = null, IEnumerable<string>? destroyedPortals = null)
     {
-        return new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor",
+        return new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor", secret: "safety",
                 world: world ?? RunWorld.Foundation, authoredCamp: true, destroyedPortals: destroyedPortals);
     }
 
@@ -997,7 +997,7 @@ public sealed class CampSafetyTests
 
     internal static FoundationSession Plain()
     {
-        var session = new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor",
+        var session = new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor", secret: "safety",
                 world: RunWorld.Foundation);
         session.Step(elapsedMilliseconds: 1000);
         return session;
@@ -1015,7 +1015,7 @@ public sealed class CampSafetyTests
                 maximumContainerLevels: 3, quickSlotCount: 4, localUnits: 3, stashUnits: 4);
         var definitions = new RunDefinitions(start: start, survivors: vitals, inventory: inventory,
                 items: baseline.Items, food: baseline.Food, combat: baseline.Combat);
-        return new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor",
+        return new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor", secret: "safety",
                 world: RunWorld.Foundation, definitions: definitions, authoredCamp: true);
     }
 

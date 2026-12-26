@@ -184,7 +184,8 @@ public sealed class CampWorldTests
 
     internal static FoundationSession Session(RunWorld world)
     {
-        return new FoundationSession(sessionId: "world", playerId: "player", actorId: "actor", world: world);
+        return new FoundationSession(sessionId: "world", playerId: "player", actorId: "actor", secret: "world",
+                world: world);
     }
 
     internal static RunWorld World(WorldDefense[]? defenses = null, WorldHostile[]? hostiles = null)

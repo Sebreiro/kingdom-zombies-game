@@ -1,12 +1,16 @@
 namespace KingdomZombies.Core.Combat;
 
-/// <summary>One arrow in flight: who shot it, what it does and the parabola it follows until it expires.</summary>
+/// <summary>
+/// One arrow or spit in flight: who shot it, what it does and the parabola it follows until it expires.
+/// </summary>
 internal sealed record ProjectileArrow
 {
     internal ProjectileArrow(long id, string sourceId, bool hostile, decimal damage, decimal launchedAt,
             decimal expiresAt, (decimal x, decimal y) position, (decimal x, decimal y) velocity, CombatAim aim,
-            DamageSourceKind sourceKind = DamageSourceKind.Survivor, decimal gravity = 0)
+            DamageSourceKind sourceKind = DamageSourceKind.Survivor, decimal gravity = 0,
+            ProjectileType type = ProjectileType.Arrow)
     {
+        Type = type;
         Id = id;
         SourceId = sourceId;
         SourceKind = sourceKind;
@@ -25,6 +29,9 @@ internal sealed record ProjectileArrow
 
     /// <summary>Gets whether a survivor or an intrinsic structural guard slot released the arrow.</summary>
     internal DamageSourceKind SourceKind { get; }
+
+    /// <summary>Gets what flies. Only a zombie spits.</summary>
+    internal ProjectileType Type { get; }
 
     internal bool Hostile { get; }
     internal decimal Damage { get; }

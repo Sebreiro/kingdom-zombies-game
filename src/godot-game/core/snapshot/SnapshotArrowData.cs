@@ -7,6 +7,7 @@ internal sealed class SnapshotArrowData
     public required long Id { get; init; }
     public required string SourceId { get; init; }
     public required DamageSourceKind SourceKind { get; init; }
+    public required ProjectileType Type { get; init; }
     public required bool Hostile { get; init; }
     public required decimal Damage { get; init; }
     public required decimal LaunchedAt { get; init; }

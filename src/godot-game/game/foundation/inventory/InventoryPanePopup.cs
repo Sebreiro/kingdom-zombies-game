@@ -56,7 +56,7 @@ internal sealed class InventoryPanePopup
                 max: Math.Max(val1: bounds.Y, val2: bounds.Y + bounds.Height - MenuHeight));
         Menu = _layout.Surface(parent: parent, name: "ItemMenu", frame: new InventoryModelRect(x: left, y: top,
                 width: MenuWidth, height: MenuHeight), opacity: 1);
-        Menu.ZIndex = 20;
+        Menu.ZIndex = InventoryLayers.ItemMenu;
         var rows = new VBoxContainer
         {
             Name = "Options",

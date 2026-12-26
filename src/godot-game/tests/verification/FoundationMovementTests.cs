@@ -37,7 +37,8 @@ public sealed class FoundationMovementTests
     [Fact]
     public void Move_IdentifiedRightwardCommand_AdvancesThreeUnits()
     {
-        var session = new FoundationSession(sessionId: "session-1", playerId: "local", actorId: "actor-1");
+        var session = new FoundationSession(sessionId: "session-1", playerId: "local", actorId: "actor-1",
+                secret: "session-1");
         var command = new FoundationMovementCommand(sessionId: "session-1", playerId: "local",
                 actorId: "actor-1", direction: 1);
         session.Advance(command: command, elapsedMilliseconds: 1000);
@@ -54,7 +55,7 @@ public sealed class FoundationMovementTests
 
     private static void CheckValidationAndBounds()
     {
-        var session = new FoundationSession(sessionId: "s", playerId: "p", actorId: "a");
+        var session = new FoundationSession(sessionId: "s", playerId: "p", actorId: "a", secret: "s");
         var command = new FoundationMovementCommand(sessionId: "s", playerId: "p", actorId: "a", direction: -1);
         FoundationActorState original = session.Actor;
         session.Advance(command: command, elapsedMilliseconds: 1000);
@@ -81,7 +82,7 @@ public sealed class FoundationMovementTests
         FoundationActorState end = session.Actor;
         Should.Throw<OverflowException>(actual: () => session.Advance(command: command, elapsedMilliseconds: 1));
         session.Actor.ShouldBeSameAs(expected: end);
-        var fresh = new FoundationSession(sessionId: "s", playerId: "p", actorId: "a");
+        var fresh = new FoundationSession(sessionId: "s", playerId: "p", actorId: "a", secret: "s");
         fresh.Advance(command: command with { Direction = 1 }, elapsedMilliseconds: 120000);
         fresh.Actor.PositionSubunits.ShouldBe(expected: RunWorld.TravelLimitSubunits);
         fresh.Advance(command: command, elapsedMilliseconds: 1000);
@@ -92,7 +93,7 @@ public sealed class FoundationMovementTests
 
     private static void CheckSmallElapsedUpdates()
     {
-        var session = new FoundationSession(sessionId: "s", playerId: "p", actorId: "a");
+        var session = new FoundationSession(sessionId: "s", playerId: "p", actorId: "a", secret: "s");
         var command = new FoundationMovementCommand(sessionId: "s", playerId: "p", actorId: "a", direction: 1);
         for (int frame = 0; frame < 60; frame++)
         {

@@ -141,32 +141,11 @@ public sealed class PlantArtTests
         trees.Select(selector: tree => Bottom(art: art, id: tree.Trunk)).Distinct().ShouldBe(expected: [0]);
     }
 
-    private static readonly Lazy<(int Width, byte[] Rows)> _atlas = new(valueFactory: Atlas);
-
-    /// <summary>Gets the lower edge of a map node's picture in map pixels; the ground is at 0.</summary>
-    private static int Bottom(Art art, string id)
-    {
-        CampMapNode node = art.MapNode(id: id).ShouldNotBeNull();
-        return node.Y + art.Region(pack: Art.Environment, key: node.Part).ShouldNotBeNull().Height;
-    }
-
-    /// <summary>Gets the visible pixels of a map node in map pixels; the ground is at 0.</summary>
-    private static HashSet<(int X, int Y)> Pixels(Art art, string id)
-    {
-        CampMapNode node = art.MapNode(id: id).ShouldNotBeNull();
-        Rect rect = art.Region(pack: Art.Environment, key: node.Part).ShouldNotBeNull();
-        (int width, byte[] rows) = _atlas.Value;
-        return [.. from y in Enumerable.Range(start: 0, count: rect.Height)
-                   from x in Enumerable.Range(start: 0, count: rect.Width)
-                   where rows[((((rect.Y + y) * width) + rect.X + x) * 4) + 3] > 0
-                   select (node.X + x, node.Y + y)];
-    }
-
-    /// <summary>Reads the environment sheet, an 8 bit RGBA picture, without Godot.</summary>
-    private static (int Width, byte[] Rows) Atlas()
+    /// <summary>Reads a sheet of the game, an 8 bit RGBA picture, without Godot.</summary>
+    internal static (int Width, byte[] Rows) Atlas(string path)
     {
         byte[] file = File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
-                path2: "src/godot-game/game/assets/world/environment.png"));
+                path2: "src/godot-game/game/assets", path3: path));
         int width = BinaryPrimitives.ReadInt32BigEndian(source: file.AsSpan(start: 16));
         int height = BinaryPrimitives.ReadInt32BigEndian(source: file.AsSpan(start: 20));
         using var packed = new MemoryStream();
@@ -206,6 +185,28 @@ public sealed class PlantArtTests
         }
 
         return (width, rows);
+    }
+
+    private static readonly Lazy<(int Width, byte[] Rows)> _atlas = new(valueFactory: () => Atlas(
+            path: "world/environment.png"));
+
+    /// <summary>Gets the lower edge of a map node's picture in map pixels; the ground is at 0.</summary>
+    private static int Bottom(Art art, string id)
+    {
+        CampMapNode node = art.MapNode(id: id).ShouldNotBeNull();
+        return node.Y + art.Region(pack: Art.Environment, key: node.Part).ShouldNotBeNull().Height;
+    }
+
+    /// <summary>Gets the visible pixels of a map node in map pixels; the ground is at 0.</summary>
+    private static HashSet<(int X, int Y)> Pixels(Art art, string id)
+    {
+        CampMapNode node = art.MapNode(id: id).ShouldNotBeNull();
+        Rect rect = art.Region(pack: Art.Environment, key: node.Part).ShouldNotBeNull();
+        (int width, byte[] rows) = _atlas.Value;
+        return [.. from y in Enumerable.Range(start: 0, count: rect.Height)
+                   from x in Enumerable.Range(start: 0, count: rect.Width)
+                   where rows[((((rect.Y + y) * width) + rect.X + x) * 4) + 3] > 0
+                   select (node.X + x, node.Y + y)];
     }
 
     private static int Paeth(int left, int up, int corner)

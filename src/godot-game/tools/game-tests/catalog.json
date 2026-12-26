@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "groups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.packaged", "nightly.certification", "release.environments", "camp.headless", "camp.solo", "camp.lan"],
-  "runGroups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.lan.four-player", "survivors.packaged", "nightly.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "camp.headless", "camp.headless.lan", "camp.solo", "camp.lan", "camp.lan.four-player"],
+  "groups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.packaged", "nightly.certification", "release.environments", "camp.headless", "camp.solo", "camp.lan", "campaign.headless", "campaign.solo", "campaign.lan"],
+  "runGroups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.lan.four-player", "survivors.packaged", "nightly.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "camp.headless", "camp.headless.lan", "camp.solo", "camp.lan", "camp.lan.four-player", "campaign.headless", "campaign.headless.lan", "campaign.solo", "campaign.solo.expanded", "campaign.lan", "campaign.lan.four-player"],
   "cases": [
     {
       "id": "survivors.solo.world",
@@ -1688,6 +1688,1467 @@
       "phaseEnd": true
     },
     {
+      "id": "campaign.headless.nights",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 1,
+      "owner": 8,
+      "tier": 2,
+      "title": "Cross night 1, night 2 and the dawn of day 4 on the default clock",
+      "requirements": [
+        "WORLD-03",
+        "ZOMB-03",
+        "ZOMB-04",
+        "ZOMB-08"
+      ],
+      "sourceIds": [
+        "A-02"
+      ],
+      "importance": "High",
+      "rationale": "A night without its wave, with a wave of the wrong size or with one wave too many breaks every plan the players make for the day. A stage change that alters living zombies breaks a fight that already runs.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-siege with ordinary Start and buy ten melee warriors at the main fire, so the camp has 16 warriors.",
+      "actions": [
+        "Advance host time to 2 715 000 ms with fixture-step, in near steps around each clock edge and while the waves of night 2 walk.",
+        "Hit both second portals with damage 1 at 1 430 000 ms, so their defenders reach the camp together with the zombies of night 2.",
+        "Hit the first left portal with damage 1 at 2 694 000 ms, so its defenders come before and after the dawn of day 4."
+      ],
+      "expected": "Night 1 has no regular wave. Night 2 sends six zombies from the nearest portal of each side within 90 s and none from the other four. Zombies of both sides walk to the camp at no more than their speed and do harm or die there. Each dawn happens once. The stage change of day 4 leaves living zombies and the waiting wave as they are.",
+      "reset": "Leave the run through resetRun in the same solo process and start another run.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.sources",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 2,
+      "owner": 8,
+      "tier": 2,
+      "title": "Take the next living portal as source and drop only what a destroyed one still owed",
+      "requirements": [
+        "ZOMB-04",
+        "ZOMB-06",
+        "ZOMB-07"
+      ],
+      "sourceIds": [
+        "A-02",
+        "A-35"
+      ],
+      "importance": "High",
+      "rationale": "A destroyed portal that still sends zombies, or a wave that moves to another portal, takes the point out of an assault.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-siege with ordinary Start and buy warriors at the main fire until the camp has 16.",
+      "actions": [
+        "Destroy the first left portal 100 s before the night of day 2 and the second one 20 s after it, in the middle of its release.",
+        "Hit the first right portal during its regular release, and again 5 s before the dawn."
+      ],
+      "expected": "The night uses the second left and the first right portal. The rest of the destroyed source never comes and its living zombies keep their items. At the busy portal the defense starts before the retaliation that was ready earlier, both after the regular release. The defense that is ready before the dawn goes on after it.",
+      "reset": "Leave the run through resetRun in the same solo process and start another run.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.defenders",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 3,
+      "owner": 8,
+      "tier": 2,
+      "title": "Call silent defenders with real damage only",
+      "requirements": [
+        "ZOMB-05",
+        "ZOMB-03"
+      ],
+      "sourceIds": [
+        "A-34"
+      ],
+      "importance": "High",
+      "rationale": "Defenders that come for a walker, without damage or with a warning, make every scouting trip a fight or tell the player what should be a surprise.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start the camp mode with ordinary Start; the survivor walks to 24 u before the first right portal.",
+      "actions": [
+        "Stand near the portal for 5 s, then send a hit of 0 damage and a hit of 10.",
+        "Walk home, hit the portal again below and above 30 s after the first hit, then hit the second and third left portal."
+      ],
+      "expected": "Nearness and a hit without damage call nobody. Real damage calls six defenders after 2 s without a cue, a notice or a warning. A hit below 30 s calls no second wave, a later one does. The farther portals call 10 and 14 defenders of their own stages while a nearer one lives.",
+      "reset": "Leave the run through resetRun in the same solo process and start another run.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.retaliation",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 4,
+      "owner": 8,
+      "tier": 2,
+      "title": "Answer each destroyed portal at once from the nearest living portals",
+      "requirements": [
+        "ZOMB-06",
+        "ZOMB-07"
+      ],
+      "sourceIds": [
+        "A-34",
+        "A-35"
+      ],
+      "importance": "High",
+      "rationale": "A retaliation that waits, warns or comes from the wrong portal, or that overtakes a defense, changes what the destruction of a portal costs.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-siege with ordinary Start and buy warriors at the main fire until the camp has 16.",
+      "actions": [
+        "Destroy the first left portal, 10 s later the second one, and 20 s after the first one hit the first right portal.",
+        "Send the lethal hit on the first left portal again."
+      ],
+      "expected": "Each destruction commits one wave at the nearest living portal of each side, ready at once and without a cue or a notice. A busy source finishes first, and then the defense starts before the retaliation that was ready earlier. The rest of a destroyed source is cancelled. The repeated hit changes nothing. Living zombies change no release time.",
+      "reset": "Leave the run through resetRun in the same solo process and start another run.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.archetypes",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 5,
+      "owner": 8,
+      "tier": 2,
+      "title": "Fight all seven kinds of zombie at a defended camp",
+      "requirements": [
+        "ZOMB-01",
+        "COMBAT-07"
+      ],
+      "sourceIds": [
+        "A-31",
+        "A-32"
+      ],
+      "importance": "High",
+      "rationale": "Wrong health or speed, too many attackers at one place, a spit that hits twice or acid that hurts would change the balance of every siege, and only a real fight shows them together.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-siege with ordinary Start, buy warriors at the main fire until the camp has 24, order main tier 3, wall tier 3 on both sides and the second left tower up to tier 2.",
+      "actions": [
+        "Hit the third left and the third right portal once each. Hit them again, at most six times, as long as one of the seven kinds is missing.",
+        "Hit the first left portal when the slow zombies come near the outer tower, and again, at most six times, until two zombies strike one structure at once.",
+        "Wait between both fights and walk through the stain of a dead bloater when the way is free."
+      ],
+      "expected": "All seven kinds come with the health and speed of their table. At most six zombies strike one structure and at most three strike one survivor. While a zombie attacks a side of the camp on explored ground, no warrior of this side walks to loot. A spit ends at most once, at a survivor, a defense or the ground. A burst and its stain take no health, no speed and no condition from anybody. The drawn spits, splashes, bursts and stains fit the public rows.",
+      "reset": "Leave the run through resetRun in the same solo process and start another run.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.belongings",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 6,
+      "owner": 8,
+      "tier": 2,
+      "title": "Follow the belongings of a zombie from its spawn to its corpse",
+      "requirements": [
+        "ZOMB-02",
+        "COMBAT-04"
+      ],
+      "sourceIds": [
+        "A-14",
+        "A-26",
+        "A-32"
+      ],
+      "importance": "High",
+      "rationale": "Belongings that change at the death, arrows that never run out or a zombie that uses the stash would make loot and a siege unfair, and only a real fight joins these rules.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-siege with ordinary Start, buy warriors at the main fire until the camp has 16 and read the whole stash.",
+      "actions": [
+        "Hit the first and the third right portal once each. Hit the third one again, at most five times, as long as no archer that has shot was judged.",
+        "Wait behind the warriors, walk to each corpse in reach before a helper gets there, select it and open its containers.",
+        "Go home and read the whole stash again."
+      ],
+      "expected": "Every zombie carries money, trousers and the promise of its type from its first moment on. A corpse holds the same items with the same IDs and counts, and none is new, repaired or filled up. Each shot of an archer costs one arrow that it carried, whatever it shot at. No zombie ever holds an item of the stash. At least three corpses are judged, one of them of an archer that has shot.",
+      "reset": "Leave the run through resetRun in the same solo process and start another run.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.retreat",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 7,
+      "owner": 8,
+      "tier": 2,
+      "title": "Send the zombies home at dawn and back at dusk",
+      "requirements": [
+        "ZOMB-08"
+      ],
+      "sourceIds": [
+        "A-02",
+        "A-36"
+      ],
+      "importance": "High",
+      "rationale": "A zombie that stays after the dawn, leaves a body behind when it goes home or is replaced by another one at dusk would break the promise of the day, and only a run over two dawns shows one zombie through all of it.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-siege with ordinary Start for the first run. Start camp-portal for the second run and order the main building, two left clearings, two left walls, one right wall and one right tower.",
+      "actions": [
+        "First run: destroy the three left portals before the dawn of day 2 and the first right portal after the first zombie went home.",
+        "Second run: destroy the second left portal before the dawn, keep one zombie behind two long walls until dusk and destroy the last left portal.",
+        "Lead this zombie away from its wall in the night, go home and wait for the next dawn."
+      ],
+      "expected": "At dawn every older zombie goes to the nearest living portal of its side, or of the other side if its own has none. It leaves without a body, a corpse or an item. A zombie that comes later attacks. The kept zombie attacks again at dusk with the same ID, health and items, and goes home again at the next dawn.",
+      "reset": "Leave the run through resetRun in the same solo process and start another run.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.barriers",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 8,
+      "owner": 8,
+      "tier": 2,
+      "title": "Walk the whole map and pass a portal only after its fall",
+      "requirements": [
+        "WORLD-01",
+        "WORLD-02"
+      ],
+      "sourceIds": [
+        "A-17",
+        "A-33"
+      ],
+      "importance": "High",
+      "rationale": "A survivor who slips past a living portal, or who cannot pass a destroyed one, would break the order of the map and of the works outside.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-last-portal with ordinary Start for the first run and camp-siege with 16 warriors for the second run.",
+      "actions": [
+        "First run: walk to the open edge, push against the last living portal with a jump, a sprint and one long step, destroy it and walk on to the other edge.",
+        "Second run: ask for the second left clearing at the barrier, destroy the first left portal and wait until its zombies are dead.",
+        "Walk past the ruin, order the clearing and hit the ruin again."
+      ],
+      "expected": "Every site, portal and plant stands at its place, and the axis ends at 320 units on both sides. No survivor passes a living portal. A destroyed portal stays open and refuses another hit. Trees block the second wall and tower until the clearing is done, and the plants and the kinds of items stay the same.",
+      "reset": "Leave the run through resetRun in the same solo process and start another run.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.assault",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 9,
+      "owner": 8,
+      "tier": 2,
+      "title": "Build a squad with ordinary purchases, take a portal with it, and lose and rebuild the outer wall",
+      "requirements": [
+        "ARMY-01",
+        "ARMY-02"
+      ],
+      "sourceIds": [
+        "A-37",
+        "A-16"
+      ],
+      "importance": "High",
+      "rationale": "The squad is the only help that a player can buy against a portal. A wrong charge, an empty rally or a squad that turns back at nightfall would make the campaign unwinnable for a normal camp.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-siege with ordinary Start for the first run and camp for the second run.",
+      "actions": [
+        "First run: buy warriors until seven are ready on the left side, ask for a squad before the portal is known and with seven warriors, then buy the eighth. Ask with too little carried money, from the other rally and with an old price.",
+        "Hit the first left portal once with 1 damage and send the squad with the key E 10 s before nightfall. Ask again at once, wait until the squad has destroyed the portal and is back.",
+        "Second run: wound one survivor, give weapons to fourteen others, make the wounded one a warrior without a weapon, send the eight of the right side and call them back with the key E.",
+        "Hit the first right portal with 1 damage and let the guards meet the six zombies. Build the first right tower and the first left wall, destroy the wall and rebuild it at once."
+      ],
+      "expected": "Six wrong requests are refused and cost nothing. One accepted request takes exactly 25 of the carried money and nothing from the stash. Eight warriors leave, four of each role, stay on their way through the nightfall, hit zombies before the portal, destroy it with their own hands, turn back after that and attack no other portal. The sides stay balanced at each mark, and nobody replaces a dead member. A wounded warrior without a weapon fills the eighth place. Melee warriors answer a zombie at 15 units and archers at 16. Border, post and rally follow the fallen and the rebuilt wall at once, and a tower alone moves nothing.",
+      "reset": "Leave the run through resetRun in the same solo process and start another run.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.returns",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 10,
+      "owner": 8,
+      "tier": 2,
+      "title": "Call squads back and free the side after their way home",
+      "requirements": [
+        "ARMY-03"
+      ],
+      "sourceIds": [
+        "A-37"
+      ],
+      "importance": "High",
+      "rationale": "A squad that jumps home, comes back twice or leaves its side blocked would take the paid warriors away from the player, and a refund would make every attack free.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-siege with ordinary Start and buy warriors until the camp has 24.",
+      "actions": [
+        "Walk to the first left portal and back. Send eight warriors and call them back at once, inside the border.",
+        "Send a squad and call it back with the key E when it is half way.",
+        "Ask for a second recall and for a new squad while they walk home and eight others are ready.",
+        "Send a third squad and destroy its portal with a fixture hit while it walks."
+      ],
+      "expected": "Each order turns back once, for the recall or for the destroyed portal. The members walk home and nothing is refunded. While one of them is on the way, the side refuses a new squad and a second recall. Then it is free. An order that is called back inside the border is over at once and never returns. No squad gets a new member or goes on to the next portal.",
+      "reset": "Open the inventory and leave the run from it through resetRun in the same solo process.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.defeat",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 11,
+      "owner": 8,
+      "tier": 2,
+      "title": "Lose a run by the main building and by the last survivor",
+      "requirements": [
+        "RUN-05"
+      ],
+      "sourceIds": [
+        "A-07"
+      ],
+      "importance": "High",
+      "rationale": "A run that goes on after its defeat, or that ends while somebody can still play, would take the meaning from every other rule.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp with ordinary Start for the first run and camp-breach for the second run.",
+      "actions": [
+        "Before the first run give Map the Enter key and Inventory the keypad Enter on the controls page. Close the open map with the keypad Enter on its button and with Enter.",
+        "First run: let the bow stand-in shoot the main building down while everybody lives.",
+        "Ask for a job, a recruit and a squad, and press E, I, M and Escape on the defeat screen.",
+        "Leave through the defeat screen with Enter and start the second run.",
+        "Give Map the Tab key too. Second run: walk to the club stand-in and die there, go to Respawn with Tab or the arrow keys, take the next survivor with Enter, and repeat it until nobody lives. Then ask for a Respawn and press the same keys and Tab."
+      ],
+      "expected": "The first run ends with the destroyed main building as its only cause, the second one with the last death. Each end comes once, on day 1, with one cue. Then nobody moves, nothing changes and host time stands still. No order is accepted and no key opens anything. While somebody lives, the second run goes on.",
+      "reset": "Leave each run from the defeat screen through resetRun in the same solo process.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.victory",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 12,
+      "owner": 8,
+      "tier": 2,
+      "title": "Win with the sixth portal, play on and lose later",
+      "requirements": [
+        "RUN-06",
+        "RUN-07"
+      ],
+      "sourceIds": [
+        "A-08",
+        "A-09"
+      ],
+      "importance": "High",
+      "rationale": "The victory is the aim of the whole game. It must come exactly with the last portal, must not stop the play around it, and must stay in the history of the run when the camp falls later.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-last-portal with ordinary Start. Five portals are destroyed.",
+      "actions": [
+        "Wait until 840,000 ms, hit the last portal once with 1 damage and wait for three zombies.",
+        "Destroy the portal in the middle of the release. Walk, open the camp window and close it while the card is open.",
+        "Close the card with Continue and ask for it a second time. Play over the dawn of day 2.",
+        "Let zombies and stand-in arrows destroy the main building.",
+        "Second run: destroy the last portal at once and leave the run from the open card."
+      ],
+      "expected": "Five destroyed portals bring no victory. The sixth one brings it on day 1 with one cue, without a retaliation wave and without a notice. The rest of the wave never comes, and living zombies keep their items and go on with their attack. Play goes on around the card. Continue closes the card and changes nothing else, and the second request changes nothing at all. The later defeat on day 2 names the earlier victory.",
+      "reset": "Leave the first run from the defeat screen and the second one from the victory card through resetRun.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.exploration",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 13,
+      "owner": 8,
+      "tier": 2,
+      "title": "See the map grow with every living survivor and hide everything else",
+      "requirements": [
+        "WORLD-01"
+      ],
+      "sourceIds": [
+        "A-17",
+        "A-33"
+      ],
+      "importance": "High",
+      "rationale": "A place that shows up before somebody has been near it takes the discovery away, and ground that only the player can explore would make hunters and squads blind.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp with ordinary Start. No portal is known.",
+      "actions": [
+        "Give a hunter job and stay in the camp until the hunter stands in the right hunting ground.",
+        "Walk to 75 units and then to 77 units from the camp.",
+        "Walk back to the west side of the main building, die by stand-in arrows, watch for 10,000 ms, open and close the map with M, and respawn with Down and Enter.",
+        "Destroy the known right portal and the unknown third left portal, wait 10,000 ms and open the map."
+      ],
+      "expected": "The explored ground reaches 24 units further than the hunter while the player stands in the camp, and later 24 units further than the player. The right portal appears at 77 units and not at 75. A dead player who watches adds nothing. The known portal becomes a ruin on the map. Nobody hears or reads anything of the unknown one. In no record does a marker, a row, a zombie or a text name a place outside the explored ground.",
+      "reset": "Leave the run from the open map through resetRun in the same solo process.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.lan.start",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless.lan",
+      "order": 1,
+      "owner": 8,
+      "tier": 2,
+      "title": "Four players begin with the same camp and meet the same waves as one",
+      "requirements": [
+        "WORLD-01",
+        "ZOMB-03"
+      ],
+      "sourceIds": [
+        "A-01",
+        "A-02"
+      ],
+      "importance": "High",
+      "rationale": "A second starting kit, a new survivor for each guest or a stronger wave for more players would change the game with every player who joins.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless-lan.cjs",
+      "setup": "Start an ordinary run on a host alone, leave it, and start it again with three guests. Then start camp-siege with one player and again with four.",
+      "actions": [
+        "Read the survivors, the stash, the sites and the portals of both ordinary runs.",
+        "Hold Enter on a tab of the camp window of a guest while the host takes money out of the stash, and let go.",
+        "Play each camp-siege run to 95 s after the second nightfall."
+      ],
+      "expected": "Both ordinary runs have eight survivors, one shared kit, main tier 1, no other site and six undamaged portals. Four players control four of the eight. All four peers show day 1, stage 0 and daylight. The held tab opens once. Both camp-siege runs have the same seed, no regular wave in the first night, two in the second one, and the same number, stage, weights and quality in each wave. No record of a guest has a hidden fact.",
+      "reset": "Return the guests to the menu in reverse order, then the host, reusing the four owned processes, profiles and port.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "freshProcessReason": "Four players need four owned processes and one loopback port, and a solo process cannot show what a guest gets.",
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "convergence records",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.lan.waves",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless.lan",
+      "order": 2,
+      "owner": 8,
+      "tier": 2,
+      "title": "Four players see the same portal, the same retaliation and nothing hidden",
+      "requirements": [
+        "ZOMB-05",
+        "ZOMB-06",
+        "ZOMB-07"
+      ],
+      "sourceIds": [
+        "A-34",
+        "A-35"
+      ],
+      "importance": "High",
+      "rationale": "A zombie that only some players see, or a wave that a guest reads before it is on known ground, splits one fight into four and gives secrets away.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless-lan.cjs",
+      "setup": "Start camp on a host and join three guests.",
+      "actions": [
+        "Walk with one guest to 76.5 units from the camp and compare all four peers.",
+        "Destroy the unknown left portal and play for 12,000 ms.",
+        "Compare all four peers while both waves live.",
+        "Send a portal hit from a guest."
+      ],
+      "expected": "All four peers know the right portal at one host time. The destruction starts one wave on each side at once, without a cue or a notice. All peers show the zombies on known ground with the same IDs and places, and no peer shows one from unknown ground. The host refuses the hit of the guest with AccessLost and nothing changes. No record of a guest has a hidden fact, and only the host has an audit file.",
+      "reset": "Return the guests to the menu in reverse order, then the host, reusing the four owned processes, profiles and port.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "freshProcessReason": "Four players need four owned processes and one loopback port, and a solo process cannot show what a guest gets.",
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "convergence records",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.lan.orders",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless.lan",
+      "order": 3,
+      "owner": 8,
+      "tier": 2,
+      "title": "Two players race to send one squad, and a third takes a member of it",
+      "requirements": [
+        "ARMY-02"
+      ],
+      "sourceIds": [
+        "A-37"
+      ],
+      "importance": "High",
+      "rationale": "Two accepted sends would charge twice and split one side, and a member that a player takes over could stay in the order or bring a stranger in.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless-lan.cjs",
+      "setup": "Start camp-siege on a host and join two guests. The third guest waits in the menu.",
+      "actions": [
+        "Get eight ready warriors on the side of survivor-04.",
+        "Press E at the rally with two guests at the same moment.",
+        "Join the third guest while the squad is on its way out.",
+        "Call the squad back with the guest who was refused."
+      ],
+      "expected": "One send is accepted and costs 25 once. The other one is refused with SquadOut, costs nothing, and its player reads the reason. The third guest gets survivor-04. The order keeps the other seven with their things, and nobody comes in his place, although a ready warrior stands at the camp. The recall by the other player is allowed and free. Both players at the rally read Returning with the same number. No record of a guest has a hidden fact.",
+      "reset": "Return the guests to the menu in reverse order, then the host, reusing the four owned processes, profiles and port.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "freshProcessReason": "Four players need four owned processes and one loopback port, and a solo process cannot show what a guest gets.",
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "convergence records",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.lan.outcomes",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless.lan",
+      "order": 4,
+      "owner": 8,
+      "tier": 2,
+      "title": "Four players see one victory and one defeat, and nobody joins a lost run",
+      "requirements": [
+        "RUN-07"
+      ],
+      "sourceIds": [
+        "A-08",
+        "A-09"
+      ],
+      "importance": "High",
+      "rationale": "A card that only some players see, a guest who ends the pause for all, or a join into a lost run would leave the players in different games.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless-lan.cjs",
+      "setup": "Start camp-last-portal on a host and join three guests.",
+      "actions": [
+        "Destroy the last portal while three or more zombies live.",
+        "Send Continue from a guest.",
+        "Leave with a guest through the button of his card, continue on the host, and join the guest again.",
+        "Destroy the main building with the arrows of the stand-in.",
+        "Leave with a guest from the defeat screen and join again by address."
+      ],
+      "expected": "The victory card comes to all four players together with the same day. The Continue of a guest is refused and all cards stay. The leaving guest is asked first, and only he leaves. The Continue of the host closes the other cards together, and zombies and players keep their state. The returned guest has no card. The defeat screen comes to all four together with the same cause and the earlier victory day, and each end sounds once. The host refuses the join after the defeat with Ended, and the others keep their screen. No record of a guest has a hidden fact.",
+      "reset": "Return the guests to the menu in reverse order, then the host, reusing the four owned processes, profiles and port.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "freshProcessReason": "Four players need four owned processes and one loopback port, and a solo process cannot show what a guest gets.",
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "convergence records",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.lan.exploration",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless.lan",
+      "order": 5,
+      "owner": 8,
+      "tier": 2,
+      "title": "Four players share the known ground, and nobody hears of an unknown portal",
+      "requirements": [
+        "WORLD-01"
+      ],
+      "sourceIds": [
+        "A-33"
+      ],
+      "importance": "High",
+      "rationale": "Ground that only its finder sees, or a mark, a sound or a text about an unknown portal, would give each player another map or give secrets away.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless-lan.cjs",
+      "setup": "Start camp on a host and join three guests.",
+      "actions": [
+        "Walk with one guest to 77 units and with another one to -77 units, and walk back.",
+        "Shoot the third guest west of the main building and let him watch for 10 s.",
+        "Let the other guests die and respawn while his in-run menu is open and while it is closed, and use the spectator cards with keys only.",
+        "Destroy the unknown portal right.portal.3 and play for 10 s."
+      ],
+      "expected": "All four peers show the ground of both walks and both portals, and the ground stays known after the way back. The dead player reveals nothing, whoever he watches. The spectator card always has the focus: a teammate who did not change keeps his row and its focus, a lost row gives it to Next teammate, and no Enter takes a survivor before the arrows lead to Respawn. The fall of the unknown portal gives no peer a mark, a cue or a notice. The ground of all peers is the ground of the host. No record of a guest has a hidden fact.",
+      "reset": "Return the guests to the menu in reverse order, then the host, reusing the four owned processes, profiles and port.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "freshProcessReason": "Four players need four owned processes and one loopback port, and a solo process cannot show what a guest gets.",
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "convergence records",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.solo.map",
+      "adapter": "scenario",
+      "group": "campaign.solo",
+      "runGroup": "campaign.solo",
+      "order": 1,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Read the strip and the open map beside the HUD and follow the sun over one day",
+      "requirements": [
+        "WORLD-01",
+        "WORLD-03"
+      ],
+      "sourceIds": [
+        "A-17"
+      ],
+      "importance": "High",
+      "rationale": "A strip that hides the action row, a marker at the wrong place, an unknown portal on the map or world input behind the open map takes the overview away from the player.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-solo.cjs",
+      "setup": "Start the fixture camp-siege with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Look at the HUD at rest for three seconds, then put food from the stash into quick slot 1.",
+        "Walk with D to 77 u and press M.",
+        "With the open map hold D for 500 ms, click beside it, press 1 and E, then press Escape, M and M.",
+        "Step host time to 60, 300 and 560 s."
+      ],
+      "expected": "The clock text does not change from second to second; the strip and the map show every marker of the record at its place and only the portal that is known; wall and tower stand apart; all map texts fit; the four inputs change nothing; Escape and M close the map alone; the sun moves to the right and stands near the edge of the view at 560 s.",
+      "reset": "Close the map, leave through the in-run menu or by Main menu of the defeat screen in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "campaign.solo.night",
+      "adapter": "scenario",
+      "group": "campaign.solo",
+      "runGroup": "campaign.solo",
+      "order": 2,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Live through a night at the wall with every warning readable and the frame times recorded",
+      "requirements": [
+        "WORLD-03",
+        "ZOMB-04"
+      ],
+      "sourceIds": [
+        "A-02"
+      ],
+      "importance": "High",
+      "rationale": "A dark night, an effect of the acid that nobody can see, a warning that is only a sound, or many zombies that stop the pictures would make the night unplayable, and no test without a window shows it.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-solo.cjs",
+      "setup": "Start the fixture camp-siege, and mute the master sound with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Look at the blocked offer of the rally point; buy 9 archers and 6 workers, build the right tower and bring the main building, both walls and that tower to the third tier.",
+        "Step to 575 s and look at the clock; stay five seconds at the wall.",
+        "Hit the portals of the second day at the times of the scenario page, then stand 3 u in front of the left wall from 1,525 s to 1,541 s in real time.",
+        "Stay 4 u behind the left wall for the spitters, then go to the right wall for the bloater."
+      ],
+      "expected": "The clock before the night, the clock in the night and the reason of a blocked action can be read without sound; at least three zombies stand in the view of the first night picture; the spit, its splash, the burst and the stain of a bloater each show once; the frame times of the evening and of the fullest ten seconds of the night and the pace of the legs are recorded and judged against no limit; the row ends before 1,690 s.",
+      "reset": "Close the map, leave through the in-run menu or by Main menu of the defeat screen in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "campaign.solo.portal",
+      "adapter": "scenario",
+      "group": "campaign.solo",
+      "runGroup": "campaign.solo",
+      "order": 3,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Damage a portal until it falls and walk through the gap",
+      "requirements": [
+        "ZOMB-07"
+      ],
+      "sourceIds": [
+        "A-34"
+      ],
+      "importance": "High",
+      "rationale": "A portal that looks whole while it falls, a clip that jumps, or a notice that tells about the destruction breaks the only thing the player sees of the campaign goal.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-solo.cjs",
+      "setup": "Start the fixture camp with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Take a bow, arrows and a club from the stash, buy 8 warriors, look at the portal and shoot one arrow at it from 20 u.",
+        "Go home, take the club into the hand, wait until the defenders are dead, and strike the portal once.",
+        "Lower its health to 75, 40 and 20 percent and to nothing, and stay for the whole clip.",
+        "Walk through the gap."
+      ],
+      "expected": "The arrow and the blow take their damage without a notice; the look is intact, damaged, badly damaged, falling and ruin at its health; one picture for each 200 ms of the clip of 7,571 ms; the fall has one sound and no text; the map shows a ruin; the way is free.",
+      "reset": "Close the map, leave through the in-run menu or by Main menu of the defeat screen in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "campaign.solo.rally",
+      "adapter": "scenario",
+      "group": "campaign.solo",
+      "runGroup": "campaign.solo",
+      "order": 4,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Read every state of the rally prompt and send and recall a squad with E",
+      "requirements": [
+        "ARMY-02",
+        "ARMY-03"
+      ],
+      "sourceIds": [
+        "A-37"
+      ],
+      "importance": "High",
+      "rationale": "A prompt that names another reason, covers the loot on the ground, takes a second key press as a recall or hides the price spends the money of the player for nothing.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-solo.cjs",
+      "setup": "Start the fixture camp-siege with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Make seven warriors ready, drop food at the left rally and start work on the left wall.",
+        "Read the prompt without a known portal, with seven ready warriors and without money.",
+        "With everything ready press E in the open inventory, then send the squad with E and press E again at once.",
+        "When a member has left the camp press E again, wait for the way home, and press E at the main building."
+      ],
+      "expected": "Every line of the prompt says what the record says and fits; the prompt covers neither the item nor the cue of the work; E does nothing in the inventory; one squad goes for 25 money; the recall takes no key for one second; the squad comes back; E opens the camp window only at the main building.",
+      "reset": "Close the map, leave through the in-run menu or by Main menu of the defeat screen in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "campaign.solo.victory",
+      "adapter": "scenario",
+      "group": "campaign.solo",
+      "runGroup": "campaign.solo",
+      "order": 5,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Win with the card on the screen, play beside it, and go on after Continue",
+      "requirements": [
+        "RUN-06"
+      ],
+      "sourceIds": [
+        "A-08"
+      ],
+      "importance": "High",
+      "rationale": "A card that attacks through a click, moves an item, hides the way out of a panel or changes the run on Continue spoils the moment of the victory.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-solo.cjs",
+      "setup": "Start the fixture camp-last-portal with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Destroy the last portal; walk, jump and shoot beside the card.",
+        "Click on the card, press on it and release beside it, and drag the backpack onto it.",
+        "Open the bag window, the camp window, the map and the site panel under the card, then the in-run menu and the question of Main menu, and go back with Escape.",
+        "Press Continue and walk to both ends of the map."
+      ],
+      "expected": "The texts of the card fit; play goes on; the three mouse checks change nothing; the card lies over each panel and leaves its tabs and its Close button free; the in-run menu lies over the card; Escape goes back to the card; Continue changes neither place nor money nor time; the background has no gap at both ends.",
+      "reset": "Close the map, leave through the in-run menu or by Main menu of the defeat screen in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "campaign.solo.defeat",
+      "adapter": "scenario",
+      "group": "campaign.solo",
+      "runGroup": "campaign.solo",
+      "order": 6,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Lose the camp after a victory and start a new run from the defeat screen",
+      "requirements": [
+        "RUN-05",
+        "RUN-07"
+      ],
+      "sourceIds": [
+        "A-07",
+        "A-09"
+      ],
+      "importance": "High",
+      "rationale": "A defeat screen that a held key or an attack click dismisses, that lets a panel open, or that starts a run with old supplies loses the result or the next run.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-solo.cjs",
+      "setup": "Start the fixture camp-last-portal with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Go to -24 u and look at the red edge of the hit of one arrow.",
+        "Win, press Continue and shoot the main building down with the ranged stand-in; open the in-run menu while the last arrow flies.",
+        "Click New run in the first 500 ms.",
+        "Press E, I, M, Escape and 1 to 4, then click New run."
+      ],
+      "expected": "The strip can be read under the red edge; the defeat closes the in-run menu; the screen names day 1, the main building and the victory of day 1; the early click does nothing; no key opens anything or sends a request; New run starts day 1 with the supplies, the people and the full main building of the first run and without a known portal.",
+      "reset": "Close the map, leave through the in-run menu or by Main menu of the defeat screen in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "campaign.solo.expanded",
+      "adapter": "scenario",
+      "group": "campaign.solo",
+      "runGroup": "campaign.solo.expanded",
+      "order": 7,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Read every campaign surface with the expanded texts",
+      "requirements": [
+        "ARMY-02",
+        "RUN-05",
+        "RUN-06"
+      ],
+      "sourceIds": [
+        "A-08"
+      ],
+      "importance": "High",
+      "rationale": "A translation with longer texts must not cut a warning, cover a button or push one out of the view.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-solo.cjs",
+      "setup": "Start the fixture camp-last-portal in a private copy of the game with the expanded text catalog with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Look at the HUD; walk to 77 u, open the map and page down to its note.",
+        "Read the prompt at the right rally with its reason.",
+        "Win and look at the card alone and over the inventory.",
+        "Lose the camp and leave with Main menu of the defeat screen."
+      ],
+      "expected": "On each surface every text is whole, lies inside its panel and crosses no other one; nothing covers the HUD; every button can be pressed; the clock stands between y 646 and 718 in the inventory; the longest rejection ends above the action row; Main menu asks nothing.",
+      "reset": "Close the map, leave through the in-run menu or by Main menu of the defeat screen in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The game reads its texts once at start, so the expanded texts need a process of their own."
+    },
+    {
+      "id": "campaign.lan.night",
+      "adapter": "scenario",
+      "group": "campaign.lan",
+      "runGroup": "campaign.lan",
+      "order": 1,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Watch one night at the wall on two screens with tokens, roster and an open map",
+      "requirements": [
+        "ZOMB-04"
+      ],
+      "sourceIds": [
+        "A-02"
+      ],
+      "importance": "High",
+      "rationale": "Tokens that hide each other, a map that closes when another window is in front, or a night that differs between two screens would mislead a team, and no test without a window shows it.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-lan.cjs",
+      "setup": "Host the camp-siege fixture and join one guest by address.",
+      "actions": [
+        "Both stand at one place at the main building, then walk apart to the two walls.",
+        "The host opens the map with M; the guest gets the focus and walks to 77 u; the host gets the focus back and closes the map with M.",
+        "The host buys 24 warriors; both look at the clock at 575 s and stay five seconds at the left wall.",
+        "The host hits the portals of the second day at the times of the scenario page; both stand at the left wall from 1,525 s to 1,541 s in real time."
+      ],
+      "expected": "Tokens at one place stand 24 px apart with a tick at each true place; the roster shows every player and leaves the notice slot and the prompt free; the map of the host stays open without the focus and shows the portal that the guest finds; both screens show the warning, the same zombies at one host time and the moon at one place; the frame times of both windows are recorded and judged against no limit; no guest draw holds a hidden fact.",
+      "reset": "Return the guests, then the host to their menus through the in-run menu or by Main menu of an end screen, with the same processes, profiles and port. Quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same two native windows, isolated profiles and port."
+    },
+    {
+      "id": "campaign.lan.rally",
+      "adapter": "scenario",
+      "group": "campaign.lan",
+      "runGroup": "campaign.lan",
+      "order": 2,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Send, refuse and recall one squad from two screens",
+      "requirements": [
+        "ARMY-02",
+        "ARMY-03"
+      ],
+      "sourceIds": [
+        "A-37"
+      ],
+      "importance": "High",
+      "rationale": "Two squads for one side, a charged loser, or a refusal that nobody can read would waste the money and the warriors of a team.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-lan.cjs",
+      "setup": "Host the camp-siege fixture and join one guest by address over a local relay that can hold what the host sends.",
+      "actions": [
+        "The guest takes money, finds the first left portal and comes to the left rally; the host makes eight warriors ready and comes too.",
+        "The guest presses E; when a member is outside the border the host presses E for the recall.",
+        "When the squad is home, the relay holds the messages of the host: the host presses E, and after its draws show the squad the guest presses E at its old offer.",
+        "The guest walks away and comes back."
+      ],
+      "expected": "Both prompts show the offer for 25, then the squad with a free recall, then the same number on the way home; only the player who sends pays; the late guest reads in his prompt why no squad goes, in at most two lines, and pays nothing; after he comes back the old words are gone; no guest draw holds a hidden fact.",
+      "reset": "Return the guests, then the host to their menus through the in-run menu or by Main menu of an end screen, with the same processes, profiles and port. Quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same two native windows, isolated profiles and port."
+    },
+    {
+      "id": "campaign.lan.outcomes",
+      "adapter": "scenario",
+      "group": "campaign.lan",
+      "runGroup": "campaign.lan",
+      "order": 3,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Win, watch, continue and lose together on two screens",
+      "requirements": [
+        "RUN-07"
+      ],
+      "sourceIds": [
+        "A-08",
+        "A-09"
+      ],
+      "importance": "High",
+      "rationale": "A guest who can continue for everybody, a card that covers the way back into play, or two screens with different ends would break the end of a shared run.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-lan.cjs",
+      "setup": "Host the camp-last-portal fixture and join one guest by address.",
+      "actions": [
+        "The host destroys the last portal while both stand at one place.",
+        "The guest opens and closes the camp window under his card, dies by the club of the stand-in and clicks Respawn.",
+        "The host dies the same way, opens and closes the map with M and clicks Continue as a spectator, then respawns.",
+        "The stand-in destroys the main building; the guest clicks Main menu."
+      ],
+      "expected": "The card shows on both screens for one host time and with one day; the guest has a note and no Continue; tabs and Close of the camp window stay free; the card stands beside the card of a spectator and 8 px below the transfer notice; the button of the spectator has the focus again after the map; Continue closes both cards; both screens show one defeat with the earlier victory; New run stands only on the host; Main menu takes only the guest away and asks nothing.",
+      "reset": "Return the guests, then the host to their menus through the in-run menu or by Main menu of an end screen, with the same processes, profiles and port. Quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same two native windows, isolated profiles and port."
+    },
+    {
+      "id": "campaign.lan.night.four-player",
+      "adapter": "scenario",
+      "group": "campaign.lan",
+      "runGroup": "campaign.lan.four-player",
+      "order": 1,
+      "owner": 11,
+      "status": "planned",
+      "variantOf": "campaign.lan.night",
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Watch one night at the wall on two screens with tokens, roster and an open map",
+      "requirements": [
+        "ZOMB-04"
+      ],
+      "sourceIds": [
+        "A-02"
+      ],
+      "importance": "High",
+      "rationale": "The four-player rendered form of this case needs a host and three guests. Four windows on one desktop are the work of Phase 11 (06-CONTEXT D-49, U-11, U-22).",
+      "tags": [
+        "campaign",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-lan.cjs",
+      "setup": "Host the camp-siege fixture and join three guests by address.",
+      "actions": [
+        "All four stand at one place, then the host goes to the left wall and the guests to the right one; the host keeps the map open while each guest in turn has the focus; all four watch the night at the left wall."
+      ],
+      "expected": "Tokens at one place stand 24 px apart with a tick at each true place; the roster shows every player and leaves the notice slot and the prompt free; the map of the host stays open without the focus and shows the portal that the guest finds; both screens show the warning, the same zombies at one host time and the moon at one place; the frame times of both windows are recorded and judged against no limit; no guest draw holds a hidden fact.",
+      "reset": "Return the guests, then the host to their menus through the in-run menu or by Main menu of an end screen, with the same processes, profiles and port. Quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port."
+    },
+    {
+      "id": "campaign.lan.rally.four-player",
+      "adapter": "scenario",
+      "group": "campaign.lan",
+      "runGroup": "campaign.lan.four-player",
+      "order": 2,
+      "owner": 11,
+      "status": "planned",
+      "variantOf": "campaign.lan.rally",
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Send, refuse and recall one squad from two screens",
+      "requirements": [
+        "ARMY-02",
+        "ARMY-03"
+      ],
+      "sourceIds": [
+        "A-37"
+      ],
+      "importance": "High",
+      "rationale": "The four-player rendered form of this case needs a host and three guests. Four windows on one desktop are the work of Phase 11 (06-CONTEXT D-49, U-11, U-22).",
+      "tags": [
+        "campaign",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-lan.cjs",
+      "setup": "Host the camp-siege fixture and join three guests by address over a local relay that can hold what the host sends.",
+      "actions": [
+        "The same steps by the host and guest-1; guest-2 and guest-3 watch."
+      ],
+      "expected": "Both prompts show the offer for 25, then the squad with a free recall, then the same number on the way home; only the player who sends pays; the late guest reads in his prompt why no squad goes, in at most two lines, and pays nothing; after he comes back the old words are gone; no guest draw holds a hidden fact.",
+      "reset": "Return the guests, then the host to their menus through the in-run menu or by Main menu of an end screen, with the same processes, profiles and port. Quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port."
+    },
+    {
+      "id": "campaign.lan.outcomes.four-player",
+      "adapter": "scenario",
+      "group": "campaign.lan",
+      "runGroup": "campaign.lan.four-player",
+      "order": 3,
+      "owner": 11,
+      "status": "planned",
+      "variantOf": "campaign.lan.outcomes",
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Win, watch, continue and lose together on two screens",
+      "requirements": [
+        "RUN-07"
+      ],
+      "sourceIds": [
+        "A-08",
+        "A-09"
+      ],
+      "importance": "High",
+      "rationale": "The four-player rendered form of this case needs a host and three guests. Four windows on one desktop are the work of Phase 11 (06-CONTEXT D-49, U-11, U-22).",
+      "tags": [
+        "campaign",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-lan.cjs",
+      "setup": "Host the camp-last-portal fixture and join three guests by address.",
+      "actions": [
+        "The same steps; guest-1 is the guest who dies and leaves, guest-2 and guest-3 watch."
+      ],
+      "expected": "The card shows on both screens for one host time and with one day; the guest has a note and no Continue; tabs and Close of the camp window stay free; the card stands beside the card of a spectator and 8 px below the transfer notice; the button of the spectator has the focus again after the map; Continue closes both cards; both screens show one defeat with the earlier victory; New run stands only on the host; Main menu takes only the guest away and asks nothing.",
+      "reset": "Return the guests, then the host to their menus through the in-run menu or by Main menu of an end screen, with the same processes, profiles and port. Quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port."
+    },
+    {
       "id": "camp.solo.window",
       "adapter": "scenario",
       "group": "camp.solo",
@@ -2402,9 +3863,12 @@
   "impact": {
     "survivors": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/assets/characters/rig/", "src/godot-game/tools/character-rig/", "src/godot-game/game/assets/ui/camp/", "src/godot-game/tools/interface-art/", "src/godot-game/game/assets/audio/", "src/godot-game/game/content/audio/", "src/godot-game/tools/character-audio/", "src/godot-game/game/content/config/", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", "src/godot-game/game/export_presets.cfg", "src/godot-game/tools/asset-pipeline/export.cjs", "src/godot-game/tools/asset-pipeline/layout.cjs", "src/godot-game/tools/asset-pipeline/handoff.json", ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md"],
     "camp": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/assets/ui/camp/", "src/godot-game/tools/interface-art/", "src/godot-game/game/content/config/", "src/godot-game/game/content/text/", "src/godot-game/game/content/packs/text-data.json", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md"],
+    "campaign": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/assets/ui/camp/", "src/godot-game/tools/interface-art/", "src/godot-game/game/content/config/", "src/godot-game/game/content/text/", "src/godot-game/game/content/world/", "src/godot-game/game/content/packs/text-data.json", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md"],
+    "asset-data": ["src/godot-game/game/content/config/", "src/godot-game/game/content/schema/", "specs/0.1/initial-spec.md"],
     "pure": ["src/godot-game/core/", "src/godot-game/tests/verification/", "src/godot-game/multiplayer-abstractions/"],
     "foundation": ["src/godot-game/game/foundation/", "src/godot-game/game/assets/characters/rig/", "src/godot-game/tools/character-rig/", "src/godot-game/game/assets/ui/camp/", "src/godot-game/tools/interface-art/", "src/godot-game/game/assets/audio/", "src/godot-game/game/content/audio/", "src/godot-game/tools/character-audio/", "src/godot-game/game/project.godot", "src/godot-game/game/KingdomZombies.csproj", "src/godot-game/game/export_presets.cfg", "src/godot-game/game/.editorconfig", "src/godot-game/game/GeneratedReportAdapter.cs"],
     "solo-proof": ["src/godot-game/tools/gameplay-checks/", "src/godot-game/tools/godot-engine.cjs"],
+    "lan-runner": ["src/godot-game/tools/gameplay-checks/desktop-lock.cjs"],
     "solo-rendered": ["src/godot-game/tools/gameplay-checks/", ".planning/phases/02-playable-foundation/02-SCENARIOS.md"],
     "lan": ["src/godot-game/multiplayer-abstractions/", "src/godot-game/tools/lan-checks/", ".planning/phases/03-four-player-lan-foundation/03-SCENARIOS.md"],
     "inspection": ["src/godot-game/game/inspection/", "src/godot-game/game/assets/", "src/godot-game/game/content/", "src/godot-game/tools/character-rig/", "src/godot-game/tools/character-audio/", "src/godot-game/tools/asset-pipeline/scenarios.cjs", "src/godot-game/tools/asset-pipeline/hub-smoke.cjs", "src/godot-game/tools/asset-pipeline/rendered-contracts.cjs", ".planning/phases/04-asset-production/04-SCENARIOS.md"],

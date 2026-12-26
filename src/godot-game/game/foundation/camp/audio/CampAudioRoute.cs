@@ -6,7 +6,7 @@ namespace KingdomZombies.Foundation.Camp.Audio;
 internal sealed record CampAudioRoute
 {
     internal CampAudioRoute(string id, string category, ImmutableArray<string> variants, string bus, double gain,
-            int priority, long cooldownMilliseconds, int maximumOverlap)
+            int priority, long cooldownMilliseconds, int maximumOverlap, int maximumUnits)
     {
         Id = id;
         Category = category;
@@ -16,6 +16,7 @@ internal sealed record CampAudioRoute
         Priority = priority;
         CooldownMilliseconds = cooldownMilliseconds;
         MaximumOverlap = maximumOverlap;
+        MaximumUnits = maximumUnits;
     }
 
     internal string Id { get; }
@@ -26,4 +27,7 @@ internal sealed record CampAudioRoute
     internal int Priority { get; }
     internal long CooldownMilliseconds { get; }
     internal int MaximumOverlap { get; }
+
+    /// <summary>Gets the distance in units from which the sound of a place is not heard any more.</summary>
+    internal int MaximumUnits { get; }
 }

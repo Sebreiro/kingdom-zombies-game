@@ -122,6 +122,44 @@ internal static class RunCampGuards
     }
 
     /// <summary>
+    /// Records that a hostile survivor struck a tower or the main building. The guards of the present step have fired
+    /// already, so the memory acts from the next step on. A pair that is stale at the end of the step is pruned by
+    /// <see cref="Reconcile"/>.
+    /// </summary>
+    internal static CampGuardsState Struck(CampGuardsState state, string structureId, string survivorId, decimal at)
+    {
+        ArgumentNullException.ThrowIfNull(argument: state);
+        var pairs = new List<GuardAttacker>(collection: state.Attackers);
+        Remember(pairs: pairs, entry: new GuardAttacker(structureId: structureId, survivorId: survivorId, at: at));
+        return new CampGuardsState(slots: state.Slots, attackers: Ordered(pairs: pairs));
+    }
+
+    /// <summary>
+    /// Clears the aim of each slot at one of the hostiles and every memory of them, for hostiles that leave the run.
+    /// The next guards slot of the camp tick looks for new targets. The same state comes back when nothing names them.
+    /// </summary>
+    internal static CampGuardsState Forget(CampGuardsState state, HashSet<string> survivorIds)
+    {
+        ArgumentNullException.ThrowIfNull(argument: state);
+        ArgumentNullException.ThrowIfNull(argument: survivorIds);
+        ImmutableArray<GuardSlot> slots = [.. state.Slots.Select(selector: slot => slot.TargetId is { } target
+                && survivorIds.Contains(item: target) ? Aimed(slot: slot, targetId: null) : slot)];
+        ImmutableArray<GuardAttacker> kept = state.Attackers.RemoveAll(match: pair =>
+                survivorIds.Contains(item: pair.SurvivorId));
+        return slots.SequenceEqual(second: state.Slots) && kept.Length == state.Attackers.Length ? state
+                : new CampGuardsState(slots: slots, attackers: kept);
+    }
+
+    /// <summary>Is true when the ID names a camp structure that can host guards: a Tower or Main.</summary>
+    internal static bool Defended(CampSitesState sites, string id)
+    {
+        return RunCampSites.Find(state: sites, id: id) is
+        {
+            Kind: SiteKind.Tower or SiteKind.Main,
+        };
+    }
+
+    /// <summary>
     /// Applies the publish-time attacker pruning: a pair is dropped when its survivor is no longer a living hostile
     /// or its structure has no living Defense row. Slots are re-derived by the next guards slot, so a slot row stays
     /// until then; the same state is returned when nothing changes.
@@ -248,25 +286,28 @@ internal static class RunCampGuards
                 continue;
             }
 
-            int index = pairs.FindIndex(match: pair => StringComparer.Ordinal.Equals(x: pair.StructureId,
-                    y: impact.TargetId) && StringComparer.Ordinal.Equals(x: pair.SurvivorId, y: impact.SourceId));
-            if (index < 0 || pairs[index].At < impact.At)
-            {
-                var entry = new GuardAttacker(structureId: impact.TargetId, survivorId: impact.SourceId, at: impact.At);
-                if (index < 0)
-                {
-                    pairs.Add(item: entry);
-                }
-                else
-                {
-                    pairs[index] = entry;
-                }
-            }
+            Remember(pairs: pairs, entry: new GuardAttacker(structureId: impact.TargetId,
+                    survivorId: impact.SourceId, at: impact.At));
         }
 
         ImmutableArray<GuardAttacker> kept = Prune(pairs: Ordered(pairs: pairs), population: candidate.Population,
                 world: candidate.World);
         return kept.SequenceEqual(second: known) ? known : kept;
+    }
+
+    /// <summary>Adds the pair, or moves the pair of the same two to its time when that is later.</summary>
+    private static void Remember(List<GuardAttacker> pairs, GuardAttacker entry)
+    {
+        int index = pairs.FindIndex(match: pair => StringComparer.Ordinal.Equals(x: pair.StructureId,
+                y: entry.StructureId) && StringComparer.Ordinal.Equals(x: pair.SurvivorId, y: entry.SurvivorId));
+        if (index < 0)
+        {
+            pairs.Add(item: entry);
+        }
+        else if (pairs[index].At < entry.At)
+        {
+            pairs[index] = entry;
+        }
     }
 
     /// <summary>Keeps the pairs whose survivor is a living hostile and whose structure Defense is living.</summary>
@@ -276,15 +317,6 @@ internal static class RunCampGuards
         return [.. pairs.Where(predicate: pair => population.Survivors.Any(predicate: survivor => survivor.Hostile
                 && survivor.Health > 0 && StringComparer.Ordinal.Equals(x: survivor.Id, y: pair.SurvivorId))
                 && RunCampSites.DefenseOf(world: world, id: pair.StructureId) is { Living: true })];
-    }
-
-    /// <summary>Is true when the ID names a camp structure that can host guards: a Tower or Main.</summary>
-    private static bool Defended(CampSitesState sites, string id)
-    {
-        return RunCampSites.Find(state: sites, id: id) is
-        {
-            Kind: SiteKind.Tower or SiteKind.Main,
-        };
     }
 
     /// <summary>
@@ -309,7 +341,7 @@ internal static class RunCampGuards
     {
         RunSurvivor? target = Target(mount: mount, population: candidate.Population,
                 world: candidate.World, attackers: attackers);
-        if (target is null || slot.ReadyAt > interval.Now || combat.LastArrowId == long.MaxValue)
+        if (target is null || slot.ReadyAt > interval.Now)
         {
             return (Aimed(slot: slot, targetId: target?.Id), combat);
         }

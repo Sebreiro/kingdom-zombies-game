@@ -22,6 +22,8 @@ const expectedConfig = {
   [runPath]: 'DT-01', 'content/config/items.json': 'DT-04',
   'content/config/survivors.json': 'DT-03', 'content/config/combat.json': 'DT-05',
   'content/config/food-wildlife.json': 'DT-08', 'content/config/inventory.json': 'DT-06',
+  'content/config/zombies.json': 'DT-12', 'content/config/zombie-loot.json': 'DT-13',
+  'content/config/zombie-progression.json': 'DT-14', 'content/config/portals-assaults.json': 'DT-15',
 };
 const rigFolder = 'assets/characters/rig/';
 const bodyPacks = ['bodies-a', 'bodies-b', 'bodies-c'].map(name => 'content/packs/' + name + '.json');
@@ -439,16 +441,18 @@ async function bootUnmodified(state, directory) {
   return {pid: command.pid, menu: frames.at(-1), loaded, resolution: delivery.hostTrace(state, role, directory)};
 }
 
+const inMenu = row => row.profile?.PlayerId && !row.ready;
+
+// The probe presses Start in its first frame, so a role that plays shows its menu only after the run. Each wait follows
+// the order of the probe and has its own limit; bootUnmodified proves the menu before a run.
 async function launchScenario(state, role, directory, diagnostic) {
   const peer = portableProcess(state, role, directory);
   const fixture = path.join(peer.directory, fixtureName);
   let failure, report;
   try {
-    const menu = await wait(peer, row => row.profile?.PlayerId && !row.ready, 'actual packaged menu');
-    assert.equal(menu.pid, peer.pid);
-    assert.equal(menu.nonce, state.nonce);
-    let started, inventory, moved, assets;
+    let menu, started, inventory, moved, assets;
     if (diagnostic) {
+      menu = await wait(peer, inMenu, 'actual packaged menu');
       started = await wait(peer, row => row.frame > menu.frame && peer.output.split(/\r?\n/).includes(diagnostic),
         'explicit packaged resource diagnostic');
       assert.equal(started.ready, false);
@@ -459,17 +463,20 @@ async function launchScenario(state, role, directory, diagnostic) {
         'current gameplay authority and composed appearance');
       assert.equal(started.survivors, null, 'release cannot enable debug fixture state');
       assert.equal(fs.readFileSync(fixture, 'utf8'), 'field', 'release never consumed the debug request');
-      const position = network.actor(started, menu.profile.PlayerId).PositionSubunits;
-      moved = await wait(peer, row => row.ready && network.actor(row, menu.profile.PlayerId)?.PositionSubunits
-        > position + 300, 'actual packaged movement');
+      const player = started.profile.PlayerId, position = network.actor(started, player).PositionSubunits;
+      moved = await wait(peer, row => row.ready && network.actor(row, player)?.PositionSubunits > position + 300,
+        'actual packaged movement');
       inventory = await wait(peer, row => row.inventoryOpen && row.inventorySlots === 11,
         'authored theme and actual starting outfit icons');
-      await wait(peer, row => row.frame > inventory.frame && !row.ready, 'ordinary menu return');
+      menu = await wait(peer, row => row.frame > inventory.frame && inMenu(row), 'ordinary menu return');
+      assert.equal(menu.profile.PlayerId, player, 'the menu shows another profile after the run');
       const marker = peer.output.split(/\r?\n/).find(line => line.startsWith('PACKAGED_GAMEPLAY_RESOURCES '));
       assert(marker, 'missing native asset observation');
       assets = JSON.parse(marker.slice('PACKAGED_GAMEPLAY_RESOURCES '.length));
       verifyArt(state, assets);
     }
+    assert.equal(menu.pid, peer.pid);
+    assert.equal(menu.nonce, state.nonce);
     const loaded = validateLoaded(peer, directory);
     report = {role, pid: peer.pid, menu, started, inventory, moved, loaded, assets, diagnostic};
     terminal.requestQuit(peer);

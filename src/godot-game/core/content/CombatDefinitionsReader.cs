@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Text.Json;
+using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.World;
 using static KingdomZombies.Core.Content.JsonFields;
@@ -9,8 +10,8 @@ using static KingdomZombies.Core.Content.JsonFields;
 namespace KingdomZombies.Core.Content;
 
 /// <summary>
-/// Reads the DT-05 combat document: the fists, the five weapons, the arrow, armor and durability, checked
-/// against the DT-04 item definitions and the fixed combat policies.
+/// Reads the DT-05 combat document: the fists, the five weapons, the arrow, armor and durability, checked against the
+/// DT-04 item definitions and the fixed combat policies. The campaign reads the spit.
 /// </summary>
 internal static class CombatDefinitionsReader
 {
@@ -26,12 +27,22 @@ internal static class CombatDefinitionsReader
         JsonElement arrow = FieldFrom(rows: projectiles, id: "arrow");
         JsonElement wear = Field(parent: root, field: "durability");
         CheckCombatPolicies(root: root, arrow: arrow, wear: wear);
+        (int structure, int survivor) = CampaignFields.Section(parent: root, field: "contactLimits",
+                read: contacts => (Contacts(limits: contacts, field: "structure"),
+                        Contacts(limits: contacts, field: "survivor")));
         return new RunCombatDefinitions(fists: ReadAttack(row: fists, ranged: false),
                 weapons: ReadWeapons(rows: rows), armorByItem: ReadArmor(root: root, items: items),
                 arrow: ReadArrow(row: arrow), draw: ReadDraw(root: root),
                 armorCap: Number(parent: root, field: "maximumReductionFraction", minimum: 0, maximum: 1),
                 meleeWear: Number(parent: wear, field: "meleeLossPerSuccessfulStrike", minimum: 0, maximum: 10000),
-                bowWear: Number(parent: wear, field: "bowLossPerShot", minimum: 0, maximum: 10000));
+                bowWear: Number(parent: wear, field: "bowLossPerShot", minimum: 0, maximum: 10000),
+                structureContacts: structure, survivorContacts: survivor);
+    }
+
+    /// <summary>Reads how many zombies can strike one target at the same time.</summary>
+    private static int Contacts(JsonElement limits, string field)
+    {
+        return CampaignFields.Whole(parent: limits, field: field, minimum: 1, maximum: 1000);
     }
 
     /// <summary>
@@ -43,8 +54,20 @@ internal static class CombatDefinitionsReader
         return new ProjectileDefinition(
                 speed: Number(parent: row, field: "speedUnitsPerSecond", minimum: 0.001m, maximum: 1000),
                 lifetime: Milliseconds(root: row, name: "lifetimeSeconds", minimum: 0.001m),
-                gravity: Number(parent: row, field: "gravityUnitsPerSecondSquared", minimum: 0, maximum: 1000)
+                gravity: CampaignFields.Within(prefix: "projectiles.arrow", read: () => ReadGravity(row: row))
                         / RunWorld.SubunitsPerUnit);
+    }
+
+    /// <summary>
+    /// Reads no gravity at all, or one that is large enough to calculate the arc of a shot at a near target with.
+    /// </summary>
+    private static decimal ReadGravity(JsonElement row)
+    {
+        const string Name = "gravityUnitsPerSecondSquared";
+        return CampaignFields.Find(parent: row, field: Name) is { ValueKind: JsonValueKind.Number } value
+                && value.TryGetDecimal(value: out decimal gravity) && gravity is 0 or >= 0.001m and <= 1000 ? gravity
+                : throw CampaignFields.Refuse(parent: row, field: Name,
+                        reason: "must be 0 or a number from 0.001 to 1000");
     }
 
     private static BowDrawDefinition ReadDraw(JsonElement root)
@@ -84,7 +107,8 @@ internal static class CombatDefinitionsReader
         Require(condition: !ranged || Field(parent: row, field: "reachUnits").ValueKind is JsonValueKind.Null,
                 field: "reachUnits");
         return new AttackDefinition(
-                damage: Number(parent: row, field: "damage", minimum: 0, maximum: 10000),
+                damage: Number(parent: row, field: "damage", minimum: 0,
+                        maximum: RunCombatDefinitions.MaximumDamage),
                 interval: Milliseconds(root: row, name: "intervalSeconds",
                         minimum: RunDefinitions.MinimumAttackIntervalSeconds),
                 reach: ranged ? null : Number(parent: row, field: "reachUnits", minimum: 0.001m, maximum: 1000)

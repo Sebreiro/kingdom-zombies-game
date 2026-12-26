@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Guards;
+using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -20,6 +21,29 @@ namespace KingdomZombies.Core.Snapshot;
 /// </summary>
 internal static class SnapshotHistoryValidation
 {
+    /// <summary>
+    /// Refuses a counter that a run cannot go on without when more than half of its numbers are used up: at the end of
+    /// such a counter each step fails, and no run that plays comes near the half. Of the movements only the number of
+    /// the host's own player counts: a guest chooses its number itself, and no step counts it on. The other counters
+    /// need no rule here: at the end of the items, arrows, pages, recruits and controls the action is refused and the
+    /// run goes on, and the campaign checks its own counters.
+    /// </summary>
+    internal static void ValidateCounters(RunSnapshotDocument document)
+    {
+        foreach ((string name, long value, long end) in new[]
+        {
+            ("REVISION", document.Revision, long.MaxValue), ("ELAPSED", document.Elapsed, long.MaxValue),
+            ("CAMP_EVENT", document.Camp.NextEventSequence, long.MaxValue),
+            ("LOOT_TARGET", document.Loot.LastTargetId, long.MaxValue),
+            ("SUCCESSION_DRAW", document.Succession.DrawPosition, ReplayRandom.MaxDrawPosition),
+            ("INTENT", document.Intents.Where(predicate: intent => intent.BindingId is "local").Select(
+                    selector: intent => intent.Sequence).DefaultIfEmpty().Max(), long.MaxValue),
+        })
+        {
+            Require(valid: value <= end / 2, problem: "COUNTER_" + name);
+        }
+    }
+
     internal static void ValidateLoot(RunPublication root,
             Dictionary<string, RunSurvivor> survivors)
     {
@@ -78,6 +102,7 @@ internal static class SnapshotHistoryValidation
         {
             Require(valid: arrow.Id > 0 && arrow.Id <= combat.LastArrowId && ids.Add(item: arrow.Id)
                     && ValidArrowSource(arrow: arrow, root: root, survivors: survivors)
+                    && ValidType(type: arrow.Type, sourceKind: arrow.SourceKind, hostile: arrow.Hostile)
                     && ValidFlight(arrow: arrow, now: root.ElapsedMilliseconds), problem: "ARROW");
         }
 
@@ -137,7 +162,8 @@ internal static class SnapshotHistoryValidation
         Require(valid: document.FoodReceipts.All(predicate: row => ValidFence(population: population,
                 binding: row.BindingId, generation: row.Generation) && row.Sequence > 0
                 && Enum.IsDefined(value: row.Status)), problem: "FOOD_RECEIPT");
-        Require(valid: document.AttackReceipts.All(predicate: row => survivors.ContainsKey(key: row.Id)
+        Require(valid: document.AttackReceipts.All(predicate: row => Hostile(root: root, survivors: survivors,
+                id: row.Id) is not null
                 && row.Generation >= 0 && row.Generation <= population.LastControlGeneration && row.Sequence > 0
                 && Enum.IsDefined(value: row.Status)), problem: "ATTACK_RECEIPT");
         Require(valid: document.RespawnReceipts.All(predicate: row => row.Sequence > 0
@@ -195,6 +221,16 @@ internal static class SnapshotHistoryValidation
     }
 
     /// <summary>
+    /// Gets the faction of a survivor source: that of its row, or hostile for a zombie of this run that is gone. The
+    /// result is null for an ID that no body of this run ever had.
+    /// </summary>
+    private static bool? Hostile(RunPublication root, Dictionary<string, RunSurvivor> survivors, string id)
+    {
+        return survivors.TryGetValue(key: id, value: out RunSurvivor? row) ? row.Hostile
+                : IssuedZombie(root: root, id: id) ? true : null;
+    }
+
+    /// <summary>
     /// Checks an arrow's source by kind: a survivor source keeps the delivered same-faction rule, and a structure
     /// source must be a friendly arrow named by a valid DT-11 tower socket or main attachment slot.
     /// </summary>
@@ -203,18 +239,26 @@ internal static class SnapshotHistoryValidation
     {
         return arrow.SourceKind switch
         {
-            DamageSourceKind.Survivor => survivors.TryGetValue(key: arrow.SourceId,
-                    value: out RunSurvivor? shooter) && shooter.Hostile == arrow.Hostile,
+            DamageSourceKind.Survivor => Hostile(root: root, survivors: survivors, id: arrow.SourceId)
+                    == arrow.Hostile,
             DamageSourceKind.Structure => !arrow.Hostile
                     && RunCampGuards.ValidSource(root: root, sourceId: arrow.SourceId),
             _ => false,
         };
     }
 
+    /// <summary>Checks that type and kind of source are known and that only a hostile survivor spits.</summary>
+    private static bool ValidType(ProjectileType type, DamageSourceKind sourceKind, bool hostile)
+    {
+        return Enum.IsDefined(value: type) && Enum.IsDefined(value: sourceKind)
+                && (type != ProjectileType.Spit || hostile && sourceKind == DamageSourceKind.Survivor);
+    }
+
     /// <summary>Checks an arrow's damage, times, launch, aim and a gravity that pulls down within its bound.</summary>
     private static bool ValidFlight(ProjectileArrow arrow, long now)
     {
-        return arrow.Damage is >= 0 and <= 10000 && ValidPast(time: arrow.LaunchedAt, now: now)
+        return arrow.Damage is >= 0 and <= RunCombatDefinitions.MaximumDamage
+                && ValidPast(time: arrow.LaunchedAt, now: now)
                 && arrow.ExpiresAt > now && arrow.ExpiresAt <= arrow.LaunchedAt + 600000
                 && arrow.Aim.Valid && ValidVector(vector: arrow.Position) && ValidVector(vector: arrow.Velocity)
                 && arrow.Velocity != (0, 0) && arrow.Path.Acceleration is <= 0 and >= -1;
@@ -227,14 +271,14 @@ internal static class SnapshotHistoryValidation
     private static bool ValidImpact(ProjectileImpact impact, RunPublication root,
             Dictionary<string, RunSurvivor> survivors)
     {
-        if (!ValidId(id: impact.SourceId) || !Enum.IsDefined(value: impact.SourceKind))
+        bool survivor = impact.SourceKind == DamageSourceKind.Survivor;
+        bool? hostile = Hostile(root: root, survivors: survivors, id: impact.SourceId);
+        if (!ValidId(id: impact.SourceId) || !ValidType(type: impact.Type, sourceKind: impact.SourceKind,
+                hostile: hostile is true))
         {
             return false;
         }
 
-        bool survivor = impact.SourceKind == DamageSourceKind.Survivor;
-        bool hostile = survivors.TryGetValue(key: impact.SourceId, value: out RunSurvivor? source)
-                && source.Hostile;
         return impact.Kind switch
         {
             ProjectileKind.Survivor => impact.Hit is { } hit && hit.At == impact.At
@@ -242,37 +286,41 @@ internal static class SnapshotHistoryValidation
                     && StringComparer.Ordinal.Equals(x: hit.SourceId, y: impact.SourceId)
                     && hit.SourceKind == impact.SourceKind && ValidHit(hit: hit, root: root, survivors: survivors)
                     && (!hit.Lethal || root.Combat.FatalHits.Contains(item: hit)),
-            ProjectileKind.Terrain => impact.Hit is null && impact.Damage == 0 && (survivor ? source is not null
-                    : RunCampGuards.ValidSource(root: root, sourceId: impact.SourceId)),
-            ProjectileKind.Defense => impact.Hit is null && impact.Damage is >= 0 and <= 10000 && survivor
-                    && hostile,
-            ProjectileKind.Wildlife => impact.Hit is null && impact.Damage is >= 0 and <= 10000 && survivor
-                    && source is { Hostile: false },
+            ProjectileKind.Terrain => impact.Hit is null && impact.Damage == 0 && (survivor
+                    ? hostile is not null : RunCampGuards.ValidSource(root: root, sourceId: impact.SourceId)),
+            ProjectileKind.Defense => impact.Hit is null && impact.Damage is >= 0
+                    and <= RunCombatDefinitions.MaximumDamage && survivor && hostile is true,
+            ProjectileKind.Wildlife => impact.Hit is null && impact.Damage is >= 0
+                    and <= RunCombatDefinitions.MaximumDamage && survivor && hostile is false,
+            ProjectileKind.Portal => impact.Hit is null && impact.Damage is >= 0
+                    and <= RunCombatDefinitions.MaximumDamage && survivor && hostile is false
+                    && root.Camp.Territory.Portals.Any(predicate: portal => StringComparer.Ordinal.Equals(
+                            x: portal.Id, y: impact.TargetId)),
             _ => false,
         };
     }
 
     /// <summary>
     /// Checks a hit's source and target by kind (a survivor source of the opposing faction, or a valid guard slot
-    /// that hits only a hostile survivor), then the delivered raw, damage, health and time rules.
+    /// that hits only a hostile survivor), then the delivered raw, damage, health and time rules. The target always has
+    /// a row.
     /// </summary>
     private static bool ValidHit(DamageHit hit, RunPublication root,
             Dictionary<string, RunSurvivor> survivors)
     {
+        RunSurvivor? target = null;
         bool sourced = hit.SourceKind switch
         {
-            DamageSourceKind.Survivor => survivors.TryGetValue(key: hit.SourceId,
-                    value: out RunSurvivor? source)
-                    && survivors.TryGetValue(key: hit.TargetId, value: out RunSurvivor? target)
-                    && source.Hostile != target.Hostile,
+            DamageSourceKind.Survivor => survivors.TryGetValue(key: hit.TargetId, value: out target)
+                    && Hostile(root: root, survivors: survivors, id: hit.SourceId) == !target.Hostile,
             DamageSourceKind.Structure => RunCampGuards.ValidSource(root: root, sourceId: hit.SourceId)
-                    && survivors.TryGetValue(key: hit.TargetId, value: out RunSurvivor? struck)
-                    && struck.Hostile,
+                    && survivors.TryGetValue(key: hit.TargetId, value: out target)
+                    && target.Hostile,
             _ => false,
         };
-        return sourced && hit.Raw is >= 0 and <= 10000
+        return sourced && target is not null && hit.Raw is >= 0 and <= RunCombatDefinitions.MaximumDamage
                 && hit.Damage >= 0 && hit.Damage <= hit.Raw && hit.HealthBefore > 0
-                && hit.HealthBefore <= root.Definitions.MaximumHealth
+                && hit.HealthBefore <= ActorProfile.HealthLimit(definitions: root.Definitions, survivor: target)
                 && hit.HealthAfter == Math.Max(val1: 0, val2: hit.HealthBefore - hit.Damage)
                 && ValidPast(time: hit.At, now: root.ElapsedMilliseconds);
     }

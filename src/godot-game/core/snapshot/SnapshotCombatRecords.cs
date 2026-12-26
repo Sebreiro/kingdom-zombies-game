@@ -112,6 +112,7 @@ internal static class SnapshotCombatRecords
             Id = row.Id,
             SourceId = row.SourceId,
             SourceKind = row.SourceKind,
+            Type = row.Type,
             Hostile = row.Hostile,
             Damage = row.Damage,
             LaunchedAt = row.LaunchedAt,
@@ -128,7 +129,8 @@ internal static class SnapshotCombatRecords
         return new ProjectileArrow(id: row.Id, sourceId: row.SourceId, hostile: row.Hostile,
                 damage: row.Damage, launchedAt: row.LaunchedAt, expiresAt: row.ExpiresAt,
                 position: Restore(row: row.Position), velocity: Restore(row: row.Velocity),
-                aim: Restore(row: row.Aim), sourceKind: row.SourceKind, gravity: row.Gravity);
+                aim: Restore(row: row.Aim), sourceKind: row.SourceKind, gravity: row.Gravity,
+                type: row.Type);
     }
 
     private static SnapshotImpactData Capture(ProjectileImpact row)
@@ -138,6 +140,7 @@ internal static class SnapshotCombatRecords
             ArrowId = row.ArrowId,
             SourceId = row.SourceId,
             SourceKind = row.SourceKind,
+            Type = row.Type,
             TargetId = row.TargetId,
             Kind = row.Kind,
             At = row.At,
@@ -150,7 +153,7 @@ internal static class SnapshotCombatRecords
     {
         return new ProjectileImpact(arrowId: row.ArrowId, targetId: row.TargetId, kind: row.Kind,
                 at: row.At, damage: row.Damage, hit: row.Hit is { } valueHit ? Restore(row: valueHit) : null,
-                sourceId: row.SourceId, sourceKind: row.SourceKind);
+                sourceId: row.SourceId, sourceKind: row.SourceKind, type: row.Type);
     }
 
     private static SnapshotLootTargetData Capture(LootTarget row)

@@ -50,28 +50,32 @@ internal static class InventoryCellSearch
         return null;
     }
 
+    /// <summary>
+    /// Finds the first free cell in one grid: row before column, and the turned item before the next column. The
+    /// contents are read once into the squares they take, so a full grid costs no comparison of each cell with each
+    /// item. Contents of another grid than the one of <paramref name="cellAt"/> take no place, and a part of an item
+    /// outside the bounds is left out, because no fitting cell reaches there.
+    /// </summary>
     internal static GridCell? FindCell(GridSize bounds,
             IEnumerable<GridCell> occupied, ItemDefinition definition,
             Func<int, int, bool, GridCell> cellAt)
     {
-        bool tryRotation = definition.Rotatable && definition.Footprint.Width != definition.Footprint.Height;
+        GridSize upright = definition.Footprint;
+        GridSize turned = RunInventoryRules.Footprint(definition: definition, rotated: true);
+        bool tryRotation = definition.Rotatable && upright.Width != upright.Height;
+        bool[] taken = Taken(bounds: bounds, occupied: occupied, grid: cellAt(arg1: 0, arg2: 0, arg3: false).Grid);
         for (int y = 0; y < bounds.Height; y++)
         {
             for (int x = 0; x < bounds.Width; x++)
             {
-                GridCell cell = cellAt(arg1: x, arg2: y, arg3: false);
-                if (Fits(cell: cell, bounds: bounds, occupied: occupied))
+                if (Fits(taken: taken, bounds: bounds, size: upright, x: x, y: y))
                 {
-                    return cell;
+                    return cellAt(arg1: x, arg2: y, arg3: false);
                 }
 
-                if (tryRotation)
+                if (tryRotation && Fits(taken: taken, bounds: bounds, size: turned, x: x, y: y))
                 {
-                    GridCell rotated = cellAt(arg1: x, arg2: y, arg3: true);
-                    if (Fits(cell: rotated, bounds: bounds, occupied: occupied))
-                    {
-                        return rotated;
-                    }
+                    return cellAt(arg1: x, arg2: y, arg3: true);
                 }
             }
         }
@@ -87,10 +91,44 @@ internal static class InventoryCellSearch
                         x: x, y: y, rotated: rotated));
     }
 
-    private static bool Fits(GridCell cell, GridSize bounds,
-            IEnumerable<GridCell> occupied)
+    /// <summary>Marks the squares of the grid that its contents take, row by row.</summary>
+    private static bool[] Taken(GridSize bounds, IEnumerable<GridCell> occupied, (GridKind kind, long id) grid)
     {
-        return RunInventoryRules.InBounds(cell: cell, bounds: bounds) && !occupied.Any(predicate: other =>
-                RunItemTransfer.Overlaps(first: cell, second: other));
+        bool[] taken = new bool[bounds.Width * bounds.Height];
+        foreach (GridCell cell in occupied)
+        {
+            if (cell.Grid != grid)
+            {
+                continue;
+            }
+
+            int left = Math.Max(val1: 0, val2: cell.X);
+            int width = Math.Min(val1: bounds.Width, val2: cell.X + cell.Footprint.Width) - left;
+            for (int y = Math.Max(val1: 0, val2: cell.Y); width > 0 && y < bounds.Height
+                    && y < cell.Y + cell.Footprint.Height; y++)
+            {
+                taken.AsSpan(start: (y * bounds.Width) + left, length: width).Fill(value: true);
+            }
+        }
+
+        return taken;
+    }
+
+    private static bool Fits(bool[] taken, GridSize bounds, GridSize size, int x, int y)
+    {
+        if (x > bounds.Width - size.Width || y > bounds.Height - size.Height)
+        {
+            return false;
+        }
+
+        for (int row = y; row < y + size.Height; row++)
+        {
+            if (taken.AsSpan(start: (row * bounds.Width) + x, length: size.Width).Contains(value: true))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

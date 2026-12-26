@@ -521,10 +521,25 @@ public sealed class CampEquipmentTests
         return session;
     }
 
+    /// <summary>
+    /// Makes the worker a melee warrior at the left post of the refuge and moves the stash there, so the guard stands
+    /// beside the stash without a walk.
+    /// </summary>
+    private static void GuardBesideStash(FoundationSession session)
+    {
+        RunWorld world = CampReservesTests.Root(session: session).World;
+        session.TryReplaceRunWorld(candidate: world.WithAnchors(anchors: [.. world.Anchors.Select(selector: anchor =>
+                CampSafetyTests.Same(left: anchor.Id, right: RunWorld.StashId) ? new WorldAnchor(id: anchor.Id,
+                        contact: new WorldPoint(x: CampRolesTests.LeftRefuge, y: anchor.Contact.Y),
+                        kind: anchor.Kind) : anchor)])).ShouldBeTrue();
+        CampReservesTests.Place(session: session, survivorId: Worker, x: CampRolesTests.LeftRefuge, role: Melee);
+    }
+
     private static FoundationSession Warrior(ImmutableArray<StartingStack> stash, string? left,
             string? right)
     {
-        FoundationSession session = Role(role: Melee, stash: stash);
+        FoundationSession session = CampReservesTests.Start(stash: stash);
+        GuardBesideStash(session: session);
         Record(session: session, survivorId: Worker, kind: CampActivityKind.Guarding, decidedAt: null);
         foreach ((string slot, string? definition) in new[] { ("left-hand", left), ("right-hand", right) })
         {
@@ -553,7 +568,7 @@ public sealed class CampEquipmentTests
     {
         FoundationSession session = CampReservesTests.Start(stash: Stash(Bat));
         session.Step(elapsedMilliseconds: 25_000);
-        CampReservesTests.Place(session: session, survivorId: Worker, x: 0, role: Melee);
+        GuardBesideStash(session: session);
         _ = CampReservesTests.Wear(session: session, survivorId: Worker, slot: "left-hand", definitionId: Club);
         _ = CampReservesTests.Wear(session: session, survivorId: Worker, slot: "right-hand", definitionId: "IT-03");
         Record(session: session, survivorId: Worker, kind: CampActivityKind.Guarding,
@@ -684,7 +699,8 @@ public sealed class CampEquipmentTests
 
     private static void ManualChoiceIsReplaced()
     {
-        FoundationSession session = Role(role: Melee, stash: Stash(Bat, Club));
+        FoundationSession session = CampReservesTests.Start(stash: Stash(Bat, Club));
+        GuardBesideStash(session: session);
         long bat = CampReservesTests.Lowest(session: session, definitionId: Bat).Id;
         session.Step(elapsedMilliseconds: 1);
         long decided = CampReservesTests.Now(session: session);

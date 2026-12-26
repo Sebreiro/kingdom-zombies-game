@@ -278,7 +278,7 @@ public sealed class SurvivorsMeleeTests
 
     internal static FoundationSession Start(RunWorld? world = null)
     {
-        return new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor",
+        return new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor", secret: "combat",
                 world: world ?? RunWorld.Foundation);
     }
 
@@ -319,7 +319,7 @@ public sealed class SurvivorsMeleeTests
     private static void CheckArmorCap()
     {
         var session = FoundationSession.CreateFromResources(sessionId: "combat", playerId: "host",
-                actorId: "actor", read: ReadCappedArmor);
+                actorId: "actor", secret: "combat", read: ReadCappedArmor);
         _ = Armor(session: session, body: 200, helmet: 100);
         BatEnemy(session: session, id: "enemy");
         session.AttackUncontrolled(survivorId: "enemy", sequence: 1).Hits.Single().Damage

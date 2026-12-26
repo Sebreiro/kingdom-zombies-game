@@ -15,7 +15,8 @@ const {helpers: camp7} = require('./camp-headless.cjs');
 const {draws} = require('../../tools/lan-checks/rendered.cjs');
 const solo = require('./camp-solo.cjs');
 const {shot, hintFits, panelRules, toMain, openCamp, selectTab, withdrawMoney, walkTo, openSite, escapeSite, activate,
-  typeText, eventsSince, record, stopRecording, oneCuePerEvent, campContent, sitePanels} = solo.helpers;
+  typeText, eventsSince, record, stopRecording, oneCuePerEvent, cuesReady,
+  campContent, sitePanels} = solo.helpers;
 const {key, actor} = run;
 
 const pair = ['host', 'guest-1'];
@@ -97,9 +98,10 @@ async function startCamp(state, mode) {
 // The public camp collections of one frame, after the privacy check every judged frame passes.
 function publicRow(row) {
   campPrivacy([row]);
-  const {Elapsed, Clock, Sites, Portals, Plants, Wildlife, People, Guards, CampEvents} = row.survivors.World;
-  return {frame: row.frame, survivors: {World: {Elapsed, Clock, Sites, Portals, Plants, Wildlife, People, Guards,
-    CampEvents}}};
+  const {Elapsed, Clock, Outcome, Explored, Portals, Rallies, Sites, Plants, Wildlife, People, Guards,
+    CampEvents} = row.survivors.World;
+  return {frame: row.frame, survivors: {World: {Elapsed, Clock, Outcome, Explored, Portals, Rallies, Sites, Plants,
+    Wildlife, People, Guards, CampEvents}}};
 }
 
 // Waits (at least 10 000 ms, no latency bound) until every peer holds a frame at one common host Elapsed after now,
@@ -314,6 +316,7 @@ async function purchase(state, id) {
   // The host recruits until the fireside is full.
   const hostRecruits = [];
   for (let count = 0; count < 16; count++) {
+    await cuesReady(state, host, rows.host, ['Recruited', 'Payment'], 'host recruit ' + count);
     const now = run.last(host);
     const button = now.controls.find(entry => entry.visible && entry.path === campContent + 'RecruitButton');
     if (!button || button.disabled) break;
@@ -558,7 +561,7 @@ function budgetMs(ids) {
 const bodies = {purchase, sales, sites};
 
 module.exports = {open: context => run.open(context, rolesFor(context.selectedCases ?? [])), reset: run.reset,
-  close: run.close, budgetMs, cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix =>
+  close: run.close, budgetMs, endFiles: run.endFiles, cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix =>
     Object.entries(bodies).map(([name, body]) => ['camp.lan.' + name + suffix, async state => {
       try { return await body(state, 'camp.lan.' + name + suffix); } finally { stopRecording(state); }
     }])))),

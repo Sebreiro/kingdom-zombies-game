@@ -492,7 +492,7 @@ public sealed class CampHuntTests
                 maximumContainerLevels: 3, quickSlotCount: 4, localUnits: 3, stashUnits: 4);
         var definitions = new RunDefinitions(start: start, survivors: vitals, inventory: inventory,
                 items: baseline.Items, food: baseline.Food, combat: baseline.Combat, camp: baseline.Camp);
-        var session = new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor",
+        var session = new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor", secret: "safety",
                 world: RunWorld.Foundation, definitions: definitions, authoredCamp: true);
         session.Step(elapsedMilliseconds: 0);
         return session;
@@ -507,7 +507,7 @@ public sealed class CampHuntTests
     {
         (string path, string oldValue, string newValue)[] all = [.. CampWildlifeTests.Cap(cap: 0), .. edits];
         RunDefinitions definitions = CampWildlifeTests.Configured(edits: all);
-        var session = new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor",
+        var session = new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor", secret: "safety",
                 world: RunWorld.Foundation, definitions: definitions, authoredCamp: true,
                 destroyedPortals: destroyedPortals);
         session.Step(elapsedMilliseconds: 0);

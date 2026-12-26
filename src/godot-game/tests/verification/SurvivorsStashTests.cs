@@ -301,7 +301,7 @@ public sealed class SurvivorsStashTests
                 anchors: [new WorldAnchor(id: RunWorld.StashId, contact: new WorldPoint(x: -4000, y: 0),
                         kind: WorldAccess.Stash)]);
         return new FoundationSession(sessionId: "stash-session", playerId: "host", actorId: "actor",
-                world: world, definitions: definitions);
+                secret: "stash-session", world: world, definitions: definitions);
     }
 
     private static ItemActionView Open(FoundationSession session, string binding = "local")

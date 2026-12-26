@@ -254,7 +254,7 @@ internal sealed class FoundationInventoryGrid
             Name = "FocusedItemDetails",
             Size = content.Size + box.GetMinimumSize(),
             MouseFilter = Control.MouseFilterEnum.Ignore,
-            ZIndex = 24,
+            ZIndex = InventoryLayers.FocusDetails,
         };
         panel.AddThemeStyleboxOverride(name: "panel", stylebox: box);
         content.Position = box.GetOffset();

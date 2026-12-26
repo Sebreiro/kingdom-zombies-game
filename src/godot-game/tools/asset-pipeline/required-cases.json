@@ -1148,7 +1148,7 @@
           "renderedCheckpoint": "fixture-preview-long-text"
         }
       ],
-      "reset": "Fresh authenticated owned headless process; replace exact Controls and CanvasLayer per sample; revoke acceptance before teardown; preserve neighbor",
+      "reset": "Fresh authenticated owned headless process; replace exact Controls per sample; revoke acceptance before teardown; preserve neighbor",
       "evidence": [
         "map-warning-inputs.json",
         "map-warning-strict-build.command.json",
@@ -1181,7 +1181,7 @@
       "input": [
         "Current exact resource and source identities from the case setup"
       ],
-      "cleanup": "Fresh authenticated owned headless process; replace exact Controls and CanvasLayer per sample; revoke acceptance before teardown; preserve neighbor",
+      "cleanup": "Fresh authenticated owned headless process; replace exact Controls per sample; revoke acceptance before teardown; preserve neighbor",
       "heldoutIds": [
         "H23"
       ],
@@ -7722,13 +7722,13 @@
         },
         {
           "path": "src/godot-game/content/ui/map-spectator-warnings.json",
-          "bytes": 67190,
-          "sha256": "2887b8c699daa1d460d67c541876bbcd5a2313d635d2bcf4f580ee2aff3bc109"
+          "bytes": 67191,
+          "sha256": "ee423fd58d5c669926b6b52ca176c2ccd5b3c92d4fd1b4d88701a7a4d8de04d8"
         },
         {
           "path": "src/godot-game/content/ui/session-save-outcomes.json",
-          "bytes": 19895,
-          "sha256": "2510ce30d33e0aa27963b63ac517723778e082d5ca6c43708bb7386cde1a3dd7"
+          "bytes": 19897,
+          "sha256": "1bc526b042dccc597e1bd1171c73f8e1e98ceaa6453340abe95835422e0e772e"
         },
         {
           "path": "src/godot-game/content/ui/settings-errors.json",

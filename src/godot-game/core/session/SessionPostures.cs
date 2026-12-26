@@ -84,6 +84,11 @@ internal sealed class SessionPostures
         lock (Gate)
         {
             RunPublication current = _owner.Publication;
+            if (!Open)
+            {
+                return;
+            }
+
             RunPopulation reaching = RunPosture.Reach(population: current.Population, survivorId: survivorId,
                     now: current.ElapsedMilliseconds);
             if (!ReferenceEquals(objA: reaching, objB: current.Population))
@@ -93,13 +98,16 @@ internal sealed class SessionPostures
         }
     }
 
-    /// <summary>Lets the string down and closes the bag of a binding that cannot answer now.</summary>
+    /// <summary>
+    /// Lets the string down and closes the bag of a binding that cannot answer now. After the end of the run it changes
+    /// nothing.
+    /// </summary>
     internal void Rest(string bindingId)
     {
         lock (Gate)
         {
             RunPublication current = _owner.Publication;
-            if (_owner.Active && current.Population.FindLivingControl(bindingId: bindingId) is { } lease)
+            if (Open && current.Population.FindLivingControl(bindingId: bindingId) is { } lease)
             {
                 RunSurvivor survivor = current.Population.ForLease(lease: lease);
                 RunSurvivor closed = RunPosture.WithBag(survivor: survivor, open: false,
@@ -126,6 +134,9 @@ internal sealed class SessionPostures
     private readonly FoundationSession _owner;
     private Lock Gate => _owner.Gate;
     private Dictionary<string, (long generation, FoundationHeldIntent intent)> Intents => _owner.Intents;
+
+    /// <summary>Is true while the session is active and the run has not ended.</summary>
+    private bool Open => _owner.Active && !_owner.Publication.Campaign.Ended;
 
     private bool Publish(RunPublication current, RunSurvivor before, RunSurvivor after)
     {

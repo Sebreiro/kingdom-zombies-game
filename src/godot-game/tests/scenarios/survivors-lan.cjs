@@ -157,6 +157,28 @@ async function withdraw(state, peer, point, frames) {
   } finally { await run.press(state, peer, key.control, false); }
 }
 
+// Whether no item press asked the host for something: there was none, or it met a cell of an older view or came during
+// another request, and then the workspace sends nothing.
+const sentNothing = press => press === 'none-since-click' || ['token', 'pending'].includes(press.Branch);
+
+// The two ends of the losing click. The host sees the item no more, so a request is denied. But the corrected view can
+// reach the loser between the draw with the pointer on the cell and the click; an empty cell sends no request, and then
+// no answer can come. The game has handled the click when the release of Ctrl after it was seen, so `later` holds the
+// draws after that. The item of the cell never comes back: a cell that still shows in the first of them was there for the
+// click too, and then there must be a press. A press that sent a request always waits for its own receipt. Returns that
+// receipt, or null for the empty cell.
+async function losingEnd(state, peer, {before, frames, mark, later, cell, item: id}, label) {
+  const answered = () => quick(frames(), before).length > 0;
+  const shows = draw => draw.controls.some(entry => cell(entry) && entry.visible)
+    || external(draw.input)?.Rows.some(entry => entry.Id === id) !== false;
+  const emptied = draw => {
+    const press = run.pressSince(peer, mark);
+    return !shows(draw) && sentNothing(press) && (press !== 'none-since-click' || !shows(later()[0]));
+  };
+  await run.after(peer, draw => later().length > 0 && (answered() || emptied(draw)), label, 0, 15_000);
+  return answered() ? native.receipt(state, peer, 'quick', before, label, {frames}) : null;
+}
+
 const money = row => row.survivors.Views.status.Header.Hud.Money;
 
 // Every role but the winner shows in its final picture the carried total of its picture from before the conflict.
@@ -206,12 +228,12 @@ async function conflicts(state, id) {
   const secondFrames = native.framesAfter(second, before.input);
   const loserMark = run.pressMark(second);
   const resting = await withdraw(state, second, losingPoint, secondFrames);
-  // The click follows the resting draw: a cell still visible there sends a quick request, whose own receipt must
-  // deny it; a cell already corrected there sends none. A draw sampled before the pointer moved cannot decide it.
+  // Only facts for the evidence: the cell can be gone between the resting draw and the click (losingEnd).
   const staleCell = resting.controls.some(entry => occupied(entry) && entry.visible);
-  const denial = staleCell ? await run.explainPress(second, loserMark, native.receipt(state, second, 'quick',
-    before.input, 'contested withdrawal denial', {frames: secondFrames})) : null;
-  const loserPress = run.pressSince(second, loserMark);
+  const later = native.contiguous(() => draws(second), 'drawFrame', run.last(second).drawFrame + 1);
+  const denial = await run.explainPress(second, loserMark, losingEnd(state, second, {before: before.input,
+    frames: secondFrames, mark: loserMark, later, cell: occupied, item: source.Id}, 'contested withdrawal denial'));
+  const losingEnding = denial ? 'denied' : 'cell-gone';
   assert(!denial || ['AccessLost', 'StaleItem'].includes(denial.runAction.status),
     'the losing attempt is denied, not applied: ' + denial?.runAction.status);
   const corrected = await run.committed(second, row => secondFrames().length > 0
@@ -220,7 +242,8 @@ async function conflicts(state, id) {
   const laterReceipts = quick(secondFrames(), before.input);
   assert(!laterReceipts.some(entry => entry.status === 'Applied'), 'losing attempt must not apply');
   const observedStale = laterReceipts.some(entry => entry.status === 'AccessLost' || entry.status === 'StaleItem');
-  assert(observedStale || !staleCell, 'contested physical action lacked either visible correction or a denial');
+  const loserPress = run.pressSince(second, loserMark);
+  assert(observedStale || sentNothing(loserPress), 'a sent request of the loser has no denial');
 
   const still = actor(corrected.input).X;
   await run.tap(state, second, key.right);
@@ -236,7 +259,7 @@ async function conflicts(state, id) {
   assert(othersUnchanged(state.peers, first, originals, final), 'only the winner\'s committed total changes');
   return run.finish(state, id, state.peers, start,
     {source, winnerReceipt, winnerPress, winner, before, resting, staleCell, denial, loserPress, corrected,
-      observedStale, laterReceipts,
+      losingEnding, observedStale, laterReceipts,
       committed: state.peers.map(peer => ({role: peer.role, money: committed.get(peer)}))},
     [...originals, ...final, denied]);
 }
@@ -459,8 +482,8 @@ function handover(rows, held, target) {
 const bodies = {population, conflicts, succession};
 
 module.exports = {open: context => run.open(context, rolesFor(context.selectedCases ?? [])), reset: run.reset,
-  close: run.close, cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix => Object.entries(bodies)
+  close: run.close, endFiles: run.endFiles, cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix => Object.entries(bodies)
     .map(([name, body]) => ['survivors.lan.' + name + suffix, state => body(state, 'survivors.lan.' + name + suffix)])))),
   helpers: {rosterMatches, spread, nameGaps, namesOver, namesKept, cameraHold, respawnGate, handover, eligible, choicesMatch, rolesFor, othersUnchanged,
-    awaitsFollow}};
+    awaitsFollow, losingEnd}};
 

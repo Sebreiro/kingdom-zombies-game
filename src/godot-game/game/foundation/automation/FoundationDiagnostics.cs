@@ -7,6 +7,7 @@ using System.Runtime.Loader;
 using System.Text.Json;
 using KingdomZombies.Core;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Menu;
@@ -20,6 +21,9 @@ namespace KingdomZombies.Foundation.Automation;
 /// <summary>Writes read-only state observations without submitting input or mutating authority.</summary>
 internal sealed class FoundationDiagnostics
 {
+    /// <summary>Gets or sets what the campaign views show in this frame.</summary>
+    internal CampaignObservation? Campaign { get; set; }
+
     internal void Attach(Godot.Control root, MainThreadGateway gateway)
     {
         RecordLoadedAssemblies();
@@ -73,13 +77,10 @@ internal sealed class FoundationDiagnostics
     {
         string? output = FoundationObservationScope.Directory();
         string? nonce = Environment.GetEnvironmentVariable(variable: "KZ_LAN_NONCE");
-        if (output is null || nonce is null)
-        {
-            return;
-        }
+        if (output is null || nonce is null) { return; }
 
         string? local = LocalSurvivor(coordinator: coordinator);
-        string record = JsonSerializer.Serialize(value: new
+        Func<bool, string> compose = complete => JsonSerializer.Serialize(value: new
         {
             nonce,
             pid = Environment.ProcessId,
@@ -87,7 +88,7 @@ internal sealed class FoundationDiagnostics
             nowMilliseconds,
             runtimeVersion = Environment.Version.ToString(),
             inputDriver = Environment.GetEnvironmentVariable(variable: "KZ_LAN_INPUT_DRIVER"),
-            frame = ++_frame,
+            frame = _frame,
             inputEvents,
             direction,
             nativeActors,
@@ -116,7 +117,8 @@ internal sealed class FoundationDiagnostics
             inventoryOpen,
             inventorySlots,
             inventoryDetails,
-            survivors = ReadSurvivors(coordinator: coordinator, itemPress: itemPress, itemClick: itemClick),
+            survivors = ReadSurvivors(coordinator: coordinator, itemPress: itemPress, itemClick: itemClick,
+                    complete: complete),
             nearby = NearbyView(nearby: nearby),
             hud = HudView(hud: hud),
             spectator = SpectatorView(spectator: spectator, local: local, coordinator: coordinator),
@@ -127,19 +129,68 @@ internal sealed class FoundationDiagnostics
             campArt,
             runMenu = runMenu?.Invoke(),
             sounds = sounds?.Invoke(),
+            campaign = Campaign?.With(wire: WireReport.Of(coordinator: coordinator, nowMilliseconds: nowMilliseconds)),
+            campaignContinue = Continued(),
         });
-        File.AppendAllText(path: Path.Combine(path1: output, path2: "frames.ndjson"),
-                contents: record + Environment.NewLine);
-        if (_draw is not null) { _draw.Sample = record; }
+        WriteRecord(output: output, coordinator: coordinator, nowMilliseconds: nowMilliseconds, compose: compose);
     }
 
     private long _frame;
     private long _focusLosses;
     private object? _lastInput;
+    private readonly FrameLogRule _rule = new();
     private FoundationDrawObserver? _draw;
+#if DEBUG
+    private CampaignAuditFile? _audit;
+
+    /// <summary>Writes the hidden facts of the run for the driver, only where the run lives.</summary>
+    private void WriteAudit(string output, FoundationCoordinator? coordinator, long nowMilliseconds)
+    {
+        _audit ??= new CampaignAuditFile(directory: output);
+        if (_audit.Due(nowMilliseconds: nowMilliseconds) && FoundationAutomation.FixtureOwned())
+        {
+            _audit.Write(audit: coordinator?.ReadCampaignAudit(), ownsRun: coordinator?.Session is not null);
+        }
+    }
+#endif
+
+    /// <summary>
+    /// Adds the record of this frame to the file, complete or short. The draw observer looks for bodies by the rows of
+    /// the world, so while it draws it always gets a complete one.
+    /// </summary>
+    private void WriteRecord(string output, FoundationCoordinator? coordinator, long nowMilliseconds,
+            Func<bool, string> compose)
+    {
+        _frame++;
+        var brief = FrameBrief.Of(world: coordinator?.ReadRunRender()?.World,
+                local: LocalSurvivor(coordinator: coordinator));
+        bool complete = _rule.Complete(session: coordinator?.Snapshot?.SessionId, nowMilliseconds: nowMilliseconds,
+                bodies: brief is null ? 0 : brief.People + brief.Zombies + brief.Bodies,
+                captureWaits: _draw?.CaptureWaits == true);
+        string record = compose(arg: complete);
+        File.AppendAllText(path: Path.Combine(path1: output, path2: "frames.ndjson"),
+                contents: record + Environment.NewLine);
+        if (_draw is { Attached: true })
+        {
+            _draw.Sample = complete ? record : compose(arg: true);
+        }
+#if DEBUG
+        WriteAudit(output: output, coordinator: coordinator, nowMilliseconds: nowMilliseconds);
+#endif
+    }
+
+    /// <summary>Gets the last answer to a driver that closes the victory card. A release build has none.</summary>
+    private static object? Continued()
+    {
+#if DEBUG
+        return FoundationAutomation.CampaignContinue;
+#else
+        return null;
+#endif
+    }
 
     private static object? ReadSurvivors(FoundationCoordinator? coordinator,
-            InventoryModelItemPress? itemPress, InventoryModelItemClick? itemClick)
+            InventoryModelItemPress? itemPress, InventoryModelItemClick? itemClick, bool complete)
     {
 #if DEBUG
         if (!FoundationAutomation.FixtureOwned() || coordinator?.ReadRunRender() is not { } current)
@@ -151,7 +202,8 @@ internal sealed class FoundationDiagnostics
         {
             coordinator.FixtureName,
             current.Roster.Revision,
-            current.World,
+            World = complete ? current.World : null,
+            Brief = FrameBrief.Of(world: current.World, local: LocalSurvivor(coordinator: coordinator)),
             Views = current.Views.ToDictionary(keySelector: entry => entry.Key, elementSelector: entry => new
             {
                 entry.Value.Revision,
@@ -163,67 +215,13 @@ internal sealed class FoundationDiagnostics
             control = coordinator.LocalRunControl?.survivorId,
             epoch = coordinator.LocalRunControl?.generation,
             deathEpoch = coordinator.LocalRunControl?.deathGeneration,
-            ItemPress = ItemPress(press: itemPress),
-            ItemClick = ItemClick(click: itemClick),
+            ItemPress = PressRecord.Press(press: itemPress),
+            ItemClick = PressRecord.Click(click: itemClick),
         };
 #else
         return null;
 #endif
     }
-
-#if DEBUG
-    private static object? ItemPress(InventoryModelItemPress? press)
-    {
-        return press is null ? null : new
-        {
-            press.Sequence,
-            press.Item,
-            press.External,
-            Button = press.Right ? "right" : "left",
-            press.CtrlFlag,
-            press.CtrlHeld,
-            press.ShiftFlag,
-            press.ShiftHeld,
-            press.DrawnToken,
-            press.ExternalToken,
-            press.Pending,
-            press.ExternalPending,
-            press.ExternalKind,
-            press.FreeSlot,
-            press.Equipped,
-            Branch = press.Branch switch
-            {
-                InventoryModelItemPressBranch.Pending => "pending",
-                InventoryModelItemPressBranch.Token => "token",
-                InventoryModelItemPressBranch.Menu => "menu",
-                InventoryModelItemPressBranch.Quick => "quick",
-                InventoryModelItemPressBranch.Pile => "pile",
-                InventoryModelItemPressBranch.Equip => "equip",
-                InventoryModelItemPressBranch.NoMove => "no-move",
-                InventoryModelItemPressBranch.Split => "split",
-                InventoryModelItemPressBranch.Drag => "drag",
-                _ => throw new InvalidOperationException(message: "ITEM_PRESS_BRANCH"),
-            }
-        };
-    }
-
-    private static object? ItemClick(InventoryModelItemClick? click)
-    {
-        return click is null ? null : new
-        {
-            click.Sequence,
-            click.Item,
-            Action = click.Action switch
-            {
-                InventoryModelItemClickAction.None => "none",
-                InventoryModelItemClickAction.Open => "open",
-                InventoryModelItemClickAction.Consume => "consume",
-                InventoryModelItemClickAction.NoMove => "no-move",
-                _ => throw new InvalidOperationException(message: "ITEM_CLICK_ACTION"),
-            }
-        };
-    }
-#endif
 
     private static string? LocalSurvivor(FoundationCoordinator? coordinator)
     {
@@ -280,7 +278,7 @@ internal sealed class FoundationDiagnostics
         {
             clock.Day,
             clock.Night,
-            clock.RemainingMilliseconds,
+            clock.Stage,
             clock.Warning,
             clock.Text
         };

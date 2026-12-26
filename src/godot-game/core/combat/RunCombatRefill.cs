@@ -117,28 +117,11 @@ internal static class RunCombatRefill
         }
 
         ItemDefinition rule = definitions.Items[item.DefinitionId];
-        ContainerCell[] occupied = [.. inventory.Items.Where(predicate: other => other.Id != item.Id)
-                .Select(selector: other => other.Location).OfType<ContainerCell>()
-                .Where(predicate: cell => cell.ContainerId == container.Id)];
-        bool[] rotations = rule.Rotatable && rule.Footprint.Width != rule.Footprint.Height ? [false, true] : [false];
-        for (int y = 0; y < bounds.Height; y++)
-        {
-            for (int x = 0; x < bounds.Width; x++)
-            {
-                foreach (bool rotated in rotations)
-                {
-                    ContainerCell cell = RunItemTransfer.Container(definition: rule,
-                            containerId: container.Id, x: x, y: y, rotated: rotated);
-                    if (RunInventoryRules.InBounds(cell: cell, bounds: bounds) && !occupied.Any(predicate: other =>
-                            RunItemTransfer.Overlaps(first: cell, second: other)))
-                    {
-                        return cell;
-                    }
-                }
-            }
-        }
-
-        return null;
+        return (ContainerCell?)InventoryCellSearch.FindCell(bounds: bounds,
+                occupied: inventory.InContainer(containerId: container.Id).Where(predicate: other =>
+                        other.Id != item.Id).Select(selector: other => other.Location).OfType<ContainerCell>(),
+                definition: rule, cellAt: (x, y, rotated) => RunItemTransfer.Container(definition: rule,
+                        containerId: container.Id, x: x, y: y, rotated: rotated));
     }
 
     /// <summary>

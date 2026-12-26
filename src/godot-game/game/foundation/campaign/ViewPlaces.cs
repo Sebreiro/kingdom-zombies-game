@@ -1,0 +1,72 @@
+using System;
+using KingdomZombies.Foundation.Inventory;
+
+namespace KingdomZombies.Foundation.Campaign;
+
+/// <summary>
+/// Moves the surfaces of the campaign to their places in a view of any size. Their layouts are made for a view of 1280
+/// to 720 px, which every window of 16:9 has. A wider window makes the view wider and a higher one makes it higher; the
+/// view is never smaller.
+/// </summary>
+internal static class ViewPlaces
+{
+    /// <summary>The size of the view that the layouts are made for.</summary>
+    internal const int Width = 1280;
+    internal const int Height = 720;
+
+    /// <summary>How far the two edges of the action row are above the lower edge of the view.</summary>
+    internal const int ActionsTop = 72;
+    internal const int ActionsBottom = 24;
+
+    /// <summary>
+    /// Gets the place of the map strip: in the middle and below the action row, 4 px above the lower edge.
+    /// </summary>
+    internal static InventoryModelRect Strip((int width, int height) view)
+    {
+        return Low(frame: new InventoryModelRect(x: 24, y: 700, width: 1232, height: 16), view: view);
+    }
+
+    /// <summary>Gets a frame in the middle that keeps its distance to the lower edge.</summary>
+    internal static InventoryModelRect Low(InventoryModelRect frame, (int width, int height) view)
+    {
+        return frame with { X = frame.X + ((view.width - Width) / 2), Y = frame.Y + view.height - Height };
+    }
+
+    /// <summary>Gets a frame in the middle of both directions.</summary>
+    internal static InventoryModelRect Middle(InventoryModelRect frame, (int width, int height) view)
+    {
+        return frame with
+        {
+            X = frame.X + ((view.width - Width) / 2),
+            Y = frame.Y + ((view.height - Height) / 2),
+        };
+    }
+
+    /// <summary>
+    /// Gets the left edge of the victory card: in the middle, but for a spectator never under the spectator card at the
+    /// left edge.
+    /// </summary>
+    internal static int CardLeft(int width, (int width, int height) view, bool spectator)
+    {
+        int middle = (view.width / 2) - (width / 2);
+        return spectator ? Math.Max(val1: SpectatorLeft, val2: middle) : middle;
+    }
+
+    /// <summary>
+    /// Gets the place of the spectator card: at the left edge in a view of any width, and as far above the lower edge
+    /// as the action row.
+    /// </summary>
+    internal static InventoryModelRect Spectator((int width, int height) card, (int width, int height) view)
+    {
+        return Low(frame: new InventoryModelRect(x: 24, y: Height - ActionsBottom - card.height, width: card.width,
+                height: card.height), view: view with { width = Width });
+    }
+
+    /// <summary>Gets the left edge of the map inside its frame, so it lies above the strip.</summary>
+    internal static int MapLeft(int frame)
+    {
+        return Math.Max(val1: 0, val2: (frame - MapLayout.Body.Width) / 2);
+    }
+
+    private const int SpectatorLeft = 512;
+}

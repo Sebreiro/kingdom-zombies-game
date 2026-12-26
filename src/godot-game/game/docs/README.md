@@ -1,6 +1,6 @@
 # Godot integration reference
 
-The existing Godot launch target composes Core and service ports. Its small native proof scene exercises engine-owned construction, resources, exported values, generated partials, signals, main-thread access and repeated teardown. These are development proofs; menus, movement and LAN remain later-phase work.
+The existing Godot launch target composes Core and service ports. Its small native proof scene exercises engine-owned construction, resources, exported values, generated partials, signals, main-thread access and repeated teardown. These are development proofs. The game itself is in [foundation](../foundation/FoundationRoot.cs).
 
 [Project](../KingdomZombies.csproj) · [Native fixture](../proofs/ProofScene.cs) · [Code index](../../../../docs/code/README.md)
 
@@ -32,6 +32,34 @@ The listener is the middle of the view. A sound fades with the distance and is s
 [SoundBuses](../foundation/sound/SoundBuses.cs) creates the buses `Effects`, `Ambience` and `Music` under `Master`, applies the volumes from the sound settings and puts a limiter at the end of `Master`. The in-run menu and the start menu open the same sound page, [RunMenuModel](../foundation/menu/RunMenuModel.cs). [SoundPreferenceFile](../foundation/sound/SoundPreferenceFile.cs) saves the volumes in `preferences.json` beside the profiles. When the player changes a volume and that file comes from a newer game, a copy stays as `preferences.schema-<version>.json`.
 
 The diagnostics of a test run have a `sounds` record: the last 32 character sounds as `cue:actor`, how many started and how many play, the wanted and the sounding pieces of music with their gains, and the sounding outdoor beds. It works in a headless run too.
+
+## Zombie campaign on the screen
+
+[RootCampaign](../foundation/RootCampaign.cs) creates every view of the campaign and shows it the state of each frame. A view is a function of the public world and the time. It keeps no history that a guest who joins late would miss.
+
+- `foundation/campaign/` holds the logic without the engine: readers, layouts, texts, states. The tests compile it.
+- `foundation/campaign/surfaces/` holds the views that touch Godot.
+
+| Surface | View | Logic |
+| --- | --- | --- |
+| Sky, sun, moon and night light | [BackdropView](../foundation/campaign/surfaces/BackdropView.cs) | [SkyCycle](../foundation/campaign/SkyCycle.cs) |
+| Portals, their damage steps, destruction and ruin | [PortalView](../foundation/campaign/surfaces/PortalView.cs) | [PortalStage](../foundation/campaign/PortalStage.cs) |
+| Spit, splash, acid burst and stain | [SplashView](../foundation/campaign/surfaces/SplashView.cs) | [EffectLedger](../foundation/campaign/EffectLedger.cs) |
+| Rally flag and prompt | [RallyBanner](../foundation/campaign/surfaces/RallyBanner.cs), [RallyPanel](../foundation/campaign/surfaces/RallyPanel.cs) | [RallyPrompt](../foundation/campaign/RallyPrompt.cs) |
+| Strip at the bottom and the map (action `Map`, shipped as M) | [MapStrip](../foundation/campaign/surfaces/MapStrip.cs), [MapWindow](../foundation/campaign/surfaces/MapWindow.cs) | [MapModel](../foundation/campaign/MapModel.cs) |
+| Victory card and defeat screen | [OutcomeCard](../foundation/campaign/surfaces/OutcomeCard.cs), [DefeatScreen](../foundation/campaign/surfaces/DefeatScreen.cs) | [OutcomeState](../foundation/campaign/OutcomeState.cs) |
+
+The layouts are made for a view of 1280 by 720 px. [ViewPlaces](../foundation/campaign/ViewPlaces.cs) moves the surfaces to their places in a window that is not 16:9.
+
+[CampaignWorkspace](../foundation/campaign/CampaignWorkspace.cs) decides who gets a key: a lost run first, then the open map, then an open panel, then the world. The in-run menu stands before all of them.
+
+**Figures.** Only characters near the camera have a rig: it is built within 28 units and kept up to 30 ([CrowdBudget](../foundation/campaign/CrowdBudget.cs)). [FoundationAppearanceCrowd](../foundation/world/FoundationAppearanceCrowd.cs) builds the nearest first and, above 60 rigs, moves them in turns. Characters without a rig are still heard: no sound reaches farther than 48 units, and the step of a zombie ends at about 38. [CrowdSteps](../foundation/campaign/CrowdSteps.cs) moves only their legs. [RigBodies](../foundation/rig/RigBodies.cs) gives each kind of zombie its body, and all bodies load while a run is prepared.
+
+**Network.** Zombies and their corpses travel in chunks of at most 128 (`Hostiles`, `Bodies`). The host builds them in [HostileProjections](../../core/projections/HostileProjections.cs), which leaves out what stands on unexplored ground. [HostileRows](../foundation/network/HostileRows.cs) checks and reads them. The other rows of the campaign are `Explored`, `Portals`, `Rallies`, `Outcome` and the stage in `Clock`. Spit has rows of its own (`Spits`) in the form of the arrows. The host builds and encodes the public world once for each revision and sends the same bytes to every guest ([FoundationRunPublisher](../foundation/session/FoundationRunPublisher.cs)). A guest cannot change stage, waves or the victory card: no message exists for it.
+
+**Sounds.** [CampaignSounds](../foundation/campaign/CampaignSounds.cs) plays three cues: a portal that falls within hearing range, the victory with its card, and the defeat. Spit and splash belong to the character sounds above. Defenders and a retaliation have no sound, no notice and no marker, on purpose.
+
+**Helpers for tests.** Three of them exist only in debug builds. The modes `camp-siege` (walls, a tower and armed warriors) and `camp-last-portal` (one portal left) start a run. `fixture-portal-attack` ([FoundationFixtureEntry](../foundation/session/FoundationFixtureEntry.cs)) puts a hit with a chosen damage on a living portal. It needs no weapon and no reach, so it proves neither; what follows the hit comes from the normal rules. The host writes the hidden facts to `campaign-audit.ndjson` ([CampaignAuditFile](../foundation/automation/CampaignAuditFile.cs)). The fourth helper, `proofs/NoticeProof.tscn`, measures all notices in the engine. A release holds it too, but nothing in the game opens it.
 
 ## Controls
 

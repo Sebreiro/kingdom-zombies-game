@@ -18,6 +18,37 @@ namespace KingdomZombies.Verification.Tests;
 [Trait("Tier", "1")]
 public sealed class SurvivorsSnapshotTests
 {
+    /// <summary>
+    /// A guest reserved a place, and its survivor died before the guest confirmed its first state. The run saves and
+    /// loads. After that the guest becomes ready and gets another survivor, as in the run that went on.
+    /// </summary>
+    [Fact]
+    public void Restore_GuestWhoDiedBeforeReady_KeepsTheRun()
+    {
+        FoundationSession session = CampDefeatTests.Away();
+        session.AddParticipant(bindingId: "guest", playerId: "guest-player", actorId: "guest-actor", label: "guest")
+                .ShouldBeTrue();
+        string victim = session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId;
+        CampDefeatTests.Slay(session: session, victims: victim);
+        session.Snapshot.Participants[1].Ready.ShouldBeFalse();
+        session.Population.FindLease(bindingId: "guest").ShouldBeNull();
+        CampOrderTests.RoundTrip(session: session);
+        FoundationSession restored = CampDefeatTests.Away();
+        restored.TryRestoreRunSnapshot(data: session.CaptureRunSnapshot(), error: out string? error).ShouldBeTrue(
+                customMessage: error);
+        foreach (FoundationSession run in new[] { session, restored })
+        {
+            run.MarkReady(bindingId: "guest").ShouldBeTrue();
+            run.Step(elapsedMilliseconds: (long)run.Definitions.RespawnDelay);
+            long death = run.ReadSuccession(bindingId: "guest").ShouldNotBeNull().DeathGeneration.ShouldNotBeNull();
+            run.RequestRespawns(requests: [new SuccessionRequest(sessionId: "combat", bindingId: "guest",
+                    deathGeneration: death, sequence: 1)]).Single().Status.ShouldBe(
+                            expected: SuccessionStatus.Assigned);
+        }
+
+        restored.CaptureRunSnapshot().ShouldBe(expected: session.CaptureRunSnapshot());
+    }
+
     /// <summary>Neighboring equal stacks keep their individual identities and clock revision.</summary>
     [Fact]
     public void Phase06_E118_CapturesOneDetachedRunWithExactElapsedTime()
@@ -384,7 +415,7 @@ public sealed class SurvivorsSnapshotTests
                 maximumContainerLevels: 3, quickSlotCount: 4, localUnits: 3, stashUnits: 4);
         var definitions = new RunDefinitions(start: start, survivors: vitals, inventory: inventory,
                 items: baseline.Items, food: baseline.Food, combat: baseline.Combat);
-        return new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor",
+        return new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor", secret: "combat",
                 world: RunWorld.Foundation, definitions: definitions);
     }
 
@@ -405,7 +436,7 @@ public sealed class SurvivorsSnapshotTests
                 appearance: old.Appearance);
         var definitions = new RunDefinitions(start: start, survivors: vitals, inventory: inventory,
                 items: baseline.Items.SetItem(key: bow.Id, value: bow), food: baseline.Food, combat: baseline.Combat);
-        return new FoundationSession(sessionId: "run", playerId: "host", actorId: "host-wire",
+        return new FoundationSession(sessionId: "run", playerId: "host", actorId: "host-wire", secret: "run",
                 world: RunWorld.Foundation, definitions: definitions);
     }
 

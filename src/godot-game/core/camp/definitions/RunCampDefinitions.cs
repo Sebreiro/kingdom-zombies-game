@@ -2,6 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Campaign.Definitions;
 using static KingdomZombies.Core.Content.JsonFields;
 
 namespace KingdomZombies.Core.Camp.Definitions;
@@ -40,6 +41,7 @@ internal sealed class RunCampDefinitions
 
     internal static OpeningSettings ReadOpening(JsonElement root, int survivorCount)
     {
+        CampaignRules.Retired(parent: root, field: "activeZombieCap", reason: "living zombies have no limit");
         int day = Integer(parent: root, field: "initialDay", minimum: 1, maximum: 1);
         RequireText(parent: root, field: "initialPhase", expected: "dawn");
         int tier = Integer(parent: root, field: "initialMainTier", minimum: 1, maximum: 3);

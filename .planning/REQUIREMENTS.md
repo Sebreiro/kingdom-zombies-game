@@ -120,10 +120,10 @@ Source: Spec §§4.2–4.3, 7.2, 9.1; A-14, A-23, A-26, A-31, A-32.
 - [x] **COMBAT-01**: Players can attack in their facing direction with fists or a usable one-handed melee weapon.
 - [x] **COMBAT-02**: Players can swing two one-handed melee weapons together with the specified combined stamina and attack timing.
 - [x] **COMBAT-03**: Players can aim a bow with the mouse and fire only with real arrows in the opposite hand, manually refilling that hand.
-- [ ] **COMBAT-04**: NPCs and zombies consume actual arrows, refill from real carried reserves, and fall back to usable carried gear or fists when necessary.
+- [x] **COMBAT-04**: NPCs and zombies consume actual arrows, refill from real carried reserves, and fall back to usable carried gear or fists when necessary.
 - [x] **COMBAT-05**: Characters receive the configured armor reduction and equipment wear; broken weapons/armor remain items but provide no usable attack/protection.
 - [x] **COMBAT-06**: Attacks obey faction and obstruction rules, including no friendly damage, friendly arrow passthrough, and enemy arrows hitting blocking defenses.
-- [ ] **COMBAT-07**: Spit stops at its first eligible hit, and bloater acid remains entirely cosmetic.
+- [x] **COMBAT-07**: Spit stops at its first eligible hit, and bloater acid remains entirely cosmetic.
 - [x] **COMBAT-08**: Required equipped items and their changes are visible on living characters and lootable corpses.
 
 ### Control, succession, and outcomes
@@ -134,17 +134,17 @@ Source: Spec §2; A-04–A-09.
 - [x] **RUN-02**: After death, Respawn enables after the configured one-second baseline. Only an explicit request transfers control to a random eligible survivor, preserving health, stamina, gear, location and belongings; time passing alone does not transfer control.
 - [x] **RUN-03**: Simultaneous deaths and availability changes cannot assign one survivor to multiple participants.
 - [x] **RUN-04**: A valid Respawn request with no available successor enters the waiting queue; requested players automatically regain control in request order when an eligible survivor becomes available. Spectating follows other living players with Previous/Next and a teammate list, rather than a free camera. Equal request times retain player-slot tie order.
-- [ ] **RUN-05**: Main-building destruction and loss of every living controlled/eligible survivor each independently end the camp in defeat.
-- [ ] **RUN-06**: Destroying the final portal immediately awards victory and allows continued play with surviving zombies and possessions intact.
-- [ ] **RUN-07**: Simultaneous new victory/defeat follows defeat precedence, while a previously awarded victory remains recorded after a continuation defeat.
+- [x] **RUN-05**: Main-building destruction and loss of every living controlled/eligible survivor each independently end the camp in defeat.
+- [x] **RUN-06**: Destroying the final portal immediately awards victory and allows continued play with surviving zombies and possessions intact.
+- [x] **RUN-07**: Simultaneous new victory/defeat follows defeat precedence, while a previously awarded victory remains recorded after a continuation defeat.
 
 ### World, time, and exploration
 
 Source: Spec §3; A-01–A-03, A-15–A-17, A-30, A-33, A-45.
 
-- [ ] **WORLD-01**: Players can traverse one handcrafted map with six portals and the specified baseline sites, clearing groups, plants, and wildlife zones.
-- [ ] **WORLD-02**: Active portals block survivors even when jumping, permit zombies through, and become permanently passable after destruction.
-- [ ] **WORLD-03**: Players experience configured day/night cycles, opening scheduled-wave grace, and three-day escalation boundaries.
+- [x] **WORLD-01**: Players can traverse one handcrafted map with six portals and the specified baseline sites, clearing groups, plants, and wildlife zones.
+- [x] **WORLD-02**: Active portals block survivors even when jumping, permit zombies through, and become permanently passable after destruction.
+- [x] **WORLD-03**: Players experience configured day/night cycles, opening scheduled-wave grace, and three-day escalation boundaries.
 - [ ] **WORLD-04**: Dawn applies each daily event once, including across saving/loading and late joining.
 - [x] **WORLD-05**: Completed living outer walls define camp borders, with inner-wall/refuge fallback and danger-aware safe-work conditions.
 - [ ] **WORLD-06**: Players have independent cameras and a shared explored minimap that preserves known terrain, portals, defenses, and teammate identity without revealing unknown threats.
@@ -190,22 +190,22 @@ Source: Spec §8; A-17–A-21.
 
 Source: Spec §9; A-02, A-03, A-08, A-32–A-36.
 
-- [ ] **ZOMB-01**: Players encounter all seven specified zombie archetypes with their distinct behavior and actual equipped-item effects.
-- [ ] **ZOMB-02**: Zombies receive legal money, clothing, archetype guarantees, and optional loot before death; equipment and arrows remain real possessions.
-- [ ] **ZOMB-03**: Designers can edit zombie progression independently to change future counts, mix, and quality without player-count scaling or retroactively inflating living zombies.
-- [ ] **ZOMB-04**: Every surviving portal releases its scheduled eligible nightly wave; opening grace suppresses only scheduled waves.
-- [ ] **ZOMB-05**: Damaging a portal can trigger warned defenders under its configured cooldown, stage, and cap rules during day, night, or grace.
-- [ ] **ZOMB-06**: Each portal destruction schedules distinct additional retaliation at every surviving source without replacing regular waves.
-- [ ] **ZOMB-07**: Wave queues obey source priority, living caps, dawn expiration, and source-destruction cancellation without deleting living enemies or their possessions.
-- [ ] **ZOMB-08**: Eligible zombies retreat at dawn with their belongings, leave no loot when exiting, and stop retreating permanently after the final portal is destroyed.
+- [x] **ZOMB-01**: Players encounter all seven specified zombie archetypes with their distinct behavior and actual equipped-item effects.
+- [x] **ZOMB-02**: Zombies receive legal money, clothing, archetype guarantees, and optional loot before death; equipment and arrows remain real possessions.
+- [x] **ZOMB-03**: Designers can edit zombie progression independently to change future counts, mix, and quality without player-count scaling or retroactively inflating living zombies.
+- [x] **ZOMB-04**: On each eligible night, the surviving portal nearest to the main building on each side releases one scheduled wave; opening grace suppresses only scheduled waves.
+- [x] **ZOMB-05**: Damaging a portal can trigger its defenders after a silent delay, under its configured cooldown and stage rules, during day, night, or grace.
+- [x] **ZOMB-06**: Each portal destruction makes distinct additional retaliation ready at once at the nearest surviving portal of each side, without a warning and without replacing regular waves.
+- [x] **ZOMB-07**: Wave queues obey source priority, dawn expiration, and source-destruction cancellation; the number of living zombies never delays a ready wave, and living enemies and their possessions are never deleted.
+- [x] **ZOMB-08**: Eligible zombies retreat at dawn with their belongings, leave no loot when exiting, and stop retreating permanently after the final portal is destroyed.
 
 ### Warrior defense and assaults
 
 Source: Spec §7.4; A-16, A-37.
 
-- [ ] **ARMY-01**: Warriors allocate to camp sides and fall back with defensive borders while retaining combat priorities.
-- [ ] **ARMY-02**: Players can pay a side's rally point to send a valid ready squad against its next surviving portal, with shortages/duplicate orders rejected without charge.
-- [ ] **ARMY-03**: Players can recall squads for free; recall, success, and obsolete targets return survivors without teleporting, refunds, or automatically attacking another portal.
+- [x] **ARMY-01**: Warriors allocate to camp sides and fall back with defensive borders while retaining combat priorities.
+- [x] **ARMY-02**: Players can pay at a side's rally point to send a squad of warriors who can fight, ready armed warriors first, against its next surviving portal; shortages and orders while that side's squad is out or returning are rejected without charge.
+- [x] **ARMY-03**: Players can recall squads for free; recall, success, and obsolete targets return survivors without teleporting, refunds, or automatically attacking another portal.
 
 ### Complete multiplayer sessions
 
@@ -437,21 +437,21 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 | COMBAT-01 | Phase 6 | Complete |
 | COMBAT-02 | Phase 6 | Complete |
 | COMBAT-03 | Phase 6 | Complete |
-| COMBAT-04 | Phase 8 | Pending |
+| COMBAT-04 | Phase 8 | Complete |
 | COMBAT-05 | Phase 6 | Complete |
 | COMBAT-06 | Phase 6 | Complete |
-| COMBAT-07 | Phase 8 | Pending |
+| COMBAT-07 | Phase 8 | Complete |
 | COMBAT-08 | Phase 6 | Complete |
 | RUN-01 | Phase 6 | Complete |
 | RUN-02 | Phase 6 | Complete |
 | RUN-03 | Phase 6 | Complete |
 | RUN-04 | Phase 6 | Complete |
-| RUN-05 | Phase 8 | Pending |
-| RUN-06 | Phase 8 | Pending |
-| RUN-07 | Phase 8 | Pending |
-| WORLD-01 | Phase 8 | Pending |
-| WORLD-02 | Phase 8 | Pending |
-| WORLD-03 | Phase 8 | Pending |
+| RUN-05 | Phase 8 | Complete |
+| RUN-06 | Phase 8 | Complete |
+| RUN-07 | Phase 8 | Complete |
+| WORLD-01 | Phase 8 | Complete |
+| WORLD-02 | Phase 8 | Complete |
+| WORLD-03 | Phase 8 | Complete |
 | WORLD-04 | Phase 9 | Pending |
 | WORLD-05 | Phase 7 | Complete |
 | WORLD-06 | Phase 9 | Pending |
@@ -477,17 +477,17 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 | BUILD-06 | Phase 7 | Complete |
 | BUILD-07 | Phase 7 | Complete |
 | BUILD-08 | Phase 7 | Complete |
-| ZOMB-01 | Phase 8 | Pending |
-| ZOMB-02 | Phase 8 | Pending |
-| ZOMB-03 | Phase 8 | Pending |
-| ZOMB-04 | Phase 8 | Pending |
-| ZOMB-05 | Phase 8 | Pending |
-| ZOMB-06 | Phase 8 | Pending |
-| ZOMB-07 | Phase 8 | Pending |
-| ZOMB-08 | Phase 8 | Pending |
-| ARMY-01 | Phase 8 | Pending |
-| ARMY-02 | Phase 8 | Pending |
-| ARMY-03 | Phase 8 | Pending |
+| ZOMB-01 | Phase 8 | Complete |
+| ZOMB-02 | Phase 8 | Complete |
+| ZOMB-03 | Phase 8 | Complete |
+| ZOMB-04 | Phase 8 | Complete |
+| ZOMB-05 | Phase 8 | Complete |
+| ZOMB-06 | Phase 8 | Complete |
+| ZOMB-07 | Phase 8 | Complete |
+| ZOMB-08 | Phase 8 | Complete |
+| ARMY-01 | Phase 8 | Complete |
+| ARMY-02 | Phase 8 | Complete |
+| ARMY-03 | Phase 8 | Complete |
 | SESSION-01 | Phase 9 | Pending |
 | SESSION-02 | Phase 9 | Pending |
 | SESSION-03 | Phase 9 | Pending |
@@ -528,7 +528,7 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 - Unmapped: 0
 - Duplicate primary owners: 0
 - Unknown version 0.1 IDs in roadmap: 0
-- Implementation statuses: 56 Pending; 80 complete (counted from the traceability table on 2026-12-07)
+- Implementation statuses: 37 Pending; 99 complete (counted from the traceability table on 2026-12-26)
 - Source acceptance scenarios linked: 47 of 47
 - Future platform requirements: 2 (outside the current roadmap)
 
@@ -538,3 +538,5 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 *Amended 2026-11-23: the creator-approved test-scope amendment adds TEST-12, owned by Phase 11.*
 *Updated 2026-11-30: Phase 6 verification passed; its 29 requirements (CHAR-01–CHAR-06, INV-01–INV-13, COMBAT-01/02/03/05/06/08, RUN-01–RUN-04) are complete. INV-14 filtering stays with Phase 12.*
 *Updated 2026-12-07: the Phase 7 close-out marks NPC-01, NPC-02 and NPC-06 Complete with the 07-VERIFICATION evidence (its open item 3).*
+*Amended 2026-12-22: ZOMB-04, ZOMB-05, ZOMB-06, ZOMB-07 and ARMY-02 follow the creator decisions D-01 to D-06 and D-08 (specification amendment "Zombie campaign rules"). Their owner and status are unchanged.*
+*Updated 2026-12-26: the Phase 8 verification found evidence for each of its 19 requirements (WORLD-01–WORLD-03, ZOMB-01–ZOMB-08, COMBAT-04, COMBAT-07, ARMY-01–ARMY-03, RUN-05–RUN-07), so they are complete. The phase itself is not complete yet: its verification has the status `human_needed`.*

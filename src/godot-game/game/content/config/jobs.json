@@ -291,7 +291,7 @@
     "squadSize": 8,
     "preferredMelee": 4,
     "preferredArchers": 4,
-    "shortageMix": "other-ready-warriors",
+    "shortageMix": "fill-with-other-warriors-who-can-fight",
     "simultaneousPerSide": 1,
     "recallPrice": 0,
     "threatEngagementUnits": 15,
@@ -300,7 +300,10 @@
     "unavailable": [
       "not-enough-ready",
       "assault-already-on-side",
-      "no-surviving-portal"
+      "squad-returning",
+      "no-surviving-portal",
+      "insufficient-carried-money",
+      "out-of-reach"
     ],
     "unavailableCharge": 0,
     "playerDirectAttack": true,

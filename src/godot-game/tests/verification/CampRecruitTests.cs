@@ -264,7 +264,7 @@ public sealed class CampRecruitTests
                 maximumContainerLevels: 3, quickSlotCount: 4, localUnits: 3, stashUnits: 4);
         var definitions = new RunDefinitions(start: start, survivors: vitals, inventory: inventory,
                 items: baseline.Items, food: baseline.Food, combat: baseline.Combat);
-        var session = new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor",
+        var session = new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor", secret: "combat",
                 world: RunWorld.Foundation, definitions: definitions);
         AtCamp(session: session);
         return session;
@@ -275,7 +275,7 @@ public sealed class CampRecruitTests
     {
         string text = cap.ToString(provider: System.Globalization.CultureInfo.InvariantCulture);
         var session = FoundationSession.CreateFromResources(sessionId: "combat", playerId: "host",
-                actorId: "actor", read: (path, limit) =>
+                actorId: "actor", secret: "combat", read: (path, limit) =>
                 {
                     string content = Encoding.UTF8.GetString(bytes: SurvivorsLoadTests.Resource(path: path,
                             limit: limit));

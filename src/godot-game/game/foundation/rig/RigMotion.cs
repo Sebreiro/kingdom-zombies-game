@@ -12,6 +12,9 @@ namespace KingdomZombies.Foundation.Rig;
 /// </summary>
 internal sealed class RigMotion
 {
+    /// <summary>How long a hit shows.</summary>
+    internal const double FlinchMilliseconds = 300;
+
     internal RigMotion(RigFacts facts)
     {
         _facts = facts;
@@ -27,10 +30,7 @@ internal sealed class RigMotion
     internal RigFrame Advance(EquipmentProjectionSubject subject, long elapsed, (double x, double y)? cursor,
             string? work, (double x, double y)? target = null)
     {
-        bool first = _last is null;
-        double gap = first ? 0 : (elapsed - _elapsed) / 1000.0;
-        double delta = Math.Clamp(value: gap, min: 0, max: LongestStep);
-        bool steady = !first && gap >= 0 && gap <= LongestStep;
+        (double delta, bool steady) = Since(last: _last is null ? null : _elapsed, elapsed: elapsed);
         _elapsed = elapsed;
         _beats.Clear();
         _last = subject.DiedAt is { } died ? Fall(subject: subject, died: died, elapsed: elapsed, delta: delta)
@@ -40,10 +40,19 @@ internal sealed class RigMotion
         return _last;
     }
 
+    /// <summary>
+    /// Gets the seconds to move on by since the last moment, at most the longest step, and whether the two moments
+    /// follow each other closely. The first moment of an actor has no last one.
+    /// </summary>
+    internal static (double delta, bool steady) Since(long? last, long elapsed)
+    {
+        double gap = (elapsed - (last ?? elapsed)) / 1000.0;
+        return (Math.Clamp(value: gap, min: 0, max: LongestStep), last.HasValue && gap is >= 0 and <= LongestStep);
+    }
+
     private const double LongestStep = 0.25;
     private const double FlinchDelay = 20;
     private const double FlinchPeak = 70;
-    private const double FlinchMilliseconds = 300;
     private const double GuardMilliseconds = 4000;
     private const double SpentGuardMilliseconds = 1200;
     private const double FallBlend = 0.09;

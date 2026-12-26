@@ -245,17 +245,33 @@ internal sealed class AppearanceTimeline
                         time: time))], impacts: before.Impacts);
     }
 
+    /// <summary>
+    /// Finds every character in the later state, as a rule at the same index. The first one that is not there means
+    /// that rows came or went, and from then on a table answers, so many deaths in one state do not cost the square of
+    /// the crowd.
+    /// </summary>
     private static ImmutableArray<EquipmentProjectionSubject> Subjects(
             ImmutableArray<EquipmentProjectionSubject> before, ImmutableArray<EquipmentProjectionSubject> after,
             double share)
     {
         ImmutableArray<EquipmentProjectionSubject>.Builder subjects =
                 ImmutableArray.CreateBuilder<EquipmentProjectionSubject>(initialCapacity: before.Length);
+        Dictionary<string, EquipmentProjectionSubject>? found = null;
         for (int index = 0; index < before.Length; index++)
         {
             EquipmentProjectionSubject subject = before[index];
-            EquipmentProjectionSubject? later = index < after.Length && Same(first: after[index], second: subject)
-                    ? after[index] : after.FirstOrDefault(predicate: item => Same(first: item, second: subject));
+            EquipmentProjectionSubject? later = null;
+            if (found is null && index < after.Length && Same(first: after[index], second: subject))
+            {
+                later = after[index];
+            }
+            else
+            {
+                found ??= after.DistinctBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)
+                        .ToDictionary(keySelector: item => item.Id, comparer: StringComparer.Ordinal);
+                later = found.GetValueOrDefault(key: subject.Id);
+            }
+
             subjects.Add(item: later is null || later.At == subject.At ? subject
                     : subject.Moved(at: Place(from: subject.At, to: later.At, share: share)));
         }
@@ -268,7 +284,7 @@ internal sealed class AppearanceTimeline
         return StringComparer.Ordinal.Equals(x: first.Id, y: second.Id);
     }
 
-    /// <summary>An arrow flies on to its next place, or to the place where it ended meanwhile.</summary>
+    /// <summary>An arrow or a spit flies on to its next place, or to the place where it ended meanwhile.</summary>
     private static EquipmentProjectionArrow Arrow(EquipmentProjectionArrow arrow, EquipmentProjectionFrame before,
             EquipmentProjectionFrame after, double time)
     {
@@ -276,13 +292,19 @@ internal sealed class AppearanceTimeline
         {
             double share = (time - before.Elapsed) / (after.Elapsed - before.Elapsed);
             return new EquipmentProjectionArrow(id: arrow.Id, at: Place(from: arrow.At, to: later.At, share: share),
-                    velocity: Place(from: arrow.Velocity, to: later.Velocity, share: share));
+                    velocity: Place(from: arrow.Velocity, to: later.Velocity, share: share))
+            {
+                Type = arrow.Type,
+            };
         }
 
         return after.Impacts.FirstOrDefault(predicate: item => item.Id == arrow.Id) is { } end
                 && end.Time > before.Elapsed ? new EquipmentProjectionArrow(id: arrow.Id,
                         at: Place(from: arrow.At, to: end.At, share: Math.Min(val1: 1, val2: (time - before.Elapsed)
-                                / (end.Time - before.Elapsed))), velocity: arrow.Velocity) : arrow;
+                                / (end.Time - before.Elapsed))), velocity: arrow.Velocity)
+                {
+                    Type = arrow.Type,
+                } : arrow;
     }
 
     private static (double x, double y) Place((double x, double y) from, (double x, double y) to, double share)

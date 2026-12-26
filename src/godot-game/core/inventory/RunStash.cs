@@ -10,7 +10,8 @@ namespace KingdomZombies.Core.Inventory;
 
 /// <summary>
 /// Places exact item identities in real stash pages or existing carried storage. The search for a free cell lives
-/// in <see cref="InventoryCellSearch"/>.
+/// in <see cref="InventoryCellSearch"/>, and the places on a survivor for an item from outside are in
+/// <see cref="CarriedPlacement"/>.
 /// </summary>
 internal static class RunStash
 {
@@ -85,9 +86,9 @@ internal static class RunStash
         RunInventory merged = MergeInto(inventory: inventory, definitions: definitions, source: source,
                 targets: carried.Where(predicate: item => item.Location is ContainerCell));
         ItemPath? remainder = merged.PathTo(itemId: source.Id);
-        return remainder is null ? merged : PlaceInStorage(inventory: merged, definitions: definitions,
-                population: population, expected: remainder, carried: carried)
-                ?? PlaceInSlot(inventory: merged, definitions: definitions, population: population,
+        return remainder is null ? merged : CarriedPlacement.InStorage(inventory: merged,
+                definitions: definitions, population: population, expected: remainder, carried: carried)
+                ?? CarriedPlacement.InSlot(inventory: merged, definitions: definitions, population: population,
                         expected: remainder, survivorId: survivorId);
     }
 
@@ -225,6 +226,40 @@ internal static class RunStash
                 ? current : null;
     }
 
+    /// <summary>
+    /// Is true when <see cref="PlaceNewCarried"/> would place one new unit, without a new inventory. The inventory must
+    /// be valid. Then one unit in a free cell or on a stack below its limit keeps it valid, so only two rules remain to
+    /// ask here: the limit that a saved layout keeps for its own stack, and the depth of an item that is a container
+    /// itself. It finds the same container as the placement, but it reads only what the survivor carries.
+    /// </summary>
+    internal static bool FitsNewCarried(RunInventory inventory, RunDefinitions definitions,
+            RunPopulation population, string survivorId, string definitionId, ImmutableArray<long>? topUp = null)
+    {
+        if (!definitions.Items.TryGetValue(key: definitionId, value: out ItemDefinition? rule)
+                || !Living(population: population, survivorId: survivorId))
+        {
+            return false;
+        }
+
+        ImmutableArray<InventoryItem> carried = inventory.CarriedBy(survivorId: survivorId);
+        InventoryItem? stack = carried.Where(predicate: item => item.Location is ContainerCell
+                && (topUp is not { } listed || listed.Contains(item: item.Id))
+                && HasRoom(target: item, rule: rule)).MinBy(keySelector: item => item.Id);
+        if (stack is not null)
+        {
+            return stack.Quantity < (inventory.SavedLayout?.RuleFor(item: stack, current: rule) ?? rule).MaxStack;
+        }
+
+        ContainerCell[] occupied = [.. carried.Select(selector: item => item.Location).OfType<ContainerCell>()];
+        InventoryItem? container = inventory.NextItemId == long.MaxValue ? null : carried
+                .Where(predicate: item => item.StorageGrid.HasValue).OrderBy(keySelector: item => item.Id)
+                .FirstOrDefault(predicate: item => FindCell(bounds: item.StorageGrid.GetValueOrDefault(),
+                        occupied: occupied, definition: rule, cellAt: (x, y, rotated) => RunItemTransfer.Container(
+                                definition: rule, containerId: item.Id, x: x, y: y, rotated: rotated)) is not null);
+        return container is not null && (rule.Storage is null || inventory.PathTo(itemId: container.Id)?.Items.Length
+                < (inventory.SavedLayout?.MaximumContainerLevels ?? definitions.MaximumContainerLevels));
+    }
+
     /// <summary>Creates one item in an empty slot of a living survivor that accepts it.</summary>
     internal static RunInventory? EquipNew(RunInventory inventory, RunDefinitions definitions,
             RunPopulation population, string survivorId, string slot, string definitionId)
@@ -268,9 +303,7 @@ internal static class RunStash
                 break;
             }
 
-            if (target.StorageGrid.HasValue || target.Condition != rule.MaximumCondition
-                    || !StringComparer.Ordinal.Equals(x: target.DefinitionId, y: rule.Id)
-                    || target.Quantity >= rule.MaxStack)
+            if (!HasRoom(target: target, rule: rule))
             {
                 continue;
             }
@@ -281,6 +314,14 @@ internal static class RunStash
         }
 
         return (remainder == quantity ? inventory : inventory.WithItems(items: items), remainder);
+    }
+
+    /// <summary>Is true when the stack takes new units of the definition.</summary>
+    private static bool HasRoom(InventoryItem target, ItemDefinition rule)
+    {
+        return !target.StorageGrid.HasValue && target.Condition == rule.MaximumCondition
+                && StringComparer.Ordinal.Equals(x: target.DefinitionId, y: rule.Id)
+                && target.Quantity < rule.MaxStack;
     }
 
     private static InventoryItem Mint(ItemDefinition rule, long id, int quantity,
@@ -320,63 +361,6 @@ internal static class RunStash
         }
 
         return inventory;
-    }
-
-    private static RunInventory? PlaceInStorage(RunInventory inventory, RunDefinitions definitions,
-            RunPopulation population, ItemPath expected, InventoryItem[] carried)
-    {
-        ILookup<long, ContainerCell> grids = inventory.Items
-                .Select(selector: item => item.Location).OfType<ContainerCell>()
-                .ToLookup(keySelector: cell => cell.ContainerId);
-        ItemDefinition definition = definitions.Items[expected.Item.DefinitionId];
-        foreach (InventoryItem container in carried)
-        {
-            if (container.StorageGrid is not { } bounds)
-            {
-                continue;
-            }
-
-            var cell = (ContainerCell?)FindCell(bounds: bounds, occupied: grids[container.Id],
-                    definition: definition, cellAt: (x, y, rotated) => RunItemTransfer.Container(
-                            definition: definition, containerId: container.Id, x: x, y: y, rotated: rotated));
-            RunInventory? moved = cell is null ? null : RunItemTransfer.Move(inventory: inventory,
-                    expected: expected, destination: cell);
-            if (moved is not null && RunInventoryRules.IsValid(inventory: moved, definitions: definitions,
-                    population: population))
-            {
-                return moved;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>Equips an item in the first free slot that takes it, the right hand before the left.</summary>
-    private static RunInventory? PlaceInSlot(RunInventory inventory, RunDefinitions definitions,
-            RunPopulation population, ItemPath expected, string survivorId)
-    {
-        ItemDefinition definition = definitions.Items[expected.Item.DefinitionId];
-        if (definition.MaxStack > 1)
-        {
-            return null;
-        }
-
-        foreach (string slot in RunDefinitions.EquipmentSlots.OrderByDescending(
-                keySelector: slot => slot is "right-hand"))
-        {
-            var place = new Equipment(survivorId: survivorId, slot: slot);
-            RunInventory? moved = RunItemTransfer.CheckPlacement(inventory: inventory,
-                    definition: definition, population: population,
-                    source: expected.Item, destination: place, split: false) == ItemActionStatus.Ready
-                    ? RunItemTransfer.Move(inventory: inventory, expected: expected, destination: place) : null;
-            if (moved is not null && RunInventoryRules.IsValid(inventory: moved, definitions: definitions,
-                    population: population))
-            {
-                return moved;
-            }
-        }
-
-        return null;
     }
 
     private static RunInventory Store(RunInventory inventory, ImmutableArray<InventoryItem> items,

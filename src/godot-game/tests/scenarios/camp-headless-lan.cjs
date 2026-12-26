@@ -55,10 +55,11 @@ const concurrently = fns => Promise.all(fns.map(fn => fn()));
 
 // The public camp collections of one frame, after the privacy check every judged frame passes.
 function publicRow(row) {
-  const {Elapsed, Clock, Sites, Portals, Plants, Wildlife, People, Guards, CampEvents} = row.survivors.World;
+  const {Elapsed, Clock, Outcome, Explored, Portals, Rallies, Sites, Plants, Wildlife, People, Guards,
+    CampEvents} = row.survivors.World;
   assert(!privateMembers.test(JSON.stringify(row.survivors.World)), 'private member in the public world');
-  return {frame: row.frame, camp: row.survivors.Views.camp ? true : false, survivors: {World: {Elapsed, Clock, Sites,
-    Portals, Plants, Wildlife, People, Guards, CampEvents}}};
+  return {frame: row.frame, camp: row.survivors.Views.camp ? true : false, survivors: {World: {Elapsed, Clock,
+    Outcome, Explored, Portals, Rallies, Sites, Plants, Wildlife, People, Guards, CampEvents}}};
 }
 
 // Waits until every peer holds a frame at one common host Elapsed after now, then compares the public camp
@@ -457,6 +458,7 @@ function budgetMs(ids) {
 
 module.exports = {
   open: native.open, reset, close: state => native.close(state), budgetMs,
+  endFiles: native.endFiles,
   cases: solo.helpers.tracked({
     'camp.headless.lan.races': races,
     'camp.headless.lan.orders': orders,

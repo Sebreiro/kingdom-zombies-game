@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
@@ -36,6 +37,10 @@ internal static class RunProjections
         return (view?.SurvivorId ?? "", view?.Generation ?? 0, view?.DeathGeneration ?? 0);
     }
 
+    /// <summary>
+    /// Builds the world that everybody may see. The campaign rows and what the explored ground hides come from
+    /// <see cref="CampaignProjections"/>.
+    /// </summary>
     internal static (FoundationSnapshot roster, JsonElement world)? Public(RunPublication? root)
     {
         if (root is null)
@@ -44,8 +49,11 @@ internal static class RunProjections
         }
 
         RunWorld world = root.World;
-        InventoryItem[] gear = [.. root.Inventory.Items.Where(predicate: item =>
-                item.Location is Equipment or CorpseEquipment)];
+        ILookup<string, InventoryItem> worn = HostileProjections.Worn(root: root);
+        ILookup<string, InventoryItem> buried = HostileProjections.Buried(root: root);
+        ImmutableArray<(LootDeath death, RunSurvivor zombie)> fallen = HostileProjections.Fallen(root: root);
+        var bodies = fallen.Select(selector: row => row.death.CorpseId)
+                .ToHashSet(comparer: StringComparer.Ordinal);
         var data = new
         {
             Elapsed = root.ElapsedMilliseconds,
@@ -54,10 +62,15 @@ internal static class RunProjections
             CampLeft = world.CampBorders.left,
             CampRight = world.CampBorders.right,
             Clock = CampClock(root: root),
-            Actors = root.Population.Survivors.Where(predicate: actor => actor.Health > 0)
-                    .Select(selector: actor => Actor(root: root, actor: actor, gear: gear)),
-            Corpses = root.Loot.Deaths.Values.Where(predicate: death => root.Loot.Targets.ContainsKey(
-                    key: death.CorpseId)).Select(selector: death => Corpse(root: root, death: death, gear: gear)),
+            Outcome = CampaignProjections.Outcome(root: root),
+            Actors = root.Population.Survivors.Where(predicate: actor => actor.Health > 0
+                    && !HostileProjections.IsZombie(definitions: root.Definitions, survivor: actor))
+                    .Select(selector: actor => Actor(root: root, actor: actor, gear: [.. worn[key: actor.Id]])),
+            Hostiles = HostileProjections.Alive(root: root, worn: worn),
+            Corpses = root.Loot.Deaths.Values.Where(predicate: death => !bodies.Contains(item: death.CorpseId)
+                    && root.Loot.Targets.ContainsKey(key: death.CorpseId)).Select(selector: death =>
+                            Corpse(root: root, death: death, gear: [.. buried[key: death.CorpseId]])),
+            Bodies = HostileProjections.Dead(root: root, fallen: fallen, worn: buried),
             Defenses = world.Defenses.Select(selector: defense => new
             {
                 defense.Id,
@@ -67,20 +80,15 @@ internal static class RunProjections
                 defense.Completed,
                 defense.IsWall,
             }),
-            Loot = world.Anchors.Where(predicate: anchor => anchor.Kind == WorldAccess.Stash
-                    || root.Loot.Targets.TryGetValue(key: anchor.Id, value: out LootTarget? target)
-                            && target.Anchor == anchor)
-                    .Select(selector: anchor => new
-                    {
-                        anchor.Id,
-                        anchor.Contact.X,
-                        anchor.Contact.Y,
-                        Kind = anchor.Kind.ToString(),
-                    }),
-            Arrows = root.Combat.Arrows.Select(selector: arrow => Arrow(arrow: arrow, now: root.ElapsedMilliseconds)),
-            Impacts = root.Combat.Marks.Select(selector: Impact),
-            Sites = CampSites(root: root),
+            Loot = Loot(root: root, bodies: bodies),
+            Arrows = Shots(root: root, type: ProjectileType.Arrow),
+            Spits = Shots(root: root, type: ProjectileType.Spit),
+            Impacts = root.Combat.Marks.Where(predicate: mark => CampaignProjections.Seen(root: root, mark: mark))
+                    .Select(selector: mark => Impact(root: root, mark: mark)),
+            Explored = CampaignProjections.Explored(root: root),
             Portals = CampPortals(root: root),
+            Rallies = CampaignProjections.Rallies(root: root),
+            Sites = CampSites(root: root),
             Plants = CampPlants(root: root),
             Wildlife = CampWildlife(root: root),
             People = CampPeople(root: root),
@@ -144,7 +152,34 @@ internal static class RunProjections
                 kind: kind, request: request);
     }
 
-    /// <summary>Gets one flying arrow at a moment; its velocity then tilts the drawn arrow along its path.</summary>
+    /// <summary>
+    /// Gets the stash, the piles and the corpses of survivors. A pile on unexplored ground has no row: it shows where
+    /// a zombie died that nobody can know.
+    /// </summary>
+    private static ImmutableArray<JsonElement> Loot(RunPublication root, HashSet<string> bodies)
+    {
+        return [.. root.World.Anchors.Where(predicate: anchor => anchor.Kind == WorldAccess.Stash
+                || root.Loot.Targets.TryGetValue(key: anchor.Id, value: out LootTarget? target)
+                        && target.Anchor == anchor && !bodies.Contains(item: anchor.Id)
+                        && !CampaignProjections.HiddenLoot(root: root, id: anchor.Id))
+                .Select(selector: anchor => JsonSerializer.SerializeToElement(value: new
+                {
+                    anchor.Id,
+                    anchor.Contact.X,
+                    anchor.Contact.Y,
+                    Kind = anchor.Kind.ToString(),
+                }))];
+    }
+
+    /// <summary>Gets the flying arrows, or the flying spits, that everybody may see.</summary>
+    private static ImmutableArray<JsonElement> Shots(RunPublication root, ProjectileType type)
+    {
+        return [.. root.Combat.Arrows.Where(predicate: shot => shot.Type == type
+                && CampaignProjections.Seen(root: root, shot: shot))
+                .Select(selector: shot => Arrow(arrow: shot, now: root.ElapsedMilliseconds))];
+    }
+
+    /// <summary>Gets one flying arrow or spit at a moment; its velocity tilts the drawn arrow along its path.</summary>
     private static JsonElement Arrow(ProjectileArrow arrow, long now)
     {
         (decimal x, decimal y) = arrow.At(now: now);
@@ -159,8 +194,8 @@ internal static class RunProjections
         });
     }
 
-    /// <summary>Gets the end of one arrow: where, how fast, when, and what it met.</summary>
-    private static JsonElement Impact(ProjectileMark mark)
+    /// <summary>Gets the end of one arrow or spit: where, how fast, when, and what it met.</summary>
+    private static JsonElement Impact(RunPublication root, ProjectileMark mark)
     {
         return JsonSerializer.SerializeToElement(value: new
         {
@@ -170,8 +205,9 @@ internal static class RunProjections
             VelocityX = Short(value: mark.Velocity.x),
             VelocityY = Short(value: mark.Velocity.y),
             Kind = mark.Kind.ToString(),
-            mark.TargetId,
+            TargetId = CampaignProjections.Target(root: root, id: mark.TargetId),
             mark.At,
+            Type = mark.Type.ToString(),
         });
     }
 

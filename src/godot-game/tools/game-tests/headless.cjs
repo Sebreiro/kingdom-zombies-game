@@ -27,11 +27,12 @@ const safe = 'inside:danger-clear:stash-reachable';
 const ordinary = 'inside:danger-clear:stash-blocked';
 const rightKey = 68;
 const escapeKey = GODOT_KEYS.escape;
+const mapKey = 77;
 const deleteKey = 4194312;
 const otherKey = 70;
 // The saved volumes the game starts with: one invalid value, which must fall back to its shipped default alone.
 const savedSound = { masterPercent: 90, effectsPercent: 40, ambiencePercent: 60, musicPercent: 'loud', muted: false };
-const instructions = 'Move: A / D or Left / Right arrows. Esc: Menu.';
+const instructions = 'Move: A / D or Left / Right arrows.\nM: Map. Esc: Menu.';
 const fixtureInputs = {
   coordinateScale: '1000 subunits per world unit',
   origin: [0, 0], groundContact: 0, mainBuilding: [0, 0], refugeRange: 12000, dangerRange: 12000, stashRange: 4000,
@@ -194,7 +195,7 @@ async function verifyControls(peer, subject, deadline, tap, click, shown) {
   assert.deepEqual(reset.runMenu.Bindings, opened.runMenu.Bindings, 'RESET_CONTROLS');
   assert.deepEqual(saved(), opened.runMenu.Bindings, 'RESET_CONTROLS_FILE');
   await tap('up');
-  const scrolled = await field('Food4', 'Secondary', 'the rows follow the focus', menu => inWindow(menu.Area));
+  const scrolled = await field('Map', 'Secondary', 'the rows follow the focus', menu => inWindow(menu.Area));
   await tap('escape');
   await shown('Main', 'Controls', 'Escape returns to the first page from the controls');
   return { opened, changed, mouse, reset, scrolled };
@@ -364,6 +365,134 @@ async function verifyInventory(peer, subject, deadline, awaitRow) {
   return {open, details, held, closed, button};
 }
 
+// M opens the map frame over the running world. It takes every key, and each way to close it gives the keys back.
+async function verifyMap(peer, subject, deadline, awaitRow) {
+  const interactKey = 69;
+  const inventoryKey = 73;
+  // The bag needs up to 900 ms after I until its window shows (BagOpening), so a check waits longer than that.
+  const bagTime = 1000;
+  const tap = async code => {
+    await key(peer, subject, deadline, code, true);
+    await key(peer, subject, deadline, code, false);
+  };
+  const position = row => actor(row, peer.profile).PositionSubunits;
+  const elapsed = row => actor(row, peer.profile).ElapsedMilliseconds;
+
+  await key(peer, subject, deadline, rightKey, true);
+  const walking = await awaitRow(row => row.direction === 1 && row.polledRight, 'right held before the map opens');
+  assert.equal(walking.campaign.Map.Open, false, 'MAP_STARTS_CLOSED');
+  await tap(mapKey);
+  const opened = await awaitRow(row => row.campaign.Map.Open && row.direction === 0 && row.polledRight
+    && row.lastAcceptedIntent?.Direction === 0, 'M opens the map and stops the walk');
+  await tap(interactKey);
+  await tap(inventoryKey);
+  const pressed = await awaitRow(row => row.lastInput?.key === inventoryKey && !row.lastInput.pressed,
+    'E and I under the map');
+  const running = await awaitRow(row => row.campaign.Map.Open && elapsed(row) > elapsed(pressed) + bagTime,
+    'the world runs on under the map');
+  assert.equal(position(running), position(opened), 'MAP_STOPS_THE_SURVIVOR');
+  assert.equal(running.direction, 0, 'MAP_BLOCKS_MOVEMENT');
+  assert.equal(running.inventoryOpen, false, 'MAP_KEEPS_THE_INVENTORY_CLOSED');
+  await tap(escapeKey);
+  const closed = await awaitRow(row => row.ready && !row.campaign.Map.Open && row.frame > running.frame,
+    'Escape closes only the map');
+  assert.equal(closed.runMenu.Open, false, 'MAP_ESCAPE_OPENS_NO_MENU');
+  const idle = await awaitRow(row => row.frame >= closed.frame + 2, 'the old hold stays blocked after the map');
+  assert.ok(idle.polledRight && idle.direction === 0 && !idle.inventoryOpen, 'MAP_NEEDS_A_NEW_PRESS');
+  await key(peer, subject, deadline, rightKey, false);
+  await key(peer, subject, deadline, rightKey, true);
+  const moving = await awaitRow(row => row.direction === 1 && position(row) > position(idle),
+    'a new press moves the survivor after the map');
+  await key(peer, subject, deadline, rightKey, false);
+  await tap(mapKey);
+  const again = await awaitRow(row => row.campaign.Map.Open && row.frame > moving.frame, 'M opens the map again');
+  await activate(peer, subject, deadline, 'CampaignMap/Close');
+  const button = await awaitRow(row => !row.campaign.Map.Open && row.frame > again.frame, 'Close map closes the map');
+  await tap(escapeKey);
+  const menu = await awaitRow(row => row.runMenu.Open && row.frame > button.frame, 'Escape opens the in-run menu');
+  // The open in-run menu owns every key of a run: no panel opens under it.
+  let kept = menu;
+  for (const code of [interactKey, mapKey, inventoryKey]) {
+    await tap(code);
+    const taken = await awaitRow(row => row.lastInput?.key === code && !row.lastInput.pressed && row.frame > kept.frame,
+      'the in-run menu takes the key ' + code);
+    kept = await awaitRow(row => elapsed(row) > elapsed(taken) + (code === inventoryKey ? bagTime : 50),
+      'the time after the key ' + code);
+    assert.deepEqual([kept.inventoryOpen, kept.campWindow?.Open ?? false, kept.campWindow?.Site ?? null,
+      kept.campaign.Map.Open, kept.runMenu.Open], [false, false, null, false, true], 'RUN_MENU_OWNS_THE_KEY_' + code);
+  }
+  await tap(escapeKey);
+  const resumed = await awaitRow(row => !row.runMenu.Open && row.frame > kept.frame, 'Escape closes the in-run menu');
+  return { walking, opened, running, closed, idle, moving, again, button, menu, kept, resumed };
+}
+
+// The map opens and closes with the button that the controls page gives it: first another key, then the left mouse button
+// beside M. On the mouse it opens from the world alone, and Escape always closes it. The last choice stays for the
+// spectator, who has no other use for a mouse button.
+async function verifyMapButton(peer, subject, deadline, awaitRow) {
+  const tap = async code => {
+    await key(peer, subject, deadline, code, true);
+    await key(peer, subject, deadline, code, false);
+  };
+  const click = async (x, y) => {
+    await input(peer, subject, deadline, { action: 'click-world', x, y, pressed: true });
+    await input(peer, subject, deadline, { action: 'click-world', x, y, pressed: false });
+  };
+  const mapField = (side, listening, wanted, label) => awaitRow(row => row.runMenu.Page === 'Controls'
+    && row.runMenu.BindingAction === 'Map' && row.runMenu.BindingField === side && row.runMenu.Listening === listening
+    && JSON.stringify(row.runMenu.Bindings.Map) === JSON.stringify(wanted), label);
+  // From the first field the row of the map, the last one, is three steps up: Back, Reset, map.
+  const toMap = async () => {
+    for (const code of [escapeKey, GODOT_KEYS.down, GODOT_KEYS.down, GODOT_KEYS.enter, GODOT_KEYS.up, GODOT_KEYS.up,
+      GODOT_KEYS.up]) await tap(code);
+  };
+  const leave = async () => {
+    await tap(escapeKey);
+    await tap(escapeKey);
+    return awaitRow(row => row.ready && !row.runMenu.Open && row.lastInput?.key === escapeKey, 'the menu is closed');
+  };
+  const later = row => awaitRow(next => next.frame > row.frame + 3, 'the frames after the press');
+
+  await toMap();
+  await mapField('Primary', false, [mapKey, null], 'Up reaches the row of the map');
+  await tap(GODOT_KEYS.enter);
+  await mapField('Primary', true, [mapKey, null], 'the map waits for a button');
+  await tap(otherKey);
+  const changed = await mapField('Primary', false, [otherKey, null], 'the map has another key');
+  await leave();
+  await tap(mapKey);
+  const old = await later(await awaitRow(row => row.lastInput?.key === mapKey && !row.lastInput.pressed, 'M is pressed'));
+  assert.equal(old.campaign.Map.Open, false, 'OLD_MAP_KEY_DOES_NOTHING');
+  await tap(otherKey);
+  const opened = await awaitRow(row => row.campaign.Map.Open, 'the new key opens the map');
+  await tap(otherKey);
+  const closed = await awaitRow(row => !row.campaign.Map.Open && row.frame > opened.frame, 'the new key closes the map');
+
+  await toMap();
+  await mapField('Primary', false, [otherKey, null], 'the page keeps the new key');
+  await tap(GODOT_KEYS.enter);
+  await mapField('Primary', true, [otherKey, null], 'the map waits for a mouse button');
+  await click(5, 5);
+  const mouse = await mapField('Primary', false, [-1, null], 'the map has the left mouse button');
+  assert.equal(mouse.runMenu.Bindings.Attack[0], null, 'MAP_BUTTON_LEAVES_THE_ATTACK');
+  await tap(GODOT_KEYS.right);
+  await tap(GODOT_KEYS.enter);
+  await mapField('Secondary', true, [-1, null], 'the second field waits');
+  await tap(mapKey);
+  await mapField('Secondary', false, [-1, mapKey], 'M is the second button of the map');
+  const world = await leave();
+  await click(640, 470);
+  const clicked = await awaitRow(row => row.campaign.Map.Open && row.frame > world.frame, 'a click on the world opens the map');
+  assert.equal(clicked.runAction?.sequence ?? null, world.runAction?.sequence ?? null, 'MAP_CLICK_IS_NO_ATTACK');
+  await click(640, 470);
+  const kept = await later(await awaitRow(row => row.frame > clicked.frame + 1, 'a click on the open map'));
+  assert.equal(kept.campaign.Map.Open, true, 'WORLD_CLICK_DOES_NOTHING_UNDER_THE_MAP');
+  await tap(escapeKey);
+  const escaped = await later(await awaitRow(row => !row.campaign.Map.Open && row.frame > kept.frame, 'Escape closes the map'));
+  assert.deepEqual([escaped.campaign.Map.Open, escaped.runMenu.Open], [false, false], 'ESCAPE_CLOSES_THE_MAP_ALONE');
+  return { changed, old, opened, closed, mouse, clicked, kept, escaped };
+}
+
 async function verifyNearby(peer, subject, deadline, awaitRow) {
   const interact = 69;
   const panelPath = 'InventoryWorkspace/InventoryPanels/';
@@ -408,6 +537,23 @@ async function verifySuccession(peer, subject, deadline, awaitRow) {
     'elapsed time enables Respawn with the camera still held');
   assert.equal(ready.spectator.Camera, dead.spectator.Camera, 'DEATH_CAMERA_HELD');
   assert.equal(ready.spectator.generation, 0, 'TIME_ALONE_DOES_NOT_ASSIGN');
+  await key(peer, subject, deadline, mapKey, true);
+  await key(peer, subject, deadline, mapKey, false);
+  const map = await awaitRow(row => row.campaign.Map.Open && row.lastInput?.pressed === false,
+    'M opens the map for a spectator');
+  assert.equal(map.spectator.Visible, true, 'MAP_KEEPS_THE_SPECTATOR_STATE');
+  await key(peer, subject, deadline, mapKey, true);
+  await key(peer, subject, deadline, mapKey, false);
+  await awaitRow(row => !row.campaign.Map.Open && row.frame > map.frame && row.spectator?.CanRespawn,
+    'M closes the map and Respawn is ready as before');
+  await input(peer, subject, deadline, { action: 'click-world', x: 1200, y: 900, pressed: true });
+  await input(peer, subject, deadline, { action: 'click-world', x: 1200, y: 900, pressed: false });
+  const clicked = await awaitRow(row => row.campaign.Map.Open && row.spectator?.Visible,
+    'the mouse button of the map opens it for a spectator');
+  await key(peer, subject, deadline, escapeKey, true);
+  await key(peer, subject, deadline, escapeKey, false);
+  await awaitRow(row => !row.campaign.Map.Open && !row.runMenu.Open && row.frame > clicked.frame
+    && row.spectator?.CanRespawn, 'Escape closes the map of a spectator');
   await activate(peer, subject, deadline, 'SpectatorCard/Respawn');
   const assigned = await awaitRow(row => !row.spectator?.Visible && row.hud?.Health > 0
       && row.spectator.TransferNotice.startsWith('Control transferred'),
@@ -417,7 +563,7 @@ async function verifySuccession(peer, subject, deadline, awaitRow) {
     'RESPAWN_PRESERVES_TRANSPORT_ACTOR');
   assert.notEqual(assigned.spectator.survivor, original.spectator.survivor, 'RESPAWN_RETURNS_DIFFERENT_SURVIVOR');
   assert.ok(assigned.spectator.generation > original.spectator.generation, 'RESPAWN_FRESH_CONTROL_GENERATION');
-  return {original, dead, held, ready, assigned};
+  return {original, dead, held, ready, map, clicked, assigned};
 }
 
 async function smoke(context, folder) {
@@ -455,6 +601,8 @@ async function smoke(context, folder) {
   let fresh;
   let actions;
   let inventory;
+  let map;
+  let mapButton;
   let nearby;
   let succession;
   let terminal;
@@ -486,6 +634,8 @@ async function smoke(context, folder) {
     fresh = await verifyFreshStart(peer, subject, deadline, awaitRow, before);
     actions = await verifyActionInput(peer, subject, deadline, awaitRow);
     inventory = await verifyInventory(peer, subject, deadline, awaitRow);
+    map = await verifyMap(peer, subject, deadline, awaitRow);
+    mapButton = await verifyMapButton(peer, subject, deadline, awaitRow);
     succession = await verifySuccession(peer, subject, deadline, awaitRow);
     await stop(peer, subject, deadline);
   } catch (error) {
@@ -507,7 +657,7 @@ async function smoke(context, folder) {
   assert.ok(!/(?:SCRIPT ERROR:|ERROR:|Unhandled exception|FATAL)/.test(peer.output), 'NATIVE_ERROR_LOG');
   fs.writeFileSync(path.join(directory, 'movement.json'), JSON.stringify({
     nonce, revision: context.revision, pid: peer.pid, runtimeVersion: menu.runtimeVersion, before, moved, stopped, steady,
-    fixtureInputs, worldBefore: worldTransitions[0], worldAfter: worldTransitions[1], startSound, runMenu, fresh, actions, inventory, nearby,
+    fixtureInputs, worldBefore: worldTransitions[0], worldAfter: worldTransitions[1], startSound, runMenu, fresh, actions, inventory, map, mapButton, nearby,
     succession, terminal,
     inputDriver: 'synthetic-native-ParseInputEvent',
   }, null, 2) + '\n', { flag: 'wx' });

@@ -41,14 +41,14 @@ public sealed class CampCopyTests
     public void Parse_PackagedCatalog_ServesEveryCampRow()
     {
         var copy = FoundationCampCopy.Parse(catalog: English(), catalogId: "TXT-01");
-        FoundationCampCopy.RequiredIds.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 177);
+        FoundationCampCopy.RequiredIds.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 243);
         string[] required = [.. FoundationCampCopy.RequiredIds
                 .Where(predicate: id => id.StartsWith(value: "camp.", comparisonType: StringComparison.Ordinal))
                 .Order(comparer: StringComparer.Ordinal)];
         string[] packaged = [.. Rows(bytes: English()).Keys
                 .Where(predicate: id => id.StartsWith(value: "camp.", comparisonType: StringComparison.Ordinal))
                 .Order(comparer: StringComparer.Ordinal)];
-        required.Length.ShouldBe(expected: 165);
+        required.Length.ShouldBe(expected: 167);
         packaged.ShouldBe(expected: required);
         copy.Text(id: "item.IT-08.name").ShouldBe(expected: "Berries");
         copy.Text(id: "structure.wall-2.name").ShouldBe(expected: "Reinforced wood");
@@ -89,8 +89,8 @@ public sealed class CampCopyTests
             CampCopyArgument.Number(name: "maximum", value: 1400)])
                 .ShouldBe(expected: "Paid repair · Health 1119.99 / 1400");
         copy.Format(id: "camp.clock.day", arguments: [CampCopyArgument.Integer(name: "day", value: 2),
-            CampCopyArgument.Countdown(name: "remaining", milliseconds: 29_001)])
-                .ShouldBe(expected: "Day 2 · Night in 0:30");
+            CampCopyArgument.Integer(name: "stage", value: 1)])
+                .ShouldBe(expected: "Day 2 · Daylight · Stage 1");
         copy.Format(id: "camp.people.controlled", arguments: [CampCopyArgument.Integer(name: "slot", value: 2)])
                 .ShouldBe(expected: "Controlled by P2");
         copy.Format(id: "camp.people.name-suffix", arguments: [
@@ -141,7 +141,7 @@ public sealed class CampCopyTests
     [Fact]
     public void Format_Quantities_UseInvariantDigitsTruncationAndCountdowns()
     {
-        var copy = FoundationCampCopy.Parse(catalog: English(), catalogId: "TXT-01");
+        FoundationCampCopy copy = WithCountdown();
         CultureInfo original = CultureInfo.CurrentCulture;
         try
         {
@@ -171,11 +171,24 @@ public sealed class CampCopyTests
         }
     }
 
+    /// <summary>
+    /// No packaged row can show a remaining time: none has a placeholder of the countdown type or of that name (U-02).
+    /// </summary>
+    [Fact]
+    public void Catalog_NoRow_ShowsARemainingTime()
+    {
+        Dictionary<string, JsonElement> rows = Rows(bytes: English());
+        rows.Count.ShouldBeGreaterThan(expected: 500);
+        rows.Where(predicate: row => row.Value.GetProperty(propertyName: "placeholders").EnumerateObject()
+                .Any(predicate: slot => slot.Name is "remaining" || slot.Value.GetString() is "countdown"))
+                .Select(selector: row => row.Key).ShouldBeEmpty();
+    }
+
     /// <summary>Bad arguments, unknown IDs and placeholder rows read as text reject without partial text.</summary>
     [Fact]
     public void Format_InvalidArguments_RejectWithoutPartialText()
     {
-        var copy = FoundationCampCopy.Parse(catalog: English(), catalogId: "TXT-01");
+        FoundationCampCopy copy = WithCountdown();
         var price = CampCopyArgument.Integer(name: "price", value: 5);
         (string Id, CampCopyArgument[] Arguments)[] invalid =
         [
@@ -188,7 +201,7 @@ public sealed class CampCopyTests
             ("camp.site.health", [CampCopyArgument.Number(name: "current", value: double.PositiveInfinity), Max()]),
             ("camp.site.health", [CampCopyArgument.Number(name: "current", value: -0.5), Max()]),
             ("camp.site.health", [CampCopyArgument.Number(name: "current", value: 1e300), Max()]),
-            ("camp.clock.day", [CampCopyArgument.Integer(name: "day", value: 1),
+            ("camp.clock.night", [CampCopyArgument.Integer(name: "day", value: 1),
                 CampCopyArgument.Countdown(name: "remaining", milliseconds: -1)]),
         ];
         foreach ((string id, CampCopyArgument[] arguments) in invalid)
@@ -255,6 +268,8 @@ public sealed class CampCopyTests
                     name: "placeholders").Remove(propertyName: "food")), "CAMP_COPY_PLACEHOLDER camp.food.sell"),
             (Mutate(bytes: english, change: root => Child(node: Row(root: root, id: "camp.food.sell"),
                     name: "plural")["few"] = "x"), "CAMP_COPY_PLURAL camp.food.sell"),
+            (Mutate(bytes: english, change: root => Child(node: Row(root: root, id: "campaign.rally.out"),
+                    name: "plural")["one"] = "Squad out: 1 warrior"), "CAMP_COPY_PLACEHOLDER campaign.rally.out"),
             (Mutate(bytes: english, change: root => Row(root: root, id: "camp.food.sell")["note"] = "x"),
                     "CAMP_COPY_ROW"),
             (Mutate(bytes: english, change: root => Remove(root: root, id: "camp.cue.danger")),
@@ -292,6 +307,19 @@ public sealed class CampCopyTests
     {
         return File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
                 path2: "src/godot-game/game/content/text/en.json"));
+    }
+
+    /// <summary>
+    /// The packaged catalog with one countdown row. The type stays in the text format, but no packaged row uses it.
+    /// </summary>
+    private static FoundationCampCopy WithCountdown()
+    {
+        return FoundationCampCopy.Parse(catalog: Mutate(bytes: English(), change: root =>
+        {
+            JsonObject row = Row(root: root, id: "camp.clock.night");
+            row["text"] = "Day {day} · Dawn in {remaining}";
+            row["placeholders"] = new JsonObject { ["day"] = "integer", ["remaining"] = "countdown" };
+        }), catalogId: "TXT-01");
     }
 
     private static Dictionary<string, JsonElement> Rows(byte[] bytes)

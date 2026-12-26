@@ -4,8 +4,8 @@ namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
 /// Stands before the panels and lets the own inventory wait until the survivor has opened its bag. Every other
-/// command reaches the panels at once: only the own bag takes time, a window opened with E does not. While the bag
-/// opens, the world keeps its input, so the player can move away or fight instead.
+/// command reaches the panels at once: only the own bag takes time, a window opened with Interact does not. While
+/// the bag opens, the world keeps its input, so the player can move away or fight instead.
 /// </summary>
 internal sealed class FoundationBagWorkspace : IInputWorkspace
 {
@@ -15,8 +15,7 @@ internal sealed class FoundationBagWorkspace : IInputWorkspace
     {
         if (Opening)
         {
-            _opening.Close();
-            _submit(obj: false);
+            Stop();
             return command is not InputWorkspaceCommand.Interact || _panels.Handle(command: command);
         }
 
@@ -78,6 +77,19 @@ internal sealed class FoundationBagWorkspace : IInputWorkspace
         }
 
         return shown && _panels.CapturesWorld;
+    }
+
+    /// <summary>
+    /// Ends a running opening and tells the host that the bag is closed, so no window follows. Without a running
+    /// opening nothing happens.
+    /// </summary>
+    internal void Stop()
+    {
+        if (Opening)
+        {
+            _opening.Close();
+            _submit(obj: false);
+        }
     }
 
     /// <summary>Forgets a running opening when the run ends.</summary>

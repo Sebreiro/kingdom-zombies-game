@@ -1,10 +1,13 @@
 namespace KingdomZombies.Core.Camp.Definitions;
 
-/// <summary>A portal with its rank from the main building on its side and its survivor blocker.</summary>
+/// <summary>
+/// A portal with its rank from the main building on its side, its survivor blocker, its hit box above the ground and
+/// the place where its zombies appear.
+/// </summary>
 internal sealed record MapPortal
 {
     internal MapPortal(string id, MapSide side, int ordinal, long xSubunits, SubunitRect blocker,
-            long interactionRadiusSubunits)
+            long interactionRadiusSubunits, long spawnXSubunits, SubunitRect hitBox)
     {
         Id = id;
         Side = side;
@@ -12,6 +15,8 @@ internal sealed record MapPortal
         XSubunits = xSubunits;
         Blocker = blocker;
         InteractionRadiusSubunits = interactionRadiusSubunits;
+        SpawnXSubunits = spawnXSubunits;
+        HitBox = hitBox;
     }
 
     internal string Id { get; }
@@ -20,4 +25,6 @@ internal sealed record MapPortal
     internal long XSubunits { get; }
     internal SubunitRect Blocker { get; }
     internal long InteractionRadiusSubunits { get; }
+    internal long SpawnXSubunits { get; }
+    internal SubunitRect HitBox { get; }
 }

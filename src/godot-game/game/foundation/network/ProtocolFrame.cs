@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation.Network;
@@ -103,6 +104,9 @@ internal static class ProtocolFrame
         return action is "move" or "attack" or "draw" or "bag" or "food" or "select" or "browse" or "close" or "drop"
                 or "quick" or "place" or "merge" or "respawn" or "window" or "assign" or "workspace"
                 or "nearby-page" or "external-items-page" or "camp-view"
+#if DEBUG
+                || action is "fixture-portal-attack"
+#endif
                 || FoundationCampProtocol.ActionKinds.Contains(item: action, equalityComparer: StringComparer.Ordinal);
     }
 
@@ -123,8 +127,9 @@ internal static class ProtocolFrame
         }
 
         FoundationProtocol.Shape(value: header, names: ["Elapsed", "OriginX", "Ground", "CampLeft", "CampRight",
-            "Clock"]);
+            "Clock", "Outcome"]);
         FoundationCampProtocol.ValidateClock(clock: header.GetProperty(propertyName: "Clock"));
+        CampaignProtocol.ValidateOutcome(outcome: header.GetProperty(propertyName: "Outcome"));
         foreach (JsonElement row in frame.Rows)
         {
             FoundationProtocol.Shape(value: row, names: ["Collection", "Row"]);

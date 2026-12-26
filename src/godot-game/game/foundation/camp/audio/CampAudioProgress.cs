@@ -68,6 +68,29 @@ internal sealed class CampAudioProgress
         return plays.ToImmutable();
     }
 
+    /// <summary>Gets the place of the own survivor in subunits, or null without a living one.</summary>
+    internal static decimal? LocalX(JsonElement world, string? local)
+    {
+        if (local is null || !world.TryGetProperty(propertyName: "Actors", value: out JsonElement actors)
+                || actors.ValueKind is not JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        foreach (JsonElement actor in actors.EnumerateArray())
+        {
+            if (actor.TryGetProperty(propertyName: "Id", value: out JsonElement id)
+                    && StringComparer.Ordinal.Equals(x: id.GetString(), y: local)
+                    && actor.TryGetProperty(propertyName: "X", value: out JsonElement x)
+                    && x.ValueKind is JsonValueKind.Number && x.TryGetDecimal(value: out decimal at))
+            {
+                return at;
+            }
+        }
+
+        return null;
+    }
+
     internal void Reset()
     {
         _session = null;
@@ -116,27 +139,5 @@ internal sealed class CampAudioProgress
         return row.TryGetProperty(propertyName: name, value: out JsonElement tier)
                 && tier.ValueKind is JsonValueKind.Number && tier.TryGetInt32(value: out int level) && level >= 1
                 ? level : null;
-    }
-
-    private static decimal? LocalX(JsonElement world, string? local)
-    {
-        if (local is null || !world.TryGetProperty(propertyName: "Actors", value: out JsonElement actors)
-                || actors.ValueKind is not JsonValueKind.Array)
-        {
-            return null;
-        }
-
-        foreach (JsonElement actor in actors.EnumerateArray())
-        {
-            if (actor.TryGetProperty(propertyName: "Id", value: out JsonElement id)
-                    && StringComparer.Ordinal.Equals(x: id.GetString(), y: local)
-                    && actor.TryGetProperty(propertyName: "X", value: out JsonElement x)
-                    && x.ValueKind is JsonValueKind.Number && x.TryGetDecimal(value: out decimal at))
-            {
-                return at;
-            }
-        }
-
-        return null;
     }
 }

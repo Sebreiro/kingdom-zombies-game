@@ -6,6 +6,7 @@ using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Camp.Audio;
 using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Camp.Tabs;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
@@ -24,6 +25,7 @@ internal sealed class RootScene : IDisposable
     public void Dispose()
     {
         _runMenu.Dispose();
+        _campaign.Dispose();
         _camp.Dispose();
         _inventory.Dispose();
         _hud.Dispose();
@@ -43,13 +45,13 @@ internal sealed class RootScene : IDisposable
     {
         _gateway = gateway;
         _workspace = workspace;
-        _controls = input.Controls;
-        _names = new ControlNames(gateway: gateway, settings: _controls);
+        _names = new ControlNames(gateway: gateway, settings: input.Controls);
         _spectator = new FoundationSpectatorPanel(root: root, gateway: gateway, authority: coordinator);
         _worldInput = new FoundationWorldInput(root: root, gateway: gateway, input: input,
-                coordinator: coordinator, workspace: workspace, controlVisible: () => _spectator.State.CanDrive);
+                coordinator: coordinator, workspace: workspace, view: () => (_spectator.State.CanDrive,
+                _campaign?.Workspace.MapOpen == true, _spectator.Focused));
         _inventory = new FoundationInventoryWorkspace(root: root, gateway: gateway, coordinator: coordinator,
-                controls: _controls, names: _names);
+                controls: input.Controls, names: _names);
         FoundationCampCopy copy = CampCopyLoader.Load(gateway: gateway);
         _camp = new FoundationCampWindow(root: root, gateway: gateway, coordinator: coordinator,
                 inventory: _inventory, copy: copy, names: _names);
@@ -60,16 +62,18 @@ internal sealed class RootScene : IDisposable
         _campCues = new FoundationCampCues(root: root, gateway: gateway, copy: copy);
         _bag = new FoundationBagWorkspace(panels: _camp, halt: _worldInput.Halt,
                 submit: open => _ = coordinator()?.SubmitBag(open: open));
+        _campaign = new RootCampaign(root: root, gateway: gateway, copy: copy, sounds: _camp.Sounds,
+                coordinator: coordinator, workspace: new CampaignWorkspace(panels: _bag, interrupt: _bag.Stop),
+                names: _names, changed: TakeInput);
         _hud = new FoundationHud(root: root, gateway: gateway, copy: copy, names: _names, open: () =>
         {
-            if (_bag.Handle(command: InputWorkspaceCommand.Inventory))
+            if (_campaign.Workspace.Handle(command: InputWorkspaceCommand.Inventory))
             {
-                _worldInput.Refresh(popup: false);
-                _worldInput.Move();
+                TakeInput();
             }
         });
         _runMenu = new FoundationRunMenu(root: root, gateway: gateway, input: input, sound: Sound, names: _names,
-                panels: _bag, coordinator: coordinator, leave: leave, quit: quit);
+                panels: _campaign.Workspace, coordinator: coordinator, leave: leave, quit: quit);
     }
 
     internal bool CanDrive => _spectator.State.CanDrive;
@@ -80,6 +84,9 @@ internal sealed class RootScene : IDisposable
     internal SoundSettings Sound { get; }
 
     internal IInputWorkspace Workspace => _runMenu;
+
+    /// <summary>Gets the texts of the camp and the campaign.</summary>
+    internal FoundationCampCopy Copy => _campaign.Copy;
 
     internal void AttachWorld(Node2D world)
     {
@@ -147,7 +154,8 @@ internal sealed class RootScene : IDisposable
         _campAudio.Interface(keys: _camp.Sounds.Take(), parent: root);
         _hud.Observe(readback: readback, coordinator: coordinator,
                 browsing: _bag.Opening || _workspace()?.CapturesWorld == true, now: now,
-                visible: _spectator.State.CanDrive, capture: _names.InText(text: _camp.CaptureReason));
+                visible: _spectator.State.CanDrive,
+                capture: _names.InClosingText(text: _campaign.CaptureReason ?? _camp.CaptureReason));
         _campAudio.Observe(readback: readback, parent: root);
         if (_appearance?.Drawn is { } frame)
         {
@@ -161,19 +169,22 @@ internal sealed class RootScene : IDisposable
             FoundationRunReadback? readback, (string survivorId, long generation, long deathGeneration)? control,
             long now)
     {
+        _spectator.Covered = _campaign.Workspace.Covers;
         _spectator.Observe(world: world, readback: readback, coordinator: coordinator, now: now);
+        CampaignViewFrame view = _campaign.Before(coordinator: coordinator, readback: readback, control: control,
+                spectator: _spectator.State.Visible, now: now);
+        _campaign.Judge(frame: view);
+        bool connected = _campaign.Workspace.PanelsConnected(canDrive: _spectator.State.CanDrive,
+                waitingForHost: coordinator.WaitingForHost);
         _inventory.Observe(readback: readback, owner: control?.survivorId, epoch: control?.generation ?? 0,
-                connected: _spectator.State.CanDrive && !coordinator.WaitingForHost);
-        _camp.Observe(readback: readback, epoch: control?.generation ?? 0,
-                connected: _spectator.State.CanDrive && !coordinator.WaitingForHost, now: now);
+                connected: connected);
+        _camp.Observe(readback: readback, epoch: control?.generation ?? 0, connected: connected, now: now);
         _inventory.UpdateTargetMarker(world: world);
         (double x, double y)? aim = _worldInput.Point(readback: readback, frame: _appearance?.Frame);
-        if (_bag.Observe(control: (control?.generation ?? 0, _spectator.State.CanDrive
-                && !coordinator.WaitingForHost), actor: _worldInput.Actor, elapsed: _appearance?.Frame?.Elapsed ?? 0,
-                deeds: _worldInput.Deeds, now: now))
+        if (_bag.Observe(control: (control?.generation ?? 0, connected), actor: _worldInput.Actor,
+                elapsed: _appearance?.Frame?.Elapsed ?? 0, deeds: _worldInput.Deeds, now: now))
         {
-            _worldInput.Refresh(popup: false);
-            _worldInput.Move();
+            TakeInput();
         }
 
         FoundationView.ProjectCamera(world: world, snapshot: snapshot, bindingId: coordinator.BindingId,
@@ -182,6 +193,16 @@ internal sealed class RootScene : IDisposable
         {
             _appearance ??= new FoundationAppearance(world: world, gateway: _gateway);
             _appearance.Project(readback: readback, local: control?.survivorId, aim: aim);
+        }
+
+        _campaign.Observe(frame: view with
+        {
+            Equipment = _appearance?.Drawn,
+            PanelOpen = _runMenu.Open || _bag.CapturesWorld,
+        }, world: world);
+        if (_runMenu.Open && _campaign.Workspace.Defeated)
+        {
+            _runMenu.Reset();
         }
 
         FoundationView.ProjectRoster(world: world, snapshot: snapshot, bindingId: coordinator.BindingId,
@@ -199,6 +220,7 @@ internal sealed class RootScene : IDisposable
             int direction, int nativeActors, bool polledRight, string feedback, long nowMilliseconds,
             FoundationServices? services)
     {
+        diagnostics.Campaign = _campaign.Describe(crowd: _appearance?.Crowd);
         diagnostics.Observe(coordinator: coordinator, inputEvents: inputEvents, direction: direction,
                 nativeActors: nativeActors, polledRight: polledRight, feedback: feedback,
                 nowMilliseconds: nowMilliseconds, services: services, appearance: _appearance?.Frame,
@@ -216,6 +238,7 @@ internal sealed class RootScene : IDisposable
     {
         _runMenu.Reset();
         _bag.Reset();
+        _campaign.Reset();
         _camp.Release();
         _inventory.Release();
         _hud.Hide();
@@ -233,23 +256,40 @@ internal sealed class RootScene : IDisposable
     internal void Restore(string directory)
     {
         Sound.Restore(file: new SoundPreferenceFile(directory: directory));
-        _controls.Restore(file: new ControlBindingFile(directory: directory));
+        _names.Settings.Restore(file: new ControlBindingFile(directory: directory));
     }
 
     internal bool Route(InputEvent input)
     {
         _worldInput.Notice(input: input);
-        return _runMenu.Route(input: input) || (!_runMenu.Open && _camp.Input(input: input));
+        return _runMenu.Route(input: input) || !_runMenu.Open
+                && (_campaign.Route(input: input) || _camp.Input(input: input));
+    }
+
+    /// <summary>
+    /// Takes what a campaign screen asked for in the last frames. Leaving a run that goes on asks first; the menu then
+    /// leaves by itself.
+    /// </summary>
+    internal CampaignRequest TakeRequest()
+    {
+        CampaignRequest request = _campaign.Workspace.TakeRequest();
+        if (!OutcomeChoice.AsksFirst(request: request, defeated: _campaign.Workspace.Defeated))
+        {
+            return request;
+        }
+
+        _runMenu.OpenAlone(page: RunMenuPage.Leave);
+        return CampaignRequest.None;
     }
 
     private readonly MainThreadGateway _gateway;
     private readonly Func<IInputWorkspace?> _workspace;
-    private readonly ControlSettings _controls;
     private readonly ControlNames _names;
     private readonly FoundationWorldInput _worldInput;
     private readonly FoundationInventoryWorkspace _inventory;
     private readonly FoundationCampWindow _camp;
     private readonly FoundationBagWorkspace _bag;
+    private readonly RootCampaign _campaign;
     private readonly CampAudioPlayer _campAudio;
     private readonly GameSound _sound;
     private readonly FoundationCampCues _campCues;
@@ -257,4 +297,14 @@ internal sealed class RootScene : IDisposable
     private readonly FoundationSpectatorPanel _spectator;
     private readonly FoundationRunMenu _runMenu;
     private FoundationAppearance? _appearance;
+
+    /// <summary>
+    /// Settles who owns the input after a window opened or closed: held keys end, and the survivor stops or can move
+    /// again with a new press.
+    /// </summary>
+    private void TakeInput()
+    {
+        _worldInput.Refresh(popup: false);
+        _worldInput.Move();
+    }
 }

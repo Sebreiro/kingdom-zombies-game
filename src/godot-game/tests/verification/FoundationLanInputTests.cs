@@ -169,7 +169,8 @@ public sealed class FoundationLanInputTests
 
     private static void CheckProjection()
     {
-        var session = new FoundationSession(sessionId: "session", playerId: "host", actorId: "host-actor");
+        var session = new FoundationSession(sessionId: "session", playerId: "host", actorId: "host-actor",
+                secret: "session");
         session.AddParticipant(bindingId: "guest-binding", playerId: "guest", actorId: "guest-actor",
                 label: "Equal").ShouldBeTrue();
         FoundationPresentation.Local(snapshot: session.Snapshot, bindingId: "guest-binding").ShouldBeNull();

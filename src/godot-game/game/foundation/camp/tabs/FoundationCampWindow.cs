@@ -23,8 +23,9 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
     public bool CapturesWorld => _model.Open || _model.Site is not null || _inventory.CapturesWorld;
 
     /// <summary>
-    /// Routes E, I and Escape through the model: the site panel's route first (UA-3: the main building, then a site,
-    /// then the Phase 6 nearby workspace), then the window's; closed, the delivered workspace keeps its routes.
+    /// Routes Interact, Inventory and Escape through the model: the site panel's route first (UA-3: the main building,
+    /// then a site, then the Phase 6 nearby workspace), then the window's; closed, the delivered workspace keeps its
+    /// routes.
     /// </summary>
     public bool Handle(InputWorkspaceCommand command)
     {
@@ -90,9 +91,9 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
         _hudNotice = new CampNotice(owner: this, gateway: gateway, layout: _layout, root: root,
                 names: names);
         _siteFlow = new CampSiteFlow(owner: this, root: root, gateway: gateway, coordinator: coordinator,
-                layout: _layout, copy: copy, model: _model, notice: _hudNotice);
+                layout: _layout, copy: copy, model: _model, notice: _hudNotice, hold: inventory.PaneHold);
         _tabLayer = new CampTabLayer(owner: this, root: root, gateway: gateway, coordinator: coordinator,
-                layout: _layout, copy: copy, model: _model);
+                layout: _layout, copy: copy, model: _model, hold: inventory.PaneHold);
     }
 
     /// <summary>
@@ -159,6 +160,7 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
         _gateway.RequireThread();
         if (_model.Site is not null)
         {
+            _inventory.PaneHold.Notice(input: input);
             bool escape = input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape };
             if (escape)
             {
@@ -175,6 +177,7 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
             return handled;
         }
 
+        _inventory.PaneHold.Notice(input: input);
         if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
         {
             StepEscape();
@@ -195,9 +198,8 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
         _now = now;
         _readback = readback;
         _epoch = epoch;
-        bool pending = _model.Pending;
-        CampWindowClosing closing = _model.Observe(signal: Model.Read(readback: readback, epoch: epoch), epoch: epoch,
-                connected: connected);
+        CampWindowClosing closing = _model.Observe(signal: Model.Read(readback: readback, epoch: epoch,
+                survivor: _coordinator()?.LocalRunControl?.survivorId), epoch: epoch, connected: connected);
         if (connected && _model.NeedsRequest(epoch: epoch, now: now)
                 && _coordinator()?.RequestRunCamp(open: true) == true)
         {
@@ -220,8 +222,7 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
                 _tabLayer.RemoveLayer();
             }
 
-            if (_model.Open && _model.Active is not CampWindowTab.Stash
-                    && (pending != _model.Pending || !_tabLayer.HasLayer))
+            if (_model.Open && _model.Active is not CampWindowTab.Stash && _tabLayer.NeedsDraw())
             {
                 _tabLayer.Project();
             }

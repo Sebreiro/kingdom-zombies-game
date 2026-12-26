@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using Godot;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Style;
@@ -30,8 +31,8 @@ internal sealed class HudPaneActions
         parent.AddChild(node: row);
         _row = row;
         row.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.BottomWide);
-        row.OffsetTop = -72;
-        row.OffsetBottom = -24;
+        row.OffsetTop = -ViewPlaces.ActionsTop;
+        row.OffsetBottom = -ViewPlaces.ActionsBottom;
         _left = AddTile(parent: row, label: "Left hand", x: 24, width: 106);
         _right = AddTile(parent: row, label: "Right hand", x: 138, width: 106);
         _ammo = AddTile(parent: row, label: "Ready arrows", x: 252, width: 108);
@@ -140,8 +141,8 @@ internal sealed class HudPaneActions
         Label value = _owner.Text(parent: box, name: "Value",
                 at: new Rect2(x: 34, y: 21, width: width - 39, height: 22));
         value.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        return new Tile(box: box, icon: icon, condition: condition, shade: shade, value: value, title: label,
-                width: width);
+        return new Tile(box: box, icon: icon, condition: condition, shade: shade, value: value, name: title,
+                title: label, width: width);
     }
 
     private void DrawTile(Tile? tile, HudStateItem? item, decimal shade, bool quietEmpty = false)
@@ -176,6 +177,10 @@ internal sealed class HudPaneActions
         tile.Shade.Size = new Vector2(x: (tile.Width - 6) * (float)shade, y: 26);
     }
 
+    /// <summary>
+    /// Shows the ready arrows. Without a bow only the box gets darker, so its name keeps the contrast of a disabled
+    /// text.
+    /// </summary>
     private void UpdateAmmo(int? count)
     {
         _gateway.RequireThread();
@@ -185,7 +190,8 @@ internal sealed class HudPaneActions
         }
 
         tile.Icon.Texture = count.HasValue ? _owner.RunArt?.Icon(definition: "IT-02", icon: "IT_02_bundle") : null;
-        tile.Box.Modulate = count.HasValue ? Colors.White : Colors.DimGray;
+        tile.Box.SelfModulate = count.HasValue ? Colors.White : Colors.DimGray;
+        tile.Name.ThemeTypeVariation = count.HasValue ? "QuietLabel" : "DisabledLabel";
         tile.Value.Text = count?.ToString(provider: CultureInfo.InvariantCulture) ?? "";
         tile.Box.TooltipText = count.HasValue ? "Ready arrows " + tile.Value.Text : "Ready arrows inactive";
         tile.Condition.Visible = false;
@@ -206,13 +212,14 @@ internal sealed class HudPaneActions
     private sealed record Tile
     {
         internal Tile(ColorRect box, TextureRect icon, ColorRect condition, ColorRect shade, Label value,
-                string title, int width)
+                Label name, string title, int width)
         {
             Box = box;
             Icon = icon;
             Condition = condition;
             Shade = shade;
             Value = value;
+            Name = name;
             Title = title;
             Width = width;
         }
@@ -222,6 +229,7 @@ internal sealed class HudPaneActions
         internal ColorRect Condition { get; }
         internal ColorRect Shade { get; }
         internal Label Value { get; }
+        internal Label Name { get; }
         internal string Title { get; }
         internal int Width { get; }
     }
