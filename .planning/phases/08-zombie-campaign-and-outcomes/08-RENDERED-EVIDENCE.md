@@ -4,7 +4,7 @@ This page holds the runs at the end of phase 8 on the Windows development PC. Ev
 
 ## Current status
 
-**The checks before the windows are complete (2026-12-26): each of the 75 rows has a pass on the reviewed code.** Five of them failed first. One had a fault in its script; it is repaired and reviewed. Four failed by a time limit while another session loaded the PC, and passed alone later. The review is closed: round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all 85 rows with a window ran once: 83 passed at once, one passed when it was repeated alone, and one had a fault in its script. The pictures showed faults that no judge caught. Packages 16 to 20 repaired all of this, and rounds 10 to 17 reviewed it; round 17 is clean on `b4dc72b2`. Because game code changed, the complete selection runs again on the commit with that record.
+**The checks before the windows are complete (2026-12-26): each of the 75 rows has a pass on the reviewed code.** Five of them failed first. One had a fault in its script; it is repaired and reviewed. Four failed by a time limit while another session loaded the PC, and passed alone later. The review is closed: round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all 85 rows with a window ran once: 83 passed at once, one passed when it was repeated alone, and one had a fault in its script. The pictures showed faults that no judge caught. Packages 16 to 20 repaired all of this, and rounds 10 to 18 reviewed it; round 18 is clean on `9bdd3667`. Because game code changed, the complete selection runs again on the commit with that record.
 
 ## Declaration
 
@@ -276,7 +276,24 @@ Both rows ended with `RENDERED_DEADLINE ... rally-returning (its state)`. The ca
 
 ### Second pass, complete
 
-On the commit that adds this section, with the reviewed revision `b4dc72b2`. All 85 rows run again.
+On `37e2a3a5`, with the reviewed revision `b4dc72b2`, 2026-12-26 from 13:46 to 15:39. All 85 rows ran again: **84 passed**.
+
+| Run | Rows | ID | Result | Time |
+| --- | --- | --- | --- | --- |
+| 1 | `campaign.solo.map` | `35c7fc35` | 1 of 1 | 87 s |
+| 3 | `campaign.solo` | `e1982c2e` | 6 of 6 | 8 min |
+| 4 | `campaign.lan` | `b9875db0` | 3 of 3 | 8 min |
+| 5 | `camp.solo` | `f1c19dbf` | **7 of 8**, red: `camp.solo.people` | 5 min |
+| 6 | `camp.lan`, `survivors.solo`, `survivors.lan` | `08d25cd2` | 12 of 12 | 201 s |
+| 8 | `gameplay-checks.rendered`, `lan-checks.rendered`, hub | `428f3b7d` | 20 of 20; the hub row asks for a look at its pictures, as always | 782 s |
+| 2 | `campaign.inspection` | `5607b58d` | 11 of 11 | 832 s |
+| 7 | `camp.inspection` | `cd6f2168` | 6 of 6 | 584 s |
+| 9 | `survivors.inspection` in three calls | `a3dc85e3`, `e10ad5d3`, `8f301678` | 4 of 4, 6 of 6, 8 of 8 | 1,173, 476 and 703 s |
+| Measurement | `campaign.solo.night` with fast frames, no credit | `c06a5a39` | 1 of 1 | 194 s |
+
+`camp.solo.people`, "one cue entry for JobAssigned 11": the cause is the script. The game plays a sound of one kind at most once in 100 ms, on purpose. The script gave out two jobs 79 ms apart and wanted two sounds. In the first pass the closest pair was 107 ms apart, so that pass was luck. `0e64e2d3` lets the script wait as the row of the sales does, and `9bdd3667` puts the wait into one helper that the LAN purchase uses too. No game code changed.
+
+**Repeat after the repair.** The commit that adds these lines runs the rows whose scripts changed or use the changed file again: all of `camp.solo` and `camp.lan`. The other 74 rows keep their pass: the campaign rows load the same files, but use none of the changed functions, and the rest does not load them.
 
 ## Repairs
 
@@ -293,6 +310,7 @@ On the commit that adds this section, with the reviewed revision `b4dc72b2`. All
 | `bc631855` (package 20) | The clip and the ruin on the hub page | `Clips_OnThePageOfTheHub_HaveThePlaceOfTheGame`; `asset-pipeline.world.effects` red once with the old number of pictures (`69157fab`), then passed (`8e157730`) | round 13: clean |
 | `9c027374`, `6bfaa347` | `campaign.headless.returns`: a judge over all records replaces the comparison with one place. The two rally rows with a window call the squad back 3 u outside instead of 0.5 u | `EndedInside_MemberOutsideOrOpenOrder_Violates` | round 14: one finding; round 15: clean |
 | `b4dc72b2` | Both rally rows with a window want only the lines of the prompt that show in its state | `PromptFits_EachState_WantsTheLinesThatShow` | round 17: clean |
+| `0e64e2d3`, `9bdd3667` | A job and a host recruit wait until the game plays their sound again | `CuesReady_SecondJob_WaitsTheJobAndPaymentCooldown` | round 18: clean, R18-L01-01 repaired |
 
 The first four repairs change functions of `campaign-headless.cjs` that only this row uses. So the 16 rows that passed in run `69ca23ec` keep their pass.
 
