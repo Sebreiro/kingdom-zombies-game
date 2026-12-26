@@ -4,7 +4,9 @@ This page holds the runs at the end of phase 8 on the Windows development PC. Ev
 
 ## Current status
 
-**The checks before the windows are complete (2026-12-26): each of the 75 rows has a pass on the reviewed code.** Five of them failed first. One had a fault in its script; it is repaired and reviewed. Four failed by a time limit while another session loaded the PC, and passed alone later. The review is closed: round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all 85 rows with a window ran once: 83 passed at once, one passed when it was repeated alone, and one had a fault in its script. The pictures showed faults that no judge caught. Packages 16 to 20 repaired all of this, and rounds 10 to 19 reviewed it; round 19 is clean on `e50653d3`. Because game code changed, the complete selection runs again on the commit with that record.
+**The checks before the windows are complete (2026-12-26): each of the 75 rows has a pass on the reviewed code.** Five of them failed first. One had a fault in its script; it is repaired and reviewed. Four failed by a time limit while another session loaded the PC, and passed alone later. The review is closed: round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all 85 rows with a window ran once: 83 passed at once, one passed when it was repeated alone, and one had a fault in its script. The pictures showed faults that no judge caught. Packages 16 to 20 repaired all of this, and rounds 10 to 19 reviewed it; round 19 is clean on `e50653d3`.
+
+**The runs are finished (2026-12-26): 183 of 184 rows have a pass, but not on one commit.** After the last repair the creator decided that only the failed rows and the rows of the repaired places run again. That short run passed on `fd93aa4e`: 16 of 16 rows, 3 of them with a window. The other rows keep an older pass; [Final run](#final-run) names the commit of each. `verification.rules` (about 80 minutes) has no complete run in this phase and is open. The creator's review of pictures and sounds is open too.
 
 ## Declaration
 
@@ -317,16 +319,395 @@ The first four repairs change functions of `campaign-headless.cjs` that only thi
 
 ## Final run
 
-None yet.
+**No single commit has a pass of every row.** The second pass ran all 85 rows with a window on `37e2a3a5`. Then the UI review found three small faults of the screens, and they were repaired. On 2026-12-26 the creator decided that after this repair only the failed rows and the rows of the repaired places run again, because a complete pass takes too long. The decision stands at the end of [08-DECISIONS](08-DECISIONS.md).
+
+For this phase the decision goes before step 8 of the [local testing strategy](../../../docs/workflow/local-testing.md#phase-workflow) and before the part of AC-57 that asks for the entire selection after a repair. So each row counts with its newest pass, and this section says on which commit that was.
+
+### The short run after the last repair
+
+On `fd93aa4ed07115a1eeb68adc2daa64e678ae4190`, reviewed revision `e50653d366d7480f061f4e403869b073f8df50c3` (round 19, clean). Between the two only `.planning/` changed. 2026-12-26, from 16:45 to 17:01, one run after the other:
+
+| Run | Rows | Result | Time |
+| --- | --- | --- | --- |
+| `e4c049dc` | `campaign.solo.map`, `campaign.solo.portal` | 2 of 2 | 119 s |
+| `3999b719` | `campaign.lan.night` | 1 of 1 | 246 s |
+| `68991a3d` | `basic.strict-build`, `basic.repository`, `basic.pure` (2,891 tests), `basic.headless` | 4 of 4 | 246 s |
+| `b52878e4` | `asset-pipeline.world.map`, `.world.inspector`, `.world.replacement`, `.animation.melee`, `.animation.replacement`, `.animation.bow`, `.animation.work-special`, `.appearance.corpses`, `.appearance.crowds` | 9 of 9 | 289 s |
+
+Before it, right after the repair, `c203f515` ran on `52df7108`: `basic.strict-build`, `basic.repository`, `campaign.headless.exploration` and `camp.headless.clock`, 4 of 4 in 168 s.
+
+Why these rows: the first three show the repaired places, the map markers, the "!" and the words "Ready arrows". The four basic rows check the whole code. The nine content rows are the ones that had no pass yet.
+
+### Newest pass of each row
+
+| Commit | Rows with their newest pass there |
+| --- | --- |
+| `0d65cccf` | 9 |
+| `55d53b29` | 50 |
+| `9e3b815b` | 1 |
+| `2ee4a7f9` | 11 |
+| `bc631855` | 1 |
+| `a441e86e` | 2 |
+| `6bfaa347` | 1 |
+| `02b4f955` | 8 |
+| `37e2a3a5` | 71 |
+| `2bd6bd17` | 11 |
+| `52df7108` | 2 |
+| `fd93aa4e` | 16 |
+
+| Run | Commit | Rows that count | Red rows of the same run |
+| --- | --- | --- | --- |
+| `f403a114` | `0d65cccf` | 9 | none |
+| `69ca23ec` | `55d53b29` | 11 | 2 |
+| `7d1d4824` | `55d53b29` | 11 | 3 |
+| `35956adb` | `55d53b29` | 4 | none |
+| `82486bf9` | `55d53b29` | 5 | none |
+| `96629e74` | `55d53b29` | 6 | none |
+| `814b74a1` | `55d53b29` | 13 | none |
+| `5c42ee84` | `9e3b815b` | 1 | none |
+| `49365c21` | `2ee4a7f9` | 1 | none |
+| `71c9842e` | `2ee4a7f9` | 1 | none |
+| `bc2eaed9` | `2ee4a7f9` | 1 | none |
+| `9a933c40` | `2ee4a7f9` | 1 | none |
+| `268eb7e5` | `2ee4a7f9` | 1 | none |
+| `2bd732cb` | `2ee4a7f9` | 6 | none |
+| `8e157730` | `bc631855` | 1 | none |
+| `187c8e4a` | `a441e86e` | 2 | 1 |
+| `26a43db3` | `6bfaa347` | 1 | none |
+| `d97d572a` | `02b4f955` | 4 | none |
+| `49b7ae34` | `02b4f955` | 4 | none |
+| `e1982c2e` | `37e2a3a5` | 5 | none |
+| `b9875db0` | `37e2a3a5` | 2 | none |
+| `08d25cd2` | `37e2a3a5` | 9 | none |
+| `428f3b7d` | `37e2a3a5` | 20 | none |
+| `5607b58d` | `37e2a3a5` | 11 | none |
+| `cd6f2168` | `37e2a3a5` | 6 | none |
+| `a3dc85e3` | `37e2a3a5` | 4 | none |
+| `e10ad5d3` | `37e2a3a5` | 6 | none |
+| `8f301678` | `37e2a3a5` | 8 | none |
+| `abb136b2` | `2bd6bd17` | 8 | none |
+| `e51ca692` | `2bd6bd17` | 3 | none |
+| `c203f515` | `52df7108` | 2 | none |
+| `e4c049dc` | `fd93aa4e` | 2 | none |
+| `3999b719` | `fd93aa4e` | 1 | none |
+| `68991a3d` | `fd93aa4e` | 4 | none |
+| `b52878e4` | `fd93aa4e` | 9 | none |
+
+A run with a red row can still hold valid passes: each row is judged alone. The runs `69ca23ec`, `7d1d4824` and `187c8e4a` are such runs. 24 rows have their newest pass there. The red rows of these runs passed later, in runs of their own.
+
+These runs have no red row, a clean tree and no change of a file while they ran:
+
+Final selected-set run: invocation f403a114-02c8-4ede-a5d8-84ad7ba4d5bd, revision 0d65cccf1a76cf9264f37c01dae9d16b725c9761.
+Final selected-set run: invocation 35956adb-4fa5-40f2-8388-534a34413a22, revision 55d53b29a24d596110e43294fcecb0c4e39d3983.
+Final selected-set run: invocation 82486bf9-9f7f-4e5b-968f-727cb06091f2, revision 55d53b29a24d596110e43294fcecb0c4e39d3983.
+Final selected-set run: invocation 96629e74-4926-4c4a-9552-9612e3d444b6, revision 55d53b29a24d596110e43294fcecb0c4e39d3983.
+Final selected-set run: invocation 814b74a1-1f45-421b-9f3e-556b9da73ec7, revision 55d53b29a24d596110e43294fcecb0c4e39d3983.
+Final selected-set run: invocation 5c42ee84-c469-4b71-a7fd-57c69906d021, revision 9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d.
+Final selected-set run: invocation 49365c21-d884-4072-8269-816380a8db51, revision 2ee4a7f9b3bc0c61fdba3e0457779447ca44a17e.
+Final selected-set run: invocation 71c9842e-c289-43ad-a2cb-f6e8ea0e43b8, revision 2ee4a7f9b3bc0c61fdba3e0457779447ca44a17e.
+Final selected-set run: invocation bc2eaed9-46f3-4895-be22-9b30a25756bb, revision 2ee4a7f9b3bc0c61fdba3e0457779447ca44a17e.
+Final selected-set run: invocation 9a933c40-9064-4b18-a390-afbc02749742, revision 2ee4a7f9b3bc0c61fdba3e0457779447ca44a17e.
+Final selected-set run: invocation 268eb7e5-3f87-43c7-bd81-8e6b8dfb9bc1, revision 2ee4a7f9b3bc0c61fdba3e0457779447ca44a17e.
+Final selected-set run: invocation 2bd732cb-6dd3-4ad1-8a69-a6ecd9981e76, revision 2ee4a7f9b3bc0c61fdba3e0457779447ca44a17e.
+Final selected-set run: invocation 8e157730-c80e-47be-b85e-3cfa3b99202d, revision bc631855b4e9fb8fbe8254bc50c3c64ff57706c0.
+Final selected-set run: invocation 26a43db3-5e57-435e-b2f0-8bbca8cc1587, revision 6bfaa34760c2af2e9ba4d9dc2df0baeda72235d0.
+Final selected-set run: invocation d97d572a-e251-4887-aa00-17498216ed87, revision 02b4f955479c451782907930b8444bdb6b983a21.
+Final selected-set run: invocation 49b7ae34-35c8-4eaf-a0c8-ec59e4e65f23, revision 02b4f955479c451782907930b8444bdb6b983a21.
+Final selected-set run: invocation e1982c2e-f9f3-4d25-8583-41014d9c3b93, revision 37e2a3a5234802be76bba8965840f8b02b9b3029.
+Final selected-set run: invocation b9875db0-2c93-45de-a5d4-5a57e9286393, revision 37e2a3a5234802be76bba8965840f8b02b9b3029.
+Final selected-set run: invocation 08d25cd2-0495-4ea3-9682-16012f3f8165, revision 37e2a3a5234802be76bba8965840f8b02b9b3029.
+Final selected-set run: invocation 428f3b7d-c593-468d-9750-caf67d8cebaf, revision 37e2a3a5234802be76bba8965840f8b02b9b3029.
+Final selected-set run: invocation 5607b58d-cfaa-49a9-a2c2-0a13c6483fb0, revision 37e2a3a5234802be76bba8965840f8b02b9b3029.
+Final selected-set run: invocation cd6f2168-dc25-4580-bec9-8c4b09e1d82b, revision 37e2a3a5234802be76bba8965840f8b02b9b3029.
+Final selected-set run: invocation a3dc85e3-8c58-4150-9470-1bfc3cf5e6af, revision 37e2a3a5234802be76bba8965840f8b02b9b3029.
+Final selected-set run: invocation e10ad5d3-9bb4-4941-8fa1-e0932b266d36, revision 37e2a3a5234802be76bba8965840f8b02b9b3029.
+Final selected-set run: invocation 8f301678-3a23-4e56-9304-1ea0759cee3b, revision 37e2a3a5234802be76bba8965840f8b02b9b3029.
+Final selected-set run: invocation abb136b2-6956-49a5-81d4-0f2d6fe23243, revision 2bd6bd173f94f7d4dc8d2c4f10be7bfeb769d8c3.
+Final selected-set run: invocation e51ca692-daa4-43f6-871f-b796714a54e4, revision 2bd6bd173f94f7d4dc8d2c4f10be7bfeb769d8c3.
+Final selected-set run: invocation c203f515-031f-412b-9b4d-942ad0743550, revision 52df71086cb42903c1dbc65bc47e56be2507ac83.
+Final selected-set run: invocation e4c049dc-b8d8-44f8-be3c-6a2589359aa7, revision fd93aa4ed07115a1eeb68adc2daa64e678ae4190.
+Final selected-set run: invocation 3999b719-a130-4ef2-b109-7a6378f784d1, revision fd93aa4ed07115a1eeb68adc2daa64e678ae4190.
+Final selected-set run: invocation 68991a3d-4d04-47f7-b7d1-7d64cc94ee8b, revision fd93aa4ed07115a1eeb68adc2daa64e678ae4190.
+Final selected-set run: invocation b52878e4-b2cd-4acc-8f38-93d1ffa61d83, revision fd93aa4ed07115a1eeb68adc2daa64e678ae4190.
+
+### What has no pass on the last commit
+
+- **`verification.rules` has no pass at all in this phase.** The run takes about 80 minutes. It is left out, because the creator wants a short rerun. The creator's decision speaks of repeats and does not name this row, so the point is open. Two of its classes ran alone on `55d53b29`: `ArchitectureRuleTests` and `NamespaceRuleTests`, 18 of 18.
+- **71 rows without a window** passed last before the repairs of packages 16 to 20 (`0d65cccf`, `55d53b29`, `9e3b815b`, `2ee4a7f9`). After `55d53b29` only one file of the game rules changed: `RallyOffer.cs`, which counts the stationed warriors for the prompt (U-111). The other changes of the game concern drawing, texts and input. `campaign.headless.assault`, `.returns`, `.defeat`, `.exploration` and `.lan.orders` ran again after that change. For the other rows this is a reason to expect a pass, and no proof.
+- **9 of these 71 rows** are rows of the content (`0d65cccf`). The content packs changed after them, because texts and hashes changed. `asset-pipeline.text.catalog`, `.text.compatibility`, `.data.foundation` and `.data.items-combat` ran again on `02b4f955`; these nine did not.
+- **82 of the 85 rows with a window** passed before the repair of the map markers, the "!" and the words "Ready arrows": 71 on `37e2a3a5` and 11 on `2bd6bd17`. These parts show in nearly every picture of the game. Only `campaign.solo.map`, `campaign.solo.portal` and `campaign.lan.night` ran after it.
 
 ## Measurements
 
-None yet. The frame times with a crowd come from the window rows (part of step 4b). They are a report without a pass limit.
+The time between two pictures, with and without a crowd. The rows `campaign.solo.night` and `campaign.lan.night` measure it. It is a report and has no pass limit, because the specification sets none. Nothing was tuned for it.
 
-## Judgements
+- **Quiet:** about 5 s of the evening, no zombie in view.
+- **Crowd:** 10 s of the second night, at least three zombies in view in every picture.
+- **Fast frames:** the same row once more with `KZ_CAMPAIGN_FAST_FRAMES=1`. It only measures and gives no row a pass.
+- `Built`, `Animated`, `Settled` and `Pooled` count drawn figures in the picture with the most zombies. They hold survivors and dead bodies too, not only zombies.
 
-None yet. The title of the filled section is "Judgements by an agent; the creator's review is open".
+### Result, solo on `37e2a3a5` and LAN on `fd93aa4e`
+
+This is the newest measurement of each line. Runs `e1982c2e` (solo) and `c06a5a39` (fast frames) on `37e2a3a5`, and `3999b719` (host and guest) on `fd93aa4e`, all on 2026-12-26. The tree was clean and did not change during the runs. The LAN run holds the light line of the map markers and the new colours (UI-01, UI-03, UI-04); the solo runs do not. `campaign.solo.night` did not run again, because the creator chose a short rerun; see "Final run".
+
+| Where | Pictures | Median ms | p95 ms | Slowest ms | Zombies in view | `Built` | `Animated` | `Settled` | `Pooled` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Solo, quiet | 288 | 17.2 | 20.2 | 29.3 | 0 | 9 | 9 | 0 | 13 |
+| Solo, crowd | 392 | 25.1 | 30.7 | 35.2 | 14 | 39 | 25 | 14 | 12 |
+| Solo, fast frames, quiet | 367 | 13.5 | 16.8 | 23.7 | 0 | 9 | 9 | 0 | 13 |
+| Solo, fast frames, crowd | 452 | 21.8 | 27.3 | 82.3 | 15 | 38 | 25 | 13 | 13 |
+| Host, quiet | 242 | 20.2 | 25.3 | 46.9 | 0 | 13 | 13 | 0 | 12 |
+| Host, crowd | 379 | 26.3 | 32.5 | 37.7 | 13 | 38 | 34 | 4 | 12 |
+| Guest, quiet | 297 | 16.7 | 20.3 | 29.4 | 0 | 13 | 13 | 0 | 1 |
+| Guest, crowd | 477 | 20.7 | 25.4 | 30.6 | 12 (11 drawn) | 38 | 34 | 4 | 12 |
+
+The median with the crowd is higher than in the quiet span by 7.9 ms (solo), 8.3 ms (solo with fast frames), 6.1 ms (host) and 4.0 ms (guest). This difference is the most useful number of the table, because both spans carry the same cost of the test.
+
+**What the numbers contain.** They are not the frame rate of a delivered game:
+
+- a debug build of the game;
+- the wait for the display;
+- one written record for each picture, with everything that was drawn;
+- on the LAN two games at once on one processor and one graphics card.
+
+### Steps of the zombies
+
+`legPace` compares how far the legs of a walking zombie turn with how far it moves. 1.0 is right. Above 1.1 the legs would run too fast, and that would be a fault.
+
+| Solo crowd | Pictures per second | Share without a step | Zombies at 1.5 u/s: number, ratio | Zombies at 2.7 u/s: number, ratio |
+| --- | --- | --- | --- | --- |
+| Normal | 39.4 | 0.11 % | 20, 1.0009 | 1, 1.0000 |
+| Fast frames | 45.3 | 0.00 % | 20, 1.0000 | 1, 1.0000 |
+
+The number counts every zombie that walked in the 10 s, not the zombies of one picture.
+
+**Not measured:** the legs of slow zombies at a high frame rate. The places in the record are rounded to 0.01 u. So a slow zombie, such as the bloater at 1 u/s, may step too fast above about 100 pictures per second. No run came near 100 pictures per second, not even with fast frames.
+
+### Beside the measurement without a window
+
+Plan [08-13](08-13-SUMMARY.md) measured only one call that places the figures, `FoundationAppearanceCrowd.Project`, in an optimized debug build without a window. Median and slowest time in ms, two runs:
+
+| Scene | 60 figures | 120 figures | 300 figures |
+| --- | --- | --- | --- |
+| All walk | 2.25 / 6.11, 1.81 / 14.41 | 2.80 / 6.34, 3.18 / 6.99 | 5.46 / 13.19, 4.79 / 8.40 |
+| All at rest | 0.26 / 10.49, 0.44 / 10.11 | 0.57 / 1.67, 0.60 / 2.23 | 1.86 / 2.41, 1.84 / 2.35 |
+| Mixed | 1.93 / 18.37, 2.39 / 9.51 | 3.05 / 6.26, 2.12 / 4.09 | 6.09 / 16.84, 6.27 / 17.55 |
+| All strike | 2.63 / 7.49, 1.86 / 14.56 | 5.36 / 21.51, 4.07 / 20.33 | 13.75 / 22.97, 14.06 / 23.52 |
+
+The two tables cannot be compared line by line. This one holds the time of the processor for one part of a picture. The table above holds the whole picture, with the graphics card and the record.
+
+### Earlier passes
+
+| Pass | Solo, quiet | Solo, crowd | Host, crowd | Guest, crowd | Fast frames, crowd |
+| --- | --- | --- | --- | --- | --- |
+| First pass, `420ea248` (`5e347262`, `10790e6e`, `7238167b`) | 18.2 / 22.5 / 25.9 | 26.6 / 31.8 / 38.3, 16 zombies | 26.3 / 32.6 / 45.5, 14 | 20.7 / 26.6 / 33.4, 14 | 21.0 / 25.8 / 164.7, 17 |
+| First start of the second pass, `2c02a516` (`0205b48a`, `fae2e528`) | 17.7 / 21.1 / 36.6 | 24.0 / 29.6 / 51.4, 14 | 27.3 / 33.1 / 38.8, 13 | 21.9 / 27.1 / 32.5, 12 | not run |
+| Second pass, LAN, `37e2a3a5` (`b9875db0`) | see above | see above | 27.6 / 35.1 / 66.3, 15 | 22.4 / 28.4 / 61.7, 14 | see above |
+
+Median, p95 and slowest time in ms, then the zombies in view. The medians of the passes lie close together, so the repairs did not make the pictures slower in a way that this measurement can show.
+
+One picture of the first pass took 164.7 ms. 149 ms of it lay after a finished picture and before the next one began. In that gap the test writes its record of about 74 KB. So the drawing of the crowd did not cause it. A pause of the .NET runtime or of Windows was not recorded and is not excluded.
+
+### Limits of this measurement
+
+- **Never more than 17 zombies were in view at once.** The plan wanted a look at 20. A larger crowd in a window is not measured.
+- One PC, Windows, windows of 1280×720, at most two players.
+- Four players at once belong to Phase 11.
+
+## Judgements by an agent; the creator's review is open
+
+An agent looked at the pictures below. No person has judged them yet. "Good" means that the agent found no fault against the [UI contract](08-UI-SPEC.md). The complete list of remarks, also about taste, is in [08-UI-REVIEW](08-UI-REVIEW.md).
+
+**Which pictures.** They come from the second pass on `37e2a3a5`: `35c7fc35` (map), `e1982c2e` (solo), `b9875db0` (LAN), `08d25cd2` (LAN of the camp and survivors) and `57688b07` (inspection hub). Two come from the repeat `abb136b2` (camp) on `2bd6bd17`. A name such as `night-crowd-3` is the picture `draw-campaign-night-crowd-3.png` of that run; the pictures of the older rows begin with `draw-` only.
+
+**Repaired after these pictures:** the weak map markers, the colour of the "!" in the night warning, and the words "Ready arrows" while no bow is held (UI-01, UI-03, UI-04 of the UI review). The pictures of the short run on `fd93aa4e` show all three again. `e4c049dc` is the solo run, `3999b719` the LAN run:
+
+| Repair | Pictures | What is seen | Result |
+| --- | --- | --- | --- |
+| UI-01, map | `e4c049dc` `map-open-3`; `3999b719` host `lan-map-3` | A light line closes the outline of the camp and of the portal, on the large map, in its legend and on the strip. The destroyed portal in the legend has the line too, and its broken top stays visible. The portal at the edge of the explored ground is clear on both sides of that edge | Good |
+| UI-01, strip | `3999b719` host and guest `night-warning-4` | Two portals and the camp are clear marks, also in the evening. They are easy to tell from walls and players | Good |
+| UI-01, a ruin on the strip | `e4c049dc` `portal-ruin-48`, `portal-beyond-49` | In the first picture the token of the player covers the ruin. In the second the left end of the ruin with its light line looks out beside the token | **No picture shows a whole ruin on the strip.** `Outline_PackedPicture_ClosesEveryEdge` proves the line of the ruin, and the large picture in the legend shows it |
+| UI-03 | `3999b719` host and guest `night-warning-4` | The "!" has the same warm colour as "Night is close" beside it | Good |
+| UI-04 | All pictures above | "Ready arrows" is grey and quiet, but can be read. The box behind it is darker than the others | Good |
+
+The other judgements below were made before these repairs. Nothing else looked different in the seven pictures of the short run that were opened at full size.
+
+### The 13 rendered checks
+
+| # | Check | Pictures | What is seen | Result |
+| --- | --- | --- | --- | --- |
+| 1 | The strip is readable, also under the damage tint, and hidden under a full screen | `35c7fc35` `map-open-3`; `e1982c2e` `defeat-tint-78`, `victory-bag-67`, `victory-camp-68` | Player marker and digit are clear, also with the red edge over the lower half of the strip. The strip is gone under the inventory and the camp window. Camp, portal and ruin were weak on the green ground | Good for players, walls and borders. Markers of camp, portal and ruin: UI-01, repaired and seen again |
+| 2 | Real height of the player list | `b9875db0` host `lan-together-1`, `lan-map-3` | Three lines, lower edge at y 80. It touches neither the clock nor the hint | Good for two players. Four players: Phase 11 |
+| 3 | The prompt on the ground, with loot and work near it, and its form of 120 px | `e1982c2e` `rally-no-target-51`, `rally-not-ready-52`, `rally-returning-57`; `b9875db0` guest `lan-rally-refused-9` | The panel lies below the feet. With a message it grows upward and covers the feet only. The sign "Upgrading" at the wall stays free. One item lies on the ground there, but the game draws no picture for a dropped item, so nothing of it can be seen | Good. The missing picture of a dropped item is older than this phase; the text of an issue is written |
+| 4 | Night: zombies, arrows, spit and labels are readable | `e1982c2e` `night-crowd-3`, `night-spit-4`, `night-splash-5`, `night-burst-6`, `night-stain-7` | Zombies stand out in front of the hills. Spit, splash and burst are bright green. The name label is clear. The stain is only a thin green line, because dead bodies cover it | Good. The stain is hard to see among bodies |
+| 5 | Sun and moon near the edges, and their rim | `35c7fc35` `map-sun-60-4`, `map-sun-300-5`, `map-sun-560-6`; `e1982c2e` `defeat-tint-78`, `rally-not-ready-52`, `night-crowd-3` | The rim is a thin dark line and looks right. Hills, trees and clouds pass in front. At noon the whole sun shows. At 60 s and 560 s trees hide it completely at the place of this row | Good. The text of [08-SCENARIOS](08-SCENARIOS.md) expected a visible sun in all three pictures; its line is corrected |
+| 6 | No gap in the background at both ends of the map | `e1982c2e` `victory-end-left-76`, `victory-end-right-77` | Hills and forest reach the edge of the window on both sides | Good |
+| 7 | Real widths of bold and large text | `35c7fc35` `map-open-3`; `e1982c2e` `victory-camp-68`, `defeat-79` | No title is cut or touches its neighbour | Good |
+| 8 | The victory card above everything else | `e1982c2e` `victory-bag-67`, `victory-camp-68`, `victory-site-70`, `victory-map-69`; `b9875db0` guest `lan-transfer-15`, host `lan-watching-10` | The card lies over inventory, bag, camp window, site panel and map. Each Close button stays free. It stands beside the spectator card and 8 px below the transfer notice. The text of the bag shines through very weakly. The notice names "survivor-07" | Good. Internal ID in the notice: issue #53 |
+| 9 | Aim cross and pointer at the card | `e1982c2e` `victory-pointer-beside-65`, `victory-pointer-over-66` | Beside the card the cross shows, over the card it is gone. The row also checks that a click there does not attack and a drag moves nothing | Good |
+| 10 | Damage of a portal and the whole destruction | `e1982c2e` `portal-badly-10`, `portal-last-11`, `portal-clip-12` to `-48`, `portal-ruin-49`, `rally-portal-flash-60`, `-beam-61`, `-ruin-63` | The rocks crack and lean. A hit makes them lighter for a moment. At the end they fade into the burst, the beam crosses the view, and a stump with stones stays on the ground, without a jump | Good |
+| 11 | The longest normal texts | `e1982c2e` `rally-no-target-51`, `rally-not-ready-52`, `rally-no-money-53`, `night-warning-2`; `b9875db0` guest `lan-rally-refused-9`, `lan-rally-notice-11` | Each reason is whole and says what is missing. The refusal in the notice slot is whole; it covers the lower edge of the stamina bar and the word "Move" for two seconds. The "!" of the warning was cream | Good. The "!": UI-03, repaired and seen again |
+| 12 | Wall and tower beside each other on both maps | `35c7fc35` `map-open-3` | Two separate marks on the large map and on the strip | Good |
+| 13 | The longer test texts on every new surface | `e1982c2e` `expanded-prompt-4`, `expanded-inventory-6`, and the other five `expanded` pictures | All text wraps and stays whole | Good for one player |
+
+### The three backstops of the contract
+
+| Backstop | Evidence | Result |
+| --- | --- | --- |
+| No new element covers an older HUD element, a Close button or a tab | The judge `uncovered` accepted every campaign picture; the pictures of checks 1, 3 and 8 agree | Good, with the one known exception of the notice slot in check 11 |
+| Several players at one place on the strip | Two players side by side in `b9875db0` host `lan-together-1`. Four players only by `MapViewTests`, without a window | Good for two. A picture with four is planned for Phase 11 |
+| The complete longer test catalog | See check 13 | Good for one player |
+
+### Points of the inspection hub
+
+The row `asset-pipeline.rendered.hub-navigation` asks for a look at its pictures. They are in `57688b07`, part of run `428f3b7d`.
+
+| Point | Pictures | What is seen | Result |
+| --- | --- | --- | --- |
+| P1: show the real source and the open state | `source-details`, `category-6` | The path to the file shows, and the state says that the look and the sound are not accepted yet: 180 of 180 sources ready, 0 of 180 accepted | Good |
+| P2: keep the title and look of KingdomZombies | `category-0`, `category-3` | The title is "KingdomZombies - Resource inspection", with the known colours | Good |
+| P3: the controls and the shown rules stay true | `category-1` to `category-4` | Each control is there, and no text claims more than the page shows | Good |
+| P4: death and blood stay restrained | `death-step`, `death-retired` | One small mark, then nothing. No body part comes off | Good |
+
+### Manual points of the validation plan
+
+The points stand in [08-VALIDATION](08-VALIDATION.md), "Manual-Only Verifications".
+
+| Point | What an agent can say | Open for the creator |
+| --- | --- | --- |
+| New texts, strip, prompt, cards and maps are readable and fit the look | See the 13 checks. The panels have the frame, the colours and the buttons of the inventory | Whether the look pleases |
+| Night, spit, burst, portal damage and destruction look right | See checks 4 and 10. A damaged portal at night is readable in `abb136b2` `night-portal-damaged-26` | Movement: a picture does not show flicker or speed |
+| Inventory, camp window and the visual repairs of #40 still look right | The spectator card keeps its text free of its buttons (`abb136b2` `danger-spectator-29`). The transfer notice stands 8 px below the hint (`08d25cd2` `life-transfer-22`). Survivors stand in front of rocks (`defeat-tint-78`). The other pictures of these rows show no fault | Whether the look pleases |
+| New sounds fit in volume and character | Only which sound plays and when; see below. **No agent heard a sound** | Volume, character, and how they fit together |
+| The pace feels right | Numbers only: the squad for the first portal costs 25 money. A side has eight ready warriors at about 15 warriors in the camp. In every run that was looked at, the first squad won and lost its four melee warriors | Whether that feels right. Numbers change in a later task |
+
+### Sounds
+
+From the records of `e1982c2e` (solo) and `b9875db0` (host and guest). The time is the time of the run.
+
+| Moment | Sound | When |
+| --- | --- | --- |
+| Night begins, day begins | Signals for nightfall and dawn | About 600 s, 900 s and 1,500 s |
+| Night begins | The music changes to the music of the night | 601 s |
+| The wave of the second night has begun | The music changes to danger | 1,522 s |
+| A spitter spits, the spit lands | `spit.release` 29 times, `spit.hit` 27 times in the solo night | From 1,554 s |
+| A bloater bursts | `zombie.burst` once | 1,617 s |
+| An arrow or a club hits the portal | A metal hit | 50 s, 146 s |
+| A portal falls | `portal.destroy.permanent-destruction` once | 147 s, one second after the last blow |
+| Victory | `outcome.victory` once | On host and guest at the same time |
+| Defeat | `outcome.defeat` once | On host and guest at the same time |
+| A new run after the defeat | No sound of the old run goes on | — |
+
+**Not heard in a window row:** the blow of a zombie on a wall or on a building. None happened within hearing in the four runs that were read. `CharacterSoundTests` and `CampaignSoundTests` prove these sounds without a window.
+
+There is no own sound for a wave of revenge, for sending or recalling a squad, and for a portal that lets zombies out. That is a decision and no gap.
+
+### What no picture shows
+
+- Four players: list, markers and name labels (Phase 11).
+- The longer test texts on the LAN, on the spectator card and on the site panel.
+- Other window sizes, and Linux.
+- Movement, speed and sound.
 
 ## How to reproduce
 
-Written at the end of the phase.
+Run every command from the root of a checkout of this branch, in Git Bash.
+
+### Setup
+
+- Windows, no virtual machine. Tools and versions: [Development setup](../../../docs/workflow/setup.md). `KZ_GODOT` must hold the full path of the Godot executable before each command.
+- Before a direct `dotnet` command: `eval "$(node src/godot-game/tools/workspace-paths.cjs --print-env sh)"`. The tools below do this for themselves.
+- Free space: at least 20 GiB on the drive of the checkout and 10 GiB on the drive of the user profile. Before `campaign.headless`, `campaign.solo` and `campaign.lan` keep 35 GB free.
+- Start only one `check.cjs` at a time in a checkout. Two of them lock each other's build output.
+- Nothing else should load the PC. This matters most for `campaign.lan.night`, `basic.pure`, `verification.rules` and the content rows.
+
+### Review file
+
+A row with a window starts only with the file `.local/temp/campaign-review.json`. Git ignores it.
+
+| Field | Value |
+| --- | --- |
+| `revision` | The full ID of `HEAD` |
+| `reviewedRevision` | The full ID of the last reviewed commit |
+| `reviewer` | Who read the code |
+| `status` | `clean` |
+
+The tree must be clean. Between the two commits only `.planning/` may differ. This command must print nothing:
+
+```bash
+git diff --name-only REVIEWED..HEAD -- . ":(exclude).planning"
+```
+
+### Rows without a window
+
+```bash
+C="node src/godot-game/tools/game-tests/check.cjs"
+$C --pr                                                      # 4 rows, about 5 minutes
+$C --group campaign.headless                                 # 18 rows, about 24 minutes, 9 GB of records
+$C --group camp.headless                                     # 15 rows, about 11 minutes
+$C --group survivors.headless                                # 7 rows, about 3 minutes
+$C --case survivors.packaged                                 # 1 row, about 4 minutes
+$C --case gameplay-checks.core.authority,gameplay-checks.core.input,gameplay-checks.core.lifecycle,gameplay-checks.runner.integrity,gameplay-checks.runner.processes,gameplay-checks.runner.repeatability
+$C --case lan-checks.core.authority,lan-checks.core.admission,lan-checks.core.ordering,lan-checks.core.protocol,lan-checks.core.lifecycle,lan-checks.core.input,lan-checks.adapters.discovery,lan-checks.adapters.profiles,lan-checks.adapters.substitutions,lan-checks.network.tracer,lan-checks.network.four-peer,lan-checks.network.lifecycle,lan-checks.network.idle-poll,lan-checks.network.discovery-profile,lan-checks.runner.tracer,lan-checks.runner.timing,lan-checks.runner.integrity,lan-checks.runner.processes,lan-checks.runner.repeatability
+A=asset-pipeline
+$C --case $A.layouts.camp,$A.layouts.map-warnings,$A.animation.melee,$A.animation.replacement,$A.animation.bow,$A.animation.work-special,$A.appearance.corpses,$A.appearance.crowds,$A.data.foundation,$A.data.items-combat,$A.data.economy,$A.data.world,$A.data.zombies,$A.data.remaining,$A.text.catalog,$A.text.compatibility,$A.text.support-catalog,$A.text.support-native,$A.world.map,$A.world.effects,$A.world.inspector,$A.world.replacement,$A.content.census   # about 15 minutes
+$C --case verification.engine,verification.runner,verification.pins,verification.docs,verification.state   # about 12 minutes
+$C --case verification.rules                                 # 1 row, about 80 minutes
+```
+
+`asset-pipeline.content.census` is one row more than the selection asks for. Plan 08-41 wants it.
+
+Quick checks without a build:
+
+```bash
+node src/godot-game/tools/verification/asset-bindings.cjs --check    # valid=180
+node src/godot-game/tools/game-tests/edge-check.cjs 06               # 132
+node src/godot-game/tools/game-tests/edge-check.cjs 07               # 168
+node src/godot-game/tools/game-tests/edge-check.cjs 08               # 164
+```
+
+### Rows with a window
+
+All 85 rows take about 110 minutes. The desktop belongs to the test during this time:
+
+- one monitor with at least 2,700×1,780 free pixels; each game window has 1280×720;
+- every other window is minimized, and none may come to the front;
+- nobody uses the mouse or the keyboard, and the PC is not locked.
+
+```bash
+C="node src/godot-game/tools/game-tests/check.cjs"
+R="--review .local/temp/campaign-review.json"
+W=asset-pipeline.UIH.WORLD-ITEM-PREVIEW U=asset-pipeline.UIH.UI-FIXTURE-PREVIEW
+S=campaign.solo L=lan-checks.rendered G=gameplay-checks.rendered F=asset-pipeline.UIH.UI-FORMS-CONTROLS
+P=asset-pipeline.UIH.CHARACTER-PREVIEW K=asset-pipeline.UIH.UI-COLLECTIONS H=asset-pipeline.heldout
+
+$C --case $S.map $R                                                          # Run 1: 1 row, 2 minutes
+$C --case $S.night,$S.portal,$S.rally,$S.victory,$S.defeat,$S.expanded $R    # Run 3: 6 rows, 8 minutes
+$C --group campaign.lan $R                                                   # Run 4: 3 rows, 8 minutes
+$C --group camp.solo $R                                                      # Run 5: 8 rows, 5 minutes
+$C --case camp.lan.purchase,camp.lan.sales,camp.lan.sites,survivors.solo.world,survivors.solo.movement,survivors.solo.inventory,survivors.solo.stash,survivors.solo.combat,survivors.solo.life,survivors.lan.population,survivors.lan.conflicts,survivors.lan.succession $R   # Run 6: 12 rows, 4 minutes
+$C --case $G.tracer,$G.menu,$G.directions,$G.distance,$G.world,$G.lifecycle,$G.focus,$G.quit,$G.resources,$L.entry,$L.browser,$L.join-errors,$L.profiles,$L.moving-join,$L.walkers,$L.focus,$L.guest-lifecycle,$L.host-end,$L.host-loss,asset-pipeline.rendered.hub-navigation $R   # Run 8: 20 rows, 13 minutes
+$C --case $W.empty,$W.loading,$W.error,$W.overflow,$W.long-text,$U.empty,$U.loading,$U.error,$U.partial,$U.overflow,$U.long-text $R   # Run 2: 11 rows, 14 minutes
+$C --case $F.empty,$F.loading,$F.error,$F.partial,$F.overflow,$F.long-text $R   # Run 7: 6 rows, 10 minutes
+$C --case $H.H14,$H.H16,$H.H17,$H.H18 $R                                     # Run 9, part 1: 4 rows, 20 minutes
+$C --case $P.empty,$P.loading,$P.error,$P.partial,$P.overflow,$P.long-text $R   # Run 9, part 2: 6 rows, 8 minutes
+$C --case $K.empty,$K.loading,$K.error,$K.populated,$K.partial,$K.overflow,$K.zero-one-many,$K.long-text $R   # Run 9, part 3: 8 rows, 12 minutes
+KZ_CAMPAIGN_FAST_FRAMES=1 $C --case $S.night $R                              # Measurement, no credit: 3 minutes, up to 4 GB
+```
+
+The numbers of the runs are those of [08-SCENARIOS](08-SCENARIOS.md); the campaign comes first, because most changes are there.
+
+### Order after a repair
+
+1. A new commit, and a review of exactly this change.
+2. The rows that the repair affects, first those without a window.
+3. The complete selection again, by [step 8 of the local testing strategy](../../../docs/workflow/local-testing.md#phase-workflow). For the last repair of this phase the creator chose a shorter way: only the failed rows and the rows of the repaired places.
+
+A failed run stays on this page. Its large files may be deleted by [the cleanup rule](../../../docs/workflow/cleanup.md#during-a-task) when its result is written down.
+
+### Expected result
+
+- Every row that has a pass in "Final run" passes again. The list "Known older failures" is empty.
+- `verification.rules` never ran completely in this phase. Its result is not known.
+- `asset-pipeline.rendered.hub-navigation` ends with `needs_review`. That is normal: it asks for a look at its pictures.
+- The commands above run everything on one commit. This phase did not do that at its end; "Final run" names the commit of each pass.
