@@ -512,9 +512,11 @@ function promptState(draw, rally) {
 // the same world.
 const warriorRoles = ['melee-warrior', 'warrior-archer'];
 function rallyCounts(draw) {
-  const {campaign, survivors} = draw.input;
-  return campaign?.Rally ? {Rally: campaign.Rally, Rallies: survivors?.World?.Rallies,
-    Warriors: survivors?.World?.People?.filter(({Role}) => warriorRoles.includes(Role)).length} : undefined;
+  const {Rally} = draw.input.campaign ?? {};
+  if (!Rally) return undefined;
+  const {world} = reading.of(draw.input);
+  return {Rally, Rallies: world?.Rallies,
+    Warriors: world?.People?.filter(({Role}) => warriorRoles.includes(Role)).length};
 }
 // Every living warrior is stationed, out or on the way at one of the two rallies (U-111), and the prompt shows the
 // numbers of the world. One side alone does not keep its sum: every 20 seconds free warriors go to the emptier side. So
