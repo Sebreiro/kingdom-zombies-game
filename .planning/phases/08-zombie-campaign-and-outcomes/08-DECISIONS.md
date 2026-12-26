@@ -858,6 +858,14 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Chosen:** The back and the front fade out over the first second of the clip, by the public time, so a late player sees the same. All 13 stones lie on the ground, spread over the foot, during the clip and beside the ruin for ever. They stay behind characters and block nobody. The loop, the clip and the ruin go down by the two empty rows and stand on the line. The authored rocks of a living portal stay where `map.json` has them; pull request #44 moves them down by the same two rows (-70 to -68), and `PortalStage.Rocks` follows then, because a test compares both.
 - **Follow-up:** `PortalStage.Rocks` gets -68 when #44 and this branch meet
 
+## U-110: The clouds pass in front of the sun and the moon
+- **Step:** execute (08-42)
+- **Kind:** behavior
+- **Question or problem:** The contract drew the sun and the moon in front of the clouds, and the window pictures showed a full moon on top of a cloud.
+- **Options:** keep the order of the contract; put the clouds in front of both
+- **Chosen:** The clouds are in front, as in a real sky. The sky colour stays behind everything, and the hills and forests stay in front. The line of the contract names this decision. Everything keeps the tint of the hour.
+- **Follow-up:** none
+
 ## U-111: A member of a returning squad who is inside the border counts as stationed
 - **Step:** execute (08-42)
 - **Kind:** rule

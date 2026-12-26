@@ -16,10 +16,17 @@ internal static class SkyCycle
 {
     internal const string Sun = "sun";
     internal const string Moon = "moon";
+    internal const string Clouds = "clouds";
 
     internal static SkyLayer Hills { get; } = new() { Id = "hills", Factor = 0.12, Period = 2688, Scale = 3 };
     internal static SkyLayer Middle { get; } = new() { Id = "middle-forest", Factor = 0.35, Period = 450, Scale = 1.5 };
     internal static SkyLayer Near { get; } = new() { Id = "near-forest", Factor = 0.7, Period = 1120, Scale = 2 };
+
+    /// <summary>
+    /// Gets the layers from the back to the front. The clouds are nearer than the sun and the moon, so they pass in
+    /// front of both.
+    /// </summary>
+    internal static ImmutableArray<string> Order { get; } = [Sun, Moon, Clouds, Hills.Id, Middle.Id, Near.Id];
 
     /// <summary>
     /// Gets the look at a time. The sun crosses the width in the daylight and the moon in the night, each from the left

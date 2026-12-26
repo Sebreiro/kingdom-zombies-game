@@ -388,7 +388,7 @@ Focus: **Close map** gets focus on opening and is the only stop, so Tab stays on
 
 ### Sky and backdrop (UA-8)
 
-All of it is drawn as children of the `Sky` control, behind the world, in this order: sky colour, clouds, sun and moon, hills, middle forest, near forest.
+All of it is drawn as children of the `Sky` control, behind the world, in this order: sky colour, sun and moon, clouds, hills, middle forest, near forest (changed by U-110: the clouds were behind the sun and the moon).
 
 - Progress: `p = (Elapsed − PhaseStartedAt) / (PhaseEndsAt − PhaseStartedAt)`, limited to 0–1. It uses the lengths of the state, not 600 s and 300 s.
 - The body's centre is at `x = 1280 × p`, `y = 440 − 240 × sin(π × p)`. It rises at the left edge, is highest at y 200 and sets at the right edge.

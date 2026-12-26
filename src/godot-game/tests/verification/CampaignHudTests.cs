@@ -660,6 +660,13 @@ public sealed partial class CampaignHudTests
         lastNight.X.ShouldBe(expected: 1280, tolerance: 1);
     }
 
+    /// <summary>The clouds pass in front of the sun and the moon, and the ground hides all of them.</summary>
+    [Fact]
+    public void Sky_Layers_PutTheCloudsBeforeBothBodies()
+    {
+        SkyCycle.Order.ShouldBe(expected: ["sun", "moon", "clouds", "hills", "middle-forest", "near-forest"]);
+    }
+
     /// <summary>The way of a body takes the length that the host published, whatever it is.</summary>
     [Fact]
     public void Sky_ChangedLengths_UseThePublishedPhase()

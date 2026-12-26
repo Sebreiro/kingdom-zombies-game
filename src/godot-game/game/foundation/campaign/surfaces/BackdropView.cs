@@ -29,16 +29,17 @@ internal sealed class BackdropView : IDisposable
         }
     }
 
-    /// <summary>Reads the authored light and pictures once and builds the layers from the clouds to the near forest.
+    /// <summary>Reads the authored light and pictures once and builds the layers of <see cref="SkyCycle.Order"/>.
     /// </summary>
     internal BackdropView(SurfaceContext context)
     {
         context.Gateway.RequireThread();
         _context = context;
-        _clouds = Layer(name: "Clouds");
-        _sun = Layer(name: "Sun");
+        _layers = [.. SkyCycle.Order.Select(selector: Layer)];
+        _clouds = Find(id: SkyCycle.Clouds);
+        _sun = Find(id: SkyCycle.Sun);
         _sun.Draw += DrawSun;
-        _moon = Layer(name: "Moon");
+        _moon = Find(id: SkyCycle.Moon);
         _moon.AddChild(node: new Sprite2D
         {
             Texture = context.Art.Part(pack: CampaignArt.World, key: SkyCycle.Moon),
@@ -47,11 +48,10 @@ internal sealed class BackdropView : IDisposable
         });
         _rows =
         [
-            new Row(node: Layer(name: "Hills"), layer: SkyCycle.Hills),
-            new Row(node: Layer(name: "MiddleForest"), layer: SkyCycle.Middle),
-            new Row(node: Layer(name: "NearForest"), layer: SkyCycle.Near),
+            new Row(node: Find(id: SkyCycle.Hills.Id), layer: SkyCycle.Hills),
+            new Row(node: Find(id: SkyCycle.Middle.Id), layer: SkyCycle.Middle),
+            new Row(node: Find(id: SkyCycle.Near.Id), layer: SkyCycle.Near),
         ];
-        _layers = [_clouds, _sun, _moon, .. _rows.Select(selector: row => row.Node)];
         try
         {
             using var document = JsonDocument.Parse(utf8Json: MapBytes());
@@ -184,6 +184,13 @@ internal sealed class BackdropView : IDisposable
         var layer = new Node2D { Name = name };
         _stage.AddChild(node: layer);
         return layer;
+    }
+
+    /// <summary>Gets a layer by its name in <see cref="SkyCycle.Order"/>.</summary>
+    private Node2D Find(string id)
+    {
+        _context.Gateway.RequireThread();
+        return _layers[index: SkyCycle.Order.IndexOf(item: id)];
     }
 
     /// <summary>
