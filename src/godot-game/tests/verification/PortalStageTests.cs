@@ -285,6 +285,22 @@ public sealed class PortalStageTests
         }
     }
 
+    /// <summary>
+    /// The portal page of the inspection hub asks the rule of the game for the place of each stone. With numbers of its
+    /// own the ruin hung far below the grass there.
+    /// </summary>
+    [Fact]
+    public void Debris_OnThePageOfTheHub_HasThePlaceOfTheGame()
+    {
+        string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/inspection/world/WorldPortalScene.cs"));
+        int start = source.IndexOf(value: "void ProjectRuin(", comparisonType: StringComparison.Ordinal);
+        int end = source.IndexOf(value: "void ProjectInterior(", comparisonType: StringComparison.Ordinal);
+        string ruin = source[start..end];
+        ruin.ShouldContain(expected: "PortalStage.Stone(index: index, size: (sprite.Texture.GetWidth(),");
+        ruin.ShouldContain(expected: "sprite.Position = new Vector2(x: x + (float)left, y: (float)top);");
+    }
+
     /// <summary>The first six stones already lie over the whole foot, and the others fill the gaps.</summary>
     [Fact]
     public void Debris_BothSets_SpreadOverTheFoot()

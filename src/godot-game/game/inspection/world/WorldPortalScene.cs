@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Inspection.World;
@@ -103,6 +104,7 @@ internal sealed class WorldPortalScene
     private readonly JsonElement _effects;
     private readonly WorldEffectScene _effectScene;
 
+    /// <summary>Lays the stones of a ruin where the game lays them, so they lie on the ground here too.</summary>
     private void ProjectRuin(JsonElement portal, float x)
     {
         _gateway.RequireThread();
@@ -112,7 +114,9 @@ internal sealed class WorldPortalScene
             Sprite2D sprite = _canvas.Sprite(key: part.GetString() ?? string.Empty, world: false,
                     id: WorldJson.Text(row: portal, name: "id") + ".ruin."
                             + index.ToString(provider: CultureInfo.InvariantCulture));
-            sprite.Position = new Vector2(x: x - 24 + index * 3, y: -6 - (index % 2) * 3);
+            (double left, double top) = PortalStage.Stone(index: index, size: (sprite.Texture.GetWidth(),
+                    sprite.Texture.GetHeight()));
+            sprite.Position = new Vector2(x: x + (float)left, y: (float)top);
             sprite.ZIndex = 3;
             sprite.SetMeta(name: "permanent", value: true);
             sprite.SetMeta(name: "active", value: false);
