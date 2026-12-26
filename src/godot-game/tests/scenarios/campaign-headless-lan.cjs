@@ -20,7 +20,7 @@ const {newest, reading, stream, framesAfter, gather, seen, freshAudit, auditRows
   firstStage, nightOf, portalHit, portalOf, waveOf, wavesOf, silence, calm, requireTime, requireRule, resetRun, closeCampaign,
   placeRow, placeSpan, surfaceOf, readySide, moreDefenders, readyPrompt, pressRally, rallyOf, sendTerms, ownPeople, pass,
   waitAudit, clearForMain, strikeSite, stepToEnd, requireLost, endRows, outcomeCues, ownStateOf, continueRun,
-  leaveByCard, siteOf, calledBy, allSteps, resetRow} = solo.helpers;
+  leaveByCard, siteOf, calledBy, allSteps, resetRow, respawnByKeys, menuCodes, MapKey} = solo.helpers;
 const {rules, nightWaves, revealed, outcomeOnce, onlyDismissed} = solo;
 const {unequalWaves, pieces: {judge, first, waveInputs}} = require('./campaign-prohibitions.cjs');
 const {secretNames, secretMember} = require('./campaign-records.cjs');
@@ -39,7 +39,7 @@ const caseAllowanceMs = {
   'campaign.headless.lan.waves': 100_000,
   'campaign.headless.lan.orders': 60_000,
   'campaign.headless.lan.outcomes': 80_000,
-  'campaign.headless.lan.exploration': 120_000,
+  'campaign.headless.lan.exploration': 130_000,
 };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -845,6 +845,90 @@ async function askToJoin(state, peer) {
   await activate(state, peer, 'Browser/JoinAddress');
 }
 
+// The stand-in shoots from the west, so the player first walks past all others. `open` runs before the first arrow.
+async function shootPlayer(state, host, peer, open = null) {
+  const victim = reading(peer).brief.Survivor.Id;
+  const placeOf = id => ownPeople(reading(host).world).find(person => person.Id === id)?.X;
+  const westmost = () => Math.min(...ownPeople(reading(host).world).filter(({Id}) => Id !== victim).map(({X}) => X));
+  await walk(state, peer, -10_000, 'west of the main building', null, {host});
+  if (westmost() < placeOf(victim) + 300) {
+    await walk(state, peer, Math.max(-20_000, westmost() - 1000), 'past the others', null, {host});
+  }
+  await open?.();
+  let shots = 0;
+  while (placeOf(victim) !== undefined) {
+    if (shots >= 8) throw new Error('CAMPAIGN_ARROWS ' + victim + ' lives after ' + shots);
+    assert(westmost() > placeOf(victim), 'nobody stands before the player');
+    await shoot(state, host, victim);
+    shots++;
+    for (const size of [1000, 300]) await pass(state, host, size, 'the arrow flies');
+  }
+  await seen(state, peer, row => row.spectator?.Visible, 'the player watches');
+  return {victim, shots};
+}
+
+// The card of a dead player has the focus in every state: after a death with an open inventory, map or in-run menu, and
+// when a teammate dies or takes a new survivor, also while the in-run menu covers the card. Enter shows where the focus
+// is: on the row of a teammate it follows him, on Next teammate it follows the first one after a loss, and on Respawn it
+// would take a survivor. After the one `focus` request the driver sends keys only. At the end guest-2 is dead.
+async function cardKeepsTheFocus(state, {host, east, west, watcher}) {
+  const survivorOf = peer => reading(peer).brief.Survivor.Id;
+  const opened = async (peer, code, surface) => {
+    await tap(state, peer, code);
+    await seen(state, peer, row => surfaceOf(row) === surface, peer.role + ' sees ' + surface);
+  };
+  const settled = async (peer, label) => {
+    const {frame} = newest(peer);
+    await seen(state, peer, row => row.frame > frame + 3, label);
+  };
+  // The player of the card knows that the survivor is dead, and he could take a new one himself.
+  const lost = (peer, victim) => seen(state, peer, row => row.spectator?.CanRespawn
+    && !ownPeople(reading.of(row).world).some(({Id}) => Id === victim), peer.role + ' knows the death of ' + victim);
+  const enterFollows = async (peer, survivor, label) => {
+    await settled(peer, label);
+    await tap(state, peer, key.enter);
+    const row = await seen(state, peer, entry => entry.spectator?.Followed?.Survivor === survivor
+      || !entry.spectator?.Visible, label + ', then Enter');
+    assert.equal(row.spectator.Followed?.Survivor, survivor, label + ' follows ' + survivor);
+    assert.equal(row.spectator.CanRespawn, true, label + ' leaves Respawn alone');
+  };
+  const toRespawn = [menuCodes.left, menuCodes.up];
+
+  // His own row stays, although another teammate dies behind the menu.
+  assert.equal(newest(watcher).spectator.Followed.Survivor, survivorOf(west), 'the player follows guest-2');
+  const slot = reading(host).world.People.find(({Id}) => Id === survivorOf(east)).ControllerSlot;
+  await inject(state, watcher, {action: 'focus', control: 'SpectatorCard/Teammates/Teammate_' + slot});
+  await opened(watcher, key.escape, 'run menu');
+  const deaths = [await shootPlayer(state, host, west, () => opened(west, key.inventory, 'panel'))];
+  await lost(watcher, deaths[0].victim);
+  await opened(watcher, key.escape, 'play');
+  await enterFollows(watcher, survivorOf(east), 'the row of guest-1 behind the menu');
+
+  // His own row goes away behind the menu, while another teammate comes back.
+  await opened(watcher, key.escape, 'run menu');
+  await lost(west, deaths[0].victim);
+  await enterFollows(west, survivorOf(host), 'the death with an open inventory');
+  await respawnByKeys(state, west, 'Left and Up', toRespawn);
+  deaths.push(await shootPlayer(state, host, east, () => opened(east, MapKey, 'map')));
+  await lost(watcher, deaths[1].victim);
+  await opened(watcher, key.escape, 'play');
+  await enterFollows(watcher, survivorOf(host), 'the lost row of guest-1 behind the menu');
+  await lost(east, deaths[1].victim);
+  await enterFollows(east, survivorOf(host), 'the death with an open map');
+
+  // His own row goes away before his eyes.
+  for (const code of [menuCodes.down, menuCodes.down]) await tap(state, watcher, code);
+  await enterFollows(watcher, survivorOf(west), 'the row of guest-2');
+  deaths.push(await shootPlayer(state, host, west, () => opened(west, key.escape, 'run menu')));
+  await lost(watcher, deaths[2].victim);
+  await enterFollows(watcher, survivorOf(host), 'the lost row of guest-2');
+  await lost(west, deaths[2].victim);
+  await opened(west, key.escape, 'play');
+  await enterFollows(west, survivorOf(host), 'the death with an open menu');
+  for (const peer of [watcher, east]) await respawnByKeys(state, peer, 'Left and Up', toRespawn);
+  return {deaths, survivors: [watcher, east].map(survivorOf)};
+}
+
 async function exploration(state) {
   const {peers, host, byRole, identity} = await session(state, 'camp');
   const [east, west, watcher] = guestRoles.map(role => byRole[role]);
@@ -878,22 +962,7 @@ async function exploration(state) {
   requireNear('both portals after the way back');
 
   // A dead player reveals nothing, whoever he watches.
-  const victim = reading(watcher).brief.Survivor.Id;
-  const placeOf = id => ownPeople(reading(host).world).find(person => person.Id === id)?.X;
-  const westmost = () => Math.min(...ownPeople(reading(host).world).filter(({Id}) => Id !== victim).map(({X}) => X));
-  await walk(state, watcher, -10_000, 'west of the main building', null, {host});
-  if (westmost() < placeOf(victim) + 300) {
-    await walk(state, watcher, Math.max(-20_000, westmost() - 1000), 'past the others', null, {host});
-  }
-  let shots = 0;
-  while (placeOf(victim) !== undefined) {
-    if (shots >= 8) throw new Error('CAMPAIGN_ARROWS ' + victim + ' lives after ' + shots);
-    assert(westmost() > placeOf(victim), 'nobody stands before the player');
-    await shoot(state, host, victim);
-    shots++;
-    for (const size of [1000, 300]) await pass(state, host, size, 'the arrow flies');
-  }
-  await seen(state, watcher, row => row.spectator?.Visible, 'the player watches');
+  const {victim, shots} = await shootPlayer(state, host, watcher);
   const deadAt = reading(host).now;
   const followed = [];
   for (const peer of peers.filter(entry => entry !== watcher)) {
@@ -907,6 +976,7 @@ async function exploration(state) {
     'the player watched all others');
   assert.deepEqual(await grounds(), wide, 'the death and the watching reveal nothing');
   requireNear('nothing new for a spectator');
+  const focus = await cardKeepsTheFocus(state, {host, east, west, watcher});
 
   // Nobody learns that an unknown portal fell.
   await caughtPicture(state, peers);
@@ -937,7 +1007,7 @@ async function exploration(state) {
   for (const span of spans) span.stop();
   const end = requireTime(reading(host).now, 0, 300_000, 'the end');
   return finish(state, 'campaign.headless.lan.exploration', peers, {identity, wide, victim, shots, deadAt,
-    followed, T0, delays, told, hidden, convergences, end});
+    followed, T0, delays, told, hidden, convergences, focus, end});
 }
 
 const cases = tracked({

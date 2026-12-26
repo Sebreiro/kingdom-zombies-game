@@ -4099,6 +4099,7 @@ const MapKey = 77;
 // The keys that work inside menus. The row gives them to two actions of the world, and its screens still get them.
 const [TabKey, KeypadEnter, LeftKey, RightKey, DownKey] = [4194306, 4194310, 4194319, 4194321, 4194322];
 const menuKeys = [['Map', 'Secondary', key.enter], ['Inventory', 'Secondary', KeypadEnter]];
+const menuCodes = {tab: TabKey, left: LeftKey, right: RightKey, up: UpKey, down: DownKey};
 const fields = ['Primary', 'Secondary'];
 
 // Uses the controls page of the start menu as a player does: Up from the first row goes over Back and Reset to the last
@@ -4669,7 +4670,7 @@ module.exports = {
     campaignEvidence, reachWith, armySpan, marksOf, keptOf, threatRows, portalBox, nextRoles, readySide, purseOf,
     rallyCommand, readyPrompt, pressRally, depositMoney, atRally, strikeSite, fallbackRows, guardTrails, returnRows, settle,
     calledBy, lastWear, allSteps, setKeys, resetRow, leaveFrom, clickOn, leaveByCard, clearForMain, endRows, outcomeCues,
-    stepToEnd, requireLost, ownStateOf,
+    stepToEnd, requireLost, ownStateOf, respawnByKeys, menuCodes, MapKey,
     continueRun, siteOf, rallyOf, sendTerms, ownPeople, textsOf, placeRow, placeSpan},
   rules, judges, plantsRefilled, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
   stashKept, contactLimits, warriorsHold, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, longestWait, farSteps, carcassLayer, atDawn,

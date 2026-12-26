@@ -2484,9 +2484,10 @@
       "actions": [
         "Walk with one guest to 77 units and with another one to -77 units, and walk back.",
         "Shoot the third guest west of the main building and let him watch for 10 s.",
+        "Let the other guests die and respawn while his in-run menu is open and while it is closed, and use the spectator cards with keys only.",
         "Destroy the unknown portal right.portal.3 and play for 10 s."
       ],
-      "expected": "All four peers show the ground of both walks and both portals, and the ground stays known after the way back. The dead player reveals nothing, whoever he watches. The fall of the unknown portal gives no peer a mark, a cue or a notice. The ground of all peers is the ground of the host. No record of a guest has a hidden fact.",
+      "expected": "All four peers show the ground of both walks and both portals, and the ground stays known after the way back. The dead player reveals nothing, whoever he watches. The spectator card always has the focus: a teammate who did not change keeps his row and its focus, a lost row gives it to Next teammate, and no Enter takes a survivor before the arrows lead to Respawn. The fall of the unknown portal gives no peer a mark, a cue or a notice. The ground of all peers is the ground of the host. No record of a guest has a hidden fact.",
       "reset": "Return the guests to the menu in reverse order, then the host, reusing the four owned processes, profiles and port.",
       "roles": [
         "host",
