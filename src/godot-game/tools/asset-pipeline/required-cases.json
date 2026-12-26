@@ -1148,7 +1148,7 @@
           "renderedCheckpoint": "fixture-preview-long-text"
         }
       ],
-      "reset": "Fresh authenticated owned headless process; replace exact Controls and CanvasLayer per sample; revoke acceptance before teardown; preserve neighbor",
+      "reset": "Fresh authenticated owned headless process; replace exact Controls per sample; revoke acceptance before teardown; preserve neighbor",
       "evidence": [
         "map-warning-inputs.json",
         "map-warning-strict-build.command.json",
@@ -1181,7 +1181,7 @@
       "input": [
         "Current exact resource and source identities from the case setup"
       ],
-      "cleanup": "Fresh authenticated owned headless process; replace exact Controls and CanvasLayer per sample; revoke acceptance before teardown; preserve neighbor",
+      "cleanup": "Fresh authenticated owned headless process; replace exact Controls per sample; revoke acceptance before teardown; preserve neighbor",
       "heldoutIds": [
         "H23"
       ],

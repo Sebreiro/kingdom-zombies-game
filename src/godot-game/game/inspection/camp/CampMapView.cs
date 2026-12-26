@@ -28,12 +28,6 @@ internal sealed class CampMapView
         _open = open;
     }
 
-    /// <summary>
-    /// Gets or sets whether the map is one preview among other controls. Its messages then stay inside the preview.
-    /// Without it the map has the window for itself, and its messages lie over everything.
-    /// </summary>
-    internal bool InPanel { get; set; }
-
     internal void MapView(JsonElement state)
     {
         _gateway.RequireThread();
@@ -67,7 +61,7 @@ internal sealed class CampMapView
             Name = "OrdinaryPanel",
             Position = new Vector2(x: 760, y: 300),
             Size = new Vector2(x: 440, y: 160),
-            ZIndex = 5,
+            ZIndex = OrdinaryZ,
             Theme = panel.Theme
         };
         _root.AddChild(node: ordinary);
@@ -77,6 +71,9 @@ internal sealed class CampMapView
         Notifications(state: state);
         MapControls(state: state);
     }
+
+    /// <summary>The layer of the panel that a player has open beside the map.</summary>
+    private const int OrdinaryZ = 5;
 
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
@@ -253,12 +250,19 @@ internal sealed class CampMapView
         _project(arg1: Encoding.UTF8.GetBytes(s: candidate.ToJsonString()), arg2: checked(_generation() + 1));
     }
 
+    /// <summary>
+    /// Adds the messages. They lie over the ordinary panel of the preview and are a part of it, so they never cover the
+    /// page around it.
+    /// </summary>
     private void Notifications(JsonElement state)
     {
         _gateway.RequireThread();
-        Node warnings = InPanel ? new Control { MouseFilter = Control.MouseFilterEnum.Ignore }
-                : new CanvasLayer { Layer = 40 };
-        warnings.Name = "Warnings";
+        var warnings = new Control
+        {
+            Name = "Warnings",
+            ZIndex = OrdinaryZ + 1,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
         _root.AddChild(node: warnings);
         _widgets.Own(node: warnings);
         var scroll = new ScrollContainer

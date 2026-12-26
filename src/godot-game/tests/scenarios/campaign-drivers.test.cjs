@@ -362,10 +362,11 @@ test('MapRecipes_AuthoredSamples_ExpectTheirOwnTexts', async t => {
       'panel.SetMeta(name: "resource_id", value: Text(value: state, key: "id"))',
       'name: "Status", text: Text(value: state, key: "reason")',
       'name: "Transfer", text: Text(value: state, key: "succession")',
-      // The messages lie over the whole window only where the map has the window for itself, never in the hub.
-      'Node warnings = InPanel ? new Control', 'InPanel = true']) {
+      // The messages are a part of the preview, over its ordinary panel.
+      'ZIndex = OrdinaryZ,', 'ZIndex = OrdinaryZ + 1,']) {
       assert(source.includes(text), text);
     }
+    assert(!source.includes('CanvasLayer'), 'a layer of the window would lie over the title and buttons of the page');
   });
 });
 
