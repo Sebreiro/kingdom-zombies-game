@@ -36,42 +36,40 @@ internal sealed class SpectatorCardCover
     }
 
     /// <summary>
-    /// Shows the card, or hides it when nobody spectates or a screen covers it. Entering says that it shows for the
-    /// first time since the death; then the caller chooses the focus. After a cover, the control that had the focus
-    /// gets it back, and returned says so also when that control is gone. The focus is read from the root: when the
-    /// game exits, the card has already left the tree.
+    /// Shows the card, or hides it when nobody spectates or a screen covers it. A covered card gives up the focus and
+    /// remembers its control until it shows again. The focus is read from the root: when the game exits, the card has
+    /// already left the tree.
     /// </summary>
-    internal (bool entering, bool returned) Reveal(Panel card, bool spectating, bool covered)
+    internal void Reveal(Panel card, bool spectating, bool covered)
     {
         _gateway.RequireThread();
         bool shown = spectating && !covered;
-        bool entering = shown && !_entered;
-        bool returning = _entered && shown && !card.Visible;
         if (!shown && _root.GetViewport().GuiGetFocusOwner() is { } focus && Holds(card: card, focus: focus))
         {
-            _focused = focus;
+            _last = focus;
             focus.ReleaseFocus();
         }
 
-        _entered = spectating && (_entered || shown);
         card.Visible = shown;
-        bool returned = returning && _focused is not null;
-        if (returning && _focused is { } last && GodotObject.IsInstanceValid(instance: last)
-                && last.IsVisibleInTree())
+        if (!spectating)
         {
-            last.GrabFocus();
+            _last = null;
         }
+    }
 
-        if (shown || !spectating)
-        {
-            _focused = null;
-        }
-
-        return (entering, returned);
+    /// <summary>
+    /// Takes the control that had the focus before the cover, or null when there is none or it is gone.
+    /// </summary>
+    internal Control? TakeLast()
+    {
+        _gateway.RequireThread();
+        Control? last = _last;
+        _last = null;
+        return last is not null && GodotObject.IsInstanceValid(instance: last) && last.IsVisibleInTree()
+                ? last : null;
     }
 
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
-    private bool _entered;
-    private Control? _focused;
+    private Control? _last;
 }

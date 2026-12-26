@@ -137,8 +137,8 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     }
 
     /// <summary>
-    /// Keeps the page current each frame. A panel that takes the focus under the menu, such as the card of a player
-    /// who has just died, gets it back when the menu closes.
+    /// Keeps the page current each frame. A panel that takes the focus under the menu, such as an inventory that draws
+    /// its items again, gets it back when the menu closes.
     /// </summary>
     internal void Observe(long now)
     {

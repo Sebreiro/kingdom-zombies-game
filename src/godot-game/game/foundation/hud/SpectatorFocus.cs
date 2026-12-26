@@ -1,16 +1,15 @@
 namespace KingdomZombies.Foundation.Hud;
 
-/// <summary>Decides when the spectator card gives the focus to its first control.</summary>
+/// <summary>Decides when the spectator card takes the focus.</summary>
 internal static class SpectatorFocus
 {
     /// <summary>
-    /// The first control gets the focus when the card shows for the first time since the death. It also gets it when
-    /// the card had the focus before and nobody has it now: the row of a teammate can go away while the card shows or
-    /// while a screen covers it. Without a focus the arrow keys reach no button, and a menu key does its action in the
-    /// world.
+    /// A shown card takes the focus whenever nobody has it, whatever took it away: a death, a screen that closed, or
+    /// the row of a teammate that is gone. Without a focus the arrow keys reach no button. A menu, the map or another
+    /// control that has the focus keeps it, and the card takes it when that control closes.
     /// </summary>
-    internal static bool Chooses(bool entering, bool returned, bool held)
+    internal static bool Takes(bool shown, bool held)
     {
-        return entering || returned && !held;
+        return shown && !held;
     }
 }

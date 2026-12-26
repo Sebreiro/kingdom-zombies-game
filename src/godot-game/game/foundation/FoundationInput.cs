@@ -32,14 +32,14 @@ internal sealed class FoundationInput
     /// <summary>
     /// Gets who gets a key. A key that works inside menus belongs to the open screen, also when the player gave it to
     /// an action; only the key of the map still closes the open map. For a player who watches the others it belongs to
-    /// his card while the card or one of its buttons has the focus. A key that was down while a screen opened or
-    /// closed starts nothing until its release.
+    /// his card, unless a control outside the card has the focus. A key that was down while a screen opened or closed
+    /// starts nothing until its release.
     /// </summary>
     /// <param name="key">The label of the key, which the controls of a screen read, and its place on the keyboard,
     /// which an action has.</param>
     /// <param name="screen">Whether a screen or a panel covers the world.</param>
     /// <param name="map">Whether the large map is that screen.</param>
-    /// <param name="card">Whether the spectator card or one of its buttons has the focus.</param>
+    /// <param name="card">Whether the spectator card shows and no control outside it has the focus.</param>
     internal KeyOwner Owner((int label, int code) key, bool screen, bool map, bool card)
     {
         bool closes = map && Controls.Current.InWorld(code: key.code) is ControlAction.Map;

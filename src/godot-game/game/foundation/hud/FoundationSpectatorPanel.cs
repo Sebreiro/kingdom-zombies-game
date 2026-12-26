@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Immutable;
 using System.Globalization;
-using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Campaign;
@@ -41,16 +39,17 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     internal bool Covered { get; set; }
 
     /// <summary>
-    /// Gets whether the shown card or one of its buttons has the focus. Then the card gets the keys of a menu. The card
-    /// itself has the focus after a death without a teammate, so an early Enter or Space starts nothing.
+    /// Gets whether the card gets the keys of a menu: it shows, and no control outside it has the focus. When nobody
+    /// has the focus, a key can come before the card takes it with the next frame.
     /// </summary>
     internal bool Focused
     {
         get
         {
             _gateway.RequireThread();
-            return _card is { } card && card.IsVisibleInTree() && _root.GetViewport().GuiGetFocusOwner() is { } focus
-                    && SpectatorCardCover.Holds(card: card, focus: focus);
+            return _card is { } card && card.IsVisibleInTree()
+                    && (_root.GetViewport().GuiGetFocusOwner() is not { } focus
+                            || SpectatorCardCover.Holds(card: card, focus: focus));
         }
     }
 
@@ -97,9 +96,8 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     private Button? _next;
     private Label? _status;
     private Label? _following;
-    private VBoxContainer? _choices;
+    private SpectatorRows? _choices;
     private Label? _transfer;
-    private ImmutableArray<SpectatorTeammate> _displayed = [];
     private float _choiceHeight = 36;
 
     private void Build()
@@ -138,14 +136,14 @@ internal sealed class FoundationSpectatorPanel : IDisposable
                 action: () => Cycle(previous: false), at: new Rect2(x: 204, y: 108, width: 180, height: 36));
         _following = Text(parent: _card, name: "FollowStatus",
                 at: new Rect2(x: 14, y: 147, width: 370, height: 58));
-        _choices = new VBoxContainer
+        var choices = new VBoxContainer
         {
             Name = "Teammates",
             Position = new Vector2(x: 14, y: 205),
             Size = new Vector2(x: 370, y: 92),
             MouseFilter = Control.MouseFilterEnum.Pass
         };
-        _card.AddChild(node: _choices);
+        _card.AddChild(node: choices);
         _transfer = Text(parent: _root, name: "ControlTransferred",
                 at: new Rect2(x: 424, y: 141, width: 432, height: 42));
         _transfer.Theme = _art.Theme;
@@ -154,7 +152,8 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _transfer.AddThemeStyleboxOverride(name: "normal", stylebox: new StyleBoxEmpty());
         Back(decor: decor, control: _transfer);
         Arrange(card: _card, heading: heading, status: _status, previous: _previous, next: _next,
-                following: _following, choices: _choices);
+                following: _following, choices: choices);
+        _choices = new SpectatorRows(list: choices, gateway: _gateway, build: BuildRow);
     }
 
     /// <summary>
@@ -191,17 +190,22 @@ internal sealed class FoundationSpectatorPanel : IDisposable
                 height: choicesHeight));
     }
 
+    /// <summary>
+    /// Draws the card and gives it the focus when nobody has it. The control from before a cover comes first, then
+    /// Next teammate, then the card itself. Respawn is never the new choice, so an Enter that was meant for something
+    /// else takes no survivor.
+    /// </summary>
     private void Draw()
     {
         _gateway.RequireThread();
         if (_card is null || _respawn is null || _previous is null || _next is null || _status is null
-                || _following is null || _transfer is null)
+                || _following is null || _choices is null || _transfer is null)
         {
             return;
         }
 
         PlaceCard(card: _card);
-        (bool entering, bool returned) = _cover.Reveal(card: _card, spectating: State.Visible, covered: Covered);
+        _cover.Reveal(card: _card, spectating: State.Visible, covered: Covered);
         _respawn.Disabled = !State.CanRespawn;
         _respawn.ThemeTypeVariation = State.CanRespawn ? "AccentButton" : "";
         _status.Text = State.Status;
@@ -211,13 +215,10 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         PlaceTransfer(notice: _transfer);
         _transfer.Text = State.TransferNotice;
         _transfer.Visible = State.TransferNotice.Length > 0;
-        bool focused = Focused;
-        DrawChoices();
-        if (SpectatorFocus.Chooses(entering: entering, returned: returned || focused,
-                held: _root.GetViewport().GuiGetFocusOwner() is not null))
+        _choices.Show(teammates: State.Teammates, followed: State.Followed);
+        if (SpectatorFocus.Takes(shown: _card.Visible, held: _root.GetViewport().GuiGetFocusOwner() is not null))
         {
-            Control first = State.CanRespawn ? _respawn : State.Teammates.IsEmpty ? _card : _next;
-            first.GrabFocus();
+            (_cover.TakeLast() ?? (State.Teammates.IsEmpty ? _card : _next)).GrabFocus();
         }
     }
 
@@ -252,46 +253,19 @@ internal sealed class FoundationSpectatorPanel : IDisposable
                 ? "Following " + NameOf(player: followed) : "Choose a living teammate";
     }
 
-    private void DrawChoices()
+    private Button BuildRow(SpectatorTeammate player)
     {
         _gateway.RequireThread();
-        if (_choices is null)
+        var row = new Button
         {
-            return;
-        }
-
-        if (!_displayed.SequenceEqual(second: State.Teammates))
-        {
-            foreach (Node obsolete in _choices.GetChildren())
-            {
-                _choices.RemoveChild(node: obsolete);
-                obsolete.QueueFree();
-            }
-
-            _displayed = State.Teammates;
-            foreach (SpectatorTeammate player in _displayed)
-            {
-                var row = new Button
-                {
-                    Name = "Teammate_" + player.Slot.ToString(
-                            provider: CultureInfo.InvariantCulture),
-                    Text = NameOf(player: player),
-                    TooltipText = NameOf(player: player),
-                    CustomMinimumSize = new Vector2(x: 0, y: _choiceHeight),
-                    TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
-                };
-                row.Pressed += () => Follow(player: player);
-                _choices.AddChild(node: row);
-            }
-        }
-
-        for (int index = 0; index < _displayed.Length; index++)
-        {
-            if (_choices.GetChild(idx: index) is Button row)
-            {
-                row.ThemeTypeVariation = State.Followed?.Same(other: _displayed[index]) == true ? "CurrentButton" : "";
-            }
-        }
+            Name = "Teammate_" + player.Slot.ToString(provider: CultureInfo.InvariantCulture),
+            Text = NameOf(player: player),
+            TooltipText = NameOf(player: player),
+            CustomMinimumSize = new Vector2(x: 0, y: _choiceHeight),
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
+        };
+        row.Pressed += () => Follow(player: player);
+        return row;
     }
 
     private void Request()

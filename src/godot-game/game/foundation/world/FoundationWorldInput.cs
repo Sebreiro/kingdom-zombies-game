@@ -255,7 +255,7 @@ internal sealed class FoundationWorldInput : IDisposable
 
     /// <summary>
     /// Gets whether the player has a survivor under control, whether the large map is open, and whether the
-    /// spectator card or one of its buttons has the focus.
+    /// spectator card gets the keys of a menu.
     /// </summary>
     private readonly Func<(bool control, bool map, bool card)> _view;
     private readonly FoundationMotionInput _motion = new();
