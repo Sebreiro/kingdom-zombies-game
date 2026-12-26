@@ -755,7 +755,7 @@
       "id": "file.b06c3bcbf43bbc4a501b",
       "path": "src/godot-game/content/packs/compatibility.json",
       "bytes": 1123,
-      "sha256": "348bc598a72a149e50cf886f72c61eafba013169aebf7738d1e3a6a1382ca2f9",
+      "sha256": "a0a465df905c434b80bef71b9042d97748e510e8fa82dd1a6504c8bd794b677a",
       "version": 1,
       "role": "runtime"
     },
@@ -779,7 +779,7 @@
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
       "bytes": 94863,
-      "sha256": "b018cd0f6d8c270eb9ba46899d45fe2ea789c0a9a4107f61921b1dc826d54a50",
+      "sha256": "4eed5ca7caacc666bc2f2c806c5ce757f763f9e3a8f70baecd6fa53f31ac5e35",
       "version": 1,
       "role": "runtime"
     },
@@ -851,7 +851,7 @@
       "id": "file.439290d849049e1308b4",
       "path": "src/godot-game/content/packs/text-data.json",
       "bytes": 256184,
-      "sha256": "f759636789dc59de72716a8eaaed41a7fee4cc22373746736bca27c0d453315b",
+      "sha256": "85ea192d203e7e5817cf8d2bb50488382667644a9de7b8e98140eb5a5adae230",
       "version": 1,
       "role": "runtime"
     },
@@ -938,8 +938,8 @@
     {
       "id": "file.467baa94aabdd7d5819d",
       "path": "src/godot-game/content/schema/fields-buildings.json",
-      "bytes": 215558,
-      "sha256": "cc51082354c2447440aaa4c55217dd1695feb7b680b1c4b87a7df4c6c0eed9a7",
+      "bytes": 215958,
+      "sha256": "8bb3909522b49700b8459880148d5c34f7e5e2f86a2de237822b862252940123",
       "version": 1,
       "role": "runtime"
     },
@@ -955,7 +955,7 @@
       "id": "file.9e99ecc9d43ba0f5d38f",
       "path": "src/godot-game/content/schema/fields-foundation.json",
       "bytes": 251380,
-      "sha256": "7d42c751b9c0cc7d38f9ffc51b21502fec96277de580e60241462a8eca7ae964",
+      "sha256": "0ab7c1fb644929aa6aa5348e2add2105197ac824454bf3ddb1873731e2bd8217",
       "version": 1,
       "role": "runtime"
     },
@@ -963,7 +963,7 @@
       "id": "file.a4199f02f5026e9e22c7",
       "path": "src/godot-game/content/schema/fields-items-combat.json",
       "bytes": 751279,
-      "sha256": "996441ade1b3fb2fa3070bbd8185a745ba1083aa508e9439b71ff96bd702d374",
+      "sha256": "d6636261379306661f54916181f4b9e21b0653ed9007aa3fe57536a3e51bccee",
       "version": 1,
       "role": "runtime"
     },
