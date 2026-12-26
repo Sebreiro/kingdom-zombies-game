@@ -211,8 +211,9 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         PlaceTransfer(notice: _transfer);
         _transfer.Text = State.TransferNotice;
         _transfer.Visible = State.TransferNotice.Length > 0;
+        bool focused = Focused;
         DrawChoices();
-        if (SpectatorFocus.Chooses(entering: entering, returned: returned,
+        if (SpectatorFocus.Chooses(entering: entering, returned: returned || focused,
                 held: _root.GetViewport().GuiGetFocusOwner() is not null))
         {
             Control first = State.CanRespawn ? _respawn : State.Teammates.IsEmpty ? _card : _next;
