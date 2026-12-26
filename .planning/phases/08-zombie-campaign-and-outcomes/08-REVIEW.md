@@ -1382,8 +1382,8 @@ Their complete answers stand in [08-REVIEW-ROUND-4](08-REVIEW-ROUND-4.md). **Res
 
 | Finding | Severity | Subject | Package | Result |
 | --- | --- | --- | --- | --- |
-| R4-L02-01, R4-L03-01 | P3 | Enter, Space, Tab or an arrow key stops working on the defeat screen, the open map, the panels and the card of a watching player when the player gives it to Interact, Inventory or Map | 12 | open |
-| R4-L03-02 | P3 | "Close the map first" can name a mouse button that does not close the map | 12 | open |
+| R4-L02-01, R4-L03-01 | P3 | Enter, Space, Tab or an arrow key stops working on the defeat screen, the open map, the panels and the card of a watching player when the player gives it to Interact, Inventory or Map | 12 | Fixed, `59c99652`. `MenuKeyTests` and `campaign.headless.defeat` fail without the rule |
+| R4-L03-02 | P3 | "Close the map first" can name a mouse button that does not close the map | 12 | Fixed, `038dbcff`. `MapButton_ClosingTexts_NameAKeyThatCloses` fails without the rule |
 
 ## Verdict
 
