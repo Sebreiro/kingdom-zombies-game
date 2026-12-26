@@ -503,7 +503,6 @@ const [WorkBeginsMs, SquadLeavesMs, SquadReturnsMs, DefendersComeMs] = [60_000, 
 // The squad needs as long for its way home as its farthest member was outside. At 3 u a second this leaves a second for
 // the picture of the return.
 const RecallOutside = 3000;
-const rallyTexts = [paths.rallyName, paths.rallyPortal, paths.rallyCounts, paths.rallySquad, paths.rallyOffer];
 
 async function rallyCase(state) {
   const peer = at(state), start = started(state);
@@ -511,11 +510,10 @@ async function rallyCase(state) {
   const {X} = base.rallyOf(reading(peer).world, Rally);
   const toRally = () => walk(state, peer, X, 'the left rally');
   const offer = () => run.last(peer).input.campaign.Rally;
-  // One picture of the prompt in a state: every line says what the record says and fits into its place.
+  // One picture of the prompt in a state.
   const prompt = (label, rule) => shot(state, peer, 'campaign-rally-' + label, (row, draw) => {
     const {Rally: rally} = row.campaign;
-    if (!rally || !rule(rally, draw)) return false;
-    return promptState(draw, rally) ?? textFits(draw, [...rallyTexts, ...rally.Reason ? [paths.rallyReason] : []]);
+    return !!rally && !!rule(rally, draw) && window.promptFits(draw, rally);
   }, run.last(peer).drawFrame);
   const blocked = (label, reason) => prompt(label, rally => rally.Reason === reason);
 
@@ -989,7 +987,7 @@ async function expandedCase(state) {
   await closeMap(state, peer, MapKey);
   await walk(state, peer, base.rallyOf(reading(peer).world, 'right.rally').X, 'the right rally');
   const prompt = await outcome(state, peer, 'expanded-prompt', (row, draw) => row.campaign.Rally?.Reason
-    !== 'campaign.rally.blocked.none' ? false : textFits(draw, [...rallyTexts, paths.rallyReason]));
+    !== 'campaign.rally.blocked.none' ? false : textFits(draw, window.promptNames(draw, row.campaign.Rally)));
 
   await win(state, peer);
   const buttons = [paths.cardContinue, paths.cardMenu];
@@ -1075,6 +1073,6 @@ module.exports = {
     [expandedId]: expandedCase,
   }, caseAllowanceMs)),
   helpers: {...window, openMap, closeMap, SquadReturnsMs, RecallOutside, requireMarkers, caseAllowanceMs,
-    sessionAllowanceMs, resetAllowanceMs, preparation, shootMain, rallyTexts, cardTexts, cardOf, win, dismiss, controlsPages, leftPortal, eveningClock, nightHits,
+    sessionAllowanceMs, resetAllowanceMs, preparation, shootMain, cardTexts, cardOf, win, dismiss, controlsPages, leftPortal, eveningClock, nightHits,
     nightTimes: {NightAt, WarnAt, CrowdFrom, CrowdUntil, HitLateMs, BeforeWall, BehindWall}, PictureLate},
 };

@@ -484,13 +484,11 @@ function offersOf(rally) {
 const rallyShape = {Id: 'text', State: 'text', Stationed: 'number', Ready: 'number', Needed: 'number', Melee: 'number',
   Archers: 'number', Unarmed: 'number', Out: 'number', OnTheWay: 'number', Price: 'number'};
 
-// The lines of the prompt say what the record says, in the words of the text catalog.
-function promptState(draw, rally) {
-  const missing = lacks(rally, rallyShape, 'the rally');
-  if (missing) return missing;
+// The words of each line of the prompt above the offer, or null for a line that must not show: nothing is planned while
+// a squad comes back.
+function promptLines(draw, rally) {
   const {Id, State, Target, Next, Reason} = rally;
-  if (!['None', 'Out', 'Returning'].includes(State)) return 'the state ' + State + ' is unknown';
-  const lines = {
+  return {
     [paths.rallyName]: copy('campaign.rally.name', {side: copy('camp.side.' + Id.split('.')[0])}),
     [paths.rallyPortal]: State === 'Returning' ? null
       : State === 'Out' && Target ? copy('campaign.rally.target', {portal: portalName(Target)})
@@ -501,13 +499,26 @@ function promptState(draw, rally) {
         ...rally.Unarmed ? {unarmed: rally.Unarmed} : {}}),
     [paths.rallyReason]: Reason ? copy(Reason, reasonValues(rally, money(draw.input))) : null,
   };
-  for (const [name, wanted] of Object.entries(lines)) {
+}
+// The texts of the prompt that show in its state, for `textFits`.
+const promptNames = (draw, rally) => [...Object.entries(promptLines(draw, rally)).filter(([, words]) => words !== null)
+  .map(([name]) => name), paths.rallyOffer];
+
+// The lines of the prompt say what the record says, in the words of the text catalog.
+function promptState(draw, rally) {
+  const missing = lacks(rally, rallyShape, 'the rally');
+  if (missing) return missing;
+  const {State} = rally;
+  if (!['None', 'Out', 'Returning'].includes(State)) return 'the state ' + State + ' is unknown';
+  for (const [name, wanted] of Object.entries(promptLines(draw, rally))) {
     const shown = found(draw, name)?.text ?? null;
     if (shown !== wanted) return name + ' says "' + shown + '" and not "' + wanted + '"';
   }
   const offer = found(draw, paths.rallyOffer)?.text ?? null;
   return offersOf(rally).includes(offer) ? null : 'the offer "' + offer + '" does not fit the state ' + State;
 }
+// Every line says what the record says and fits into its place.
+const promptFits = (draw, rally) => promptState(draw, rally) ?? textFits(draw, promptNames(draw, rally));
 // What `warriorsCounted` needs of one draw; a draw without the prompt is left out. `Warriors` are the living warriors of
 // the same world.
 const warriorRoles = ['melee-warrior', 'warrior-archer'];
@@ -1697,7 +1708,7 @@ module.exports = {
   SubunitsPerUnit, Strip, Band, visible, found, extent, fullScreen, surface, survivorOf, pixelsOf, mapX, uncovered,
   textFits, markersOf, stripMarks, mapMarks, sideBySide, skyOf, skyRow, clickedOnly, ownFacts, placeUnderCard, cellOf,
   dropKept, rallyFacts, keyIgnored, clipSeen, DestructionMs,
-  SplashMs, BurstMs, promptState, rallyCounts, warriorsCounted,
+  SplashMs, BurstMs, promptState, promptNames, promptFits, rallyCounts, warriorsCounted,
   takesKey, offersOf, stageLook, quietDestruction, arrivesAtNight, busiestSpan, frameTimes, crowdTimes, crowdDrawn, legPace, drawMark,
   drawsSince, drawRow, inView, zombiesInView, effectShows, fastFrames, prepareFrames, expandedText, prepareExpanded,
   longestRejection, noticeBox, enter, shot, picturePixels, after, settled, holdFor, walk, limitedRows, passUntil, foodInSlot, campTab,

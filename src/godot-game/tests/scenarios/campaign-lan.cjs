@@ -20,7 +20,7 @@ const {helpers: window} = require('./campaign-solo.cjs');
 const {key} = run;
 const {reading, requireRule, requireTime, resetRun, closeCampaign, fightTo, pass, portalHit} = base;
 const {paths, windowIo, shot, found, extent, after, picturePixels, playersOf, drawMark, drawsSince, drawRow, takesKey,
-  promptState, textFits, cardOf} = window;
+  textFits, cardOf} = window;
 
 const variant = '.four-player';
 const newest = peer => run.last(peer).drawFrame;
@@ -357,8 +357,7 @@ async function refusedAway(state, host, guest, road) {
 
 const promptOf = rule => (row, draw, peer) => {
   const {Rally: rally} = row.campaign;
-  if (!rally || !rule(rally, draw, peer)) return false;
-  return promptState(draw, rally) ?? textFits(draw, [...window.rallyTexts, ...rally.Reason ? [paths.rallyReason] : []]);
+  return !!rally && !!rule(rally, draw, peer) && window.promptFits(draw, rally);
 };
 
 async function rally(state, id) {

@@ -1679,6 +1679,22 @@ test('OffersOf_EachState_HasTheWordsOfTheView', () => {
   assert.match(judge(changed('lanRecall', draw => { draw.input.campaign.Rally.State = 'None'; })), /does not fit|says/);
 });
 
+// Each picture of the prompt goes through `promptFits`, so it must accept a real draw of every state.
+test('PromptFits_EachState_WantsTheLinesThatShow', () => {
+  const judge = draw => window.promptFits(draw, draw.input.campaign.Rally);
+  const names = draw => window.promptNames(draw, draw.input.campaign.Rally);
+  const {rallyName, rallyPortal, rallyCounts, rallySquad, rallyOffer} = paths;
+  assert.deepEqual([recorded.lanOffer, recorded.lanRecall, recorded.lanReturning].map(judge), [null, null, null]);
+  assert.deepEqual([recorded.lanOffer, recorded.lanRecall].map(names),
+    Array(2).fill([rallyName, rallyPortal, rallyCounts, rallySquad, rallyOffer]));
+  assert.deepEqual(names(recorded.lanReturning), [rallyName, rallyCounts, rallyOffer]);
+  for (const name of names(recorded.lanReturning)) {
+    assert.match(judge(changed('lanReturning', (draw, at) => { move(at(name), 2000, 0); })), new RegExp(name), name);
+  }
+  const blocked = {...recorded.lanOffer.input.campaign.Rally, Reason: 'campaign.rally.blocked.none'};
+  assert.deepEqual(window.promptNames(recorded.lanOffer, blocked).slice(-2), [paths.rallyReason, rallyOffer]);
+});
+
 test('FlashOver_PictureInsideTheFlash_IsAViolation', () => {
   const draw = recorded.portalBadly, id = 'right.portal.1';
   const now = draw.input.survivors.Brief.Elapsed;
