@@ -2062,6 +2062,7 @@ const HeardWay = 36_000;
 const zombieStep = id => 'zombie.step:' + id;
 // `Far` holds everybody alive without a figure for sure or perhaps, with his way to the camera. `Heard` is how many the
 // game followed, and `Steps` the zombies whose steps are among the newest sounds.
+const heardFar = rows => rows.some(({Far, Steps}) => Far.some(({Id, Way}) => Way >= FigureTo && Steps.includes(Id)));
 const farSteps = judge({rows: [{Elapsed: 'number', Heard: 'number', Far: maybeEmpty({Id: 'text', Way: 'number'}),
   Steps: maybeEmpty('text')}]}, ({rows}) => {
   const wrong = first(rows, ({Elapsed, Heard, Far}) => {
@@ -2070,9 +2071,21 @@ const farSteps = judge({rows: [{Elapsed: 'number', Heard: 'number', Far: maybeEm
       ? Heard + ' far characters were followed at ' + Elapsed + ', not ' + least + ' to ' + Far.length : null;
   });
   if (wrong) return wrong;
-  return rows.some(({Far, Steps}) => Far.some(({Id, Way}) => Way >= FigureTo && Steps.includes(Id))) ? null
-    : 'no zombie without a figure was heard';
+  return heardFar(rows) ? null : 'no zombie without a figure was heard';
 });
+// Follows the zombies through the ground where they are heard and have no figure, until a step was heard. An archer can
+// kill one before its first step ends; then the next one counts. A zombie that comes into view without a step ends the
+// watch at once, and farSteps refuses the rows. `wait` gives the first audit row that fits, `watch` the next one.
+async function followSteps({own, wait, watch, heard, open}) {
+  const hears = ({X}) => X - own >= FigureTo && X - own <= HeardWay;
+  while (!heard() && open()) {
+    let row = await wait(({Zombies}) => Zombies.some(hears));
+    const ids = row.Zombies.filter(hears).map(({Id}) => Id);
+    const followed = ({Id}) => ids.includes(Id);
+    while (!heard() && open() && row.Zombies.some(zombie => followed(zombie) && hears(zombie))) row = await watch();
+    if (row.Zombies.some(zombie => followed(zombie) && zombie.X - own < FigureTo)) return;
+  }
+}
 // Every carcass on the ground is drawn, and in a layer above the one of a stain (EffectLedger.StainLayer).
 const StainLayer = 0;
 const carcassLayer = judge({rows: [{Elapsed: 'number', Lying: ['text'], Drawn: maybeEmpty('text')}]}, ({rows}) =>
@@ -2155,9 +2168,15 @@ async function retaliation(state) {
 
   // The first zombie comes into hearing long before it has a figure. Its steps need small steps of the game.
   const own = reading(peer).brief.Survivor.X;
-  await waitAudit(state, peer, row => row.Zombies.some(({X}) => X > own && X - own <= HeardWay),
-    'a zombie in hearing', {near: 500});
-  await watchTo(state, peer, reading(peer).now + 3000, {near: 100});
+  let since = null;
+  await followSteps({own, heard: () => heardFar(picture.read().steps), open: () => reading(peer).now < T0 + 100_000,
+    wait: async fits => {
+      const row = await waitAudit(state, peer, fits, 'a zombie in hearing', {near: 500});
+      since ??= reading(peer).now;
+      return row;
+    },
+    watch: () => watchTo(state, peer, reading(peer).now + 100, {near: 100})});
+  if (since !== null) await watchTo(state, peer, since + 3000, {near: 100});
   const {steps, carcasses} = picture.read();
   requireRule('farSteps', farSteps({rows: steps}));
 
@@ -4673,7 +4692,7 @@ module.exports = {
     stepToEnd, requireLost, ownStateOf, respawnByKeys, menuCodes, MapKey,
     continueRun, siteOf, rallyOf, sendTerms, ownPeople, textsOf, placeRow, placeSpan},
   rules, judges, plantsRefilled, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
-  stashKept, contactLimits, warriorsHold, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, longestWait, farSteps, carcassLayer, atDawn,
+  stashKept, contactLimits, warriorsHold, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, longestWait, farSteps, followSteps, carcassLayer, atDawn,
   retreatSet, retreatTarget, wayOut, exitClean, noJump, holdTime, duskChange, behindBarrier, aimHeight,
   sidesBalanced, squadKept, squadDestroys, threatsFirst, firstThreat, throughDusk, rallyPlace,
   squadMakeup, borderFallback, engageRange, returnOnce, outcomeOnce, frozen, onlyDismissed, revealed,

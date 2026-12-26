@@ -1961,6 +1961,40 @@ test('FarSteps_SilentOrWrongCount_Violates', () => {
   refuses(farSteps, ({rows}) => { rows[1].Far[0].Way = 29_000; }, /^no zombie without a figure was heard$/);
 });
 
+// Each entry of `rows` is one audit row: the zombies with their places. The player stands at 0.
+async function followed(rows, {heardAt = Infinity, openTo = Infinity} = {}) {
+  let next = 0;
+  const waits = [];
+  const row = () => ({Zombies: Object.entries(rows[next++]).map(([Id, X]) => ({Id, X}))});
+  await headless.followSteps({own: 0, heard: () => next > heardAt, open: () => next < openTo,
+    wait: async fits => {
+      for (;;) {
+        const shown = row();
+        if (fits(shown)) { waits.push(next - 1); return shown; }
+      }
+    },
+    watch: async () => row()});
+  return {read: next, waits};
+}
+
+test('FollowSteps_ZombieKilledBeforeItsStep_TakesTheNext', async () => {
+  const rows = [{a: 40_000, b: 48_000}, {a: 35_900, b: 45_000}, {a: 35_600, b: 44_800}, {b: 44_600}, {b: 36_100},
+    {b: 35_900}, {b: 35_700}, {b: 35_500}];
+  assert.deepEqual(await followed(rows, {heardAt: 6}), {read: 7, waits: [1, 5]});
+});
+
+test('FollowSteps_ZombieInViewWithoutAStep_EndsTheWatch', async () => {
+  const rows = [{a: 35_900, b: 48_000}, {a: 31_100, b: 47_000}, {a: 30_900, b: 46_000}, {b: 35_000}];
+  assert.deepEqual(await followed(rows), {read: 3, waits: [0]}, 'the silent zombie does not get a second chance');
+  assert.deepEqual(await followed(rows, {heardAt: 1}), {read: 2, waits: [0]}, 'a step ends the watch');
+});
+
+test('FollowSteps_TimeIsOver_EndsTheWatch', async () => {
+  const stands = [{a: 35_000}, {a: 35_000}, {a: 35_000}, {a: 35_000}];
+  assert.deepEqual(await followed(stands, {openTo: 3}), {read: 3, waits: [0]});
+  assert.deepEqual(await followed(stands, {heardAt: -1}), {read: 0, waits: []}, 'already heard');
+});
+
 test('CarcassLayer_BehindAStainOrMissing_Violates', () => {
   const {carcassLayer} = headless;
   const wrong = /^carcass\.left\.wildlife\.1\.d1\.deer\.1 is not drawn in front of a stain at 1000$/;
