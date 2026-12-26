@@ -1393,7 +1393,7 @@ His complete answer stands in [08-REVIEW-ROUND-5](08-REVIEW-ROUND-5.md). **Resul
 
 | Finding | Severity | Subject | Package | Result |
 | --- | --- | --- | --- | --- |
-| R5-L01-01 | P3 | With Map on Tab, a dead player whose card has the focus itself opens the map and never reaches Respawn with the keyboard | 13 | open |
+| R5-L01-01 | P3 | With Map on Tab, a dead player whose card has the focus itself opens the map and never reaches Respawn with the keyboard | 13 | Fixed, `7dd459eb` (Tab and the arrows lead from the card to Respawn) and `fc9867a3` (the card keeps the focus when the row of a teammate goes away). `campaign.headless.defeat` fails without the rule of the first one. The two weak places of the test steps: `7dd459eb` (sentence) and `09494207` (reset after a failed row) |
 
 ## Verdict
 
