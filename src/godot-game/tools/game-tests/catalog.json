@@ -651,9 +651,9 @@
       "driver": "src/godot-game/tests/scenarios/survivors-headless.cjs",
       "setup": "Start the field fixture with a worn bag and pouch.",
       "actions": [
-        "Open I, request matching nested scopes, assign berries, close and press 1 twice, then submit the stale item reference."
+        "Open I, click the worn backpack once and then double-click it, request matching nested scopes, assign berries, close and press 1 twice, then submit the stale item reference."
       ],
-      "expected": "The current item spends one berry, cooldown denies the second request and the stale stamp cannot assign.",
+      "expected": "One click does nothing and the double click opens the backpack. The current item spends one berry, cooldown denies the second request and the stale stamp cannot assign.",
       "reset": "Return to the menu in the same solo process and start a distinct authority session.",
       "roles": [
         "solo"

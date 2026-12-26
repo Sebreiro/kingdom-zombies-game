@@ -60,16 +60,29 @@ internal static class InventoryInputRules
     }
 
     /// <summary>
-    /// Chooses what a left click does from the item and the branch its press took. Only a press without the quick-move
-    /// and split buttons opens a container or consumes one piece of own food. A quick-move press that could
-    /// move nothing reports why.
+    /// Gets whether a press is the second one of a double click on an item. The system reports the double click from
+    /// the time and the place alone, so the press before it must also be a plain click on the same item: a drag or a
+    /// quick move can put another item under the pointer.
+    /// </summary>
+    internal static bool Doubled(bool flagged, long item, InventoryModelItemPress? previous,
+            InventoryModelItemClick? click)
+    {
+        return flagged && previous?.Branch is InventoryModelItemPressBranch.Drag && previous.Item == item
+                && click?.Sequence == previous.Sequence;
+    }
+
+    /// <summary>
+    /// Chooses what a left click does from the item, the branch its press took and whether it completes a double click.
+    /// Only a double click without the quick-move and split buttons opens a container or consumes one piece of own
+    /// food. A quick-move press that could move nothing reports why at its first click.
     /// </summary>
     internal static InventoryModelItemClickAction Click(InventoryModelItem item, bool external,
-            InventoryModelItemPressBranch branch)
+            InventoryModelItemPressBranch branch, bool doubled)
     {
         return branch switch
         {
             InventoryModelItemPressBranch.NoMove => InventoryModelItemClickAction.NoMove,
+            InventoryModelItemPressBranch.Drag when !doubled => InventoryModelItemClickAction.None,
             InventoryModelItemPressBranch.Drag when item.StorageWidth.HasValue => InventoryModelItemClickAction.Open,
             InventoryModelItemPressBranch.Drag when item.Food && !external => InventoryModelItemClickAction.Consume,
             _ => InventoryModelItemClickAction.None,

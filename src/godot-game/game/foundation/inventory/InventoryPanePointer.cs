@@ -239,7 +239,9 @@ internal sealed class InventoryPanePointer
                 externalToken: target?.Token, pending: _send.Pending,
                 externalPending: _owner.PaneExternal.ExternalPending,
                 externalKind: target is null ? null : InventoryReadback.ExternalTarget(header: target.Header).kind,
-                freeSlot: slot, equipped: !external && InventoryInputRules.Equipped(item: item));
+                freeSlot: slot, equipped: !external && InventoryInputRules.Equipped(item: item),
+                doubled: InventoryInputRules.Doubled(flagged: mouse.DoubleClick, item: item.Id, previous: LastPress,
+                        click: LastClick));
     }
 
     /// <summary>Does what the branch of an item press names.</summary>
@@ -300,7 +302,8 @@ internal sealed class InventoryPanePointer
         bool ready = !_send.Pending.HasValue && (!press.External || press.Token == _owner.External?.Token)
                 && _send.Current(item: press.Item);
         InventoryModelItemClickAction action = ready ? InventoryInputRules.Click(item: press.Item,
-                external: press.External, branch: press.Source.Branch) : InventoryModelItemClickAction.None;
+                external: press.External, branch: press.Source.Branch, doubled: press.Source.Doubled)
+                : InventoryModelItemClickAction.None;
         LastClick = new InventoryModelItemClick(sequence: press.Source.Sequence, item: press.Item.Id, action: action);
         switch (action)
         {

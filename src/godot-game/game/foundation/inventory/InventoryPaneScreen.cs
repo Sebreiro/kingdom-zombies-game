@@ -170,7 +170,7 @@ internal sealed class InventoryPaneScreen
 
     private const float NoteGap = 12;
     private const float KeyGap = 6;
-    private const float HintGap = 16;
+    private const float HintGap = 12;
 
     private readonly FoundationInventoryWorkspace _owner;
     private readonly MainThreadGateway _gateway;
@@ -227,8 +227,8 @@ internal sealed class InventoryPaneScreen
             BgColor = StylePalette.Button,
             BorderColor = StylePalette.PanelFrame,
             AntiAliasing = false,
-            ContentMarginLeft = 6,
-            ContentMarginRight = 6,
+            ContentMarginLeft = 5,
+            ContentMarginRight = 5,
             ContentMarginTop = 1,
             ContentMarginBottom = 1,
         };

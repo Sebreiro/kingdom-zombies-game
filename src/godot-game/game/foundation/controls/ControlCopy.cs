@@ -111,8 +111,8 @@ internal static class ControlCopy
     {
         (string? keys, string text)[] hints =
         [
-            ("Click", "Use"), (quickMove is null ? null : quickMove + " + click", "Move"), ("Right click", "Menu"),
-            (split is null ? null : split + " + drag", "Split"), (rotate, "Rotate"),
+            ("Double click", "Use"), (quickMove is null ? null : quickMove + "+click", "Move"), ("Right click", "Menu"),
+            (split is null ? null : split + "+drag", "Split"), (rotate, "Rotate"),
         ];
         return [.. hints.Where(predicate: hint => hint.keys is not null).Select(selector: hint => (hint.keys ?? "",
                 hint.text))];
