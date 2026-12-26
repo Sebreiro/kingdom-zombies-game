@@ -81,9 +81,11 @@ The [scenario page](../../.planning/phases/08-zombie-campaign-and-outcomes/08-SC
 | Group | What it runs | Window | Minutes |
 | --- | --- | --- | --- |
 | `campaign.headless` | 13 rows for one player, then 5 rows with a host and three guests | no | 24 |
-| `campaign.solo` | 7 rows for one player; the row with longer test texts has its own process | yes | not measured yet |
-| `campaign.lan` | 3 rows with a host and one guest | yes | not measured yet |
-| `campaign.inspection` | 11 rows of the inspection hub | yes | not measured yet |
+| `campaign.solo` | 7 rows for one player; the row with longer test texts has its own process | yes | 9 |
+| `campaign.lan` | 3 rows with a host and one guest | yes | 7 |
+| `campaign.inspection` | 11 rows of the inspection hub | yes | 15 |
+
+One pass of all 85 window rows, with those of the older phases, takes about 110 minutes.
 
 `campaign.headless` writes about 9 GB of records. Look at the free space first, and delete the files of a superseded run by [the rule](cleanup.md#during-a-task). `campaign.lan.night` needs a PC without other load.
 

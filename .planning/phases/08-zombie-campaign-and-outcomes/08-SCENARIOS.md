@@ -520,6 +520,8 @@ The limit of a row counts from its start. A window row that needs longer fails b
 
 Dry runs without a window needed 166 to 181 s for `campaign.lan.night`, 32 to 54 s for `campaign.lan.rally` and 81 to 95 s for `campaign.lan.outcomes`. They wrote 2.2, 0.7 and 0.8 GB of records, and 3.5 GB as one group. In a window each click and each picture costs more. After the first pass in a window each limit becomes at least 1.4 times the slowest pass.
 
+First pass in a window, on 2026-12-26: map 13 s, night 137 s, portal 36 s, rally 25 s, victory 27 s, defeat 54 s and expanded 58 s for one player; night 167 s, rally 32 s and outcomes 82 s on the LAN. All limits of the table fit and stay. A row of `campaign.inspection` took 45 to 92 s. Its short rows had 85 s; they now have 90 s for the item preview and 110 s for the map.
+
 ## Selection
 
 - **A change in `campaign-lan.cjs`** selects the three LAN window rows. A change in `campaign-solo.cjs` or `campaign-window.cjs` selects all window rows of the campaign, because the LAN driver uses both files.
