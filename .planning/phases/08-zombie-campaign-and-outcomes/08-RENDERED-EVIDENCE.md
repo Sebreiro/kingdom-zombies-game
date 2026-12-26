@@ -4,7 +4,7 @@ This page holds the runs at the end of phase 8 on the Windows development PC. Ev
 
 ## Current status
 
-**The checks before the windows are not complete yet (2026-12-26, 05:25).** 64 of the 75 rows have a pass. Four rows failed only by a time limit while another session loaded the PC; they still have to run once more alone. Seven rows wait for the lock of the desktop. One row of the campaign failed by a fault of its script; it is repaired, passes, and the repair waits for a fresh reviewer. No game window of this phase has been opened.
+**The checks before the windows are complete (2026-12-26): each of the 75 rows has a pass on the reviewed code.** Five of them failed first. One had a fault in its script; it is repaired and reviewed. Four failed by a time limit while another session loaded the PC, and passed alone later. The review is closed: round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. The 85 rows with a window and the 17 rows after them have not run yet. No game window of this phase has been opened.
 
 ## Declaration
 
@@ -178,14 +178,48 @@ Commit `9fc5802a`, below normal priority, beside the same session.
 | Self-tests of the drivers | no run folder | pass, 893 of 893 | 17 |
 | `asset-bindings.cjs --check`; edge checks 06, 07, 08 | no run folder | 180; 132, 168 and 164 | 10 |
 
+### Checks of the second repair
+
+Commit `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`, the commit that round 9 of the review read.
+
+| Rows | Run | Result | Seconds |
+| --- | --- | --- | --- |
+| `campaign.headless.retaliation` | `50077b86-5bad-4798-b95e-abf74fbfa310` | pass, 35.1 s for the row | 103 |
+| `campaign.headless.retaliation`, a second time | `5c42ee84-c469-4b71-a7fd-57c69906d021` | pass, 35.3 s for the row | 105 |
+| `basic.strict-build`, `basic.repository` | `ff2f1ba8-b0d2-4859-9925-34641f625a88` | pass, 2 of 2 | 88 |
+
+### Repeats and waiting rows
+
+Commit `2ee4a7f9b3bc0c61fdba3e0457779447ca44a17e`. It differs from the reviewed commit `9e3b815b` only in `.planning/`. Normal priority, one run at a time. The other session ran only light checks below normal priority, and no other session held the lock of the desktop.
+
+| Rows | Run | Result | Seconds |
+| --- | --- | --- | --- |
+| `campaign.headless.lan.start` | `49365c21-d884-4072-8269-816380a8db51` | pass, 87.1 s for the row | 159 |
+| `camp.headless.walls` | `71c9842e-c289-43ad-a2cb-f6e8ea0e43b8` | pass, 33.8 s for the row | 109 |
+| `camp.headless.guards` | `bc2eaed9-46f3-4895-be22-9b30a25756bb` | pass, 21.7 s for the row | 98 |
+| `camp.headless.lan.races` | `9a933c40-9064-4b18-a390-afbc02749742` | pass, 30.5 s for the row | 105 |
+| `survivors.packaged` | `268eb7e5-3f87-43c7-bd81-8e6b8dfb9bc1` | pass, 153.2 s for the row | 204 |
+| `lan-checks.network` (5), `lan-checks.runner.tracer` | `2bd732cb-6dd3-4ad1-8a69-a6ecd9981e76` | pass, 6 of 6 | 248 |
+| Self-tests of the drivers | no run folder | pass, 897 of 897 | — |
+| `asset-bindings.cjs --check`; edge checks 06, 07, 08 | no run folder | 180; 132, 168 and 164 | — |
+
+The first four rows are the repeats of the failures by a time limit. Each ran once and passed. In all four no process stood still for a second or more after its start. In the first pass they stood still for up to 8.7 s. This agrees with the cause above: the load of the PC.
+
+**Which commit counts.** The rows of the first pass ran on `55d53b29`. After it only three files outside `.planning/` changed: the script of `campaign.headless.retaliation`, its self-tests, and one comment in `MenuKeyTests.cs`. After `9e3b815b` none changed. So those rows need no new run. These commands show it:
+
+```bash
+git diff --name-only 55d53b29..HEAD -- . ':(exclude).planning'
+git diff --name-only 9e3b815b..HEAD -- . ':(exclude).planning'
+```
+
 ## Repairs
 
 | Commit | Change | Test | Review |
 | --- | --- | --- | --- |
-| `d9beeb79` | `campaign.headless.retaliation` follows the next zombie when an archer kills one before its first step ended. A zombie that comes into view without a step still fails the row. The judge `farSteps` and all limits are unchanged | Three `FollowSteps_...` self-tests in `campaign-drivers.test.cjs` | round 8: R8-L01-01 |
+| `d9beeb79` | `campaign.headless.retaliation` follows the next zombie when an archer kills one before its first step ended. A zombie that comes into view without a step still fails the row. The judge `farSteps` and all limits are unchanged | Three `FollowSteps_...` self-tests in `campaign-drivers.test.cjs` | round 8: R8-L01-01, repaired below |
 | `9fc5802a` | The summary of one test in `MenuKeyTests.cs` names the present rule of the focus. Round 7 had suggested it for the next change of code | none, only a comment | round 8: accepted |
-| `180e1891` | R8-L01-01: the wait of the same row ends also with a step or with the time, begins at 38 u and counts both sides. `farSteps` names a zombie that comes near without a step | `FollowSteps_...` and `FarSteps_...` self-tests in `campaign-drivers.test.cjs` | open |
-| `676c4def` | R8-L01-01: `farSteps` allows that several people who come into view at once wait some frames for their figures | `FarSteps_SeveralInViewAtOnce_WaitForTheirFigures` | open |
+| `180e1891` | R8-L01-01: the wait of the same row ends also with a step or with the time, begins at 38 u and counts both sides. `farSteps` names a zombie that comes near without a step | `FollowSteps_...` and `FarSteps_...` self-tests in `campaign-drivers.test.cjs` | round 9: clean |
+| `676c4def` | R8-L01-01: `farSteps` allows that several people who come into view at once wait some frames for their figures | `FarSteps_SeveralInViewAtOnce_WaitForTheirFigures` | round 9: clean |
 
 The repairs change functions of `campaign-headless.cjs` that only this row uses. So the 16 rows that passed in run `69ca23ec` keep their pass.
 
