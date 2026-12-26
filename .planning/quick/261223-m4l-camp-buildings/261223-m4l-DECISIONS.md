@@ -465,3 +465,19 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** repair the script here and run all 163 cases again; or repeat the case alone and leave the repair of the script to the branch of the zombie campaign, which changes the scripts of the same folder now.
 - **Chosen:** Repeat the case alone. It passed (`e7d499d8`; the failed run is `f6a95a88`), and both runs are in the record. The script is unchanged here. The same holds for the script of `camp.solo.repairs`, which can fail in a similar way and did not in this pass.
 - **Follow-up:** the branch of the zombie campaign (Phase 8) repairs both scripts.
+
+## U-59: The pull request goes back to draft after a merge into `dev`
+- **Step:** after the end of the task, 2026-12-26
+- **Kind:** verification
+- **Question or problem:** The creator merged pull request #54 (a double click opens a bag and eats food) into `dev` 14 minutes after this pull request was marked ready. It changes game code, so the results of the last final pass do not describe the merged game.
+- **Options:** leave the pull request ready and let the creator merge a state that nobody tested; or merge `dev` here and run all selected cases again.
+- **Chosen:** Merge `dev`, set the pull request back to draft and run all 163 cases again.
+- **Follow-up:** none.
+
+## U-60: The stop of the game at the first zombie of each body is repaired by the zombie campaign
+- **Step:** final pass after the merge of #54
+- **Kind:** bug
+- **Question or problem:** `survivors.solo.life` failed twice with `RENDERED_DEADLINE solo life-death` (`660487dd`, and alone `332fe805`). The recordings show that the first zombie of each body stops the game: 139 ms for CH-04 and 119 ms for CH-06, while a second zombie with CH-04 took 20 ms. The player ran on during the stop, passed the attacker, and the blow hit another survivor. The game loads the scene of a body when somebody first wears it. The fault is on `dev` since #31 and not from this task.
+- **Options:** repeat the case until it passes (refused: that hides a fault of the game); change the script (refused for the same reason); copy the repair of the zombie campaign (its commit `80eac176`, which loads all bodies while a run is prepared); or take it with the merge of that branch.
+- **Chosen:** The last one. The creator decided on 2026-12-26 that the zombie campaign (#37) goes into `dev` first, so its repair comes with the merge, and one copy is enough.
+- **Follow-up:** the case must pass in the final pass after that merge.
