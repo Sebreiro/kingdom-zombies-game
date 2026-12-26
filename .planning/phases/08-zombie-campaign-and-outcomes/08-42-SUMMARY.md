@@ -207,11 +207,11 @@ No picture shows four players, the longer test texts on the LAN, or another wind
 | Issue | Content |
 | --- | --- |
 | #50 | A survivor who waits for missing gear keeps his worse gear (U-102) |
-| #51 | A player name with Chinese characters or emoji shows boxes in the player list |
 | #52 | Fleeing deer and rabbits come together at one point (U-112) |
-| #53 | Six small faults of text and picture, for example "Control transferred · survivor-07" (U-112) |
+| #53 | Six small faults of text and picture, for example "Control transferred · survivor-07" (U-112). A comment names the common cause of the tooltips that repeat their button |
+| #55 | A dropped item has no picture in the world |
 
-They describe faults that are older than this phase. Three more points were checked and not filed. The text of a new issue is written: a dropped item has no picture in the world. The tooltip that repeats its button belongs to #53 as a comment. The empty wall sites above the ground line are repaired in pull request #44.
+They describe faults that are older than this phase. The empty wall sites above the ground line have no issue, because pull request #44 repairs them. Issue #51, boxes in the names of the player list, is from another session.
 
 ## Disk and cleanup
 
@@ -227,7 +227,7 @@ Tasks 1 to 3 are done. Of task 4 the verification is done; the push, the text of
 
 - **No complete pass after the last repair.** The plan, AC-57 and step 8 of the local testing strategy ask for one. The creator chose the short rerun on 2026-12-26, because a complete pass takes too long.
 - **`verification.rules` did not run completely.** The plan wanted it at the end.
-- **The cost of a game step was not measured again.** 08-40 asked for `retreat-morning` once more on a quiet PC. It did not run. The target of 16 ms is met on `855cd613` (2.10 to 8.97 ms), and not proven on the final code; repeats on a busy PC took up to 28.3 ms.
+- The cost of a game step, which 08-40 left to this plan, was measured after the summary was first written: `6aa65dcc`, quiet PC, two runs, medians from 1.95 to 9.88 ms, `retreat-morning` 8.42 and 8.74 ms. The target of 16 ms is met on the final code.
 - **The phase is not marked as complete.** The verification ends with `human_needed`. By the rule for unattended runs such a phase is deferred to the creator.
 - The plan checks each line of the final runs for red rows. 24 rows have their newest pass in three runs that also had a red row. These runs have no such line; the page names them beside the lines.
 - The content rows moved behind the rows with a window, because they need a quiet PC.

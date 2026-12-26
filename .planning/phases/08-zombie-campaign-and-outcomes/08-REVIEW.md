@@ -106,33 +106,35 @@ Everything that earlier plans left for this plan was checked before the runs. Al
 
 ### Present digests
 
-With `KZ_CAMPAIGN_COST` set to an absolute file path, `CampaignCostTests` writes a digest of the state of its large scenes. On the baseline commit the list must be this one. No test compares it by itself.
+With `KZ_CAMPAIGN_COST` set to an absolute file path, `CampaignCostTests` writes a digest of the state of its large scenes. This list is from `6aa65dcc`, 2026-12-26, whose code is that of `e50653d3`; two runs gave the same 24 digests. No test compares the list by itself.
+
+It replaces the list of `855cd613`, which this page held up to `6aa65dcc`. All 24 digests changed, because the later review rounds and 08-42 changed rules of the game on purpose. Nobody traced which change moved which digest. "Equal" in the findings above speaks of the older list.
 
 ```text
-dusk-small 1 de91300add47c086ac043fa3f4f6659f158d68d30208a6eda79cac49921b0086
-dusk-small 100 705a1f4868db84a9a504f8ee1260d7bd14b4a7921a62f03986fefad4583bdfd2
-dusk-small 150 54d5801ed19eedf41d3242818f4de2726e5783b600c08018790a31e365ceb21b
-dusk-small 200 53a05da04565058c723446e7259708257cd458504fa0f393f0256fabf6342d90
-dusk-small 50 9addab322d6f080800acf8b3c86060442e1dc7aad9e020bb26a52e9621f3a6f5
-morning-small 1 65c211a493b8cdd557174ec638b2ce8d64481149ce1c08c4fa693c2f7efe7c63
-morning-small 100 dfcabc2a6f2e93095531c59a10026187420aa09a8d56b07cfc94e69ac4089620
-morning-small 150 25c13c001a4a9caf90ebe6a95da3f59cef2db478a50e46fa3f931d085faf6d1d
-morning-small 200 c4e35c3a23cba65300c51bbb7320f91956c7ba726bf82ddbc6008e627fd9566f
-morning-small 50 8f6bd7ea65f4e4c2853ab8f246cbac379d02a489773a553430eac2f8fb11ae4f
-night 1 5037d5c5413572c5adf9e9556a64936061701a58613b564223d75146f7d268f7
-night 15 9cc78eb476e0ff9429c391fd4d3d1ee5cc2b52b00cb6427c5c013700d0601998
-night 30 14ad0331eec965fc13d0a93f3853b8492bc5bae48fc0593fd03b196858559bc7
-night 45 7abb4a8d490e7905a3571d7206d6558fa9eb8fe8ff1fdfa1faf5769b3d69e2a3
-night 60 275de36b06c80078406822e85f1a65b10aa474a37382d64da28ecba6264fae40
-night-corpses 1 5246ecd87a0fcde5dc18f6c52db00df90d59871930ddc4df3a6ad10a1bd1c0e7
-night-corpses 10 51b7eb4b2e7031ee6987aad56031ab1aac01d5af2d0dc4347fbe48604165cc75
-night-corpses 15 94f657db26d0fe682557dab13764b3727911893b6505de218d42fd53e2f451bd
-night-corpses 20 0642818526700877eb797d1c1ef3a4ac1928a22916ecf1e5aeb8fbdee2c5213e
-night-corpses 5 7d84470d4f14ef14e372347d786620c5e67ffb022680250c8ad6e22024f762a8
-retreat-morning 68 2b20e2274ba7fa0900be0b80c91f86b3ee98a2acca5e528d17557e788ae17a75
-siege-day 68 a5509559e2bd03b15ce301fd467d93dc40ca1f2c8770b937408391a0b6cb0210
-siege-night 68 d20b393cfca2a455d98cd2816d3ff2816dfb502a1a3be5c2492be875be3e2fa8
-squad-morning 68 599fc04c6598099407af8a6058b2277199a2c3204187f76dfe46d61d488a0295
+dusk-small 1 ac0f40d4ddafb461c31d2da8b59a0a6beca63b98828614953a33ef6ccc20b2c7
+dusk-small 100 88105e530ecde00d740c88efedda75738d52a8f368059f4fcd63f207ff288061
+dusk-small 150 22bf1b99767ba9d72d2ffe83ef32a20e0a9ba21d282a4018758239b76c4a1ed6
+dusk-small 200 52e228503e372c02ec5080ed76dcfb0ceb00d1a754110e32b1f4112608c05037
+dusk-small 50 d6ba6b3a214aa639db1f6e0075847dd99cb988befb03463c82804cc673398be7
+morning-small 1 4b46abd32b58edf39a1dfa29366854a38d59f6490fb2697c1ac3c1fa4c3c75f1
+morning-small 100 813dde0be6435733837e274f10e6730fc921b364583f93f9f34f356b3da6db73
+morning-small 150 aed0a1188e9a6462a148ff2b6e6127a3f5116e9863fad0059ef6df91b0bd80d2
+morning-small 200 c69fee403d2791ea50be7d01e0031e9b4f2c54bc3a9eac39b5209fabbf23371f
+morning-small 50 88e44e9934524b755c6d464cf70317d6172853e6fa384a65b5546d9c2ab931f4
+night 1 a3e3b83edef79143f969fe3cbcce9bc21eae3c3d549008b222024a9025bfa554
+night 15 5877b018ce76572fdb36e3552383234a2465e228b0b9aa95e4cb2c0d3680f99a
+night 30 f3a6e9a0dcc23cce1486a5ebf6be130c443a07c95335dc6b0073b271ab896c0a
+night 45 771c53aa42a9e66fc56e0484d3bf1861a8ddc8d9e95381c8562bbae45187d121
+night 60 9e0239d8e7bab7708100a42dc894c107e74b06bbaeb47121492c796e9135bf4d
+night-corpses 1 63bb659211a54f051c69a33f23d4d48c97add7fd97c6503c1c2a06ca9b6cbf9b
+night-corpses 10 bdfe789474a16a8210b6895a2c5e262650a6f55184f8bba37ba8e2fb2a5b58f2
+night-corpses 15 996f59b2b1b27184adc0b97e99a736aefc5f259c8239668ba62f0b942d09bc63
+night-corpses 20 bcbd7a6d076d9c61c10fad69373491bccaa7906d94ef9a92c89c5cb09a028f6d
+night-corpses 5 3333334f9d8c5946a0fc18e7d70a5d3ea358ad98f84eaf68b851920caec4f00f
+retreat-morning 68 cb515d1e5b25793fba308e6ee5349a39fe576e8da50c49b7786889af63ddcd00
+siege-day 68 82669833d5f7cdfe04a552748744fb55c9f64a0161d739bfc2a3b79b31e8e53b
+siege-night 68 af816f2a5557469c3ae3f3ed62a19e3837522c0c9f370079f9293c897dddcef8
+squad-morning 68 aa531a98c8e44b4ad528d3abd4f218eb81d7ccc939ea0b4a21f5caa1004d85ee
 ```
 
 ## Measurements
@@ -141,19 +143,19 @@ Targets do not move. Step costs and the build of the public world come from Rele
 
 | What | Target | Result | Met |
 | --- | --- | --- | --- |
-| Step, night (300 zombies, 100 survivors, 500 corpses), median | 16 ms (U-09) | 2.10 ms | yes |
-| Step, morning | 16 ms | 3.72 ms | yes |
-| Step, morning with two squads on their way | 16 ms | 8.16 ms | yes |
-| Step, night with many corpses | 16 ms | 3.23 ms | yes |
-| Step, morning with a retreat of real zombies | 16 ms | 8.02 ms | yes |
-| Step, night with real zombies at the camp (`siege-night`) | 16 ms | 5.28 ms | yes |
-| Step, day with both sides attacked by real zombies (`siege-day`) | 16 ms | 8.97 ms | yes |
+| Step, night (300 zombies, 100 survivors, 500 corpses), median | 16 ms (U-09) | 1.98 and 1.95 ms (before: 2.10 ms) | yes |
+| Step, morning | 16 ms | 3.14 and 3.59 ms (before: 3.72 ms) | yes |
+| Step, morning with two squads on their way | 16 ms | 8.45 and 9.88 ms (before: 8.16 ms) | yes |
+| Step, night with many corpses | 16 ms | 2.73 and 2.98 ms (before: 3.23 ms) | yes |
+| Step, morning with a retreat of real zombies | 16 ms | 8.42 and 8.74 ms (before: 8.02 ms) | yes |
+| Step, night with real zombies at the camp (`siege-night`) | 16 ms | 5.60 and 5.82 ms (before: 5.28 ms) | yes |
+| Step, day with both sides attacked by real zombies (`siege-day`) | 16 ms | 9.15 and 8.93 ms (before: 8.97 ms) | yes |
 | Build of the public world, median | 8 ms (U-14) | 6.3 to 7.0 ms (08-24, not repeated here) | yes |
 | `basic.pure` | limit 240 s | 121.6 s for 2,575 tests | yes |
 | `basic.repository` | no limit of its own | 30.9 s | — |
 | Frame time with a crowd | none (a report) | Measured in 08-42, because it needs a window. Median with a crowd: solo 25.1 ms with 14 zombies in view (`37e2a3a5`), host 26.3 ms with 13 and guest 20.7 ms with 12 (`fd93aa4e`). See [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md#measurements). No finding | — |
 
-The step values are from `CampaignCostTests` on commit `855cd613`. **They were not measured again on the final code.** The repairs of the review and of 08-42 changed 63 code files of the game rules after it. The only later values are from a busy PC: 13.13 ms once, and 17.3 to 28.3 ms in review round 3 for the morning with a retreat. Old and new code cost the same there, so the reviewer blamed the load. The repeat on a quiet PC that 08-40 asked for did not run, so "yes" holds for `855cd613` only. The 24 digests were equal to the list above in every run.
+The step values are the medians of two runs of `CampaignCostTests` on `6aa65dcc` (the code of `e50653d3`), 2026-12-26, 17:13 to 17:14, on a quiet PC; 47 of 47 tests passed in both. "Before" is the value on `855cd613`. The target holds for the median. The slowest single step took 37.07 ms (`siege-night`). Between the two measurements, busy PCs gave up to 28.3 ms for the morning with a retreat (review round 3); the quiet runs fit the answer of that round, that this was the load.
 
 **Rigs.** The live rows without a window drew up to 37 figures at once for one player (the median is 14), 34 of them moving, and up to 20 for the host of four players. At most 16 rigs of a kind wait for the next figure. In the measurement of 08-13 one frame needed 5.46 ms of processor time for 300 walking zombies, 6.27 ms for a mixed crowd and 13.75 to 14.06 ms for 300 that strike at once.
 

@@ -235,7 +235,7 @@ All on `420ea24852c0046c314188d4970851150d8e807a` (reviewed revision `9e3b815b`)
 - `camp.solo.repairs`, `CAMP_WAIT arrow impact on right.wall.1`: fault of the script, older than this phase. It asked for the next arrow after 1,084 ms; the bow needs 1,200 ms; it did not read the refusal.
 - `hub-navigation`, `RENDERED_HELPER_DEADLINE`: the 180 s of the row also held the copy, the import and the build (96 s), and other programs worked beside it. The repeat needed 168.5 s, so the limit was too narrow in any case.
 
-**What the pictures showed, although the rows passed.** Two agents looked at them, the second one at full size: the hint and the player list lay behind portals and trees; a portal broke with a jump, and its stones lay in the earth; the burst of a bloater flew into the earth; the banner of the rally stood behind a tree; the prompt counted the warriors of a returning squad wrongly and said "1 archers"; sun and moon stood in front of the clouds; the hint broke between a key and its action; a name label shone through the open map; a label stood without a body for a moment after joining; messages of the hub covered its title. Older faults that `dev` has too are filed as #52 and #53 (U-112).
+**What the pictures showed, although the rows passed.** Two agents looked at them, the second one at full size: the hint and the player list lay behind portals and trees; a portal broke with a jump, and its stones lay in the earth; the burst of a bloater flew into the earth; the banner of the rally stood behind a tree; the prompt counted the warriors of a returning squad wrongly and said "1 archers"; sun and moon stood in front of the clouds; the hint broke between a key and its action; a name label shone through the open map; a label stood without a body for a moment after joining; messages of the hub covered its title. Older faults that `dev` has too are filed as #52 and #53 (U-112), and that a dropped item has no picture in the world as #55.
 
 ### Second pass, declared before it starts
 
@@ -508,11 +508,23 @@ Median, p95 and slowest time in ms, then the zombies in view. The medians of the
 
 One picture of the first pass took 164.7 ms. 149 ms of it lay after a finished picture and before the next one began. In that gap the test writes its record of about 74 KB. So the drawing of the crowd did not cause it. A pause of the .NET runtime or of Windows was not recorded and is not excluded.
 
-### Cost of a game step: not measured again
+### Cost of a game step
 
-The declaration above asks for the step cost of `retreat-morning` once more on a quiet PC. **This did not run and is open.** The last quiet values are 2.10 to 8.97 ms on `855cd613`, with a target of 16 ms (U-09). After that commit 63 code files of the game rules changed. Review round 3 measured 17.3 to 28.3 ms for `retreat-morning` on a busy PC, above the target; old and new code cost the same there. So the target is met on `855cd613` and not proven on the final code.
+The declaration above asks for the step cost of `retreat-morning` once more on a quiet PC. It was measured on `6aa65dcc` (the code of `e50653d3`), 2026-12-26, 17:13 to 17:14, in a Release build with the constant DEBUG, as in 08-44. The load of the PC before the two runs was 0 to 12 % and 1 to 39 %. `CampaignCostTests` passed with 47 of 47 tests in both runs.
 
-The five headless rows named beside it did not run again on a quiet PC either. Each passed within its limit in its newest run.
+| Scene | Median, run 1 | Median, run 2 | Slowest step, run 1 and 2 |
+| --- | --- | --- | --- |
+| `night` | 1.98 ms | 1.95 ms | 2.78 and 2.75 ms |
+| `morning` | 3.14 ms | 3.59 ms | 4.90 and 5.73 ms |
+| `squad-morning` | 8.45 ms | 9.88 ms | 21.05 and 31.95 ms |
+| `night-corpses` | 2.73 ms | 2.98 ms | 3.94 and 3.67 ms |
+| `retreat-morning` | 8.42 ms | 8.74 ms | 21.48 and 30.59 ms |
+| `siege-night` | 5.60 ms | 5.82 ms | 37.07 and 28.84 ms |
+| `siege-day` | 9.15 ms | 8.93 ms | 34.95 and 30.26 ms |
+
+**The target, a median of at most 16 ms (U-09), is met on the final code.** The digests of all scenes are equal in both runs; the list is in [08-REVIEW](08-REVIEW.md#present-digests).
+
+The five headless rows named beside it did not run again on a quiet PC. Each passed within its limit in its newest run.
 
 ### Limits of this measurement
 
