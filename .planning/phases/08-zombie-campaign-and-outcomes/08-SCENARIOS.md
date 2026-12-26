@@ -417,7 +417,7 @@ A picture is taken only when the older rules of a settled view hold and no campa
 | `campaign-map-rest` | The clock plate with day, phase and stage, the sun, the strip below the action row |
 | `campaign-map-strip` | The strip with camp, portal, walls, tower, borders and the token of the player |
 | `campaign-map-open` | The large map with its names, legend and note. Wall and tower side by side on both maps |
-| `campaign-map-sun-60`, `-300`, `-560` | The sun low in the morning, high at noon and near the right edge in the evening, with its whole rim |
+| `campaign-map-sun-60`, `-300`, `-560` | The sun high at noon with its whole rim. In the morning and in the evening it is low, and trees can hide it at this place |
 | `campaign-night-blocked` | The prompt with a blocked Send and its reason in the warning colour |
 | `campaign-night-warning` | "Night is close" on the clock plate before it is dark |
 | `campaign-night-crowd` | At least three zombies in the dark in front of the wall, readable against the ground. The moon |

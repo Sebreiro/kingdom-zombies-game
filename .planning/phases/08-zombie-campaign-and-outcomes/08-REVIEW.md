@@ -151,7 +151,7 @@ Targets do not move. Step costs and the build of the public world come from Rele
 | Build of the public world, median | 8 ms (U-14) | 6.3 to 7.0 ms (08-24, not repeated here) | yes |
 | `basic.pure` | limit 240 s | 121.6 s for 2,575 tests | yes |
 | `basic.repository` | no limit of its own | 30.9 s | — |
-| Frame time with a crowd | none (a report) | A measurement of 08-42, because it needs a window. No finding | not measured yet |
+| Frame time with a crowd | none (a report) | Measured in 08-42, because it needs a window. Median with a crowd: solo 25.1 ms with 14 zombies in view (`37e2a3a5`), host 26.3 ms with 13 and guest 20.7 ms with 12 (`fd93aa4e`). See [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md#measurements). No finding | — |
 
 The step values are from `CampaignCostTests` on commit `855cd613`. Later commits changed notices and a test helper only. The 24 digests were equal to the list above in every run.
 
@@ -1526,10 +1526,10 @@ The scope of the review grew from 457 files in round 1 to 574 files at the revie
 
 Round 7 is clean on `115872090f98d36a011a00ff1d1e56d2da4ebf83`, and every finding of rounds 1 to 6 has a result that a later round accepted. Round 8 found one more fault, in a test script. Package 15 repairs it, and round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Together with B-01 that are 131 findings: 5 P1, 34 P2 and 92 P3.
 
-**The review was closed on 2026-12-26 at round 9. The window rows led to changes of code, so rounds 10 to 19 followed, and it is closed again: clean.** They brought 14 more findings, 2 P2 and 12 P3, so the sum is 145: 5 P1, 36 P2 and 104 P3. No finding is open. Every check without a window that belongs before the window rows has a pass on the reviewed code; [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) records each run, also the failed ones, and says which commit it used. The content cases and the complete `verification.rules` run once more after the window rows. If one of them or a window row asks for a change of code, a fresh reviewer reads that change.
+**The review was closed on 2026-12-26 at round 9. The window rows led to changes of code, so rounds 10 to 19 followed, and it is closed again: clean.** They brought 14 more findings, 2 P2 and 12 P3, so the sum is 145: 5 P1, 36 P2 and 104 P3. No finding is open. Every check without a window that belongs before the window rows has a pass on the reviewed code; [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) records each run, also the failed ones, and says which commit it used. After the last repair the creator asked for a short rerun. It ran on `fd93aa4e`, where only `.planning/` differs from the reviewed commit, and passed: the four basic rows, the nine content rows without a pass, and three window rows. No row asked for another change of code. The complete `verification.rules` has no result in this phase; its architecture and namespace rules passed alone.
 
 What this review does not prove:
 
-- No reviewer opened a game window. Nobody has judged a picture, a sound or the pace of the game.
+- No reviewer opened a game window. An agent judged the pictures of the window rows; no person has judged a picture, a sound or the pace of the game.
 - No run used two computers, or Windows and Linux together.
 - No person approved anything. All reviewers are agents, and the review of the creator is open.
