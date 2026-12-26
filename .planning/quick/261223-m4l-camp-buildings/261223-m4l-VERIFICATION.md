@@ -1,12 +1,12 @@
 ---
 phase: quick-261223-m4l
 verified: 2026-12-26
-verified_commit: 71bd723f
-base: cf1eecf0
-method: a fresh verifier read code, data, tests and records on b530ab76; then every selected case ran on 71bd723f
+verified_commit: b8bb53d1
+base: 69fa4d95
+method: a fresh verifier read code, data, tests and records on b530ab76, another one the merged game on 99049087; then every selected case passed on the merged game
 status: human_needed
 score: 19/19 truths verified
-final_pass: passed, 163 of 163 cases on 71bd723f
+final_pass: passed, 202 of 202 cases on the game with the zombie campaign (50fbda36; repaired places again on b8bb53d1)
 behavior_unverified: 0
 overrides_applied: 0
 gaps: []
@@ -115,6 +115,7 @@ covered_files:
   - .planning/quick/261223-m4l-camp-buildings/261223-m4l-38a-SUMMARY.md
   - .planning/quick/261223-m4l-camp-buildings/261223-m4l-38b-PLAN.md
   - .planning/quick/261223-m4l-camp-buildings/261223-m4l-38b-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-38c-SUMMARY.md
   - .planning/quick/261223-m4l-camp-buildings/261223-m4l-G-PLAN.md
   - .planning/quick/261223-m4l-camp-buildings/261223-m4l-G-SUMMARY.md
   - .planning/quick/261223-m4l-camp-buildings/261223-m4l-H-SUMMARY.md
@@ -171,7 +172,9 @@ covered_files:
   - src/godot-game/core/camp/duty/CraftDuty.cs
   - src/godot-game/core/camp/duty/ForageDuty.cs
   - src/godot-game/core/camp/duty/GatherDuty.cs
+  - src/godot-game/core/camp/duty/GuardErrand.cs
   - src/godot-game/core/camp/duty/HandGoods.cs
+  - src/godot-game/core/camp/duty/HaulBoard.cs
   - src/godot-game/core/camp/duty/HaulDuty.cs
   - src/godot-game/core/camp/duty/HuntDuty.cs
   - src/godot-game/core/camp/duty/PackRoom.cs
@@ -185,6 +188,7 @@ covered_files:
   - src/godot-game/core/camp/duty/ShelterDuty.cs
   - src/godot-game/core/camp/duty/StashMeal.cs
   - src/godot-game/core/camp/duty/StoreCarry.cs
+  - src/godot-game/core/camp/duty/SupplyTrip.cs
   - src/godot-game/core/camp/duty/UpkeepDuty.cs
   - src/godot-game/core/camp/duty/WorkFacing.cs
   - src/godot-game/core/camp/duty/WorkGround.cs
@@ -225,6 +229,14 @@ covered_files:
   - src/godot-game/core/camp/works/WorksWaiting.cs
   - src/godot-game/core/camp/works/WorkshopBench.cs
   - src/godot-game/core/camp/works/WorkshopBenchData.cs
+  - src/godot-game/core/campaign/army/AssaultDuty.cs
+  - src/godot-game/core/campaign/army/AssaultProgress.cs
+  - src/godot-game/core/campaign/army/KnownHostiles.cs
+  - src/godot-game/core/campaign/army/RallyOffer.cs
+  - src/godot-game/core/campaign/army/SideAllocation.cs
+  - src/godot-game/core/campaign/zombies/ContactSlots.cs
+  - src/godot-game/core/campaign/zombies/NearThreats.cs
+  - src/godot-game/core/campaign/zombies/ZombieShots.cs
   - src/godot-game/core/combat/CampCombatFixture.cs
   - src/godot-game/core/combat/CampJobsFixture.cs
   - src/godot-game/core/combat/RunCombat.cs
@@ -241,10 +253,10 @@ covered_files:
   - src/godot-game/core/inventory/InventoryCellSearch.cs
   - src/godot-game/core/inventory/RunExternalAccess.cs
   - src/godot-game/core/inventory/RunInventory.cs
-  - src/godot-game/core/inventory/RunInventoryIndex.cs
   - src/godot-game/core/population/AppearanceState.cs
   - src/godot-game/core/population/RunSurvivor.cs
   - src/godot-game/core/projections/CampProjections.cs
+  - src/godot-game/core/projections/HostileProjections.cs
   - src/godot-game/core/projections/RunActionDispatch.cs
   - src/godot-game/core/projections/RunProjections.cs
   - src/godot-game/core/session/SessionAuthority.cs
@@ -270,6 +282,21 @@ covered_files:
   - src/godot-game/game/content/config/time.json
   - src/godot-game/game/content/fixtures/crowds.json
   - src/godot-game/game/content/fixtures/world-states.json
+  - src/godot-game/game/content/pack-index.json
+  - src/godot-game/game/content/packs/bodies-a.json
+  - src/godot-game/game/content/packs/bodies-b.json
+  - src/godot-game/game/content/packs/bodies-c.json
+  - src/godot-game/game/content/packs/camp-buildings.json
+  - src/godot-game/game/content/packs/compatibility.json
+  - src/godot-game/game/content/packs/corpses-wildlife.json
+  - src/godot-game/game/content/packs/defenses.json
+  - src/godot-game/game/content/packs/delivery.json
+  - src/godot-game/game/content/packs/items-25-29.json
+  - src/godot-game/game/content/packs/text-data.json
+  - src/godot-game/game/content/packs/ui-camp.json
+  - src/godot-game/game/content/packs/ui-inventory.json
+  - src/godot-game/game/content/packs/ui-legacy-stash.json
+  - src/godot-game/game/content/packs/ui-map-warnings.json
   - src/godot-game/game/content/schema/fields-buildings.json
   - src/godot-game/game/content/schema/fields-economy.json
   - src/godot-game/game/content/schema/fields-foundation.json
@@ -319,6 +346,7 @@ covered_files:
   - src/godot-game/game/foundation/camp/FoundationCampQuote.cs
   - src/godot-game/game/foundation/camp/FoundationCampRoster.cs
   - src/godot-game/game/foundation/camp/FoundationCampSites.cs
+  - src/godot-game/game/foundation/camp/cues/CampArcher.cs
   - src/godot-game/game/foundation/camp/cues/CampArcherArt.cs
   - src/godot-game/game/foundation/camp/cues/CampArtCatalog.cs
   - src/godot-game/game/foundation/camp/cues/CampArtJson.cs
@@ -326,9 +354,11 @@ covered_files:
   - src/godot-game/game/foundation/camp/cues/CampArtModel.cs
   - src/godot-game/game/foundation/camp/cues/CampArtReader.cs
   - src/godot-game/game/foundation/camp/cues/CampArtScale.cs
+  - src/godot-game/game/foundation/camp/cues/CampArtSprite.cs
   - src/godot-game/game/foundation/camp/cues/CampArtTree.cs
   - src/godot-game/game/foundation/camp/cues/CampBuildingArt.cs
   - src/godot-game/game/foundation/camp/cues/CampBuildingReader.cs
+  - src/godot-game/game/foundation/camp/cues/CampCue.cs
   - src/godot-game/game/foundation/camp/cues/CampCueReadback.cs
   - src/godot-game/game/foundation/camp/cues/CampInsideLabel.cs
   - src/godot-game/game/foundation/camp/cues/CampSawStrokes.cs
@@ -353,6 +383,10 @@ covered_files:
   - src/godot-game/game/foundation/camp/tabs/CampSiteRows.cs
   - src/godot-game/game/foundation/camp/tabs/CampWorkshopPanel.cs
   - src/godot-game/game/foundation/camp/tabs/FoundationSitePanel.cs
+  - src/godot-game/game/foundation/campaign/PortalStage.cs
+  - src/godot-game/game/foundation/campaign/RallyFlag.cs
+  - src/godot-game/game/foundation/campaign/surfaces/CampaignArt.cs
+  - src/godot-game/game/foundation/campaign/surfaces/RallyBanner.cs
   - src/godot-game/game/foundation/hud/FoundationHud.cs
   - src/godot-game/game/foundation/hud/HudPaneActions.cs
   - src/godot-game/game/foundation/hud/HudPaneAlarm.cs
@@ -366,11 +400,14 @@ covered_files:
   - src/godot-game/game/foundation/inventory/InventoryPaneFigure.cs
   - src/godot-game/game/foundation/inventory/InventoryScreenFrames.cs
   - src/godot-game/game/foundation/network/FoundationProtocol.cs
+  - src/godot-game/game/foundation/network/HostileRows.cs
+  - src/godot-game/game/foundation/network/LanDiscoveryService.cs
   - src/godot-game/game/foundation/rig/RigActor.cs
   - src/godot-game/game/foundation/rig/RigBeat.cs
   - src/godot-game/game/foundation/rig/RigBeatKind.cs
   - src/godot-game/game/foundation/rig/RigFacts.cs
   - src/godot-game/game/foundation/rig/RigHands.cs
+  - src/godot-game/game/foundation/rig/RigLibrary.cs
   - src/godot-game/game/foundation/rig/RigMix.cs
   - src/godot-game/game/foundation/rig/RigMotion.cs
   - src/godot-game/game/foundation/rig/RigNames.cs
@@ -415,7 +452,7 @@ covered_files:
   - src/godot-game/game/inspection/viewer/ResourceScenes.cs
   - src/godot-game/game/inspection/world/WorldMapScene.cs
   - src/godot-game/game/inspection/world/WorldPortalScene.cs
-covered_digest: "v4:sha256:3db0d2d1683ef2c7b60352e6e3e4e21b919cbeea926440303d7aaca00279de02"
+covered_digest: "v4:sha256:32ca23d7f88ca6bfddf4380a0ae0ddf4628974da828645a9a5ccce261dea1bed"
 human_verification:
   - test: "Listen to the four new sounds: camp.bell, saw.stroke (five variants), workshop.work, forage.dig"
     expected: "Each fits what it stands for, and the saw does not get on your nerves over a whole day"
@@ -433,37 +470,37 @@ human_verification:
 
 # Quick task 261223-m4l: camp buildings. Verification
 
-**The code delivers what the creator asked for.** No stub, no dead rule and no balance number in the rule code was found. The three buildings, the three jobs, the night, the bell, foraging, the job list and the tooltip are wired from the configuration to the screen. **All 163 selected cases passed on `71bd723f`** ([final pass](#final-pass)). The status stays `human_needed`, because four points need a person ([list](#human-verification)). None of them blocks the pull request.
+**The code delivers what the creator asked for.** No stub, no dead rule and no balance number in the rule code was found. The three buildings, the three jobs, the night, the bell, foraging, the job list and the tooltip are wired from the configuration to the screen. **All 202 selected cases passed on the game with the zombie campaign** ([final pass](#final-pass)). The status stays `human_needed`, because four points need a person ([list](#human-verification)). None of them blocks the pull request.
 
-The tables were written by reading `b530ab76`. After it came the merges of `dev` (#48 and #49) and the repairs of rows L, M and N and of the ground line (U-53 to U-55). Fresh reviews checked these repairs, and the final pass ran on the result.
+The tables were written by reading `b530ab76`. After it came the merges of `dev` (#48 and #49) and the repairs of rows L, M and N and of the ground line (U-53 to U-55). Fresh reviews checked these repairs. On 2026-12-26 the zombie campaign (#37) was merged in, and a second fresh verifier compared all 19 truths, the key links and the rules of section 17.9 with the code of `99049087`. All 19 hold. Four of them changed on purpose through U-65 and five through U-61 and U-66. The remarks of this verifier became U-74 and U-75, and the line numbers in the tables below are those of `b8bb53d1`.
 
 Paths: `core/` and `game/` stand for `src/godot-game/core/` and `src/godot-game/game/`. Test classes are in `src/godot-game/tests/verification/`.
 
 ## Observable truths
 
-"Verified" means: read in code, data, wiring and tests. The .NET tests named here passed on `27538724` (2121 of 2121). They passed again on `71bd723f` in the final pass.
+"Verified" means: read in code, data, wiring and tests. The .NET tests named here passed on `27538724` (2121 of 2121). They passed again on `71bd723f` and, with the tests of the zombie campaign, on `b8bb53d1` (3866 of 3866).
 
 | # | A player sees | Status | Evidence |
 | --- | --- | --- | --- |
 | 1 | The places are the only limit on people: 6/8/10 and 10/20/30 | VERIFIED | `jobs.json` 37-41, `buildings.json` 41, 56, 71; `core/camp/sites/CampBuildingSites.cs` 112; `RunCampPeople.cs` 162; `CampEconomyActions.cs` 130. Tests: `CampPlacesTests.Places_OfMainAndBarracks_AddUp`, `CampPopulationTests.Phase07_E060_MorePeopleThanPlacesKeepsEverybody` |
-| 2 | A new run has 6 people and the new stash | VERIFIED | `run.json` 4, 21, 45-49. Test: `SurvivorsInventoryTests` (6 people, 29 items; summary 36) |
+| 2 | A new run has 6 people and the new stash | VERIFIED | `run.json` 4, 20, 44-48. Test: `SurvivorsInventoryTests` (6 people, 29 items; summary 36) |
 | 3 | Barracks, sawmill and workshop are ordered at fixed sites, built, upgraded, damaged, repaired, rebuilt | VERIFIED | Sites `buildings.json` 6-24 (-6.7, 6.6, 13.1); `CampBuildActions.cs`; panel `CampSiteFlow.cs`. Tests: `CampBuildingTests.Building_WholeLife_IsOrderedByAPlayerAndDoneByWorkers`, `Building_HitByAnArrow_LosesHealth` |
-| 4 | At night everyone but guards and players is inside, safe and not drawn; labels count them | VERIFIED | `ShelterDuty.cs` 34, 59; `CampShelter.cs` 47, 76; `SessionRevisions.cs` 97, 171; `RunProjections.cs` 58; `RunCombat.cs` 225; label `CampInsideLabel.cs` 44. Tests: `CampNightTests`, `CampNightRestTests.Sleeper_ZombieBesideIt_IsNotHitAndDoesNotFight`, `CampBuildingCueTests.Label_StandsOverItsBuilding` |
-| 5 | The bell calls everyone but guards; they arm, defend and go back after 20 calm seconds | VERIFIED | `CampWorkActions.cs` 29; `AlarmWatch.cs` 35, 57; `AlarmDuty.cs` 60; `AlarmBorrow.cs` 81; button `CampBellBlock.cs` 25; sign `HudPaneAlarm.cs` 48; notice `CampSiteFlow.cs` 215. Tests: `CampBellTests.Alarm_QuietCamp_EndsAfterTwentySeconds`, `CampBellWeaponTests.Bell_AtTheStash_GivesTheStrongestWeapon`, `CampBellReturnTests.AlarmEnds_BorrowedWeaponsGoBackAndOwnThingsStay` |
-| 6 | Lumberjacks 2/4/6 make wood by day into the sawmill store and carry it in the evening | VERIFIED | `buildings.json` 86-119, 140-141; `CampSawmill.cs` 32, 126; `SawDuty.cs` 81, 258. Tests: `CampSawmillTests.Wood_IsMadeInSixtySecondsOfOneLumberjack`, `CampSawmillCarryTests.Carry_TwelveWood_AreThreeTrips` |
+| 4 | At night everyone but guards and players is inside, safe and not drawn; labels count them | VERIFIED | `ShelterDuty.cs` 36, 62; `CampShelter.cs` 48, 77; `SessionRevisions.cs` 115, 212; `RunProjections.cs` 67; `RunCombat.cs` 101, 422; label `CampInsideLabel.cs` 44. Tests: `CampNightTests`, `CampNightRestTests.Sleeper_ZombieBesideIt_IsNotHitAndDoesNotFight`, `CampDawnTests` (12, people stay inside at dawn while a zombie is near), `CampBuildingCueTests.Label_StandsOverItsBuilding` |
+| 5 | The bell calls everyone but guards; they arm, defend and go back after 20 calm seconds | VERIFIED | `CampWorkActions.cs` 29; `AlarmWatch.cs` 35, 57; `AlarmDuty.cs` 61; `AlarmBorrow.cs` 81; button `CampBellBlock.cs` 25; sign `HudPaneAlarm.cs` 48; notice `CampSiteFlow.cs` 216. Tests: `CampBellTests.Alarm_QuietCamp_EndsAfterTwentySeconds`, `CampBellWeaponTests.Bell_AtTheStash_GivesTheStrongestWeapon`, `CampBellReturnTests.AlarmEnds_BorrowedWeaponsGoBackAndOwnThingsStay` |
+| 6 | Lumberjacks 2/4/6 make wood by day into the sawmill store and carry it in the evening | VERIFIED | `buildings.json` 86-119, 140-141; `CampSawmill.cs` 32, 127; `SawDuty.cs` 82, 260. Tests: `CampSawmillTests.Wood_IsMadeInSixtySecondsOfOneLumberjack`, `CampSawmillCarryTests.Carry_TwelveWood_AreThreeTrips`, `Evening_ZombieAtTheSawmill_TheCrewStaysInsideUntilItIsGone` |
 | 7 | A working sawmill shows a moving saw and sounds | VERIFIED (the sound itself: by ear) | `CampBuildingArt.cs` 81; `SoundCamp.cs` 29; `CharacterSounds.cs` 58. Tests: `CampSoundTests.Saw_EveryStroke_HasOneSound`, `CampBuildingCueTests.Saw_Picture_FollowsTheWorksRow` |
 | 8 | One click queues a workshop product; the master fetches wood, works by day, carries in the evening | VERIFIED | `buildings.json` 134-177; `CampWorkActions.cs` 59, 89; `BenchWork.cs`; `CraftDuty.cs` 172, 232; `CampWorkshopPanel.cs` 187-213. Tests: `CampWorkshopQueueTests.NinthClick_IsRefusedUntilAPlaceIsFree`, `CampWorkshopTests.Night_StopsTheWorkUntilTheMorning`, `CampWorkshopCarryTests.FullDay_FiveProductsFromFifteenWood` |
-| 9 | Only workers with a hammer build, repair and clear | VERIFIED | `jobs.json` 121-125, 268; `BuildDuty.cs` 47-57. Tests: `CampHammerTests` (3) |
+| 9 | Only workers with a hammer build, repair and clear | VERIFIED | `jobs.json` 121-125, 268; `BuildDuty.cs` 49-59. Tests: `CampHammerTests` (3) |
 | 10 | Making someone unemployed is free and never refused | VERIFIED | `jobs.json` 64. Test: `CampRoleChangeTests.RoleChange_ToUnemployed_IsFreeAndNeverFull` |
 | 11 | A job change works wherever the person is | VERIFIED | `CampEconomyActions.cs` 219; `CampWorkStop.cs` 71; the old refusal is gone from the code. Tests: `CampJobChangeTests` (13), `CampRoleChangeTests.RoleChange_FarSurvivor_IsAccepted` |
 | 12 | A gatherer with nothing to pick searches outside the camp | VERIFIED | `buildings.json` 189-218; `ForageDuty.cs` 42; `ForageSearch.cs`. Tests: `CampForagingTests.Trip_GoesOutsideTheNearerBorder`, `CampForageSearchTests.Find_ComesToTheStash` |
-| 13 | Hammer (14) and axe (22) are weapons and wear only in a fight | VERIFIED | `combat.json` 84-96; `CombatDefinitionsReader.cs` 65. Test: `CampToolTests.Tool_InAFight_StrikesWithItsOwnRowAndWearsOnAHit` |
-| 14 | The People tab is a job list with minus and plus | VERIFIED | `CampJobBoard.cs`; `CampJobList.cs` 179-184; `CampPeopleTab.cs` 206. Tests: `CampJobBoardTests` (5), `CampPeoplePickTests` (9) |
+| 13 | Hammer (14) and axe (22) are weapons and wear only in a fight | VERIFIED | `combat.json` 84-96; `CombatDefinitionsReader.cs` 88. Test: `CampToolTests.Tool_InAFight_StrikesWithItsOwnRowAndWearsOnAHit` |
+| 14 | The People tab is a job list with minus and plus | VERIFIED | `CampJobBoard.cs`; `CampJobList.cs` 179-184; `CampPeopleTab.cs` 206. Tests: `CampJobBoardTests` (5), `CampPeoplePickTests` (10) |
 | 15 | The item tooltip shows damage and armor | VERIFIED | `InventoryItemFacts.cs` 42, 46; `FoundationInventoryGrid.cs` 177. Test: `InventoryItemFactsTests.Lines_WeaponOrArmor_HasItsNumber` |
 | 16 | The numbers of the rules come from configuration files | VERIFIED | No balance number in the new rule files. A few presentation times are in client code, see Anti-patterns |
-| 17 | A saved run keeps buildings, people inside, stores, queue and alarm; an old save is refused | VERIFIED | `RunSnapshotCodec.cs` 46, 104; `RunCampWorks.cs`. Tests: `CampWorksSnapshotTests` (3), `CampWorksRefusalTests` (8) |
+| 17 | A saved run keeps buildings, people inside, stores, queue and alarm; an old save is refused | VERIFIED | `RunSnapshotCodec.cs` 47, 107; `RunCampWorks.cs`. Tests: `CampWorksSnapshotTests` (3), `CampWorksRefusalTests` (9) |
 | 18 | The inspection hub shows the People sample as the job list | VERIFIED | `game/inspection/camp/CampPeopleStage.cs`; `camp-panels.json`. Test: `CampPeopleSampleTests.PeopleSamples_Document_HoldsNineStates` |
-| 19 | A guest sees and does the same as the host | VERIFIED | Wire: `FoundationCampProtocol.cs` 20, 45-47, 132. Tests: `CampBellTests.Ring_ByAGuest_BothPlayersGetTheAlarm`, `CampWorksWireTests`; `camp.lan` (4), `survivors.lan` (3) and `lan-checks` G2 to G4 (10) passed with a window on `71bd723f`, `camp.lan.purchase` too |
+| 19 | A guest sees and does the same as the host | VERIFIED | Wire: `FoundationCampProtocol.cs` 23, 48, 132. Tests: `CampBellTests.Ring_ByAGuest_BothPlayersGetTheAlarm`, `CampWorksWireTests`; `camp.lan` (4), `survivors.lan` (3) and `lan-checks` G2 to G4 (10) passed with a window on `71bd723f`, `camp.lan.purchase` too |
 
 **Score: 19 of 19.** No truth failed.
 
@@ -476,10 +513,10 @@ All artifacts of the master plan exist and have real content, except one: `26122
 | From | To | Status |
 | --- | --- | --- |
 | `RunCampPeople.cs` 162 | `CampBuildingSites.Places` | WIRED |
-| `RunCampPolicy.cs` 212, 217, 235, 286, 302, 306 | shelter, alarm, forage, saw, craft | WIRED |
+| `RunCampPolicy.cs` 218, 223, 239, 285, 296, 300 | shelter, alarm, forage, saw, craft | WIRED |
 | `RunCampWorks.cs` 33-36 | alarm, sawmill, bench, forage search | WIRED |
-| `RunCombat.cs` 23, 225; `RunDamage.cs` 19; `RunProjectiles.cs` 250; `RunExternalAccess.cs` 113 | people inside are out of reach | WIRED |
-| `CampActionRows.cs` 17-23 | `RunCampActions.cs` 69-71, `RunActionDispatch.cs` 47-49 | WIRED (bell, craft, take back) |
+| `RunCombat.cs` 28, 101, 422; `NearThreats.cs` 26; `ZombieShots.cs` 154; `RunDamage.cs` 19; `RunProjectiles.cs` 295; `RunExternalAccess.cs` 113 | people inside are out of reach | WIRED |
+| `CampActionRows.cs` 17-23 | `RunCampActions.cs` 70-72, `RunActionDispatch.cs` 47 | WIRED (bell, craft, take back) |
 | public `Works` rows | labels, panels, saw, sounds | WIRED |
 
 ## Requirements coverage
@@ -493,13 +530,13 @@ All artifacts of the master plan exist and have real content, except one: `26122
 
 ## Decisions and specification
 
-**CONTEXT.md.** Every decision of the creator is honoured. One of Claude's own choices changed later: with nobody unemployed, a job row keeps its price and the reason stands on the Unemployed row (U-15, U-34). Backlog item 999.19 is in `ROADMAP.md` line 816.
+**CONTEXT.md.** Every decision of the creator is honoured. One of Claude's own choices changed later: with nobody unemployed, a job row keeps its price and the reason stands on the Unemployed row (U-15, U-34). Backlog item 999.19 is in `ROADMAP.md` line 901.
 
 **Section 17.9 against the code.** Fourteen rules were compared, and all agree:
 
 | Rule | Code |
 | --- | --- |
-| The main building takes the rest when all is full | `CampShelter.cs` 76 |
+| The main building takes the rest when all is full | `CampShelter.cs` 77 |
 | A destroyed main building has no bell | `CampWorkActions.cs` 234 |
 | 20 calm seconds, 30 u | `AlarmWatch.cs` 35, 57 |
 | A stash weapon only when it is stronger; club before bow | `AlarmBorrow.cs` 81 |
@@ -507,7 +544,7 @@ All artifacts of the master plan exist and have real content, except one: `26122
 | Queue of 8 | `CampWorkActions.cs` 205 |
 | An old click takes nothing else back | `CampWorkActions.cs` 89 |
 | Wood is used when the product is finished | `WorkshopBench.cs` (`Finished`) |
-| No recipe above the wood store | `CampBuildingRulesReader.cs` 110-111 |
+| No recipe above the wood store | `CampBuildingRulesReader.cs` 112-113 |
 | No search without room, daylight and a safe way | `ForageDuty.cs` 83 |
 | Making room: not at night or in an alarm | `PackRoom.cs` 54 |
 | Making room: order of the helps, hands last | `PackRoom.cs` 146-178 |
@@ -518,7 +555,7 @@ All artifacts of the master plan exist and have real content, except one: `26122
 
 | Record | Problem |
 | --- | --- |
-| U-10 | It says that the hammer is checked only when a worker is idle. The code checks it in every decision (`BuildDuty.cs` 55), and 17.9 says "also in the middle of a task". Row 15b changed it (`965f7abc`). U-10 needs a note |
+| U-10 | It says that the hammer is checked only when a worker is idle. The code checks it in every decision (`BuildDuty.cs` 57), and 17.9 says "also in the middle of a task". Row 15b changed it (`965f7abc`). U-10 needs a note |
 | U-07 | It says "Filed, not fixed" about #45. `0d7be620` fixed it. U-07 needs a note |
 | U-15 | Changed by U-34, without a note in U-15 |
 | U-04 | It says that the two old words in the configuration are "named in the pull request". The draft does not name them |
@@ -532,7 +569,7 @@ Checked line by line against the draft of 2026-12-25. **Wrong or imprecise, and 
 
 | Draft line | Claim | Right |
 | --- | --- | --- |
-| 64 | "... or select a person and press plus" moves a person between jobs | Wrong. Plus takes only unemployed people (`CampJobBoard.cs` 146 and `Pick`). A selected person who has a job is not moved. It is always minus, then plus; the selection only says who goes first |
+| 64 | "... or select a person and press plus" moves a person between jobs | Wrong. Plus takes only unemployed people (`CampJobBoard.cs` 147 and `Pick`). A selected person who has a job is not moved. It is always minus, then plus; the selection only says who goes first |
 | 53 | The label over the sawmill shows the people inside and the wood | The label shows only "People inside n" (`CampInsideLabel.cs` 74-76). The wood stands in the panel of the sawmill (E) |
 | 54 | "the progress bar runs" | There is no bar. The first product of the queue shows a percent number (`CampBenchLines.cs` 189-196) |
 | 57 | The gatherer "brings something home" | Not each time: 7 of 19 parts of the draw are "nothing" (`buildings.json` 189-218), so about every third search is empty. It then searches again |
@@ -569,7 +606,24 @@ The final pass closes what these runs left open: the cases with a window after `
 
 ## Final pass
 
-On 2026-12-26, 06:30 to 12:00 local time, on `71bd723f0fd416105be62f5463de9feea58a357e`, the last commit that changes the game, a test or a tool. Windows, one run at a time. Every report says that the tree was clean and that no source changed.
+The game with the zombie campaign. One complete run on `50fbda36`; the failed cases and the cases of the repaired places again on `b8bb53d1`, the last commit that changes the game, a test or a tool (U-68). The causes and all reports are in the [summary of row 38c](261223-m4l-38c-SUMMARY.md).
+
+| What | Passed | Reports |
+| --- | --- | --- |
+| Camp, solo and LAN, with a window | 14/14 | `c74a680a`, `fa3ff975` |
+| Zombie campaign, solo and LAN, with a window | 10/10 | `13f6e442`, `ff22fb87` |
+| Survivors, solo and LAN, with a window | 9/9 | `fcfab7a3`, `33a8af27` |
+| Inspection pages and hub, with a window | 36/36 | `4511bf0a`, `afe2f726`, `91e4f654`, `acd3a51c`, `e9eef52d` |
+| LAN and gameplay checks, with a window | 19/19 | `5b75d8d4`, `e3246668` |
+| Camp, campaign and survivors without a window, packaged game | 49/49 | `a76c2a99`, `2a8b4611`, `6f7394a1`, `78d28a3f`, `6ada2484` |
+| Assets and content | 30/30 | `1945a8dc`, `bff712f8`, `aee40b06`, `521fd247`, `8e4deb92` |
+| LAN and gameplay checks without a window | 25/25 | `77f90f3c`, `2e8983bc`, `7a69bcb4`, `c854bea8`, `6d19f0f6` |
+| Tests of the test tools (`verification`) | 6/6 | `52114569`, `2363a69d`, `9a2deba3`, `f9f17874`, `29171e84`; `46157045` with `113bee55` |
+| `--pr`, with 3866 .NET tests | 4/4 | `339b0658` |
+
+### Before the merge of the zombie campaign
+
+On 2026-12-26, 06:30 to 12:00 local time, on `71bd723f0fd416105be62f5463de9feea58a357e`, the last such commit before the merge. Windows, one run at a time. Every report says that the tree was clean and that no source changed.
 
 | What | Passed | Reports |
 | --- | --- | --- |

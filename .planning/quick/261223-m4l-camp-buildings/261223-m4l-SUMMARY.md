@@ -4,7 +4,7 @@ plan: 00
 subsystem: camp-people-items-presentation
 tags: [barracks, sawmill, workshop, bell, night, jobs, foraging, items, people-tab, tooltip, performance]
 status: complete
-requires: [quick-261222-i0x, quick-261222-q4v, quick-261223-0ji]
+requires: [quick-261222-i0x, quick-261222-q4v, quick-261223-0ji, phase-08]
 provides:
   - "Barracks, sawmill and workshop at fixed places of the camp"
   - "The places of the camp are the only limit on people: main building 6/8/10, barracks 10/20/30"
@@ -37,9 +37,19 @@ The camp has three new buildings, three new jobs and a bell, and its people slee
 | Hammer and axe do damage | 14 and 22. They wear only in a fight | 02, 05 |
 | A good interface for many jobs and people | A job list with minus and plus in the People tab | 19, 21 |
 | Damage and armor in the item tooltip | `Damage n`, `Armor n%` | 23 |
-| Zombies attack the buildings | Not here. The code that chooses the target of a zombie exists only on the branch of the zombie campaign; roadmap item 999.19 holds it | 01 |
+| Zombies attack the buildings | Not here. The creator put it on the backlog (roadmap item 999.19). Until then the zombies of the campaign walk past the three buildings; only arrows and spit that meet one on their way damage it (U-74) | 01 |
 
 All numbers are in configuration files (`buildings.json`, `jobs.json`, `run.json`, `items.json`, `combat.json`).
+
+## Together with the zombie campaign
+
+The creator decided that the zombie campaign (#37) goes into `dev` first. It was merged into this branch on 2026-12-26. Where both branches had a rule, section 17.9 says which one holds:
+
+- At dawn people stay inside while a zombie is near the door. The people list, the barracks and a waiting order say why, and the bell calls them out. Lumberjacks stay in the sawmill in the same way in the evening (U-65, U-72, U-75).
+- A defender goes to the guard post nearest to the nearest zombie that the players can know of (U-61, U-66).
+- Minus takes a warrior at home before one who is out with the squad (U-64).
+- People who flee close together share one "Danger" sign (U-69).
+- The LAN protocol number is 6 and the number of the saved state is 2 (U-63).
 
 ## Older faults repaired on the way
 
@@ -57,22 +67,21 @@ Three older faults were filed and not repaired: #46 and #47 (saved runs, U-24) a
 
 ## Reviews
 
-Every group of rows was reviewed by a fresh agent (reviews A to J), and the findings were repaired in rows 09b, 12b, 15b, 16b, 17b, 18b to 18d, 19b, 22b, 23b and G to K. A separate agent then compared the code with the request, the plan and the specification; it found no gap in the game. After that, pictures of the real game showed seven more flaws. Fix row L and two later repairs closed them; reviews found one of the repairs incomplete, and fix rows M and N closed that. A last review (O) of the repairs on the ground line asked for a stronger test and the same repair in the inspection hub; both are done. The final pass ran on the result, with the merges of `dev` (#48 and #49).
+Every group of rows was reviewed by a fresh agent (reviews A to J), and the findings were repaired in rows 09b, 12b, 15b, 16b, 17b, 18b to 18d, 19b, 22b, 23b and G to K. A separate agent then compared the code with the request, the plan and the specification; it found no gap in the game. After that, pictures of the real game showed seven more flaws. Fix row L and two later repairs closed them; reviews found one of the repairs incomplete, and fix rows M and N closed that. A last review (O) of the repairs on the ground line asked for a stronger test and the same repair in the inspection hub; both are done. The final pass ran on the result, with the merges of `dev` (#48 and #49). After the merge with the zombie campaign three more fresh reviews read the merged game. They asked for the rules at dawn and at the bell, and for the words and signs of U-69 and U-72; all of it is done.
 
 ## Checks
 
-All 163 selected cases passed on `71bd723f` on 2026-12-26: 67 with a game window and 96 without one. Three runs failed at first, two on time while another session built on the same PC and one because of its own script (U-58); each passed in a repeat.
+All 202 selected cases passed on the game with the zombie campaign on 2026-12-26: 88 with a game window and 114 without one. One complete run was done; the failed cases and the cases of the repaired places ran again on `b8bb53d1` (U-68). No failure came from the rules of the game. Before the merge all 163 cases of that time had passed on `71bd723f`.
 
 | Check | Result |
 | --- | --- |
-| `check.cjs --pr` | 4/4, with 2288 of 2288 .NET tests |
-| Selected cases | 163 of 163 |
-| Self-tests of the scenario drivers | 464 of 464 and 197 of 197 |
-| Self-tests of the test tools | 73 of 73 and 8 of 8 |
+| `check.cjs --pr` | 4/4, with 3866 of 3866 .NET tests |
+| Selected cases | 202 of 202 |
+| Self-tests of the scenario drivers and the catalog | 1091 of 1091 |
 | Asset bindings | 180 valid |
 | Four art and sound generators | their files are current |
 
-The reports are in the [summary of row 38b](261223-m4l-38b-SUMMARY.md).
+The reports are in the [summary of row 38c](261223-m4l-38c-SUMMARY.md), those of the pass before the merge in the [summary of row 38b](261223-m4l-38b-SUMMARY.md).
 
 ## What is left for a person
 
