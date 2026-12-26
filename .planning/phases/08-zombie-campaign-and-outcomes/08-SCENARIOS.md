@@ -598,7 +598,7 @@ Each of the 13 rendered checks and 3 backstops of [08-UI-SPEC.md](08-UI-SPEC.md)
 | 1 strip readable, also under the damage tint | `campaign.solo.map`; tint in `campaign.solo.defeat` | geometry by judge, picture looked at |
 | 2 height of the roster with its 24 px font | `campaign.lan.night` | judges `rosterFits` and `rosterBottom`; the measured lower edge is in the evidence as `roster` |
 | 3 prompt on the ground, with loot and work cues, 120 px form | `campaign.solo.rally` | judge `uncovered`, picture |
-| 4 night readable | `campaign.solo.night` | picture |
+| 4 night readable | `campaign.solo.night`; a badly damaged portal at night in `camp.solo.night` (`night-portal-damaged`) | picture, judge `stageLook` for the portal |
 | 5 sun and moon near the edges, sun rim | `campaign.solo.map` (sun), `campaign.solo.night` (moon) | position from `Sky`, picture |
 | 6 parallax without a gap at both map ends | `campaign.solo.victory`, after Continue | picture at both ends |
 | 7 real widths of bold and Display text | `campaign.solo.map`, `campaign.solo.victory`, `campaign.solo.defeat` | judge `textFits` |

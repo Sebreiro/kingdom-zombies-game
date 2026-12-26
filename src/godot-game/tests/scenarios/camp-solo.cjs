@@ -2091,8 +2091,22 @@ async function nightCase(state) {
   await walkTo(state, peer, portalX, ViewSubunits - 3000);
   const portal = await shot(state, peer, 'night-portal', row => known(row)
     && (row.campArt ?? []).includes('right.portal.1:active'));
+  const damaged = await damagedAtNight(state, peer);
   return run.finish(state, 'camp.solo.night', [peer], start, {hunter, carcass, ends, lead, hunterX, nightfall,
-    nightCues, interrupted, span, dawn: dawn.length, steps: state.steps}, [carcassShot, cueShot, portal]);
+    nightCues, interrupted, span, dawn: dawn.length, steps: state.steps}, [carcassShot, cueShot, portal, damaged]);
+}
+
+// The same portal badly damaged, in the dark: its loop and its stones. The row ends with this picture, before the
+// defenders that the hit calls come 2,000 ms later.
+async function damagedAtNight(state, peer) {
+  // campaign-window.cjs needs this file, so it is loaded here and not at the start.
+  const {stageLook} = require('./campaign-window.cjs');
+  const id = 'right.portal.1';
+  const portalOf = row => world(row).Portals.find(entry => entry.Id === id);
+  const {Health, Maximum} = portalOf(run.last(peer).input);
+  await run.fixture(state, peer, {action: 'fixture-portal-attack', Target: id, Damage: Health - Math.floor(Maximum * 0.35)});
+  return shot(state, peer, 'night-portal-damaged', (row, draw) => world(row).Clock.Night && stageLook(draw, id) === null
+    && row.campaign.Portal.find(entry => entry.Id === id).Stage === 'BadlyDamaged');
 }
 
 // ---------------------------------------------------------------------------------------------------------------
