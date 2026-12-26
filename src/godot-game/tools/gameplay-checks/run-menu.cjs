@@ -13,7 +13,7 @@ const LINUX_KEYS = Object.freeze({escape: 'Escape', tab: 'Tab', enter: 'Enter', 
   down: 'Down'});
 // Every action of the controls page has two fields, named after it.
 const ACTIONS = ['MoveLeft', 'MoveRight', 'Sprint', 'Jump', 'Attack', 'Interact', 'Inventory', 'Rotate', 'QuickMove',
-  'Split', 'Food1', 'Food2', 'Food3', 'Food4'];
+  'Split', 'Food1', 'Food2', 'Food3', 'Food4', 'Map'];
 /** The names of the menu's controls, which an observation reports as the focused control. */
 const CONTROLS = Object.freeze(['Resume', 'Sound', 'Controls', 'Leave', 'Quit', 'Master', 'Effects', 'Ambience', 'Music',
   'Mute', 'Reset', 'Back', 'Stay', 'Confirm', ...ACTIONS.flatMap(action => [action + 'Primary', action + 'Secondary'])]);
