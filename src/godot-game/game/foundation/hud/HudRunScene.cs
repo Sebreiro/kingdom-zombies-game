@@ -284,12 +284,15 @@ internal sealed class HudRunScene : IDisposable
         DressRoster(theme: _art.Theme);
     }
 
-    /// <summary>Gives the hint of the scene the box of the HUD. The room for its text stays as it was.</summary>
+    /// <summary>
+    /// Gives the hint of the scene the box and the layer of the HUD. The room for its text stays as it was.
+    /// </summary>
     private void DressHint(Theme theme)
     {
         _gateway.RequireThread();
         Label hint = _root.GetNode<Label>(path: "Hint");
         hint.Theme = theme;
+        hint.ZIndex = HudPaneCover.HudLayer;
         var box = new StyleBoxFlat
         {
             BgColor = _boxFill,
@@ -306,12 +309,15 @@ internal sealed class HudRunScene : IDisposable
         Place(control: hint, at: HudPaneVitals.HintFrame(top: HudState.ClockPlate(lines: 1).hintTop));
     }
 
-    /// <summary>Gives the player list of the scene the box of the HUD, drawn around the rows that are shown.</summary>
+    /// <summary>
+    /// Gives the player list of the scene the layer and the box of the HUD, drawn around the rows that are shown.
+    /// </summary>
     private void DressRoster(Theme theme)
     {
         _gateway.RequireThread();
         VBoxContainer roster = _root.GetNode<VBoxContainer>(path: "Roster");
         roster.Theme = theme;
+        roster.ZIndex = HudPaneCover.HudLayer;
         roster.Position = new Vector2(x: 936, y: 4);
         roster.Draw += () => BackRoster(roster: roster);
         roster.SortChildren += roster.QueueRedraw;

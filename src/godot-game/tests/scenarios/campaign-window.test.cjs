@@ -88,6 +88,10 @@ test('MapNumbers_Judge_AreThoseOfTheView', () => {
   const palette = sourceFile('StylePalette.cs');
   assert.match(palette, /Color Text = new\(code: "#e6dcc8"\)/);
   assert.match(palette, /Color Panel = new\(code: "#191613"\)/);
+  assert.match(sourceFile('HudPaneCover.cs'), /const int HudLayer = 15;/);
+  for (const name of ['hint', 'roster']) {
+    assert(sourceFile('HudRunScene.cs').includes('\n        ' + name + '.ZIndex = HudPaneCover.HudLayer;'), name);
+  }
   assert.equal(window.mapX(100), 830);
 });
 
@@ -113,6 +117,9 @@ test('Uncovered_CoveredControl_IsAViolation', async t => {
     'a map without its rectangle': [changed('map', draw => {
       draw.controls = draw.controls.filter(entry => entry.path !== paths.map);
     }), /without the rectangle/],
+    'the hint behind a tree': [changed('play', (draw, at) => { at(paths.hint).z = 0; }), /^Hint lies behind the things/],
+    'the player list behind a portal': [changed('lanFourMap', (draw, at) => { at('Roster/Player1').z = 3; }),
+      /^Roster\/Player1 lies behind the things/],
     'a draw without controls': [changed('play', draw => { draw.controls = []; }), /no controls/],
     'a draw without a HUD record': [changed('play', draw => { delete draw.input.hud; }), /no HUD record/],
   };

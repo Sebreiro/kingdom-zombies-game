@@ -122,6 +122,8 @@ const closers = /\/(?:Close|CloseCamp|CloseSite|CloseInventory|CampTab_[^/]+|Scr
 // the top and the bottom row. The open map may cover the world, and the victory card may cover the middle of a panel
 // but no button that closes it and no tab. The defeat screen covers everything, so only its own controls are judged.
 const InheritedRows = 112;
+// The layer of the ordinary HUD (HudPaneCover.HudLayer). Trees, portals and ruins stand below it.
+const HudLayer = 15;
 const [laneName, LaneNameWidth] = [/^CampaignMap\/Body\/Picture\/Player_\d+$/, 240];
 function uncovered(draw) {
   const shown = visible(draw);
@@ -151,6 +153,8 @@ function uncovered(draw) {
   if (!solo.actionRowUncovered(draw)) return 'the action row, the vitals or a band is covered';
   const kept = shown.filter(entry => delivered.test(entry.path) && extent(entry)
     && !(full && /^(?:Hint$|Roster\/)/.test(entry.path)));
+  const behind = kept.find(entry => !(entry.z >= HudLayer));
+  if (behind) return behind.path + ' lies behind the things of the world';
   for (const root of mine.filter(entry => !entry.path.includes('/'))) {
     // The contract lets the open map cover the rows of the roster that reach below y 112.
     const beside = root.path !== paths.map ? kept : kept.filter(entry => !(/^Roster\//.test(entry.path)
