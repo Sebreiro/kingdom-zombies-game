@@ -481,3 +481,74 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** repeat the case until it passes (refused: that hides a fault of the game); change the script (refused for the same reason); copy the repair of the zombie campaign (its commit `80eac176`, which loads all bodies while a run is prepared); or take it with the merge of that branch.
 - **Chosen:** The last one. The creator decided on 2026-12-26 that the zombie campaign (#37) goes into `dev` first, so its repair comes with the merge, and one copy is enough.
 - **Follow-up:** the case must pass in the final pass after that merge.
+
+## U-61: What a defender does where both branches had a rule
+- **Step:** merge of the zombie campaign (#37)
+- **Kind:** decision
+- **Question or problem:** This task put a defender at the nearer wall or at the main building. The campaign has a left and a right guard post, 9 u from the middle of the camp on a side without a wall. A fallen main building was only a loss here; in the campaign it ends the run.
+- **Options:** keep both rules for different people; or use the rules of the campaign for everybody.
+- **Chosen:** The rules of the campaign for everybody. A person called by the bell goes to the guard post nearest to the nearest hostile. An alarm stops with the run when the main building falls. Section 17.9 says both.
+- **Follow-up:** none.
+
+## U-62: Zombies walk past the three new buildings for now
+- **Step:** merge of the zombie campaign (#37)
+- **Kind:** decision
+- **Question or problem:** The campaign lets a zombie strike every building that stands in its way. Without a change it would strike the barracks, the sawmill and the workshop by accident, but no zombie would choose them as a target.
+- **Options:** let them strike by accident; build the complete attack now; or leave the three buildings out until backlog item 999.19.
+- **Chosen:** Leave them out. The creator put the attack of zombies on these buildings on the backlog (999.19), and section 17.9 says that zombies walk past them until then. Stray hostile arrows and spit still damage them.
+- **Follow-up:** 999.19 removes the filter in `ContactSlots.Contacts`.
+
+## U-63: The number of the LAN protocol and of the saved state
+- **Step:** merge of the zombie campaign (#37)
+- **Kind:** decision
+- **Question or problem:** Both branches raised the same two numbers from the same start.
+- **Options:** raise them once more; or keep the raised number once.
+- **Chosen:** Protocol 6 and state version 2, one step above the last released code. No version with only one of the two branches was released, so no player can meet a wrong partner.
+- **Follow-up:** none.
+
+## U-64: The minus button takes a warrior at home before one who is out with the squad
+- **Step:** merge of the zombie campaign (#37)
+- **Kind:** decision
+- **Question or problem:** The people menu picks who loses a job. With the squads of the campaign it could take a fighter in front of a portal although a guard of the same job stood in the camp.
+- **Options:** leave the order of the list; or put people of a squad last.
+- **Chosen:** People of a squad come last. The player can still select one of them first.
+- **Follow-up:** none.
+
+## U-65: Sleepers stay inside at dawn while a zombie is near
+- **Step:** second review of the merge with the zombie campaign (#37)
+- **Kind:** decision
+- **Question or problem:** Section 17.9 said that a sleeper comes out at dawn. With real zombies at the building everybody would step out between them.
+- **Options:** leave it; or keep the people inside until the danger is gone.
+- **Chosen:** Keep them inside while a hostile is within 12 u of the place where they come out, the same distance as for work. The bell, a guard job, a player and the fall of the building still bring them out at once.
+- **Follow-up:** none.
+
+## U-66: The bell counts only zombies on explored ground
+- **Step:** second review of the merge with the zombie campaign (#37)
+- **Kind:** decision
+- **Question or problem:** Defenders ran to the side of the nearest zombie on the whole map. So the bell showed the side of a wave that nobody had seen.
+- **Options:** leave it; or count only what the players can know.
+- **Chosen:** Count only zombies on explored ground, as the guards of the campaign do. Without one, a defender goes to the post nearest to itself.
+- **Follow-up:** none.
+
+## U-67: More time for the fast tests
+- **Step:** first basic checks of the merged branch
+- **Kind:** verification
+- **Question or problem:** `basic.pure` stopped at its limit of 240 s with 3,610 tests passed and none failed. The two branches together have more than 3,800 tests, and another session built at the same time.
+- **Options:** run them in parallel (some tests measure time); shorten tests of both branches; or raise the limit.
+- **Chosen:** Raise the limit to 360 s, and the limit of the process to 390 s. No expected result changes.
+- **Follow-up:** none.
+
+## U-68: The tests that run again after a repair
+- **Step:** final pass after the merge of #37
+- **Kind:** decision of the creator (2026-12-26)
+- **Question or problem:** Step 8 of `docs/workflow/local-testing.md` wants the complete selection again after a repair of the game.
+- **Chosen by the creator:** All selected cases run once on the merged game. After a repair only the failed cases and the cases of the repaired places run again.
+- **Follow-up:** none.
+
+## U-69: One danger sign for people who stand together
+- **Step:** pictures of the merged game before the final pass
+- **Kind:** bug fixed
+- **Question or problem:** Each person who flees got an own label "Danger". Seven labels stood on each other like a tower over the main building, and from the eighth one on they would cover each other at the top of the screen. With barracks up to 60 people can flee.
+- **Options:** leave it; show a number; or show one label for people who stand together.
+- **Chosen:** One label for people whose labels would cover each other, for "Danger" and for "Nightfall". Somebody farther away keeps an own label.
+- **Follow-up:** none.
