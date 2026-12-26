@@ -1581,13 +1581,133 @@ test('OffersOf_EachState_HasTheWordsOfTheView', () => {
   assert.match(judge(changed('lanRecall', draw => { draw.input.campaign.Rally.State = 'None'; })), /does not fit|says/);
 });
 
+// ---------------------------------------------------------------------------------------------------------------
+// The controls page and the aim cross.
+
+// The controls page as the game lays it out: rows of 50 px in a scroll area of `height` px from y 180 on, moved up by
+// `scroll` px. A game without a window has no such draw, so this one is written from RunMenuControlsPane.
+function controlsDraw(scroll = 0, height = 400, input = {}) {
+  const area = {left: 316, top: 180, right: 964, bottom: 180 + height};
+  const control = (name, x, y, width, tall, text) => {
+    const box = {left: x - width / 2, right: x + width / 2, top: Math.max(area.top, y - tall / 2),
+      bottom: Math.min(area.bottom, y + tall / 2)};
+    return {path: name, x, y, width, height: tall, z: 60, layer: 40, visible: true, disabled: false, clipped: false, text,
+      drawn: box.top < box.bottom ? box : null};
+  };
+  const controls = window.controlNames.flatMap((action, index) => {
+    const row = paths.controlRows + '/' + action + 'Row/Row/', y = area.top + 25 + 50 * index - scroll;
+    return [control(row + 'Name', 450, y, 270, 40, window.controlWords[action]),
+      control(row + action + 'Primary', 690, y, 170, 40, action === 'Map' ? 'M' : 'Key ' + index),
+      control(row + action + 'Secondary', 874, y, 170, 40, '—')];
+  });
+  const button = (name, y) => ({...controls[1], path: name, y, drawn: undefined, height: 48});
+  const buttons = [button(paths.controlReset, 620), button(paths.controlBack, 680)];
+  for (const entry of buttons) delete entry.drawn;
+  return {drawFrame: 1, width: 1280, height: 720, controls: [...controls, ...buttons], input: {runMenu: {Open: true,
+    Page: 'Controls', Listening: false, Bindings: Object.fromEntries(window.controlNames.map((action, index) =>
+      [action, [65 + index, null]])), ...input}}};
+}
+
+test('ControlsShown_MissingCutOrEmptyRow_IsAViolation', async t => {
+  const enumeration = sourceFile('ControlAction.cs').match(/enum ControlAction\s*\{([^}]*)\}/)[1];
+  assert.deepEqual(window.controlNames, [...enumeration.matchAll(/^\s*(\w+),/gm)].map(match => match[1]));
+  for (const [action, words] of Object.entries(window.controlWords)) {
+    assert(sourceFile('ControlCopy.cs').includes('ControlAction.' + action + ' => "' + words + '",'), action);
+  }
+  const pane = sourceFile('RunMenuControlsPane.cs');
+  for (const part of ['Name = action + "Row"', 'Name = "Row"', 'Name = "Name"', 'Name = spot.Name']) {
+    assert(pane.includes(part), part);
+  }
+  assert.match(sourceFile('ControlsPageSpot.cs'), /action\.ToString\(\) \+ Field : Entry\.ToString\(\)/);
+  const whole = scroll => window.wholeControlRows(controlsDraw(scroll)).map(({action}) => action);
+  assert.deepEqual([whole(0).at(-1), whole(0).length, whole(20)[0]], ['Rotate', 8, 'MoveRight'], 'a cut row does not count');
+  const judge = (change = () => {}, draws = [controlsDraw(0), controlsDraw(350)]) => {
+    for (const draw of draws) {
+      change((action, part) => draw.controls.find(entry => entry.path === paths.controlRows + '/' + action + 'Row/Row/'
+        + part), draw);
+    }
+    return window.controlsShown(draws);
+  };
+  assert.equal(judge(), null);
+  assert.match(judge(() => {}, [controlsDraw(0)]), /no picture has the whole row of QuickMove/);
+  assert.match(judge(() => {}, [controlsDraw(0), controlsDraw(330)]), /whole row of Map/, 'the last row is cut');
+  assert.match(judge(() => {}, []), /no draw/);
+  const bad = {
+    'no row of the map': [(at, draw) => { draw.controls = draw.controls.filter(({path: name}) => !name.includes('/MapRow/')); },
+      /whole row of Map/],
+    'the wrong words': [at => { at('Map', 'Name').text = 'Food'; }, /row of Map says "Food"/],
+    'cut words': [at => { at('Rotate', 'Name').clipped = true; }, /row of Rotate says/],
+    'an empty field': [at => { at('Map', 'MapPrimary').text = '—'; }, /Map shows no button/],
+    'a field without text': [at => { at('Jump', 'JumpPrimary').text = ''; }, /Jump shows no button/],
+    'no button in the record': [(at, draw) => { draw.input.runMenu.Bindings.Map[0] = null; }, /Map has no button/],
+    'a waiting field': [(at, draw) => { draw.input.runMenu.Listening = true; }, /not a resting Controls/],
+    'another page': [(at, draw) => { draw.input.runMenu.Page = 'Main'; }, /shows Main/],
+    'no way back': [(at, draw) => { draw.controls.pop(); }, /ControlsPage\/Back does not show/],
+  };
+  for (const [name, [change, expected]] of Object.entries(bad)) {
+    await t.test(name, () => assert.match(judge(change) ?? 'accepted', expected));
+  }
+});
+
+// The page of a game: Down moves the focus, and the scroll area follows it by the shortest way.
+test('ControlsPages_Scroll_ShowsEveryRow', async t => {
+  const visit = async height => {
+    let [scroll, focus, page] = [0, 0, 'Main'];
+    const names = window.controlNames, labels = [];
+    const draw = () => controlsDraw(scroll, height, {Page: page, Focused: page === 'Main' ? 'Controls' : 'Binding',
+      BindingAction: page === 'Main' ? null : names[focus]});
+    const stub = {...rendered, last: draw, pointer: async () => {}, after: async (peer, rule, label) => {
+      assert(rule(draw()), label);
+      return draw();
+    }, tap: async (state, peer, code) => {
+      if (code === 13) page = 'Controls';
+      else if (code === 40) focus++;
+      else page = 'Main';
+      scroll = Math.min(Math.max(scroll, 50 * (focus + 1) - height), 50 * focus);
+    }};
+    const helpers = {...loadWith(windowFile, {'./survivors-rendered.cjs': stub}), shot: async (state, peer, label, rule) => {
+      assert(rule(draw().input, draw()), label);
+      labels.push(label);
+      return {draw: draw()};
+    }};
+    const {helpers: {controlsPages}} = loadWith(soloFile, {'./survivors-rendered.cjs': stub,
+      './campaign-window.cjs': helpers});
+    await controlsPages({}, {role: 'solo'});
+    assert.equal(page, 'Main', 'the menu is where it was');
+    return labels.map(label => label.replace('campaign-victory-controls-', ''));
+  };
+  await t.test('eight rows fit', async () => assert.deepEqual(await visit(400), ['1', '2']));
+  await t.test('four and a half rows fit', async () => assert.deepEqual(await visit(225), ['1', '2', '3', '4']));
+  await t.test('a page that needs too many pictures fails', () => assert.rejects(visit(150), /Controls shows no/));
+});
+
+test('CrossBesideCard_NoCrossOrCrossOnTheCard_IsAViolation', () => {
+  const [cream, dark, point] = [[242, 237, 217], [40, 44, 60], {x: 300.4, y: 412}];
+  // The lines of a recorded picture: with the pointer at (1200, 33) they met at (1199, 32).
+  const reach = step => step >= -2 && step <= 4;
+  const lines = (x, y) => (column, row) => row === y && reach(column - x) || column === x && reach(row - y);
+  const cross = (x, y) => ({at: (column, row) => lines(x, y)(column, row) ? cream : dark});
+  const none = {at: () => dark};
+  const judge = (over, beside) => window.crossBesideCard({picture: over, point}, {picture: beside, point});
+  assert.equal(judge(none, cross(299, 411)), null);
+  assert.equal(judge(none, cross(300, 412)), null, 'the cross of a rounded pointer');
+  assert.match(judge(none, none), /no aim cross beside/);
+  assert.match(judge(none, cross(320, 412)), /no aim cross beside/, 'a cross at another place');
+  assert.match(judge(none, {at: () => cream}), /no aim cross beside/, 'a bright wall is no cross');
+  assert.match(judge(cross(300, 412), cross(300, 412)), /drawn on the card/);
+  const stroke = sourceFile('FoundationCrosshair.cs');
+  assert.match(stroke, /from: new Vector2\(x: -3, y: 0\), to: new Vector2\(x: 4, y: 0\)/);
+  assert.match(stroke, /from: new Vector2\(x: 0, y: -3\), to: new Vector2\(x: 0, y: 4\)/);
+});
+
 // A judge that no row calls proves nothing. The numbers are the calls in each file (and one is the definition of
 // `requireMarkers` and `requireMaps`), so a removed call fails here.
 test('RowFiles_EachJudge_IsCalled', async t => {
   const Call = /requireRule\('(\w+)|\b(requireMarkers|requireMaps)\(state|\bwindow\.(crowdTimes)\(/g;
   const wanted = {
     [soloFile]: {requireMarkers: 4, markersOf: 1, clickedOnly: 2, skyOf: 1, crowdTimes: 1, nightSound: 1, clipSeen: 1,
-      quietDestruction: 1, keyIgnored: 1, dropKept: 1, defeatTakesInput: 1, noticeBox: 1},
+      quietDestruction: 1, keyIgnored: 1, dropKept: 1, defeatTakesInput: 1, noticeBox: 1, crossBesideCard: 1,
+      controlsShown: 1},
     [lanFile]: {tokensSpread: 1, requireMaps: 4, requireMarkers: 1, mapKept: 1, crowdTimes: 1, nightSound: 1,
       refusedInPrompt: 1, wordGone: 1, spectatorFocus: 1},
   };

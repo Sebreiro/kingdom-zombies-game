@@ -647,8 +647,12 @@ async function cardTakesMouse(state, peer) {
   };
   await run.pointer(state, peer, off);
   await after(peer, (row, draw) => draw.crosshair, 'the aim cross beside the card', 0);
+  const beside = await outcome(state, peer, 'victory-pointer-beside', (row, draw) => cardOf(row) && draw.crosshair);
   await run.pointer(state, peer, on);
   await after(peer, (row, draw) => !draw.crosshair, 'the pointer over the card', 0);
+  const over = await outcome(state, peer, 'victory-pointer-over', (row, draw) => cardOf(row) && !draw.crosshair);
+  requireRule('crossBesideCard', window.crossBesideCard({picture: picturePixels(state, over), point: on},
+    {picture: picturePixels(state, beside), point: off}));
   await unchanged('click', () => run.click(state, peer, on));
   await unchanged('press', async () => {
     await run.pointer(state, peer, on, 'left', true);
@@ -668,7 +672,7 @@ async function cardTakesMouse(state, peer) {
   await unchanged('drag', () => dragArrows(state, peer, place.point));
   drop.under = window.cellOf(run.last(peer).input, item);
   await closeInventory(state, peer);
-  return {checks, on, item, point: place.point, drop};
+  return {checks, on, item, point: place.point, drop, pictures: [over, beside]};
 }
 const dragArrows = async (state, peer, point) => solo.dragItem(state, peer,
   await run.control(peer, slotNode(RightHand)), point);
@@ -757,7 +761,8 @@ async function victoryCase(state) {
       && side * window.survivorOf(row).X > MapEnd - 2500));
   }
   return run.finish(state, 'campaign.solo.victory', [peer], start, {first: first.drawFrame, warriors, wonAt,
-    mouse: mouse.checks, drop, kept, later, steps: base.allSteps(state)}, [card, ...panels, ...menus, ...ends]);
+    mouse: mouse.checks, drop, kept, later, steps: base.allSteps(state)}, [card, ...mouse.pictures, ...panels,
+    ...menus, ...ends]);
 }
 
 // The in-run menu lies over the card. The card asks before it leaves, and Escape goes back to it.
@@ -765,12 +770,43 @@ async function menuOverCard(state, peer) {
   const over = page => (row, draw) => row.runMenu.Open && row.runMenu.Page === page ? above(draw, 'RunMenu', paths.card)
     : false;
   await escapeTo(state, peer, row => row.runMenu.Open, 'Escape opens the in-run menu');
-  const pictures = [await outcome(state, peer, 'victory-menu', over('Main'))];
+  const pictures = [await outcome(state, peer, 'victory-menu', over('Main')), ...await controlsPages(state, peer)];
   await escapeTo(state, peer, row => !row.runMenu.Open && cardOf(row), 'the card is still there');
   await run.choose(state, peer, entry => entry.path === paths.cardMenu);
   await after(peer, row => row.runMenu.Open && row.runMenu.Page === 'Leave', 'the card asks first', 0);
   pictures.push(await outcome(state, peer, 'victory-leave', over('Leave')));
   await escapeTo(state, peer, row => !row.runMenu.Open && cardOf(row), 'Escape goes back to the card');
+  return pictures;
+}
+
+// Every row of the controls page, from the open Main page of the in-run menu and back to it. The page scrolls with the
+// focus, so each picture goes on with the first row that no picture has yet.
+const MostControlPictures = 4;
+async function controlsPages(state, peer) {
+  const {menu, reach, to, Enter, Down} = window.menuKeys(state, peer);
+  const names = window.controlNames;
+  // The pointer waits beside the menu. A row that scrolls under it could take the focus.
+  await run.pointer(state, peer, {x: 120, y: 400});
+  await to('Main', 'Controls');
+  await reach(Enter, now => now.Page === 'Controls' && now.BindingAction === names[0], 'the page Controls');
+  const pictures = [];
+  for (let next = 0; next < names.length;) {
+    if (pictures.length === MostControlPictures) throw new Error('CAMPAIGN_MENU Controls shows no ' + names[next]);
+    const picture = await outcome(state, peer, 'victory-controls-' + (pictures.length + 1), (row, draw) =>
+      row.runMenu.Page === 'Controls' && window.wholeControlRows(draw).some(({action}) => action === names[next]));
+    pictures.push(picture);
+    const whole = window.wholeControlRows(picture.draw);
+    next = names.indexOf(whole.at(-1).action) + 1;
+    // The row of the focus becomes the lowest one, so the next picture begins right after this one.
+    const wanted = names[Math.min(next + whole.length, names.length) - 1];
+    while (next < names.length && menu().BindingAction !== wanted) {
+      const {BindingAction} = menu();
+      if (names.indexOf(BindingAction) >= names.indexOf(wanted)) throw new Error('CAMPAIGN_MENU focus ' + BindingAction);
+      await reach(Down, now => now.BindingAction !== BindingAction, 'Down leaves ' + BindingAction);
+    }
+  }
+  requireRule('controlsShown', window.controlsShown(pictures.map(({draw}) => draw)));
+  await reach(key.escape, now => now.Open && now.Page === 'Main', 'Escape goes back to the page Main');
   return pictures;
 }
 const MapEnd = 320_000;
@@ -983,6 +1019,6 @@ module.exports = {
     [expandedId]: expandedCase,
   }, caseAllowanceMs)),
   helpers: {...window, openMap, closeMap, SquadReturnsMs, requireMarkers, caseAllowanceMs, sessionAllowanceMs,
-    resetAllowanceMs, preparation, shootMain, rallyTexts, cardTexts, cardOf, win, dismiss, eveningClock, nightHits,
+    resetAllowanceMs, preparation, shootMain, rallyTexts, cardTexts, cardOf, win, dismiss, controlsPages, eveningClock, nightHits,
     nightTimes: {NightAt, WarnAt, CrowdFrom, CrowdUntil, HitLateMs, BeforeWall, BehindWall}, PictureLate},
 };

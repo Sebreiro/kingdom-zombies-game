@@ -61,6 +61,9 @@ const paths = Object.freeze({
   clock: 'RunHud/ClockBackplate/Clock',
   hint: 'Hint',
   tint: 'DamageTint',
+  controlRows: 'RunMenu/Center/Card/Backing/Column/ControlsPage/Scroll/Rows',
+  controlReset: 'RunMenu/Center/Card/Backing/Column/ControlsPage/Reset',
+  controlBack: 'RunMenu/Center/Card/Backing/Column/ControlsPage/Back',
 });
 
 const outcomeTexts = {Title: ['OutcomeRows.cs', '? "Title"'], Text: ['OutcomeRows.cs', '"Text" + _texts.Count'],
@@ -90,6 +93,11 @@ const sources = Object.freeze({
     Clock: ['HudPaneVitals.cs', '"Clock"']},
   Hint: {Hint: ['Foundation.tscn', 'name="Hint"']},
   DamageTint: {DamageTint: ['HudRunScene.cs', '"DamageTint"']},
+  RunMenu: {...Object.fromEntries(['RunMenu', 'Center', 'Card', 'Backing', 'Column'].map(name => [name,
+    ['RunMenuPanel.cs', 'Name = "' + name + '"']])),
+  ...Object.fromEntries(['ControlsPage', 'Scroll', 'Rows'].map(name => [name,
+    ['RunMenuControlsPane.cs', 'Name = "' + name + '"']])),
+  Reset: ['RunMenuControlsPane.cs', 'RunMenuEntry.Reset'], Back: ['RunMenuControlsPane.cs', 'RunMenuEntry.Back']},
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1198,6 +1206,24 @@ async function shoot(state, peer, x, height) {
 // and not to the run, so `enter` turns the sound on again when a failed row could not.
 async function muteSound(state, peer, wanted) {
   peer.muted = true;
+  const {menu, reach, to, Enter} = menuKeys(state, peer);
+  await reach(key.escape, now => now.Open && now.Page === 'Main', 'Escape opens the in-run menu');
+  await to('Main', 'Sound');
+  await reach(Enter, now => now.Page === 'Sound', 'the page Sound');
+  if (menu().Muted !== wanted) {
+    await to('Sound', 'Mute');
+    await reach(Enter, now => now.Muted === wanted, 'the sound is ' + (wanted ? 'off' : 'on'));
+  }
+  for (let count = 0; menu().Open; count++) {
+    if (count > 5) throw new Error('CAMPAIGN_MENU Escape does not leave ' + menu().Page);
+    const {Page} = menu();
+    await reach(key.escape, now => !now.Open || now.Page !== Page, 'Escape leaves the page ' + Page);
+  }
+  peer.muted = wanted;
+}
+
+// The keys of the in-run menu: `reach` presses one and waits for its effect, and `to` goes down to an entry.
+function menuKeys(state, peer) {
   const menu = () => run.last(peer).input.runMenu;
   const reach = async (code, rule, label) => {
     const before = run.last(peer).drawFrame;
@@ -1212,19 +1238,68 @@ async function muteSound(state, peer, wanted) {
       await reach(Down, now => now.Focused !== Focused, 'Down leaves ' + Focused);
     }
   };
-  await reach(key.escape, now => now.Open && now.Page === 'Main', 'Escape opens the in-run menu');
-  await to('Main', 'Sound');
-  await reach(Enter, now => now.Page === 'Sound', 'the page Sound');
-  if (menu().Muted !== wanted) {
-    await to('Sound', 'Mute');
-    await reach(Enter, now => now.Muted === wanted, 'the sound is ' + (wanted ? 'off' : 'on'));
+  return {menu, reach, to, Enter, Down};
+}
+
+// The rows of the controls page in their order, with the words of ControlCopy. The page scrolls, so one draw shows only
+// some of them. A row counts when both of its fields are drawn from edge to edge.
+const controlWords = Object.freeze({MoveLeft: 'Move left', MoveRight: 'Move right', Sprint: 'Sprint', Jump: 'Jump',
+  Attack: 'Attack / shoot', Interact: 'Interact', Inventory: 'Inventory', Rotate: 'Rotate dragged item',
+  QuickMove: 'Quick move (hold + click)', Split: 'Split stack (hold + drag)', Food1: 'Quick food 1',
+  Food2: 'Quick food 2', Food3: 'Quick food 3', Food4: 'Quick food 4', Map: 'Expand / close map'});
+const controlNames = Object.keys(controlWords);
+const NoButton = /^[—…\s]*$/;
+function wholeControlRows(draw) {
+  const uncut = entry => !!entry && !!extent(entry) && within(edges(entry), extent(entry));
+  return controlNames.flatMap(action => {
+    const row = paths.controlRows + '/' + action + 'Row/Row/';
+    const [name, ...fields] = ['Name', action + 'Primary', action + 'Secondary'].map(part => found(draw, row + part));
+    return fields.every(uncut) ? [{action, name, first: fields[0]}] : [];
+  });
+}
+
+// Together the pictures show every row of the page: its words, uncut, and the button in use, which the record of the
+// menu also has. Reset and Back can be pressed in each of them.
+function controlsShown(draws) {
+  if (!draws.length) return 'no draw of the controls page';
+  const seen = new Map();
+  for (const draw of draws) {
+    const {Page, Listening} = draw.input.runMenu ?? {};
+    if (Page !== 'Controls' || Listening !== false) return 'the menu shows ' + Page + ' and not a resting Controls';
+    const covered = reachable(draw, [paths.controlReset, paths.controlBack]);
+    if (covered) return covered;
+    for (const row of wholeControlRows(draw)) if (!seen.has(row.action)) seen.set(row.action, {...row, draw});
   }
-  for (let count = 0; menu().Open; count++) {
-    if (count > 5) throw new Error('CAMPAIGN_MENU Escape does not leave ' + menu().Page);
-    const {Page} = menu();
-    await reach(key.escape, now => !now.Open || now.Page !== Page, 'Escape leaves the page ' + Page);
+  for (const action of controlNames) {
+    const row = seen.get(action);
+    if (!row) return 'no picture has the whole row of ' + action;
+    if (row.name?.text !== controlWords[action] || row.name.clipped !== false || !extent(row.name)) {
+      return 'the row of ' + action + ' says "' + row.name?.text + '" or cuts it';
+    }
+    if (!Number.isFinite(row.draw.input.runMenu.Bindings?.[action]?.[0])) return action + ' has no button in the record';
+    if (NoButton.test(row.first.text ?? '')) return action + ' shows no button';
   }
-  peer.muted = wanted;
+  return null;
+}
+
+// The aim cross of FoundationCrosshair: two lines of seven pixels. In a picture they meet one pixel to the upper left of
+// the pointer, and from there they reach two pixels up and left and four pixels down and right.
+const CrossColour = [242, 237, 217];
+function crossAt(picture, {x, y}) {
+  const near = [-2, -1, 0, 1, 2];
+  const line = [-2, -1, 0, 1, 2, 3, 4];
+  const lit = (column, row) => alike(picture.at(column, row), CrossColour);
+  const [left, top] = [Math.round(x), Math.round(y)];
+  return near.some(across => near.some(down => {
+    const [column, row] = [left + across, top + down];
+    return line.every(step => lit(column + step, row) && lit(column, row + step))
+      && ![[-2, -2], [2, -2], [-2, 2], [2, 2]].some(([one, other]) => lit(column + one, row + other));
+  }));
+}
+// The victory card takes the pointer, so the cross is gone over it and comes back beside it.
+function crossBesideCard(over, beside) {
+  if (!crossAt(beside.picture, beside.point)) return 'the picture has no aim cross beside the card';
+  return crossAt(over.picture, over.point) ? 'the aim cross is drawn on the card' : null;
 }
 
 // What a player owns and does in one record: his place, his fight, his stamina and every item he carries.
@@ -1509,5 +1584,6 @@ module.exports = {
   drawsSince, drawRow, inView, zombiesInView, effectShows, fastFrames, prepareFrames, expandedText, prepareExpanded,
   longestRejection, noticeBox, enter, shot, picturePixels, after, settled, holdFor, walk, limitedRows, passUntil, foodInSlot, campTab,
   supplied, SiegeArchers, buyWarriors, readyWarriors, buyWorkers, depositMoney, orderWork, takeItem, carriedRows, inSlot, dropFrom,
-  slotNode, openInventory, closeInventory, aimPoint, shoot, muteSound,
+  slotNode, openInventory, closeInventory, aimPoint, shoot, muteSound, menuKeys, controlWords, controlNames,
+  wholeControlRows, controlsShown, crossAt, crossBesideCard,
 };
