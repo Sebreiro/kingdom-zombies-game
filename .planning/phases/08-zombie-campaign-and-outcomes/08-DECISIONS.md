@@ -897,3 +897,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** repair them here, or file them
 - **Chosen:** File them, because they are older than the phase and no requirement depends on them.
 - **Follow-up:** issues #52 and #53
+
+## U-113: The loop of a portal follows its rocks, and a ruin lies behind what a player can use
+- **Step:** execute (08-42)
+- **Kind:** behavior
+- **Question or problem:** U-107 put the loop on the ground line with the clip and the ruin, while the authored rocks stay two rows higher until pull request #44. A purple strip showed under every living portal. The stones of a ruin lay in front of animals and carcasses, so a carcass there was hidden for ever.
+- **Options:** move the rocks now, or let the loop follow them; raise the animals and carcasses, or lower the ruin and its stones
+- **Chosen:** The loop ends where the rocks end, so both move together when `PortalStage.Rocks` gets -68. A ruin and its stones have the layer of the ground, behind animals, carcasses and plants. During the clip the stones stay in front. A stain and a ruin share the layer, so either may lie over the other. The rest of U-107 stays.
+- **Follow-up:** none
