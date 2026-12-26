@@ -4,7 +4,7 @@ This page holds the runs at the end of phase 8 on the Windows development PC. Ev
 
 ## Current status
 
-**The checks before the windows are complete (2026-12-26): each of the 75 rows has a pass on the reviewed code.** Five of them failed first. One had a fault in its script; it is repaired and reviewed. Four failed by a time limit while another session loaded the PC, and passed alone later. The review is closed: round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all 85 rows with a window ran once: 83 passed at once, one passed when it was repeated alone, and one had a fault in its script. The pictures showed faults that no judge caught. Packages 16 to 20 repaired all of this, and rounds 10 to 15 reviewed it; round 15 is clean on `6bfaa347`. Because game code changed, the complete selection runs again on the commit with that record.
+**The checks before the windows are complete (2026-12-26): each of the 75 rows has a pass on the reviewed code.** Five of them failed first. One had a fault in its script; it is repaired and reviewed. Four failed by a time limit while another session loaded the PC, and passed alone later. The review is closed: round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all 85 rows with a window ran once: 83 passed at once, one passed when it was repeated alone, and one had a fault in its script. The pictures showed faults that no judge caught. Packages 16 to 20 repaired all of this, and rounds 10 to 16 reviewed it; round 16 is clean on `c2d1ae82`. Because game code changed, the complete selection runs again on the commit with that record.
 
 ## Declaration
 
@@ -239,7 +239,8 @@ All on `420ea24852c0046c314188d4970851150d8e807a` (reviewed revision `9e3b815b`)
 
 | Point | Value |
 | --- | --- |
-| Reviewed revision | `6bfaa347`, clean in round 15. The declaration first named `bc631855`; the red row below led to two more commits before any window opened |
+| Reviewed revision | `c2d1ae82`, clean in round 16. The declaration first named `bc631855`. Before any window opened, the red row below led to two more commits, and the creator merged pull request #54 into `dev`, which came into this branch |
+| Base | `origin/dev` at `31d43a0a`, merged on 2026-12-26 |
 | Tested commit | The commit that adds this section |
 | Rows | The complete selection again, because packages 16 to 20 changed game code that nearly every row draws. It has 183 rows now, 98 without a window and the same 85 with one. New since the first declaration, by changed inputs of the inspection hub: `asset-pipeline.layouts.camp`, `.layouts.map-warnings`, `.world.map`, `.world.effects`, `.world.inspector` and `.world.replacement`. `.content.census` runs too, as plan 08-41 asks |
 | Order | `basic.strict-build`, `basic.headless` and the rows of `campaign.headless` about rally, return and defeat; then all 85 rows with a window, the campaign first; then every other row without a window, `verification.rules` last |
@@ -255,6 +256,9 @@ All on `420ea24852c0046c314188d4970851150d8e807a` (reviewed revision `9e3b815b`)
 | `1c57b55a` | `a441e86e` | `campaign.headless.returns` alone | Passed |
 | `b845b9b4` | `9c027374` | The same row with the repair | Passed |
 | `26a43db3` | `6bfaa347` | `basic.strict-build` and the same row | 2 of 2 passed |
+| `3d1631f8` | `02b4f955` | `basic.strict-build`, `basic.repository` after the merge of `dev` | 2 of 2 passed |
+| `d97d572a` | `02b4f955` | `basic.headless`, `campaign.headless.defeat`, `camp.headless.clock`, `survivors.headless.inventory`, `.combat`, `.bow-draw` | 6 of 6 passed |
+| `49b7ae34` | `02b4f955` | `asset-pipeline.data.foundation`, `.data.items-combat`, `.text.catalog`, `.text.compatibility` | 4 of 4 passed |
 
 The cause was the script, not the game. It wanted every member of the squad more than 3 u inside the border, but read the places while the squad already walks 3 u/s. Builds of another session ran beside it (gaps between two records up to 275 ms instead of 21 ms), and one member was 0.017 u past that line, 3 u inside the real border.
 

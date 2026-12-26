@@ -2,16 +2,16 @@
 phase: 08-zombie-campaign-and-outcomes
 status: clean
 depth: deep
-revision: 6bfaa34760c2af2e9ba4d9dc2df0baeda72235d0
+revision: c2d1ae829338edcd9830663b421dd179cc5f48a4
 base_revision: cf1eecf0060a292945feb90b9fd57b90cee6e2ad
 reviewer: fresh gsd-code-reviewer agents, one per lane
-rounds: 15
+rounds: 16
 files_reviewed: 574
 ---
 
 # Phase 8: code review
 
-Fifteen rounds are done, and round 15 is clean on the commit in `revision`. Round 7 found nothing in the game on `115872090f98d36a011a00ff1d1e56d2da4ebf83`. Rounds 8 and 9 read what came after it, only a test script and one comment, and round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all window rows ran once, and package 16 repaired what they and their pictures showed. Round 4 is also the check of the merge and the bindings that plan 08-41 asks for (U-103). The review is closed; see the [verdict](#verdict).
+Sixteen rounds are done, and round 16 is clean on the commit in `revision`. Round 7 found nothing in the game on `115872090f98d36a011a00ff1d1e56d2da4ebf83`. Rounds 8 and 9 read what came after it, only a test script and one comment, and round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all window rows ran once, and package 16 repaired what they and their pictures showed. Round 4 is also the check of the merge and the bindings that plan 08-41 asks for (U-103). The review is closed; see the [verdict](#verdict).
 
 ## Baseline
 
@@ -1484,6 +1484,10 @@ Accepted. The complete answer stands in [08-REVIEW-ROUND-14](08-REVIEW-ROUND-14.
 
 Commit `6bfaa347`. Scope: the repair of R14-L01-01, and two suggestions of round 14 for the judge. One fresh reviewer, by U-105. **Clean.** The complete answer stands in [08-REVIEW-ROUND-15](08-REVIEW-ROUND-15.md). **New findings:** 0.
 
+### Round 16
+
+Commit `c2d1ae82`. Scope: the merge of `origin/dev` `31d43a0a` with pull request #54 (a double click opens bags and eats food): `09eff3db`, `02b4f955` and `c2d1ae82`. One fresh reviewer. **Clean.** The complete answer stands in [08-REVIEW-ROUND-16](08-REVIEW-ROUND-16.md). **New findings:** 0. By a search of their own the reviewer confirms that no test script opens a bag or eats with one left click.
+
 ## Check of the merge and the bindings
 
 Plan 08-41 asks for this check. Round 4 did it on commit `bc97a946`, with fresh reviewers. This is the short form; the complete answers of lanes L01 and L02 stand in [08-REVIEW-ROUND-4](08-REVIEW-ROUND-4.md).
@@ -1506,7 +1510,7 @@ The scope of the review grew from 457 files in round 1 to 574 files at the revie
 
 Round 7 is clean on `115872090f98d36a011a00ff1d1e56d2da4ebf83`, and every finding of rounds 1 to 6 has a result that a later round accepted. Round 8 found one more fault, in a test script. Package 15 repairs it, and round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Together with B-01 that are 131 findings: 5 P1, 34 P2 and 92 P3.
 
-**The review was closed on 2026-12-26 at round 9. The window rows led to changes of code, so rounds 10 to 15 followed, and it is closed again: clean.** They brought 13 more findings, 2 P2 and 11 P3, so the sum is 144: 5 P1, 36 P2 and 103 P3. No finding is open. Every check without a window that belongs before the window rows has a pass on the reviewed code; [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) records each run, also the failed ones, and says which commit it used. The content cases and the complete `verification.rules` run once more after the window rows. If one of them or a window row asks for a change of code, a fresh reviewer reads that change.
+**The review was closed on 2026-12-26 at round 9. The window rows led to changes of code, so rounds 10 to 16 followed, and it is closed again: clean.** They brought 13 more findings, 2 P2 and 11 P3, so the sum is 144: 5 P1, 36 P2 and 103 P3. No finding is open. Every check without a window that belongs before the window rows has a pass on the reviewed code; [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) records each run, also the failed ones, and says which commit it used. The content cases and the complete `verification.rules` run once more after the window rows. If one of them or a window row asks for a change of code, a fresh reviewer reads that change.
 
 What this review does not prove:
 
