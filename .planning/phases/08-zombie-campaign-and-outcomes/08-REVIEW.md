@@ -1,17 +1,17 @@
 ---
 phase: 08-zombie-campaign-and-outcomes
-status: clean
+status: open
 depth: deep
-revision: 9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d
+revision: 9497f3f4124572d6cf772849f71f9f6c49f24ecc
 base_revision: cf1eecf0060a292945feb90b9fd57b90cee6e2ad
 reviewer: fresh gsd-code-reviewer agents, one per lane
-rounds: 9
+rounds: 10
 files_reviewed: 561
 ---
 
 # Phase 8: code review
 
-Nine rounds are done. Round 7 found nothing in the game on `115872090f98d36a011a00ff1d1e56d2da4ebf83`. Rounds 8 and 9 read what came after it, only a test script and one comment, and round 9 is clean on the commit in `revision`. Round 4 is also the check of the merge and the bindings that plan 08-41 asks for (U-103). The review is closed; see the [verdict](#verdict).
+Ten rounds are done; round 10 left seven small findings, and package 18 repairs them. Round 7 found nothing in the game on `115872090f98d36a011a00ff1d1e56d2da4ebf83`. Rounds 8 and 9 read what came after it, only a test script and one comment, and round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all window rows ran once, and package 16 repaired what they and their pictures showed. Round 4 is also the check of the merge and the bindings that plan 08-41 asks for (U-103). The review is open again; see the [verdict](#verdict).
 
 ## Baseline
 
@@ -1427,6 +1427,22 @@ Commit `9e3b815b`. Scope: package 15 (`180e1891` to `9e3b815b`) together with `d
 
 **Clean.** The complete answer stands in [08-REVIEW-ROUND-9](08-REVIEW-ROUND-9.md). **Result of round 8:** accepted, after 240 replays for each case over the records of six passes. **New findings:** 0. Two suggestions, not taken now: the rule for a silent zombie could begin at 40 u, and its comment could say that it needs a player who stands still. **Limit:** no live run has met the case that archers kill the first zombie before its first step; only the replay proves it.
 
+### Round 10
+
+Commit `9497f3f4`. Scope: package 16 (`13e8bb4d` to `9497f3f4`), the repairs after the first pass of all 85 window rows and after two readings of their pictures ([08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md)), with everything that they touch (U-105). Two fresh reviewers: L01 for numbers, texts, figures and drivers, L02 for layers and pictures.
+
+The complete answers stand in [08-REVIEW-ROUND-10](08-REVIEW-ROUND-10.md). **New findings:** 7, all P3. All are accepted. Package 18 repairs them, together with three of the suggestions: the report of a portal comes from the drawn pictures, a check for the banner before the archer, and a missing space in a sample text.
+
+| Finding | Severity | Subject | Package | Result |
+| --- | --- | --- | --- | --- |
+| R10-L01-01 | P3 | The no-break space of the hint probably does not hold in an exported game, because an export has no data for line breaks | 18 | open |
+| R10-L01-02 | P3 | A guest whose world comes late reads for up to 2 s that warriors return who are already home | 18 | open |
+| R10-L01-03 | P3 | A recorded sample that counts as good still has the old wrong sum of the warriors, and no window driver checks the sum | 18 | open |
+| R10-L01-04 | P3 | The comment at `RallyRow.Stationed` tells the old rule | 18 | open |
+| R10-L02-01 | P3 | The loop of a living portal stands two rows lower than its rocks, so a purple strip shows under every portal | 18 | open |
+| R10-L02-02 | P3 | The stones that stay beside a ruin hide carcasses and animals | 18 | open |
+| R10-L02-03 | P3 | A branch in the map preview of the inspection hub can never run | 18 | open |
+
 ## Check of the merge and the bindings
 
 Plan 08-41 asks for this check. Round 4 did it on commit `bc97a946`, with fresh reviewers. This is the short form; the complete answers of lanes L01 and L02 stand in [08-REVIEW-ROUND-4](08-REVIEW-ROUND-4.md).
@@ -1449,7 +1465,7 @@ The scope of the review grew from 457 files in round 1 to 561 files at the revie
 
 Round 7 is clean on `115872090f98d36a011a00ff1d1e56d2da4ebf83`, and every finding of rounds 1 to 6 has a result that a later round accepted. Round 8 found one more fault, in a test script. Package 15 repairs it, and round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Together with B-01 that are 131 findings: 5 P1, 34 P2 and 92 P3.
 
-**The review is closed on 2026-12-26: clean.** No finding is open. Every check without a window that belongs before the window rows has a pass on the reviewed code; [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) records each run, also the failed ones, and says which commit it used. The content cases and the complete `verification.rules` run once more after the window rows. If one of them or a window row asks for a change of code, a fresh reviewer reads that change.
+**The review was closed on 2026-12-26 at round 9 and is open again since round 10**, because the window rows led to changes of code. Until then no finding was open. Every check without a window that belongs before the window rows has a pass on the reviewed code; [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) records each run, also the failed ones, and says which commit it used. The content cases and the complete `verification.rules` run once more after the window rows. If one of them or a window row asks for a change of code, a fresh reviewer reads that change.
 
 What this review does not prove:
 
