@@ -20,8 +20,8 @@ internal static class PortalStage
     internal const int MostDebris = 13;
 
     /// <summary>
-    /// The empty rows at the bottom of every packed picture of a portal, in authored pixels. A picture goes down by
-    /// them, so that what it shows stands on the ground.
+    /// The empty rows at the bottom of every packed picture of a portal, in authored pixels. The destruction and the
+    /// ruin go down by them, so that what they show stands on the ground. The authored rocks have as many.
     /// </summary>
     internal const int PictureMargin = 2;
 
@@ -110,13 +110,14 @@ internal static class PortalStage
     }
 
     /// <summary>
-    /// Gets how far all pictures of a clip move, so that the last one stands on the ground. The packed places count
-    /// from a point below the ground. The last picture of the destruction is the ruin and also moves to the middle of
-    /// the portal, because the clip is as wide as its beam. A loop keeps its place beside the middle.
+    /// Gets how far all pictures of a clip move. The packed places count from a point below the ground. The last
+    /// picture of the destruction is the ruin: it stands on the ground in the middle of the portal, because the clip is
+    /// as wide as its beam. A loop keeps its place beside the middle and ends where the authored rocks around it end.
     /// </summary>
     internal static (double x, double y) Foot((double x, double y) last, (double width, double height) size, bool loop)
     {
-        return (loop ? 0 : -last.x - (size.width / 2), PictureMargin - last.y - size.height);
+        return (loop ? 0 : -last.x - (size.width / 2), (loop ? Rocks[index: 0].y + RockHeight : PictureMargin) - last.y
+                - size.height);
     }
 
     /// <summary>Gets a public number as an exact one. A number that is far too large must not stop a frame.</summary>
@@ -127,6 +128,9 @@ internal static class PortalStage
 
     private const string Idle = "portal_idle";
     private const string Destruction = "portal_permanent_destroy";
+    /// <summary>The height of both pictures of the rocks in authored pixels.</summary>
+    private const int RockHeight = 70;
+
     /// <summary>How long the standing rocks fade after the destruction.</summary>
     private const long FadeMilliseconds = 1000;
 

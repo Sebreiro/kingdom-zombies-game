@@ -207,10 +207,7 @@ public sealed class PortalStageTests
         clips.ShouldBe(expected: [null, .. PortalStage.Clips], ignoreOrder: true);
     }
 
-    /// <summary>
-    /// The last picture of the clip and the ruin that follows are at the same place, and the loop stands on the ground
-    /// in each of its pictures.
-    /// </summary>
+    /// <summary>The last picture of the clip and the ruin that follows are at the same place on the ground.</summary>
     [Fact]
     public void Clips_AtTheirPortal_StandOnTheGround()
     {
@@ -219,22 +216,43 @@ public sealed class PortalStageTests
         fall[^1].ShouldBe(expected: (-21, -115, 42, 117));
         fall.ShouldAllBe(elementPredicate: picture => Math.Abs(value: picture.Y + picture.Height
                 - PortalStage.PictureMargin) < 0.2 && picture.X < 0 && picture.X + picture.Width > 0);
+    }
+
+    /// <summary>
+    /// The loop of a living portal ends on the lowest visible row of its authored rocks in each of its pictures. When
+    /// it stood on the ground line and the rocks two rows higher, a purple strip showed under every portal.
+    /// </summary>
+    [Fact]
+    public void Loop_RealPictures_EndWithTheRocks()
+    {
+        JsonElement world = Content(path: "packs/world.json");
+        int[] rocks = [.. PortalStage.Rocks.Select(selector: rock =>
+        {
+            JsonElement rect = Part(pack: world, key: rock.part).GetProperty(propertyName: "atlasRect");
+            return rock.y + rect[index: 3].GetInt32() - Empty(rect: rect, sheet: _terrain.Value);
+        })];
         ImmutableArray<(double X, double Y, double Width, double Height)> loop = Placed(name: "portal_idle");
-        loop.ShouldAllBe(elementPredicate: picture => Math.Abs(value: picture.Y + picture.Height
-                - PortalStage.PictureMargin) < 0.2 && picture.X < 0 && picture.X + picture.Width > 0);
+        string[] pictures = Pictures(name: "portal_idle");
+        loop.Length.ShouldBe(expected: 16);
+        for (int index = 0; index < loop.Length; index++)
+        {
+            (double x, double y, double width, double height) = loop[index: index];
+            (y + height - Empty(key: pictures[index])).ShouldBe(expected: rocks.Max(), tolerance: 0.2,
+                    customMessage: pictures[index]);
+            (x < 0 && x + width > 0).ShouldBeTrue(customMessage: "over the foot");
+        }
+
         loop[index: 0].X.ShouldBe(expected: -34, tolerance: 0.1);
     }
 
     /// <summary>
-    /// Every packed picture of a clip has empty rows below what it shows. The clips and the ruin go down by exactly
-    /// these rows; without them they end 10 px above the ground line of the screen.
+    /// Every packed picture of a clip has empty rows below what it shows. The destruction and the ruin go down by
+    /// exactly these rows; without them they end 10 px above the ground line of the screen.
     /// </summary>
     [Fact]
     public void PictureMargin_IsTheEmptyRowsBelowTheClips()
     {
-        string[] pictures = [.. PortalStage.Clips.SelectMany(selector: name => Clip(name: name).GetProperty(
-                propertyName: "layers")[index: 0].GetProperty(propertyName: "keys").EnumerateArray().Select(
-                        selector: key => key.GetProperty(propertyName: "sprite").GetString().ShouldNotBeNull()))];
+        string[] pictures = [.. PortalStage.Clips.SelectMany(selector: Pictures)];
         pictures.Length.ShouldBe(expected: 16 + 53);
         pictures.Select(selector: Empty).Distinct().ShouldBe(expected: [PortalStage.PictureMargin]);
     }
@@ -454,6 +472,9 @@ public sealed class PortalStageTests
     private static readonly Lazy<(int Width, byte[] Rows)> _sheet = new(valueFactory: () => PlantArtTests.Atlas(
             path: "effects/effects.png"));
 
+    private static readonly Lazy<(int Width, byte[] Rows)> _terrain = new(valueFactory: () => PlantArtTests.Atlas(
+            path: "world/environment.png"));
+
     private static double Strength(PortalFlash flash, decimal health, long elapsed)
     {
         return flash.Strength(portalId: Portal, health: health, living: true, elapsed: elapsed);
@@ -534,13 +555,17 @@ public sealed class PortalStageTests
                 seconds: Destroyed(age: age).Seconds);
     }
 
-    /// <summary>Counts the empty rows at the bottom of a packed picture.</summary>
     private static int Empty(string key)
     {
-        JsonElement rect = Part(key: key).GetProperty(propertyName: "atlasRect");
+        return Empty(rect: Part(key: key).GetProperty(propertyName: "atlasRect"), sheet: _sheet.Value);
+    }
+
+    /// <summary>Counts the empty rows at the bottom of a packed picture.</summary>
+    private static int Empty(JsonElement rect, (int Width, byte[] Rows) sheet)
+    {
         (int left, int top, int columns, int height) = (rect[index: 0].GetInt32(), rect[index: 1].GetInt32(),
                 rect[index: 2].GetInt32(), rect[index: 3].GetInt32());
-        (int width, byte[] rows) = _sheet.Value;
+        (int width, byte[] rows) = sheet;
         return height - 1 - Enumerable.Range(start: 0, count: height).Last(predicate: y => Enumerable.Range(start: 0,
                 count: columns).Any(predicate: x => rows[((((top + y) * width) + left + x) * 4) + 3] > 0));
     }
@@ -569,6 +594,14 @@ public sealed class PortalStageTests
                 size[index: 3].GetDouble());
     }
 
+    /// <summary>Gets the names of the pictures of a clip in their order.</summary>
+    private static string[] Pictures(string name)
+    {
+        return [.. Clip(name: name).GetProperty(propertyName: "layers")[index: 0].GetProperty(propertyName: "keys")
+                .EnumerateArray().Select(selector: key => key.GetProperty(propertyName: "sprite").GetString()
+                        .ShouldNotBeNull())];
+    }
+
     private static ImmutableArray<double> Times(JsonElement clip)
     {
         return [.. clip.GetProperty(propertyName: "layers")[index: 0].GetProperty(propertyName: "keys")
@@ -583,7 +616,12 @@ public sealed class PortalStageTests
 
     private static JsonElement Part(string key)
     {
-        return Content(path: "packs/effects-portals.json").GetProperty(propertyName: "parts").EnumerateArray()
+        return Part(pack: Content(path: "packs/effects-portals.json"), key: key);
+    }
+
+    private static JsonElement Part(JsonElement pack, string key)
+    {
+        return pack.GetProperty(propertyName: "parts").EnumerateArray()
                 .Single(predicate: part => part.GetProperty(propertyName: "key").ValueEquals(text: key));
     }
 
