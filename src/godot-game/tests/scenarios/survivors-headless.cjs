@@ -450,19 +450,30 @@ async function inventory(state) {
     assigned, consumed, cooldown, changed, stale});
 }
 
-// One click on the worn backpack does nothing; a double click opens it. The point is the middle of the backpack slot in
-// a view 1280 wide.
+// One click on the worn backpack does nothing, and neither does a double click whose first half was elsewhere; a double
+// click on it opens its window, whose contents the game then asks for first. The inventory key closes only that window.
+// The points are the middle of the backpack slot and of the survivor in a view 1280 wide.
 async function openByDoubleClick(state, peer, bag) {
+  const press = async (point, twice) => {
+    for (const pressed of [true, false])
+      await inject(state, peer, {action: 'click-world', ...point, pressed, double: twice && pressed});
+  };
+  const isOpen = row => row.survivors.Views['own.1']?.Header.ContainerId === bag.Id;
   const click = async (twice, action, label) => {
     const before = current(peer).survivors.ItemPress?.Sequence ?? 0;
-    for (const pressed of [true, false])
-      await inject(state, peer, {action: 'click-world', x: 336, y: 264, pressed, double: twice && pressed});
+    await press({x: 336, y: 264}, twice);
     return observe(state, peer, row => row.survivors.ItemClick?.Sequence > before
-      && row.survivors.ItemClick.Item === bag.Id && row.survivors.ItemClick.Action === action, label);
+      && row.survivors.ItemClick.Item === bag.Id && row.survivors.ItemClick.Action === action
+      && isOpen(row) === (action === 'open'), label);
   };
   const single = await click(false, 'none', 'a single click on the backpack does nothing');
+  await press({x: 210, y: 300}, false);
+  const stray = await click(true, 'none', 'the first half of a double click must be on the backpack too');
+  await click(false, 'none', 'the first half of a double click does nothing');
   const double = await click(true, 'open', 'a double click on the backpack opens it');
-  return {single, double};
+  await tap(state, peer, key.inventory);
+  const closed = await observe(state, peer, row => row.inventoryOpen && !isOpen(row), 'the backpack window closed');
+  return {single, stray, double, closed};
 }
 
 // The workspace captures the jump key (D-08, D-37): every committed frame after a Space tap keeps it open and grounded.

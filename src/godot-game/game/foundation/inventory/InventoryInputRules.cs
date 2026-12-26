@@ -61,7 +61,7 @@ internal static class InventoryInputRules
 
     /// <summary>
     /// Gets whether a press is the second one of a double click on an item. The system reports the double click from
-    /// the time and the place alone, so the press before it must also be a plain click on the same item: a drag or a
+    /// the time and the place alone, so its first press must also have been a plain click on the same item: a drag or a
     /// quick move can put another item under the pointer.
     /// </summary>
     internal static bool Doubled(bool flagged, long item, InventoryModelItemPress? previous,

@@ -46,6 +46,16 @@ internal sealed class InventoryPanePointer
     /// <summary>Gets or sets whether the drag target the pointer last hit lies in the nearby pane.</summary>
     internal bool ExternalDestination { get => _externalDestination; set => _externalDestination = value; }
 
+    /// <summary>
+    /// Forgets the item press before a new left click, wherever that click lands. Only an item press after it can be
+    /// the first half of a double click: the click can also close a bag window that covered another item.
+    /// </summary>
+    internal void StartClick()
+    {
+        _gateway.RequireThread();
+        _firstPress = null;
+    }
+
     internal void PaintPreview(Vector2 point)
     {
         _gateway.RequireThread();
@@ -103,6 +113,7 @@ internal sealed class InventoryPanePointer
         {
             InventoryModelItemPress press = ReadPress(item: item, external: external, token: token, mouse: mouse);
             LastPress = press;
+            _firstPress = press;
             Act(press: press, button: button, item: item, at: mouse.GlobalPosition);
         }
         else if (!_send.Pending.HasValue && (!external || token == _owner.External?.Token)
@@ -216,6 +227,7 @@ internal sealed class InventoryPanePointer
     private Label? _previewGlyph;
     private bool _previewLegal;
     private InventoryPanePress? _press;
+    private InventoryModelItemPress? _firstPress;
     private bool _externalDestination;
 
     /// <summary>Reads an item press with everything its branch depends on.</summary>
@@ -240,7 +252,7 @@ internal sealed class InventoryPanePointer
                 externalPending: _owner.PaneExternal.ExternalPending,
                 externalKind: target is null ? null : InventoryReadback.ExternalTarget(header: target.Header).kind,
                 freeSlot: slot, equipped: !external && InventoryInputRules.Equipped(item: item),
-                doubled: InventoryInputRules.Doubled(flagged: mouse.DoubleClick, item: item.Id, previous: LastPress,
+                doubled: InventoryInputRules.Doubled(flagged: mouse.DoubleClick, item: item.Id, previous: _firstPress,
                         click: LastClick));
     }
 
