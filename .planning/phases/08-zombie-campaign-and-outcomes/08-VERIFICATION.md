@@ -1,6 +1,6 @@
 ---
 phase: 08-zombie-campaign-and-outcomes
-verified: "2026-12-26T16:08:51Z"
+verified: "2026-12-26T16:15:35Z"
 status: human_needed
 score: 5/5 roadmap success criteria verified; 19/19 requirements with evidence; 56/57 acceptance criteria verified; AC-57 open
 covered_files:
@@ -667,7 +667,7 @@ covered_files:
   - "src/godot-game/tools/lan-checks/rendered.cjs"
   - "src/godot-game/tools/lan-checks/runner-fixture.cjs"
   - "src/godot-game/tools/lan-checks/windows-input.ps1"
-covered_digest: "v4:sha256:be0c875ad5606cc2072b4be9588859140e130201ac9a8193e8e9cd2d5630e37c"
+covered_digest: "v4:sha256:b806d1af930b02cf242fc180d76945e5023598d11e9f08f8f9a53e257034c467"
 behavior_unverified: 0
 overrides_applied: 0 # The entry below covers only one part of AC-57, so AC-57 is not counted in the score
 overrides:
@@ -715,7 +715,7 @@ human_verification:
 # Phase 8: Zombie campaign and outcomes. Verification report
 
 **Phase goal:** Players can defend the developed camp against the complete zombie campaign and assault six permanent portals through correctly resolved victory, continued play, or defeat.
-**Verified:** 2026-12-26T16:08:51Z
+**Verified:** 2026-12-26T16:15:35Z
 **Status:** human_needed
 **Re-verification:** No, this is the first verification.
 
@@ -999,7 +999,7 @@ The enforcement check of the planning tool passed for all eight in plan 08-37, b
 | 08-30 | `FoundationInventoryWorkspace` calls `OutcomeCard.Covers` | Its `InventoryPanePointer` calls it, and so do `FoundationRoot` and `FoundationWorldInput` |
 | 08-33 | `CampaignConvergenceTests` uses `SurvivorsPublicationTests.Room` | It uses `SurvivorsPublicationTests.Session` |
 
-- **Not proven on the final code:** the cost of a game step (target 16 ms, U-09). It was met on `855cd613` with 2.10 to 8.97 ms. The repeat on a quiet PC that 08-40 asked for did not run, and repeats on a busy PC took up to 28.3 ms. No criterion of the specification names this number.
+- **Cost of a game step** (target: median of 16 ms, U-09): met on the final code. Two runs on `6aa65dcc` on a quiet PC gave medians from 1.95 to 9.88 ms, `retreat-morning` 8.42 and 8.74 ms. No criterion of the specification names this number.
 - **Not judged:** the link of 08-41 from the specification to the checksums in `pack-index.json`.
 - **Data flow:** each view reads the published world of the frame. No fixed or empty value was found in its place.
 
@@ -1038,7 +1038,7 @@ The numbered ones are in [08-DECISIONS](08-DECISIONS.md). They were made during 
 
 These belong to later phases and are no gaps: window rows with four players (Phase 11), the 14 release rows and the load test (Phase 10), saved runs (Phase 9). Four players are proven now by the five headless LAN rows.
 
-Issues #39, #50, #51, #52 and #53 are filed and stay open. None breaks a criterion of this phase.
+Issues #39, #50, #51, #52, #53 and #55 are filed and stay open. None breaks a criterion of this phase.
 
 ## Human verification
 
@@ -1087,11 +1087,10 @@ What is left is not code:
 
 1. Settle `verification.rules`, and with it AC-57.
 2. The creator's look, ear and feeling for the pace.
-3. The cost of a game step, once more on a quiet PC (`retreat-morning`).
 
 If a later run of an older row is red because of the game, the criterion of that row must be checked again.
 
 ---
 
-_Verified: 2026-12-26T16:08:51Z_
+_Verified: 2026-12-26T16:15:35Z_
 _Verifier: Claude (gsd-verifier)_
