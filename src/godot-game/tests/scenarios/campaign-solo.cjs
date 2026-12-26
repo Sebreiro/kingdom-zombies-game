@@ -638,7 +638,6 @@ async function leftPortal(state, peer) {
     else await after(peer, row => reading.of(row).now >= hitAt + FlashRestMs, 'the rest after a flash', 0);
   }
   await portalHit(state, peer, FirstPortal, portal().Health);
-  requireRule('flashSeen', window.flashSeen(seenIn(calm), seenIn(flash.picture), FirstPortal, flash.hitAt));
   const {DestroyedAt: destroyedAt} = portal();
   const age = (ms, label) => after(peer, row => reading.of(row).now >= destroyedAt + ms, label, 0);
   await age(window.BeamFromMs, 'the beam');
@@ -647,6 +646,8 @@ async function leftPortal(state, peer) {
   beams.push(await look('beam-late', 'Destroying'));
   await age(window.DestructionMs, 'the ruin');
   const ruin = await look('ruin', 'Ruin');
+  // To decode a picture takes a third of a second. So every judge waits until the last timed picture is there.
+  requireRule('flashSeen', window.flashSeen(seenIn(calm), seenIn(flash.picture), FirstPortal, flash.hitAt));
   requireRule('beamRight', window.beamRight(beams.map(seenIn), seenIn(ruin), FirstPortal));
   return {hits, destroyedAt, pictures: [calm, flash.picture, ...beams, ruin]};
 }
