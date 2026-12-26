@@ -1679,6 +1679,17 @@ test('OffersOf_EachState_HasTheWordsOfTheView', () => {
   assert.match(judge(changed('lanRecall', draw => { draw.input.campaign.Rally.State = 'None'; })), /does not fit|says/);
 });
 
+test('FlashOver_PictureInsideTheFlash_IsAViolation', () => {
+  const draw = recorded.portalBadly, id = 'right.portal.1';
+  const now = draw.input.survivors.Brief.Elapsed;
+  const judge = age => window.flashOver(draw, id, now - age);
+  assert.deepEqual([600, 1200, 1900].map(judge), [null, null, null]);
+  // The first draws after a hit, 17 to 50 ms later, still show a bright portal; so does every draw up to 150 ms.
+  for (const age of [0, 17, 50, window.FlashMs, 599]) assert.match(judge(age), new RegExp(' ' + age + ' ms after the hit'));
+  assert.match(judge(2000), /2000 ms after the hit/, 'the defenders are there');
+  assert.match(window.flashOver(draw, id, undefined), /NaN ms/, 'no draw shows the hit');
+});
+
 test('WholeSide_WarriorInNoNumber_IsAViolation', () => {
   const [offer, out, returning] = ['lanOffer', 'lanRecall', 'lanReturning'].map(name =>
     recorded[name].input.campaign.Rally);

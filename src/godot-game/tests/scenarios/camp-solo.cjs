@@ -2096,16 +2096,21 @@ async function nightCase(state) {
     nightCues, interrupted, span, dawn: dawn.length, steps: state.steps}, [carcassShot, cueShot, portal, damaged]);
 }
 
-// The same portal badly damaged, in the dark: its loop and its stones. The row ends with this picture, before the
-// defenders that the hit calls come 2,000 ms later.
+// The same portal badly damaged, in the dark: its loop and its stones, after the flash of the hit. The row ends with this
+// picture, before the defenders that the hit calls come 2,000 ms later.
 async function damagedAtNight(state, peer) {
   // campaign-window.cjs needs this file, so it is loaded here and not at the start.
-  const {stageLook} = require('./campaign-window.cjs');
+  const {stageLook, flashOver, drawMark, drawsSince} = require('./campaign-window.cjs');
   const id = 'right.portal.1';
   const portalOf = row => world(row).Portals.find(entry => entry.Id === id);
   const {Health, Maximum} = portalOf(run.last(peer).input);
+  const mark = drawMark(peer);
   await run.fixture(state, peer, {action: 'fixture-portal-attack', Target: id, Damage: Health - Math.floor(Maximum * 0.35)});
-  return shot(state, peer, 'night-portal-damaged', (row, draw) => world(row).Clock.Night && stageLook(draw, id) === null
+  await run.committed(peer, row => portalOf(row).Health < Health, 'the hit on ' + id);
+  const [hitAt] = drawsSince(peer, mark, draw => portalOf(draw.input).Health < Health
+    ? draw.input.survivors.Brief.Elapsed : undefined);
+  return shot(state, peer, 'night-portal-damaged', (row, draw) => world(row).Clock.Night
+    && flashOver(draw, id, hitAt) === null && stageLook(draw, id) === null
     && row.campaign.Portal.find(entry => entry.Id === id).Stage === 'BadlyDamaged');
 }
 

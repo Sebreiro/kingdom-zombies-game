@@ -589,6 +589,14 @@ function flashSeen(calm, hit, id, hitAt) {
     + wanted.toFixed(2) + ' times, ' + age + ' ms after the hit';
 }
 
+// A picture of a damaged portal without the flash of the hit that damaged it. The defenders come 2,000 ms after that hit.
+const [CalmFromMs, CalmUntilMs] = [600, 1900];
+function flashOver(draw, id, hitAt) {
+  const age = reading.of(draw.input).now - hitAt;
+  return age >= CalmFromMs && age <= CalmUntilMs ? null : id + ' is pictured ' + age + ' ms after the hit and not '
+    + CalmFromMs + ' to ' + CalmUntilMs + ' ms';
+}
+
 // The beam of a falling portal goes to the right at every portal (U-56). It is as wide as the view from 1,286 ms to
 // 3,143 ms of the clip. The colours are those of its pictures, and the band of rows lies inside of it.
 const [BeamFromMs, BeamUntilMs] = [1286, 3143];
@@ -1674,5 +1682,5 @@ module.exports = {
   longestRejection, noticeBox, enter, shot, picturePixels, after, settled, holdFor, walk, limitedRows, passUntil, foodInSlot, campTab,
   supplied, SiegeArchers, buyWarriors, readyWarriors, buyWorkers, depositMoney, orderWork, takeItem, carriedRows, inSlot, dropFrom,
   slotNode, openInventory, closeInventory, aimPoint, shoot, muteSound, menuKeys, controlWords, controlNames,
-  screenXOf, artOf, FlashMs, FlashSeenMs, flashSeen, BeamFromMs, BeamUntilMs, beamRight, wholeControlRows, controlsShown, crossAt, crossBesideCard,
+  screenXOf, artOf, FlashMs, FlashSeenMs, flashSeen, flashOver, BeamFromMs, BeamUntilMs, beamRight, wholeControlRows, controlsShown, crossAt, crossBesideCard,
 };
