@@ -4061,7 +4061,8 @@ const lostOrders = state => {
 };
 
 // The lost run shows its screen and nothing else, and it answers no order and no key.
-async function requireLost(state, peer, expected) {
+// `more` are the other keys that the player gave to an action.
+async function requireLost(state, peer, expected, more = []) {
   const shown = await seen(state, peer, row => row.campaign?.Outcome?.Screen === true, 'the defeat screen');
   const {Day, Causes, EarlierVictoryDay} = shown.campaign.Outcome;
   assert.deepEqual({Day, Causes, EarlierVictoryDay}, expected, 'the defeat screen');
@@ -4077,7 +4078,8 @@ async function requireLost(state, peer, expected) {
     refused[kind] = status;
   }
   const before = newest(peer);
-  for (const [name, code] of [['E', key.interact], ['I', key.inventory], ['M', MapKey], ['Escape', key.escape]]) {
+  for (const [name, code] of [['E', key.interact], ['I', key.inventory], ['M', MapKey], ...more,
+    ['Escape', key.escape]]) {
     const {frame} = newest(peer);
     await camp.helpers.tap(state, peer, code);
     const after = await seen(state, peer, row => row.frame > frame + 3, 'after ' + name);
@@ -4093,11 +4095,12 @@ async function requireLost(state, peer, expected) {
 
 const MapKey = 77;
 // The keys that work inside menus. The row gives them to two actions of the world, and its screens still get them.
-const [RightKey, KeypadEnter] = [4194321, 4194310];
-const menuKeys = {Map: key.enter, Inventory: KeypadEnter};
+const [TabKey, KeypadEnter, LeftKey, RightKey, DownKey] = [4194306, 4194310, 4194319, 4194321, 4194322];
+const menuKeys = [['Map', 'Secondary', key.enter], ['Inventory', 'Secondary', KeypadEnter]];
+const fields = ['Primary', 'Secondary'];
 
 // Uses the controls page of the start menu as a player does: Up from the first row goes over Back and Reset to the last
-// action. `keys` gives each action its second key; without them the shipped buttons come back.
+// action. `keys` names the action, its field and the new key; without them the shipped buttons come back.
 async function setKeys(state, peer, keys = null) {
   const menu = (predicate, label) => seen(state, peer, row => row.runMenu && predicate(row.runMenu), label);
   await network.activate(peer, state, Date.now() + 5000, 'Menu/Controls');
@@ -4110,25 +4113,27 @@ async function setKeys(state, peer, keys = null) {
     }
     await menu(at, label);
   };
-  for (const [action, code] of Object.entries(keys ?? {})) {
+  for (const [action, field, code] of keys ?? []) {
     await upTo(({BindingAction}) => BindingAction === action, 'the row of ' + action);
-    await camp.helpers.tap(state, peer, RightKey);
-    await menu(({BindingField}) => BindingField === 'Secondary', 'the second field of ' + action);
+    if (newest(peer).runMenu.BindingField !== field) {
+      await camp.helpers.tap(state, peer, field === 'Primary' ? LeftKey : RightKey);
+    }
+    await menu(({BindingField}) => BindingField === field, field + ' of ' + action);
     await camp.helpers.tap(state, peer, key.enter);
     await menu(({Listening}) => Listening, action + ' waits for a key');
     await camp.helpers.tap(state, peer, code);
-    await menu(({Bindings}) => Bindings[action][1] === code, 'the new key of ' + action);
+    await menu(({Bindings}) => Bindings[action][fields.indexOf(field)] === code, 'the new key of ' + action);
   }
   if (keys === null) {
     await upTo(({Focused}) => Focused === 'Reset', 'Reset');
     await camp.helpers.tap(state, peer, key.enter);
-    await menu(({Bindings}) => Object.keys(menuKeys).every(action => Bindings[action][1] === null),
-      'the shipped buttons');
+    await menu(({Bindings}) => Bindings.Map[0] === MapKey
+      && menuKeys.every(([action]) => Bindings[action][1] === null), 'the shipped buttons');
   }
   const {runMenu: {Bindings}} = newest(peer);
   await camp.helpers.tap(state, peer, key.escape);
   await menu(({Open}) => !Open, 'the start menu');
-  return Object.fromEntries(Object.keys(menuKeys).map(action => [action, Bindings[action]]));
+  return Object.fromEntries(menuKeys.map(([action]) => [action, Bindings[action]]));
 }
 
 // With a menu key on Inventory the button of the open map still gets that key. The key of the map closes the map too.
@@ -4143,6 +4148,18 @@ async function menuKeysOnTheMap(state, peer) {
     closed.push(name);
   }
   return closed;
+}
+
+// A dead player takes the next survivor with the keyboard alone. The driver never asks for the focus, so the keys
+// of `way` must lead from the card to Respawn, also when the player gave them to an action.
+async function respawnByKeys(state, peer, way, codes) {
+  for (const code of codes) await camp.helpers.tap(state, peer, code);
+  const {frame} = newest(peer);
+  const after = await seen(state, peer, row => row.frame > frame + 3, 'after ' + way);
+  assert.deepEqual([surfaceOf(after), after.spectator?.Visible], ['play', true], way + ' stays on the card');
+  await camp.helpers.tap(state, peer, key.enter);
+  await seen(state, peer, row => reading.of(row).brief?.Survivor && !row.spectator?.Visible,
+    'the successor after ' + way + ' and Enter');
 }
 
 // The others stop 4 u from the fire. A near step of 1,000 ms would carry them 3 u on, into the way of the arrows, so
@@ -4192,6 +4209,9 @@ async function lastDeath(state) {
   const heard = outcomeCues(state, peer, newest(peer));
   const [Lives, Until] = [8, 280_000];
   const club = content.combat.attacks.find(attack => attack.attackId === 'weapon.club');
+  // Three buttons lie on the card. Once round leads back to Respawn and never to the card itself.
+  const ways = [['Tab', [TabKey]], ['Down', [DownKey]], ['Up', [UpKey]], ['Left', [LeftKey]], ['Right', [RightKey]],
+    ['Tab once round', Array(4).fill(TabKey)], ['the arrows once round', [DownKey, DownKey, RightKey, LeftKey, UpKey]]];
   const lives = [];
   let ended = false;
   while (!ended) {
@@ -4220,18 +4240,21 @@ async function lastDeath(state) {
     assert.deepEqual([row.Outcome.DefeatAt, row.People.length], [null, living - 1], 'the run goes on without ' + Id);
     await pass(state, peer, 1000, 'the respawn delay');
     await seen(state, peer, entry => entry.spectator?.CanRespawn, 'Respawn is offered');
-    await camp.helpers.activate(state, peer, 'SpectatorCard/Respawn');
-    await seen(state, peer, entry => reading.of(entry).brief?.Survivor && !entry.spectator?.Visible, 'the successor');
+    const [way, codes] = ways[(lives.length - 1) % ways.length];
+    await respawnByKeys(state, peer, way, codes);
+    lives.at(-1).way = way;
   }
   const {Outcome, People} = await freshAudit(state, peer);
   assert.deepEqual([Outcome.MainDestroyed, Outcome.NoSurvivors, Outcome.DefeatDay, People.length], [false, true, 1, 0],
     'nobody lives and the main building stands');
-  const lost = await requireLost(state, peer, {Day: 1, Causes: ['NoSurvivors'], EarlierVictoryDay: null});
+  const lost = await requireLost(state, peer, {Day: 1, Causes: ['NoSurvivors'], EarlierVictoryDay: null},
+    [['Tab', TabKey]]);
   assert.equal(newest(peer).spectator?.CanRespawn ?? false, false, 'no Respawn after the end');
   const once = {rows: endRows(auditRows(peer)), cues: heard.read()};
   heard.stop();
   requireRule('outcomeOnce', outcomeOnce(once));
   requireTime(lost.at, 0, 300_000, 'the end of the second run');
+  assert.deepEqual(lives.map(({way}) => way), [...ways.map(([way]) => way), undefined], 'every way to Respawn');
   return {peer, lives, Outcome, main: siteOf(reading(peer).world, 'main').Health, lost, cues: once.cues,
     left: await leaveFrom(state, peer, 'screen')};
 }
@@ -4266,10 +4289,12 @@ async function defeat(state) {
   // of both defeat screens, which is how the driver leaves them.
   const keys = await setKeys(state, state.peers[0], menuKeys);
   const {peer, ...first} = await fallenMain(state);
+  // In the second run Map has Tab too, so both keys that lead a dead player to his next survivor are keys of the map.
+  const onTab = await setKeys(state, peer, [['Map', 'Primary', TabKey]]);
   const {peer: again, ...second} = await lastDeath(state);
   assert.equal(again, peer, 'one process');
   const shipped = await setKeys(state, peer);
-  return campaignEvidence(state, 'campaign.headless.defeat', peer, {living, keys, first, second, shipped});
+  return campaignEvidence(state, 'campaign.headless.defeat', peer, {living, keys, first, onTab, second, shipped});
 }
 
 // The state of the player for `onlyDismissed`.
@@ -4541,8 +4566,12 @@ async function exploration(state) {
   requireRule('revealed', revealed(ground()));
   const watched = {shots, deadAt, until: reading(peer).now, camera: watching.spectator.Camera, followed: [...followed]};
   await seen(state, peer, row => row.spectator?.CanRespawn, 'Respawn is offered');
-  await camp.helpers.activate(state, peer, 'SpectatorCard/Respawn');
-  await seen(state, peer, row => reading.of(row).brief?.Survivor && !row.spectator?.Visible, 'the successor');
+  // With the shipped buttons M opens and closes the map also for a dead player, and the card waits behind it.
+  for (const shown of ['map', 'play']) {
+    await camp.helpers.tap(state, peer, MapKey);
+    await seen(state, peer, row => surfaceOf(row) === shown && row.spectator?.Visible, shown + ' after M');
+  }
+  await respawnByKeys(state, peer, 'Down', [DownKey]);
 
   // A known portal becomes a ruin. An unknown one falls in silence, so the known one must have fallen down first.
   await portalHit(state, peer, near, lethal);

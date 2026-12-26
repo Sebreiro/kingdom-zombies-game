@@ -40,14 +40,17 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     /// </summary>
     internal bool Covered { get; set; }
 
-    /// <summary>Gets whether a button of the shown card has the focus. Such a button gets the keys of a menu.</summary>
+    /// <summary>
+    /// Gets whether the shown card or one of its buttons has the focus. Then the card gets the keys of a menu. The card
+    /// itself has the focus after a death without a teammate, so an early Enter or Space starts nothing.
+    /// </summary>
     internal bool Focused
     {
         get
         {
             _gateway.RequireThread();
-            return _root.GetViewport().GuiGetFocusOwner() is Button button && button.IsVisibleInTree()
-                    && _card?.IsAncestorOf(node: button) == true;
+            return _card is { } card && card.IsVisibleInTree() && _root.GetViewport().GuiGetFocusOwner() is { } focus
+                    && SpectatorCardCover.Holds(card: card, focus: focus);
         }
     }
 
@@ -114,7 +117,6 @@ internal sealed class FoundationSpectatorPanel : IDisposable
             Name = "SpectatorCard",
             Theme = _art.Theme,
             ZIndex = 24,
-            FocusMode = Control.FocusModeEnum.All,
             MouseFilter = Control.MouseFilterEnum.Stop,
             Visible = false
         };
@@ -128,6 +130,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         heading.AddThemeFontSizeOverride(name: "font_size", fontSize: 32);
         _respawn = AddButton(parent: _card, name: "Respawn", text: "Respawn", action: Request,
                 at: new Rect2(x: 14, y: 54, width: 176, height: 46));
+        _cover.Lead(card: _card, first: _respawn);
         _status = Text(parent: _card, name: "RespawnStatus", at: new Rect2(x: 204, y: 54, width: 180, height: 46));
         _previous = AddButton(parent: _card, name: "PreviousTeammate", text: "Previous teammate",
                 action: () => Cycle(previous: true), at: new Rect2(x: 14, y: 108, width: 176, height: 36));

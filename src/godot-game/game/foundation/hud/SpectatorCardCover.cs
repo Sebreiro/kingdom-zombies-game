@@ -12,6 +12,29 @@ internal sealed class SpectatorCardCover
         _gateway = gateway;
     }
 
+    /// <summary>Gets whether the control with the focus is the card itself or a part of it.</summary>
+    internal static bool Holds(Panel card, Control focus)
+    {
+        return card == focus || card.IsAncestorOf(node: focus);
+    }
+
+    /// <summary>
+    /// Makes the card a place where the focus can wait: Tab and each arrow key go from it to its first button, and no
+    /// key goes back to it. Godot looks for the next control of an arrow key only beyond the edge of the control with
+    /// the focus, so it never finds a button inside the card. With the focus mode for all keys, it would also lead each
+    /// arrow key from a button to the card, where nothing shows the focus.
+    /// </summary>
+    internal void Lead(Panel card, Button first)
+    {
+        _gateway.RequireThread();
+        NodePath inside = card.GetPathTo(node: first);
+        card.FocusMode = Control.FocusModeEnum.Click;
+        card.FocusNeighborLeft = inside;
+        card.FocusNeighborTop = inside;
+        card.FocusNeighborRight = inside;
+        card.FocusNeighborBottom = inside;
+    }
+
     /// <summary>
     /// Shows the card, or hides it when nobody spectates or a screen covers it. Entering says that it shows for the
     /// first time since the death; then the caller chooses the focus. After a cover, the control that had the focus
@@ -24,8 +47,7 @@ internal sealed class SpectatorCardCover
         bool shown = spectating && !covered;
         bool entering = shown && !_entered;
         bool returning = _entered && shown && !card.Visible;
-        if (!shown && _root.GetViewport().GuiGetFocusOwner() is { } focus
-                && (card == focus || card.IsAncestorOf(node: focus)))
+        if (!shown && _root.GetViewport().GuiGetFocusOwner() is { } focus && Holds(card: card, focus: focus))
         {
             _focused = focus;
             focus.ReleaseFocus();
