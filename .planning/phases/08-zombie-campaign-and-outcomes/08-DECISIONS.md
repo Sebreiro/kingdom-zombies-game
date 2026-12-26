@@ -905,3 +905,15 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** move the rocks now, or let the loop follow them; raise the animals and carcasses, or lower the ruin and its stones
 - **Chosen:** The loop ends where the rocks end, so both move together when `PortalStage.Rocks` gets -68. A ruin and its stones have the layer of the ground, behind animals, carcasses and plants. During the clip the stones stay in front. A stain and a ruin share the layer, so either may lie over the other. The rest of U-107 stays.
 - **Follow-up:** none
+
+## U-114: Camp, portals and ruins get a cream line on both maps
+- **Step:** execute (08-42)
+- **Kind:** UI
+- **Question or problem:** The contract asks for a contrast of 3.0 for markers on the terrain. It was calculated only for the cream markers. The dark body of the camp, portal and ruin pictures reaches 1.65 on explored ground, and their brightest large part 2.80. On the strip a ruin was only a smudge.
+- **Options:** a cream line around each picture; a dark plate behind each picture, as the player tokens have
+- **Chosen:** The line. It has the colour of walls and towers, 3.97 on explored ground and 6.54 on the dark body. On a plate the dark body would reach only 2.03, and the marker would look like a player token. The line is one authored pixel thick: 1 px on the strip, 2 px on the large map and in its legend. It follows the picture above, below, left and right, without the corners, so the broken top of a ruin stays visible. The game makes it once from the packed picture, so there is no new picture file. Markers still do not overlap. The judge of the window pictures (U-58) looks for the line on its own.
+- **Follow-up:** none
+
+## Decision of the creator, 2026-12-26: a short rerun after the last repairs
+
+This is not a decision of an agent. After package 22 the creator said in the chat: only the failed tests run again after the repairs, not the full run, because it takes too long. For this phase that goes before step 8 of [local-testing](../../../docs/workflow/local-testing.md) and before the last part of AC-57. The rows of the repaired places run again; every other row keeps its newest pass. [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) says on which commit each row passed last.

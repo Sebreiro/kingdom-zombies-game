@@ -4,7 +4,7 @@ This page holds the runs at the end of phase 8 on the Windows development PC. Ev
 
 ## Current status
 
-**The checks before the windows are complete (2026-12-26): each of the 75 rows has a pass on the reviewed code.** Five of them failed first. One had a fault in its script; it is repaired and reviewed. Four failed by a time limit while another session loaded the PC, and passed alone later. The review is closed: round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all 85 rows with a window ran once: 83 passed at once, one passed when it was repeated alone, and one had a fault in its script. The pictures showed faults that no judge caught. Packages 16 to 20 repaired all of this, and rounds 10 to 18 reviewed it; round 18 is clean on `9bdd3667`. Because game code changed, the complete selection runs again on the commit with that record.
+**The checks before the windows are complete (2026-12-26): each of the 75 rows has a pass on the reviewed code.** Five of them failed first. One had a fault in its script; it is repaired and reviewed. Four failed by a time limit while another session loaded the PC, and passed alone later. The review is closed: round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all 85 rows with a window ran once: 83 passed at once, one passed when it was repeated alone, and one had a fault in its script. The pictures showed faults that no judge caught. Packages 16 to 20 repaired all of this, and rounds 10 to 19 reviewed it; round 19 is clean on `e50653d3`. Because game code changed, the complete selection runs again on the commit with that record.
 
 ## Declaration
 
@@ -311,6 +311,7 @@ On `37e2a3a5`, with the reviewed revision `b4dc72b2`, 2026-12-26 from 13:46 to 1
 | `9c027374`, `6bfaa347` | `campaign.headless.returns`: a judge over all records replaces the comparison with one place. The two rally rows with a window call the squad back 3 u outside instead of 0.5 u | `EndedInside_MemberOutsideOrOpenOrder_Violates` | round 14: one finding; round 15: clean |
 | `b4dc72b2` | Both rally rows with a window want only the lines of the prompt that show in its state | `PromptFits_EachState_WantsTheLinesThatShow` | round 17: clean |
 | `0e64e2d3`, `9bdd3667` | A job and a host recruit wait until the game plays their sound again | `CuesReady_SecondJob_WaitsTheJobAndPaymentCooldown` | round 18: clean, R18-L01-01 repaired |
+| `03b7ba9f` to `e50653d3` (package 22) | The UI review of the pictures: a light line around the markers of camp, portals and ruins, the colour of the "!", the words "Ready arrows" | New tests in `MapViewTests` and `campaign-window.test.cjs` | round 19: clean |
 
 The first four repairs change functions of `campaign-headless.cjs` that only this row uses. So the 16 rows that passed in run `69ca23ec` keep their pass.
 
