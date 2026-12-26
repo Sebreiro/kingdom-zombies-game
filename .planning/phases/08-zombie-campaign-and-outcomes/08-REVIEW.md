@@ -2,16 +2,16 @@
 phase: 08-zombie-campaign-and-outcomes
 status: in_progress
 depth: deep
-revision: 1755ca14299706f2bdbedb4df44192b310b8fc44
-base_revision: f52d3ca0eb629f4a786e732564f5ddc6b0001f5e
+revision: bc97a9460f6c949c4893984480d372479eae9492
+base_revision: cf1eecf0060a292945feb90b9fd57b90cee6e2ad
 reviewer: fresh gsd-code-reviewer agents, one per lane
-rounds: 3
+rounds: 4
 files_reviewed: 457
 ---
 
 # Phase 8: code review
 
-Rounds 1 and 2 are done and their findings are repaired. Round 3 reads the commit in `revision`.
+Rounds 1 to 3 are done and their findings are repaired. Round 4 reads the commit in `revision`. It also is the check of the merge and the bindings that plan 08-41 asks for (U-103).
 
 ## Baseline
 
@@ -1368,6 +1368,16 @@ Their complete answers stand in [08-REVIEW-ROUND-3](08-REVIEW-ROUND-3.md). **Res
 | R3-L04-03 | P3 | The page says that two rows prove both contact limits, but no row proves the limit of six | 11 | Fixed, `4a0ec06c` |
 | R3-L04-04 | P3 | The page describes the secret of a run as it was before U-100 | 11 | Fixed, `290aac6a` |
 
+### Round 4
+
+Commit `bc97a9460f6c949c4893984480d372479eae9492`. Scope: the 8 results of round 3 with package 11 (`10dd905a` to `6b80b784`), the merge of `dev` at `cf1eecf0` with pull request #49 (`16168868`), and the map key on the controls page (`1b76ff88` to `0d65cccf`, U-103). Three fresh reviewers.
+
+| Lane | Subject |
+| --- | --- |
+| L01 | Results of round 3, package 11, generated content and bindings |
+| L02 | The merge: each file that both sides changed, and the meeting of the two changes |
+| L03 | The map key, the texts that name a key, and the window drivers |
+
 ## Verdict
 
-Open. Round 3 has findings.
+Open. Round 4 runs.
