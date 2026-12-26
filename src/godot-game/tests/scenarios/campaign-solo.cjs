@@ -935,7 +935,7 @@ const freshRun = row => ({money: money(row) ?? 0, people: reading.of(row).world.
   main: siteOf(reading.of(row).world, 'main').Health, portals: row.campaign.Map.Markers.map(({Kind}) => Kind).join()});
 
 // ---------------------------------------------------------------------------------------------------------------
-// Limits: the start values of the plan until each row has its first measured pass.
+// Limits: the start values of the plan. Each is more than 1.4 times the first measured pass of its row.
 
 const sessionAllowanceMs = 120_000;
 const resetAllowanceMs = 20_000;

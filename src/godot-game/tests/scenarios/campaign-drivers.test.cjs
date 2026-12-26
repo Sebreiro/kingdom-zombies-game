@@ -422,10 +422,11 @@ test('CampaignInspection_Handoff8_ExportsExactElevenCasesAndLifecycle', () => {
 test('CampaignInspection_Budget_SumsSelectedCaseAllowances', () => {
   const ids = handoff.map(id => 'asset-pipeline.' + id);
   const whole = inspection.budgetMs(ids);
-  assert.equal(whole, 1_270_000);
+  assert.equal(whole, 1_410_000);
   assert(whole <= maximumBudgetMs);
   assert.equal(groupLimit(inspection, ids), whole + limitMarginMs);
-  assert.equal(inspection.budgetMs(['asset-pipeline.' + map + 'error']), 155_000);
+  assert.equal(inspection.budgetMs(['asset-pipeline.' + map + 'error']), 180_000);
+  assert.equal(inspection.budgetMs(['asset-pipeline.' + world + 'empty']), 160_000);
   assert.equal(inspection.budgetMs(['asset-pipeline.' + world + 'overflow']), 210_000);
   for (const id of [world + 'populated', map + 'populated', 'UIH.UI-FORMS-CONTROLS.error']) {
     assert.throws(() => inspection.budgetMs(['asset-pipeline.' + id]), /INSPECTION_BUDGET_CASE/);

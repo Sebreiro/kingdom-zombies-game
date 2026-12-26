@@ -546,7 +546,7 @@ async function outcomes(state, id) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Limits: the start values of the plan until each row has its first measured pass.
+// Limits: the start values of the plan. Each is more than 1.4 times the first measured pass of its row.
 
 const [sessionAllowanceMs, resetAllowanceMs, rowMs, variantMs] = [180_000, 30_000, 360_000, 480_000];
 const bodies = {night, rally, outcomes};

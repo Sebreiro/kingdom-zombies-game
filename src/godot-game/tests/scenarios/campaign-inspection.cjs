@@ -23,11 +23,12 @@ const recordName = 'inspection-cleanup.json';
 const worldFamily = 'UIH.WORLD-ITEM-PREVIEW.';
 const mapFamily = 'UIH.UI-FIXTURE-PREVIEW.';
 
-// The allowances of camp-inspection.cjs: 85 s for a row of up to two steps and 140 s for a longer one. The error row
-// has two steps but types two IDs, one of them 15 characters long, so it sends as many inputs as a longer row.
+// At least 1.4 times the first measured pass: 45 to 61 s for a short world row, 62 to 76 s for a short map row, and
+// 74 to 92 s for a longer one. The error row of the world family has two steps but types two IDs, one of them
+// 15 characters long, so it sends as many inputs as a longer row.
 const caseAllowanceMs = {[worldFamily + 'error']: 140_000, [worldFamily + 'overflow']: 140_000,
   [mapFamily + 'overflow']: 140_000};
-const familyAllowanceMs = {[worldFamily]: 85_000, [mapFamily]: 85_000};
+const familyAllowanceMs = {[worldFamily]: 90_000, [mapFamily]: 110_000};
 const sessionAllowanceMs = 60_000;
 const resetAllowanceMs = 10_000;
 
