@@ -336,7 +336,7 @@ Real time of one row on the development machine, without the start of the proces
 | `campaign.headless.assault` | 101.2 s | 150 s |
 | `campaign.headless.returns` | 36.0 s | 60 s |
 | `campaign.headless.defeat` | 49.8 s | 70 s |
-| `campaign.headless.victory` | 22.5 s | 60 s |
+| `campaign.headless.victory` | 39.7 s | 60 s |
 | `campaign.headless.exploration` | 19.3 s | 60 s |
 | `campaign.headless.lan.start` | 108.7 s | 160 s |
 | `campaign.headless.lan.waves` | 65.1 s | 100 s |
