@@ -61,6 +61,14 @@ The layouts are made for a view of 1280 by 720 px. [ViewPlaces](../foundation/ca
 
 **Helpers for tests.** Three of them exist only in debug builds. The modes `camp-siege` (walls, a tower and armed warriors) and `camp-last-portal` (one portal left) start a run. `fixture-portal-attack` ([FoundationFixtureEntry](../foundation/session/FoundationFixtureEntry.cs)) puts a hit with a chosen damage on a living portal. It needs no weapon and no reach, so it proves neither; what follows the hit comes from the normal rules. The host writes the hidden facts to `campaign-audit.ndjson` ([CampaignAuditFile](../foundation/automation/CampaignAuditFile.cs)). The fourth helper, `proofs/NoticeProof.tscn`, measures all notices in the engine. A release holds it too, but nothing in the game opens it.
 
+## Controls
+
+[ControlBindings](../foundation/controls/ControlBindings.cs) holds up to two keys or mouse buttons for each [ControlAction](../foundation/controls/ControlAction.cs) and their defaults. A button is one number: the physical keycode of a key, or the negative index of a mouse button ([ControlButton](../foundation/controls/ControlButton.cs)). An action works in the world, in the panels or in both. Two actions that work in the same place never share a button: a new assignment takes the button from the other one. Escape is fixed, and so are the keys inside menus and text fields.
+
+Code that reads a gameplay button asks the bindings and never names a key. `FoundationInput` answers which actions are held, `FoundationWorldInput` gives a press its action in the world, and the inventory asks for the rotate, quick-move and split buttons. [ControlNames](../foundation/controls/ControlNames.cs) names the buttons for the controls page and for every hint, as the player's keyboard prints them.
+
+The in-run menu and the start menu open the same controls page. [ControlsPageModel](../foundation/menu/ControlsPageModel.cs) decides it without the engine, and [RunMenuControlsPane](../foundation/menu/RunMenuControlsPane.cs) draws it. [ControlSettings](../foundation/controls/ControlSettings.cs) uses and saves each change at once in `controls.json` beside the profiles, with the same guarantees as `preferences.json`: [LocalSettingsFile](../foundation/LocalSettingsFile.cs) reads and writes both. A test run starts with the default buttons, because its own profile folder has no such file.
+
 ## Reference declaration
 
 The two direct production references implement composition. Godot SDK packages supply engine APIs. The separate analyzer build edge must retain both metadata values.

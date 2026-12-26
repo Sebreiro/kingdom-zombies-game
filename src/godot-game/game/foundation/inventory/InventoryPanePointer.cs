@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Campaign.Surfaces;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
@@ -11,8 +12,8 @@ using KingdomZombies.Proofs;
 namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
-/// The pointer of the inventory workspace: the item presses, the drag preview with its outline, the regions a drag can
-/// drop on and the slot highlight that follows the dragged item.
+/// The pointer of the inventory workspace: the item presses and clicks, the drag preview with its outline, the regions
+/// a drag can drop on and the slot highlight that follows the dragged item.
 /// </summary>
 internal sealed class InventoryPanePointer
 {
@@ -32,7 +33,13 @@ internal sealed class InventoryPanePointer
     /// <summary>Gets the last left or right item press and the branch it took, for read-only observation.</summary>
     internal InventoryModelItemPress? LastPress { get; private set; }
 
-    /// <summary>Gets the item press that waits for the pointer to move far enough to start its drag, or null.</summary>
+    /// <summary>Gets the last left click on an item and what it did, for read-only observation.</summary>
+    internal InventoryModelItemClick? LastClick { get; private set; }
+
+    /// <summary>
+    /// Gets the item press that waits for the pointer to move far enough to start its drag, or for the release that
+    /// makes it a click, or null.
+    /// </summary>
     internal InventoryPanePress? Press => _press;
 
     /// <summary>Gets the regions the workspace has drawn that a drag can drop on, in drawing order.</summary>
@@ -48,6 +55,45 @@ internal sealed class InventoryPanePointer
         _gateway.RequireThread();
         Vector2 mouse = _root.GetViewport().GetMousePosition();
         return OutcomeCard.Allowed(covered: OutcomeCard.Covers(root: _root, point: mouse), point: mouse);
+    }
+
+    /// <summary>
+    /// Uses the rotate button and every motion and release of the mouse for a drag, a click or a moved bag window. What
+    /// the victory card covers counts as outside the inventory.
+    /// </summary>
+    internal bool Route(InputEvent input)
+    {
+        _gateway.RequireThread();
+        Vector2 pointer = input is InputEventMouse mouse ? mouse.Position : _root.GetViewport().GetMousePosition();
+        (bool hold, bool outside) = OutcomePointer.Decide(covered: OutcomeCard.Covers(root: _root, point: pointer),
+                release: input is InputEventMouseButton, bag: _bags.Moving.HasValue);
+        pointer = OutcomeCard.Allowed(covered: outside, point: pointer);
+        if (ControlInput.Pressed(input: input) is { } button
+                && _owner.Controls.Current.Of(action: ControlAction.Rotate).Has(code: button) && _model.Rotate())
+        {
+            PaintPreview(point: pointer);
+            MarkSlots(point: pointer);
+            return true;
+        }
+        if (input is InputEventMouseMotion)
+        {
+            if (!hold)
+            {
+                PointerMove(point: pointer);
+            }
+            if (outside)
+            {
+                MarkSlots(point: pointer);
+            }
+
+            return _model.Drag is not null || _bags.Moving.HasValue;
+        }
+        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
+        {
+            return PointerRelease(point: pointer);
+        }
+
+        return false;
     }
 
     internal void PaintPreview(Vector2 point)
@@ -105,36 +151,9 @@ internal sealed class InventoryPanePointer
         _gateway.RequireThread();
         if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } mouse)
         {
-            FoundationRunView? target = _owner.External;
-            var press = new InventoryModelItemPress(sequence: (LastPress?.Sequence ?? 0) + 1, item: item.Id,
-                    external: external,
-                    right: mouse.ButtonIndex == MouseButton.Right, ctrlFlag: mouse.CtrlPressed,
-                    ctrlHeld: Godot.Input.IsKeyPressed(keycode: Key.Ctrl), shiftFlag: mouse.ShiftPressed,
-                    shiftHeld: Godot.Input.IsKeyPressed(keycode: Key.Shift), drawnToken: token,
-                    externalToken: target?.Token, pending: _send.Pending,
-                    externalPending: _owner.PaneExternal.ExternalPending,
-                    externalKind: target is null ? null : InventoryReadback.ExternalTarget(header: target.Header).kind);
+            InventoryModelItemPress press = ReadPress(item: item, external: external, token: token, mouse: mouse);
             LastPress = press;
-            switch (press.Branch)
-            {
-                case InventoryModelItemPressBranch.Pending or InventoryModelItemPressBranch.Token:
-                    break;
-                case InventoryModelItemPressBranch.Menu:
-                    _owner.PaneMenu.ItemMenu(button: button, item: item, external: external);
-                    break;
-                case InventoryModelItemPressBranch.Quick:
-                    _send.Send(command: InventoryRequests.Quick(item: item, token: target?.Token
-                            ?? throw new InvalidOperationException(message: "ITEM_PRESS_QUICK_WITHOUT_EXTERNAL"),
-                            deposit: !external), nearby: true);
-                    break;
-                case InventoryModelItemPressBranch.Split or InventoryModelItemPressBranch.Drag
-                        or InventoryModelItemPressBranch.NoExternal or InventoryModelItemPressBranch.NotStash:
-                    _press = new InventoryPanePress(opener: button, item: item, external: external, token: token,
-                            at: mouse.GlobalPosition, split: press.Split);
-                    break;
-                default:
-                    throw new InvalidOperationException(message: "ITEM_PRESS_BRANCH");
-            }
+            Act(press: press, button: button, item: item, at: mouse.GlobalPosition);
         }
         else if (!_send.Pending.HasValue && (!external || token == _owner.External?.Token)
                 && input is InputEventKey { Pressed: true, Echo: false } key
@@ -154,9 +173,10 @@ internal sealed class InventoryPanePointer
             return;
         }
 
-        if (_model.Drag is null && _press is { } press && point.DistanceTo(to: press.At) >= 4
+        if (_model.Drag is null && _press is { } press && point.DistanceTo(to: press.At) >= DragStart
                 && _model.Begin(item: press.Item, external: press.External, token: press.Token, split: press.Split))
         {
+            _press = press with { Dragged = true };
             _owner.Grid?.HideFocusDetails();
             _owner.PaneMenu.Opener = press.Opener;
             if (_model.Drag?.ChoosingAmount == true)
@@ -172,6 +192,7 @@ internal sealed class InventoryPanePointer
     internal bool PointerRelease(Vector2 point)
     {
         _gateway.RequireThread();
+        InventoryPanePress? press = _press;
         _press = null;
         if (_bags.Moving.HasValue)
         {
@@ -181,6 +202,11 @@ internal sealed class InventoryPanePointer
         }
         if (_model.Drag is not { ChoosingAmount: false })
         {
+            if (_model.Drag is null && press is not null && Clicked(press: press, point: point))
+            {
+                Click(press: press);
+            }
+
             return false;
         }
 
@@ -225,6 +251,8 @@ internal sealed class InventoryPanePointer
     }
 
     private const float OutlineWidth = 2;
+    /// <summary>The distance the pointer moves from an item press before the press becomes a drag.</summary>
+    private const float DragStart = 4;
 
     /// <summary>
     /// The light on a slot the dragged item fits: green for a free slot, red for a taken one. Values above one make the
@@ -259,6 +287,109 @@ internal sealed class InventoryPanePointer
 
             region.Control.Modulate = item is not null && InventoryInputRules.Compatible(item: item, slot: slot)
                     ? region.Occupied is null ? _fits : _fitsButOccupied : Colors.White;
+        }
+    }
+
+    /// <summary>Reads an item press with everything its branch depends on.</summary>
+    private InventoryModelItemPress ReadPress(InventoryModelItem item, bool external, long token,
+            InputEventMouseButton mouse)
+    {
+        _gateway.RequireThread();
+        ControlBinding move = _owner.Controls.Current.Of(action: ControlAction.QuickMove);
+        ControlBinding split = _owner.Controls.Current.Of(action: ControlAction.Split);
+        FoundationRunView? target = _owner.External;
+        string? slot = external ? null : InventoryInputRules.FreeSlot(item: item, free: _targets.Where(
+                predicate: region => region.Kind is "equipment" && region.Token == 0 && region.Occupied is null)
+                .Select(selector: region => region.Slot).OfType<string>());
+        return new InventoryModelItemPress(sequence: (LastPress?.Sequence ?? 0) + 1, item: item.Id,
+                external: external,
+                right: mouse.ButtonIndex == MouseButton.Right,
+                ctrlFlag: ControlInput.Flagged(binding: move, mouse: mouse),
+                ctrlHeld: ControlInput.Held(binding: move),
+                shiftFlag: ControlInput.Flagged(binding: split, mouse: mouse),
+                shiftHeld: ControlInput.Held(binding: split), drawnToken: token,
+                externalToken: target?.Token, pending: _send.Pending,
+                externalPending: _owner.PaneExternal.ExternalPending,
+                externalKind: target is null ? null : InventoryReadback.ExternalTarget(header: target.Header).kind,
+                freeSlot: slot, equipped: !external && InventoryInputRules.Equipped(item: item));
+    }
+
+    /// <summary>Does what the branch of an item press names.</summary>
+    private void Act(InventoryModelItemPress press, Button button, InventoryModelItem item, Vector2 at)
+    {
+        _gateway.RequireThread();
+        switch (press.Branch)
+        {
+            case InventoryModelItemPressBranch.Pending or InventoryModelItemPressBranch.Token:
+                break;
+            case InventoryModelItemPressBranch.Menu:
+                _owner.PaneMenu.ItemMenu(button: button, item: item, external: press.External);
+                break;
+            case InventoryModelItemPressBranch.Quick:
+                _send.Send(command: InventoryRequests.Quick(item: item, token: press.ExternalToken
+                        ?? throw new InvalidOperationException(message: "ITEM_PRESS_QUICK_WITHOUT_EXTERNAL"),
+                        deposit: !press.External), nearby: true);
+                break;
+            case InventoryModelItemPressBranch.Pile:
+                FoundationRunView pile = _owner.External
+                        ?? throw new InvalidOperationException(message: "ITEM_PRESS_PILE_WITHOUT_EXTERNAL");
+                _send.Send(command: InventoryRequests.Drop(item: item, pile: InventoryReadback.ExternalTarget(
+                        header: pile.Header).id), nearby: true);
+                break;
+            case InventoryModelItemPressBranch.Equip:
+                _send.Send(command: InventoryRequests.Equip(item: item, slot: press.FreeSlot
+                        ?? throw new InvalidOperationException(message: "ITEM_PRESS_EQUIP_WITHOUT_SLOT"),
+                        owner: _owner.OwnerId));
+                break;
+            case InventoryModelItemPressBranch.Split or InventoryModelItemPressBranch.Drag
+                    or InventoryModelItemPressBranch.NoMove:
+                _press = new InventoryPanePress(opener: button, item: item, source: press, at: at);
+                break;
+            default:
+                throw new InvalidOperationException(message: "ITEM_PRESS_BRANCH");
+        }
+    }
+
+    /// <summary>
+    /// Gets whether a release completes a click: no drag has started, and the release is near the press and over the
+    /// pressed control, or over the place of that control when a redraw has replaced it.
+    /// </summary>
+    private bool Clicked(InventoryPanePress press, Vector2 point)
+    {
+        _gateway.RequireThread();
+        Rect2 area = GodotObject.IsInstanceValid(instance: press.Opener) && press.Opener.IsInsideTree()
+                ? press.Opener.GetGlobalRect() : press.Area;
+        return !press.Dragged && point.DistanceTo(to: press.At) < DragStart && area.HasPoint(point: point);
+    }
+
+    /// <summary>
+    /// Does what a completed left click on an item does. A pending request, a stale drawn external token or an item
+    /// that is no longer current holds it back.
+    /// </summary>
+    private void Click(InventoryPanePress press)
+    {
+        _gateway.RequireThread();
+        bool ready = !_send.Pending.HasValue && (!press.External || press.Token == _owner.External?.Token)
+                && _send.Current(item: press.Item);
+        InventoryModelItemClickAction action = ready ? InventoryInputRules.Click(item: press.Item,
+                external: press.External, branch: press.Source.Branch) : InventoryModelItemClickAction.None;
+        LastClick = new InventoryModelItemClick(sequence: press.Source.Sequence, item: press.Item.Id, action: action);
+        switch (action)
+        {
+            case InventoryModelItemClickAction.None:
+                break;
+            case InventoryModelItemClickAction.Open:
+                _bags.OpenBag(source: press.Area, item: press.Item, external: press.External);
+                break;
+            case InventoryModelItemClickAction.Consume:
+                _owner.PaneMenu.Consume(item: press.Item);
+                break;
+            case InventoryModelItemClickAction.NoMove:
+                _send.ReportAction(text: InventoryPaneSend.Copy(reason: InventoryInputRules.NoMoveReason(
+                        item: press.Item)), nearby: false);
+                break;
+            default:
+                throw new InvalidOperationException(message: "ITEM_CLICK_ACTION");
         }
     }
 

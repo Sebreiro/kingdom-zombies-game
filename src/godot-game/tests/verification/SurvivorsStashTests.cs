@@ -223,6 +223,41 @@ public sealed class SurvivorsStashTests
         session.Inventory.Equipped(survivorId: "survivor-01", slot: "right-hand").ShouldBeNull();
     }
 
+    /// <summary>A first backpack goes onto the back, and a second one into the storage that it brought.</summary>
+    [Theory]
+    [InlineData("IT-23")]
+    [InlineData("IT-24")]
+    public void QuickWithdrawal_BackpackTooLargeForPockets_GoesOntoTheFreeBack(string id)
+    {
+        FoundationSession session = Start(stacks: []);
+        Open(session: session);
+        (long worn, ItemActionStatus first) = Take(session: session, id: id, sequence: 2);
+        first.ShouldBe(expected: ItemActionStatus.Applied);
+        (long stored, ItemActionStatus second) = Take(session: session, id: id, sequence: 3);
+        second.ShouldBe(expected: ItemActionStatus.Applied);
+        session.Inventory.Equipped(survivorId: "survivor-01", slot: "backpack")?.Id.ShouldBe(expected: worn);
+        session.Inventory.Find(itemId: stored).ShouldNotBeNull().Location.ShouldBeOfType<ContainerCell>()
+                .ContainerId.ShouldBe(expected: worn);
+    }
+
+    /// <summary>A weapon too large for the pockets fills the free hands, right first, and replaces none.</summary>
+    [Fact]
+    public void QuickWithdrawal_WeaponTooLargeForPockets_FillsFreeHandsThenRejects()
+    {
+        FoundationSession session = Start(stacks: []);
+        Open(session: session);
+        (long right, ItemActionStatus first) = Take(session: session, id: "IT-06", sequence: 2);
+        first.ShouldBe(expected: ItemActionStatus.Applied);
+        (long left, ItemActionStatus second) = Take(session: session, id: "IT-06", sequence: 3);
+        second.ShouldBe(expected: ItemActionStatus.Applied);
+        (long refused, ItemActionStatus third) = Take(session: session, id: "IT-06", sequence: 4);
+        third.ShouldBe(expected: ItemActionStatus.Capacity);
+        session.Inventory.Equipped(survivorId: "survivor-01", slot: "right-hand")?.Id.ShouldBe(expected: right);
+        session.Inventory.Equipped(survivorId: "survivor-01", slot: "left-hand")?.Id.ShouldBe(expected: left);
+        session.Inventory.Find(itemId: refused).ShouldNotBeNull().Location
+                .ShouldBe(expected: Stash(session: session, id: "IT-06"));
+    }
+
     /// <summary>A contested last stash item appears only in the winner's personal inventory.</summary>
     [Fact]
     public async Task QuickWithdrawal_ContestedLastStashItem_PublishesOneOwner()
@@ -293,6 +328,14 @@ public sealed class SurvivorsStashTests
     {
         return Submit(session: session, sequence: sequence, request: new QuickTransferRequest(
                 expected: source, token: token, direction: direction), binding: binding);
+    }
+
+    /// <summary>Puts one item on the open stash page and withdraws it with Ctrl + click.</summary>
+    private static (long item, ItemActionStatus status) Take(FoundationSession session, string id, long sequence)
+    {
+        ItemPath source = Seed(session: session, id: id, quantity: 1, location: Stash(session: session, id: id));
+        return (source.Item.Id, Quick(session: session, source: source, sequence: sequence,
+                direction: QuickTransferDirection.Withdraw).Status);
     }
 
     private static ItemPath Seed(FoundationSession session, string id, int quantity,

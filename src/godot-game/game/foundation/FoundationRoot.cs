@@ -1,15 +1,14 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Godot;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Automation;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Campaign.Surfaces;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
-using KingdomZombies.Foundation.Sound;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation;
@@ -43,13 +42,10 @@ public sealed partial class FoundationRoot : Control
         GetNode<Button>(path: "Menu/Host").Pressed += Host;
         GetNode<Button>(path: "Menu/Join").Pressed += Browse;
         GetNode<Button>(path: "Menu/Sound").Pressed += _scene.OpenSound;
+        GetNode<Button>(path: "Menu/Controls").Pressed += _scene.OpenControls;
         GetNode<Button>(path: "Browser/JoinAddress").Pressed += JoinAddress;
-        string profileDirectory = Path.Combine(path1: OS.GetUserDataDir(), path2: "profiles");
-#if DEBUG
-        profileDirectory = System.Environment.GetEnvironmentVariable(variable: "KZ_PROFILE_ROOT")
-                ?? profileDirectory;
-#endif
-        _scene.Sound.Restore(file: new SoundPreferenceFile(directory: profileDirectory));
+        string profileDirectory = RootPlaces.ProfileDirectory();
+        _scene.Restore(directory: profileDirectory);
         _services = new FoundationServices(identity: new LocalProfileService(directory: profileDirectory),
                 discovery: new LanDiscoveryService(), connection: () => new EnetConnectionService(gateway: _gateway));
         _menu = new FoundationMenu(root: this, gateway: _gateway, services: _services, join: JoinAddress,
@@ -87,9 +83,10 @@ public sealed partial class FoundationRoot : Control
         }
         bool popup = _menu?.PopupOpen() == true;
         _scene.Refresh(popup: popup);
-        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left } mouse)
+        if (@event is InputEventMouseButton mouse)
         {
-            _input.Mouse(pressed: mouse.Pressed && !OutcomeCard.Covers(root: this, point: mouse.Position));
+            _input.Mouse(pressed: mouse.Pressed && !OutcomeCard.Covers(root: this, point: mouse.Position),
+                    button: ControlInput.Code(mouse: mouse));
             return;
         }
         if (handled || popup || @event is not InputEventKey key)
@@ -194,6 +191,7 @@ public sealed partial class FoundationRoot : Control
         GetNode<Button>(path: "Menu/Host").Pressed -= Host;
         GetNode<Button>(path: "Menu/Join").Pressed -= Browse;
         GetNode<Button>(path: "Menu/Sound").Pressed -= _scene.OpenSound;
+        GetNode<Button>(path: "Menu/Controls").Pressed -= _scene.OpenControls;
         GetNode<Button>(path: "Browser/JoinAddress").Pressed -= JoinAddress;
         _menu?.Detach();
         GetWindow().FocusExited -= LoseFocus;
@@ -270,7 +268,7 @@ public sealed partial class FoundationRoot : Control
 #if DEBUG
             fixture = FoundationAutomation.TakeFixture(host: host);
 #endif
-            _coordinator.Start(host: host, port: Port(), observeWorld: observeWorld,
+            _coordinator.Start(host: host, port: RootPlaces.Port(), observeWorld: observeWorld,
                     read: (path, _) => resources.GetValueOrDefault(key: path), fixture: fixture);
 #if DEBUG
             if (FoundationCoordinator.ShouldFailEntry(generation: _generation))
@@ -419,15 +417,6 @@ public sealed partial class FoundationRoot : Control
         {
             _menu?.Activate(button: button);
         }
-    }
-
-    private static int Port()
-    {
-#if DEBUG
-        return FoundationAutomation.Port(fallback: 47778);
-#else
-        return 47778;
-#endif
     }
 
     private void ReturnToMenu()

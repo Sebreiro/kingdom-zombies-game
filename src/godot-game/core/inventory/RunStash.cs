@@ -10,7 +10,8 @@ namespace KingdomZombies.Core.Inventory;
 
 /// <summary>
 /// Places exact item identities in real stash pages or existing carried storage. The search for a free cell lives
-/// in <see cref="InventoryCellSearch"/>.
+/// in <see cref="InventoryCellSearch"/>, and the places on a survivor for an item from outside are in
+/// <see cref="CarriedPlacement"/>.
 /// </summary>
 internal static class RunStash
 {
@@ -66,6 +67,11 @@ internal static class RunStash
                 newValue: remainder with { Location = cell }), cell: cell, nextItemId: merged.NextItemId);
     }
 
+    /// <summary>
+    /// Takes an item into carried storage: first onto matching stacks, then into a free place. An item that fits no
+    /// carried storage goes to a free equipment slot that takes it (specification section 17.10). Arrows never do: the
+    /// player alone loads the arrow hand.
+    /// </summary>
     internal static RunInventory? WithdrawToCarried(RunInventory inventory, RunDefinitions definitions,
             RunPopulation population, ItemPath expected, string survivorId)
     {
@@ -80,8 +86,10 @@ internal static class RunStash
         RunInventory merged = MergeInto(inventory: inventory, definitions: definitions, source: source,
                 targets: carried.Where(predicate: item => item.Location is ContainerCell));
         ItemPath? remainder = merged.PathTo(itemId: source.Id);
-        return remainder is null ? merged : PlaceInStorage(inventory: merged, definitions: definitions,
-                population: population, expected: remainder, carried: carried);
+        return remainder is null ? merged : CarriedPlacement.InStorage(inventory: merged,
+                definitions: definitions, population: population, expected: remainder, carried: carried)
+                ?? CarriedPlacement.InSlot(inventory: merged, definitions: definitions, population: population,
+                        expected: remainder, survivorId: survivorId);
     }
 
     internal static StashPageEffect? ChangedPages(ItemTransferChange change)
@@ -353,35 +361,6 @@ internal static class RunStash
         }
 
         return inventory;
-    }
-
-    private static RunInventory? PlaceInStorage(RunInventory inventory, RunDefinitions definitions,
-            RunPopulation population, ItemPath expected, InventoryItem[] carried)
-    {
-        ILookup<long, ContainerCell> grids = inventory.Items
-                .Select(selector: item => item.Location).OfType<ContainerCell>()
-                .ToLookup(keySelector: cell => cell.ContainerId);
-        ItemDefinition definition = definitions.Items[expected.Item.DefinitionId];
-        foreach (InventoryItem container in carried)
-        {
-            if (container.StorageGrid is not { } bounds)
-            {
-                continue;
-            }
-
-            var cell = (ContainerCell?)FindCell(bounds: bounds, occupied: grids[container.Id],
-                    definition: definition, cellAt: (x, y, rotated) => RunItemTransfer.Container(
-                            definition: definition, containerId: container.Id, x: x, y: y, rotated: rotated));
-            RunInventory? moved = cell is null ? null : RunItemTransfer.Move(inventory: inventory,
-                    expected: expected, destination: cell);
-            if (moved is not null && RunInventoryRules.IsValid(inventory: moved, definitions: definitions,
-                    population: population))
-            {
-                return moved;
-            }
-        }
-
-        return null;
     }
 
     private static RunInventory Store(RunInventory inventory, ImmutableArray<InventoryItem> items,

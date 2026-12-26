@@ -312,16 +312,16 @@ public sealed class OutcomeCardTests
             input.TakeClick(world: true).ShouldBeFalse(customMessage: weapon);
             for (int frame = 0; frame < 30; frame++)
             {
-                attack.Hold(held: input.MouseHeld, aim: (frame, 0), actor: Fighter(weapon: weapon),
+                attack.Hold(held: input.AttackHeld, aim: (frame, 0), actor: Fighter(weapon: weapon),
                         elapsed: frame * 16, now: frame * 16).ShouldBeNull(customMessage: weapon);
             }
 
             input.Mouse(pressed: false);
-            attack.Hold(held: input.MouseHeld, aim: (1, 2), actor: Fighter(weapon: weapon), elapsed: 500, now: 500)
+            attack.Hold(held: input.AttackHeld, aim: (1, 2), actor: Fighter(weapon: weapon), elapsed: 500, now: 500)
                     .ShouldBeNull(customMessage: weapon);
             Press(input: input, x: 900, y: 200);
             input.TakeClick(world: true).ShouldBeTrue(customMessage: weapon);
-            input.MouseHeld.ShouldBeTrue(customMessage: weapon);
+            input.AttackHeld.ShouldBeTrue(customMessage: weapon);
         }
 
         var blade = new FoundationAttackInput();

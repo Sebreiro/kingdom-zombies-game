@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Sound;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Menu;
@@ -23,7 +26,8 @@ internal sealed class RunMenuPanel : IDisposable
     }
 
     internal RunMenuPanel(Control root, MainThreadGateway gateway, Action<RunMenuEntry, bool> focus,
-            Action<RunMenuEntry> use, Action<SoundBus, int> turn)
+            Action<RunMenuEntry> use, Action<SoundBus, int> turn, ControlNames names,
+            Action<ControlsPageSpot, bool> focusField, Action<ControlsPageSpot> useField)
     {
         gateway.RequireThread();
         _gateway = gateway;
@@ -43,7 +47,8 @@ internal sealed class RunMenuPanel : IDisposable
         };
         root.AddChild(node: _overlay);
         _overlay.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
-        VBoxContainer column = Card();
+        _card = new PanelContainer { Name = "Card", CustomMinimumSize = new Vector2(x: CardWidth, y: 0) };
+        VBoxContainer column = Column();
         _title = Line(parent: column, name: "Title", variation: "Heading");
         _note = Line(parent: column, name: "Note", variation: "Body");
         Gap(parent: column);
@@ -52,6 +57,9 @@ internal sealed class RunMenuPanel : IDisposable
             _groups[page] = Group(parent: column, page: page);
         }
 
+        _controlsPane = new RunMenuControlsPane(parent: column, gateway: gateway, names: names, focus: focusField,
+                use: useField);
+        _groups[RunMenuPage.Controls] = _controlsPane.Group;
         _keys = Line(parent: column, name: "Keys", variation: "Body");
         _keys.Modulate = new Color(r: 1, g: 1, b: 1, a: 0.75f);
     }
@@ -63,11 +71,11 @@ internal sealed class RunMenuPanel : IDisposable
         return control is not null && _overlay.IsAncestorOf(node: control);
     }
 
-    /// <summary>Gets the place of an entry's control in the window as x, y, width and height.</summary>
-    internal int[] Area(RunMenuEntry entry)
+    /// <summary>Gets the place of the focused control in the window as x, y, width and height.</summary>
+    internal int[] Area(RunMenuModel model)
     {
         _gateway.RequireThread();
-        Rect2 rect = _controls[entry].GetGlobalRect();
+        Rect2 rect = Target(model: model).GetGlobalRect();
         return [(int)rect.Position.X, (int)rect.Position.Y, (int)rect.Size.X, (int)rect.Size.Y];
     }
 
@@ -97,21 +105,27 @@ internal sealed class RunMenuPanel : IDisposable
         }
 
         _title.Text = RunMenuCopy.Title(page: page, role: role);
-        _note.Text = page is RunMenuPage.Sound && sound.SaveFailed ? RunMenuCopy.SaveFailed
-                : RunMenuCopy.Note(page: page, role: role);
+        WriteNote(model: model, page: page, role: role, sound: sound);
         _keys.Text = RunMenuCopy.Keys(page: page);
         foreach ((RunMenuPage group, Control rows) in _groups)
         {
             rows.Visible = group == Shared(page: page);
         }
 
-        foreach (RunMenuEntry entry in model.Entries)
+        if (page is RunMenuPage.Controls)
         {
-            Write(entry: entry, text: RunMenuCopy.Entry(entry: entry, page: page, role: role,
-                    muted: sound.Current.Muted), sound: sound.Current, focused: entry == model.Focused);
+            _controlsPane.Show(page: model.Controls, card: _card);
+        }
+        else
+        {
+            foreach (RunMenuEntry entry in model.Entries)
+            {
+                Write(entry: entry, text: RunMenuCopy.Entry(entry: entry, page: page, role: role,
+                        muted: sound.Current.Muted), sound: sound.Current, focused: entry == model.Focused);
+            }
         }
 
-        Control target = _controls[model.Focused];
+        Control target = Target(model: model);
         if (!target.HasFocus())
         {
             target.GrabFocus();
@@ -129,6 +143,8 @@ internal sealed class RunMenuPanel : IDisposable
     private readonly Action<SoundBus, int> _turn;
     private readonly Theme _theme;
     private readonly Control _overlay;
+    private readonly PanelContainer _card;
+    private readonly RunMenuControlsPane _controlsPane;
     private readonly Label _title;
     private readonly Label _note;
     private readonly Label _keys;
@@ -142,7 +158,42 @@ internal sealed class RunMenuPanel : IDisposable
         return page is RunMenuPage.Quit ? RunMenuPage.Leave : page;
     }
 
-    private VBoxContainer Card()
+    /// <summary>Gets the control that has the focus of the model.</summary>
+    private Control Target(RunMenuModel model)
+    {
+        return model.Page is RunMenuPage.Controls ? _controlsPane.Target(spot: model.Controls.Spot)
+                : _controls[model.Focused];
+    }
+
+    /// <summary>
+    /// Writes the line under the title. A failed save replaces the usual text, and an action without a button is named
+    /// in the warning colour.
+    /// </summary>
+    private void WriteNote(RunMenuModel model, RunMenuPage page, RunMenuRole role, SoundSettings sound)
+    {
+        _gateway.RequireThread();
+        ControlsPageModel controls = model.Controls;
+        ImmutableArray<ControlAction> unset = controls.Settings.Current.Unset;
+        _note.Text = page switch
+        {
+            RunMenuPage.Controls => ControlCopy.Note(listening: controls.Listening ? controls.Spot.Action : null,
+                    saveFailed: controls.Settings.SaveFailed, unset: unset),
+            RunMenuPage.Sound when sound.SaveFailed => RunMenuCopy.SaveFailed,
+            _ => RunMenuCopy.Note(page: page, role: role),
+        };
+        const string FontColor = "font_color";
+        bool warns = page is RunMenuPage.Controls && !controls.Listening && !unset.IsEmpty;
+        if (!warns)
+        {
+            _note.RemoveThemeColorOverride(name: FontColor);
+        }
+        else if (!_note.HasThemeColorOverride(name: FontColor))
+        {
+            _note.AddThemeColorOverride(name: FontColor, color: StylePalette.WarningTint);
+        }
+    }
+
+    private VBoxContainer Column()
     {
         _gateway.RequireThread();
         var dim = new ColorRect
@@ -156,14 +207,13 @@ internal sealed class RunMenuPanel : IDisposable
         var center = new CenterContainer { Name = "Center", MouseFilter = Control.MouseFilterEnum.Ignore };
         _overlay.AddChild(node: center);
         center.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
-        var frame = new PanelContainer { Name = "Card", CustomMinimumSize = new Vector2(x: CardWidth, y: 0) };
         if (_theme.GetStylebox(name: "panel", themeType: "PanelContainer").Duplicate() is StyleBox wood)
         {
             wood.SetContentMarginAll(offset: 8);
-            frame.AddThemeStyleboxOverride(name: "panel", stylebox: wood);
+            _card.AddThemeStyleboxOverride(name: "panel", stylebox: wood);
         }
 
-        center.AddChild(node: frame);
+        center.AddChild(node: _card);
         var backing = new PanelContainer { Name = "Backing" };
         backing.AddThemeStyleboxOverride(name: "panel", stylebox: new StyleBoxFlat
         {
@@ -173,7 +223,7 @@ internal sealed class RunMenuPanel : IDisposable
             ContentMarginTop = 24,
             ContentMarginBottom = 20,
         });
-        frame.AddChild(node: backing);
+        _card.AddChild(node: backing);
         var column = new VBoxContainer { Name = "Column" };
         column.AddThemeConstantOverride(name: "separation", constant: 14);
         backing.AddChild(node: column);

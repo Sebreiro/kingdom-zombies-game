@@ -242,7 +242,8 @@ public sealed class SurvivorsInventoryInteractionTests
 
     /// <summary>
     /// Each observed item press names the branch item input takes: the pending and stale-token silent exits, the
-    /// menu, a quick transfer, a split or plain drag, and why a modified click fell back to a drag press.
+    /// menu, a quick transfer, a move into a pile, an equip, a split or plain drag, and a Ctrl press that moves
+    /// nothing.
     /// </summary>
     [Fact]
     public void PressBranch_ObservedPress_NamesTakenBranch()
@@ -258,8 +259,27 @@ public sealed class SurvivorsInventoryInteractionTests
         Press(ctrlFlag: false, ctrlHeld: false, shiftHeld: true).Branch
                 .ShouldBe(expected: InventoryModelItemPressBranch.Split);
         Press(external: false, externalToken: null, externalKind: null).Branch
-                .ShouldBe(expected: InventoryModelItemPressBranch.NoExternal);
-        Press(external: false, externalKind: "Pile").Branch.ShouldBe(expected: InventoryModelItemPressBranch.NotStash);
+                .ShouldBe(expected: InventoryModelItemPressBranch.NoMove);
+        Press(external: false, externalToken: null, externalKind: null, freeSlot: "face").Branch
+                .ShouldBe(expected: InventoryModelItemPressBranch.Equip);
+        Press(external: false, externalToken: null, externalKind: null, freeSlot: "left-hand", equipped: true).Branch
+                .ShouldBe(expected: InventoryModelItemPressBranch.NoMove);
+        foreach (string kind in (string[])["Corpse", "Npc"])
+        {
+            Press(external: false, externalKind: kind).Branch.ShouldBe(expected: InventoryModelItemPressBranch.NoMove);
+            Press(external: false, externalKind: kind, freeSlot: "face").Branch
+                    .ShouldBe(expected: InventoryModelItemPressBranch.Equip);
+            Press(externalKind: kind).Branch.ShouldBe(expected: InventoryModelItemPressBranch.Quick);
+        }
+
+        Press(external: false, externalKind: "Pile").Branch.ShouldBe(expected: InventoryModelItemPressBranch.Pile);
+        Press(external: false, externalKind: "Pile", freeSlot: "face").Branch
+                .ShouldBe(expected: InventoryModelItemPressBranch.Pile);
+        Press(external: false, freeSlot: "face").Branch.ShouldBe(expected: InventoryModelItemPressBranch.Quick);
+        Press(external: false, freeSlot: "face", pending: 7).Branch
+                .ShouldBe(expected: InventoryModelItemPressBranch.Pending);
+        Press(external: false, freeSlot: "face", ctrlFlag: false, ctrlHeld: false).Branch
+                .ShouldBe(expected: InventoryModelItemPressBranch.Drag);
         Press(external: false).Branch.ShouldBe(expected: InventoryModelItemPressBranch.Quick);
         Press(externalKind: "Pile").Branch.ShouldBe(expected: InventoryModelItemPressBranch.Quick);
     }
@@ -299,11 +319,12 @@ public sealed class SurvivorsInventoryInteractionTests
 
     private static InventoryModelItemPress Press(bool external = true, bool right = false, bool ctrlFlag = true,
             bool ctrlHeld = true, bool shiftHeld = false, long? externalToken = 4, long? pending = null,
-            string? externalKind = "Stash")
+            string? externalKind = "Stash", string? freeSlot = null, bool equipped = false)
     {
         return new InventoryModelItemPress(sequence: 1, item: 25, external: external, right: right, ctrlFlag: ctrlFlag,
                 ctrlHeld: ctrlHeld, shiftFlag: false, shiftHeld: shiftHeld, drawnToken: 4, externalToken: externalToken,
-                pending: pending, externalPending: false, externalKind: externalKind);
+                pending: pending, externalPending: false, externalKind: externalKind, freeSlot: freeSlot,
+                equipped: equipped);
     }
 
     private static (InventoryItem bag, InventoryItem food) WithFood(FoundationSession session)

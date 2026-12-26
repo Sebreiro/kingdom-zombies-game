@@ -6,7 +6,7 @@ namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
 /// Builds the requests of the inventory interaction from committed item references: place, merge, assign, consume,
-/// drop, quick transfer, target selection and page browsing. It keeps no state and sends nothing.
+/// drop, equip, quick transfer, target selection and page browsing. It keeps no state and sends nothing.
 /// </summary>
 internal static class InventoryRequests
 {
@@ -41,12 +41,15 @@ internal static class InventoryRequests
         }));
     }
 
-    internal static InventoryModelCommand Drop(InventoryModelItem item)
+    /// <summary>
+    /// Drops an item into the pile with the id <paramref name="pile"/>, or on the ground without one.
+    /// </summary>
+    internal static InventoryModelCommand Drop(InventoryModelItem item, string? pile = null)
     {
         return new InventoryModelCommand(kind: "drop", request: JsonSerializer.SerializeToElement(value: new
         {
             Item = Reference(item: item),
-            TargetId = (string?)null,
+            TargetId = pile,
         }));
     }
 
@@ -58,6 +61,15 @@ internal static class InventoryRequests
             Token = token,
             Deposit = deposit,
         }));
+    }
+
+    /// <summary>Places a whole own item in an own equipment slot, as a drag onto that slot does.</summary>
+    internal static InventoryModelCommand Equip(InventoryModelItem item, string slot, string owner)
+    {
+        var drag = new InventoryModelPreview(item: item, external: false, token: 0, rotated: item.Location.Rotated,
+                amount: null, choosingAmount: false);
+        return Place(drag: drag, destination: new InventoryModelLocation(kind: "equipment", targetId: owner,
+                slot: slot), container: null, token: 0);
     }
 
     internal static InventoryModelCommand Place(InventoryModelPreview drag, InventoryModelLocation destination,

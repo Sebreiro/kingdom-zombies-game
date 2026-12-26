@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Camp.Audio;
@@ -73,6 +74,29 @@ internal sealed class RootCampaign : IDisposable
     internal void Judge(CampaignViewFrame frame)
     {
         Workspace.Observe(frame: frame);
+    }
+
+    /// <summary>Collects what is known before the camera and the characters move.</summary>
+    internal CampaignViewFrame Before(FoundationCoordinator coordinator, FoundationRunReadback? readback,
+            (string survivorId, long generation, long deathGeneration)? control, bool spectator,
+            long now)
+    {
+        bool living = control is { generation: > 0 };
+        return new CampaignViewFrame
+        {
+            World = Workspace.Known(world: CampaignWorld.Read(readback: readback,
+                    binding: coordinator.BindingId)),
+            Readback = readback,
+            Survivor = living ? control?.survivorId : null,
+            Generation = living ? control?.generation ?? 0 : 0,
+            Slot = readback?.Roster.Participants.FirstOrDefault(predicate: participant => StringComparer.Ordinal
+                    .Equals(x: participant.BindingId, y: coordinator.BindingId))?.Slot ?? 0,
+            Hosting = coordinator.IsHost,
+            Lan = coordinator.Link.Connection is not null,
+            Spectator = spectator,
+            Connected = coordinator is { WaitingForHost: false },
+            Now = now,
+        };
     }
 
     /// <summary>Draws every view after the camera and the characters moved.</summary>

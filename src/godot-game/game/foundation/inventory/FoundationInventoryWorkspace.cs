@@ -5,8 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Camp;
-using KingdomZombies.Foundation.Campaign;
-using KingdomZombies.Foundation.Campaign.Surfaces;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
@@ -58,15 +57,16 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     }
 
     internal FoundationInventoryWorkspace(Control root, MainThreadGateway gateway,
-            Func<FoundationCoordinator?> coordinator)
+            Func<FoundationCoordinator?> coordinator, ControlSettings controls, ControlNames names)
     {
         _root = root;
         _gateway = gateway;
         _coordinator = coordinator;
+        Controls = controls;
         PaneHold = new InventoryPaneHold(gateway: gateway);
         PaneLayout = new InventoryPaneLayout(owner: this, gateway: gateway);
         PaneScreen = new InventoryPaneScreen(owner: this, gateway: gateway, root: root, coordinator: coordinator,
-                layout: PaneLayout);
+                layout: PaneLayout, names: names);
         PaneScroll = new InventoryPaneScroll(owner: this, gateway: gateway, layout: PaneLayout);
         PanePopup = new InventoryPanePopup(owner: this, gateway: gateway, root: root, layout: PaneLayout);
         PaneSend = new InventoryPaneSend(owner: this, gateway: gateway, coordinator: coordinator);
@@ -97,6 +97,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     internal Control? Layer => _layer;
     internal Control? Content => _content;
     internal InventoryPaneHold PaneHold { get; }
+    internal ControlSettings Controls { get; }
     internal InventoryPaneLayout PaneLayout { get; }
     internal InventoryPaneScreen PaneScreen { get; }
     internal InventoryPaneScroll PaneScroll { get; }
@@ -125,6 +126,9 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
 
     /// <summary>Gets the last left or right item press and the branch it took, for read-only observation.</summary>
     internal InventoryModelItemPress? LastPress => PanePointer.LastPress;
+
+    /// <summary>Gets the last left click on an item and what it did, for read-only observation.</summary>
+    internal InventoryModelItemClick? LastClick => PanePointer.LastClick;
 
     internal void Observe(FoundationRunReadback? readback, string? owner, long epoch, bool connected)
     {
@@ -241,35 +245,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
             return Escape();
         }
 
-        Vector2 pointer = input is InputEventMouse mouse ? mouse.Position : _root.GetViewport().GetMousePosition();
-        (bool hold, bool outside) = OutcomePointer.Decide(covered: OutcomeCard.Covers(root: _root, point: pointer),
-                release: input is InputEventMouseButton, bag: PaneBags.Moving.HasValue);
-        pointer = OutcomeCard.Allowed(covered: outside, point: pointer);
-        if (input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.R } && _model.Rotate())
-        {
-            PanePointer.PaintPreview(point: pointer);
-            PanePointer.MarkSlots(point: pointer);
-            return true;
-        }
-        if (input is InputEventMouseMotion)
-        {
-            if (!hold)
-            {
-                PanePointer.PointerMove(point: pointer);
-            }
-            if (outside)
-            {
-                PanePointer.MarkSlots(point: pointer);
-            }
-
-            return _model.Drag is not null || PaneBags.Moving.HasValue;
-        }
-        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
-        {
-            return PanePointer.PointerRelease(point: pointer);
-        }
-
-        return false;
+        return PanePointer.Route(input: input);
     }
 
     internal FoundationRunView? View(string scope)

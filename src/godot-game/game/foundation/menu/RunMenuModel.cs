@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Sound;
 
 namespace KingdomZombies.Foundation.Menu;
@@ -7,21 +8,25 @@ namespace KingdomZombies.Foundation.Menu;
 /// <summary>
 /// Decides the in-run menu without the engine: the open page, the focused entry, what each key and each click does,
 /// and when the volumes are saved. Leaving and quitting always need a second, separate confirmation whose first focus
-/// is the harmless entry. The start menu shows the sound page alone.
+/// is the harmless entry. The start menu shows the sound page or the controls page alone.
 /// </summary>
 internal sealed class RunMenuModel
 {
-    internal RunMenuModel(SoundSettings sound)
+    internal RunMenuModel(SoundSettings sound, ControlSettings? controls = null)
     {
         _sound = sound;
+        Controls = new ControlsPageModel(settings: controls ?? new ControlSettings());
     }
 
     internal bool Open => Page is not null;
 
+    /// <summary>Gets the fields of the controls page and the focus among them.</summary>
+    internal ControlsPageModel Controls { get; }
+
     /// <summary>Gets the shown page, or null while the menu is closed.</summary>
     internal RunMenuPage? Page { get; private set; }
 
-    internal RunMenuEntry Focused { get; private set; }
+    internal RunMenuEntry Focused => Page is RunMenuPage.Controls ? Controls.Spot.Entry : _focused;
 
     /// <summary>Gets the entries of the shown page in their order, or none while the menu is closed.</summary>
     internal ImmutableArray<RunMenuEntry> Entries => Page is { } page ? EntriesOf(page: page) : [];
@@ -30,9 +35,11 @@ internal sealed class RunMenuModel
     {
         return page switch
         {
-            RunMenuPage.Main => [RunMenuEntry.Resume, RunMenuEntry.Sound, RunMenuEntry.Leave, RunMenuEntry.Quit],
+            RunMenuPage.Main => [RunMenuEntry.Resume, RunMenuEntry.Sound, RunMenuEntry.Controls, RunMenuEntry.Leave,
+                RunMenuEntry.Quit],
             RunMenuPage.Sound => [RunMenuEntry.Master, RunMenuEntry.Effects, RunMenuEntry.Ambience,
                 RunMenuEntry.Music, RunMenuEntry.Mute, RunMenuEntry.Reset, RunMenuEntry.Back],
+            RunMenuPage.Controls => [RunMenuEntry.Binding, RunMenuEntry.Reset, RunMenuEntry.Back],
             RunMenuPage.Leave or RunMenuPage.Quit => [RunMenuEntry.Stay, RunMenuEntry.Confirm],
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
         };
@@ -72,27 +79,38 @@ internal sealed class RunMenuModel
         Go(page: RunMenuPage.Leave, focus: RunMenuEntry.Stay);
     }
 
+    /// <summary>Opens only the controls page, from the start menu; leaving the page closes the menu.</summary>
+    internal void ShowControls()
+    {
+        _alone = true;
+        Go(page: RunMenuPage.Controls, focus: RunMenuEntry.Binding);
+    }
+
     internal void Close()
     {
         if (Open)
         {
+            Controls.Cancel();
             _sound.Save();
             Page = null;
         }
     }
 
-    /// <summary>Moves the focus to an entry of the shown page; an entry of another page changes nothing.</summary>
+    /// <summary>
+    /// Moves the focus to an entry of the shown page; an entry of another page changes nothing. The controls page moves
+    /// its own focus.
+    /// </summary>
     internal void Focus(RunMenuEntry entry)
     {
         if (Entries.Contains(item: entry))
         {
-            Focused = entry;
+            _focused = entry;
         }
     }
 
     internal RunMenuAction Press(RunMenuKey key, long now)
     {
-        if (!Open)
+        if (!Open || (Controls.Listening && key is not RunMenuKey.Escape))
         {
             return RunMenuAction.None;
         }
@@ -110,6 +128,13 @@ internal sealed class RunMenuModel
                 return RunMenuAction.None;
             case RunMenuKey.Raise:
                 Turn(steps: 1, now: now);
+                return RunMenuAction.None;
+            case RunMenuKey.Clear:
+                if (Page is RunMenuPage.Controls)
+                {
+                    Controls.Clear();
+                }
+
                 return RunMenuAction.None;
             case RunMenuKey.Accept:
                 return Activate(entry: Focused, now: now);
@@ -129,7 +154,7 @@ internal sealed class RunMenuModel
             return RunMenuAction.None;
         }
 
-        Focused = entry;
+        _focused = entry;
         switch (entry)
         {
             case RunMenuEntry.Resume:
@@ -137,6 +162,12 @@ internal sealed class RunMenuModel
                 break;
             case RunMenuEntry.Sound:
                 Go(page: RunMenuPage.Sound, focus: RunMenuEntry.Master);
+                break;
+            case RunMenuEntry.Controls:
+                Go(page: RunMenuPage.Controls, focus: RunMenuEntry.Binding);
+                break;
+            case RunMenuEntry.Binding:
+                Controls.Listen();
                 break;
             case RunMenuEntry.Leave:
                 Go(page: RunMenuPage.Leave, focus: RunMenuEntry.Stay);
@@ -146,6 +177,9 @@ internal sealed class RunMenuModel
                 break;
             case RunMenuEntry.Mute:
                 _sound.Change(volumes: _sound.Current with { Muted = !_sound.Current.Muted }, now: now);
+                break;
+            case RunMenuEntry.Reset when Page is RunMenuPage.Controls:
+                Controls.Settings.Reset();
                 break;
             case RunMenuEntry.Reset:
                 _sound.Change(volumes: _sound.Defaults, now: now);
@@ -172,29 +206,46 @@ internal sealed class RunMenuModel
     }
 
     private readonly SoundSettings _sound;
+    private RunMenuEntry _focused;
     private bool _alone;
 
     private void Go(RunMenuPage page, RunMenuEntry focus)
     {
         Page = page;
-        Focused = focus;
+        _focused = focus;
+        Controls.Start();
     }
 
     private void Step(int offset)
     {
+        if (Page is RunMenuPage.Controls)
+        {
+            Controls.Step(offset: offset);
+            return;
+        }
+
         ImmutableArray<RunMenuEntry> entries = Entries;
-        Focused = entries[(entries.IndexOf(item: Focused) + offset + entries.Length) % entries.Length];
+        _focused = entries[(entries.IndexOf(item: Focused) + offset + entries.Length) % entries.Length];
     }
 
     private void Turn(int steps, long now)
     {
+        if (Page is RunMenuPage.Controls)
+        {
+            Controls.Choose(field: steps < 0 ? ControlField.Primary : ControlField.Secondary);
+            return;
+        }
+
         if (BusOf(entry: Focused) is { } bus)
         {
             Turn(bus: bus, percent: _sound.Current.Percent(bus: bus) + steps * SoundVolumes.Step, now: now);
         }
     }
 
-    /// <summary>Goes one page back to the entry that opened it; a first page closes the menu.</summary>
+    /// <summary>
+    /// Goes one page back to the entry that opened it; a first page closes the menu. A field that waits for a button
+    /// only stops waiting.
+    /// </summary>
     private void Return()
     {
         switch (Page)
@@ -202,6 +253,12 @@ internal sealed class RunMenuModel
             case RunMenuPage.Sound when !_alone:
                 _sound.Save();
                 Go(page: RunMenuPage.Main, focus: RunMenuEntry.Sound);
+                break;
+            case RunMenuPage.Controls when Controls.Listening:
+                Controls.Cancel();
+                break;
+            case RunMenuPage.Controls when !_alone:
+                Go(page: RunMenuPage.Main, focus: RunMenuEntry.Controls);
                 break;
             case RunMenuPage.Leave when !_alone:
                 Go(page: RunMenuPage.Main, focus: RunMenuEntry.Leave);

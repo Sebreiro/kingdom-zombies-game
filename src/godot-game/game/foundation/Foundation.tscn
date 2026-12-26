@@ -100,7 +100,7 @@ mouse_filter = 2
 autowrap_mode = 2
 theme_override_colors/font_color = Color(0.957, 0.949, 0.91, 1)
 theme_override_font_sizes/font_size = 16
-text = "Move: A / D or arrows. M: Map. Esc: Menu."
+text = "Move: A / D or Left / Right arrows. Esc: Menu."
 
 [node name="Menu" type="Control" parent="."]
 anchor_left = 0.5
@@ -137,7 +137,7 @@ text = "Local profile"
 
 [node name="Profiles" type="OptionButton" parent="Menu"]
 focus_next = NodePath("../Name")
-focus_previous = NodePath("../Sound")
+focus_previous = NodePath("../Controls")
 offset_left = 0.0
 offset_top = 112.0
 offset_right = 640.0
@@ -230,13 +230,26 @@ focus_next = NodePath("../Sound")
 
 [node name="Sound" type="Button" parent="Menu"]
 focus_neighbor_top = NodePath("../Quit")
+focus_neighbor_right = NodePath("../Controls")
 focus_previous = NodePath("../Quit")
-offset_left = 200.0
+offset_left = 72.0
 offset_top = 536.0
-offset_right = 440.0
+offset_right = 312.0
 offset_bottom = 584.0
 size_flags_horizontal = 4
 text = "Sound"
+focus_next = NodePath("../Controls")
+
+[node name="Controls" type="Button" parent="Menu"]
+focus_neighbor_left = NodePath("../Sound")
+focus_neighbor_top = NodePath("../Quit")
+focus_previous = NodePath("../Sound")
+offset_left = 328.0
+offset_top = 536.0
+offset_right = 568.0
+offset_bottom = 584.0
+size_flags_horizontal = 4
+text = "Controls"
 focus_next = NodePath("../Profiles")
 
 [node name="Error" type="Label" parent="Menu"]

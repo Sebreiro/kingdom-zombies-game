@@ -53,7 +53,7 @@ internal sealed class InventoryPaneMenu
             _popup.Option(parent: options, text: "Assign to quick slot",
                     action: () => AssignMenu(item: item, source: source));
             _popup.Option(parent: options, text: "Consume",
-                    action: () => MenuAction(command: InventoryRequests.Consume(item: item)))
+                    action: () => Consume(item: item))
                     .TooltipText = "Consume one " + (_owner.Art?.Name(item: item) ?? item.Definition);
         }
         if (!external)
@@ -66,6 +66,13 @@ internal sealed class InventoryPaneMenu
 
         _popup.Option(parent: options, text: "Close", action: RemovePopup);
         _popup.FocusFirst(options: options);
+    }
+
+    /// <summary>Consumes one piece of an own food item and closes an open menu.</summary>
+    internal void Consume(InventoryModelItem item)
+    {
+        _gateway.RequireThread();
+        MenuAction(command: InventoryRequests.Consume(item: item));
     }
 
     internal void SplitMenu(InventoryModelItem item)

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Campaign.Surfaces;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
@@ -27,6 +28,7 @@ internal sealed class FoundationWorldInput : IDisposable
         _coordinator = coordinator;
         _workspace = workspace;
         _controlVisible = controlVisible;
+        _nearby = new FoundationNearbyInput(coordinator: coordinator);
     }
 
     internal (decimal x, decimal y)? LastAttackAim { get; private set; }
@@ -74,7 +76,7 @@ internal sealed class FoundationWorldInput : IDisposable
         _world = null;
         _surface = null;
         _crosshair = null;
-        _readback = null;
+        _nearby.Readback = null;
         _frame = null;
         _identity = null;
         Forget();
@@ -85,9 +87,12 @@ internal sealed class FoundationWorldInput : IDisposable
     {
         _gateway.RequireThread();
         _focused = true;
-        if (!Input.IsMouseButtonPressed(button: MouseButton.Left))
+        foreach (int button in ControlButton.Mouse)
         {
-            _input.Mouse(pressed: false);
+            if (!ControlInput.Down(code: button))
+            {
+                _input.Mouse(pressed: false, button: button);
+            }
         }
     }
 
@@ -157,11 +162,11 @@ internal sealed class FoundationWorldInput : IDisposable
         EquipmentProjectionSubject? actor = Actor;
         (decimal x, decimal y)? aim = _input.Gameplay ? Aim() : null;
         long now = (long)Time.GetTicksMsec();
-        Send(request: _input.Gameplay ? _attack.Hold(held: _input.MouseHeld, aim: aim, actor: actor,
+        Send(request: _input.Gameplay ? _attack.Hold(held: _input.AttackHeld, aim: aim, actor: actor,
                 elapsed: _frame?.Elapsed ?? 0, now: now) : _attack.Cancel());
         bool jump = _input.TakeJump();
         bool fighting = _attack.Fighting(now: now) || actor is { StrikeAt: not null } or { DrawAt: not null };
-        if (_motion.Next(held: (_input.Direction, _input.Held(key: (int)Key.Shift), jump),
+        if (_motion.Next(held: (_input.Direction, _input.Held(action: ControlAction.Sprint), jump),
                 offset: (double?)aim?.x - actor?.At.x, fighting: fighting) is { } motion)
         {
             Deeds += motion.direction != 0 || jump ? 1 : 0;
@@ -177,6 +182,10 @@ internal sealed class FoundationWorldInput : IDisposable
         _motion.PointerSeen |= input is InputEventMouse;
     }
 
+    /// <summary>
+    /// Does what the key's action does. Escape is fixed and goes by the key's label, every other key by its place on
+    /// the keyboard. Returns whether the key is used up.
+    /// </summary>
     internal bool HandleKey(InputEventKey key)
     {
         _gateway.RequireThread();
@@ -185,27 +194,32 @@ internal sealed class FoundationWorldInput : IDisposable
             return false;
         }
 
-        if (key.Keycode is Key.Escape || key.PhysicalKeycode is Key.E or Key.I or Key.M)
+        bool fresh = key.Pressed && !key.Echo && _input.FreshPress;
+        if (key.Keycode is Key.Escape)
         {
-            return HandleWorkspace(key: key);
+            return HandleWorkspace(command: InputWorkspaceCommand.Escape, fresh: fresh);
         }
-        if (!_input.Gameplay || key.PhysicalKeycode is not
-                (Key.A or Key.D or Key.Left or Key.Right or Key.Shift or Key.Space or Key.Key1 or Key.Key2
-                        or Key.Key3 or Key.Key4))
+
+        ControlAction? action = _input.Controls.Current.InWorld(code: (int)key.PhysicalKeycode);
+        if (action is null && key.PhysicalKeycode is Key.M)
+        {
+            return HandleWorkspace(command: InputWorkspaceCommand.Map, fresh: fresh);
+        }
+
+        if (action is ControlAction.Interact or ControlAction.Inventory)
+        {
+            return HandleWorkspace(command: action is ControlAction.Interact ? InputWorkspaceCommand.Interact
+                    : InputWorkspaceCommand.Inventory, fresh: fresh);
+        }
+
+        if (!_input.Gameplay || action is not { } world)
         {
             return false;
         }
 
-        if (key.Pressed && !key.Echo && _input.FreshPress)
+        if (fresh)
         {
-            if (key.PhysicalKeycode is Key.Space)
-            {
-                _input.QueueJump();
-            }
-            else if (key.PhysicalKeycode is >= Key.Key1 and <= Key.Key4)
-            {
-                UseFood(slot: 1 + (int)(key.PhysicalKeycode - Key.Key1));
-            }
+            Act(action: world, aim: Aim());
         }
 
         return true;
@@ -215,7 +229,7 @@ internal sealed class FoundationWorldInput : IDisposable
             EquipmentProjectionFrame? frame)
     {
         _gateway.RequireThread();
-        _readback = readback;
+        _nearby.Readback = readback;
         _frame = frame;
         EquipmentProjectionSubject? actor = Actor;
         bool armed = _input.Gameplay && actor is not null && FoundationEquipmentProjection.HasBow(subject: actor);
@@ -234,10 +248,10 @@ internal sealed class FoundationWorldInput : IDisposable
     private readonly Func<bool> _controlVisible;
     private readonly FoundationMotionInput _motion = new();
     private readonly FoundationAttackInput _attack = new();
+    private readonly FoundationNearbyInput _nearby;
     private Control? _surface;
     private Node2D? _world;
     private FoundationCrosshair? _crosshair;
-    private FoundationRunReadback? _readback;
     private EquipmentProjectionFrame? _frame;
     private (string id, long epoch)? _identity;
     private bool _focused = true;
@@ -271,7 +285,35 @@ internal sealed class FoundationWorldInput : IDisposable
         }
     }
 
-    private bool HandleWorkspace(InputEventKey key)
+    /// <summary>
+    /// Does what a fresh press asks for in the world. Walking and sprinting only follow the held buttons.
+    /// </summary>
+    private void Act(ControlAction action, (decimal x, decimal y)? aim)
+    {
+        _gateway.RequireThread();
+        switch (action)
+        {
+            case ControlAction.Jump:
+                _input.QueueJump();
+                break;
+            case ControlAction.Attack when aim is { } point:
+                Send(request: _attack.Press(aim: point, actor: Actor, now: (long)Time.GetTicksMsec()));
+                break;
+            case ControlAction.Interact:
+                _ = Command(command: InputWorkspaceCommand.Interact);
+                break;
+            case ControlAction.Inventory:
+                _ = Command(command: InputWorkspaceCommand.Inventory);
+                break;
+            case >= ControlAction.Food1 and <= ControlAction.Food4:
+                _nearby.UseFood(epoch: _identity?.epoch, slot: 1 + (action - ControlAction.Food1));
+                break;
+            default:
+                break;
+        }
+    }
+
+    private bool HandleWorkspace(InputWorkspaceCommand command, bool fresh)
     {
         _gateway.RequireThread();
         if (_root.GetViewport().GuiGetFocusOwner() is TextEdit
@@ -280,38 +322,47 @@ internal sealed class FoundationWorldInput : IDisposable
             return false;
         }
 
-        IInputWorkspace? workspace = _workspace();
-        InputWorkspaceCommand command = key.Keycode is Key.Escape
-                ? InputWorkspaceCommand.Escape : key.PhysicalKeycode is Key.E
-                        ? InputWorkspaceCommand.Interact : key.PhysicalKeycode is Key.M
-                                ? InputWorkspaceCommand.Map : InputWorkspaceCommand.Inventory;
-        if ((_identity.HasValue || workspace?.CapturesWorld == true || command is InputWorkspaceCommand.Map)
-                && key.Pressed && !key.Echo && _input.FreshPress)
+        if (fresh && (_identity.HasValue || _workspace()?.CapturesWorld == true || command is InputWorkspaceCommand.Map)
+                && Command(command: command))
         {
-            if (workspace?.Handle(command: command) == true)
-            {
-                Refresh(popup: false);
-                Move();
-                return true;
-            }
-            if (_input.Gameplay && command is InputWorkspaceCommand.Interact)
-            {
-                SelectNearby();
-            }
+            return true;
         }
 
-        return workspace?.CapturesWorld == true || _input.Gameplay
+        return _workspace()?.CapturesWorld == true || _input.Gameplay
                 && command is not InputWorkspaceCommand.Escape;
     }
 
+    /// <summary>Gives a command to the panels. An interaction that no panel takes selects the target nearby.</summary>
+    private bool Command(InputWorkspaceCommand command)
+    {
+        _gateway.RequireThread();
+        if (_workspace()?.Handle(command: command) == true)
+        {
+            Refresh(popup: false);
+            Move();
+            return true;
+        }
+
+        if (_input.Gameplay && command is InputWorkspaceCommand.Interact)
+        {
+            _nearby.Select(epoch: _identity?.epoch);
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Takes a mouse press that lands on the world and not on the HUD. Open panels cover the world, so a mouse button
+    /// works in the world alone.
+    /// </summary>
     private void Click(InputEvent inputEvent)
     {
         _gateway.RequireThread();
-        if (inputEvent is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mouse
-                && _input.TakeClick(world: _workspace()?.CapturesWorld != true)
-                && Aim(viewport: mouse.GlobalPosition) is { } point)
+        if (inputEvent is InputEventMouseButton { Pressed: true } mouse
+                && _input.TakeClick(world: _workspace()?.CapturesWorld != true, button: ControlInput.Code(mouse: mouse))
+                && _input.Controls.Current.InWorld(code: ControlInput.Code(mouse: mouse)) is { } action)
         {
-            Send(request: _attack.Press(aim: point, actor: Actor, now: (long)Time.GetTicksMsec()));
+            Act(action: action, aim: Aim(viewport: mouse.GlobalPosition));
         }
     }
 
@@ -326,54 +377,5 @@ internal sealed class FoundationWorldInput : IDisposable
         Vector2 point = _world.GetGlobalTransformWithCanvas().AffineInverse()
                 * (viewport ?? _root.GetViewport().GetMousePosition());
         return FoundationInput.Aim(localX: point.X, localY: point.Y, origin: _frame.Origin, ground: _frame.Ground);
-    }
-
-    private FoundationRunView? Own()
-    {
-        return _readback?.Views.TryGetValue(key: "own", value: out FoundationRunView? view) == true
-                && view.Epoch == _identity?.epoch ? view : null;
-    }
-
-    private void SelectNearby()
-    {
-        if (_readback?.Views.TryGetValue(key: "nearby", value: out FoundationRunView? view) != true
-                || view is null || view.Epoch != _identity?.epoch || view.Rows.Length != 1
-                || view.Header.GetProperty(propertyName: "Count").GetInt32() != 1)
-        {
-            return;
-        }
-
-        JsonElement target = view.Rows[0];
-        _ = _coordinator()?.SubmitRunAction(kind: "select", request: JsonSerializer.SerializeToElement(value: new
-        {
-            TargetKind = target.GetProperty(propertyName: "Kind").GetString(),
-            TargetId = target.GetProperty(propertyName: "Id").GetString(),
-        }));
-    }
-
-    private void UseFood(int slot)
-    {
-        if (Own() is not { } own)
-        {
-            return;
-        }
-
-        foreach (JsonElement row in own.Header.GetProperty(propertyName: "Quick").EnumerateArray())
-        {
-            if (row.GetProperty(propertyName: "Slot").GetInt32() != slot
-                    || row.GetProperty(propertyName: "Stamp").GetString() is not { } stamp)
-            {
-                continue;
-            }
-
-            _ = _coordinator()?.SubmitRunAction(kind: "food", request: JsonSerializer.SerializeToElement(value: new
-            {
-                Item = new { Id = row.GetProperty(propertyName: "ItemId").GetInt64(), Stamp = stamp },
-                QuickSlot = slot,
-            }));
-            return;
-        }
-
-        _coordinator()?.MissingQuickFood();
     }
 }

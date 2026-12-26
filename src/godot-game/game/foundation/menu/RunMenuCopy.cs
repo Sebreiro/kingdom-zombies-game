@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using KingdomZombies.Foundation.Controls;
 
 namespace KingdomZombies.Foundation.Menu;
 
@@ -14,6 +15,7 @@ internal static class RunMenuCopy
         {
             (RunMenuPage.Main, _) => "Menu",
             (RunMenuPage.Sound, _) => "Sound",
+            (RunMenuPage.Controls, _) => "Controls",
             (RunMenuPage.Quit, _) => "Quit the game?",
             (RunMenuPage.Leave, RunMenuRole.Solo) => "Leave this run?",
             (RunMenuPage.Leave, RunMenuRole.Host) => "End this session?",
@@ -40,6 +42,7 @@ internal static class RunMenuCopy
         {
             RunMenuPage.Main => "The world keeps running while this menu is open.",
             RunMenuPage.Sound => "The volumes are saved on this computer.",
+            RunMenuPage.Controls => ControlCopy.Idle,
             RunMenuPage.Leave => loss,
             RunMenuPage.Quit => loss + " The game closes.",
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
@@ -53,6 +56,7 @@ internal static class RunMenuCopy
         {
             RunMenuPage.Main => "Up / Down: choose. Enter: select. Esc: resume.",
             RunMenuPage.Sound => "Up / Down: choose. Left / Right: change. Esc: back.",
+            RunMenuPage.Controls => "Arrows: choose. Enter: change. Delete: clear. Esc: back.",
             RunMenuPage.Leave or RunMenuPage.Quit => "Up / Down: choose. Enter: select. Esc: back.",
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
         };
@@ -63,13 +67,17 @@ internal static class RunMenuCopy
         return percent.ToString(provider: CultureInfo.InvariantCulture) + " %";
     }
 
-    /// <summary>Gets the text of a control. The mute button names its state, because it has no other mark.</summary>
+    /// <summary>
+    /// Gets the text of a control. The mute button names its state, because it has no other mark. A field of the
+    /// controls page shows its own button instead, once it has one.
+    /// </summary>
     internal static string Entry(RunMenuEntry entry, RunMenuPage page, RunMenuRole role, bool muted)
     {
         return entry switch
         {
             RunMenuEntry.Resume => "Resume",
             RunMenuEntry.Sound => "Sound",
+            RunMenuEntry.Controls => "Controls",
             RunMenuEntry.Leave => "Leave to main menu",
             RunMenuEntry.Quit => "Quit game",
             RunMenuEntry.Master => "Master",
@@ -77,6 +85,7 @@ internal static class RunMenuCopy
             RunMenuEntry.Ambience => "Ambience",
             RunMenuEntry.Music => "Music",
             RunMenuEntry.Mute => muted ? "Mute all: On" : "Mute all: Off",
+            RunMenuEntry.Binding => ControlCopy.Empty,
             RunMenuEntry.Reset => "Reset to defaults",
             RunMenuEntry.Back => "Back",
             RunMenuEntry.Stay => "Keep playing",

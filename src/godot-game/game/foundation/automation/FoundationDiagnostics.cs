@@ -69,6 +69,7 @@ internal sealed class FoundationDiagnostics
             (decimal x, decimal y)? attackAim = null, bool inventoryOpen = false, int inventorySlots = 0,
             (string kind, int page)? nearby = null, bool inventoryDetails = false, FoundationHudState? hud = null,
             FoundationSpectator? spectator = null, InventoryModelItemPress? itemPress = null,
+            InventoryModelItemClick? itemClick = null,
             HudStateClockView? clock = null, IReadOnlyList<string>? cues = null,
             CampWindowObservation? camp = null, IReadOnlyList<string>? worldCues = null,
             IReadOnlyList<string>? cueShown = null, IReadOnlyList<string>? campArt = null,
@@ -116,7 +117,8 @@ internal sealed class FoundationDiagnostics
             inventoryOpen,
             inventorySlots,
             inventoryDetails,
-            survivors = ReadSurvivors(coordinator: coordinator, itemPress: itemPress, complete: complete),
+            survivors = ReadSurvivors(coordinator: coordinator, itemPress: itemPress, itemClick: itemClick,
+                    complete: complete),
             nearby = NearbyView(nearby: nearby),
             hud = HudView(hud: hud),
             spectator = SpectatorView(spectator: spectator, local: local, coordinator: coordinator),
@@ -188,7 +190,7 @@ internal sealed class FoundationDiagnostics
     }
 
     private static object? ReadSurvivors(FoundationCoordinator? coordinator,
-            InventoryModelItemPress? itemPress, bool complete)
+            InventoryModelItemPress? itemPress, InventoryModelItemClick? itemClick, bool complete)
     {
 #if DEBUG
         if (!FoundationAutomation.FixtureOwned() || coordinator?.ReadRunRender() is not { } current)
@@ -196,19 +198,6 @@ internal sealed class FoundationDiagnostics
             return null;
         }
 
-        string? branch = itemPress?.Branch switch
-        {
-            null => null,
-            InventoryModelItemPressBranch.Pending => "pending",
-            InventoryModelItemPressBranch.Token => "token",
-            InventoryModelItemPressBranch.Menu => "menu",
-            InventoryModelItemPressBranch.Quick => "quick",
-            InventoryModelItemPressBranch.Split => "split",
-            InventoryModelItemPressBranch.Drag => "drag",
-            InventoryModelItemPressBranch.NoExternal => "no-external",
-            InventoryModelItemPressBranch.NotStash => "not-stash",
-            _ => throw new InvalidOperationException(message: "ITEM_PRESS_BRANCH"),
-        };
         return new
         {
             coordinator.FixtureName,
@@ -226,23 +215,8 @@ internal sealed class FoundationDiagnostics
             control = coordinator.LocalRunControl?.survivorId,
             epoch = coordinator.LocalRunControl?.generation,
             deathEpoch = coordinator.LocalRunControl?.deathGeneration,
-            ItemPress = itemPress is null ? null : new
-            {
-                itemPress.Sequence,
-                itemPress.Item,
-                itemPress.External,
-                Button = itemPress.Right ? "right" : "left",
-                itemPress.CtrlFlag,
-                itemPress.CtrlHeld,
-                itemPress.ShiftFlag,
-                itemPress.ShiftHeld,
-                itemPress.DrawnToken,
-                itemPress.ExternalToken,
-                itemPress.Pending,
-                itemPress.ExternalPending,
-                itemPress.ExternalKind,
-                Branch = branch
-            }
+            ItemPress = PressRecord.Press(press: itemPress),
+            ItemClick = PressRecord.Click(click: itemClick),
         };
 #else
         return null;

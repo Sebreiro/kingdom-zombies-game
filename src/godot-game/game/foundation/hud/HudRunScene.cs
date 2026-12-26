@@ -1,6 +1,7 @@
 using System;
 using Godot;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Style;
@@ -25,13 +26,14 @@ internal sealed class HudRunScene : IDisposable
         _art?.Dispose();
     }
 
-    internal HudRunScene(Control root, MainThreadGateway gateway, FoundationCampCopy copy, Action open)
+    internal HudRunScene(Control root, MainThreadGateway gateway, FoundationCampCopy copy, ControlNames names,
+            Action open)
     {
         _root = root;
         _gateway = gateway;
         _copy = copy;
         PaneVitals = new HudPaneVitals(owner: this, gateway: gateway);
-        PaneActions = new HudPaneActions(owner: this, gateway: gateway, open: open);
+        PaneActions = new HudPaneActions(owner: this, gateway: gateway, names: names, open: open);
         PaneCover = new HudPaneCover(owner: this, gateway: gateway, root: root);
     }
 
