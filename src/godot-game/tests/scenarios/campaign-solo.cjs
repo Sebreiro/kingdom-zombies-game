@@ -786,8 +786,7 @@ async function shootMain(state, peer, left = 0) {
   while (Math.ceil(main().Health / damage) > left) {
     if (arrows >= ArrowLimit) throw new Error('CAMPAIGN_ARROWS ' + main().Health + ' left');
     const {Health} = main();
-    await freeShot(state, peer);
-    await run.fixture(state, peer, mainArrow);
+    await shootOnce(state, peer);
     arrows++;
     await run.after(peer, () => main().Health < Health, 'an arrow at the main building', 0, 15_000);
   }
@@ -797,12 +796,20 @@ const mainArrow = {action: 'fixture-structure-attack', Attacker: 'fixture.camp.r
 const freeShot = (state, peer) => run.after(peer, () => base.clearForMain(reading(peer).row),
   'nobody before the main building', 0, 30_000);
 
+// One arrow at the main building, at the pace of the bow. The stand-in must accept it.
+async function shootOnce(state, peer) {
+  await solo.bowReady(state, peer);
+  await freeShot(state, peer);
+  await solo.bowRequest(state, peer, mainArrow, run.last(peer));
+}
+
 // The red edge of a hit, with one arrow of the stand-in. The strip can still be read under it.
 async function damageTint(state, peer) {
   await walk(state, peer, -24_000, 'the shooting range of the stand-in');
   for (let arrow = 0; arrow < 3; arrow++) {
-    await run.fixture(state, peer, {action: 'fixture-attack', Target: 'fixture.camp.ranged',
-      Survivor: reading(peer).brief.Survivor.Id});
+    await solo.bowReady(state, peer);
+    await solo.bowRequest(state, peer, {action: 'fixture-attack', Target: 'fixture.camp.ranged',
+      Survivor: reading(peer).brief.Survivor.Id}, run.last(peer));
     try {
       return await outcome(state, peer, 'defeat-tint', (row, draw) => !!found(draw, paths.tint)
         && !!found(draw, paths.strip) && row.hud.Health < 100 && textFits(draw, [paths.clock]));
@@ -823,8 +830,7 @@ async function defeatCase(state) {
   const arrows = await shootMain(state, peer, 1);
 
   // The last arrow flies, and the player opens the in-run menu. The defeat closes it.
-  await freeShot(state, peer);
-  await run.fixture(state, peer, mainArrow);
+  await shootOnce(state, peer);
   await escapeTo(state, peer, row => row.runMenu.Open && !row.campaign.Outcome?.Screen,
     'the in-run menu under an arrow');
   const lost = await run.after(peer, draw => draw.input.campaign?.Outcome?.Screen === true && !!found(draw,

@@ -1765,7 +1765,9 @@ test('RepairWalking_OpenUnworkedRepair_Only', async t => {
   await t.test('the guard is judged again on the row the clear-line wait settles on', async () => {
     const calls = [];
     const load = settled => loadWith(soloFile, {
-      './survivors-rendered.cjs': {...rendered, fixture: async (state, peer, request) => { calls.push(request.action); }},
+      './survivors-rendered.cjs': {...rendered, fixture: async (state, peer, request) => { calls.push(request.action); },
+        last: () => ({drawFrame: 100, input: settled}),
+        committed: async () => ({drawFrame: 101, input: {...settled, runAction: {status: 'Accepted'}}})},
       './camp-headless.cjs': {helpers: {...require('./camp-headless.cjs').helpers,
         waitCamp: async (state, peer, predicate, label) => {
           calls.push('wait ' + label);
@@ -2780,6 +2782,82 @@ test('AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus', async t => {
     assert.throws(() => allAimedAccepted([]), /CAMP_AIMED_REFUSED/);
     assert.throws(() => allAimedAccepted(undefined), /CAMP_AIMED_REFUSED/);
   });
+});
+
+// Run 8a3e9e14 of 2026-12-26: the arrow accepted at Elapsed 44 783 hit at once, and the next one was asked at 45 867,
+// 1 084 ms later. The bow (1 200 ms) refused it, and the driver waited 15 s for an arrow that never flew.
+test('StructureAttack_WithinBowInterval_WaitsAndJudgesTheStatus', async t => {
+  const target = 'right.wall.1', kind = 'fixture-structure-attack';
+  const drive = ({at = 45_867, seed = {aimedAt: 44_783}, refuse = false} = {}) => {
+    const calls = [];
+    let bowOf, elapsed = at, health = 228, sequence = 21, status = 'Accepted', availableAt = seed.aimedAt === undefined ? 0
+      : seed.aimedAt + 1200;
+    const row = () => ({runAction: {sequence, kind, status}, survivors: {control: 'me', World: {Elapsed: elapsed,
+      Sites: [{Id: target, X: 20_530, Health: health, State: health > 0 ? 'Completed' : 'Destroyed'}], People: [],
+      Actors: [{Id: 'fixture.camp.ranged', X: 32_000, Hostile: true}]}}});
+    const stubRun = {...rendered,
+      last: () => ({drawFrame: 100, input: row()}),
+      committed: async (peer, predicate) => {
+        const draw = {drawFrame: 101, input: row()};
+        assert(predicate(draw.input), 'the receipt of the new request');
+        calls.push('receipt ' + status);
+        return draw;
+      },
+      fixture: async (state, peer, request) => {
+        calls.push(request.action + ' ' + (request.Target) + ' at ' + elapsed);
+        sequence++;
+        if (peer.previousSession !== bowOf) [bowOf, availableAt] = [peer.previousSession, 0];
+        status = refuse || elapsed < availableAt ? 'Cooldown' : 'Accepted';
+        if (status === 'Accepted') { availableAt = elapsed + 1200; health -= 22; }
+      }};
+    const camp7Stub = {helpers: {...require('./camp-headless.cjs').helpers,
+      waitCamp: async (state, peer, predicate, label) => {
+        for (const from = elapsed; !predicate(row()); elapsed++) {
+          if (elapsed - from > 15_000) throw new Error('CAMP_WAIT ' + label);
+        }
+        return row();
+      }}};
+    const driver = loadWith(soloFile, {'./survivors-rendered.cjs': stubRun, './camp-headless.cjs': camp7Stub});
+    const state = {root: repository, ...seed};
+    return {calls, state, shoot: (count, peer = {role: 'solo'}) =>
+      driver.helpers.structureAttack(state, peer, target, count)};
+  };
+  await t.test('the recorded second arrow waits out the interval from the accepted first', async () => {
+    const {calls, state, shoot} = drive();
+    const shots = await shoot(1);
+    assert.deepEqual(calls, [kind + ' ' + target + ' at 45983', 'receipt Accepted']);
+    assert.deepEqual(shots, [{before: 228, after: 206, state: 'Completed'}]);
+    assert.equal(state.aimedAt, 45_983);
+  });
+  await t.test('each arrow of one call waits for the one before', async () => {
+    const {calls, shoot} = drive({at: 1000, seed: {}});
+    await shoot(3);
+    assert.deepEqual(calls.filter(call => call.startsWith(kind)), [1000, 2200, 3400].map(at => kind + ' ' + target
+      + ' at ' + at), 'the first arrow of a session waits for nothing');
+  });
+  await t.test('a refused arrow fails at once instead of a wait for its impact', async () => {
+    await assert.rejects(drive({refuse: true}).shoot(1), {message: 'CAMP_BOW_COOLDOWN ' + kind + ' refused at Elapsed'
+      + ' 45983 after the accepted one at 44783 and a 1200 ms wait'});
+  });
+  await t.test('a new session has a new stand-in, and its first arrow waits for nothing', async () => {
+    const {calls, state, shoot} = drive({at: 9000, seed: {}});
+    const peer = {role: 'solo', previousSession: 'first'};
+    await shoot(1, peer);
+    assert.equal(state.aimedAt, 9000);
+    peer.previousSession = 'second';
+    await shoot(1, {...peer});
+    assert.equal(calls.filter(call => call.startsWith(kind)).length, 2);
+    assert.match(calls.find((call, index) => index > 1 && call.startsWith(kind)), / at 9000$/);
+  });
+});
+
+// The stand-in has one bow, so no window driver sends an arrow past the shared wait and the shared receipt.
+test('RangedStandIn_EveryArrow_GoesThroughBowRequest', () => {
+  const direct = /run\.fixture\([^;]*(?:fixture-structure-attack|fixture\.camp\.ranged|mainArrow)/;
+  assert.match("await run.fixture(state, peer, {action: 'fixture-attack',\n Target: 'fixture.camp.ranged'});", direct);
+  for (const name of ['camp-solo.cjs', 'camp-lan.cjs', 'campaign-solo.cjs', 'campaign-lan.cjs', 'campaign-window.cjs']) {
+    assert.doesNotMatch(fs.readFileSync(path.join(__dirname, name), 'utf8'), direct, name);
+  }
 });
 
 // Repair-12 review repair12R-WR-01: a simulated host and guest-1 at left.wall.1, drawn frame by frame; a click lands on

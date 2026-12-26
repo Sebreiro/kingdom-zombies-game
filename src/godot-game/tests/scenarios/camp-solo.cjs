@@ -1054,6 +1054,52 @@ function defenseBetween(row, fromX, toX) {
     && entry.X - 250 < high);
 }
 
+// The stand-in's bow interval (combat.json IT-07 intervalSeconds) in milliseconds.
+const bowIntervalMs = rules => Math.round(rules.combat.attacks.find(entry => entry.itemRef === 'IT-07')
+  .intervalSeconds * 1000);
+
+// The Elapsed of the last accepted arrow of the ranged stand-in in this session. A new session has a new stand-in.
+const lastArrowAt = (state, peer) => state.aimedIn === peer.previousSession ? state.aimedAt : undefined;
+
+// Waits, by near steps, until the bow interval has passed since the last accepted arrow of the ranged stand-in. The
+// first arrow of a session waits for nothing. Every arrow of the stand-in goes through this wait and `bowRequest`,
+// at a survivor as well as at a structure, because it has one bow.
+// 07-31 Run 3 F48: the second request came 1 129 ms of world time after the accepted first (bow interval 1 200 ms)
+// and was refused with Cooldown, so no arrow flew. 08-42 (run 8a3e9e14): the same with two arrows at a wall, 1 084 ms.
+// The wait needs no margin: the game refuses while `Elapsed < AttackAvailableAt` and accepting sets
+// `AttackAvailableAt = Elapsed + interval` (RunCombat.CoolingDown, Pay), Elapsed is a whole, never-decreasing
+// millisecond count, and the receipt's row already holds the accepted attack, so `state.aimedAt` is not earlier than
+// the acceptance and the next request is decided at an Elapsed of at least `aimedAt + interval`.
+async function bowReady(state, peer) {
+  const interval = bowIntervalMs(rulesOf(state)), previous = lastArrowAt(state, peer);
+  if (previous === undefined) return;
+  await nearUntil(state, peer, row => world(row).Elapsed >= previous + interval,
+    'the stand-in bow interval after Elapsed ' + previous, interval + 5000);
+}
+
+// Sends one arrow request after `bowReady`; `before` is the draw it is sent on. Its receipt must be Accepted.
+// A Cooldown after the wait is a game cooldown defect and fails as CAMP_BOW_COOLDOWN (repair-9 WR-01); no request is
+// retried. The freshly placed stand-in has no AttackAvailableAt, so a Cooldown on it is a defect too, and its message
+// says it was the first request rather than naming an acceptance and a wait that did not happen (repair-10 IN-01).
+async function bowRequest(state, peer, request, before) {
+  const kind = request.action, previous = lastArrowAt(state, peer);
+  const sequence = before.input.runAction?.sequence ?? 0;
+  await run.fixture(state, peer, request);
+  const receipt = await run.committed(peer, row => row.runAction?.kind === kind && row.runAction.sequence > sequence,
+    kind + ' receipt', before.drawFrame);
+  const status = receipt.input.runAction.status;
+  const elapsed = world(receipt.input).Elapsed;
+  (state.aimed ??= []).push({target: request.Survivor ?? request.Target, status, Elapsed: elapsed,
+    frame: receipt.input.frame});
+  if (status === 'Cooldown') {
+    throw new Error('CAMP_BOW_COOLDOWN ' + kind + ' refused at Elapsed ' + elapsed + (previous === undefined
+      ? ' on the session\'s first aimed request, with no earlier acceptance and no wait'
+      : ' after the accepted one at ' + previous + ' and a ' + bowIntervalMs(rulesOf(state)) + ' ms wait'));
+  }
+  if (status !== 'Accepted') throw new Error('CAMP_PRECONDITION ' + kind + ' ' + status);
+  Object.assign(state, {aimedAt: elapsed, aimedIn: peer.previousSession});
+}
+
 // Production arrows from the ranged stand-in at a structure (fixture-structure-attack), each judged by the
 // structure's health falling by the bow damage (or its destruction). Each waits up to 30 s of near steps for a clear
 // line, then raises CAMP_PRECONDITION instead of firing.
@@ -1065,6 +1111,7 @@ async function structureAttack(state, peer, target, count, guard) {
   const shots = [];
   for (let index = 0; index < count; index++) {
     let before;
+    await bowReady(state, peer);
     try {
       before = await nearUntil(state, peer, row => !!camp7.site(row, target) && clearShot(row, siteX(row, target)),
         'nobody between the stand-in and ' + target, 30_000);
@@ -1073,7 +1120,8 @@ async function structureAttack(state, peer, target, count, guard) {
     }
     if (guard && !guard.holds(before)) throw new Error('CAMP_PRECONDITION ' + guard.label);
     const health = camp7.site(before, target).Health;
-    await run.fixture(state, peer, {action: 'fixture-structure-attack', Attacker: 'fixture.camp.ranged', Target: target});
+    await bowRequest(state, peer, {action: 'fixture-structure-attack', Attacker: 'fixture.camp.ranged', Target: target},
+      run.last(peer));
     const hit = await nearUntil(state, peer, row => camp7.site(row, target)?.Health <= health - damage
       || camp7.site(row, target)?.State === 'Destroyed', 'arrow impact on ' + target, 15_000);
     shots.push({before: health, after: camp7.site(hit, target).Health, state: camp7.site(hit, target).State});
@@ -1081,30 +1129,11 @@ async function structureAttack(state, peer, target, count, guard) {
   return shots;
 }
 
-// The stand-in's bow interval (combat.json IT-07 intervalSeconds) in milliseconds.
-const bowIntervalMs = rules => Math.round(rules.combat.attacks.find(entry => entry.itemRef === 'IT-07')
-  .intervalSeconds * 1000);
-
 // One aimed production arrow from the ranged stand-in at a named survivor (the camp-name fixture-attack, 07-27),
 // fired only when that survivor is the ordinary survivor nearest the stand-in and no living defense stands between.
-// 07-31 Run 3 F48: the second request came 1 129 ms of world time after the accepted first (bow interval 1 200 ms)
-// and was refused with Cooldown, so no arrow flew. Each request therefore first waits, by near steps, until the bow
-// interval has passed since the stand-in's last accepted request (`state.aimedAt`), and its receipt must be Accepted.
-// The wait needs no margin: the game refuses while `Elapsed < AttackAvailableAt` and accepting sets
-// `AttackAvailableAt = Elapsed + interval` (RunCombat.CoolingDown, Pay), Elapsed is a whole, never-decreasing
-// millisecond count, and the receipt's row already holds the accepted attack, so `state.aimedAt` is not earlier than
-// the acceptance and the next request is decided at an Elapsed of at least `aimedAt + interval`. A Cooldown after
-// that wait is therefore a game cooldown defect and fails as CAMP_BOW_COOLDOWN (repair-9 WR-01); no request is
-// retried. The session's first request has no earlier acceptance and is sent without a wait; the freshly placed
-// stand-in has no AttackAvailableAt, so a Cooldown on it is a defect too, and its message says it was the first
-// request rather than naming an acceptance and a wait that did not happen (repair-10 IN-01).
+// Its spacing and its receipt are those of every arrow of the stand-in (`bowReady`, `bowRequest`).
 async function aimedAttack(state, peer, survivorId) {
-  const interval = bowIntervalMs(rulesOf(state));
-  const previous = state.aimedAt;
-  if (previous !== undefined) {
-    await nearUntil(state, peer, row => world(row).Elapsed >= previous + interval,
-      'the stand-in bow interval after Elapsed ' + previous, interval + 5000);
-  }
+  await bowReady(state, peer);
   const before = await run.committed(peer, row => !!actor(row, survivorId), 'survivor before the aimed arrow');
   const ranged = actor(before.input, 'fixture.camp.ranged');
   const distance = entry => Math.abs(entry.X - ranged.X);
@@ -1114,20 +1143,7 @@ async function aimedAttack(state, peer, survivorId) {
   if (defenseBetween(before.input, ranged.X, actor(before.input, survivorId).X)) {
     throw new Error('CAMP_PRECONDITION a living defense between the stand-in and ' + survivorId);
   }
-  const sequence = before.input.runAction?.sequence ?? 0;
-  await run.fixture(state, peer, {action: 'fixture-attack', Target: 'fixture.camp.ranged', Survivor: survivorId});
-  const receipt = await run.committed(peer, row => row.runAction?.kind === 'fixture-attack'
-    && row.runAction.sequence > sequence, 'fixture-attack receipt', before.drawFrame);
-  const status = receipt.input.runAction.status;
-  const elapsed = world(receipt.input).Elapsed;
-  (state.aimed ??= []).push({survivor: survivorId, status, Elapsed: elapsed, frame: receipt.input.frame});
-  if (status === 'Cooldown') {
-    throw new Error('CAMP_BOW_COOLDOWN fixture-attack refused at Elapsed ' + elapsed + (previous === undefined
-      ? ' on the session\'s first aimed request, with no earlier acceptance and no wait'
-      : ' after the accepted one at ' + previous + ' and a ' + interval + ' ms wait'));
-  }
-  if (status !== 'Accepted') throw new Error('CAMP_PRECONDITION fixture-attack ' + status);
-  state.aimedAt = elapsed;
+  await bowRequest(state, peer, {action: 'fixture-attack', Target: 'fixture.camp.ranged', Survivor: survivorId}, before);
   return before;
 }
 
@@ -2096,8 +2112,6 @@ function dangerStand(row) {
 async function dangerCase(state) {
   const peer = at(state), start = started(state);
   const first = await run.enter(state, peer, 'camp-breach');
-  // The aimed-arrow spacing belongs to this session (aimedAttack).
-  state.aimedAt = undefined;
   state.aimed = [];
   const rules = rulesOf(state);
   const rows = record(state, peer, first.input);
@@ -2215,7 +2229,7 @@ module.exports = {open: context => run.open(context, ['solo']), reset: run.reset
     requestPending, quickDenied, quickWithdraw, bagRows, fillBag, wholeDrawn, rowInView, routeCooldownMs, routeSpaced,
     saleSpaced, bowIntervalMs, uiPlays, allAimedAccepted, rosterTabLimit, rosterNamed, repairQuote, repairFee, tabMove, tabCycle,
     closeCamp, withdrawMoney, walkTo, walkDeadlineMs, uiSequence, openSite, structureAttack, aimedAttack, cueSpan,
-    shootUntilFallen, followUntil, FollowSubunits, FollowNearSubunits,
+    bowReady, bowRequest, shootUntilFallen, followUntil, FollowSubunits, FollowNearSubunits,
     stepTo, restStepTo, stepAllowed, atRest, RestlessStepMs, NightLead, playsSince, playsFrom, spanCount, openLayers,
     closePanels, equipBag, stashPage, stashCount, edges, record, stopRecording, eventsSince, oneCuePerEvent, allPlays,
     selectRow, rosterOrder, rosterScroll, bodyScroll, headerRects, headerKept, activate, typeText, topUp, escapeSite, panelRules, Route,
