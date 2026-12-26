@@ -64,8 +64,8 @@ public sealed class MenuKeyTests
     }
 
     /// <summary>
-    /// The card of a watching player gets the menu keys while the card or one of its buttons has the focus. Every other
-    /// key of the map opens the map, and so does a menu key without that focus.
+    /// The card of a watching player gets the menu keys, unless a control outside the card has the focus. Every other
+    /// key of the map opens the map, and so does a menu key while such a control has the focus.
     /// </summary>
     [Fact]
     public void MenuKey_SpectatorCard_PressesItsButton()
