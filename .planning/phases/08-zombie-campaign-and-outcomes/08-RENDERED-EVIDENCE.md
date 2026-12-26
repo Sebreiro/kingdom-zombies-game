@@ -8,6 +8,8 @@ This page holds the runs at the end of phase 8 on the Windows development PC. Ev
 
 **The runs are finished (2026-12-26): 183 of 184 rows have a pass, but not on one commit.** After the last repair the creator decided that only the failed rows and the rows of the repaired places run again. That short run passed on `fd93aa4e`: 16 of 16 rows, 3 of them with a window. The other rows keep an older pass; [Final run](#final-run) names the commit of each. `verification.rules` (about 80 minutes) has no complete run in this phase and is open. The creator's review of pictures and sounds is open too.
 
+**Added on 2026-12-27:** both points are closed. `verification.rules` ran completely with pull request #44 on the merged game, and the creator accepted the phase. See "Decision of the creator, 2026-12-27: Phase 8 is finished" in [08-DECISIONS](08-DECISIONS.md).
+
 ## Declaration
 
 Written and committed before the first run. The commit after it changed only the order of step 4a.

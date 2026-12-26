@@ -36,7 +36,7 @@ Integer phases execute in order. Decimal phases are reserved for explicitly inse
 - [x] **Phase 5: CI and repeatable game testing** - Developers and AI agents run stored cases locally and in CI with trustworthy evidence.
 - [x] **Phase 6: Survivors, inventory, and combat** - Players manage real belongings, fight, die, and continue through ordinary-survivor succession. (completed 2026-11-30)
 - [x] **Phase 7: Camp economy and development** - Players recruit, equip, feed, employ, and expand a functioning camp. (completed 2026-12-07)
-- [ ] **Phase 8: Zombie campaign and outcomes** - Players face the full zombie campaign and assault six portals through victory or defeat. (all 44 plans done 2026-12-26; the verification waits for the creator)
+- [x] **Phase 8: Zombie campaign and outcomes** - Players face the full zombie campaign and assault six portals through victory or defeat. (completed 2026-12-27)
 - [ ] **Phase 9: Persistence and complete player experience** - Players save, resume, reconnect, configure, and use the complete game reliably.
 - [ ] **Phase 10: Release validation and balancing** - Complete campaigns and measured desktop, LAN, performance, endurance, and pacing evidence establish release readiness.
 - [ ] **Phase 11: Nightly full regression testing**
@@ -806,7 +806,7 @@ Execution order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11
 | 5. CI and repeatable game testing | 4/4 | Complete | 2026-11-24 |
 | 6. Survivors, inventory, and combat | 26/26 | Complete    | 2026-11-30 |
 | 7. Camp economy and development | 32/32 | Complete | 2026-12-07 |
-| 8. Zombie campaign and outcomes | 44/44 | Verification deferred to the creator | - |
+| 8. Zombie campaign and outcomes | 44/44 | Complete | 2026-12-27 |
 | 9. Persistence and complete player experience | 0/TBD | Not started | - |
 | 10. Release validation and balancing | 0/TBD | Not started | - |
 | 11. Nightly full regression testing | 0/TBD | Not started | - |

@@ -1,8 +1,8 @@
 ---
 phase: 08-zombie-campaign-and-outcomes
 verified: "2026-12-26T16:15:35Z"
-status: human_needed
-score: 5/5 roadmap success criteria verified; 19/19 requirements with evidence; 56/57 acceptance criteria verified; AC-57 open
+status: passed
+score: 5/5 roadmap success criteria verified; 19/19 requirements with evidence; 57/57 acceptance criteria, AC-57 as PASSED (override); the checks for a person accepted by the creator on 2026-12-27
 covered_files:
   - ".planning/phases/08-zombie-campaign-and-outcomes/08-01-PLAN.md"
   - ".planning/phases/08-zombie-campaign-and-outcomes/08-01-SUMMARY.md"
@@ -669,7 +669,7 @@ covered_files:
   - "src/godot-game/tools/lan-checks/windows-input.ps1"
 covered_digest: "v4:sha256:00e0c57639965a4ffe81d02637811eed49406a52999caa2a0bf31bb82c884f08"
 behavior_unverified: 0
-overrides_applied: 0 # The entry below covers only one part of AC-57, so AC-57 is not counted in the score
+overrides_applied: 1 # AC-57. Its missing row got a result after this report, see "Closure"
 overrides:
   - must_have: "AC-57, part: rerun the fresh entire selection on repaired inputs"
     reason: "Decision of the creator: after repairs only the failed tests and the tests of the repaired places run again, because a full pass takes too long. Each other row keeps its newest pass"
@@ -688,6 +688,7 @@ deferred:
   - truth: "Frame rate under full load on the reference PC and a full campaign without help in 2 to 3 hours"
     addressed_in: "Phase 10"
     evidence: "Phase 10 criteria 1 and 4"
+human_verification_result: "Accepted as a whole by the creator on 2026-12-27; no answer for each point"
 human_verification:
   - test: "Run verification.rules once (about 80 minutes), if this phase shall have a result of it"
     expected: "A result with a run ID. Without it AC-57 stays open"
@@ -716,14 +717,25 @@ human_verification:
 
 **Phase goal:** Players can defend the developed camp against the complete zombie campaign and assault six permanent portals through correctly resolved victory, continued play, or defeat.
 **Verified:** 2026-12-26T16:15:35Z
-**Status:** human_needed
+**Status:** passed since 2026-12-27 by the acceptance of the creator (human_needed when this report was written)
 **Re-verification:** No, this is the first verification.
+
+## Closure (2026-12-27)
+
+The creator closed the phase: "Decision of the creator, 2026-12-27: Phase 8 is finished" in [08-DECISIONS](08-DECISIONS.md). The rest of this report stays as it was written on 2026-12-26, so it still names the points that were open then.
+
+| Point | State now |
+| --- | --- |
+| AC-57 | **PASSED (override).** Every selected row has a result. `verification.rules` ran completely with pull request #44 on the game merged with this phase: 363 of 365 inner checks at once, the two others when they ran again ([record](../../quick/261223-m4l-camp-buildings/261223-m4l-38c-SUMMARY.md)). One of the two was a fault of this phase, spaces at the end of ten lines in a file for tests; #44 repaired it. The short rerun is the deviation that the creator accepted |
+| Six checks for a person | Accepted by the creator as a whole. There is no answer for each point |
+
+Pull request #44 changed files that this report covers, so the planning tool calls the report stale. No new verification ran for the closure. #44 has its own complete run of 202 rows, the campaign rows among them.
 
 ## Result
 
 The code does what the goal asks. Every rule of the campaign exists, is called by the running game, and has a test. No stub and no missing link was found, and no gap in the rules.
 
-These points are open:
+These points were open when this report was written:
 
 1. **AC-57.** One selected row, `verification.rules`, has no complete run in this phase. The creator decided on 2026-12-26 that the pull request becomes ready without it: "Decision of the creator, 2026-12-26: ready without `verification.rules`" in [08-DECISIONS](08-DECISIONS.md). That gives it no pass, so AC-57 stays open.
 2. **Six checks for a person**, for the eye, the ear and the pace.
