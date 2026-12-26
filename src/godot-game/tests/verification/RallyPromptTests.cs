@@ -551,7 +551,8 @@ public sealed class RallyPromptTests
     /// <summary>
     /// A message tells what the squad does, so it goes as soon as a newer world says something else: another player
     /// calls the sent squad back, the sent squad is gone, or the recalled one is home. Another world with the same
-    /// state changes nothing, and neither does one that shows the sent squad late.
+    /// state changes nothing. It is the same when the first world after the answer comes late: the message already
+    /// shows then, and it goes unless this world agrees with it.
     /// </summary>
     [Fact]
     public void Message_SideDoesSomethingElse_GoesAtOnce()
@@ -565,6 +566,7 @@ public sealed class RallyPromptTests
             ("recalled, one is home", [Away(), Back(count: 8), Back(count: 7)], "campaign.rally.recalled"),
             ("recalled, all are home", [Away(), Back(count: 8), Side()], null),
             ("recalled, the next one is out", [Away(), Back(count: 1), Away(order: "assault.left.2")], null),
+            ("sent, the next one is out", [Side(), Away(), Away(order: "assault.left.2")], null),
         ];
         foreach ((string name, RallyOfferView[] worlds, string? message) in cases)
         {
@@ -580,12 +582,33 @@ public sealed class RallyPromptTests
                     customMessage: name);
         }
 
-        RallyPrompt late = Prompt();
-        late.Observe(offer: Side(), control: Epoch, now: 0);
-        Send(prompt: late, now: 0, status: "Accepted");
-        late.Observe(offer: Side(), control: Epoch, now: 1000);
-        late.Observe(offer: Away(), control: Epoch, now: 1010);
-        late.Show(now: 1010).ShouldNotBeNull().MessageId.ShouldBe(expected: "campaign.rally.sent");
+        const string Sent = "campaign.rally.sent";
+        const string Recalled = "campaign.rally.recalled";
+        (string name, RallyOfferView before, RallyOfferView[] worlds, string told, string? message)[] late =
+        [
+            ("sent, late and out", Side(), [Away()], Sent, Sent),
+            ("sent, late and called back", Side(), [Back(count: 8)], Sent, null),
+            ("sent, late and out, then home", Side(), [Away(), Side()], Sent, null),
+            ("recalled, late and still out", Away(), [Away()], Recalled, Recalled),
+            ("recalled, late and on the way", Away(), [Back(count: 8)], Recalled, Recalled),
+            ("recalled, late and all are home", Away(), [Side()], Recalled, null),
+            ("recalled, late and the next one is out", Away(), [Away(order: "assault.left.2")], Recalled, null),
+            ("recalled, late and on the way, then home", Away(), [Back(count: 8), Side()], Recalled, null),
+        ];
+        foreach ((string name, RallyOfferView before, RallyOfferView[] worlds, string told, string? message) in late)
+        {
+            RallyPrompt prompt = Prompt();
+            prompt.Observe(offer: before, control: Epoch, now: 0);
+            Send(prompt: prompt, now: 0, status: "Accepted");
+            prompt.Observe(offer: before, control: Epoch, now: 1000);
+            prompt.Show(now: 1000).ShouldNotBeNull().MessageId.ShouldBe(expected: told, customMessage: name);
+            for (int index = 0; index < worlds.Length; index++)
+            {
+                prompt.Observe(offer: worlds[index], control: Epoch, now: 1100 + (index * 10));
+            }
+
+            prompt.Show(now: 1200).ShouldNotBeNull().MessageId.ShouldBe(expected: message, customMessage: name);
+        }
 
         RallyPrompt refused = Prompt();
         refused.Observe(offer: Side(), control: Epoch, now: 0);

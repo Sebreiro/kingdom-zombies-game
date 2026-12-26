@@ -109,15 +109,17 @@ internal static class RallyText
     }
 
     /// <summary>
-    /// Gets whether the message of a done command is no longer true after a change of the state: the sent squad is not
-    /// out any more, or the recalled one is not on its way home any more.
+    /// Gets whether the message of a done command is no longer true in a new world: the sent squad is not out any more,
+    /// or the side has the order of the recalled one no longer. The message can start before a late world shows the
+    /// result. So it stays while a recalled squad is still shown out and while a sent one is not shown yet.
     /// </summary>
-    internal static bool Outdated(string message, string before, string now)
+    internal static bool Outdated(string message, RallyRow before, RallyRow now)
     {
+        bool ended = !StringComparer.Ordinal.Equals(x: before.Order, y: now.Order);
         return message switch
         {
-            Sent => now is RallyOfferView.Returning || before is RallyOfferView.Out && now is not RallyOfferView.Out,
-            Recalled => before is RallyOfferView.Returning && now is not RallyOfferView.Returning,
+            Sent => now.State is RallyOfferView.Returning || before.State is RallyOfferView.Out && ended,
+            Recalled => ended,
             _ => false,
         };
     }

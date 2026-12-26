@@ -59,8 +59,8 @@ internal sealed class RallyPrompt
                 _changedAt = now;
             }
 
-            if (_message is { } told && RallyText.Outdated(message: told.id, before: _seen?.Row.State ?? "",
-                    now: offer.Row.State))
+            if (_message is { } told && _seen is { } seen && RallyText.Outdated(message: told.id, before: seen.Row,
+                    now: offer.Row))
             {
                 _message = null;
             }
