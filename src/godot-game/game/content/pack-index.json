@@ -770,7 +770,7 @@
     {
       "id": "file.13a18df7e051cb94190e",
       "path": "src/godot-game/content/packs/defenses.json",
-      "bytes": 66664,
+      "bytes": 66862,
       "sha256": "632eb05c2e219d13709709d3e5bc2003df031285ddbcf6bcac3e3d24823379ca",
       "version": 1,
       "role": "runtime"
