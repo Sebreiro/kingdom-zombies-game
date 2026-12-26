@@ -2571,13 +2571,23 @@ test('RouteSpaced_HeaderClick_WaitsTheRouteCooldown', async t => {
 });
 
 // 261222-i0x window run: the last two sales were 98 ms apart, within the 100 ms cooldown of the sale cue.
-test('SaleSpaced_SecondSale_WaitsTheCueCooldown', () => {
-  const {routeCooldownMs, saleSpaced, Route} = solo.helpers;
+test('CueSpaced_SecondSale_WaitsTheCueCooldown', () => {
+  const {routeCooldownMs, cueSpaced, Route} = solo.helpers;
   const cooldown = routeCooldownMs(repository, Route.proceeds);
   const shown = Elapsed => ({survivors: {World: {Elapsed}}});
-  assert.equal(saleSpaced(shown(5000), [], cooldown), true, 'the first sale does not wait');
-  assert.equal(saleSpaced(shown(5098), [{At: 1000}, {At: 5000}], cooldown), false, 'the failed run');
-  assert.equal(saleSpaced(shown(5000 + cooldown), [{At: 1000}, {At: 5000}], cooldown), true);
+  assert.equal(cueSpaced(shown(5000), [], cooldown), true, 'the first sale does not wait');
+  assert.equal(cueSpaced(shown(5098), [{At: 1000}, {At: 5000}], cooldown), false, 'the failed run');
+  assert.equal(cueSpaced(shown(5000 + cooldown), [{At: 1000}, {At: 5000}], cooldown), true);
+});
+
+// 08-42 window run: two jobs 79 ms apart, each with its payment, gave one cue entry per route.
+test('CueSpaced_SecondJob_WaitsTheJobAndPaymentCooldown', () => {
+  const {routeCooldownMs, cueSpaced, Route} = solo.helpers;
+  const cooldown = Math.max(routeCooldownMs(repository, Route.job), routeCooldownMs(repository, Route.payment));
+  const shown = Elapsed => ({survivors: {World: {Elapsed}}});
+  const events = [{Kind: 'JobAssigned', At: 9501}, {Kind: 'Payment', At: 9501}];
+  assert.equal(cueSpaced(shown(9580), events, cooldown), false, 'the failed run');
+  assert.equal(cueSpaced(shown(9501 + cooldown), events, cooldown), true);
 });
 
 // 261219-m5e rendered run: the wait returned the frame of the death while the newest draw was still the one before
