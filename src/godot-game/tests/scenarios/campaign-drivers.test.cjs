@@ -1578,6 +1578,16 @@ test('ReturnOnce_SecondReturnOrBusySide_Violates', () => {
   refuses(returnOnce, ({returned}) => returned.pop(), /turned back: one,three, not one$/);
 });
 
+test('EndedInside_MemberOutsideOrOpenOrder_Violates', () => {
+  const {endedInside} = headless;
+  const row = (index, more) => ({rows}) => Object.assign(rows[index], more);
+  refuses(endedInside, row(2, {Away: 1}), /^one had 1 members away at 2000/);
+  refuses(endedInside, row(2, {State: 'Returning'}), /^one was Returning at 2000/);
+  refuses(endedInside, ({rows}) => rows.pop(), /^one has not ended/);
+  refuses(endedInside, row(3, {Order: 'two', State: 'Out'}), /^one has not ended/);
+  refuses(endedInside, sample => { sample.order = 'two'; }, /^two was never seen/);
+});
+
 test('OutcomeOnce_ChangedOrDoubleEnd_Violates', () => {
   const {outcomeOnce} = headless;
   refuses(outcomeOnce, ({rows}) => { rows[2].Victory.Day = 2; }, /^Victory changed from 900, day 1, to 900, day 2/);
