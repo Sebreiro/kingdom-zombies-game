@@ -250,6 +250,13 @@ const mapX = units => 640 + 1.9 * units;
 // The authored pictures of the camp and of the portals, as opaque pixels from their upper left corner.
 const drawnParts = {portal: 'portal-map', ruin: 'portal-map-ruin', camp: 'camp-map', rocks: 'portal-front'};
 let artParts = null;
+// The places around a picture that touch one of its pixels above, below, left or right (MapOutline).
+function rimOf(dots) {
+  const own = new Set(dots.map(([x, y]) => x + ' ' + y));
+  const beside = dots.flatMap(([x, y]) => [[x, y - 1], [x - 1, y], [x + 1, y], [x, y + 1]]);
+  return [...new Map(beside.map(place => [place.join(' '), place])).entries()].filter(([name]) => !own.has(name))
+    .map(([, place]) => place);
+}
 function artOf(kind) {
   if (!artParts) {
     const pack = JSON.parse(fs.readFileSync(path.join(gameRoot, 'content/packs/world.json'), 'utf8'));
@@ -263,7 +270,7 @@ function artOf(kind) {
           if (alpha > 250) dots.push([x, y, [red, green, blue]]);
         }
       }
-      return [name, {width, height, dots}];
+      return [name, {width, height, dots, rim: rimOf(dots)}];
     }));
   }
   return artParts[kind];
@@ -297,10 +304,12 @@ function fixedMark({Kind, Id, X}, sizes, top, height) {
     return {id: Id, x, box, dots: area(box, Cream).filter(inner)};
   }
   const art = artOf(Kind);
-  const box = boxOf(Math.round(x - art.width * sizes.scale / 2), foot - art.height * sizes.scale,
-    art.width * sizes.scale, art.height * sizes.scale);
-  return {id: Id, x, box, dots: art.dots.flatMap(([column, row, colour]) => area(boxOf(box.left + column * sizes.scale,
-    box.top + row * sizes.scale, sizes.scale, sizes.scale), colour))};
+  // A cream line of one authored pixel goes around the picture. It is judged on its own, like the shape of a token.
+  const {scale} = sizes;
+  const [left, above] = [Math.round(x - art.width * scale / 2), foot - art.height * scale];
+  const inked = ([column, row, colour]) => area(boxOf(left + column * scale, above + row * scale, scale, scale), colour);
+  return {id: Id, x, box: boxOf(left - scale, above - scale, (art.width + 2) * scale, (art.height + 2) * scale),
+    dots: art.dots.flatMap(inked), shape: art.rim.flatMap(([column, row]) => inked([column, row, Cream]))};
 }
 
 // A token is a dark plate with the shape of its player, 7 px from the left, and the own one has a cream rim.

@@ -383,9 +383,48 @@ public sealed class MapViewTests
             {
                 "wall" => sizes.WallWidth,
                 "tower" => sizes.TowerWidth,
-                "camp" => 13 * sizes.Picture,
-                _ => 15 * sizes.Picture,
+                "camp" => (13 + 2) * sizes.Picture,
+                _ => (15 + 2) * sizes.Picture,
             };
+        }
+    }
+
+    /// <summary>
+    /// The light line around the camp, a portal and a ruin closes every edge of the packed picture, lies beside the
+    /// picture and not on it, and stays inside the strip.
+    /// </summary>
+    [Theory]
+    [InlineData("camp-map")]
+    [InlineData("portal-map")]
+    [InlineData("portal-map-ruin")]
+    public void Outline_PackedPicture_ClosesEveryEdge(string key)
+    {
+        using var pack = JsonDocument.Parse(json: File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/content/packs/world.json")));
+        int[] part = [.. pack.RootElement.GetProperty(propertyName: "parts").EnumerateArray().Single(predicate: row =>
+                row.GetProperty(propertyName: "key").ValueEquals(text: key)).GetProperty(propertyName: "atlasRect")
+                .EnumerateArray().Select(selector: number => number.GetInt32())];
+        (int width, byte[] rows) = PlantArtTests.Atlas(path: "world/environment.png");
+        HashSet<(int x, int y)> picture = [.. from y in Enumerable.Range(start: 0, count: part[3])
+                                              from x in Enumerable.Range(start: 0, count: part[2])
+                                              where rows[((((part[1] + y) * width) + part[0] + x) * 4) + 3] > 127
+                                              select (x, y)];
+        ImmutableArray<(int x, int y)> outline = MapOutline.Pixels(width: part[2], height: part[3], opaque: (x, y) =>
+                picture.Contains(item: (x, y)));
+        outline.Distinct().Count().ShouldBe(expected: outline.Length);
+        outline.ShouldNotContain(elementPredicate: place => picture.Contains(item: place));
+        HashSet<(int x, int y)> around = [.. picture.SelectMany(selector: Beside)];
+        around.ExceptWith(other: picture);
+        outline.ToHashSet().SetEquals(other: around).ShouldBeTrue();
+
+        double foot = (ViewPlaces.Strip(view: (ViewPlaces.Width, ViewPlaces.Height)).Height
+                + MapSizes.Strip.WallHeight) / 2.0;
+        (foot - part[3] + outline.Min(selector: place => place.y)).ShouldBeGreaterThanOrEqualTo(expected: 0);
+        (foot - part[3] + outline.Max(selector: place => place.y) + 1).ShouldBeLessThanOrEqualTo(expected: 16);
+
+        static (int x, int y)[] Beside((int x, int y) place)
+        {
+            return [(place.x, place.y - 1), (place.x - 1, place.y), (place.x + 1, place.y), (place.x, place.y + 1)];
         }
     }
 

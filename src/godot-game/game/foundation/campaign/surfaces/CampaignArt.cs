@@ -22,7 +22,13 @@ internal sealed class CampaignArt : IDisposable
             part.Dispose();
         }
 
+        foreach (ImageTexture outline in _outlines.Values)
+        {
+            outline.Dispose();
+        }
+
         _parts.Clear();
+        _outlines.Clear();
         _atlases.Clear();
     }
 
@@ -66,6 +72,38 @@ internal sealed class CampaignArt : IDisposable
     }
 
     /// <summary>
+    /// Gets the white line around a picture, made once from its opaque pixels. It is <see cref="MapOutline.Thickness"/>
+    /// larger than the picture on each side.
+    /// </summary>
+    internal ImageTexture Outline(string pack, string key)
+    {
+        _gateway.RequireThread();
+        if (_outlines.TryGetValue(key: (pack, key), value: out ImageTexture? cached))
+        {
+            return cached;
+        }
+
+        using Image? picture = Part(pack: pack, key: key).GetImage();
+        if (picture is null || picture.IsEmpty() || picture.IsCompressed())
+        {
+            throw new InvalidDataException(message: "CAMPAIGN_ART_PIXELS " + pack + " " + key);
+        }
+
+        using var line = Image.CreateEmpty(width: picture.GetWidth() + (2 * MapOutline.Thickness),
+                height: picture.GetHeight() + (2 * MapOutline.Thickness), useMipmaps: false,
+                format: Image.Format.Rgba8);
+        foreach ((int x, int y) in MapOutline.Pixels(width: picture.GetWidth(), height: picture.GetHeight(),
+                opaque: (x, y) => picture.GetPixel(x: x, y: y).A > 0.5f))
+        {
+            line.SetPixel(x: x + MapOutline.Thickness, y: y + MapOutline.Thickness, color: Colors.White);
+        }
+
+        var outline = ImageTexture.CreateFromImage(image: line);
+        _outlines.Add(key: (pack, key), value: outline);
+        return outline;
+    }
+
+    /// <summary>
     /// Gets the offset of the upper left corner of a part from its contact point in authored pixels, or null when the
     /// pack states none.
     /// </summary>
@@ -94,6 +132,7 @@ internal sealed class CampaignArt : IDisposable
     private readonly Dictionary<string, CampaignPack> _packs = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<string, Texture2D> _atlases = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<(string pack, string key), AtlasTexture> _parts = [];
+    private readonly Dictionary<(string pack, string key), ImageTexture> _outlines = [];
 
     private void Load(string pack)
     {

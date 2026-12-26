@@ -126,11 +126,12 @@ Contrast, calculated from the values above:
 | Dark text on an accent button | 6.00 | 4.5 |
 | Accent edge on `Panel` / on `Button` | 5.74 / 5.25 | 3.0 |
 | Cream markers on explored / unexplored | 3.97 / 12.66 | 3.0 |
+| Cream line around camp, portal and ruin against their dark body `#50493D` | 6.55 | 3.0 |
 | Explored against unexplored | 3.19 | 3.0 |
 | Player colours on `Panel` | 7.51 to 10.99 | 3.0 |
 | Sun rim on day / dawn sky | 4.67 / 3.65 | 3.0 |
 
-No text stands directly on the terrain; markers there are graphics and need 3.0. Player colours do not reach enough contrast on explored ground (yellow 3.29, others less). For that reason every token sits on a dark plate. Colour is never the only signal: players have a shape and a number, a ruin has its own picture, a night warning has "!" and words, a blocked action has a reason and no "E:".
+No text stands directly on the terrain; markers there are graphics and need 3.0. The body of the camp, portal and ruin pictures reaches only 1.65 on explored ground, so each picture has a cream line around it (U-114). Player colours do not reach enough contrast on explored ground (yellow 3.29, others less). For that reason every token sits on a dark plate. Colour is never the only signal: players have a shape and a number, a ruin has its own picture, a night warning has "!" and words, a blocked action has a reason and no "E:".
 
 ## Copywriting Contract
 
@@ -320,10 +321,10 @@ Draw order, first to last:
 | --- | --- | --- |
 | Terrain | `#151C20`; explored spans `#59714C` | always |
 | Camp borders | 2 px cream line, full height | always |
-| Camp | `camp-map` | always |
+| Camp | `camp-map` with a cream line around it | always |
 | Tower | cream triangle | complete, not destroyed, on explored ground |
 | Wall | cream bar | complete, not destroyed, on explored ground |
-| Portal | `portal-map`, or `portal-map-ruin` after destruction | on explored ground |
+| Portal | `portal-map`, or `portal-map-ruin` after destruction, with a cream line around it | on explored ground |
 | Player | shape in player colour with the slot number, on a dark plate | the player controls a living survivor |
 
 Never shown, on either map and for no role: zombies, waves, defenders, portals or sites on unexplored ground, animals, corpses, loot, camp survivors, squad positions, and unfinished or destroyed defenses. There is no "?" or empty slot for an unknown portal, because that would tell that one exists. The map model receives only filtered data, so logs and drivers cannot leak it either.
@@ -333,7 +334,7 @@ An explored place stays explored when players leave or switch survivors. Watchin
 ### Minimap strip (UA-1, UA-2)
 
 - Rectangle (24, 700, 1232, 16). No title, no legend, no tooltip. It ignores the mouse and never takes focus.
-- Markers have their original size. Wall 4×12, tower 6 wide and 8 high. A tower stands 4 u behind its wall, which is 7.6 px, so 2.6 px stay free between them. The outer wall stands on the border line and is drawn over it.
+- Markers have their original size. The line around the camp, a portal and a ruin is one authored pixel thick: 1 px on the strip and 2 px on the expanded map and in its legend. It follows the picture and does not fill it. A portal with its line is 17×14 on the strip and stays inside its 16 px. Wall 4×12, tower 6 wide and 8 high. A tower stands 4 u behind its wall, which is 7.6 px, so 2.6 px stay free between them. The outer wall stands on the border line and is drawn over it.
 - A player token is 24×16: a 12 px shape, then a 16 px bold digit, on a dark plate. The own token has a 1 px cream outline and is drawn last.
 - Tokens closer than 24 px move apart in slot order, centred on their mean position and kept inside the strip. A 2 px cream tick stays at each true position. Four tokens together are 96 px wide and may cover the camp; the expanded map shows them apart.
 - The strip belongs to the HUD. It shows in play, for spectators, and with the site panel, the expanded map and the victory card. It is hidden while the inventory or the camp window is open, and on the defeat screen (U-49). Before the first state it shows only unexplored ground.
@@ -346,7 +347,7 @@ Frame: a `Surface` at (24, 112, 1232, 528), with the HUD and the strip around it
 | --- | --- | --- |
 | Header | 4–46 | "Camp map" at x 16; **Close map** ends 8 px from the right edge, about 100 px wide |
 | Portal names | 56–80 | Name of each known portal, centred on it, in a 152 px column |
-| Terrain band | 88–216 | Same layers, markers higher but not much wider: portal 30×24, camp 26×22, wall 4×24, tower 8×16. The horizontal scale is the same as on the strip, so wall and tower are still 7.6 px apart and keep 1.6 px free |
+| Terrain band | 88–216 | Same layers, markers higher but not much wider: portal 30×24 and camp 26×22 without their 2 px line, wall 4×24, tower 8×16. The horizontal scale is the same as on the strip, so wall and tower are still 7.6 px apart and keep 1.6 px free |
 | Player lanes | 224–352 | One 32 px lane per player with a living survivor, in slot order: token at the true x, then "P2 · Name", and a 2 px line up to the band. No spreading is needed |
 | Legend | 16 px below the lanes, at most 368–432 | 9 entries in 5 columns of 224 px, 16 px apart, and 2 rows of 32 px, each with its picture |
 | Note | 8 px below the legend, at most 440–464 | `campaign.map.note`, or the loading or error text |

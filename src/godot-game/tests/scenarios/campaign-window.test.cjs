@@ -96,6 +96,37 @@ test('MapNumbers_Judge_AreThoseOfTheView', () => {
   assert.equal(window.mapX(100), 830);
 });
 
+// The contrast of two colours after WCAG 2.
+function contrast(one, other) {
+  const light = colour => colour.map(part => part / 255).map(part => part <= 0.04045 ? part / 12.92
+    : ((part + 0.055) / 1.055) ** 2.4).reduce((sum, part, index) => sum + part * [0.2126, 0.7152, 0.0722][index], 0);
+  const [low, high] = [light(one), light(other)].sort((a, b) => a - b);
+  return (high + 0.05) / (low + 0.05);
+}
+// A named colour of a view source.
+function colourIn(file, name) {
+  const code = sourceFile(file).match(new RegExp('Color ' + name + ' = new\\(code: "#(\\w{6})"'));
+  assert(code, file + ' has no ' + name);
+  return code[1].match(/\w\w/g).map(part => parseInt(part, 16));
+}
+
+test('MapPictures_OnTheTerrain_HaveTheContrastOfAGraphic', () => {
+  const [explored, unexplored] = ['_explored', '_unexplored'].map(name => colourIn('MapPainter.cs', name));
+  const text = colourIn('StylePalette.cs', 'Text');
+  // The line around the pictures has the colour of the walls and towers.
+  assert.match(sourceFile('MapPainter.cs').replace(/\s+/g, ' '),
+    /DrawTextureRect\(texture: outline, rect: place\.Grow\(by: sizes\.Picture\), tile: false, modulate: StylePalette\.Text\)/);
+  for (const ground of [explored, unexplored]) assert(contrast(text, ground) >= 3);
+  for (const kind of ['camp', 'portal', 'ruin']) {
+    // The most frequent colour of a picture is its dark body, which the ground alone does not set off.
+    const counts = new Map();
+    for (const [, , colour] of window.artOf(kind).dots) counts.set(colour.join(), (counts.get(colour.join()) ?? 0) + 1);
+    const body = [...counts].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number);
+    assert(contrast(body, explored) < 3, kind + ' stands out alone');
+    assert(contrast(body, text) >= 3, kind);
+  }
+});
+
 test('RallyBanner_InTheWorld_IsItsFirstNode', () => {
   // It shares its layer with the archers of the towers, and of two nodes on one layer the later one is in front.
   const banner = sourceFile('RallyBanner.cs').replace(/\s+/g, ' ');
@@ -185,7 +216,8 @@ test('MarkersOf_EachMarker_StandsAtItsPlace', async t => {
   await t.test('the places follow 640 + 1.9 px for each unit', () => {
     const boxes = Object.fromEntries(window.stripMarks(open, open.input.campaign.Map).map(({id, box}) => [id, box]));
     assert.deepEqual(boxes['border-left'], {left: 592, top: 700, right: 594, bottom: 716});
-    assert.deepEqual([boxes['right.portal.1'].left, boxes['right.portal.1'].bottom], [823, 714]);
+    // The picture ends at 714, and its line at 715.
+    assert.deepEqual([boxes['right.portal.1'].left, boxes['right.portal.1'].bottom], [822, 715]);
   });
   await t.test('a missing or moved marker is found on each map', () => {
     const marks = marksOf(open);
@@ -198,6 +230,23 @@ test('MarkersOf_EachMarker_StandsAtItsPlace', async t => {
       // A tick lies on the cream rim of its own token when the token stands right below it.
       if (/ tick$/.test(mark.id)) continue;
       assert(verdicts.every(verdict => verdict?.includes(mark.id)), mark.id + ': ' + verdicts.join(' / '));
+    }
+  });
+  await t.test('a camp, portal or ruin without its line is found on each map', () => {
+    for (const kind of ['camp', 'portal', 'ruin']) {
+      const draw = changed('map', ({input}) => {
+        for (const marker of input.campaign.Map.Markers) if (kind === 'ruin' && marker.Kind === 'portal') marker.Kind = kind;
+      });
+      const {Map: map} = draw.input.campaign;
+      const marks = marksOf(draw);
+      assert.equal(markersOf(draw, painted(marks), map), null);
+      const drawn = map.Markers.filter(({Kind}) => Kind === kind).map(({Id}) => Id);
+      const lined = marks.map((mark, index) => [mark, index]).filter(([{id}]) => drawn.includes(id));
+      assert(lined.length >= 2, kind);
+      for (const [mark, index] of lined) {
+        const bare = marks.map((entry, other) => other === index ? {...mark, shape: []} : entry);
+        assert(markersOf(draw, painted(bare), map)?.includes(mark.id), kind);
+      }
     }
   });
   await t.test('a tick beside its token is judged too', () => {

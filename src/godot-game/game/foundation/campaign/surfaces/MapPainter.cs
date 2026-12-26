@@ -20,7 +20,10 @@ internal sealed class MapPainter
     /// <summary>The thickness of a camp border and of the other lines of the maps.</summary>
     internal const float Line = 2;
 
-    /// <summary>Reads the shape and the colour of each player number, so a broken pack fails at the start.</summary>
+    /// <summary>
+    /// Reads the shape and the colour of each player number and makes the lines around the map pictures, so a broken
+    /// pack fails at the start.
+    /// </summary>
     internal MapPainter(SurfaceContext context)
     {
         context.Gateway.RequireThread();
@@ -35,6 +38,11 @@ internal sealed class MapPainter
         if (_players.Length != Players)
         {
             throw new InvalidDataException(message: "CAMPAIGN_MAP_PLAYERS");
+        }
+
+        foreach (string kind in new[] { MapModel.Camp, MapModel.Portal, MapModel.Ruin })
+        {
+            context.Art.Outline(pack: CampaignArt.World, key: Picture(kind: kind));
         }
     }
 
@@ -72,7 +80,10 @@ internal sealed class MapPainter
         }
     }
 
-    /// <summary>Draws one fixed marker that stands on the point.</summary>
+    /// <summary>
+    /// Draws one fixed marker that stands on the point. The pictures are dark, so they get a line in the colour of the
+    /// walls, one authored pixel thick.
+    /// </summary>
     internal void Mark(CanvasItem target, string kind, Vector2 foot, MapSizes sizes)
     {
         _context.Gateway.RequireThread();
@@ -89,15 +100,13 @@ internal sealed class MapPainter
                         color: StylePalette.Text);
                 break;
             default:
-                Texture2D picture = _context.Art.Part(pack: CampaignArt.World, key: kind switch
-                {
-                    MapModel.Portal => "portal-map",
-                    MapModel.Ruin => "portal-map-ruin",
-                    _ => "camp-map",
-                });
+                Texture2D picture = _context.Art.Part(pack: CampaignArt.World, key: Picture(kind: kind));
+                Texture2D outline = _context.Art.Outline(pack: CampaignArt.World, key: Picture(kind: kind));
                 Vector2 size = picture.GetSize() * sizes.Picture;
-                target.DrawTextureRect(texture: picture, rect: new Rect2(position: (foot - new Vector2(
-                        x: size.X / 2, y: size.Y)).Round(), size: size), tile: false);
+                var place = new Rect2(position: (foot - new Vector2(x: size.X / 2, y: size.Y)).Round(), size: size);
+                target.DrawTextureRect(texture: outline, rect: place.Grow(by: sizes.Picture), tile: false,
+                        modulate: StylePalette.Text);
+                target.DrawTextureRect(texture: picture, rect: place, tile: false);
                 break;
         }
     }
@@ -186,4 +195,14 @@ internal sealed class MapPainter
 
     private readonly SurfaceContext _context;
     private readonly ImmutableArray<(Color colour, Vector2[] shape)> _players;
+
+    private static string Picture(string kind)
+    {
+        return kind switch
+        {
+            MapModel.Portal => "portal-map",
+            MapModel.Ruin => "portal-map-ruin",
+            _ => "camp-map",
+        };
+    }
 }
