@@ -179,9 +179,9 @@ internal static class BuildDuty
     /// Gets why a public site row's paid order waits (D-18): null without an order, when destroyed or with a
     /// counted worker. At night an order that nobody works waits for the day (Night), inside the borders too,
     /// because the workers sleep until dawn (specification 17.9, Night shelter); the worker job is asked, because
-    /// only a job that is no guard job sleeps. By day: the safety refusal of the route from the main building
-    /// (Route or Danger), otherwise Worker. It is the single site waiting rule for structure and clearing rows,
-    /// reads only public facts and is never stored.
+    /// only a job that is no guard job sleeps. By day: Danger while a hostile near the door keeps every worker inside,
+    /// else the safety refusal of the route from the main building (Route or Danger), otherwise Worker. It is the
+    /// single site waiting rule for structure and clearing rows, reads only public facts and is never stored.
     /// </summary>
     internal static SiteWaiting? Waiting(RunPublication root, CampSiteRow row)
     {
@@ -198,8 +198,8 @@ internal static class BuildDuty
             return SiteWaiting.Night;
         }
 
-        return RunCampSafety.Permit(camp: root.Camp, world: root.World, fromX: root.World.MainBuilding.X,
-                toX: row.X) ?? SiteWaiting.Worker;
+        return Held(root: root) ? SiteWaiting.Danger : RunCampSafety.Permit(camp: root.Camp, world: root.World,
+                fromX: root.World.MainBuilding.X, toX: row.X) ?? SiteWaiting.Worker;
     }
 
     /// <summary>Is true for an uninterrupted record of the kind of the task on its target.</summary>
@@ -208,6 +208,19 @@ internal static class BuildDuty
         ArgumentNullException.ThrowIfNull(argument: work);
         return activity is not null && activity.Kind == work.Kind && activity.Reason is null
                 && StringComparer.Ordinal.Equals(x: activity.TargetId, y: work.TargetId);
+    }
+
+    /// <summary>
+    /// Is true when the camp has workers that no player controls and all of them are in a shelter. By day only a
+    /// hostile near the door keeps them there (<see cref="ShelterDuty.Early"/>).
+    /// </summary>
+    private static bool Held(RunPublication root)
+    {
+        ImmutableArray<RunSurvivor> workers = [.. root.Population.Ordinary().Where(predicate: survivor =>
+                Worker(definitions: root.Definitions, survivor: survivor)
+                        && !root.Population.Leased(survivorId: survivor.Id))];
+        return !workers.IsEmpty && workers.All(predicate: survivor => root.Camp.People.ActivityOf(
+                survivorId: survivor.Id)?.Kind == CampActivityKind.Sheltering);
     }
 
     private static bool Owned(CampActivityKind kind)

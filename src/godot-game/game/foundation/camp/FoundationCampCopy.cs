@@ -23,7 +23,8 @@ internal sealed class FoundationCampCopy
     [
         // Quick task 261223-m4l: camp buildings, three jobs and the job list of the People tab.
         "camp.activity.alarm", "camp.activity.carrying-wood", "camp.activity.crafting", "camp.activity.foraging",
-        "camp.activity.sawing", "camp.activity.sleeping", "camp.bell.active", "camp.bell.ended", "camp.bell.ring",
+        "camp.activity.sawing", "camp.activity.sleeping", "camp.activity.staying-inside", "camp.bell.active",
+        "camp.bell.ended", "camp.bell.ring",
         "camp.people.job-count", "camp.people.job-count-limit", "camp.people.job-minus", "camp.people.job-note",
         "camp.people.job-note.tool", "camp.people.job-note.wait", "camp.people.job-plus", "camp.people.list-empty",
         "camp.people.person-controlled", "camp.people.players", "camp.people.players-note",
@@ -39,9 +40,9 @@ internal sealed class FoundationCampCopy
         "camp.workshop.no-wood", "camp.workshop.product", "camp.workshop.queue", "camp.workshop.queue-full",
         "item.IT-28.name",
         // The panels of the three buildings, the bench of the workshop and the bell.
-        "camp.barracks.about", "camp.barracks.alarm", "camp.barracks.day", "camp.barracks.gives",
-        "camp.barracks.night", "camp.barracks.night-empty", "camp.bell.on", "camp.bell.state.alarm",
-        "camp.bell.state.calm", "camp.bell.state.destroyed",
+        "camp.barracks.about", "camp.barracks.alarm", "camp.barracks.danger", "camp.barracks.day",
+        "camp.barracks.gives", "camp.barracks.night", "camp.barracks.night-empty", "camp.bell.on",
+        "camp.bell.state.alarm", "camp.bell.state.calm", "camp.bell.state.destroyed",
         "camp.explain.rebuild.building", "camp.money.need.stash", "camp.pending.bell",
         "camp.pending.craft", "camp.pending.uncraft", "camp.sawmill.about", "camp.sawmill.alarm", "camp.sawmill.away",
         "camp.sawmill.full", "camp.sawmill.gives", "camp.sawmill.lost", "camp.sawmill.night", "camp.sawmill.no-axe",

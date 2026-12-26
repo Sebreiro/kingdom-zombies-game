@@ -227,19 +227,24 @@ internal sealed class FoundationCampCueState
     }
 
     /// <summary>
-    /// Stacks overlapping cues upward by their height plus <see cref="CampCueStyle.StackGapPixels"/> in ordinal
-    /// (Kind, Subject) order, also over the names of the players, then clamps every frame into
-    /// <see cref="CampCueStyle.Box"/>. The frame of a new barracks, sawmill or workshop is lower than the name of a
-    /// player in front of it, so its sign would hide that name. Of people who are interrupted close together, only the
-    /// first one gets a label: a crowd that flees would else build a tower of equal signs up to the top of the box.
+    /// Moves every cue sideways into <see cref="CampCueStyle.Box"/>, because cues that stand apart can meet at its
+    /// edge. Then it stacks overlapping cues upward by their height plus <see cref="CampCueStyle.StackGapPixels"/> in
+    /// ordinal (Kind, Subject) order, also over the names of the players, and clamps their height into the box. The
+    /// frame of a new barracks, sawmill or workshop is lower than the name of a player in front of it, so its sign
+    /// would hide that name. Of people who are interrupted close together, only the first one gets a label: a crowd
+    /// that flees would else build a tower of equal signs up to the top of the box.
     /// </summary>
     private static ImmutableArray<CampCue> Arrange(List<CampCue> cues, ImmutableArray<Rect> names)
     {
         List<CampCue> placed = [];
         List<Rect> taken = [.. names];
         List<(CampCue Cue, Rect Frame)> labels = [];
-        foreach (CampCue cue in cues.OrderBy(keySelector: item => item.Kind).ThenBy(keySelector: item => item.Subject,
-                comparer: StringComparer.Ordinal))
+        IEnumerable<CampCue> inside = cues.Select(selector: cue => cue with
+        {
+            Frame = cue.Frame with { X = Clamp(frame: cue.Frame).X },
+        });
+        foreach (CampCue cue in inside.OrderBy(keySelector: item => item.Kind).ThenBy(
+                keySelector: item => item.Subject, comparer: StringComparer.Ordinal))
         {
             int near = labels.FindIndex(match: label => Together(one: label.Cue, other: cue));
             if (near >= 0)

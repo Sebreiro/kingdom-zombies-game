@@ -756,6 +756,17 @@
       ]
     },
     {
+      "id": "camp.activity.staying-inside",
+      "text": "Staying inside: danger nearby — Extended inspection label: Staying inside: danger nearby",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.activity.waiting-equipment",
       "text": "Waiting for equipment — Extended inspection label: Waiting for equipment",
       "placeholders": {},
@@ -780,6 +791,17 @@
     {
       "id": "camp.barracks.alarm",
       "text": "Alarm. The people are out to defend the camp. — Extended inspection label: Alarm. The people are out to defend the camp.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.barracks.danger",
+      "text": "The people stay inside: danger nearby. The bell calls them out to defend. — Extended inspection label: The people stay inside: danger nearby. The bell calls them out to defend.",
       "placeholders": {},
       "sources": [
         {

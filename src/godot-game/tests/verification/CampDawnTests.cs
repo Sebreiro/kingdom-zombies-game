@@ -191,6 +191,31 @@ public sealed class CampDawnTests
     }
 
     /// <summary>
+    /// The only workers sleep in the barracks, and a zombie is near them and far from the main building. The way from
+    /// there to the wall on the other side is clear, but the order says that danger stops it. When the zombie is gone,
+    /// the order waits for its workers again.
+    /// </summary>
+    [Fact]
+    public void Dawn_EveryWorkerIsHeld_TheOrderNamesTheDanger()
+    {
+        const string Wall = "right.wall.1";
+        FoundationSession session = Shared();
+        CampCrew.Workers(session: session, ids: [Second, Third]);
+        CampSafetyTests.Seed(session: session, edit: root => CampWorkerTests.SeedFrame(root: root, id: Wall));
+        _ = Morning(zombie: -15_000, session: session);
+        foreach (string id in (string[])[Second, Third])
+        {
+            Inside(session: session, id: id).ShouldBe(expected: Barracks, customMessage: id);
+        }
+
+        CampWorkerTests.Site(session: session, id: Wall).ShouldBe(expected: ("Construction", 0, "Danger"));
+        Leave(session: session, hostile: "zombie");
+        CampHuntTests.Stepped(session: session);
+        Outside(session: session, ids: [Second, Third]);
+        CampWorkerTests.Site(session: session, id: Wall).ShouldBe(expected: ("Construction", 0, "Worker"));
+    }
+
+    /// <summary>
     /// The barracks falls by day while a zombie is near both buildings. Its sleepers are outside at once and unharmed,
     /// and they do not go into the main building, because it is day. The sleepers there stay.
     /// </summary>

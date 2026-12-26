@@ -21,7 +21,8 @@ internal static class CampBuildingLines
         "camp.site.places", "camp.site.inside", "camp.site.lumberjacks", "camp.site.store",
         "camp.site.status.building", "camp.site.frame.building", "camp.site.controlled", "camp.barracks.about",
         "camp.barracks.gives", "camp.barracks.day", "camp.barracks.night", "camp.barracks.night-empty",
-        "camp.barracks.alarm", "camp.sawmill.about", "camp.sawmill.gives", "camp.sawmill.working",
+        "camp.barracks.alarm", "camp.barracks.danger", "camp.sawmill.about", "camp.sawmill.gives",
+        "camp.sawmill.working",
         "camp.sawmill.none", "camp.sawmill.night", "camp.sawmill.alarm", "camp.sawmill.full", "camp.sawmill.no-axe",
         "camp.sawmill.no-room", "camp.sawmill.away", "camp.sawmill.lost", "camp.workshop.about",
         "camp.workshop.gives", "camp.workshop.lost",
@@ -78,7 +79,7 @@ internal static class CampBuildingLines
     }
 
     /// <summary>Gets whether the clock of the world says night; a world without a clock is day.</summary>
-    private static bool Night(JsonElement world)
+    internal static bool Night(JsonElement world)
     {
         return world.TryGetProperty(propertyName: "Clock", value: out JsonElement clock)
                 && clock.ValueKind is JsonValueKind.Object
@@ -109,7 +110,11 @@ internal static class CampBuildingLines
         return id is null ? null : context.Copy.Text(id: id);
     }
 
-    private static string? Barracks(CampWorksRow works, bool alarm, bool night)
+    /// <summary>
+    /// Gets the line of a barracks. By day only a hostile near the door keeps people inside (specification 17.9, Inside
+    /// a building), so the line names the danger and the bell.
+    /// </summary>
+    private static string Barracks(CampWorksRow works, bool alarm, bool night)
     {
         if (alarm)
         {
@@ -121,7 +126,7 @@ internal static class CampBuildingLines
             (night: true, empty: true) => "camp.barracks.night-empty",
             (night: true, empty: false) => "camp.barracks.night",
             (night: false, empty: true) => "camp.barracks.day",
-            _ => null,
+            (night: false, empty: false) => "camp.barracks.danger",
         };
     }
 

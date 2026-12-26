@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Session;
@@ -160,9 +161,9 @@ public sealed class CampPeopleRowsTests
     /// <summary>
     /// Every activity of the wire reads as its catalog row (UA-10): the table here names the ones without a target,
     /// and a new activity fails by its name. Gathering names the food, building and repairing the site, guarding the
-    /// post. A building of which the camp has one reads as its plain word (R19-5), a site of an unknown kind as a
-    /// building. Goods for the stash have their own line, and defending during the alarm reads as the alarm. A target
-    /// that cannot be found fails closed.
+    /// post. A person inside sleeps at night and hides from a danger by day. A building of which the camp has one reads
+    /// as its plain word (R19-5), a site of an unknown kind as a building. Goods for the stash have their own line, and
+    /// defending during the alarm reads as the alarm. A target that cannot be found fails closed.
     /// </summary>
     [Fact]
     public void PeopleActivity_Kinds_UseCatalogText()
@@ -203,6 +204,10 @@ public sealed class CampPeopleRowsTests
         Carried(world: calm);
         Activity(world: Places(alarm: true), kind: "Defending").ShouldBe(expected: Fixture.Line(
                 id: "camp.activity.alarm"));
+        JsonObject night = JsonObject.Create(element: calm).ShouldNotBeNull();
+        night["Clock"] = new JsonObject { ["Night"] = true };
+        Activity(world: JsonSerializer.SerializeToElement(value: night), kind: "Sheltering").ShouldBe(
+                expected: Fixture.Line(id: "camp.activity.sleeping"));
         (string kind, string? target)[] unresolvable =
         [
             ("Gathering", "nowhere"), ("Gathering", null), ("Building", null), ("Repairing", "gone.site"),
@@ -261,7 +266,7 @@ public sealed class CampPeopleRowsTests
         ["Fleeing"] = "camp.activity.fleeing",
         ["Defending"] = "camp.activity.defending",
         ["Retreating"] = "camp.activity.retreating",
-        ["Sheltering"] = "camp.activity.sleeping",
+        ["Sheltering"] = "camp.activity.staying-inside",
         ["Mustering"] = "camp.activity.alarm",
         ["Sawing"] = "camp.activity.sawing",
         ["Crafting"] = "camp.activity.crafting",

@@ -50,7 +50,7 @@ public sealed class CampPeoplePickTests
         asleep.Board.People.Select(selector: person => (person.Id, person.Activity)).ShouldBe(expected:
         [
             ("survivor-02", Fixture.Line(id: "camp.activity.hauling")),
-            ("survivor-03", Fixture.Line(id: "camp.activity.sleeping")),
+            ("survivor-03", Fixture.Line(id: "camp.activity.staying-inside")),
             ("survivor-04", Fixture.Line(id: "camp.activity.idle")),
             ("survivor-05", Fixture.Line(id: "camp.activity.waiting-equipment")),
         ]);

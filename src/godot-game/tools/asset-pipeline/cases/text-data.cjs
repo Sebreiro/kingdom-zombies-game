@@ -119,6 +119,8 @@ const BUILDINGS_COPY={
  'camp.site.controlled':'Everyone with this job is controlled by a player. Nobody works here now.',
  'camp.workshop.stash-wood':'Wood in the stash {stock}',
  'camp.people.job-changed':'The job of {name} changed a moment ago.',
+ 'camp.activity.staying-inside':'Staying inside: danger nearby',
+ 'camp.barracks.danger':'The people stay inside: danger nearby. The bell calls them out to defend.',
  'camp.workshop.no-room':'The workshop master has no room for the goods. Put clothes with pockets or a backpack in the stash.',
  'camp.people.pick-hint.plus':'Select who gets the next job.',
  'camp.people.pick.plus':'{name} gets the next job.',

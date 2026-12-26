@@ -294,6 +294,24 @@ public sealed class CampWorldCueTests
     }
 
     /// <summary>
+    /// At the edge of the screen the box moves a sign inwards. Two people whose signs meet only there share one sign.
+    /// </summary>
+    [Fact]
+    public void WorldCueInterrupt_SignsMeetAtTheEdge_ShareOneSign()
+    {
+        (string id, decimal x)[] people = [("survivor-01", -15_750), ("survivor-02", -13_250), ("survivor-03", -9750)];
+        object[] events = [.. people.Select(selector: (person, index) => Event(id: index + 1,
+                kind: "InterruptedDanger", at: 5000, subject: person.id))];
+        object[] actors = [.. people.Select(selector: person => new { Id = person.id, X = person.x, Y = 0m })];
+        ImmutableArray<Cue> cues = Build(state: new State(), copy: CampTabTests.English(), art: Packaged(),
+                world: World(sites: [], actorX: null, events: events, actors: actors));
+        cues.Select(selector: cue => (cue.Subject, cue.Shared, cue.Frame.X, cue.Frame.Y)).ShouldBe(expected:
+        [
+            ("survivor-01", false, 24, 348), ("survivor-02", true, 24, 348), ("survivor-03", false, 202, 348),
+        ]);
+    }
+
+    /// <summary>
     /// E155 (R24): republished, later and restored worlds never replay a one-shot. A real session restored from a
     /// snapshot edit holds an InterruptedDanger and an OrderCompleted event; the cue starts once and the completion
     /// plays once, an event first seen 2 s late is handled silently, and another session clears both ledgers.

@@ -34,7 +34,7 @@ function gives(rules, kind, tier) {
 function barracksState(work, night, alarm) {
   if (alarm) return 'camp.barracks.alarm';
   if (night) return work.Inside ? 'camp.barracks.night' : 'camp.barracks.night-empty';
-  return 'camp.barracks.day';
+  return work.Inside ? 'camp.barracks.danger' : 'camp.barracks.day';
 }
 
 function sawmillState(work, night, alarm) {

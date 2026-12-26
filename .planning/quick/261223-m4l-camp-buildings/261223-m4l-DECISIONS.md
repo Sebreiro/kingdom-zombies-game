@@ -568,3 +568,19 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** only repeat the case; or also correct the script.
 - **Chosen:** Correct the script and repeat the case. A walk now ends at or behind the goal, and the next attempt comes back from there. The goal stays the same. No build runs at the same time as the remaining tests.
 - **Follow-up:** none.
+
+## U-72: The screens say why people stay inside by day
+- **Step:** review of the last repairs of the merge
+- **Kind:** bug fixed
+- **Question or problem:** Since U-65 a zombie near the door keeps sleepers inside after dawn. The people list still said "Sheltering for the night", the panel of the barracks said nothing, and a paid order could say that its workers are on their way. So a player saw nobody at work and did not learn the cause. The review also found that two "Danger" signs could cover each other at the edge of the screen, although U-69 wants one sign there.
+- **Options:** leave it, because it lasts only while a zombie is near; or name the cause.
+- **Chosen:** By day the people list says "Staying inside: danger nearby". The barracks says "The people stay inside: danger nearby. The bell calls them out to defend." An order whose workers are all kept inside says "Paused: danger nearby." The signs are moved into the picture before they are compared.
+- **Follow-up:** none.
+
+## U-73: Spaces at the end of ten lines in a recording of the zombie campaign
+- **Step:** complete test run of the merged game
+- **Kind:** bug fixed
+- **Question or problem:** `verification.rules` failed at `rules.source-format`: ten lines of `tests/scenarios/campaign-window/draws.json` end with spaces. The file came with the zombie campaign (pull request 37), so the check fails on `dev` too. The short GitHub checks do not run it.
+- **Options:** leave it to the zombie campaign; or remove the spaces here.
+- **Chosen:** The 30 characters are removed. The data that the file holds is exactly the same, and its 180 tests pass.
+- **Follow-up:** `dev` gets the repair with this pull request.

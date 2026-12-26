@@ -57,7 +57,7 @@ public sealed class CampBuildingPanelTests
     }
 
     /// <summary>
-    /// A barracks says who is out and who sleeps. By day with somebody inside there is nothing to say.
+    /// A barracks says who is out and who sleeps. By day only danger keeps somebody inside.
     /// </summary>
     [Theory]
     [InlineData(true, true, 0, "camp.barracks.alarm")]
@@ -65,12 +65,12 @@ public sealed class CampBuildingPanelTests
     [InlineData(false, true, 0, "camp.barracks.night-empty")]
     [InlineData(false, true, 3, "camp.barracks.night")]
     [InlineData(false, false, 0, "camp.barracks.day")]
-    [InlineData(false, false, 3, null)]
-    public void Barracks_StateFollowsTheAlarmAndTheNight(bool alarm, bool night, int inside, string? line)
+    [InlineData(false, false, 3, "camp.barracks.danger")]
+    public void Barracks_StateFollowsTheAlarmAndTheNight(bool alarm, bool night, int inside, string line)
     {
         CampBuildingView view = View(kind: "Barracks", world: CampPanels.World(people: [], night: night), alarm: alarm,
                 row: House() with { Inside = inside });
-        view.StateLine.ShouldBe(expected: line is null ? null : Fixture.Line(id: line));
+        view.StateLine.ShouldBe(expected: Fixture.Line(id: line));
         (view.Alarm, view.Night).ShouldBe(expected: (alarm, night));
     }
 
