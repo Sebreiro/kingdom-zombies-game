@@ -216,7 +216,7 @@ internal sealed class CampArtCatalog
     /// Gets a Portals row's art: a standing portal shows its authored back and front nodes, one with a time of
     /// destruction the final frame of its destroying clip. The ruin stands on the ground in the middle of its
     /// portal, where the clip ended. Its packed place is no use here: it counts from the middle of the whole clip,
-    /// whose beam is many times wider than the ruin.
+    /// whose beam is many times wider than the ruin. It lies behind everything else on the ground.
     /// </summary>
     internal CampPortalArt Portal(JsonElement row)
     {
@@ -235,7 +235,10 @@ internal sealed class CampArtCatalog
 
         return new CampPortalArt(nodes: [], ruin: PortalRuin is { } ruin && Region(pack: Common, key: ruin) is { } size
                 ? new CampArtSprite(id: ruin, offsetX: -size.Width / 2.0,
-                        offsetY: PortalStage.PictureMargin - size.Height, flip: false, clip: null) : null);
+                        offsetY: PortalStage.PictureMargin - size.Height, flip: false, clip: null)
+                {
+                    Z = PortalStage.RuinLayer,
+                } : null);
     }
 
     /// <summary>

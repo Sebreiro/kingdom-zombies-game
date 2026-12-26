@@ -30,4 +30,9 @@ internal sealed class PortalNodes
 
     /// <summary>Gets or sets what was drawn last, so that an equal frame changes no node.</summary>
     internal (string stage, int picture, double brightness, double rocks, double flash)? Drawn { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many stones show and how opaque the fading rocks are, read from the nodes after they changed.
+    /// </summary>
+    internal (int stones, double rocks) Shown { get; set; }
 }

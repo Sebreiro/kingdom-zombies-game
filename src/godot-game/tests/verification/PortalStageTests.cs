@@ -327,6 +327,46 @@ public sealed class PortalStageTests
         }
     }
 
+    /// <summary>
+    /// A ruin and its stones stay for ever, so they lie behind every animal, carcass pile and plant, which a player can
+    /// still hunt, pick up and harvest there. A pile of stones on their own layer would cover a whole deer.
+    /// </summary>
+    [Fact]
+    public void Ruin_AmongThingsToUse_LiesBehindThem()
+    {
+        CampArtCatalog art = CampWorldCueTests.Packaged();
+        CampArtSprite ruin = art.Portal(row: JsonSerializer.SerializeToElement(value: new
+        {
+            Id = Portal,
+            X = 100_000,
+            Health = 0,
+            Maximum = 2500,
+            DestroyedAt = 5000,
+        })).Ruin.ShouldNotBeNull();
+        CampArtSprite animal = art.Animal(row: JsonSerializer.SerializeToElement(value: new
+        {
+            Id = "right.wildlife.1.d1.deer.1",
+            Species = "deer",
+            X = 100_000,
+            Facing = 1,
+        }), elapsed: 0);
+        CampArtSprite carcass = art.Carcass(lootId: "carcass.right.wildlife.1.d1.deer.1").ShouldNotBeNull();
+        int plant = art.MapNode(id: "right.berry.1.base").ShouldNotBeNull().Z;
+        int stones = PortalStage.StoneLayer(look: Destroyed(age: PortalStage.DestructionMilliseconds));
+        foreach (int used in new[] { animal.Z, carcass.Z, plant })
+        {
+            Math.Max(val1: ruin.Z, val2: stones).ShouldBeLessThan(expected: used);
+        }
+
+        int front = PortalStage.Rocks[index: 1].z;
+        foreach (PortalLook look in new[] { Living(health: 1500, maximum: 2000), Living(health: 1, maximum: 2000),
+            Destroyed(age: 0), Destroyed(age: PortalStage.DestructionMilliseconds - 1) })
+        {
+            PortalStage.StoneLayer(look: look).ShouldBeInRange(from: PortalStage.MovingLayer(look: look), to: front - 1,
+                    customMessage: look.Stage);
+        }
+    }
+
     /// <summary>A loss gives a flash that fades in a straight line and is over after 150 ms.</summary>
     [Fact]
     public void Flash_LostHealth_Lasts150Milliseconds()

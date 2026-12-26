@@ -52,8 +52,8 @@ internal static class EffectLedger
 
     /// <summary>
     /// The layer of a stain. It lies over the ground, the walls and the trees of the clearings, which are the layers
-    /// behind everybody. Everything else on the ground is in front of it: stumps, animals, carcass piles, plants and
-    /// portals.
+    /// behind everybody. A ruin and its stones share the layer and may lie over or under a stain. Everything else on
+    /// the ground is in front of it: stumps, animals, carcass piles, plants and living portals.
     /// </summary>
     internal const int StainLayer = 0;
 

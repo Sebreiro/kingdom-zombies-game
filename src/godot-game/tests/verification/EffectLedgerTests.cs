@@ -25,8 +25,8 @@ namespace KingdomZombies.Verification.Tests;
 public sealed class EffectLedgerTests
 {
     /// <summary>
-    /// Animals, carcass piles, stumps and the ruin of a portal stand in front of a stain, and so do the plants and the
-    /// living portals of the map. The first four stay behind the plants. The trees of the clearings are the background
+    /// Animals, carcass piles and stumps stand in front of a stain, and so do the plants and the living portals of the
+    /// map. The first three stay behind the plants. The trees of the clearings are the background
     /// and lie behind a stain.
     /// </summary>
     [Fact]

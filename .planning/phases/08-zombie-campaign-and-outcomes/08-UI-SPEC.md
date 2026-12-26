@@ -483,7 +483,7 @@ The People tab shows squad members as "Out with the squad" or "Returning from th
 | Destroying | First 7.571 s after destruction | Frame of the destruction clip by age, with both debris sets. Back and front fade out over the first 1.0 s (changed by U-107) |
 | Ruin | Later, for ever | Permanent ruin, with both debris sets at its foot (changed by U-107) |
 
-- The lowest visible row of every stone, of the clip and of the ruin stands on the ground line. A stone may lie one authored pixel deeper. The stones are spread over the whole foot, stay behind characters and block nobody (changed by U-107).
+- The lowest visible row of every stone, of the clip and of the ruin stands on the ground line. A stone may lie one authored pixel deeper. The stones are spread over the whole foot, stay behind characters and block nobody (changed by U-107). A ruin and its stones lie behind animals, carcasses and plants, so nothing that a player can use is hidden for ever.
 - The loop of a living portal ends on the lowest visible row of its rocks.
 
 - A living portal that loses health brightens for 150 ms. Flicker and flash stay at or below three per second.

@@ -75,8 +75,8 @@ internal sealed class PortalView : IDisposable
             {
                 Id = row.Id,
                 Stage = look.Stage,
-                Debris = look.Debris,
-                Rocks = look.Rocks,
+                Debris = nodes.Shown.stones,
+                Rocks = nodes.Shown.rocks,
             });
         }
 
@@ -101,12 +101,6 @@ internal sealed class PortalView : IDisposable
 
     /// <summary>How opaque a bright copy is at the start of a flash.</summary>
     private const float GlowAlpha = 0.6f;
-
-    /// <summary>The loop lies between the authored back and front and behind every character.</summary>
-    private const int LoopZ = 2;
-
-    /// <summary>The debris and the destruction lie over the loop and still behind the front.</summary>
-    private const int DebrisZ = 3;
 
     private readonly SurfaceContext _context;
     private readonly ImmutableDictionary<string, PortalClip> _clips;
@@ -213,7 +207,7 @@ internal sealed class PortalView : IDisposable
         Sprite2D moving = Sprite(place: Vector2.Zero);
         moving.Name = "Moving";
         root.AddChild(node: moving);
-        var debris = new Node2D { Name = "Debris", ZIndex = DebrisZ };
+        var debris = new Node2D { Name = "Debris" };
         ImmutableArray<AtlasTexture> pieces = _debris.GetValueOrDefault(key: id, defaultValue: []);
         for (int index = 0; index < pieces.Length; index++)
         {
@@ -281,7 +275,7 @@ internal sealed class PortalView : IDisposable
             float light = (float)brightness;
             nodes.Moving.Texture = clip.Pictures[index: picture];
             nodes.Moving.Position = clip.Places[index: picture] * FoundationSpectator.AuthoredArtScale;
-            nodes.Moving.ZIndex = look.Stage is "Destroying" ? DebrisZ : LoopZ;
+            nodes.Moving.ZIndex = PortalStage.MovingLayer(look: look);
             nodes.Moving.Modulate = new Color(r: light, g: light, b: light);
         }
 
@@ -289,10 +283,15 @@ internal sealed class PortalView : IDisposable
         nodes.Rocks.Modulate = new Color(r: 1, g: 1, b: 1, a: (float)look.Rocks);
         nodes.Glow.Visible = flash > 0;
         nodes.Glow.Modulate = new Color(r: 1, g: 1, b: 1, a: (float)flash * GlowAlpha);
-        foreach (Sprite2D piece in nodes.Debris.GetChildren().OfType<Sprite2D>())
+        nodes.Debris.ZIndex = PortalStage.StoneLayer(look: look);
+        Sprite2D[] pieces = [.. nodes.Debris.GetChildren().OfType<Sprite2D>()];
+        foreach (Sprite2D piece in pieces)
         {
             piece.Visible = piece.GetIndex() < look.Debris;
         }
+
+        nodes.Shown = (pieces.Count(predicate: piece => piece.Visible), nodes.Rocks.Visible
+                ? nodes.Rocks.Modulate.A : 0);
     }
 
     /// <summary>Removes the portals that have no public row any more.</summary>
