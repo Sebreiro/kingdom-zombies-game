@@ -104,7 +104,10 @@ internal sealed class WorldPortalScene
     private readonly JsonElement _effects;
     private readonly WorldEffectScene _effectScene;
 
-    /// <summary>Lays the stones of a ruin where the game lays them, so they lie on the ground here too.</summary>
+    /// <summary>
+    /// Lays the stones of a ruin where the game lays them, so they lie on the ground here too. Behind them stands the
+    /// last picture of the destruction, as in the game.
+    /// </summary>
     private void ProjectRuin(JsonElement portal, float x)
     {
         _gateway.RequireThread();
@@ -123,6 +126,14 @@ internal sealed class WorldPortalScene
             sprite.SetMeta(name: "passable", value: true);
             index++;
         }
+
+        string last = WorldJson.Text(row: Pictures(clip: Clip(state: "destroying"))[^1], name: "sprite");
+        Sprite2D ruin = _canvas.Sprite(key: last, world: false, id: WorldJson.Text(row: portal, name: "id") + ".ruin");
+        ruin.Position = Place(part: WorldJson.Part(pack: _effects, key: last), x: x, foot: Foot(state: "destroying"));
+        ruin.ZIndex = 2;
+        ruin.SetMeta(name: "permanent", value: true);
+        ruin.SetMeta(name: "active", value: false);
+        ruin.SetMeta(name: "passable", value: true);
     }
 
     private void ProjectInterior(string id, float x, bool active, double time)
@@ -152,18 +163,15 @@ internal sealed class WorldPortalScene
     private void ProjectPortalClip(JsonElement portal, string state, float x, double previewTime)
     {
         _gateway.RequireThread();
-        string clipId = WorldJson.Text(row: _definition.GetProperty(propertyName: "clips"), name: state);
-        JsonElement clip = WorldJson.Find(rows: _effects.GetProperty(propertyName: "portalClips"), key: "id",
-                value: clipId);
+        JsonElement clip = Clip(state: state);
+        string clipId = WorldJson.Text(row: clip, name: "id");
         double length = WorldJson.Number(row: clip, name: "stop");
         double time = clip.GetProperty(propertyName: "loop").GetBoolean() ? previewTime % length
                 : Math.Min(val1: previewTime, val2: length);
         int index = 0;
         foreach (JsonElement layer in clip.GetProperty(propertyName: "layers").EnumerateArray())
         {
-            JsonElement[] keys = [.. layer.GetProperty(propertyName: "keys").EnumerateArray().Where(
-                    predicate: key => key.TryGetProperty(propertyName: "sprite", value: out JsonElement sprite)
-                            && sprite.ValueKind == JsonValueKind.String)];
+            JsonElement[] keys = Keys(layer: layer);
             if (keys.Length == 0)
             {
                 continue;
@@ -175,11 +183,7 @@ internal sealed class WorldPortalScene
             Sprite2D sprite = _canvas.Sprite(key: partKey, world: false,
                     id: WorldJson.Text(row: portal, name: "id") + ".clip."
                             + index.ToString(provider: CultureInfo.InvariantCulture));
-            JsonElement registration = part.GetProperty(propertyName: "registration").GetProperty(
-                    propertyName: "offsetTopLeftExact");
-            sprite.Position = new Vector2(x: x + registration[0].GetSingle(), y: registration[1].GetSingle()
-                    - part.GetProperty(propertyName: "registration").GetProperty(propertyName: "logicalRect")
-                            .GetProperty(propertyName: "height").GetSingle());
+            sprite.Position = Place(part: part, x: x, foot: Foot(state: state));
             sprite.ZIndex = 3;
             sprite.SetMeta(name: "clip_id", value: clipId);
             sprite.SetMeta(name: "sample_time", value: time);
@@ -189,6 +193,10 @@ internal sealed class WorldPortalScene
         }
     }
 
+    /// <summary>
+    /// Keeps the source timeline of a layer as data beside its sprite. Nothing plays it: every step of the clock draws
+    /// the page again, with the picture of that time at the place of that picture.
+    /// </summary>
     private void ProjectAnimation(JsonElement layer, Sprite2D sprite, double length, string id)
     {
         _gateway.RequireThread();
@@ -209,5 +217,54 @@ internal sealed class WorldPortalScene
         _canvas.Resources.Add(item: animation);
         sprite.SetMeta(name: "native_animation", value: animation);
         sprite.SetMeta(name: "animation_id", value: id);
+    }
+
+    /// <summary>
+    /// Gets how far all layers of a clip move, by the rule of the game. Only the destruction ends with a ruin. The
+    /// other clips share the frame of the loop of a living portal, so they move as far as that loop.
+    /// </summary>
+    private (double x, double y) Foot(string state)
+    {
+        JsonElement clip = Clip(state: state is "destroying" ? state : "idle");
+        JsonElement last = WorldJson.Part(pack: _effects, key: WorldJson.Text(row: Pictures(clip: clip)[^1],
+                name: "sprite"));
+        JsonElement size = last.GetProperty(propertyName: "atlasRect");
+        return PortalStage.Foot(last: Packed(part: last), size: (size[2].GetDouble(), size[3].GetDouble()),
+                loop: clip.GetProperty(propertyName: "loop").GetBoolean());
+    }
+
+    private JsonElement Clip(string state)
+    {
+        return WorldJson.Find(rows: _effects.GetProperty(propertyName: "portalClips"), key: "id",
+                value: WorldJson.Text(row: _definition.GetProperty(propertyName: "clips"), name: state));
+    }
+
+    /// <summary>Gets the steps of the first layer that has pictures. It decides the place of the whole clip.</summary>
+    private static JsonElement[] Pictures(JsonElement clip)
+    {
+        return clip.GetProperty(propertyName: "layers").EnumerateArray().Select(selector: Keys).First(
+                predicate: keys => keys.Length > 0);
+    }
+
+    /// <summary>Gets the steps of a layer that have a picture.</summary>
+    private static JsonElement[] Keys(JsonElement layer)
+    {
+        return [.. layer.GetProperty(propertyName: "keys").EnumerateArray().Where(
+                predicate: key => key.TryGetProperty(propertyName: "sprite", value: out JsonElement sprite)
+                        && sprite.ValueKind == JsonValueKind.String)];
+    }
+
+    private static Vector2 Place(JsonElement part, float x, (double x, double y) foot)
+    {
+        (double left, double top) = Packed(part: part);
+        return new Vector2(x: x + (float)(left + foot.x), y: (float)(top + foot.y));
+    }
+
+    /// <summary>Gets the packed upper left corner of a picture.</summary>
+    private static (double x, double y) Packed(JsonElement part)
+    {
+        JsonElement place = part.GetProperty(propertyName: "registration").GetProperty(
+                propertyName: "offsetTopLeftExact");
+        return (place[0].GetDouble(), place[1].GetDouble());
     }
 }

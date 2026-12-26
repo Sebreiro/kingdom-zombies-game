@@ -292,13 +292,24 @@ public sealed class PortalStageTests
     [Fact]
     public void Debris_OnThePageOfTheHub_HasThePlaceOfTheGame()
     {
-        string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
-                path2: "src/godot-game/game/inspection/world/WorldPortalScene.cs"));
-        int start = source.IndexOf(value: "void ProjectRuin(", comparisonType: StringComparison.Ordinal);
-        int end = source.IndexOf(value: "void ProjectInterior(", comparisonType: StringComparison.Ordinal);
-        string ruin = source[start..end];
+        string ruin = HubSource(from: "void ProjectRuin(", to: "void ProjectInterior(");
         ruin.ShouldContain(expected: "PortalStage.Stone(index: index, size: (sprite.Texture.GetWidth(),");
         ruin.ShouldContain(expected: "sprite.Position = new Vector2(x: x + (float)left, y: (float)top);");
+    }
+
+    /// <summary>
+    /// The clips and the ruin on the portal page of the inspection hub ask <see cref="PortalStage.Foot"/> too. With the
+    /// packed place alone the breaking portal hung 27 px above the grass and 247 px beside its place. The case
+    /// world.effects reads the places of the real nodes.
+    /// </summary>
+    [Fact]
+    public void Clips_OnThePageOfTheHub_HaveThePlaceOfTheGame()
+    {
+        const string Placed = "sprite.Position = Place(part: part, x: x, foot: Foot(state: state));";
+        HubSource(from: "void ProjectPortalClip(", to: "void ProjectAnimation(").ShouldContain(expected: Placed);
+        HubSource(from: "void ProjectRuin(", to: "void ProjectInterior(").ShouldContain(
+                expected: "foot: Foot(state: \"destroying\")");
+        HubSource(from: "y) Foot(", to: "\n    }").ShouldContain(expected: "return PortalStage.Foot(last: ");
     }
 
     /// <summary>The first six stones already lie over the whole foot, and the others fill the gaps.</summary>
@@ -592,6 +603,16 @@ public sealed class PortalStageTests
         JsonElement place = node.GetProperty(propertyName: "position");
         return (node.GetProperty(propertyName: "part").GetString().ShouldNotBeNull(), place[index: 0].GetInt32(),
                 place[index: 1].GetInt32(), node.GetProperty(propertyName: "z").GetInt32());
+    }
+
+    /// <summary>Gets a part of the source of the portal page of the inspection hub.</summary>
+    private static string HubSource(string from, string to)
+    {
+        string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/inspection/world/WorldPortalScene.cs"));
+        int start = source.IndexOf(value: from, comparisonType: StringComparison.Ordinal);
+        start.ShouldBeGreaterThanOrEqualTo(expected: 0, customMessage: from);
+        return source[start..source.IndexOf(value: to, startIndex: start, comparisonType: StringComparison.Ordinal)];
     }
 
     private static PortalLook Living(decimal health, decimal maximum, long elapsed = 0)
