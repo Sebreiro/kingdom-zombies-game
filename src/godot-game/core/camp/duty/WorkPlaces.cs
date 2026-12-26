@@ -47,12 +47,10 @@ internal static class WorkPlaces
     internal const long ShoulderSubunits = 500;
 
     /// <summary>
-    /// The longest walk of one step of the game: 0.45 u, 150 ms at the full speed. Godot cuts the time of a frame at
-    /// <c>max_physics_steps_per_frame / physics_ticks_per_second</c>. The project keeps the values 8 and 60 of the
-    /// engine, so that is 133 ms; the longest frame that was measured after a long pause had 139 ms. A walk that was
-    /// decided in one step goes on for the whole next step, so every place keeps this distance from the ground where
-    /// nobody may stop. In a longer step, which only a direct call can make, there are no places: everybody stops at
-    /// the edge of the reach, and the walk can end behind the middle of the target.
+    /// The longest walk of one step that the places count with: 0.45 u, 150 ms at the full speed. Godot shortens a long
+    /// frame by whole ticks of 1 / 60 s; the longest one that was measured had 142 ms. A walk that was decided in one
+    /// step goes on for the whole next step, so a place keeps this distance from the ground where nobody may stop. In
+    /// a longer step there are no places: everybody in the reach stops where it is.
     /// </summary>
     internal const long LongestWalkSubunits = 450;
 

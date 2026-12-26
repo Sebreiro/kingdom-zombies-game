@@ -195,8 +195,8 @@ public sealed class CampWorkPlacesTests
     }
 
     /// <summary>
-    /// The longest step of the game is shorter than 150 ms (<see cref="WorkPlaces.LongestWalkSubunits"/>). In even and
-    /// uneven steps up to it nobody walks back or past the middle of the target, everybody comes to rest, and two who
+    /// The places count with steps of up to 150 ms (<see cref="WorkPlaces.LongestWalkSubunits"/>). In even and uneven
+    /// steps up to that nobody walks back or past the middle of the building, everybody comes to rest, and two who
     /// stand have their shoulder room.
     /// </summary>
     [Theory]
@@ -233,7 +233,7 @@ public sealed class CampWorkPlacesTests
 
     /// <summary>
     /// When the places are used up, the next worker stays where it is: no place lies at the middle of the target or
-    /// behind it. In a step that is longer than every step of the game there are no places at all.
+    /// behind it. In a step that is longer than the places count with there are none at all.
     /// </summary>
     [Fact]
     public void NoFreePlace_StaysWhereItIs()
