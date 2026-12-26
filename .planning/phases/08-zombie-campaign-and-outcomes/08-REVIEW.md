@@ -1405,6 +1405,10 @@ His complete answer stands in [08-REVIEW-ROUND-6](08-REVIEW-ROUND-6.md). **Resul
 | --- | --- | --- | --- | --- |
 | R6-L01-01 | P3 | The spectator card loses the focus until the next life when a teammate changes while the in-run menu is open | 14 | Fixed, `76aaa8c5`: a shown card takes the focus whenever nobody has it, a teammate who did not change keeps his row, and the card never chooses Respawn by itself. The new steps of `campaign.headless.lan.exploration` (`278bd167`) fail with the old code, without the rule, and with Respawn as first choice |
 
+### Round 7
+
+Commit `11587209`. Scope: package 14 (`76aaa8c5` to `11587209`) with the whole life of the focus on the spectator card. One fresh reviewer, by U-105.
+
 ## Verdict
 
-Open. Package 14 repairs the finding of round 6, and a fresh reviewer reads the repair (U-105).
+Open. Round 7 reads package 14 (U-105).

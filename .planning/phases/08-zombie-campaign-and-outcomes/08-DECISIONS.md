@@ -841,3 +841,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** read the whole phase again in smaller lanes; read only the repair with every caller; stop and accept the open finding
 - **Chosen:** Each later check reads one repair, every caller and reader of the touched members, and every order in which the changed states can follow each other. It goes on until a reviewer has no finding. The whole state is proved by the complete test selection, which runs after it. No finding stays open.
 - **Follow-up:** none
+
+## U-106: The card of a dead player never gives the focus to Respawn by itself
+- **Step:** execute (08-40)
+- **Kind:** UX
+- **Question or problem:** The card gave its first focus to **Respawn** when that button was ready. With the new rule that a shown card always has the focus, this happens at more moments, for example when a menu closes or a teammate goes away. An Enter or Space pressed at that moment would take a new survivor by accident. No specification names the first focus.
+- **Options:** keep Respawn as the first focus; start at Next teammate, or at the card itself when nobody can be followed
+- **Chosen:** The focus starts at Next teammate, else at the card. Tab and each arrow key lead from the card to Respawn, so in rare cases a player presses one key more. `dev` started at Respawn when it was ready.
+- **Follow-up:** none
