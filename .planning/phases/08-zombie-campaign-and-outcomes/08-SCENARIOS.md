@@ -35,7 +35,7 @@ The secret of a run is the text from which all its draws come. The host of an or
 
 ## Rules for every row
 
-- **Reset.** Only `resetRun` leaves a run. It takes the button on the defeat screen, closes an open map first, and leaves everything else through the in-run menu. It fails with the name of the surface it could not leave. The last row of a group ends the same way, because `close` uses it too.
+- **Reset.** Only `resetRun` leaves a run. It takes the button on the defeat screen, closes an open map first, and leaves everything else through the in-run menu. It also closes a page that is open over the start menu. It fails with the name of the surface it could not leave. Between two rows the reset gives the shipped buttons back when the row changed them, also after a row that failed. The last row of a group ends the same way, because `close` uses it too.
 - **Wait.** Every wait has a limit and says what it waited for. No row waits for a guessed time. A row that finds itself outside its calculated times fails with `CAMPAIGN_TIME`.
 - **Walk.** A row walks only with `walk`. It puts the pointer on the side of the travel first, because a survivor who looks back walks slower.
 - **Lost run.** If the camp falls although the row does not want it, the row fails with `CAMPAIGN_RUN_ENDED`, the causes and the host time.

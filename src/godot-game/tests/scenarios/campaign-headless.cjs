@@ -950,11 +950,12 @@ async function enterCampaign(state, role, mode) {
   return {peer, first, audit: row};
 }
 
-// What a player sees now. The menu comes first: a run that is left may keep nothing of it.
+// What a player sees now. The menu comes first: a run that is left may keep nothing of it. A page over the start menu,
+// for example the controls, is not the menu: the next row would press its keys into that page.
 function surfaceOf(row) {
   const {Outcome, Map: map} = row?.campaign ?? {};
   if (Outcome?.Screen) return 'screen';
-  if (!row || (!row.ready && !row.survivors)) return 'menu';
+  if (!row || (!row.ready && !row.survivors)) return row?.runMenu?.Open ? 'menu page' : 'menu';
   if (map?.Open) return 'map';
   if (row.runMenu?.Open) return 'run menu';
   if (row.inventoryOpen || row.campWindow?.Open || row.campWindow?.Site) return 'panel';
@@ -963,7 +964,7 @@ function surfaceOf(row) {
 
 // How a driver without a window presses the three ways out. A window driver passes its own object with these members:
 // `row(peer)` gives the newest record, `mainMenu` presses the button of the defeat screen, `escape` presses Escape
-// once, and `leave` closes the panels and leaves through the in-run menu.
+// once, `leave` closes the panels and leaves through the in-run menu, and `shipKeys` gives the shipped buttons back.
 const headlessIo = {
   row: newest,
   mainMenu: (peer, state) => network.activate(peer, state, Date.now() + 5000, 'DefeatScreen/MainMenu'),
@@ -971,6 +972,7 @@ const headlessIo = {
     for (const pressed of [true, false]) await hold(state, peer, key.escape, pressed);
   },
   leave: (peer, state) => endRun(state, peer, 8000),
+  shipKeys: (peer, state) => setKeys(state, peer),
 };
 
 const ResetRounds = 8;
@@ -983,7 +985,7 @@ async function leaveOne(state, peer, io) {
     if (before === 'menu') return;
     try {
       if (before === 'screen') await io.mainMenu(peer, state);
-      else if (before === 'map') await io.escape(peer, state);
+      else if (before === 'map' || before === 'menu page') await io.escape(peer, state);
       else await io.leave(peer, state);
     } catch (error) {
       if (peer.error || peer.exit) throw error;
@@ -4100,8 +4102,10 @@ const menuKeys = [['Map', 'Secondary', key.enter], ['Inventory', 'Secondary', Ke
 const fields = ['Primary', 'Secondary'];
 
 // Uses the controls page of the start menu as a player does: Up from the first row goes over Back and Reset to the last
-// action. `keys` names the action, its field and the new key; without them the shipped buttons come back.
+// action. `keys` names the action, its field and the new key; without them the shipped buttons come back. Until then
+// `changedKeys` tells the reset who has other buttons, also when a step of this function fails.
 async function setKeys(state, peer, keys = null) {
+  if (keys) state.changedKeys = peer;
   const menu = (predicate, label) => seen(state, peer, row => row.runMenu && predicate(row.runMenu), label);
   await network.activate(peer, state, Date.now() + 5000, 'Menu/Controls');
   await menu(({Page}) => Page === 'Controls', 'the controls page');
@@ -4133,6 +4137,7 @@ async function setKeys(state, peer, keys = null) {
   const {runMenu: {Bindings}} = newest(peer);
   await camp.helpers.tap(state, peer, key.escape);
   await menu(({Open}) => !Open, 'the start menu');
+  if (!keys) state.changedKeys = null;
   return Object.fromEntries(menuKeys.map(([action]) => [action, Bindings[action]]));
 }
 
@@ -4616,10 +4621,12 @@ async function exploration(state) {
 // ---------------------------------------------------------------------------------------------------------------
 // Group lifecycle.
 
-// The next row begins without the steps of this one.
-async function resetRow(state, io) {
+// The next row begins without the steps of this one and with the shipped buttons, also after a row that failed half
+// way.
+async function resetRow(state, io = headlessIo) {
   await resetRun(state, state.peers, io);
   state.earlierSteps = [];
+  if (state.changedKeys) await io.shipKeys(state.changedKeys, state);
 }
 
 const cases = tracked({
@@ -4661,7 +4668,7 @@ module.exports = {
     postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, firstStage, nightOf, silence, calm, requireRule, lacks,
     campaignEvidence, reachWith, armySpan, marksOf, keptOf, threatRows, portalBox, nextRoles, readySide, purseOf,
     rallyCommand, readyPrompt, pressRally, depositMoney, atRally, strikeSite, fallbackRows, guardTrails, returnRows, settle,
-    calledBy, lastWear, allSteps, resetRow, leaveFrom, clickOn, leaveByCard, clearForMain, endRows, outcomeCues,
+    calledBy, lastWear, allSteps, setKeys, resetRow, leaveFrom, clickOn, leaveByCard, clearForMain, endRows, outcomeCues,
     stepToEnd, requireLost, ownStateOf,
     continueRun, siteOf, rallyOf, sendTerms, ownPeople, textsOf, placeRow, placeSpan},
   rules, judges, plantsRefilled, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,

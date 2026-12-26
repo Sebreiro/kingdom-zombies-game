@@ -523,6 +523,7 @@ test('CampaignDrivers_World_OnlyInReading', () => {
 
 const surfaces = {
   menu: {ready: false, survivors: null},
+  'menu page': {ready: false, survivors: null, runMenu: {Open: true, Page: 'Controls'}},
   play: {ready: true, survivors: {}},
   panel: {ready: true, survivors: {}, inventoryOpen: true},
   'run menu': {ready: true, survivors: {}, runMenu: {Open: true}},
@@ -539,12 +540,13 @@ function fakeIo(shown, rules = {}) {
     shown[peer.role] = await (rules[name] ?? next)(shown[peer.role]);
   };
   return {calls, waitMs: waitLimitMs, row: peer => surfaces[shown[peer.role]], mainMenu: act('mainMenu', () => 'menu'),
-    escape: act('escape', () => 'play'), leave: act('leave', () => 'menu')};
+    escape: act('escape', surface => surface === 'menu page' ? 'menu' : 'play'), leave: act('leave', () => 'menu'),
+    shipKeys: act('shipKeys', surface => surface)};
 }
 const roles = names => names.map(role => ({role, exit: null, error: null}));
 
 test('CampaignReset_EachSurface_ReachesTheMenu', async () => {
-  const ways = {menu: [], play: ['leave'], panel: ['leave'], 'run menu': ['leave'], map: ['escape', 'leave'],
+  const ways = {menu: [], 'menu page': ['escape'], play: ['leave'], panel: ['leave'], 'run menu': ['leave'], map: ['escape', 'leave'],
     card: ['leave'], screen: ['mainMenu']};
   for (const [surface, expected] of Object.entries(ways)) {
     const shown = {solo: surface};
@@ -579,6 +581,25 @@ test('CampaignSteps_RowWithSeveralRuns_KeepsAllUntilTheNextRow', async () => {
   for (const driver of [headless, lan]) assert.match(driver.reset.toString(), /state => resetRow\(state\)/);
 });
 
+test('CampaignReset_RowThatChangedTheButtons_GivesTheShippedOnesBack', async t => {
+  const {resetRow, setKeys} = headless.helpers;
+  // The controls page never answers, as in a row that fails while it changes a button.
+  const peer = gamePeer(t);
+  const state = {peers: [peer], nonce: 'n'};
+  peer.error = new Error('no answer');
+  await assert.rejects(setKeys(state, peer, [['Map', 'Secondary', 1]]), /no answer/);
+  peer.error = null;
+  const shown = {solo: 'menu page'};
+  const io = fakeIo(shown, {shipKeys: surface => {
+    assert.equal(surface, 'menu', 'no page is open any more');
+    state.changedKeys = null;
+    return surface;
+  }});
+  await resetRow(state, io);
+  await resetRow(state, io);
+  assert.deepEqual(io.calls, ['solo escape', 'solo shipKeys'], 'once, and only after a change');
+});
+
 test('CampaignReset_DefeatWhileLeaving_UsesTheButton', async () => {
   const shown = {solo: 'play'};
   let presses = 0;
@@ -589,7 +610,7 @@ test('CampaignReset_DefeatWhileLeaving_UsesTheButton', async () => {
 });
 
 test('CampaignReset_StuckSurface_NamesIt', async () => {
-  for (const [surface, action] of [['map', 'escape'], ['screen', 'mainMenu'], ['card', 'leave'], ['panel', 'leave'],
+  for (const [surface, action] of [['map', 'escape'], ['menu page', 'escape'], ['screen', 'mainMenu'], ['card', 'leave'], ['panel', 'leave'],
     ['run menu', 'leave'], ['play', 'leave']]) {
     const io = fakeIo({solo: surface}, {[action]: same => same});
     await assert.rejects(resetRun({peers: roles(['solo'])}, roles(['solo']), io),
