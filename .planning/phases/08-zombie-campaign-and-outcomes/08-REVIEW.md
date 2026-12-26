@@ -1,6 +1,6 @@
 ---
 phase: 08-zombie-campaign-and-outcomes
-status: in_progress
+status: clean
 depth: deep
 revision: 9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d
 base_revision: cf1eecf0060a292945feb90b9fd57b90cee6e2ad
@@ -11,7 +11,7 @@ files_reviewed: 561
 
 # Phase 8: code review
 
-Nine rounds are done. Round 7 found nothing in the game on `115872090f98d36a011a00ff1d1e56d2da4ebf83`. Rounds 8 and 9 read what came after it, only a test script and one comment, and round 9 is clean on the commit in `revision`. Round 4 is also the check of the merge and the bindings that plan 08-41 asks for (U-103). The [verdict](#verdict) says what is still missing.
+Nine rounds are done. Round 7 found nothing in the game on `115872090f98d36a011a00ff1d1e56d2da4ebf83`. Rounds 8 and 9 read what came after it, only a test script and one comment, and round 9 is clean on the commit in `revision`. Round 4 is also the check of the merge and the bindings that plan 08-41 asks for (U-103). The review is closed; see the [verdict](#verdict).
 
 ## Baseline
 
@@ -1419,7 +1419,13 @@ His complete answer stands in [08-REVIEW-ROUND-8](08-REVIEW-ROUND-8.md). **The c
 
 | Finding | Severity | Subject | Package | Result |
 | --- | --- | --- | --- | --- |
-| R8-L01-01 | P2 | When the first zombie dies before its step, the row waits for one that the archers do not let come, does not notice the step that it needs, and fails although the game is right | 15 | Fixed, `180e1891`: the wait ends also with a step or with the time, the small steps begin at 38 u, and both sides count. `farSteps` now names a zombie that comes 3 u nearer in small steps without its own step, also when another one is heard. `676c4def`: several people who come into view in one step of the game wait some frames for their figures, and the judge allows that. Four new self-tests, each failed with the code before or with a broken copy. Package 15 is not reviewed yet |
+| R8-L01-01 | P2 | When the first zombie dies before its step, the row waits for one that the archers do not let come, does not notice the step that it needs, and fails although the game is right | 15 | Fixed, `180e1891`: the wait ends also with a step or with the time, the small steps begin at 38 u, and both sides count. `farSteps` now names a zombie that comes 3 u nearer in small steps without its own step, also when another one is heard. `676c4def`: several people who come into view in one step of the game wait some frames for their figures, and the judge allows that. Four new self-tests, each failed with the code before or with a broken copy. Round 9 accepted the repair |
+
+### Round 9
+
+Commit `9e3b815b`. Scope: package 15 (`180e1891` to `9e3b815b`) together with `d9beeb79`: the script and the judges of `campaign.headless.retaliation`. One fresh reviewer, by U-105.
+
+**Clean.** The complete answer stands in [08-REVIEW-ROUND-9](08-REVIEW-ROUND-9.md). **Result of round 8:** accepted, after 240 replays for each case over the records of six passes. **New findings:** 0. Two suggestions, not taken now: the rule for a silent zombie could begin at 40 u, and its comment could say that it needs a player who stands still. **Limit:** no live run has met the case that archers kill the first zombie before its first step; only the replay proves it.
 
 ## Check of the merge and the bindings
 
@@ -1435,21 +1441,15 @@ Plan 08-41 asks for this check. Round 4 did it on commit `bc97a946`, with fresh 
 | Bindings (L01) | `asset-bindings.cjs --check` passed with 180 bindings |
 | Protocol | Number 5, the refused older number 4 and the discovery text `KZ5?` are unchanged. #49 brought no new message |
 
-After `bc97a946` packages 12, 13 and 14 changed code. Rounds 5, 6 and 7 read each of these repairs with every caller. The first pass of the checks in 08-42 found a fault in the script of one row. Its repair and one corrected comment (`d9beeb79` and `9fc5802a`) came after `115872090f98d36a011a00ff1d1e56d2da4ebf83`; round 8 read them and found R8-L01-01. Its repair, package 15 (`180e1891` and `676c4def`), waits for its reading.
+After `bc97a946` packages 12, 13 and 14 changed code. Rounds 5, 6 and 7 read each of these repairs with every caller. The first pass of the checks in 08-42 found a fault in the script of one row. Its repair and one corrected comment (`d9beeb79` and `9fc5802a`) came after `115872090f98d36a011a00ff1d1e56d2da4ebf83`; round 8 read them and found R8-L01-01. Round 9 read its repair, package 15 (`180e1891` and `676c4def`), and is clean.
 
 The scope of the review grew from 457 files in round 1 to 561 files at the reviewed commit. This is the number of files outside `.planning/` that differ from the merge base.
-
-### Round 9
-
-Commit `9e3b815b`. Scope: package 15 (`180e1891` to `9e3b815b`) together with `d9beeb79`: the script and the judges of `campaign.headless.retaliation`. One fresh reviewer, by U-105.
-
-**Clean.** The complete answer stands in [08-REVIEW-ROUND-9](08-REVIEW-ROUND-9.md). **Result of round 8:** accepted, after 240 replays for each case over the records of six passes. **New findings:** 0. Two suggestions, not taken now: the rule for a silent zombie could begin at 40 u, and its comment could say that it needs a player who stands still. **Limit:** no live run has met the case that archers kill the first zombie before its first step; only the replay proves it.
 
 ## Verdict
 
 Round 7 is clean on `115872090f98d36a011a00ff1d1e56d2da4ebf83`, and every finding of rounds 1 to 6 has a result that a later round accepted. Round 8 found one more fault, in a test script. Package 15 repairs it, and round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Together with B-01 that are 131 findings: 5 P1, 34 P2 and 92 P3.
 
-The review is not closed yet, so the front matter still says `in_progress`. Plan 08-40 closes it only after the checks without a window passed on the final commit. [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) declares and records these runs.
+**The review is closed on 2026-12-26: clean.** No finding is open. Every check without a window that belongs before the window rows has a pass on the reviewed code; [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) records each run, also the failed ones, and says which commit it used. The content cases and the complete `verification.rules` run once more after the window rows. If one of them or a window row asks for a change of code, a fresh reviewer reads that change.
 
 What this review does not prove:
 
