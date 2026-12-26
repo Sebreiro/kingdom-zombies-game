@@ -929,3 +929,10 @@ This is not a decision of an agent. After package 22 the creator said in the cha
 ## Decision of the creator, 2026-12-26: ready without `verification.rules`
 
 This is not a decision of an agent. The question named the facts: the row `verification.rules` (about 80 minutes) never ran completely in this phase, and nobody has judged the look, the sounds and the pace yet. By the [rule for the phase end](../../../docs/workflow/unattended-decisions.md#phase-end) the pull request would stay a draft. The creator answered in the chat: mark it ready, without this run, once the hosted checks are green. So the pull request becomes ready for review as an approved exception. This gives the row no pass and does not close AC-57 or the checks for a person. The merge stays with the creator.
+
+## Decision of the creator, 2026-12-27: Phase 8 is finished
+
+This is not a decision of an agent. After the merge of pull request #37 the open points were named again: the creator's own check of the look, the sounds and the pace, and the row `verification.rules`. The creator answered in the chat: "all good - just mark finished and close phase 8". So U-115 is closed, and the phase is complete.
+
+- **The checks for a person** are accepted as a whole. The creator gave no answer for each point, so the record does not claim that every sound was heard or every window shape was tried.
+- **`verification.rules`** has a result by now, from another task. Pull request #44 ran it completely on the game merged with Phase 8: 363 of its 365 inner checks passed at once, and the two others passed when they ran again ([final pass of 261223-m4l](../../quick/261223-m4l-camp-buildings/261223-m4l-38c-SUMMARY.md)). One of the two was a fault of this phase: spaces at the end of ten lines in `tests/scenarios/campaign-window/draws.json`, a file for tests only. Pull request #44 removed them. The game was not affected.
