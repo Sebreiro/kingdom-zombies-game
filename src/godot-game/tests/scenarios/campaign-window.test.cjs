@@ -375,6 +375,22 @@ test('StageLook_LookThatDoesNotFitTheHealth_IsAViolation', () => {
     draw.input.survivors.Brief.Elapsed = portal(draw).DestroyedAt + 7571;
   });
   assert.match(window.stageLook(late, id), /looks Destroying and not Ruin/);
+  // The stones and the fading rocks of U-107. The old game had no stones and no rocks after the destruction.
+  const drawn = (name, change) => window.stageLook(changed(name, draw => {
+    Object.assign(draw.input.campaign.Portal[0], change);
+  }), id);
+  for (const [name, count] of Object.entries({portalIntact: 0, portalDamaged: 6, portalBadly: 13, portalClip: 13,
+    portalRuin: 13})) {
+    assert.match(drawn(name, {Debris: count ? 0 : 6}), new RegExp('stones and not ' + count + ' while'), name);
+    assert.match(drawn(name, {Rocks: 0.5}), /drawn at 0\.5 and not at 0 while/, name);
+  }
+  const fading = (age, Rocks) => window.stageLook(changed('portalClip', draw => {
+    draw.input.survivors.Brief.Elapsed = draw.input.survivors.World.Elapsed = portal(draw).DestroyedAt + age;
+    draw.input.campaign.Portal[0].Rocks = Rocks;
+  }), id);
+  assert.deepEqual([fading(0, 1), fading(500, 0.5), fading(1000, 0)], [null, null, null]);
+  assert.match(fading(500, 0), /drawn at 0 and not at 0\.5 while it looks Destroying/);
+  assert.match(fading(500, undefined), /drawn at undefined/);
   const art = (name, ...entries) => window.stageLook(changed(name, draw => { draw.input.campArt = entries; }), id);
   assert.match(art('portalDamaged'), /draws "" and not "right.portal.1:active" while right.portal.1 looks Damaged/);
   assert.match(art('portalClip', id + ':common.s0.16752'), /draws "right.portal.1:common.s0.16752" and not ""/);

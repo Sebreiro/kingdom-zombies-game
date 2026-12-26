@@ -44,7 +44,7 @@ const publicMembers = {
       + 'Out OnTheWay'),
     Outcome: {...leaves('Card Screen Day EarlierVictoryDay MayContinue'), Causes: [true]},
     Sky: leaves('Body X Y'),
-    Portal: [leaves('Id Stage')],
+    Portal: [leaves('Id Stage Debris Rocks')],
     Effect: leaves('Spits Splashes Bursts Stains'),
     Crowd: leaves('Animated Bodies Built Elapsed Heard Pooled Settled'),
     Wire: leaves('AgeMilliseconds Parts'),

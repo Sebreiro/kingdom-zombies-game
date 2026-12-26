@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Hud;
 using static KingdomZombies.Foundation.Camp.Cues.CampCueReadback;
 using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
@@ -214,8 +215,8 @@ internal sealed class CampArtCatalog
     /// <summary>
     /// Gets a Portals row's art: a standing portal shows its authored back and front nodes, one with a time of
     /// destruction the final frame of its destroying clip. The ruin stands on the ground in the middle of its
-    /// portal. Its packed place is no use here: it counts from the middle of the whole clip, whose beam is many times
-    /// wider than the ruin.
+    /// portal, where the clip ended. Its packed place is no use here: it counts from the middle of the whole clip,
+    /// whose beam is many times wider than the ruin.
     /// </summary>
     internal CampPortalArt Portal(JsonElement row)
     {
@@ -233,8 +234,8 @@ internal sealed class CampArtCatalog
         }
 
         return new CampPortalArt(nodes: [], ruin: PortalRuin is { } ruin && Region(pack: Common, key: ruin) is { } size
-                ? new CampArtSprite(id: ruin, offsetX: -size.Width / 2.0, offsetY: -size.Height, flip: false,
-                        clip: null) : null);
+                ? new CampArtSprite(id: ruin, offsetX: -size.Width / 2.0,
+                        offsetY: PortalStage.PictureMargin - size.Height, flip: false, clip: null) : null);
     }
 
     /// <summary>

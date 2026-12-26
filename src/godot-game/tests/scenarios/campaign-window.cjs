@@ -504,12 +504,16 @@ const takesKey = draw => {
 
 // PortalStage: from 75 percent of the health on a portal is damaged, from 40 percent on badly. A destroyed one plays
 // its clip for 7,571 ms and is a ruin then. The camp layer draws the rocks and the ruin, and nothing during the clip.
-const DestructionMs = 7571;
+// Six stones lie before a damaged portal and thirteen before a badly damaged one, during the clip and at the ruin. The
+// rocks fade in the first second of the clip.
+const [DestructionMs, FadeMs] = [7571, 1000];
+const stones = {Intact: 0, Damaged: 6, BadlyDamaged: 13, Destroying: 13, Ruin: 13};
 const PortalRuin = 'common.s0.16752';
 function stageLook(draw, id) {
   const {now, world} = reading.of(draw.input);
   const portal = world?.Portals?.find(entry => entry.Id === id);
-  const shown = draw.input.campaign?.Portal?.find(entry => entry.Id === id)?.Stage;
+  const look = draw.input.campaign?.Portal?.find(entry => entry.Id === id);
+  const shown = look?.Stage;
   if (!portal || !Number.isFinite(portal.Health) || !(portal.Maximum > 0)) return 'the record has no health of ' + id;
   if (!shown) return 'the view shows no ' + id;
   const share = portal.Health / portal.Maximum;
@@ -518,6 +522,13 @@ function stageLook(draw, id) {
     : share <= 0.4 ? 'BadlyDamaged' : share <= 0.75 ? 'Damaged' : 'Intact';
   if (shown !== wanted) {
     return id + ' looks ' + shown + ' and not ' + wanted + ' at ' + (share * 100).toFixed(0) + ' percent';
+  }
+  if (look.Debris !== stones[wanted]) {
+    return id + ' has ' + look.Debris + ' stones and not ' + stones[wanted] + ' while it looks ' + wanted;
+  }
+  const rocks = wanted === 'Destroying' ? Math.max(0, 1 - (now - portal.DestroyedAt) / FadeMs) : 0;
+  if (!(Math.abs(look.Rocks - rocks) < 0.002)) {
+    return 'the rocks of ' + id + ' are drawn at ' + look.Rocks + ' and not at ' + rocks + ' while it looks ' + wanted;
   }
   if (!Array.isArray(draw.input.campArt)) return 'the record has no camp art';
   const art = draw.input.campArt.filter(entry => entry.startsWith(id + ':')).join();

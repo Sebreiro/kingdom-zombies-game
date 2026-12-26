@@ -11,9 +11,9 @@ using KingdomZombies.Foundation.Hud;
 namespace KingdomZombies.Foundation.Campaign.Surfaces;
 
 /// <summary>
-/// Draws what changes at a portal: its loop, its debris, the flash of a hit and its destruction. The standing
-/// rocks and the ruin belong to the camp layer, which asks the same <see cref="PortalStage"/>. This view shows no text
-/// and no number.
+/// Draws what changes at a portal: its loop, its debris, the flash of a hit and its destruction with the fading rocks.
+/// The rocks of a living portal and the ruin belong to the camp layer, which asks the same <see cref="PortalStage"/>.
+/// This view shows no text and no number.
 /// </summary>
 internal sealed class PortalView : IDisposable
 {
@@ -71,7 +71,13 @@ internal sealed class PortalView : IDisposable
                     elapsed: world.Elapsed);
             Draw(nodes: nodes, look: look, brightness: PortalStage.Brightness(look: look, elapsed: world.Elapsed,
                     lastFlash: _flash.LastStart(portalId: row.Id)), flash: flash);
-            report.Add(item: new PortalReport { Id = row.Id, Stage = look.Stage });
+            report.Add(item: new PortalReport
+            {
+                Id = row.Id,
+                Stage = look.Stage,
+                Debris = look.Debris,
+                Rocks = look.Rocks,
+            });
         }
 
         Report = report.ToImmutable();
@@ -211,24 +217,36 @@ internal sealed class PortalView : IDisposable
         ImmutableArray<AtlasTexture> pieces = _debris.GetValueOrDefault(key: id, defaultValue: []);
         for (int index = 0; index < pieces.Length; index++)
         {
-            Sprite2D piece = Sprite(place: new Vector2(x: -24 + (3 * index), y: -6 - (3 * (index % 2))));
-            piece.Texture = pieces[index: index];
+            AtlasTexture texture = pieces[index: index];
+            (double x, double y) = PortalStage.Stone(index: index, size: (texture.GetWidth(), texture.GetHeight()));
+            Sprite2D piece = Sprite(place: new Vector2(x: (float)x, y: (float)y));
+            piece.Texture = texture;
             debris.AddChild(node: piece);
         }
 
         root.AddChild(node: debris);
-        var glow = new Node2D { Name = "Glow" };
+        Node2D rocks = Rocks(name: "Rocks", material: null);
+        root.AddChild(node: rocks);
+        Node2D glow = Rocks(name: "Glow", material: _glow);
+        root.AddChild(node: glow);
+        return new PortalNodes(root: root, moving: moving, debris: debris, rocks: rocks, glow: glow);
+    }
+
+    /// <summary>Makes a copy of the authored back and front of a portal.</summary>
+    private Node2D Rocks(string name, Material? material)
+    {
+        _context.Gateway.RequireThread();
+        var rocks = new Node2D { Name = name, Visible = false };
         foreach ((string part, int x, int y, int z) in PortalStage.Rocks)
         {
             Sprite2D copy = Sprite(place: new Vector2(x: x, y: y));
             copy.Texture = _context.Art.Part(pack: CampaignArt.World, key: part);
-            copy.Material = _glow;
+            copy.Material = material;
             copy.ZIndex = z;
-            glow.AddChild(node: copy);
+            rocks.AddChild(node: copy);
         }
 
-        root.AddChild(node: glow);
-        return new PortalNodes(root: root, moving: moving, debris: debris, glow: glow);
+        return rocks;
     }
 
     /// <summary>Makes a picture whose upper left corner is at a place in authored pixels from the foot.</summary>
@@ -250,7 +268,7 @@ internal sealed class PortalView : IDisposable
         _context.Gateway.RequireThread();
         PortalClip? clip = look.Clip is { } name ? _clips[key: name] : null;
         int picture = clip is null ? 0 : PortalStage.Picture(times: clip.Times, seconds: look.Seconds);
-        (string, int, double, double) drawn = (look.Stage, picture, brightness, flash);
+        (string, int, double, double, double) drawn = (look.Stage, picture, brightness, look.Rocks, flash);
         if (nodes.Drawn == drawn)
         {
             return;
@@ -267,6 +285,8 @@ internal sealed class PortalView : IDisposable
             nodes.Moving.Modulate = new Color(r: light, g: light, b: light);
         }
 
+        nodes.Rocks.Visible = look.Rocks > 0;
+        nodes.Rocks.Modulate = new Color(r: 1, g: 1, b: 1, a: (float)look.Rocks);
         nodes.Glow.Visible = flash > 0;
         nodes.Glow.Modulate = new Color(r: 1, g: 1, b: 1, a: (float)flash * GlowAlpha);
         foreach (Sprite2D piece in nodes.Debris.GetChildren().OfType<Sprite2D>())

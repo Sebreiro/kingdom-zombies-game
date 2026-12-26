@@ -866,7 +866,8 @@ public sealed partial class CampaignHudTests
 
         Names(part: full.GetProperty(propertyName: "Map").GetProperty(propertyName: "Markers")[index: 0])
                 .ShouldBe(expected: ["Kind", "Id", "X"]);
-        Names(part: full.GetProperty(propertyName: "Portal")[index: 0]).ShouldBe(expected: ["Id", "Stage"]);
+        Names(part: full.GetProperty(propertyName: "Portal")[index: 0]).ShouldBe(expected: ["Id", "Stage",
+            "Debris", "Rocks"]);
         empty.GetProperty(propertyName: "Rally").ValueKind.ShouldBe(expected: JsonValueKind.Null);
         empty.GetProperty(propertyName: "Portal").GetArrayLength().ShouldBe(expected: 0);
         foreach (string counts in new[] { "Effect", "Crowd", "Wire" })

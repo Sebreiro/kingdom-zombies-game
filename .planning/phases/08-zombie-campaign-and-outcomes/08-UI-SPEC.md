@@ -478,10 +478,12 @@ The People tab shows squad members as "Out with the squad" or "Returning from th
 | State | Rule | Look |
 | --- | --- | --- |
 | Intact | Health above 75 % | Back, front and the idle loop |
-| Damaged | 75 % or less | First debris set; loop at 75 % brightness |
-| Badly damaged | 40 % or less | Both debris sets; loop at 50 % brightness with a flicker |
-| Destroying | First 7.571 s after destruction | Frame of the destruction clip by age |
-| Ruin | Later, for ever | Permanent ruin |
+| Damaged | 75 % or less | First debris set (6 stones); loop at 75 % brightness |
+| Badly damaged | 40 % or less | Both debris sets (13 stones); loop at 50 % brightness with a flicker |
+| Destroying | First 7.571 s after destruction | Frame of the destruction clip by age, with both debris sets. Back and front fade out over the first 1.0 s (changed by U-107) |
+| Ruin | Later, for ever | Permanent ruin, with both debris sets at its foot (changed by U-107) |
+
+- The lowest visible row of every stone, of the clip and of the ruin stands on the ground line. A stone may lie one authored pixel deeper. The stones are spread over the whole foot, stay behind characters and block nobody (changed by U-107).
 
 - A living portal that loses health brightens for 150 ms. Flicker and flash stay at or below three per second.
 - There is no health bar and no health number.

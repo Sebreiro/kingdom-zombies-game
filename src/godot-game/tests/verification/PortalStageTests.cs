@@ -112,10 +112,32 @@ public sealed class PortalStageTests
             PortalLook look = Destroyed(age: age);
             look.Stage.ShouldBe(expected: stage);
             look.Clip.ShouldBe(expected: stage is "Ruin" ? null : "portal_permanent_destroy");
-            look.Debris.ShouldBe(expected: 0);
+            look.Debris.ShouldBe(expected: PortalStage.MostDebris, customMessage: "the stones stay for ever");
         }
 
         Destroyed(age: -500).Seconds.ShouldBe(expected: 0);
+    }
+
+    /// <summary>
+    /// The standing rocks fade over the first second of the destruction in one straight line. The rocks of a living
+    /// portal belong to the camp layer, so this look never has them.
+    /// </summary>
+    [Fact]
+    public void Destruction_Rocks_FadeInTheFirstSecond()
+    {
+        (long Age, double Rocks)[] cases = [(-500, 1), (0, 1), (250, 0.75), (500, 0.5), (999, 0.001), (1000, 0),
+            (4000, 0), (7571, 0), (86_400_000, 0)];
+        foreach ((long age, double rocks) in cases)
+        {
+            Destroyed(age: age).Rocks.ShouldBe(expected: rocks, tolerance: 1e-9, customMessage: age + " ms");
+        }
+
+        Enumerable.Range(start: 0, count: 200).Select(selector: step => -Destroyed(age: step * 10).Rocks)
+                .ShouldBeInOrder();
+        foreach (int health in new[] { 1, 1000, 2000 })
+        {
+            Living(health: health, maximum: 2000).Rocks.ShouldBe(expected: 0);
+        }
     }
 
     /// <summary>The packed clip has 53 pictures, seven in a second, and is over when the ruin comes.</summary>
@@ -194,13 +216,72 @@ public sealed class PortalStageTests
     {
         ImmutableArray<(double X, double Y, double Width, double Height)> fall = Placed(
                 name: "portal_permanent_destroy");
-        fall[^1].ShouldBe(expected: (-21, -117, 42, 117));
-        fall.ShouldAllBe(elementPredicate: picture => Math.Abs(value: picture.Y + picture.Height) < 0.2
-                && picture.X < 0 && picture.X + picture.Width > 0);
+        fall[^1].ShouldBe(expected: (-21, -115, 42, 117));
+        fall.ShouldAllBe(elementPredicate: picture => Math.Abs(value: picture.Y + picture.Height
+                - PortalStage.PictureMargin) < 0.2 && picture.X < 0 && picture.X + picture.Width > 0);
         ImmutableArray<(double X, double Y, double Width, double Height)> loop = Placed(name: "portal_idle");
-        loop.ShouldAllBe(elementPredicate: picture => Math.Abs(value: picture.Y + picture.Height) < 0.2
-                && picture.X < 0 && picture.X + picture.Width > 0);
+        loop.ShouldAllBe(elementPredicate: picture => Math.Abs(value: picture.Y + picture.Height
+                - PortalStage.PictureMargin) < 0.2 && picture.X < 0 && picture.X + picture.Width > 0);
         loop[index: 0].X.ShouldBe(expected: -34, tolerance: 0.1);
+    }
+
+    /// <summary>
+    /// Every packed picture of a clip has empty rows below what it shows. The clips and the ruin go down by exactly
+    /// these rows; without them they end 10 px above the ground line of the screen.
+    /// </summary>
+    [Fact]
+    public void PictureMargin_IsTheEmptyRowsBelowTheClips()
+    {
+        string[] pictures = [.. PortalStage.Clips.SelectMany(selector: name => Clip(name: name).GetProperty(
+                propertyName: "layers")[index: 0].GetProperty(propertyName: "keys").EnumerateArray().Select(
+                        selector: key => key.GetProperty(propertyName: "sprite").GetString().ShouldNotBeNull()))];
+        pictures.Length.ShouldBe(expected: 16 + 53);
+        pictures.Select(selector: Empty).Distinct().ShouldBe(expected: [PortalStage.PictureMargin]);
+    }
+
+    /// <summary>
+    /// The lowest visible row of every stone lies on the ground line or one row below it. Before, the stones hung down
+    /// from the line, up to 100 px into the earth.
+    /// </summary>
+    [Fact]
+    public void Debris_RealPictures_LieOnTheGround()
+    {
+        JsonElement[] portals = [.. Content(path: "world/portal-assemblies.json").GetProperty(propertyName: "portals")
+                .EnumerateArray()];
+        portals.Length.ShouldBe(expected: 6);
+        foreach (JsonElement portal in portals)
+        {
+            string[] stones = [.. portal.GetProperty(propertyName: "debris").EnumerateArray().Select(
+                    selector: stone => stone.GetString().ShouldNotBeNull())];
+            stones.Length.ShouldBe(expected: PortalStage.MostDebris);
+            double[] lowest = [.. stones.Select(selector: (stone, index) =>
+            {
+                JsonElement size = Part(key: stone).GetProperty(propertyName: "atlasRect");
+                (int width, int height) = (size[index: 2].GetInt32(), size[index: 3].GetInt32());
+                (double x, double y) = PortalStage.Stone(index: index, size: (width, height));
+                (x + (width / 2.0)).ShouldBeInRange(from: -24, to: 24, customMessage: "over the foot");
+                return y + height - Empty(key: stone);
+            })];
+            lowest.ShouldAllBe(elementPredicate: row => row == 0 || row == 1);
+            lowest.Distinct().Count().ShouldBe(expected: 2, customMessage: "small differences in height");
+        }
+    }
+
+    /// <summary>The first six stones already lie over the whole foot, and the others fill the gaps.</summary>
+    [Fact]
+    public void Debris_BothSets_SpreadOverTheFoot()
+    {
+        double[] middles = [.. Enumerable.Range(start: 0, count: PortalStage.MostDebris).Select(selector: index =>
+                PortalStage.Stone(index: index, size: (0, 0)).x)];
+        foreach (int count in new[] { Living(health: 1500, maximum: 2000).Debris, PortalStage.MostDebris })
+        {
+            double[] shown = [.. middles.Take(count: count).Order()];
+            shown.Length.ShouldBe(expected: count);
+            (shown[0] + shown[^1]).ShouldBe(expected: 0, tolerance: 1e-9);
+            shown[^1].ShouldBeGreaterThanOrEqualTo(expected: 20);
+            shown.Zip(second: shown.Skip(count: 1), resultSelector: (left, right) => right - left).Distinct()
+                    .ShouldHaveSingleItem();
+        }
     }
 
     /// <summary>
@@ -221,9 +302,10 @@ public sealed class PortalStageTests
                 Maximum = 2500,
                 DestroyedAt = 5000,
             })).Ruin.ShouldNotBeNull();
-            JsonElement size = Part(key: ruin.Id).GetProperty(propertyName: "atlasRect");
-            (ruin.OffsetX, ruin.OffsetY, ruin.Flip).ShouldBe(expected: (-size[index: 2].GetInt32() / 2.0,
-                    -size[index: 3].GetInt32(), false));
+            (double x, double y, double _, double height) = Placed(name: "portal_permanent_destroy")[^1];
+            (ruin.OffsetX, ruin.OffsetY, ruin.Flip).ShouldBe(expected: (x, y, false),
+                    customMessage: "nothing moves when the ruin takes the place of the clip");
+            (ruin.OffsetY + height - Empty(key: ruin.Id)).ShouldBe(expected: 0, customMessage: "on the ground line");
         }
     }
 
@@ -369,6 +451,9 @@ public sealed class PortalStageTests
 
     private const string Portal = "right.portal.1";
 
+    private static readonly Lazy<(int Width, byte[] Rows)> _sheet = new(valueFactory: () => PlantArtTests.Atlas(
+            path: "effects/effects.png"));
+
     private static double Strength(PortalFlash flash, decimal health, long elapsed)
     {
         return flash.Strength(portalId: Portal, health: health, living: true, elapsed: elapsed);
@@ -447,6 +532,17 @@ public sealed class PortalStageTests
     {
         return PortalStage.Picture(times: Times(clip: Clip(name: "portal_permanent_destroy")),
                 seconds: Destroyed(age: age).Seconds);
+    }
+
+    /// <summary>Counts the empty rows at the bottom of a packed picture.</summary>
+    private static int Empty(string key)
+    {
+        JsonElement rect = Part(key: key).GetProperty(propertyName: "atlasRect");
+        (int left, int top, int columns, int height) = (rect[index: 0].GetInt32(), rect[index: 1].GetInt32(),
+                rect[index: 2].GetInt32(), rect[index: 3].GetInt32());
+        (int width, byte[] rows) = _sheet.Value;
+        return height - 1 - Enumerable.Range(start: 0, count: height).Last(predicate: y => Enumerable.Range(start: 0,
+                count: columns).Any(predicate: x => rows[((((top + y) * width) + left + x) * 4) + 3] > 0));
     }
 
     /// <summary>Gets every picture of a clip from the foot of the portal, in authored pixels.</summary>

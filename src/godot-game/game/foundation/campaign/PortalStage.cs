@@ -16,15 +16,22 @@ internal static class PortalStage
     /// <summary>How long a destroyed portal breaks down until it is a ruin.</summary>
     internal const long DestructionMilliseconds = 7571;
 
-    /// <summary>How many pieces of debris a badly damaged portal has.</summary>
+    /// <summary>How many stones lie at the foot of a badly damaged portal, and beside its ruin for ever.</summary>
     internal const int MostDebris = 13;
+
+    /// <summary>
+    /// The empty rows at the bottom of every packed picture of a portal, in authored pixels. A picture goes down by
+    /// them, so that what it shows stands on the ground.
+    /// </summary>
+    internal const int PictureMargin = 2;
 
     /// <summary>Gets the names of the clips that may be drawn.</summary>
     internal static ImmutableArray<string> Clips { get; } = [Idle, Destruction];
 
     /// <summary>
     /// Gets the authored back and front of a living portal: the picture, its upper left corner in authored pixels from
-    /// the foot, and its layer. The camp layer draws them from the map, and a flash lies over them.
+    /// the foot, and its layer. The camp layer draws them from the map, and a flash lies over them. After the
+    /// destruction the campaign view draws them here while they fade.
     /// </summary>
     internal static ImmutableArray<(string part, int x, int y, int z)> Rocks { get; } =
             [("portal-back", -22, -70, 1), ("portal-front", -24, -70, 5)];
@@ -44,9 +51,14 @@ internal static class PortalStage
         if (destroyedAt is { } since)
         {
             long age = Math.Max(val1: 0, val2: elapsed - since);
-            return age < DestructionMilliseconds
-                    ? new PortalLook { Stage = "Destroying", Clip = Destruction, Seconds = age / 1000.0 }
-                    : new PortalLook { Stage = "Ruin" };
+            var stones = new PortalLook { Stage = "Ruin", Debris = MostDebris };
+            return age >= DestructionMilliseconds ? stones : stones with
+            {
+                Stage = "Destroying",
+                Clip = Destruction,
+                Seconds = age / 1000.0,
+                Rocks = Math.Max(val1: 0, val2: 1 - (age / (double)FadeMilliseconds)),
+            };
         }
 
         var living = new PortalLook
@@ -58,7 +70,7 @@ internal static class PortalStage
         return health <= maximum * BadlyDamagedShare
                 ? living with { Stage = "BadlyDamaged", Debris = MostDebris, Brightness = 0.5 }
                 : health <= maximum * DamagedShare
-                        ? living with { Stage = "Damaged", Debris = 6, Brightness = 0.75 } : living;
+                        ? living with { Stage = "Damaged", Debris = FirstDebris, Brightness = 0.75 } : living;
     }
 
     /// <summary>
@@ -87,13 +99,24 @@ internal static class PortalStage
     }
 
     /// <summary>
+    /// Gets the upper left corner of a stone of the debris from the foot, in authored pixels. The first six lie over
+    /// the whole foot and the other seven between and beside them. Every second one lies one pixel deeper in the
+    /// ground.
+    /// </summary>
+    internal static (double x, double y) Stone(int index, (double width, double height) size)
+    {
+        int middle = index < FirstDebris ? -20 + (8 * index) : -24 + (8 * (index - FirstDebris));
+        return (middle - (size.width / 2), PictureMargin - size.height + (index % 2));
+    }
+
+    /// <summary>
     /// Gets how far all pictures of a clip move, so that the last one stands on the ground. The packed places count
     /// from a point below the ground. The last picture of the destruction is the ruin and also moves to the middle of
     /// the portal, because the clip is as wide as its beam. A loop keeps its place beside the middle.
     /// </summary>
     internal static (double x, double y) Foot((double x, double y) last, (double width, double height) size, bool loop)
     {
-        return (loop ? 0 : -last.x - (size.width / 2), -last.y - size.height);
+        return (loop ? 0 : -last.x - (size.width / 2), PictureMargin - last.y - size.height);
     }
 
     /// <summary>Gets a public number as an exact one. A number that is far too large must not stop a frame.</summary>
@@ -104,6 +127,11 @@ internal static class PortalStage
 
     private const string Idle = "portal_idle";
     private const string Destruction = "portal_permanent_destroy";
+    /// <summary>How long the standing rocks fade after the destruction.</summary>
+    private const long FadeMilliseconds = 1000;
+
+    /// <summary>How many stones a damaged portal has.</summary>
+    private const int FirstDebris = 6;
     private const decimal DamagedShare = 0.75m;
     private const decimal BadlyDamagedShare = 0.40m;
     private const long FlickerMilliseconds = 600;
