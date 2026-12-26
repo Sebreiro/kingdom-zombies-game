@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Physics;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Rig;
@@ -12,7 +13,8 @@ namespace KingdomZombies.Foundation.Rig;
 /// One rig instance in the world: the skeleton, its skinned layers and its animation tree. It shows the worn and
 /// held layers the equipment names and applies a rig frame to the tree, which it advances by the game clock. A rig
 /// outside the view keeps its last pose and is not animated, so only the characters on screen cost time; every clip
-/// is positioned by the game clock, so the rig shows the right pose in the frame it comes back into view.
+/// is positioned by the game clock, so the rig shows the right pose in the frame it comes back into view. The body of
+/// a dead actor leaves the tree, and the physics moves its bones until it lies still.
 /// </summary>
 internal sealed class RigActor : IDisposable
 {
@@ -32,13 +34,17 @@ internal sealed class RigActor : IDisposable
         root.AddChild(node: _rig);
         _tree = _rig.GetNode<AnimationTree>(path: "Tree");
         _head = _rig.GetNode<Node2D>(path: "Skeleton/Hips/Spine/Chest/Neck/Head");
-        _layers = new RigLayers(rig: _rig, gateway: gateway);
+        _library = library;
+        _layers = new RigLayers(rig: _rig, gateway: gateway, outlines: library.Outlines(body: body));
         _tree.Active = true;
         _tree.Advance(delta: 0);
         Body = body;
     }
 
     internal string Body { get; }
+
+    /// <summary>Gets how the body and its things lie, as soon as nothing of them moves any more.</summary>
+    internal RigRest? Rest { get; private set; }
 
     /// <summary>Takes the rig off its actor and out of the world, so that it can wait for another one.</summary>
     internal void Leave()
@@ -61,7 +67,6 @@ internal sealed class RigActor : IDisposable
         _layers.Show(frame: new RigFrame());
         _head.Scale = Vector2.One;
         _headSide = 1;
-        _rested = 0;
         _tree.Set(property: _locoRequest, value: RigNames.Idle);
         for (int index = 0; index < _blends.Length; index++)
         {
@@ -69,7 +74,7 @@ internal sealed class RigActor : IDisposable
             _tree.Set(property: _blends[index], value: 0f);
         }
 
-        _tree.Advance(delta: RestSeconds);
+        _tree.Advance(delta: FadeSeconds);
         _tree.Advance(delta: 0);
         (_loco, _fidget, _act, _full) = (null, null, null, null);
     }
@@ -78,6 +83,30 @@ internal sealed class RigActor : IDisposable
     {
         _gateway.RequireThread();
         _layers.Wear(layers: layers, crowned: crowned);
+    }
+
+    /// <summary>
+    /// Lets the body of the actor fall out of the pose that shows now, with all that it wears. A late one lies there
+    /// at once.
+    /// </summary>
+    internal void Fall(RigFall fall)
+    {
+        _gateway.RequireThread();
+        _fall = fall;
+        _ragdoll = new RigRagdoll(rig: _rig, gateway: _gateway, shape: _library.Shape(body: Body));
+        if (fall.Rest is { } rest)
+        {
+            _ragdoll.Lie(pose: rest.Pose);
+        }
+        else if (fall.Late)
+        {
+            RagdollPose pose = _library.Resting(body: Body, offset: fall.Offset);
+            _ragdoll.Lie(pose: pose with { Y = pose.Y + fall.Ground });
+        }
+        else
+        {
+            _ragdoll.Fall(push: fall.Push, ground: fall.Ground, worn: Pack());
+        }
     }
 
     internal void Show(RigFrame frame)
@@ -90,19 +119,18 @@ internal sealed class RigActor : IDisposable
             _rig.Scale = new Vector2(x: side, y: WorldScale);
         }
 
+        if (_ragdoll is not null)
+        {
+            Lie(ragdoll: _ragdoll, frame: frame);
+            return;
+        }
+
         float screen = _rig.GetGlobalTransformWithCanvas().Origin.X;
         if (screen < -ViewMargin || screen > _rig.GetViewportRect().Size.X + ViewMargin)
         {
             return;
         }
 
-        if (frame.Rests && _rested > RestSeconds)
-        {
-            _layers.Show(frame: frame);
-            return;
-        }
-
-        _rested = frame.Rests ? _rested + frame.Delta : 0;
         Request(node: _locoRequest, input: frame.Loco, current: ref _loco);
         Request(node: _fidgetRequest, input: frame.Fidget, current: ref _fidget);
         _tree.Set(property: _seeks[frame.Loco], value: (float)frame.LocoSeek);
@@ -120,23 +148,18 @@ internal sealed class RigActor : IDisposable
         }
 
         _tree.Advance(delta: frame.Delta);
-        float head = (float)frame.Head;
-        if (!_headSide.Equals(obj: head))
-        {
-            _headSide = head;
-            _head.Scale = new Vector2(x: head, y: 1);
-        }
-
+        Look(side: (float)frame.Head);
         _layers.Show(frame: frame);
     }
 
     private const float WorldScale = 0.125f;
     private const float ViewMargin = 240;
 
-    /// <summary>
-    /// How long a fallen body in view is still animated: longer than any fade of the tree. Then it keeps its pose.
-    /// </summary>
-    private const double RestSeconds = 0.3;
+    /// <summary>The index of the chest in <see cref="RagdollBone.All"/>.</summary>
+    private const int Chest = 2;
+
+    /// <summary>A step longer than any fade of the tree.</summary>
+    private const double FadeSeconds = 0.3;
 
     private static readonly StringName _locoRequest = "parameters/Loco/transition_request";
     private static readonly StringName _fidgetRequest = "parameters/Fidget/transition_request";
@@ -171,21 +194,68 @@ internal sealed class RigActor : IDisposable
     private readonly Node2D _rig;
     private readonly AnimationTree _tree;
     private readonly Node2D _head;
+    private readonly RigLibrary _library;
     private readonly RigLayers _layers;
     private readonly float[] _shown = [.. Enumerable.Repeat(element: float.NaN, count: _blends.Length)];
 
     /// <summary>The shown horizontal scale. Setting it again would reach every layer below for nothing.</summary>
     private float _side = WorldScale;
     private float _headSide = 1;
-    private double _rested;
+    private RigFall _fall = new();
+    private RigRagdoll? _ragdoll;
     private string? _loco;
     private string? _fidget;
     private string? _act;
     private string? _full;
 
     /// <summary>
+    /// Moves a body on and lets its things fall, in view or not: it costs little and is soon over. What somebody puts
+    /// into the hands of a body that lies still only falls down, without the push of the death.
+    /// </summary>
+    private void Lie(RigRagdoll ragdoll, RigFrame frame)
+    {
+        _gateway.RequireThread();
+        Look(side: 1);
+        _layers.Show(frame: frame);
+        ragdoll.Advance(seconds: frame.Delta);
+        _layers.Drop(fall: _fall, seconds: frame.Delta);
+        if (ragdoll.Stopped && _layers.Stopped)
+        {
+            _fall = _fall with { Push = default };
+            Rest = new RigRest
+            {
+                Pose = ragdoll.Pose,
+                Left = _layers.Places.left,
+                Right = _layers.Places.right,
+            };
+        }
+        else
+        {
+            Rest = null;
+        }
+    }
+
+    private void Look(float side)
+    {
+        if (!_headSide.Equals(obj: side))
+        {
+            _headSide = side;
+            _head.Scale = new Vector2(x: side, y: 1);
+        }
+    }
+
+    /// <summary>Gets the corners of a worn pack as spots of the chest, which carries it.</summary>
+    private ImmutableArray<GroundContact> Pack()
+    {
+        ImmutableArray<(double x, double y)> joints = _library.Shape(body: Body).Joints;
+        (double x, double y) chest = (joints[0].x + joints[1].x + joints[2].x, joints[0].y + joints[1].y + joints[2].y);
+        return [.. _layers.Pack().Select(selector: corner => new GroundContact(body: Chest, x: corner.x - chest.x,
+                y: corner.y - chest.y, radius: 0))];
+    }
+
+    /// <summary>
     /// Positions the action on the upper body and on the whole body. The two inputs share most clips: carrying exists
-    /// only for the upper body, gathering, foraging and dying only for the whole one.
+    /// only for the upper body, gathering and foraging only for the whole one.
     /// </summary>
     private void Act(RigFrame frame)
     {
@@ -194,7 +264,7 @@ internal sealed class RigActor : IDisposable
             return;
         }
 
-        if (frame.UpperMix > 0 && act is not (RigNames.Gather or RigNames.Forage or RigNames.Death))
+        if (frame.UpperMix > 0 && act is not (RigNames.Gather or RigNames.Forage))
         {
             Request(node: _actRequest, input: act, current: ref _act);
             _tree.Set(property: _actSeek, value: (float)frame.ActSeek);

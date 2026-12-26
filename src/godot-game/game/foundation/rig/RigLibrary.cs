@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Physics;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Rig;
@@ -70,7 +72,7 @@ internal sealed class RigLibrary : IDisposable
     }
 
     /// <summary>
-    /// Gets the numbers of a body without an actor: its offset and the time of its fall are 0. They are read once.
+    /// Gets the numbers of a body without an actor: its offset is 0. They are read once.
     /// </summary>
     internal RigFacts Facts(string body)
     {
@@ -79,11 +81,33 @@ internal sealed class RigLibrary : IDisposable
         {
             Node2D rig = Instantiate(body: body);
             facts = Read(rig: rig);
+            _shapes.Add(key: body, value: Shape(rig: rig));
+            _outlines.Add(key: body, value: RigOutlines.Read(rig: rig, gateway: _gateway));
             rig.Free();
             _facts.Add(key: body, value: facts);
         }
 
         return facts;
+    }
+
+    /// <summary>Gets the measures with which a dead body falls.</summary>
+    internal RagdollShape Shape(string body)
+    {
+        _ = Facts(body: body);
+        return _shapes[body];
+    }
+
+    /// <summary>Gets the outlines of what a body can hold in its hands or carry on its back, by layer.</summary>
+    internal IReadOnlyDictionary<string, ImmutableArray<(double x, double y)>> Outlines(string body)
+    {
+        _ = Facts(body: body);
+        return _outlines[body];
+    }
+
+    /// <summary>Gets a pose in which a body lies whose fall nobody saw. The offset chooses it.</summary>
+    internal RagdollPose Resting(string body, double offset)
+    {
+        return _resting.Of(body: body, shape: Shape(body: body), offset: offset);
     }
 
     internal Node2D Instantiate(string body)
@@ -121,6 +145,10 @@ internal sealed class RigLibrary : IDisposable
     private readonly Dictionary<string, PackedScene> _scenes = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<string, ImageTexture?> _sheets = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<string, RigFacts> _facts = new(comparer: StringComparer.Ordinal);
+    private readonly Dictionary<string, RagdollShape> _shapes = new(comparer: StringComparer.Ordinal);
+    private readonly Dictionary<string, Dictionary<string, ImmutableArray<(double x, double y)>>> _outlines =
+            new(comparer: StringComparer.Ordinal);
+    private readonly RestingPoses _resting = new();
     private Texture2D? _arrow;
     private ImageTexture? _arrowCopy;
 
@@ -141,8 +169,30 @@ internal sealed class RigLibrary : IDisposable
             PackBack = pack[1],
             Digs = [.. rig.GetMeta(name: "contact_forage").AsFloat32Array()],
             Offset = 0,
-            CollapseMilliseconds = 0,
         };
+    }
+
+    private static RagdollShape Shape(Node2D rig)
+    {
+        ImmutableArray<(double x, double y)>.Builder joints = ImmutableArray.CreateBuilder<(double x, double y)>();
+        ImmutableArray<GroundContact>.Builder spots = ImmutableArray.CreateBuilder<GroundContact>();
+        var bones = new List<Node>();
+        for (int index = 0; index < RagdollBone.All.Length; index++)
+        {
+            RagdollBone bone = RagdollBone.All[index];
+            Node parent = bone.Parent < 0 ? rig.GetNode(path: "Skeleton") : bones[bone.Parent];
+            Bone2D node = parent.GetNode<Bone2D>(path: bone.Name);
+            bones.Add(item: node);
+            joints.Add(item: (node.Rest.Origin.X, node.Rest.Origin.Y));
+            string flesh = "flesh_" + bone.Name;
+            float[] values = rig.HasMeta(name: flesh) ? rig.GetMeta(name: flesh).AsFloat32Array() : [];
+            foreach (float[] spot in values.Chunk(size: 3))
+            {
+                spots.Add(item: new GroundContact(body: index, x: spot[0], y: spot[1], radius: spot[2]));
+            }
+        }
+
+        return new RagdollShape(joints: joints.ToImmutable(), spots: spots.ToImmutable());
     }
 
     private static RigCycle Cycle(Node2D rig, string gait)

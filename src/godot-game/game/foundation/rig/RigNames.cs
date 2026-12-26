@@ -14,7 +14,6 @@ internal static class RigNames
     internal const string Skid = "skid";
     internal const string Turn = "turn";
     internal const string Fidget = "fidget";
-    internal const string Death = "death";
     internal const string Gather = "gather";
     internal const string Forage = "forage";
     internal const string Carry = "carry";

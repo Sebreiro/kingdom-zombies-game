@@ -1,0 +1,14 @@
+using KingdomZombies.Foundation.Physics;
+
+namespace KingdomZombies.Foundation.Rig;
+
+/// <summary>
+/// How a body and the things that fell out of its hands lie. The world keeps it as long as the body is there, so the
+/// body lies in the same way when the player comes back to it.
+/// </summary>
+internal sealed record RigRest
+{
+    internal required RagdollPose Pose { get; init; }
+    internal required RigPlace? Left { get; init; }
+    internal required RigPlace? Right { get; init; }
+}

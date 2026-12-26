@@ -54,11 +54,8 @@ internal sealed record RigFrame
 
     internal bool PackFront { get; init; }
 
-    /// <summary>Gets how far held things have fallen out of the hands of a dying body, 0 to 1.</summary>
-    internal double Drop { get; init; }
-
-    /// <summary>Gets whether this is a fallen body in which nothing moves any more.</summary>
-    internal bool Rests { get; init; }
+    /// <summary>Gets whether this is a body: the physics moves it, and no clip shows any more.</summary>
+    internal bool Dead { get; init; }
 
     internal double Delta { get; init; }
 

@@ -31,5 +31,4 @@ internal sealed record RigFacts
     internal required ImmutableArray<double> Digs { get; init; }
 
     internal required double Offset { get; init; }
-    internal required double CollapseMilliseconds { get; init; }
 }

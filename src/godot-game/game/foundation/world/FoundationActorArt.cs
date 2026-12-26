@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Physics;
 using KingdomZombies.Foundation.Rig;
 using KingdomZombies.Proofs;
 
@@ -10,8 +11,8 @@ namespace KingdomZombies.Foundation.World;
 
 /// <summary>
 /// The art of one projected actor or corpse: a rig of its body under the actor node, dressed from the projected
-/// equipment and moved by the rig motion on the game clock. The actor node keeps the bow stage as metadata for
-/// the draw observer.
+/// equipment and moved by the rig motion on the game clock, and by the physics when the actor is dead. The actor node
+/// keeps the bow stage as metadata for the draw observer.
 /// </summary>
 internal sealed class FoundationActorArt : IDisposable
 {
@@ -32,7 +33,9 @@ internal sealed class FoundationActorArt : IDisposable
         _gateway = gateway;
         waiting?.Enter(root: root);
         _rig = waiting ?? new RigActor(root: root, gateway: gateway, library: assets.Rigs, body: body);
-        _motion = new RigMotion(facts: assets.Facts(body: body, node: root.Name.ToString()));
+        RigFacts facts = assets.Facts(body: body, node: root.Name.ToString());
+        _motion = new RigMotion(facts: facts);
+        _offset = facts.Offset;
     }
 
     internal string Body => _rig.Body;
@@ -46,18 +49,20 @@ internal sealed class FoundationActorArt : IDisposable
     /// <summary>Gets whether this is or was the figure of a body.</summary>
     internal bool Fallen { get; private set; }
 
-    /// <summary>Gets whether this is a fallen body in which nothing moves any more.</summary>
-    internal bool Rests { get; private set; }
+    /// <summary>Gets how the body lies in which nothing moves any more; none while it is alive or falls.</summary>
+    internal RigRest? Rest => _rig.Rest;
 
     /// <summary>
-    /// Goes on under another node name, so a body falls out of the last pose of its living character.
+    /// Goes on as the body of its character under another node name, and falls out of the last pose of the living one.
     /// </summary>
-    internal void Rename(string name)
+    internal void Die(string name, EquipmentProjectionSubject corpse, EquipmentProjectionFrame frame)
     {
         _gateway.RequireThread();
         _root.Name = name;
         _root.RemoveMeta(name: "bow_stage");
         Fallen = true;
+        _push = TurnedAt is null || frame.Elapsed - corpse.DiedAt > SeenMilliseconds ? null
+                : DeathBlow.Push(body: corpse, frame: frame, way: _way, offset: _offset);
     }
 
     /// <summary>
@@ -84,10 +89,11 @@ internal sealed class FoundationActorArt : IDisposable
     /// <summary>
     /// Gives the figure its turn: it shows the subject at a moment, a place and a layer above its parent's. The cursor
     /// is the live pointer of the local actor, and the target is what an archer without a public draw is about to shoot
-    /// at.
+    /// at. The rest is how the body lay when a figure last showed it.
     /// </summary>
     internal void Apply(EquipmentProjectionSubject subject, long elapsed, Vector2 at,
-            (double x, double y)? cursor, string? work = null, (double x, double y)? target = null, int layer = 0)
+            (double x, double y)? cursor, string? work = null, (double x, double y)? target = null, int layer = 0,
+            RigRest? rest = null)
     {
         _gateway.RequireThread();
         Place(at: at, layer: layer);
@@ -101,7 +107,21 @@ internal sealed class FoundationActorArt : IDisposable
 
         RigFrame frame = _motion.Advance(subject: subject, elapsed: elapsed, cursor: cursor,
                 work: subject.DiedAt.HasValue ? null : work, target: target);
-        (Beats, Rests, TurnedAt, Fallen) = (frame.Beats, frame.Rests, elapsed, subject.DiedAt.HasValue);
+        if (subject.DiedAt.HasValue && !_falls)
+        {
+            _falls = true;
+            _rig.Fall(fall: new RigFall
+            {
+                Push = _push ?? default,
+                Ground = (GroundY - at.Y) / RigWorldScale,
+                Offset = _offset,
+                Late = _push is null,
+                Rest = rest,
+            });
+        }
+
+        Move(subject: subject, elapsed: elapsed);
+        (Beats, TurnedAt, Fallen) = (frame.Beats, elapsed, subject.DiedAt.HasValue);
         _rig.Show(frame: frame);
         if (!subject.DiedAt.HasValue)
         {
@@ -109,10 +129,36 @@ internal sealed class FoundationActorArt : IDisposable
         }
     }
 
+    /// <summary>A body that is first drawn this long after the death was not seen falling, and lies there.</summary>
+    private const double SeenMilliseconds = 700;
+
+    /// <summary>The line of the ground in the pixels of the world, and how much larger the rig is drawn.</summary>
+    private const float GroundY = 540;
+    private const float RigWorldScale = 0.125f;
+
     private readonly Node2D _root;
     private readonly MainThreadGateway _gateway;
     private readonly RigActor _rig;
     private readonly RigMotion _motion;
+    private readonly double _offset;
     private ImmutableArray<EquipmentProjectionLayer> _layers;
     private bool _crowned;
+    private FallPush? _push;
+    private bool _falls;
+    private (double x, double y) _at;
+    private (double x, double y) _way;
+
+    /// <summary>
+    /// Remembers how the living character moves, in subunits in a millisecond. A body flies on in this way.
+    /// </summary>
+    private void Move(EquipmentProjectionSubject subject, long elapsed)
+    {
+        if (TurnedAt is { } last && elapsed > last && !subject.DiedAt.HasValue)
+        {
+            double passed = elapsed - last;
+            _way = ((_way.x + ((subject.At.x - _at.x) / passed)) / 2, (_way.y + ((subject.At.y - _at.y) / passed)) / 2);
+        }
+
+        _at = subject.At;
+    }
 }

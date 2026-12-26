@@ -55,7 +55,7 @@ internal sealed class RigMotion
     private const double FlinchPeak = 70;
     private const double GuardMilliseconds = 4000;
     private const double SpentGuardMilliseconds = 1200;
-    private const double FallBlend = 0.09;
+    private const double PainMilliseconds = 400;
     private const double StanceRate = 1.8;
     private const double GuardRate = 7;
 
@@ -80,7 +80,6 @@ internal sealed class RigMotion
     /// </summary>
     private double _slump;
     private double? _foughtAt;
-    private double _fallen;
 
     private RigFrame Live(EquipmentProjectionSubject subject, long elapsed, double delta, bool steady, RigAim aim,
             string? work)
@@ -156,41 +155,16 @@ internal sealed class RigMotion
     }
 
     /// <summary>
-    /// The end: the body goes down from whatever it did, over the collapse time, and what it held falls beside it. A
-    /// body that was dead before it was first seen lies there at once.
+    /// The end: from now on the physics moves the body. The face shows the pain for a moment, and then the eyes close.
     /// </summary>
-    private RigFrame Fall(EquipmentProjectionSubject subject, double died, long elapsed, double delta)
+    private static RigFrame Fall(EquipmentProjectionSubject subject, double died, long elapsed, double delta)
     {
-        double seek = Math.Clamp(value: (elapsed - died) / Math.Max(val1: 1, val2: _facts.CollapseMilliseconds),
-                min: 0, max: 1);
-        _fallen = _last is null || seek >= 1 ? 1 : Math.Min(val1: 1, val2: Math.Max(val1: _fallen, val2: _last.FullMix)
-                + (delta / FallBlend));
-        RigFrame last = _last ?? new RigFrame { UpperMix = 1 };
-        return last with
+        return new RigFrame
         {
             Facing = subject.Facing,
-            Width = 1,
-            Head = 1,
-            Act = RigNames.Death,
-            ActSeek = seek,
-            FullMix = _fallen,
-            BowDraw = 0,
-            Lean = last.Lean * (1 - _fallen),
-            Tired = last.Tired * (1 - _fallen),
-            Flinch = 0,
-            BowStage = RigNames.BowInactive,
-            Expression = seek < 0.7 ? RigNames.Pain : RigNames.Blink,
-            Tool = null,
-            Food = null,
-            LeftArrow = false,
-            RightArrow = false,
-            HideLeft = false,
-            HideRight = false,
-            PackFront = false,
-            Drop = Math.Clamp(value: (seek - 0.5) / 0.3, min: 0, max: 1),
-            Rests = seek >= 1,
+            Dead = true,
+            Expression = elapsed - died < PainMilliseconds ? RigNames.Pain : RigNames.Blink,
             Delta = delta,
-            Beats = [],
         };
     }
 
