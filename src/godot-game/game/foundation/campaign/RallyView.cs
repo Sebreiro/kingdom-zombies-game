@@ -14,7 +14,10 @@ internal sealed record RallyView
     /// <summary>Gets who would go, or how many are out while a squad is out.</summary>
     internal string Squad { get; init; } = "";
 
-    /// <summary>Gets the offer of the last line. It begins with the key only while the key does something.</summary>
+    /// <summary>
+    /// Gets the offer of the last line. It begins with the shipped key only while the key does something; on the screen
+    /// the button in use takes its place.
+    /// </summary>
     internal string Action { get; init; } = "";
 
     /// <summary>Gets the one reason that blocks the offer, or null.</summary>
@@ -32,6 +35,6 @@ internal sealed record RallyView
     /// <summary>Gets whether the message tells of a refusal.</summary>
     internal bool Refused { get; init; }
 
-    /// <summary>Gets whether E sends the command of the line now.</summary>
+    /// <summary>Gets whether the interaction sends the command of the line now.</summary>
     internal bool CanPress { get; init; }
 }

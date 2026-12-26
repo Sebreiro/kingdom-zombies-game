@@ -39,7 +39,7 @@ internal sealed record ControlBindings
     {
         return action switch
         {
-            ControlAction.Interact or ControlAction.Inventory => ControlContext.Both,
+            ControlAction.Interact or ControlAction.Inventory or ControlAction.Map => ControlContext.Both,
             ControlAction.Rotate or ControlAction.QuickMove or ControlAction.Split => ControlContext.Panel,
             _ => ControlContext.World,
         };
@@ -167,6 +167,7 @@ internal sealed record ControlBindings
             ControlAction.Food2 => new ControlBinding(primary: '2'),
             ControlAction.Food3 => new ControlBinding(primary: '3'),
             ControlAction.Food4 => new ControlBinding(primary: '4'),
+            ControlAction.Map => new ControlBinding(primary: 'M'),
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(action)),
         };
     }

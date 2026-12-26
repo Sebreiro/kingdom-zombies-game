@@ -5,6 +5,7 @@ using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Camp.Audio;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Campaign.Surfaces;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
@@ -33,12 +34,13 @@ internal sealed class RootCampaign : IDisposable
 
     /// <summary>Loads the pictures and creates the views over the given panels.</summary>
     internal RootCampaign(Control root, MainThreadGateway gateway, FoundationCampCopy copy, CampAudioRequests sounds,
-            Func<FoundationCoordinator?> coordinator, CampaignWorkspace workspace, Action changed)
+            Func<FoundationCoordinator?> coordinator, CampaignWorkspace workspace, ControlNames names,
+            Action changed)
     {
         gateway.RequireThread();
         Workspace = workspace;
         _context = new SurfaceContext(root: root, gateway: gateway, art: new CampaignArt(gateway: gateway), copy: copy,
-                coordinator: coordinator, workspace: workspace, sounds: sounds);
+                coordinator: coordinator, workspace: workspace, sounds: sounds, names: names);
         _backdrop = new BackdropView(context: _context);
         _portal = new PortalView(context: _context);
         _splash = new SplashView(context: _context);

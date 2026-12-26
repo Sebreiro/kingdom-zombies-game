@@ -46,7 +46,7 @@ The diagnostics of a test run have a `sounds` record: the last 32 character soun
 | Portals, their damage steps, destruction and ruin | [PortalView](../foundation/campaign/surfaces/PortalView.cs) | [PortalStage](../foundation/campaign/PortalStage.cs) |
 | Spit, splash, acid burst and stain | [SplashView](../foundation/campaign/surfaces/SplashView.cs) | [EffectLedger](../foundation/campaign/EffectLedger.cs) |
 | Rally flag and prompt | [RallyBanner](../foundation/campaign/surfaces/RallyBanner.cs), [RallyPanel](../foundation/campaign/surfaces/RallyPanel.cs) | [RallyPrompt](../foundation/campaign/RallyPrompt.cs) |
-| Strip at the bottom and the map (M) | [MapStrip](../foundation/campaign/surfaces/MapStrip.cs), [MapWindow](../foundation/campaign/surfaces/MapWindow.cs) | [MapModel](../foundation/campaign/MapModel.cs) |
+| Strip at the bottom and the map (action `Map`, shipped as M) | [MapStrip](../foundation/campaign/surfaces/MapStrip.cs), [MapWindow](../foundation/campaign/surfaces/MapWindow.cs) | [MapModel](../foundation/campaign/MapModel.cs) |
 | Victory card and defeat screen | [OutcomeCard](../foundation/campaign/surfaces/OutcomeCard.cs), [DefeatScreen](../foundation/campaign/surfaces/DefeatScreen.cs) | [OutcomeState](../foundation/campaign/OutcomeState.cs) |
 
 The layouts are made for a view of 1280 by 720 px. [ViewPlaces](../foundation/campaign/ViewPlaces.cs) moves the surfaces to their places in a window that is not 16:9.

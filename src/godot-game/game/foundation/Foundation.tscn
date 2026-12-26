@@ -100,7 +100,7 @@ mouse_filter = 2
 autowrap_mode = 2
 theme_override_colors/font_color = Color(0.957, 0.949, 0.91, 1)
 theme_override_font_sizes/font_size = 16
-text = "Move: A / D or Left / Right arrows. Esc: Menu."
+text = "Move: A / D or Left / Right arrows. M: Map. Esc: Menu."
 
 [node name="Menu" type="Control" parent="."]
 anchor_left = 0.5

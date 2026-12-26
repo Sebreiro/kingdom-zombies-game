@@ -11,7 +11,7 @@ using KingdomZombies.Foundation.Style;
 namespace KingdomZombies.Foundation.Campaign.Surfaces;
 
 /// <summary>
-/// Owns the prompt of the rally point, the node <c>RallyPanel</c>, and the one key that sends its command. The panel
+/// Owns the prompt of the rally point, the node <c>RallyPanel</c>, and the one button that sends its command. The panel
 /// only shows: it has no controls, takes no focus and lets the mouse through.
 /// </summary>
 internal sealed class RallyPanel : IDisposable
@@ -28,7 +28,9 @@ internal sealed class RallyPanel : IDisposable
         _art = null;
     }
 
-    /// <summary>Takes the key E before the camp window. The scene is read only from the first frame on.</summary>
+    /// <summary>
+    /// Takes the interaction before the camp window. The scene is read only from the first frame on.
+    /// </summary>
     internal RallyPanel(SurfaceContext context)
     {
         _context = context;
@@ -41,8 +43,8 @@ internal sealed class RallyPanel : IDisposable
     internal RallyReport? Report { get; private set; }
 
     /// <summary>
-    /// Shows the offer of the rally that E uses now. The prompt keeps following it behind an open panel, so a request
-    /// goes on there; only the wait after a changed offer stands still.
+    /// Shows the offer of the rally that an interaction uses now. The prompt keeps following it behind an open panel,
+    /// so a request goes on there; only the wait after a changed offer stands still.
     /// </summary>
     internal void Observe(CampaignViewFrame frame)
     {
@@ -56,7 +58,8 @@ internal sealed class RallyPanel : IDisposable
                 now: _now, shown: _shown);
         _prompt.Resolve(feedback: _context.Coordinator()?.CampActionFeedback is { } answer
                 ? (answer.sequence, answer.status, answer.replayed) : null, now: _now);
-        Draw(view: _shown ? _prompt.Show(now: _now) : null);
+        Draw(view: _shown && _prompt.Show(now: _now) is { } view
+                ? view with { Action = _context.Names.InText(text: view.Action) } : null);
         InventoryModelRect place = ViewPlaces.Low(frame: _frame, view: frame.View);
         _surface?.Position = new Vector2(x: place.X, y: place.Y);
         Report = _shown ? _prompt.Report(now: _now) : null;
@@ -96,7 +99,7 @@ internal sealed class RallyPanel : IDisposable
     private long _now;
 
     /// <summary>
-    /// Sends the shown command. The key is used whenever the rally wins, also when there is nothing to send, so no
+    /// Sends the shown command. The button is used whenever the rally wins, also when there is nothing to send, so no
     /// other window opens in place of a blocked offer.
     /// </summary>
     private bool Press()
@@ -234,7 +237,7 @@ internal sealed class RallyPanel : IDisposable
         }
     }
 
-    /// <summary>Gets the box of the action line. The accent edge shows only while E sends a command.</summary>
+    /// <summary>Gets the box of the action line. The accent edge shows only while the button sends a command.</summary>
     private StyleBoxFlat Box(bool usable)
     {
         _context.Gateway.RequireThread();

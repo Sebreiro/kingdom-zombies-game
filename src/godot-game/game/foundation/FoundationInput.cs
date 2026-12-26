@@ -82,6 +82,18 @@ internal sealed class FoundationInput
         return click;
     }
 
+    /// <summary>
+    /// Takes the waiting press of a mouse button once and gets the action it starts in the world. A player without the
+    /// world input, who watches the others, can only open the map.
+    /// </summary>
+    internal ControlAction? TakeAction(bool world, int button)
+    {
+        bool fresh = FreshPress && !_gameplay && world;
+        bool click = TakeClick(world: world, button: button);
+        ControlAction? action = Controls.Current.InWorld(code: button);
+        return click || (fresh && action is ControlAction.Map) ? action : null;
+    }
+
     internal static (decimal x, decimal y)? Aim(double localX, double localY, long origin, long ground)
     {
         double x = origin + localX * 1000 / 16;

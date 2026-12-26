@@ -33,7 +33,7 @@ internal sealed class ControlNames
     internal string? InText(string? text)
     {
         return text is null ? null : ControlCopy.Current(text: text, interact: Of(action: ControlAction.Interact),
-                inventory: Of(action: ControlAction.Inventory));
+                inventory: Of(action: ControlAction.Inventory), map: Of(action: ControlAction.Map));
     }
 
     /// <summary>
@@ -59,7 +59,6 @@ internal sealed class ControlNames
     /// <summary>Gets the name of the first button of an action, or null when it has none.</summary>
     private string? Of(ControlAction action)
     {
-        ControlBinding binding = Settings.Current.Of(action: action);
-        return (binding.Primary ?? binding.Secondary) is { } code ? Name(code: code) : null;
+        return Settings.Current.Of(action: action).First is { } code ? Name(code: code) : null;
     }
 }

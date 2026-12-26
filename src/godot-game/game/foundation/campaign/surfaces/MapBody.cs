@@ -64,9 +64,10 @@ internal sealed class MapBody : IDisposable
     }
 
     /// <summary>
-    /// Shows the content for a player number. Nothing happens for a content that is already shown. The scroll position
-    /// stays, because the scroll area stays. A new scroll area takes the place of the last one with its second look at
-    /// the map, because it knows its length only then.
+    /// Shows the content for a player number. Nothing happens for a content that is already shown, unless its note
+    /// names a button that the player changed since then. The scroll position stays, because the scroll area stays. A
+    /// new scroll area takes the place of the last one with its second look at the map, because it knows its length
+    /// only then.
     /// </summary>
     internal void Show(MapContent content, int slot)
     {
@@ -77,14 +78,17 @@ internal sealed class MapBody : IDisposable
         }
 
         int own = Math.Clamp(value: slot, min: 1, max: 4);
-        if (content == _shown && own == _slot)
+        string note = _context.Names.InText(text: _context.Copy.Text(id: MapModel.Note(content: content)));
+        if (content == _shown && own == _slot && StringComparer.Ordinal.Equals(x: note, y: _note))
         {
             return;
         }
 
         MapContent rows = MapModel.Rows(content: content);
-        if (_shown is null || rows != MapModel.Rows(content: _shown))
+        if (_shown is null || rows != MapModel.Rows(content: _shown)
+                || !StringComparer.Ordinal.Equals(x: note, y: _note))
         {
+            _note = note;
             Fill(content: content);
         }
 
@@ -114,6 +118,9 @@ internal sealed class MapBody : IDisposable
     /// <summary>The names of the players in the order of their rows.</summary>
     private readonly List<Label> _names = [];
     private MapContent? _shown;
+
+    /// <summary>The shown note, which can name the button of the map.</summary>
+    private string _note = "";
     private int _slot = 1;
     private MapLayout? _places;
     private ImmutableArray<InventoryModelRect> _legend = [];
@@ -136,8 +143,7 @@ internal sealed class MapBody : IDisposable
                 text: _context.Copy.Text(id: entry.text), width: MapLayout.LegendWidth - LegendPicture))];
         int[] legendRows = [.. legend.Chunk(size: MapLayout.LegendColumns).Select(selector: row =>
                 row.Max(selector: Height) + LegendSpace)];
-        Label note = Text(name: "Note", text: _context.Copy.Text(id: MapModel.Note(content: content)),
-                width: MapLayout.Body.Width - (2 * MapLayout.TextLine));
+        Label note = Text(name: "Note", text: _note, width: MapLayout.Body.Width - (2 * MapLayout.TextLine));
         ImmutableArray<MapMarker> lanes = MapModel.Lanes(content: content);
         var places = MapLayout.Of(names: portals.Select(selector: portal => Height(label: portal.label))
                 .DefaultIfEmpty().Max(), lanes: lanes.Length, legend: legendRows.Sum(), note: Height(label: note));

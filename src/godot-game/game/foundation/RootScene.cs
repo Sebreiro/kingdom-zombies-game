@@ -63,7 +63,7 @@ internal sealed class RootScene : IDisposable
                 submit: open => _ = coordinator()?.SubmitBag(open: open));
         _campaign = new RootCampaign(root: root, gateway: gateway, copy: copy, sounds: _camp.Sounds,
                 coordinator: coordinator, workspace: new CampaignWorkspace(panels: _bag, interrupt: _bag.Stop),
-                changed: TakeInput);
+                names: _names, changed: TakeInput);
         _hud = new FoundationHud(root: root, gateway: gateway, copy: copy, names: _names, open: () =>
         {
             if (_campaign.Workspace.Handle(command: InputWorkspaceCommand.Inventory))

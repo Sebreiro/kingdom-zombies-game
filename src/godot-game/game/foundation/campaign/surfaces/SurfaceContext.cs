@@ -2,6 +2,7 @@ using System;
 using Godot;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Camp.Audio;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 
@@ -11,7 +12,8 @@ namespace KingdomZombies.Foundation.Campaign.Surfaces;
 internal sealed class SurfaceContext
 {
     internal SurfaceContext(Control root, MainThreadGateway gateway, CampaignArt art, FoundationCampCopy copy,
-            Func<FoundationCoordinator?> coordinator, CampaignWorkspace workspace, CampAudioRequests sounds)
+            Func<FoundationCoordinator?> coordinator, CampaignWorkspace workspace, CampAudioRequests sounds,
+            ControlNames names)
     {
         Root = root;
         Gateway = gateway;
@@ -20,6 +22,7 @@ internal sealed class SurfaceContext
         Coordinator = coordinator;
         Workspace = workspace;
         Sounds = sounds;
+        Names = names;
     }
 
     internal Control Root { get; }
@@ -31,6 +34,9 @@ internal sealed class SurfaceContext
 
     /// <summary>Gets the interface sounds that wait for the next frame, shared with the camp window.</summary>
     internal CampAudioRequests Sounds { get; }
+
+    /// <summary>Gets the names of the buttons in use, for a text that names one.</summary>
+    internal ControlNames Names { get; }
 
     /// <summary>Gets the node of the running world, or null in the menu.</summary>
     internal Node2D? World()
