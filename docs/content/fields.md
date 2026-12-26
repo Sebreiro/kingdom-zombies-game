@@ -6047,7 +6047,7 @@ Source SHA256: `a1d82db2ecc13e60100a315dd5324353c4c5e4e2df31b8e2eb562cac82b65768
 
 ### src/godot-game/content/fixtures/world-states.json
 
-Source SHA256: `6944b980772b26a7f1a03a85ee673a565041739cccfaa51c9d21156e20aac960`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `31e825c5594b53e2acf2743520aaa123ee00394a7b955d2d4e2e4f6779caad89`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -7247,7 +7247,7 @@ Source SHA256: `6ed6e2ce2047c3044d0d7f3281f686e510f6fe8dfc4ba300a9ec8f7bdb38e6c2
 
 ### src/godot-game/content/packs/defenses.json
 
-Source SHA256: `7c771d90cc4edcca66fb6c9fd7a8173cee53e47e59afe352749295a513a39d0f`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `632eb05c2e219d13709709d3e5bc2003df031285ddbcf6bcac3e3d24823379ca`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -7301,6 +7301,7 @@ Source SHA256: `7c771d90cc4edcca66fb6c9fd7a8173cee53e47e59afe352749295a513a39d0f
 | `/parts/*/visiblePixels` | number | 24 |
 | `/parts/*/atlasRect` | array | complete children below |
 | `/parts/*/atlasRect/*` | number | 1 |
+| `/parts/*/emptyRows` | number | 2 |
 | `/parts/*/operations/*/box` | array | complete children below |
 | `/parts/*/operations/*/box/*` | number | 80 |
 | `/parts/*/operations/*/size` | array | complete children below |
@@ -8781,7 +8782,7 @@ Source SHA256: `e21c933b36bacd5f81206b33f7a9680bedd89bd5e580b12f5004ab212895d1f4
 
 ### src/godot-game/content/packs/ui-camp.json
 
-Source SHA256: `5b91a9a5e2abd0c594ea00a65068aea4034c53c95242a61adfa024901fd8a125`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `d6ef946fc430e7855f7596752e2399b50d0d5be1e1ac79841b7d327449191843`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -9184,7 +9185,7 @@ Source SHA256: `363335b66a1caa83e0bc655473b22e666252609f8f1ceeaa7fe1283806f08988
 
 ### src/godot-game/content/packs/ui-map-warnings.json
 
-Source SHA256: `bba4d91fea192c8c34249f5b6eabac5d2457b3e3af1086cc26c2a37c3af980aa`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `2111ed9c61a0eb68bacc205c100c0693610d3b54188612fad3c4d6fba357cd5d`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -10178,7 +10179,7 @@ Source SHA256: `8c2a51b0398edc691d071dfb11ed0f03adb30764938cc4f07eb6cfb956a1bd24
 
 ### src/godot-game/content/world/map.json
 
-Source SHA256: `f8104257ed7d016ee046165b074bf7265fa62c0c96b98a65a666c2ef192d4574`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `9052be5e05f05e875204fbfec465058d539fba635cebc8e444cab60a344dea22`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -10422,7 +10423,7 @@ Source SHA256: `f8104257ed7d016ee046165b074bf7265fa62c0c96b98a65a666c2ef192d4574
 
 ### src/godot-game/content/world/portal-assemblies.json
 
-Source SHA256: `8e461b5ef1e6f724f594bc4d9f1dac607ea267ba08a08e76076c84284f183838`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `af19713a9fde96e80e7d5fda9a45ccefb3c62b5cd8d460e4384fe6d7599bcc67`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
