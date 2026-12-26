@@ -7,6 +7,7 @@ using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
@@ -790,6 +791,24 @@ public sealed class RallyPromptTests
         (before.Id, before.X, after.X).ShouldBe(expected: ("rally.0", -160, -240));
     }
 
+    /// <summary>
+    /// Both apple trees beside the walls and every other plant stand behind a banner, and every character stands in
+    /// front of it. An archer of a tower shares its layer and enters the world later, so it is in front too.
+    /// </summary>
+    [Fact]
+    public void Banner_AmongPlantsAndPeople_StandsBetweenThem()
+    {
+        CampArtCatalog art = CampWorldCueTests.Packaged();
+        foreach (string plant in _plants)
+        {
+            art.MapNode(id: plant).ShouldNotBeNull(customMessage: plant).Z.ShouldBeLessThan(expected: RallyFlag.Layer,
+                    customMessage: plant);
+        }
+
+        CampArcher.Layer.ShouldBeGreaterThanOrEqualTo(expected: RallyFlag.Layer);
+        Math.Max(val1: CampArcher.Layer, val2: RallyFlag.Layer).ShouldBeLessThan(expected: Characters);
+    }
+
     /// <summary>A rally without a public row has no banner.</summary>
     [Fact]
     public void Banner_NoRow_IsGone()
@@ -803,6 +822,14 @@ public sealed class RallyPromptTests
 
     /// <summary>The sequence of the command that a test sends.</summary>
     private const long Sequence = 5;
+
+    /// <summary>The layer of zombies and fallen characters. Living survivors stand even further in front.</summary>
+    private const int Characters = 5;
+
+    /// <summary>The nodes of the plants in the clearing of the camp, where the first banners stand.</summary>
+    private static readonly string[] _plants = ["left.fruit.1.base", "left.fruit.1.stock.0", "left.berry.1.base",
+        "left.berry.1.stock.0", "right.fruit.1.base", "right.fruit.1.stock.0", "right.berry.1.base",
+        "right.berry.1.stock.0"];
 
     /// <summary>The roster of a plain run; no rule here reads it.</summary>
     private static readonly Lazy<FoundationSnapshot> _roster = new(valueFactory: () => SurvivorsMeleeTests.Start()

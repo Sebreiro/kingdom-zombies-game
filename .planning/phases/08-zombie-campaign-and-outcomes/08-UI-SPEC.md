@@ -402,7 +402,7 @@ All of it is drawn as children of the `Sky` control, behind the world, in this o
 
 ### Rally banner and prompt (UA-9, UA-10, UA-11)
 
-**Banner.** `banner-pole` with the `banner-0` to `banner-5` loop stands on the ground at the published rally position. It moves at once when the border moves. It looks the same on both sides and in every order state.
+**Banner.** `banner-pole` with the `banner-0` to `banner-5` loop stands on the ground at the published rally position. It moves at once when the border moves. It looks the same on both sides and in every order state. It stands in front of the plants and the structures and behind every character, the archer on the tower beside it included.
 
 **Which target E uses.**
 

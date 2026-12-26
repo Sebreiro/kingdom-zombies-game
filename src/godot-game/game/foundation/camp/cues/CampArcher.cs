@@ -13,6 +13,9 @@ namespace KingdomZombies.Foundation.Camp.Cues;
 /// </summary>
 internal sealed class CampArcher
 {
+    /// <summary>The layer of an archer: in front of the plants and the banner of a rally, behind the zombies.</summary>
+    internal const int Layer = 4;
+
     /// <summary>
     /// Gets the archer at one moment. A release starts the firing interval as the subject's strike; the strike keeps
     /// the last aim until it ends, so an archer whose target just fell finishes the shot. Without a target and a strike

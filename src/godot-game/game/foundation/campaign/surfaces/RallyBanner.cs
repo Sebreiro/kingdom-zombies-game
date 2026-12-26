@@ -67,9 +67,6 @@ internal sealed class RallyBanner : IDisposable
         _layer = null;
     }
 
-    /// <summary>The banners stand behind every character.</summary>
-    private const int BannerZ = 1;
-
     /// <summary>The upper left corners from the foot of the pole, in authored pixels.</summary>
     private static readonly Vector2 _pole = new(x: -19, y: -68);
     private static readonly Vector2 _cloth = new(x: -19, y: -66);
@@ -78,13 +75,18 @@ internal sealed class RallyBanner : IDisposable
     private readonly Dictionary<string, (Node2D root, Sprite2D cloth)> _banners = new(comparer: StringComparer.Ordinal);
     private Node2D? _layer;
 
+    /// <summary>
+    /// Gets the layer, which is the first node of the world: of two things on one layer the later node is in front, so
+    /// the cloth never covers the archer of the tower beside the rally.
+    /// </summary>
     private Node2D? Layer()
     {
         _context.Gateway.RequireThread();
         if (_layer is null && _context.World() is { } world)
         {
-            _layer = new Node2D { Name = "RallyBanners", ZIndex = BannerZ };
+            _layer = new Node2D { Name = "RallyBanners", ZIndex = RallyFlag.Layer };
             world.AddChild(node: _layer);
+            world.MoveChild(childNode: _layer, toIndex: 0);
         }
 
         return _layer;
