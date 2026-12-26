@@ -324,7 +324,7 @@ public sealed class SurvivorsInventoryInteractionTests
         return new InventoryModelItemPress(sequence: 1, item: 25, external: external, right: right, ctrlFlag: ctrlFlag,
                 ctrlHeld: ctrlHeld, shiftFlag: false, shiftHeld: shiftHeld, drawnToken: 4, externalToken: externalToken,
                 pending: pending, externalPending: false, externalKind: externalKind, freeSlot: freeSlot,
-                equipped: equipped);
+                equipped: equipped, doubled: false);
     }
 
     private static (InventoryItem bag, InventoryItem food) WithFood(FoundationSession session)

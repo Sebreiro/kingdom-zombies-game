@@ -233,6 +233,11 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     internal bool Input(InputEvent input)
     {
         _gateway.RequireThread();
+        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true, DoubleClick: false })
+        {
+            PanePointer.StartClick();
+        }
+
         if (!_model.Open)
         {
             return false;
