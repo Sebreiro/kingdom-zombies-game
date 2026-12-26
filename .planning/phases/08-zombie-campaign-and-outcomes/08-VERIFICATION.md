@@ -999,7 +999,7 @@ The enforcement check of the planning tool passed for all eight in plan 08-37, b
 | 08-30 | `FoundationInventoryWorkspace` calls `OutcomeCard.Covers` | Its `InventoryPanePointer` calls it, and so do `FoundationRoot` and `FoundationWorldInput` |
 | 08-33 | `CampaignConvergenceTests` uses `SurvivorsPublicationTests.Room` | It uses `SurvivorsPublicationTests.Session` |
 
-- **Cost of a game step** (target: median of 16 ms, U-09): met on the final code. Two runs on `6aa65dcc` on a quiet PC gave medians from 1.95 to 9.88 ms, `retreat-morning` 8.42 and 8.74 ms. No criterion of the specification names this number.
+- **Cost of a game step** (target: median of 16 ms, U-09): met on the final code. Two runs on `6aa65dcc` gave medians from 1.95 to 9.88 ms, `retreat-morning` 8.42 and 8.74 ms. The PC was not surely quiet, so the values are an upper limit. No criterion of the specification names this number.
 - **Not judged:** the link of 08-41 from the specification to the checksums in `pack-index.json`.
 - **Data flow:** each view reads the published world of the frame. No fixed or empty value was found in its place.
 

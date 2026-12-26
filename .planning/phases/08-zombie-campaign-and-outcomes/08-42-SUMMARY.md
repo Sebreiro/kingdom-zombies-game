@@ -227,7 +227,7 @@ Tasks 1 to 3 are done. Of task 4 the verification is done; the push, the text of
 
 - **No complete pass after the last repair.** The plan, AC-57 and step 8 of the local testing strategy ask for one. The creator chose the short rerun on 2026-12-26, because a complete pass takes too long.
 - **`verification.rules` did not run completely.** The plan wanted it at the end.
-- The cost of a game step, which 08-40 left to this plan, was measured after the summary was first written: `6aa65dcc`, quiet PC, two runs, medians from 1.95 to 9.88 ms, `retreat-morning` 8.42 and 8.74 ms. The target of 16 ms is met on the final code.
+- The cost of a game step, which 08-40 left to this plan, was measured after the summary was first written: `6aa65dcc`, two runs, while another session may have used the PC too, medians from 1.95 to 9.88 ms, `retreat-morning` 8.42 and 8.74 ms. The target of 16 ms is met on the final code.
 - **The phase is not marked as complete.** The verification ends with `human_needed`. By the rule for unattended runs such a phase is deferred to the creator.
 - The plan checks each line of the final runs for red rows. 24 rows have their newest pass in three runs that also had a red row. These runs have no such line; the page names them beside the lines.
 - The content rows moved behind the rows with a window, because they need a quiet PC.

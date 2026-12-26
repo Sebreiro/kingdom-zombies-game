@@ -510,7 +510,7 @@ One picture of the first pass took 164.7 ms. 149 ms of it lay after a finished p
 
 ### Cost of a game step
 
-The declaration above asks for the step cost of `retreat-morning` once more on a quiet PC. It was measured on `6aa65dcc` (the code of `e50653d3`), 2026-12-26, 17:13 to 17:14, in a Release build with the constant DEBUG, as in 08-44. The load of the PC before the two runs was 0 to 12 % and 1 to 39 %. `CampaignCostTests` passed with 47 of 47 tests in both runs.
+The declaration above asks for the step cost of `retreat-morning` once more on a quiet PC. It was measured on `6aa65dcc` (the code of `e50653d3`), 2026-12-26, 17:13 to 17:14, in a Release build with the constant DEBUG, as in 08-44. The load of the PC before the two runs was 0 to 12 % and 1 to 39 %. Another session built and tested until about 17:12 and again at 17:14, so the PC was not surely quiet. Load can only make a step slower, so the values are an upper limit. `CampaignCostTests` passed with 47 of 47 tests in both runs.
 
 | Scene | Median, run 1 | Median, run 2 | Slowest step, run 1 and 2 |
 | --- | --- | --- | --- |
