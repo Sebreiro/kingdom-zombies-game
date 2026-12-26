@@ -56,11 +56,15 @@ internal static class CrowdBudget
         return Math.Abs(value: x - camera) < SoundSpace.Audible;
     }
 
-    /// <summary>Gets the order to build in: the player's own character, then the nearest to the camera.</summary>
+    /// <summary>
+    /// Gets the order to build in: the player's own character, the characters of the other players, who have a label
+    /// over their heads, and then the nearest to the camera.
+    /// </summary>
     internal static IEnumerable<EquipmentProjectionSubject> Order(IEnumerable<EquipmentProjectionSubject> subjects,
             string? own, double camera)
     {
-        return subjects.OrderBy(keySelector: subject => StringComparer.Ordinal.Equals(x: subject.Id, y: own) ? 0 : 1)
+        return subjects.OrderBy(keySelector: subject => StringComparer.Ordinal.Equals(x: subject.Id, y: own) ? 0
+                : subject.Binding is not null ? 1 : 2)
                 .ThenBy(keySelector: subject => Math.Abs(value: subject.At.x - camera))
                 .ThenBy(keySelector: subject => subject.Id, comparer: StringComparer.Ordinal);
     }

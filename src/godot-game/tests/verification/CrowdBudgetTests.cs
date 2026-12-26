@@ -47,6 +47,23 @@ public sealed class CrowdBudgetTests
         }
     }
 
+    /// <summary>
+    /// The characters of the other players come right after the own one, so the label of a player who just joined does
+    /// not stand there without a body. Camp survivors and zombies follow, however near they are.
+    /// </summary>
+    [Fact]
+    public void Build_Order_PlayersComeBeforeTheCamp()
+    {
+        EquipmentProjectionSubject[] subjects = [Zombie(id: "near", x: 0), Player(id: "guest-2", x: 9000),
+            Zombie(id: "far", x: 12_000), Player(id: "guest-1", x: -3000), Player(id: "own", x: 20_000)];
+        foreach (string? own in new[] { "own", null })
+        {
+            CrowdBudget.Order(subjects: subjects, own: own, camera: 0).Select(selector: subject => subject.Id)
+                    .ShouldBe(expected: own is null ? ["guest-1", "guest-2", "own", "near", "far"]
+                            : ["own", "guest-1", "guest-2", "near", "far"]);
+        }
+    }
+
     /// <summary>A frame always builds one figure, and the next ones only while less than 3 ms are spent.</summary>
     [Theory]
     [InlineData(0, 0, true)]
@@ -203,9 +220,9 @@ public sealed class CrowdBudgetTests
                 crowned: false, hostile: true, movement: "walk");
     }
 
-    private static EquipmentProjectionSubject Player()
+    private static EquipmentProjectionSubject Player(string id = "survivor-01", double x = 0)
     {
-        return new EquipmentProjectionSubject(id: "survivor-01", body: "CH-01", at: (0, 0), facing: 1, layers: [],
+        return new EquipmentProjectionSubject(id: id, body: "CH-01", at: (x, 0), facing: 1, layers: [],
                 crowned: true, hostile: false, movement: "idle")
         {
             Binding = "peer.2",
