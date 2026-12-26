@@ -1,7 +1,7 @@
 {
   "id": "fields-items-combat",
   "schemaVersion": 1,
-  "sourceSha256": "c8f390fb6ae38bd6b6d15cad7b517776318894bcd1f7614e8bc9d458c53abae2",
+  "sourceSha256": "ba8ec07ffdf272fbf7f3b85c0f292b90c634f809af796bd924a54890c334f977",
   "sourceStatus": "Proposed balance, not playtested; confirmed defaults retain their source status",
   "files": [
     {
@@ -17239,9 +17239,9 @@
           "unit": "health/hit",
           "default": 12,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0,
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "Source section 4.3"
@@ -17261,8 +17261,8 @@
           "unit": "seconds",
           "default": 3,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 600,
             "integer": false
           },
           "dependencies": [
@@ -17283,9 +17283,10 @@
           "unit": "u",
           "default": 16,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 24,
+            "integer": true,
+            "follows": "Change /projectiles/1/targetRangeUnits too: both hold the same value. The highest value is how far the spit flies, which is /projectiles/1/speedUnitsPerSecond times /projectiles/1/lifetimeSeconds."
           },
           "dependencies": [
             "Source section 4.3"
@@ -17305,9 +17306,10 @@
           "unit": "stamina/attack",
           "default": 6,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 66.666,
+            "integer": false,
+            "follows": "The highest value is /common/stamina of content/config/zombies.json divided by /load/maximumActionCostMultiplier of content/config/survivors.json."
           },
           "dependencies": [
             "Source section 4.3"
@@ -18016,8 +18018,9 @@
           "default": 11.2,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": false
+            "maximum": 39.062,
+            "integer": false,
+            "follows": "A value above 0 is at least 0.001. With the highest value an arrow still flies as far as /rally/archerFiringUnits of content/config/portals-assaults.json and /targeting/threatDistanceUnits of content/config/zombies.json."
           },
           "dependencies": [
             "Source section 4.3"
@@ -18259,9 +18262,10 @@
           "unit": "u/second",
           "default": 8,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": false
+            "minimum": 5.334,
+            "maximum": 1000,
+            "integer": false,
+            "follows": "The spit must fly at least as far as /attacks/6/reachUnits: the distance is /projectiles/1/speedUnitsPerSecond times /projectiles/1/lifetimeSeconds."
           },
           "dependencies": [
             "Source section 4.3"
@@ -18282,8 +18286,8 @@
           "default": 0,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": false
+            "maximum": 0,
+            "integer": true
           },
           "dependencies": [
             "Source section 4.3"
@@ -18303,9 +18307,10 @@
           "unit": "seconds",
           "default": 3,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": false
+            "minimum": 2,
+            "maximum": 600,
+            "integer": false,
+            "follows": "The spit must fly at least as far as /attacks/6/reachUnits: the distance is /projectiles/1/speedUnitsPerSecond times /projectiles/1/lifetimeSeconds."
           },
           "dependencies": [
             "Source section 4.3"
@@ -18325,9 +18330,10 @@
           "unit": "u",
           "default": 16,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 24,
+            "integer": true,
+            "follows": "Change /attacks/6/reachUnits too: both hold the same value. The highest value is how far the spit flies, which is /projectiles/1/speedUnitsPerSecond times /projectiles/1/lifetimeSeconds."
           },
           "dependencies": [
             "Source section 4.3"
@@ -19526,8 +19532,8 @@
           "unit": "attackers",
           "default": 6,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1000,
             "integer": true
           },
           "dependencies": [
@@ -19548,8 +19554,8 @@
           "unit": "attackers",
           "default": 3,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1000,
             "integer": true
           },
           "dependencies": [

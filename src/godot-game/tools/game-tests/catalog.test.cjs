@@ -267,6 +267,16 @@ test('changed native character sources select only their real active appearance 
 
 // World actors are instances of the generated rig scenes, so the generator and its scenes are world appearance too: a
 // change to either selects what a change to the rig scenes together with the world rig code selects.
+test('DesktopLock_Change_SelectsTheControlsThatTakeIt', () => {
+  const catalog = loadCatalog(root);
+  const chosen = file => select(catalog, {mode: 'phase-end', value: 8, changes: ['src/godot-game/tools/' + file]}).selected
+    .map(row => row.id).filter(id => id.includes('.runner.'));
+  const controls = ['integrity', 'processes', 'repeatability'].map(name => 'gameplay-checks.runner.' + name);
+  assert.deepEqual(chosen('gameplay-checks/desktop-lock.cjs').sort(), [...controls,
+    ...['integrity', 'processes', 'repeatability', 'timing', 'tracer'].map(name => 'lan-checks.runner.' + name)].sort());
+  assert.deepEqual(chosen('gameplay-checks/windows-input.ps1').sort(), controls);
+});
+
 test('RigGenerator_Change_SelectsTheRigSceneAndWorldAppearanceRows', () => {
   const catalog = loadCatalog(root);
   const pick = files => ids(select(catalog, {mode: 'phase-end', value: 8,
@@ -347,6 +357,57 @@ test('HandoffActivation_PhaseEnd_SelectsOwner7RowsAndLaterPhasesOnlyWhenAffected
     ['asset-pipeline.UIH.UI-FORMS-CONTROLS.error']);
 });
 
+const campaignIds = handoffRegister['8'].map(id => 'asset-pipeline.' + id);
+
+test('HandoffActivation_Owner8_RunsElevenExactHubRowsInCampaignInspection', () => {
+  const catalog = loadCatalog(root);
+  const rows = catalog.cases.filter(row => /\.UIH\.(?:WORLD-ITEM|UI-FIXTURE)-PREVIEW\./.test(row.id));
+  const populated = rows.filter(row => row.id.endsWith('.populated'));
+  const active = rows.filter(row => !populated.includes(row));
+  assert.equal(campaignIds.length, 11);
+  assert.deepEqual(ids(active), campaignIds);
+  assert.deepEqual(active.map(row => row.order), [1047, 1048, 1049, 1051, 1052, 1091, 1092, 1093, 1095, 1096, 1097]);
+  const order = new Map(require('../asset-pipeline/required-cases.json').renderedCases
+    .map(item => [item.id, item.order]));
+  for (const [index, row] of active.entries()) {
+    assert.equal(row.legacyId, handoffRegister['8'][index]);
+    assert.equal(row.order, order.get(row.legacyId));
+    assert.deepEqual([row.owner, row.status, row.adapter], [8, 'required', 'scenario'], row.id);
+    assert.deepEqual([row.group, row.runGroup, row.driver], ['campaign.inspection', 'campaign.inspection',
+      'src/godot-game/tests/scenarios/campaign-inspection.cjs'], row.id);
+    assert.deepEqual([row.tier, row.needsGameWindow, row.importance], [3, true, 'High'], row.id);
+    assert.equal(row.scenario, '.planning/phases/04-asset-production/04-SCENARIOS.md');
+    assert.equal(row.procedure, 'src/godot-game/tools/asset-pipeline/check.cjs');
+    assert.deepEqual(row.requirements, ['ASSET-04']);
+    assert.deepEqual(row.roles, ['inspection-hub']);
+    assert.deepEqual(row.tags, ['asset-handoff', 'inspection', 'asset-rendered']);
+    assert.deepEqual(row.inputs, ['src/godot-game/tests/scenarios/survivors-inspection.cjs',
+      'src/godot-game/tools/asset-pipeline/evidence.cjs', 'src/godot-game/tools/asset-pipeline/content.cjs',
+      'src/godot-game/tools/gameplay-checks/rendered.cjs', 'src/godot-game/game/project.godot',
+      'src/godot-game/game/KingdomZombies.csproj']);
+    assert.equal(row.phaseEnd, undefined, row.id);
+    assert.equal(row.sourceIds, undefined, row.id);
+    assert(typeof row.freshProcessReason === 'string' && row.freshProcessReason.length > 0, row.id);
+  }
+  assert.deepEqual(ids(select(catalog, {mode: 'group', value: 'campaign.inspection'}).selected), campaignIds);
+  assert.deepEqual(populated.map(row => [row.id, row.owner, row.status, row.adapter]),
+    ['WORLD-ITEM', 'UI-FIXTURE'].map(name =>
+      ['asset-pipeline.UIH.' + name + '-PREVIEW.populated', 11, 'planned', 'asset-pipeline']));
+});
+
+test('HandoffActivation_PhaseEnd_SelectsOwner8Rows', () => {
+  const catalog = loadCatalog(root);
+  const chosen = (value, changes) => select(catalog, {mode: 'phase-end', value, changes}).selected
+    .filter(row => campaignIds.includes(row.id));
+  const due = chosen(8, []);
+  assert.deepEqual(ids(due), campaignIds);
+  assert(due.every(row => row.reason === 'due in this phase'), due.map(row => row.reason).join());
+  assert.deepEqual(chosen(9, []), []);
+  const changed = chosen(9, ['src/godot-game/tests/scenarios/campaign-inspection.cjs']);
+  assert.deepEqual(ids(changed), campaignIds);
+  assert(changed.every(row => row.reason === 'declared input changed'), changed.map(row => row.reason).join());
+});
+
 test('HandoffActivation_OtherOwners_KeepTheirRowsAndGroups', () => {
   const catalog = loadCatalog(root);
   const byId = new Map(catalog.cases.map(row => [row.id, row]));
@@ -363,7 +424,7 @@ test('HandoffActivation_OtherOwners_KeepTheirRowsAndGroups', () => {
   const original = new Map(require('../asset-pipeline/required-cases.json').renderedCases
     .map(item => [item.id, 'asset-pipeline.' + (item.runGroup ?? item.group)]));
   const hubRows = [];
-  for (const owner of ['5', '8', '9']) {
+  for (const owner of ['5', '9']) {
     for (const id of handoffRegister[owner].filter(legacyId => legacyId !== 'rendered.hub-navigation')) {
       const rows = catalog.cases.filter(row => row.id === 'asset-pipeline.' + id);
       assert.equal(rows.length, 1, id);
@@ -374,8 +435,7 @@ test('HandoffActivation_OtherOwners_KeepTheirRowsAndGroups', () => {
   }
   assert.deepEqual(handoffRegister['5'].filter(id => !hubRows.includes(id)),
     ['heldout.H29', 'heldout.H30', 'heldout.H32']);
-  assert.equal(hubRows.length, handoffRegister['5'].length - 3 + handoffRegister['8'].length
-    + handoffRegister['9'].length);
+  assert.equal(hubRows.length, handoffRegister['5'].length - 3 + handoffRegister['9'].length);
   const forms = catalog.cases.filter(row => row.id.includes('UI-FORMS-CONTROLS'));
   assert.equal(forms.length, 6);
   assert.equal(new Set(ids(forms)).size, 6);
@@ -678,6 +738,234 @@ test('CampCatalog_Groups_DeclareRenderedGroups', () => {
   assert.equal(inRun('camp.lan', 'required').length, 4);
   assert.equal(inRun('camp.lan.four-player', 'planned').length, 4);
   assert.equal(catalog.cases.filter(row => row.runGroup === 'camp.lan.four-player').length, 4);
+});
+
+// The headless rows of the campaign have the tag campaign. The tag camp belongs to the rows of the camp economy.
+const campaignProcedure = '.planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md';
+const campaignDrivers = {
+  'campaign.headless': ['src/godot-game/tests/scenarios/campaign-headless.cjs', ['solo']],
+  'campaign.headless.lan': ['src/godot-game/tests/scenarios/campaign-headless-lan.cjs',
+    ['host', 'guest-1', 'guest-2', 'guest-3']],
+};
+// The place of a row in its group and what it proves.
+const campaignContract = {
+  nights: [1, ['WORLD-03', 'ZOMB-03', 'ZOMB-04', 'ZOMB-08'], ['A-02']],
+  sources: [2, ['ZOMB-04', 'ZOMB-06', 'ZOMB-07'], ['A-02', 'A-35']],
+  defenders: [3, ['ZOMB-05', 'ZOMB-03'], ['A-34']],
+  retaliation: [4, ['ZOMB-06', 'ZOMB-07'], ['A-34', 'A-35']],
+  archetypes: [5, ['ZOMB-01', 'COMBAT-07'], ['A-31', 'A-32']],
+  belongings: [6, ['ZOMB-02', 'COMBAT-04'], ['A-14', 'A-26', 'A-32']],
+  retreat: [7, ['ZOMB-08'], ['A-02', 'A-36']],
+  barriers: [8, ['WORLD-01', 'WORLD-02'], ['A-17', 'A-33']],
+  assault: [9, ['ARMY-01', 'ARMY-02'], ['A-37', 'A-16']],
+  returns: [10, ['ARMY-03'], ['A-37']],
+  defeat: [11, ['RUN-05'], ['A-07']],
+  victory: [12, ['RUN-06', 'RUN-07'], ['A-08', 'A-09']],
+  exploration: [13, ['WORLD-01'], ['A-17', 'A-33']],
+  'lan.start': [1, ['WORLD-01', 'ZOMB-03'], ['A-01', 'A-02']],
+  'lan.waves': [2, ['ZOMB-05', 'ZOMB-06', 'ZOMB-07'], ['A-34', 'A-35']],
+  'lan.orders': [3, ['ARMY-02'], ['A-37']],
+  'lan.outcomes': [4, ['RUN-07'], ['A-08', 'A-09']],
+  'lan.exploration': [5, ['WORLD-01'], ['A-33']],
+};
+const campaign = catalog => catalog.cases.filter(row => row.tags.includes('campaign'));
+
+test('CampaignCatalog_HeadlessRows_MatchDriversAndContract', () => {
+  const catalog = loadCatalog(root);
+  assert(catalog.cases.some(row => row.runGroup === 'campaign.headless'));
+  const owned = [...catalog.requirementOwners].filter(([, owner]) => owner === 8).map(([id]) => id);
+  for (const [runGroup, [driver, roles]] of Object.entries(campaignDrivers)) {
+    const rows = select(catalog, {mode: 'group', value: 'campaign.headless'}).selected
+      .filter(row => row.runGroup === runGroup);
+    assert.deepEqual(ids(rows), Object.keys(require(path.join(root, driver)).cases), runGroup);
+    for (const row of rows) {
+      assert.deepEqual([row.owner, row.status, row.adapter, row.group, row.tier, row.needsGameWindow, row.importance,
+        row.phaseEnd], [8, 'required', 'scenario', 'campaign.headless', 2, false, 'High', true], row.id);
+      assert.deepEqual(row.tags, ['campaign', 'headless'], row.id);
+      assert.deepEqual([row.procedure, row.driver, row.roles], [campaignProcedure, driver, roles], row.id);
+      assert(typeof row.rationale === 'string' && row.rationale.length > 20, row.id);
+      assert(row.requirements.length > 0 && row.requirements.every(id => owned.includes(id)), row.id);
+      assert(row.sourceIds.length > 0 && row.sourceIds.every(id => /^A-\d\d$/.test(id) && catalog.sources.has(id)),
+        row.id);
+      const page = fs.readFileSync(path.join(root, campaignProcedure), 'utf8');
+      assert(page.includes('`' + row.id + '`'), row.id + ' stands on the scenario page');
+    }
+  }
+  assert.deepEqual(ids(campaign(catalog).filter(row => row.tags.includes('headless'))).sort(),
+    Object.keys(campaignContract).map(name => 'campaign.headless.' + name).sort());
+  for (const [name, [order, requirements, sourceIds]] of Object.entries(campaignContract)) {
+    const row = catalog.cases.find(entry => entry.id === 'campaign.headless.' + name);
+    assert.deepEqual([row?.order, row?.requirements, row?.sourceIds], [order, requirements, sourceIds], name);
+  }
+});
+
+// The rows with a window: the same page, no phaseEnd, and one owned viewport for each run group.
+const campaignRendered = {
+  'campaign.solo': ['src/godot-game/tests/scenarios/campaign-solo.cjs', ['solo'], ['campaign', 'rendered',
+    'solo-rendered', 'inspection']],
+  'campaign.lan': ['src/godot-game/tests/scenarios/campaign-lan.cjs', ['host', 'guest-1'], ['campaign', 'rendered', 'lan',
+    'solo-rendered', 'inspection']],
+};
+const fourPlayer = '.four-player';
+const campaignRenderedContract = {
+  'solo.map': [1, ['WORLD-01', 'WORLD-03'], ['A-17']],
+  'solo.night': [2, ['WORLD-03', 'ZOMB-04'], ['A-02']],
+  'solo.portal': [3, ['ZOMB-07'], ['A-34']],
+  'solo.rally': [4, ['ARMY-02', 'ARMY-03'], ['A-37']],
+  'solo.victory': [5, ['RUN-06'], ['A-08']],
+  'solo.defeat': [6, ['RUN-05', 'RUN-07'], ['A-07', 'A-09']],
+  'solo.expanded': [7, ['ARMY-02', 'RUN-05', 'RUN-06'], ['A-08']],
+  'lan.night': [1, ['ZOMB-04'], ['A-02']],
+  'lan.rally': [2, ['ARMY-02', 'ARMY-03'], ['A-37']],
+  'lan.outcomes': [3, ['RUN-07'], ['A-08', 'A-09']],
+};
+
+test('CampaignCatalog_RenderedRows_MatchDriversAndContract', () => {
+  const catalog = loadCatalog(root);
+  const {groupLimit} = require('./scenario-group.cjs');
+  const owned = [...catalog.requirementOwners].filter(([, owner]) => owner === 8).map(([id]) => id);
+  const page = fs.readFileSync(path.join(root, campaignProcedure), 'utf8');
+  const rendered = campaign(catalog).filter(row => row.tags.includes('rendered') && row.status === 'required');
+  assert.deepEqual(ids(rendered).sort(), Object.keys(campaignRenderedContract).map(name => 'campaign.' + name).sort());
+  for (const [group, [file, roles, tags]] of Object.entries(campaignRendered)) {
+    const driver = require(path.join(root, file));
+    const rows = select(catalog, {mode: 'group', value: group}).selected;
+    assert.deepEqual(ids(rows), Object.keys(driver.cases).filter(id => !id.endsWith(fourPlayer)), group);
+    for (const row of rows) {
+      assert.deepEqual([row.owner, row.status, row.adapter, row.group, row.tier, row.needsGameWindow, row.importance,
+        row.phaseEnd], [8, 'required', 'scenario', group, 3, true, 'High', undefined], row.id);
+      assert.deepEqual(row.tags, tags, row.id);
+      assert.deepEqual([row.procedure, row.driver, row.roles], [campaignProcedure, file, roles], row.id);
+      assert(row.freshProcessReason?.length > 20 && row.rationale?.length > 20, row.id);
+      assert(row.requirements.length > 0 && row.requirements.every(id => owned.includes(id)), row.id);
+      assert(row.sourceIds.length > 0 && row.sourceIds.every(id => catalog.sources.has(id)), row.id);
+      assert(page.includes('`' + row.id + '`'), row.id + ' stands on the scenario page');
+      const [order, requirements, sourceIds] = campaignRenderedContract[row.id.replace('campaign.', '')];
+      assert.deepEqual([row.order, row.requirements, row.sourceIds], [order, requirements, sourceIds], row.id);
+    }
+    for (const runGroup of new Set(rows.map(row => row.runGroup))) {
+      const chosen = ids(rows.filter(row => row.runGroup === runGroup));
+      assert.equal(groupLimit(driver, chosen), driver.budgetMs(chosen) + 5 * 60_000, runGroup);
+    }
+  }
+});
+
+const campaignLan = (catalog, status) => catalog.cases.filter(row => row.group === 'campaign.lan' && row.status === status);
+
+test('CampaignCatalog_RenderedLan_HostAndOneGuestOnly', () => {
+  const catalog = loadCatalog(root);
+  const required = campaignLan(catalog, 'required');
+  assert.deepEqual(ids(required), ['night', 'rally', 'outcomes'].map(name => 'campaign.lan.' + name));
+  for (const row of required) {
+    assert.deepEqual([row.roles, row.runGroup, row.variantOf], [['host', 'guest-1'], 'campaign.lan', undefined], row.id);
+  }
+  const phaseEnd = ids(select(catalog, {mode: 'phase-end', value: 8, changes: []}).selected);
+  assert(ids(required).every(id => phaseEnd.includes(id)), 'the phase end runs them');
+});
+
+test('CampaignCatalog_FourPlayerVariants_StayPlannedForPhaseEleven', () => {
+  const catalog = loadCatalog(root);
+  const variants = campaignLan(catalog, 'planned');
+  assert.deepEqual(ids(variants), ids(campaignLan(catalog, 'required')).map(id => id + fourPlayer));
+  for (const row of variants) {
+    assert.deepEqual([row.owner, row.runGroup, row.variantOf, row.tier, row.phaseEnd], [11, 'campaign.lan' + fourPlayer,
+      row.id.slice(0, -fourPlayer.length), 3, undefined], row.id);
+    assert.deepEqual(row.roles, ['host', 'guest-1', 'guest-2', 'guest-3'], row.id);
+    for (const word of ['Phase 11', '06-CONTEXT D-49', 'U-11', 'U-22']) assert(row.rationale.includes(word), row.id);
+    assert.throws(() => select(catalog, {mode: 'case', value: row.id}), /SELECTION_PLANNED/);
+    for (const query of [{mode: 'full'}, {mode: 'phase-end', value: 8, changes: ['src/godot-game/core/']}]) {
+      assert(!ids(select(catalog, query).selected).includes(row.id), row.id + ' ' + query.mode);
+    }
+  }
+});
+
+// The table on the scenario page gives each rendered check of the UI contract to a window row or to a test class.
+const checkNames = [...Array.from({length: 13}, (_, index) => String(index + 1)), 'Backstop', 'Backstop', 'Backstop'];
+function checkTable(page, rows, classes) {
+  const [, section = ''] = page.split('### From rendered check to row');
+  const lines = section.split(/\r?\n/).filter(line => /^\| (?:\d+ |Backstop:)/.test(line));
+  const names = lines.map(line => /^\| (\d+|Backstop)/.exec(line)[1]);
+  if (names.join() !== checkNames.join()) return 'the table lists the checks ' + names.join();
+  for (const line of lines) {
+    const [, check, places] = line.split('|').map(cell => cell.trim());
+    if (/planned: \d\d-\d\d/.test(places)) return check + ' is still open';
+    const named = [...places.matchAll(/`(campaign\.[a-z.-]+|[A-Z]\w+Tests)`/g)].map(([, name]) => name);
+    if (!named.length && places !== 'every campaign window row') return check + ' has no row';
+    const wrong = named.find(name => !rows.includes(name) && !classes.includes(name));
+    if (wrong) return check + ' names no existing ' + wrong;
+  }
+  return null;
+}
+
+test('CampaignChecks_EachRenderedCheck_HasARow', () => {
+  const page = fs.readFileSync(path.join(root, campaignProcedure), 'utf8');
+  const rows = ids(campaign(loadCatalog(root)).filter(row => row.tags.includes('rendered') && row.status === 'required'));
+  const classes = fs.readdirSync(path.join(root, 'src/godot-game/tests/verification'))
+    .filter(name => name.endsWith('Tests.cs')).map(name => name.slice(0, -3));
+  assert.equal(checkTable(page, rows, classes), null);
+  assert(rows.length > 0, 'the word "every" needs rows');
+  assert.match(checkTable(page.replace(/^\| 9 .*\n/m, ''), rows, classes), /lists the checks/);
+  assert.match(checkTable('', rows, classes), /lists the checks/);
+  assert.match(checkTable(page, rows.filter(id => id !== 'campaign.solo.portal'), classes),
+    /names no existing campaign\.solo\.portal/);
+  assert.match(checkTable(page, rows, classes.filter(name => name !== 'MapViewTests')), /names no existing MapViewTests/);
+  assert.match(checkTable(page.replace('| `campaign.lan.night` |', '| `campaign.lan.night` (planned: 00-00) |'), rows, classes),
+    /is still open/);
+});
+
+test('CampaignCatalog_Requirements_CoverAllNineteen', () => {
+  const catalog = loadCatalog(root);
+  const owned = [...catalog.requirementOwners].filter(([, owner]) => owner === 8).map(([id]) => id).sort();
+  assert.equal(owned.length, 19);
+  assert.deepEqual([...new Set(campaign(catalog).flatMap(row => row.requirements))].sort(), owned);
+});
+
+test('CampaignCatalog_Impact_SelectsCampaignRows', () => {
+  const catalog = loadCatalog(root);
+  for (const row of campaign(catalog)) delete row.phaseEnd;
+  const stored = ids(campaign(catalog).filter(row => row.status === 'required'));
+  assert(stored.length > 0);
+  for (const file of [campaignProcedure, 'src/godot-game/core/campaign/RunCampaign.cs',
+    'src/godot-game/game/foundation/campaign/CampaignSounds.cs', 'src/godot-game/game/content/config/zombies.json',
+    'src/godot-game/game/content/text/en.json', 'src/godot-game/game/content/world/map.json',
+    'src/godot-game/game/content/packs/text-data.json', 'src/godot-game/tests/scenarios/campaign-headless.cjs',
+    'src/godot-game/tools/lan-checks/network.cjs', 'src/godot-game/game/assets/ui/camp/last-camp.svg',
+    'src/godot-game/tools/interface-art/generate.cjs', 'src/godot-game/tools/building-art/generate.cjs',
+    'src/godot-game/game/assets/buildings/camp-buildings.svg',
+    'src/godot-game/game/content/packs/camp-buildings.json']) {
+    const chosen = select(catalog, {mode: 'phase-end', value: 9, changes: [file]}).selected
+      .filter(row => row.tags.includes('campaign'));
+    assert.deepEqual(ids(chosen), stored, file);
+    assert(chosen.every(row => row.reason === 'declared input changed'
+      || row.reason.startsWith('affected by ') && row.reason.includes('campaign')), file);
+  }
+  const other = select(catalog, {mode: 'phase-end', value: 9, changes: [campProcedure]}).selected;
+  assert(!other.some(row => row.tags.includes('campaign')));
+});
+
+// U-11: a changed table, schema or specification runs the six checks of the data.
+test('CampaignCatalog_AssetData_ConfigSchemaAndSpecificationSelectSixCases', () => {
+  const catalog = loadCatalog(root);
+  const six = ids(catalog.cases.filter(row => row.tags.includes('asset-data')));
+  assert.deepEqual(six, ['foundation', 'items-combat', 'economy', 'world', 'zombies', 'remaining']
+    .map(name => 'asset-pipeline.data.' + name));
+  const pick = file => ids(select(catalog, {mode: 'phase-end', value: 9, changes: [file]}).selected);
+  for (const file of ['src/godot-game/game/content/config/zombie-loot.json',
+    'src/godot-game/game/content/schema/fields-foundation.json', 'specs/0.1/initial-spec.md']) {
+    const chosen = pick(file);
+    assert(six.every(id => chosen.includes(id)), file);
+  }
+  const code = pick('src/godot-game/core/campaign/RunCampaign.cs');
+  assert(six.every(id => !code.includes(id)), 'code selects no data case');
+});
+
+test('CampaignCatalog_ReleaseRows_StayPlanned', () => {
+  const catalog = loadCatalog(root);
+  const release = ['A-01', 'A-02', 'A-07', 'A-08', 'A-09', 'A-14', 'A-16', 'A-17', 'A-26', 'A-31', 'A-32', 'A-33',
+    'A-36', 'A-37'];
+  assert.deepEqual(ids(catalog.cases.filter(row => /^A-\d\d$/.test(row.id) && row.owner === 8)), release);
+  assert(catalog.cases.filter(row => release.includes(row.id)).every(row => row.status === 'planned'));
+  assert(campaign(catalog).every(row => !/A-\d\d/.test(row.id)));
 });
 
 // Phase 7 rendered rows (07-28): owner 7, tier 3, no phaseEnd (OQ5), one driver per run group, A-IDs only as

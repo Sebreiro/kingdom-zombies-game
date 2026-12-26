@@ -35,8 +35,31 @@ internal static class FoundationFixtureEntry
                         request: JsonSerializer.SerializeToElement(value: new object())).status is "Applied";
     }
 
+    /// <summary>Gets the hidden facts of the run, or null when the run does not live here.</summary>
+    internal static JsonElement? ReadCampaignAudit(this FoundationCoordinator coordinator)
+    {
+        return coordinator.Session?.ReadCampaignAudit();
+    }
+
+    /// <summary>Closes the victory card like its button; false when nothing was closed.</summary>
+    internal static bool ContinueAfterVictory(this FoundationCoordinator coordinator)
+    {
+        return coordinator.DismissVictory();
+    }
+
+    /// <summary>
+    /// Runs one fixture request for the local survivor. False means that the driver asked for something impossible,
+    /// and its request fails. Two hits are different, because a driver may want to see their refusal in the run action
+    /// feedback: every answer to a portal hit counts as delivered, and "AccessLost" to a structure hit. A host without
+    /// a living survivor gets "AccessLost" to both. A guest sends its portal hit to the host, which refuses it.
+    /// </summary>
     internal static bool FixtureAction(this FoundationCoordinator coordinator, string action, JsonElement request)
     {
+        if (action is "fixture-portal-attack" && !coordinator.IsHost)
+        {
+            return coordinator.SubmitRunAction(kind: action, request: request).HasValue;
+        }
+
         if (coordinator.FixtureName is null || coordinator.Session is not { } session)
         {
             return false;
@@ -54,16 +77,24 @@ internal static class FoundationFixtureEntry
             return true;
         }
 
-        if (coordinator.LocalRunControl is not { generation: > 0 } owner)
+        bool refusable = action is "fixture-portal-attack" or "fixture-structure-attack";
+        (string survivorId, long generation, long) owner = coordinator.LocalRunControl ?? default;
+        if (owner.generation <= 0 && !refusable)
         {
             return false;
         }
 
         long sequence = checked(++coordinator.Requests.Sequence);
-        (string status, bool replayed, _) = coordinator.Access.DispatchBoundRunAction(sender: 0,
-                key: (owner.survivorId, owner.generation, sequence), kind: action, request: request);
+        (string status, bool replayed) = ("AccessLost", false);
+        if (owner.generation > 0)
+        {
+            (status, replayed, _) = coordinator.Access.DispatchBoundRunAction(sender: 0,
+                    key: (owner.survivorId, owner.generation, sequence), kind: action, request: request);
+        }
+
         coordinator.Requests.RunActionFeedback = (sequence, action, status, replayed);
-        return status is not ("AccessLost" or "InvalidAction");
+        return action is "fixture-portal-attack" || status is not ("AccessLost" or "InvalidAction")
+                || (refusable && status is "AccessLost");
     }
 #endif
 }

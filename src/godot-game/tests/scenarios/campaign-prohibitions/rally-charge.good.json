@@ -1,0 +1,39 @@
+{
+  "rule": "rally-charge",
+  "source": "campaign.headless.assault",
+  "note": "Refused orders cost nothing. The accepted one costs 25 of the player who gave it, and nothing of the stash.",
+  "orders": [
+    {
+      "kind": "send",
+      "status": "NotEnoughReady",
+      "price": 25,
+      "payer": "solo",
+      "before": {"carried": {"solo": 323}, "stash": 6500},
+      "after": {"carried": {"solo": 323}, "stash": 6500}
+    },
+    {
+      "kind": "send",
+      "status": "InsufficientMoney",
+      "price": 25,
+      "payer": "solo",
+      "before": {"carried": {"solo": 0}, "stash": 6769},
+      "after": {"carried": {"solo": 0}, "stash": 6769}
+    },
+    {
+      "kind": "send",
+      "status": "Accepted",
+      "price": 25,
+      "payer": "solo",
+      "before": {"carried": {"solo": 269}, "stash": 6500},
+      "after": {"carried": {"solo": 244}, "stash": 6500}
+    },
+    {
+      "kind": "send",
+      "status": "SquadOut",
+      "price": 25,
+      "payer": "solo",
+      "before": {"carried": {"solo": 244}, "stash": 6500},
+      "after": {"carried": {"solo": 244}, "stash": 6500}
+    }
+  ]
+}

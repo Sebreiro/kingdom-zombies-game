@@ -1,7 +1,7 @@
 {
   "id": "fields-foundation",
   "schemaVersion": 1,
-  "sourceSha256": "c8f390fb6ae38bd6b6d15cad7b517776318894bcd1f7614e8bc9d458c53abae2",
+  "sourceSha256": "ba8ec07ffdf272fbf7f3b85c0f292b90c634f809af796bd924a54890c334f977",
   "sourceStatus": "Proposed balance, not playtested; confirmed defaults retain their source status",
   "files": [
     {
@@ -20,7 +20,6 @@
             "startingSurvivors": 6,
             "playerLimit": 4,
             "recruitedSurvivorCap": 100,
-            "activeZombieCap": 300,
             "livingWildlifeCap": 24,
             "defaultMap": "EN-01",
             "initialDay": 1,
@@ -409,28 +408,6 @@
             "document": "specs/0.1/initial-spec.md",
             "section": "6.4",
             "evidence": "### 6.4 Main-building recruitment"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "run.activeZombieCap",
-          "path": "/activeZombieCap",
-          "type": "number",
-          "meaning": "Maximum simultaneous active zombies",
-          "unit": "zombies",
-          "default": 300,
-          "allowed": {
-            "minimum": 0.000001,
-            "maximum": 100000,
-            "integer": true
-          },
-          "dependencies": [
-            "Source section 9.6"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "9.6",
-            "evidence": "### 9.6 Population and spawning limits"
           },
           "referenceKind": "none"
         },
@@ -5902,7 +5879,7 @@
             "stageOriginIndex": 0,
             "stageBoundary": "dawn",
             "firstScheduledNight": 2,
-            "regularWavesPerLivingPortalPerNight": 1,
+            "regularWavesPerSelectedPortalPerNight": 1,
             "graceSuppressesProvocation": false,
             "graceSuppressesRetaliation": false,
             "activeGamePauses": false,
@@ -6174,11 +6151,11 @@
           "referenceKind": "none"
         },
         {
-          "id": "time.regularWavesPerLivingPortalPerNight",
-          "path": "/regularWavesPerLivingPortalPerNight",
+          "id": "time.regularWavesPerSelectedPortalPerNight",
+          "path": "/regularWavesPerSelectedPortalPerNight",
           "type": "number",
-          "meaning": "Regular wave count per surviving portal on eligible nights",
-          "unit": "waves/portal/night",
+          "meaning": "Regular wave count per selected source portal on eligible nights",
+          "unit": "waves/source/night",
           "default": 1,
           "allowed": {
             "minimum": 0.000001,
@@ -6579,7 +6556,7 @@
                 "3",
                 "4"
               ],
-              "map": "Tab",
+              "map": "M",
               "closePanelOrMenu": "Escape",
               "scope": "local-preferences",
               "remappable": true,
@@ -7737,7 +7714,7 @@
               "3",
               "4"
             ],
-            "map": "Tab",
+            "map": "M",
             "closePanelOrMenu": "Escape",
             "scope": "local-preferences",
             "remappable": true,
@@ -8210,10 +8187,10 @@
           "type": "string",
           "meaning": "Expand/minimize map binding",
           "unit": "binding",
-          "default": "Tab",
+          "default": "M",
           "allowed": {
             "choices": [
-              "Tab"
+              "M"
             ]
           },
           "dependencies": [

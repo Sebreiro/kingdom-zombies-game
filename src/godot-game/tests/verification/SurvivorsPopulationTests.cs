@@ -51,7 +51,7 @@ public sealed class SurvivorsPopulationTests
         for (int players = 1; players <= 4; players++)
         {
             var session = FoundationSession.CreateFromResources(sessionId: "run", playerId: "host",
-                    actorId: "host-wire", read: ReadFixture);
+                    actorId: "host-wire", secret: "run", read: ReadFixture);
             RunSurvivor[] survivors = [.. session.Population.Survivors];
             RunInventory inventory = session.Inventory;
             for (int player = 2; player <= players; player++)
@@ -227,7 +227,7 @@ public sealed class SurvivorsPopulationTests
         occupied.Count.ShouldBe(expected: 487);
 
         var configured = FoundationSession.CreateFromResources(sessionId: "configured", playerId: "host",
-                actorId: "host-wire", read: ReadVariation);
+                actorId: "host-wire", secret: "configured", read: ReadVariation);
         (configured.Population.Survivors[0].Health, configured.Population.Survivors[0].Stamina)
                 .ShouldBe(expected: (99.75m, 100.125m));
         configured.Inventory.Items.Where(predicate: item => item.DefinitionId is "IT-01")
@@ -287,7 +287,7 @@ public sealed class SurvivorsPopulationTests
 
     private static FoundationSession Start()
     {
-        return new FoundationSession(sessionId: "run", playerId: "host", actorId: "host-wire");
+        return new FoundationSession(sessionId: "run", playerId: "host", actorId: "host-wire", secret: "run");
     }
 
     private static bool Add(FoundationSession session, int player)

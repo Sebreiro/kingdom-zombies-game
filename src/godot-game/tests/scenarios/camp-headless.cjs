@@ -10,9 +10,10 @@ const path = require('node:path');
 const network = require('../../tools/lan-checks/network.cjs');
 const {lines} = require('../../tools/lan-checks/rendered.cjs');
 const native = require('./survivors-headless.cjs');
+const {copy} = require('./survivors-rendered.cjs');
 
 const {key, current, actor, own, nearby, external, item, wait, observe, launch, seed, evidence, inject, receipt,
-  framesAfter, begin, endRun} = native.helpers;
+  recordsAfter, framesAfter, begin, endRun} = native.helpers;
 
 const NearStepMs = 1000;
 const MeleeStepMs = 300;
@@ -77,13 +78,10 @@ function nextStep(elapsed, target, edges = [], options = {}) {
 // Every committed frame of a peer after `before`, consumed in order and reduced as it arrives, so a long span keeps
 // only what its judge needs. A frame number missing between reads fails closed with FRAME_SPAN_GAP.
 function stream(state, peer, before, reduce = row => row) {
-  let next = (before?.frame ?? 0) + 1;
+  const read = recordsAfter(peer, before);
   const rows = [];
   const pull = () => {
-    for (const row of lines(path.join(peer.directory, 'frames.ndjson'))) {
-      if (row.frame < next) continue;
-      if (row.frame !== next) throw new Error('FRAME_SPAN_GAP frame ' + next + ' missing before ' + row.frame);
-      next += 1;
+    for (const row of read()) {
       if (!row.survivors?.World) continue;
       assert.equal(row.pid, peer.pid, 'frame pid');
       assert.equal(row.nonce, state.nonce, 'frame nonce');
@@ -179,8 +177,9 @@ function summary(row) {
 
 const world = row => row.survivors.World;
 const camp = row => {
-  const {Clock, Sites, Portals, Plants, Wildlife, People, Guards, CampEvents, Works} = world(row);
-  return {Clock, Sites, Portals, Plants, Wildlife, People, Guards, CampEvents, Works};
+  const {Clock, Outcome, Explored, Portals, Rallies, Sites, Plants, Wildlife, People, Guards, CampEvents, Works}
+    = world(row);
+  return {Clock, Outcome, Explored, Portals, Rallies, Sites, Plants, Wildlife, People, Guards, CampEvents, Works};
 };
 const person = (row, id) => world(row).People.find(entry => entry.Id === id);
 const site = (row, id) => world(row).Sites.find(entry => entry.Id === id);
@@ -213,10 +212,11 @@ function cueEntries(frames) {
   return entries;
 }
 
-const members = ['Clock', 'Sites', 'Portals', 'Plants', 'Wildlife', 'People', 'Guards', 'Works'];
+const members = ['Clock', 'Outcome', 'Explored', 'Portals', 'Rallies', 'Sites', 'Plants', 'Wildlife', 'People',
+  'Guards', 'Works'];
 
 // The newest host Elapsed that every role has a frame for, with the public camp collections compared there. The
-// CampEvents compare by Id. The first difference fails with CAMP_CONVERGENCE <member>.
+// CampEvents compare by Id. The first difference, or a member that no frame has, fails with CAMP_CONVERGENCE <member>.
 function convergence(framesByRole) {
   const roles = Object.keys(framesByRole);
   assert(roles.length >= 2, 'convergence needs at least two roles');
@@ -228,7 +228,9 @@ function convergence(framesByRole) {
   const rows = byElapsed.map(map => map.get(elapsed));
   for (const member of members) {
     const first = JSON.stringify(world(rows[0])[member]);
-    if (rows.some(row => JSON.stringify(world(row)[member]) !== first)) throw new Error('CAMP_CONVERGENCE ' + member);
+    if (first === undefined || rows.some(row => JSON.stringify(world(row)[member]) !== first)) {
+      throw new Error('CAMP_CONVERGENCE ' + member);
+    }
   }
   const events = row => JSON.stringify([...world(row).CampEvents].sort((a, b) => a.Id - b.Id));
   if (rows.some(row => events(row) !== events(rows[0]))) throw new Error('CAMP_CONVERGENCE CampEvents');
@@ -500,15 +502,20 @@ async function clock(state) {
   const dawnStock = new Map(config.map.plants.map(plant => [plant.id, plant.dawnStock]));
   assert.equal(openingWorld.Plants.length, config.map.plants.length);
   for (const plant of openingWorld.Plants) assert.equal(plant.Stock, dawnStock.get(plant.Id), plant.Id);
-  // The warning is a pure function of the committed clock, and it appears in the last 30 s of daylight.
-  let warned = 0;
+  // The text and the warning are pure functions of the committed clock: the warning appears in the last 30 s of
+  // daylight, and no text names a remaining time.
+  const remaining = row => row.Clock.PhaseEndsAt - row.Elapsed;
+  const shownTexts = new Set();
   for (const row of rows.filter(entry => entry.campClock)) {
-    const {Night, RemainingMilliseconds, Warning} = row.campClock;
-    assert.equal(Warning, !Night && RemainingMilliseconds > 0 && RemainingMilliseconds <= 30_000,
-      'warning at frame ' + row.frame);
-    if (Warning) warned++;
+    const {Day, Night, Stage} = row.Clock;
+    const warning = !Night && remaining(row) > 0 && remaining(row) <= 30_000;
+    const id = Night ? 'camp.clock.night' : warning ? 'campaign.clock.night-close' : 'camp.clock.day';
+    assert.deepEqual(row.campClock, {Day, Night, Stage, Warning: warning, Text: copy(id, {day: Day, stage: Stage})},
+      'clock at frame ' + row.frame);
+    shownTexts.add(id);
   }
-  assert(warned > 0, 'the night warning was shown');
+  assert.deepEqual([...shownTexts].sort(), ['camp.clock.day', 'camp.clock.night', 'campaign.clock.night-close'],
+    'daylight, the night warning and the night were shown');
   const events = [...ledger(rows).values()];
   const nightfalls = events.filter(event => event.Kind === 'Nightfall');
   const dawns = events.filter(event => event.Kind === 'Dawn');
@@ -531,7 +538,7 @@ async function clock(state) {
   assert.equal(last.Wildlife.length, config.run.livingWildlifeCap, 'wildlife raised to the living cap');
   for (const id of wildlifeIds) assert(last.Wildlife.includes(id), 'day-1 animal kept ' + id);
   for (const plant of last.Plants) assert.equal(plant.Stock, dawnStock.get(plant.Id), 'refilled ' + plant.Id);
-  const warning = rows.filter(row => row.campClock?.Warning).map(row => row.campClock.RemainingMilliseconds);
+  const warning = rows.filter(row => row.campClock?.Warning).map(remaining);
   return evidence(state, 'camp.headless.clock', [peer], {first, opening, warning: {frames: warning.length,
     first: warning[0], last: warning.at(-1)}, nightfall: nightfalls[0], dawn2: dawns[0], ledger: events, cues,
   wildlife: {day1: [...wildlifeIds], day2: last.Wildlife}, steps: state.steps});
@@ -661,10 +668,12 @@ async function recruitPress(state, peer) {
 const barracksId = 'left.barracks.1';
 const barracksPlaces = config => tierOf(config, 'main-1').places + tierOf(config, 'barracks-1').places;
 
-// Orders the barracks from its site panel, west of the reach of the main building, and walks back to the fire.
+// Orders the barracks from its site panel and walks back to the fire. The player stands between the reach of the main
+// building and the reach of the rally, which is 9 u from the main building while the side has no wall. Beyond the
+// barracks the rally would be nearer, and E would belong to it.
 async function orderBarracks(state, peer, config) {
   const x = siteX(config, barracksId);
-  await standAt(state, peer, x - 1800, x - 800, 'stand at ' + barracksId);
+  await standAt(state, peer, x + 800, x + 1800, 'stand at ' + barracksId);
   await openSite(state, peer, barracksId);
   const order = await siteOrder(state, peer, 'camp-build');
   assert.equal(order.charged, tierOf(config, 'barracks-1').price, 'barracks price');
@@ -1287,26 +1296,40 @@ async function stashIds(state, peer) {
   }
 }
 
-// The rows plus every item up to three container levels below them, read through workspace windows of `scope`.
+// The rows plus every item up to three container levels below them, read through workspace windows of `scope`. The
+// game opens at most `MaximumWindows` at once, so many containers are read in parts, each with the way that leads to it.
+const MaximumWindows = 16;
 async function nestedIds(state, peer, scope, top) {
   const rows = [...top];
-  let opened = [];
+  const paths = new Map(top.map(entry => [entry.Id, []]));
+  const opened = new Set();
+  const own = scope === 'own';
   for (let depth = 0; depth < 3; depth++) {
-    const containers = rows.filter(entry => entry.StorageWidth > 0).map(entry => entry.Id)
-      .filter(id => !opened.includes(id));
-    if (!containers.length) break;
-    opened = [...opened, ...containers];
-    const own = scope === 'own';
-    await inject(state, peer, {action: 'survivors-workspace', own: own ? opened : [], external: own ? [] : opened});
-    const windows = await sample(state, peer, row => opened.every(id => Object.entries(row.survivors.Views)
-      .some(([name, view]) => name.startsWith(scope + '.') && view.Header.ContainerId === id)), 'nested ' + scope);
-    for (const [name, view] of Object.entries(windows.survivors.Views)) {
-      if (!name.startsWith(scope + '.')) continue;
-      for (const entry of view.Rows) if (!rows.some(known => known.Id === entry.Id)) rows.push(entry);
+    const waiting = rows.filter(entry => entry.StorageWidth > 0 && !opened.has(entry.Id)).map(entry => entry.Id);
+    if (!waiting.length) break;
+    while (waiting.length) {
+      const batch = new Set();
+      while (waiting.length && new Set([...batch, ...paths.get(waiting[0]), waiting[0]]).size <= MaximumWindows) {
+        const id = waiting.shift();
+        for (const step of [...paths.get(id), id]) batch.add(step);
+        opened.add(id);
+      }
+      const ids = [...batch];
+      await inject(state, peer, {action: 'survivors-workspace', own: own ? ids : [], external: own ? [] : ids});
+      const windows = await sample(state, peer, row => ids.every(id => Object.entries(row.survivors.Views)
+        .some(([name, view]) => name.startsWith(scope + '.') && view.Header.ContainerId === id)), 'nested ' + scope);
+      for (const [name, view] of Object.entries(windows.survivors.Views)) {
+        if (!name.startsWith(scope + '.')) continue;
+        for (const entry of view.Rows) {
+          if (paths.has(entry.Id)) continue;
+          rows.push(entry);
+          paths.set(entry.Id, [...paths.get(view.Header.ContainerId) ?? [], view.Header.ContainerId]);
+        }
+      }
     }
   }
   await inject(state, peer, {action: 'survivors-workspace', own: [], external: []});
-  return rows.map(({Id, DefinitionId, Quantity}) => ({Id, DefinitionId, Quantity}));
+  return rows.map(({Id, DefinitionId, Quantity, Condition}) => ({Id, DefinitionId, Quantity, Condition}));
 }
 
 async function hauling(state) {
@@ -1648,14 +1671,20 @@ async function walls(state) {
   assert.deepEqual([site(completed, wallId).Tier, site(completed, wallId).Health], [1, tier.maximumHealth]);
   const bordered = await waitCamp(state, peer, row => world(row).CampLeft === wall, 'border at the wall',
     {limitMs: 5000});
-  // The warrior: an unemployed survivor takes the job at the fire, then guards the completed wall.
+  // Two warriors: unemployed survivors take the job at the fire. The post of the right refuge is nearer than the post at
+  // the wall, so the first one goes right; the second one goes to the side with fewer warriors and guards the wall.
   await closeSite(state, peer);
   await toMain(state, peer);
   await openCamp(state, peer);
+  const flank = await employ(state, peer, 'melee-warrior');
   const warrior = await employ(state, peer, 'melee-warrior');
   await closeCamp(state, peer);
   const guarding = await waitCamp(state, peer, row => person(row, warrior)?.Activity === 'Guarding'
     && person(row, warrior).TargetId === wallId, 'the warrior guards ' + wallId, {limitMs: 120_000});
+  // The post of a refuge is 3 u inside its edge, and a warrior stops within 3 u of its post.
+  const flanked = await waitCamp(state, peer, row => person(row, flank)?.Activity === 'Guarding'
+    && person(row, flank).TargetId === null && Math.abs(xOf(row, flank) - (refuge - 3000)) <= 3000
+    && actor(row, flank).Movement === 'idle', 'the first warrior guards the right refuge', {limitMs: 60_000});
   // The player waits east of the wall contact and within its reach for the shots and the rebuild.
   await standAt(state, peer, wall + 1500, wall + 2500, 'stand east of ' + wallId);
   const shots = await volley(state, peer, wallId, 20, allEast(wall), 'wall shots',
@@ -1721,7 +1750,8 @@ async function walls(state) {
   frames.stop();
   const evidenceRecord = {first, withdrawn, workers, reach, build: {status: build.status, feedback: build.feedback,
     charged: build.charged}, frame: site(framed, wallId), completed: site(completed, wallId),
-  border: world(bordered).CampLeft, warrior, guarding: person(guarding, warrior), shots,
+  border: world(bordered).CampLeft, warrior, guarding: person(guarding, warrior),
+  flank: {...person(flanked, flank), X: xOf(flanked, flank)}, shots,
   destroyed: site(destroyed, wallId), fallen: {CampLeft: world(fallen).CampLeft, guard: person(fallen, warrior)},
   rebuild: {status: rebuild.status, charged: rebuild.charged, payments}, reframed: site(reframed, wallId),
   rebuilt: site(rebuilt, wallId), selector: {reach: both.campWindow.Reach, listed: listed.campWindow,
@@ -2168,8 +2198,8 @@ async function clearing(state) {
     'Clearing workers on ' + one);
   assert(rows.at(-1).Plants.some(entry => entry.Id === 'left.berry.2'), 'the clearing keeps its plant');
   const portals = world(current(peer)).Portals;
-  assert.equal(portals.find(entry => entry.Id === 'left.portal.1').Active, false);
-  assert.equal(portals.find(entry => entry.Id === 'left.portal.2').Active, true);
+  assert.equal(typeof portals.find(entry => entry.Id === 'left.portal.1').DestroyedAt, 'number');
+  assert.equal(portals.find(entry => entry.Id === 'left.portal.2').DestroyedAt, null);
   // The second clearing: started 2-10 s before nightfall, stopped by it with retained work, resumed after dawn.
   const lead = nightfall - elapsedOf(working2);
   assert(lead >= 2000 && lead <= 10_000, 'workers start 2-10 s before nightfall: ' + lead);
@@ -2741,9 +2771,10 @@ async function craft(state, peer, product) {
   return row;
 }
 
+// The player stands between the main building and the workshop, because the rally of the right side is behind it.
 async function openBench(state, peer, config) {
   const x = siteX(config, workshopId);
-  await standAt(state, peer, x + 800, x + 1800, 'stand at the workshop');
+  await standAt(state, peer, x - 1800, x - 800, 'stand at the workshop');
   await openSite(state, peer, workshopId);
   return settled(state, peer, 'bench');
 }
@@ -3214,6 +3245,7 @@ const tracked = cases => Object.fromEntries(Object.entries(cases).map(([id, run]
 
 module.exports = {
   open: native.open, reset, close: state => native.close(state), budgetMs,
+  endFiles: native.endFiles,
   cases: tracked({
     'camp.headless.clock': clock,
     'camp.headless.sales': sales,
@@ -3246,5 +3278,5 @@ module.exports = {
     fetchTool, giveTool, onlyWorkersWork, holds, lacks, barracksId, sawmillId, workshopId, workOf, judgeInside,
     judgePlaces, judgeNight, judgeCalm, judgeAlarm, judgeSawmill, finishedOf, judgeBench, judgeWorkers,
     judgeForaging, judgeJobLimits, judgePick, judgeGuardWeapons, benchTile, craft, openBench, orderBuilding,
-    siteStands, ringBell, bellReady, takeItems, compact},
+    siteStands, ringBell, bellReady, takeItems, compact, inventoryIds, stashIds},
 };

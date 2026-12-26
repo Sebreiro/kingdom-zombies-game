@@ -225,6 +225,15 @@ internal sealed class FoundationCampSites
     }
 
     /// <summary>
+    /// Gets whether the drawn rows of the site list stay. Other sites or labels need new rows, but while the player
+    /// holds a button they wait: a row acts on the release and only if it also got the press (U-63).
+    /// </summary>
+    internal static bool KeepsChoices(string? drawn, string shown, bool held)
+    {
+        return drawn is not null && (held || StringComparer.Ordinal.Equals(x: drawn, y: shown));
+    }
+
+    /// <summary>
     /// Gets the right-docked site panel frame (UA-4): 448 px wide at the right edge of the delivered workspace frame,
     /// with its top and height, so at 1280x720 it is (808, 112, 448, 528) and ends 8 px above the HUD action row.
     /// </summary>

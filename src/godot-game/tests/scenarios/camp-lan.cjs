@@ -16,9 +16,9 @@ const views = require('./camp-building-views.cjs');
 const {draws} = require('../../tools/lan-checks/rendered.cjs');
 const solo = require('./camp-solo.cjs');
 const {shot, hintFits, panelRules, toMain, openCamp, selectTab, withdrawMoney, walkTo, openSite, escapeSite, activate,
-  typeText, eventsSince, record, stopRecording, oneCuePerEvent, crew, mainUpgrade, selectJob, personShows, survivorName,
-  campFull, peopleHeader, campContent, sitePanels, rowInView, jobLine, jobToggle, listed, jobsMatch, content, readPanel,
-  craftPath, orderProduct} = solo.helpers;
+  typeText, eventsSince, record, stopRecording, oneCuePerEvent, cuesReady, crew, mainUpgrade, selectJob, personShows,
+  survivorName, campFull, peopleHeader, campContent, sitePanels, rowInView, jobLine, jobToggle, listed, jobsMatch,
+  content, readPanel, craftPath, orderProduct} = solo.helpers;
 const {key, actor} = run;
 
 const pair = ['host', 'guest-1'];
@@ -113,9 +113,10 @@ async function startCamp(state, mode, people = null) {
 // The public camp collections of one frame, after the privacy check every judged frame passes.
 function publicRow(row) {
   campPrivacy([row]);
-  const {Elapsed, Clock, Sites, Portals, Plants, Wildlife, People, Guards, CampEvents, Works} = row.survivors.World;
-  return {frame: row.frame, survivors: {World: {Elapsed, Clock, Sites, Portals, Plants, Wildlife, People, Guards,
-    CampEvents, Works}}};
+  const {Elapsed, Clock, Outcome, Explored, Portals, Rallies, Sites, Plants, Wildlife, People, Guards, CampEvents,
+    Works} = row.survivors.World;
+  return {frame: row.frame, survivors: {World: {Elapsed, Clock, Outcome, Explored, Portals, Rallies, Sites, Plants,
+    Wildlife, People, Guards, CampEvents, Works}}};
 }
 
 // Waits (at least 10 000 ms, no latency bound) until every peer holds a frame at one common host Elapsed after now,
@@ -354,6 +355,7 @@ async function purchase(state, id) {
       && personShows(draw, recruit, survivorName(camp7.person(row, recruit))), 'the host lists the recruit',
     listed.drawFrame - 1);
     for (let count = 0; count < places; count++) {
+      await cuesReady(state, host, rows.host, ['Recruited', 'Payment'], 'host recruit ' + count);
       const now = await run.committed(host, (row, draw) => !row.campWindow?.InFlight && (campFull(row, draw)
         || header(row)?.Population < header(row)?.PopulationCap && !!enabledAt(draw, recruitButton)),
       'Buy recruit is on or the camp is full');
@@ -712,7 +714,7 @@ function budgetMs(ids) {
 const bodies = {purchase, sales, sites, buildings};
 
 module.exports = {open: context => run.open(context, rolesFor(context.selectedCases ?? [])), reset: run.reset,
-  close: run.close, budgetMs, cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix =>
+  close: run.close, budgetMs, endFiles: run.endFiles, cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix =>
     Object.entries(bodies).map(([name, body]) => ['camp.lan.' + name + suffix, async state => {
       try { return await body(state, 'camp.lan.' + name + suffix); } finally { stopRecording(state); }
     }])))),

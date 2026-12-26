@@ -1,15 +1,22 @@
+using KingdomZombies.Core.Camp.Duty;
+
 namespace KingdomZombies.Core.Camp;
 
 /// <summary>The per-survivor decision context: the bundle updated by earlier survivors and the phase.</summary>
 internal sealed record CampPolicyContext
 {
-    /// <summary>Creates a context.</summary>
-    internal CampPolicyContext(CampBundle candidate, CampInterval interval, bool night, long? nightfallAt)
+    /// <summary>
+    /// Creates a context. The people of one decide pass share one haul board; without a board the context makes its
+    /// own.
+    /// </summary>
+    internal CampPolicyContext(CampBundle candidate, CampInterval interval, bool night, long? nightfallAt,
+            HaulBoard? board = null)
     {
         Candidate = candidate;
         Interval = interval;
         Night = night;
         NightfallAt = nightfallAt;
+        Board = board ?? new HaulBoard();
     }
 
     /// <summary>Gets the step's candidate bundle.</summary>
@@ -23,4 +30,7 @@ internal sealed record CampPolicyContext
 
     /// <summary>Gets the Nightfall instant inside this step, or null.</summary>
     internal long? NightfallAt { get; }
+
+    /// <summary>Gets the haul choices shared by the people of one decide pass.</summary>
+    internal HaulBoard Board { get; }
 }

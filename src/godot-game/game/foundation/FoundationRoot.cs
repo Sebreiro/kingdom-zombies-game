@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Godot;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Automation;
+using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Campaign.Surfaces;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;
@@ -22,6 +23,7 @@ public sealed partial class FoundationRoot : Control
         _scene = new RootScene(root: this, gateway: _gateway, input: _input, coordinator: () => _coordinator,
                 workspace: () => WorkspaceInput, leave: ReturnToMenu, quit: Quit);
         WorkspaceInput = _scene.Workspace;
+        _choice = new OutcomeChoice(leave: ReturnToMenu, start: Enter);
     }
 
     /// <summary>Connects guarded callbacks and starts in the ordinary menu.</summary>
@@ -42,7 +44,7 @@ public sealed partial class FoundationRoot : Control
         GetNode<Button>(path: "Menu/Sound").Pressed += _scene.OpenSound;
         GetNode<Button>(path: "Menu/Controls").Pressed += _scene.OpenControls;
         GetNode<Button>(path: "Browser/JoinAddress").Pressed += JoinAddress;
-        string profileDirectory = ProfileDirectory();
+        string profileDirectory = RootPlaces.ProfileDirectory();
         _scene.Restore(directory: profileDirectory);
         _services = new FoundationServices(identity: new LocalProfileService(directory: profileDirectory),
                 discovery: new LanDiscoveryService(), connection: () => new EnetConnectionService(gateway: _gateway));
@@ -74,7 +76,7 @@ public sealed partial class FoundationRoot : Control
                     echo: received.Echo);
         }
 
-        bool handled = _scene.Route(input: @event);
+        bool handled = _choice.Waits && @event is not InputEventMouseMotion || _scene.Route(input: @event);
         if (handled)
         {
             GetViewport().SetInputAsHandled();
@@ -83,7 +85,8 @@ public sealed partial class FoundationRoot : Control
         _scene.Refresh(popup: popup);
         if (@event is InputEventMouseButton mouse)
         {
-            _input.Mouse(pressed: mouse.Pressed, button: ControlInput.Code(mouse: mouse));
+            _input.Mouse(pressed: mouse.Pressed && !OutcomeCard.Covers(root: this, point: mouse.Position),
+                    button: ControlInput.Code(mouse: mouse));
             return;
         }
         if (handled || popup || @event is not InputEventKey key)
@@ -112,16 +115,7 @@ public sealed partial class FoundationRoot : Control
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (_coordinator?.Ready != true && key.Keycode is Key.Enter or Key.Space or Key.KpEnter
-                && GetViewport().GuiGetFocusOwner() is Button and not OptionButton)
-        {
-            if (!key.Echo && _input.FreshPress)
-            {
-                ActivateFocused();
-            }
-
-            GetViewport().SetInputAsHandled();
-        }
+        PressFocused(key: key);
     }
 
     /// <summary>Converts elapsed time with a carried remainder and submits one identified command.</summary>
@@ -141,6 +135,8 @@ public sealed partial class FoundationRoot : Control
         _coordinator?.Update(elapsedMilliseconds: elapsed);
         _closing?.Update(elapsedMilliseconds: 0);
         _runtime.TickRetired();
+        _choice.Step(request: _scene.TakeRequest(), hosting: _runtime.Hosting, closed: _closing?.Closed != false,
+                busy: _coordinator is not null || GetNode<Control>(path: "Browser").Visible);
         if (_coordinator?.Finished == true)
         {
             string reason = _coordinator.Error;
@@ -152,7 +148,8 @@ public sealed partial class FoundationRoot : Control
             else
             {
                 ReturnToMenu();
-                GetNode<Label>(path: "Menu/Error").Text = FoundationCopy.Error(reason: reason);
+                GetNode<Label>(path: "Menu/Error").Text = OutcomeState.Farewell(reason: reason,
+                        defeatDay: _menu?.DefeatDay, copy: _scene.Copy);
                 GetNode<Control>(path: "Menu/Error").Visible = true;
             }
 
@@ -213,6 +210,7 @@ public sealed partial class FoundationRoot : Control
     private readonly MainThreadGateway _gateway = new();
     private readonly FoundationInput _input = new();
     private readonly RootScene _scene;
+    private readonly OutcomeChoice _choice;
     private FoundationCoordinator? _coordinator;
     private FoundationCoordinator? _closing;
     private readonly FoundationRuntimeState _runtime = new();
@@ -270,7 +268,7 @@ public sealed partial class FoundationRoot : Control
 #if DEBUG
             fixture = FoundationAutomation.TakeFixture(host: host);
 #endif
-            _coordinator.Start(host: host, port: Port(), observeWorld: observeWorld,
+            _coordinator.Start(host: host, port: RootPlaces.Port(), observeWorld: observeWorld,
                     read: (path, _) => resources.GetValueOrDefault(key: path), fixture: fixture);
 #if DEBUG
             if (FoundationCoordinator.ShouldFailEntry(generation: _generation))
@@ -376,6 +374,11 @@ public sealed partial class FoundationRoot : Control
             _scene.AttachWorld(world: world);
         }
 
+        if (_menu is not null)
+        {
+            _menu.DefeatDay = OutcomeState.DefeatDay(readback: readback, before: _menu.DefeatDay);
+        }
+
         (string survivorId, long generation, long deathGeneration)? control = _coordinator.LocalRunControl;
         _scene.ProjectWorld(world: world, coordinator: _coordinator, snapshot: snapshot, readback: readback,
                 control: control, now: _runtime.NowMilliseconds);
@@ -391,6 +394,22 @@ public sealed partial class FoundationRoot : Control
         _coordinator.ObserveWorldHint(hint: hint.Text, visible: hint.IsVisibleInTree());
     }
 
+    /// <summary>Presses the button with the focus for a key that no part of a run took.</summary>
+    private void PressFocused(InputEventKey key)
+    {
+        _gateway.RequireThread();
+        if (_coordinator?.Ready != true && key.Keycode is Key.Enter or Key.Space or Key.KpEnter
+                && GetViewport().GuiGetFocusOwner() is Button and not OptionButton)
+        {
+            if (!key.Echo && _input.FreshPress)
+            {
+                ActivateFocused();
+            }
+
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
     private void ActivateFocused()
     {
         _gateway.RequireThread();
@@ -398,25 +417,6 @@ public sealed partial class FoundationRoot : Control
         {
             _menu?.Activate(button: button);
         }
-    }
-
-    /// <summary>Gets the folder of everything the game keeps on this computer: the profiles and the settings.</summary>
-    private static string ProfileDirectory()
-    {
-        string directory = Path.Combine(path1: OS.GetUserDataDir(), path2: "profiles");
-#if DEBUG
-        directory = System.Environment.GetEnvironmentVariable(variable: "KZ_PROFILE_ROOT") ?? directory;
-#endif
-        return directory;
-    }
-
-    private static int Port()
-    {
-#if DEBUG
-        return FoundationAutomation.Port(fallback: 47778);
-#else
-        return 47778;
-#endif
     }
 
     private void ReturnToMenu()

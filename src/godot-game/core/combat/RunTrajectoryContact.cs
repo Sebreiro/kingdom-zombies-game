@@ -25,6 +25,12 @@ internal static class RunTrajectoryContact
         {
             decimal start = Math.Max(val1: slice.From, val2: Math.Max(val1: from, val2: arrow.LaunchedAt));
             decimal end = Math.Min(val1: slice.To, val2: Math.Min(val1: to, val2: arrow.ExpiresAt));
+            if (end < start || Passes(path: arrow.Path, x: world.Origin.X + slice.X, slice: slice, start: start,
+                    end: end))
+            {
+                continue;
+            }
+
             Trajectory seen = arrow.Path.SeenFrom(body: Feet(world: world, slice: slice, tuning: tuning));
             if (seen.Enters(bounds: (-HalfWidthSubunits, 0, HalfWidthSubunits, HeightSubunits), from: start,
                     to: end) is { } contact)
@@ -34,6 +40,20 @@ internal static class RunTrajectoryContact
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Is true when the arrow stays beside the hit box on one side during the whole slice. Both speeds along the ground
+    /// are constant, so the distance changes linearly, and the box is out of reach between two instants at which it is
+    /// out of reach on the same side. One subunit more covers the rounding of the exact calculation.
+    /// </summary>
+    private static bool Passes(Trajectory path, decimal x, LocomotionMotion slice, decimal start, decimal end)
+    {
+        const long Reach = HalfWidthSubunits + 1;
+        decimal first = path.Position.x + (start - path.Start) * path.Velocity.x
+                - (x + (start - slice.From) * slice.Velocity);
+        decimal last = first + (end - start) * (path.Velocity.x - slice.Velocity);
+        return (first > Reach && last > Reach) || (first < -Reach && last < -Reach);
     }
 
     /// <summary>

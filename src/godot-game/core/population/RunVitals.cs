@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.World;
 
@@ -20,19 +21,19 @@ internal static class RunVitals
     internal static RunSurvivor RegenerateStamina(RunSurvivor survivor,
             RunDefinitions definitions, decimal previous, decimal current)
     {
-        VitalsSettings settings = definitions.Vitals;
+        var profile = ActorProfile.Of(definitions: definitions, survivor: survivor);
         decimal start = survivor.LastStaminaSpend is { } spent ? Math.Max(val1: previous,
-                val2: spent + settings.StaminaDelay) : previous;
+                val2: spent + profile.StaminaDelay) : previous;
         decimal elapsed = Math.Max(val1: 0, val2: current - start);
-        if (elapsed == 0 || survivor.Stamina >= definitions.MaximumStamina)
+        if (elapsed == 0 || survivor.Stamina >= profile.MaximumStamina)
         {
             return survivor;
         }
 
         return survivor with
         {
-            Stamina = Math.Min(val1: definitions.MaximumStamina,
-                    val2: survivor.Stamina + elapsed * settings.StaminaPerSecond / 1000),
+            Stamina = Math.Min(val1: profile.MaximumStamina,
+                    val2: survivor.Stamina + elapsed * profile.StaminaPerSecond / 1000),
         };
     }
 
@@ -60,9 +61,18 @@ internal static class RunVitals
         return recovering ? VitalsRestMode.Recovering : VitalsRestMode.Resting;
     }
 
+    /// <summary>
+    /// Continues, starts or ends the rest of a survivor on the ground over its walk and the time after it. A hostile
+    /// row never rests, wherever it walks.
+    /// </summary>
     internal static RunSurvivor RestAfterWalk(RunSurvivor survivor, RunDefinitions definitions,
             RunWorld world, decimal from, decimal velocity, decimal previous, decimal moving, decimal current)
     {
+        if (survivor.Hostile)
+        {
+            return ResetRest(survivor: survivor);
+        }
+
         decimal start = world.Origin.X + from;
         decimal end = world.Origin.X + survivor.PositionSubunitsExact;
         if (start != end)
@@ -103,15 +113,23 @@ internal static class RunVitals
         return rested;
     }
 
+    /// <summary>
+    /// Adds the instants at which the way crosses the danger range of a hostile. At such an instant the hostile is at
+    /// most the range away from a point of the way, so a hostile outside the way widened by the range has none. The
+    /// band is rounded outward to whole numbers.
+    /// </summary>
     private static void AddDangerStops(SortedDictionary<decimal, bool> stops, RunWorld world, decimal start,
             decimal velocity, decimal duration)
     {
         long range = world.Settings.DangerUnits * RunWorld.SubunitsPerUnit;
         long ground = world.Origin.Y + world.GroundContactSubunits;
+        decimal end = start + velocity * duration;
+        long low = decimal.ToInt64(d: decimal.Floor(d: Math.Min(val1: start, val2: end))) - range;
+        long high = decimal.ToInt64(d: decimal.Ceiling(d: Math.Max(val1: start, val2: end))) + range;
         foreach (WorldHostile hostile in world.Hostiles)
         {
             long dy = hostile.Contact.Y - ground;
-            if (Math.Abs(value: dy) > range)
+            if (hostile.Contact.X < low || hostile.Contact.X > high || Math.Abs(value: dy) > range)
             {
                 continue;
             }

@@ -26,10 +26,7 @@ internal sealed class RunCamp
     internal static ImmutableArray<string> ActionKinds { get; } =
     [
         "camp-recruit", "camp-role", "camp-sell", "camp-build", "camp-upgrade", "camp-repair", "camp-rebuild",
-        "camp-clear",
-        "camp-bell",
-        "camp-craft",
-        "camp-uncraft",
+        "camp-clear", "camp-bell", "camp-craft", "camp-uncraft", "camp-assault", "camp-recall",
     ];
 
     internal ImmutableArray<CampEvent> Events { get; }
@@ -42,13 +39,13 @@ internal sealed class RunCamp
     internal CampGuardsState Guards { get; }
     internal CampWorksState Works { get; }
 
-    internal static RunCamp Initial(RunDefinitions definitions, string sessionKey)
+    internal static RunCamp Initial(RunDefinitions definitions, string secret)
     {
         return new RunCamp(events: [], nextEventSequence: 1, clock: RunCampClock.Initial(definitions: definitions),
                 territory: RunCampTerritory.Initial(), sites: RunCampSites.Initial(),
                 people: RunCampPeople.Initial(definitions: definitions),
-                resources: RunCampResources.Initial(sessionKey: sessionKey), guards: RunCampGuards.Initial(),
-                works: RunCampWorks.Initial(sessionKey: sessionKey));
+                resources: RunCampResources.Initial(secret: secret), guards: RunCampGuards.Initial(),
+                works: RunCampWorks.Initial(secret: secret));
     }
 
     /// <summary>

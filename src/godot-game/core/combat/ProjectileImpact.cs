@@ -5,13 +5,14 @@ internal sealed record ProjectileImpact
     internal ProjectileImpact(ProjectileContact contact, decimal damage, DamageHit? hit = null)
             : this(arrowId: contact.Arrow.Id, targetId: contact.TargetId, kind: contact.Kind, at: contact.At,
                     damage: damage, hit: hit, sourceId: contact.Arrow.SourceId,
-                    sourceKind: contact.Arrow.SourceKind)
+                    sourceKind: contact.Arrow.SourceKind, type: contact.Arrow.Type)
     {
     }
 
     internal ProjectileImpact(long arrowId, string targetId, ProjectileKind kind, decimal at, decimal damage,
-            DamageHit? hit, string sourceId, DamageSourceKind sourceKind)
+            DamageHit? hit, string sourceId, DamageSourceKind sourceKind, ProjectileType type = ProjectileType.Arrow)
     {
+        Type = type;
         SourceId = sourceId;
         SourceKind = sourceKind;
         ArrowId = arrowId;
@@ -32,6 +33,9 @@ internal sealed record ProjectileImpact
 
     /// <summary>Gets whether <see cref="SourceId"/> names a survivor or a structural guard slot.</summary>
     internal DamageSourceKind SourceKind { get; }
+
+    /// <summary>Gets what ended here.</summary>
+    internal ProjectileType Type { get; }
 
     internal string TargetId { get; }
     internal ProjectileKind Kind { get; }

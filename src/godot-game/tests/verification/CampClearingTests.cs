@@ -277,7 +277,7 @@ public sealed class CampClearingTests
         }
 
         var fixture = FoundationSession.CreateFromResources(sessionId: "camp", playerId: "host",
-                actorId: "actor", read: SurvivorsLoadTests.Resource, fixture: "camp-portal");
+                actorId: "actor", secret: "camp", read: SurvivorsLoadTests.Resource, fixture: "camp-portal");
         _ = CampRecruitTests.Fund(session: fixture, amount: 60);
         CampRecruitTests.Place(session: fixture, id: SurvivorsMeleeTests.Owner,
                 position: CampOrderTests.Relative(session: fixture, x: 125_000));

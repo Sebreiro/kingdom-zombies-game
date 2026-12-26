@@ -98,15 +98,17 @@ public sealed class RunPublicReadTests
 
     /// <summary>
     /// Two guests of one host read the one shared world. After each step both have the complete world of the host.
-    /// The parts that carry it are made for one guest: when the parts of one guest are lost, the other one still gets
-    /// its own. Each has its own survivor and its own things.
+    /// The parts that carry it are encoded once and name no attempt, so both guests get the same bytes. Each guest gets
+    /// all of them: when the parts of one guest are lost, the other one still has its own. Each has its own survivor
+    /// and its own things.
     /// </summary>
     [Fact]
-    public void TwoGuests_OfOneWorld_EachGetItWithTheirOwnParts()
+    public void TwoGuests_OfOneWorld_EachGetAllOfTheSameParts()
     {
         SurvivorsPublicationTests.Room room = FullCamp(alone: 100);
         FoundationCoordinator second = room.Join(sender: 2);
         FoundationCoordinator third = room.Join(sender: 3);
+        room.Send(sender: 2, guest: second);
         for (int round = 0; round < 6; round++)
         {
             second.Submit(direction: round % 2 == 0 ? 1 : -1).ShouldBeTrue();
@@ -114,8 +116,7 @@ public sealed class RunPublicReadTests
             room.Receive(sender: 2);
             room.Receive(sender: 3, elapsed: 200);
             string world = room.Host.ReadRunPublic().ShouldNotBeNull().world.GetRawText();
-            StringComparer.Ordinal.Equals(x: Attempt(room: room, sender: 2), y: Attempt(room: room, sender: 3))
-                    .ShouldBeFalse();
+            Parts(room: room, sender: 3).ShouldBe(expected: Parts(room: room, sender: 2));
             bool lost = round == 3;
             if (lost)
             {
@@ -179,13 +180,17 @@ public sealed class RunPublicReadTests
         return envelope.Kind is "world-part" ? envelope.AttemptId : null;
     }
 
-    /// <summary>Gets the one attempt that all waiting parts of this guest are for.</summary>
-    private static string Attempt(SurvivorsPublicationTests.Room room, int sender)
+    /// <summary>
+    /// Gets the bytes of the waiting parts of this guest: more than one, and none of them names an attempt.
+    /// </summary>
+    private static string[] Parts(SurvivorsPublicationTests.Room room, int sender)
     {
-        string?[] parts = [.. room.HostPort.WireSent.Where(predicate: packet => packet.Peer == sender).Select(
-                selector: packet => Part(data: packet.Payload)).Where(predicate: attempt => attempt is not null)];
+        (int Peer, byte[] Payload, bool Reliable)[] parts = [.. room.HostPort.WireSent.Where(predicate: packet =>
+                packet.Peer == sender && Part(data: packet.Payload) is not null)];
         parts.Length.ShouldBeGreaterThan(expected: 1);
-        return parts.Distinct(comparer: StringComparer.Ordinal).Single().ShouldNotBeNull();
+        parts.Select(selector: packet => Part(data: packet.Payload)).Distinct(comparer: StringComparer.Ordinal)
+                .ShouldBe(expected: [""]);
+        return [.. parts.Select(selector: packet => Convert.ToHexString(inArray: packet.Payload))];
     }
 
     private static string? Seen(FoundationCoordinator guest)
@@ -216,7 +221,7 @@ public sealed class RunPublicReadTests
     /// </summary>
     private static RunPublication? LastBuilt(FoundationSession session)
     {
-        FieldInfo field = typeof(SessionAuthority).GetField(name: "_publicRoot",
+        FieldInfo field = typeof(SessionAuthority).GetField(name: "_publicSource",
                 bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance).ShouldNotBeNull();
         return (RunPublication?)field.GetValue(obj: session.Authority);
     }

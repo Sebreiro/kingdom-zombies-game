@@ -24,9 +24,10 @@ internal static class RunCampEquipment
     /// Plans one decision's changes: hands first, then protection slots, then storage slots, each in
     /// <see cref="RunDefinitions.EquipmentSlots"/> order. Candidates are the survivor's equipped items, its carried
     /// storage items outside the cargo and, with <paramref name="includeStash"/>, items in direct stash cells (a stash
-    /// container only while it holds nothing); a change is planned only when strictly better than the slot's item, and
-    /// a candidate used by an earlier change is not reused. The hands of a bow role get a bow, those of a role that
-    /// defends get melee weapons, and every other role with required items gets one tool into a hand.
+    /// container only while it holds nothing, and of each kind only the best two); a change is planned only when
+    /// strictly better than the slot's item, and a candidate used by an earlier change is not reused. The hands of a
+    /// bow role get a bow, those of a role that defends get melee weapons, and every other role with required items
+    /// gets one tool into a hand.
     /// </summary>
     internal static ImmutableArray<EquipmentChange> Plan(RunInventory inventory, RunDefinitions definitions,
             RunSurvivor survivor, ImmutableHashSet<long> cargo, bool includeStash)
@@ -100,12 +101,9 @@ internal static class RunCampEquipment
     private static InventoryItem[] Candidates(RunInventory inventory, string survivorId,
             ImmutableHashSet<long> cargo, bool includeStash)
     {
-        var filled = inventory.Items.Select(selector: item => item.Location).OfType<ContainerCell>()
-                .Select(selector: cell => cell.ContainerId).ToHashSet();
         IEnumerable<InventoryItem> carried = inventory.CarriedBy(survivorId: survivorId).Where(predicate: item =>
                 item.Location is Equipment || !cargo.Contains(item: item.Id));
-        IEnumerable<InventoryItem> stash = includeStash ? inventory.Items.Where(predicate: item =>
-                item.Location is StashCell && !filled.Contains(item: item.Id)) : [];
+        ImmutableArray<InventoryItem> stash = includeStash ? inventory.BestInStash : [];
         return [.. carried.Concat(second: stash).OrderBy(keySelector: item => item.Id)];
     }
 

@@ -396,7 +396,7 @@ async function farHandover(state, peer) {
   return {dead, live, cut};
 }
 
-module.exports = {open: context => run.open(context, ['solo']), reset: run.reset, close: run.close,
+module.exports = {open: context => run.open(context, ['solo']), reset: run.reset, close: run.close, endFiles: run.endFiles,
   helpers: {screenKept, hudBack}, cases: {
   'survivors.solo.world': world,
   'survivors.solo.movement': movement,

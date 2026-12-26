@@ -46,6 +46,8 @@ internal static class CampRosterReader
         ["Fleeing"] = "camp.activity.fleeing",
         ["Defending"] = "camp.activity.defending",
         ["Retreating"] = "camp.activity.retreating",
+        ["Assaulting"] = "camp.activity.assaulting",
+        ["AssaultReturning"] = "camp.activity.assault-returning",
     }.ToImmutableDictionary(keyComparer: StringComparer.Ordinal);
 
     /// <summary>

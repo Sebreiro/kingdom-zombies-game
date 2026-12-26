@@ -5,4 +5,5 @@ internal enum InputWorkspaceCommand
     Interact,
     Inventory,
     Escape,
+    Map,
 }

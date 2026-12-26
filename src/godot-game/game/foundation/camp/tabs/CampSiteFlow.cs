@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
@@ -26,7 +27,7 @@ internal sealed class CampSiteFlow : IDisposable
 
     internal CampSiteFlow(FoundationCampWindow owner, Control root, MainThreadGateway gateway,
             Func<FoundationCoordinator?> coordinator, FoundationCampLayout layout, FoundationCampCopy copy, Model model,
-            CampNotice notice)
+            CampNotice notice, InventoryPaneHold hold)
     {
         _owner = owner;
         _gateway = gateway;
@@ -36,7 +37,7 @@ internal sealed class CampSiteFlow : IDisposable
         _hudNotice = notice;
         _site = new FoundationSitePanel(root: root, gateway: gateway, layout: layout, copy: copy,
                 order: PlaceSiteOrder, choose: ChooseSite, toggle: ToggleSiteList, close: CloseFromSite,
-                bench: PressBench, picture: id => owner.LoadedArt.Picture(definition: id));
+                bench: PressBench, picture: id => owner.LoadedArt.Picture(definition: id), hold: hold);
     }
 
     /// <summary>Gets the site view of the last update, whose feedback ID the window observation records.</summary>

@@ -7,7 +7,10 @@ using KingdomZombies.Core.Session;
 
 namespace KingdomZombies.Core.Camp.Territory;
 
-/// <summary>Captures and restores the territory portals and clearings and builds their public rows.</summary>
+/// <summary>
+/// Captures and restores the territory portals and clearings and builds the public rows of the clearings. The public
+/// rows of the portals come from <see cref="Projections.CampaignProjections.Portals"/>, which hides unexplored ones.
+/// </summary>
 internal static class CampTerritoryRecords
 {
     internal static CampTerritoryData Capture(CampTerritoryState state)
@@ -36,12 +39,6 @@ internal static class CampTerritoryRecords
                 clearings: [.. data.Clearings.Select(selector: row => new TerritoryClearing(id: row.Id, side: row.Side,
                         x: row.X, cleared: row.Cleared,
                         order: row.Order is { } order ? CampSiteRecords.RestoreOrder(data: order) : null))]);
-    }
-
-    internal static ImmutableArray<PortalRow> PortalRows(RunPublication root)
-    {
-        return [.. root.Camp.Territory.Portals.OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)
-                .Select(selector: item => new PortalRow(id: item.Id, x: item.X, active: item.Active))];
     }
 
     /// <summary>

@@ -59,9 +59,11 @@ internal sealed class HudRunScene : IDisposable
     {
         _gateway.RequireThread();
         _capture = capture;
+        HudStateClockView? clock = coordinator.WaitingForHost ? null
+                : HudState.ReadClock(world: readback?.World, copy: _copy);
         if (!visible || coordinator.WaitingForHost || coordinator.LocalRunControl is not { generation: > 0 } control)
         {
-            Hide();
+            Spectate(clock: clock);
             return;
         }
 
@@ -84,11 +86,13 @@ internal sealed class HudRunScene : IDisposable
         }
 
         Current = next;
-        Clock = HudState.ReadClock(world: readback?.World, copy: _copy);
+        Clock = clock;
+        PaneVitals.ShowParts(living: true);
         PaneCover.Follow();
         PaneVitals.UpdateVitals(state: next,
                 note: ActiveNotice(receipt: coordinator.VitalsHudFeedback, state: next, now: now),
                 pulse: Math.Clamp(value: (float)(_pulseUntil - now) / 250, min: 0, max: 1));
+        Place(control: _root.GetNode<Label>(path: "Hint"), at: PaneVitals.UpdateClock());
         PaneCover.UpdateCover(state: next);
         PaneActions.UpdateActions(state: next,
                 note: ActiveNotice(receipt: coordinator.ActionHudFeedback, state: next, now: now),
@@ -104,6 +108,7 @@ internal sealed class HudRunScene : IDisposable
         _sprintUntil = 0;
         _previousSprint = "";
         PaneCover.Restore();
+        PaneVitals.ShowParts(living: true);
         if (_panel is not null)
         {
             _panel.Visible = false;
@@ -115,13 +120,33 @@ internal sealed class HudRunScene : IDisposable
     }
 
     /// <summary>
-    /// Builds the HUD if it is not there yet and gives its theme, for a part that also shows while the HUD is hidden.
+    /// Builds the HUD if it is not there yet. It stays hidden, so a part that also shows without the HUD can call it.
     /// </summary>
-    internal Theme? Prepare()
+    internal void Build()
     {
         _gateway.RequireThread();
-        Build();
-        return _art?.Theme;
+        if (_panel is not null)
+        {
+            return;
+        }
+
+        _art = new FoundationInventoryArt(gateway: _gateway);
+        _panel = new Control
+        {
+            Name = "RunHud",
+            Theme = _art.Theme,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            ZIndex = HudPaneCover.HudLayer,
+            Visible = false
+        };
+        _root.AddChild(node: _panel);
+        _panel.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
+        PaneVitals.BuildVitals(parent: _panel);
+        PaneActions.BuildActions(parent: _panel);
+        BuildDamage();
+        PaneCover.BuildCover(panel: _panel, theme: _art.Theme);
+        DressHint(theme: _art.Theme);
+        DressRoster(theme: _art.Theme);
     }
 
     internal string SprintNotice(HudState state)
@@ -229,39 +254,48 @@ internal sealed class HudRunScene : IDisposable
     private long _sprintUntil;
     private string _previousSprint = "";
 
-    private void Build()
+    /// <summary>
+    /// Shows a player without a survivor the clock and nothing else, or hides the HUD without one. The player can die
+    /// with the inventory open, so the layout under a full screen ends first.
+    /// </summary>
+    private void Spectate(HudStateClockView? clock)
     {
         _gateway.RequireThread();
-        if (_panel is not null)
+        if (clock is null)
         {
+            Hide();
             return;
         }
 
-        _art = new FoundationInventoryArt(gateway: _gateway);
-        _panel = new Control
+        PaneCover.Restore();
+        Build();
+        Current = null;
+        Clock = clock;
+        _pulseUntil = 0;
+        _sprintUntil = 0;
+        _previousSprint = "";
+        PaneVitals.ShowParts(living: false);
+        Place(control: _root.GetNode<Label>(path: "Hint"), at: PaneVitals.UpdateClock());
+        if (_panel is not null)
         {
-            Name = "RunHud",
-            Theme = _art.Theme,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            ZIndex = HudPaneCover.HudLayer,
-            Visible = false
-        };
-        _root.AddChild(node: _panel);
-        _panel.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
-        PaneVitals.BuildVitals(parent: _panel);
-        PaneActions.BuildActions(parent: _panel);
-        BuildDamage();
-        PaneCover.BuildCover(panel: _panel, theme: _art.Theme);
-        DressHint(theme: _art.Theme);
-        DressRoster(theme: _art.Theme);
+            _panel.Visible = true;
+        }
+
+        if (_damage is not null)
+        {
+            _damage.Visible = false;
+        }
     }
 
-    /// <summary>Gives the hint of the scene the box of the HUD. The room for its text stays as it was.</summary>
+    /// <summary>
+    /// Gives the hint of the scene the box and the layer of the HUD. The room for its text stays as it was.
+    /// </summary>
     private void DressHint(Theme theme)
     {
         _gateway.RequireThread();
         Label hint = _root.GetNode<Label>(path: "Hint");
         hint.Theme = theme;
+        hint.ZIndex = HudPaneCover.HudLayer;
         var box = new StyleBoxFlat
         {
             BgColor = _boxFill,
@@ -275,15 +309,18 @@ internal sealed class HudRunScene : IDisposable
         box.SetBorderWidthAll(width: 1);
         hint.AddThemeStyleboxOverride(name: "normal", stylebox: box);
         hint.AddThemeColorOverride(name: "font_color", color: StylePalette.Text);
-        Place(control: hint, at: new Rect2(x: 636, y: 36, width: 290, height: 97));
+        Place(control: hint, at: HudPaneVitals.HintFrame(top: HudState.ClockPlate(lines: 1).hintTop));
     }
 
-    /// <summary>Gives the player list of the scene the box of the HUD, drawn around the rows that are shown.</summary>
+    /// <summary>
+    /// Gives the player list of the scene the layer and the box of the HUD, drawn around the rows that are shown.
+    /// </summary>
     private void DressRoster(Theme theme)
     {
         _gateway.RequireThread();
         VBoxContainer roster = _root.GetNode<VBoxContainer>(path: "Roster");
         roster.Theme = theme;
+        roster.ZIndex = HudPaneCover.HudLayer;
         roster.Position = new Vector2(x: 936, y: 4);
         roster.Draw += () => BackRoster(roster: roster);
         roster.SortChildren += roster.QueueRedraw;

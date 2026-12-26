@@ -186,6 +186,7 @@ public sealed class HubResourceRetentionTests
                 .Order(comparer: StringComparer.Ordinal).SelectMany(selector: file => Loads(source: sources[file]))];
         loads.Select(selector: Site).ShouldBe(expected:
         [
+            "CampaignArt.Load ResourceLoader.Load<Texture2D>",
             "FoundationInventoryArt.FoundationInventoryArt ResourceLoader.Load<Theme>",
             "FoundationInventoryArt.FoundationInventoryArt ResourceLoader.Load<Texture2D>",
             "FoundationInventoryArt.Region ResourceLoader.Load<Texture2D>",

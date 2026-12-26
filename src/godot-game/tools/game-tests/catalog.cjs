@@ -30,7 +30,8 @@ const liveAssetInputs = {
   'data-camp.cjs': [...dataInputs, ...itemPacks, caseModule('data-foundation'), gameContent + 'world/',
     ...['main-buildings', 'defenses', 'guards'].map(name => gameContent + 'packs/' + name + '.json')],
   'data-campaign.cjs': [...dataInputs, ...itemPacks, caseModule('data-foundation'), gameContent + 'world/',
-    ...['effects-portals', 'ui-kit'].map(name => gameContent + 'packs/' + name + '.json')],
+    ...['effects-portals', 'ui-kit'].map(name => gameContent + 'packs/' + name + '.json'),
+    tools + 'asset-pipeline/campaign-limits.json'],
   'animation.cjs': [...characterInputs, 'src/godot-game/game/inspection/InspectionRoot.cs'],
   'bow-work.cjs': [...characterInputs, caseModule('animation'), gameContent + 'animation/bow.json'],
   // The hub draws real tabs and panels of the camp and the alarm sign of the HUD, so a change of one of them, of its
@@ -277,7 +278,9 @@ function lanRows(manifest) {
       importance: critical ? 'Critical' : rendered || native ? 'High' : 'Normal',
       rationale: critical ? 'A host and a guest must each walk while the other observes the same state.' :
         deferred ? item.deferredReason : item.rationale,
-      tags: rendered ? ['foundation', 'lan', 'lan-rendered'] : ['foundation', 'lan', 'lan-proof'],
+      // The controls of the runner also take the lock of the desktop, which no other LAN row without a window does.
+      tags: rendered ? ['foundation', 'lan', 'lan-rendered']
+        : ['foundation', 'lan', 'lan-proof', ...(item.id.startsWith('runner.') ? ['lan-runner'] : [])],
       scenario: lanScenarios,
       setup: item.id === 'network.discovery-profile' ?
         'Use an owned pinned headless host and two successive profile processes sharing the same isolated profile root.' : item.setup,
@@ -321,6 +324,11 @@ const handoffActivations = Object.freeze(new Map([
     // 07-29 1E-WR-01: the hub driver also requires the asset-pipeline evidence and content helpers and the shared
     // rendered process helpers, so a change to any of them reselects the rows. 2R2-IN-05: the rows also run the game's
     // engine project and compile from its project file.
+    inputs: ['src/godot-game/tests/scenarios/survivors-inspection.cjs', 'src/godot-game/tools/asset-pipeline/evidence.cjs',
+      'src/godot-game/tools/asset-pipeline/content.cjs', 'src/godot-game/tools/gameplay-checks/rendered.cjs',
+      'src/godot-game/game/project.godot', 'src/godot-game/game/KingdomZombies.csproj']})],
+  [8, Object.freeze({group: 'campaign.inspection', driver: 'src/godot-game/tests/scenarios/campaign-inspection.cjs',
+    tags: ['asset-handoff', 'inspection', 'asset-rendered'],
     inputs: ['src/godot-game/tests/scenarios/survivors-inspection.cjs', 'src/godot-game/tools/asset-pipeline/evidence.cjs',
       'src/godot-game/tools/asset-pipeline/content.cjs', 'src/godot-game/tools/gameplay-checks/rendered.cjs',
       'src/godot-game/game/project.godot', 'src/godot-game/game/KingdomZombies.csproj']})]

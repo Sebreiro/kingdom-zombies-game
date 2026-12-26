@@ -33,6 +33,7 @@ internal static class ControlCopy
             ControlAction.Food2 => "Quick food 2",
             ControlAction.Food3 => "Quick food 3",
             ControlAction.Food4 => "Quick food 4",
+            ControlAction.Map => "Expand / close map",
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(action)),
         };
     }
@@ -79,17 +80,21 @@ internal static class ControlCopy
 
     /// <summary>
     /// Gets the hint of the world. Buttons in the same field of both directions are named as a pair; when a field has a
-    /// button for only one direction, each direction has its own list.
+    /// button for only one direction, each direction has its own list. The map with its first button and the menu have
+    /// the second line. A fixed break keeps a button beside what it does: an exported game has no data that tells where
+    /// a text may break, and then even a no-break space does not hold.
     /// </summary>
     internal static string World(ControlBindings bindings, Func<int, string> name)
     {
-        const string Menu = "Esc: Menu.";
+        string end = (bindings.Of(action: ControlAction.Map).First is { } map ? name(arg: map) + ": Map. " : "")
+                + "Esc: Menu.";
         ControlBinding left = bindings.Of(action: ControlAction.MoveLeft);
         ControlBinding right = bindings.Of(action: ControlAction.MoveRight);
         if (left.Primary.HasValue != right.Primary.HasValue || left.Secondary.HasValue != right.Secondary.HasValue)
         {
-            return Direction(text: "Move left: ", binding: left, name: name)
-                    + Direction(text: "Move right: ", binding: right, name: name) + Menu;
+            string?[] lists = [Direction(text: "Move left: ", binding: left, name: name),
+                Direction(text: "Move right: ", binding: right, name: name)];
+            return string.Join(separator: " ", values: lists.OfType<string>()) + "\n" + end;
         }
 
         List<string> pairs = [];
@@ -102,7 +107,7 @@ internal static class ControlCopy
             }
         }
 
-        return (pairs.Count == 0 ? "" : "Move: " + string.Join(separator: " or ", values: pairs) + ". ") + Menu;
+        return (pairs.Count == 0 ? "" : "Move: " + string.Join(separator: " or ", values: pairs) + ".\n") + end;
     }
 
     /// <summary>Gets the keys and what they do in the inventory. An action without a button has no hint.</summary>
@@ -124,13 +129,20 @@ internal static class ControlCopy
     }
 
     /// <summary>
-    /// Names the current button in a catalog text that has a shipped one, such as "Main building in reach (E)." or
-    /// "press E to reopen the camp".
+    /// Names the current button in a catalog text that has a shipped one, such as "Main building in reach (E).",
+    /// "press E to reopen the camp" or "E: Recall squad". Without a button the text says only what happens.
     /// </summary>
-    internal static string Current(string text, string? interact, string? inventory)
+    internal static string Current(string text, string? interact, string? inventory, string? map = null)
     {
+        const string Offer = "E: ";
+        if (text.StartsWith(value: Offer, comparisonType: StringComparison.Ordinal))
+        {
+            return (interact is null ? "" : interact + ": ") + text[Offer.Length..];
+        }
+
         foreach ((string shipped, string used) in new[] { (" (E)", Brackets(button: interact)),
-            (" (I)", Brackets(button: inventory)),
+            (" (I)", Brackets(button: inventory)), (" (M)", Brackets(button: map)),
+            ("press M to ", map is null ? "" : "press " + map + " to "),
             ("press E ", interact is null ? "interact " : "press " + interact + " ") })
         {
             if (text.Contains(value: shipped, comparisonType: StringComparison.Ordinal))
@@ -147,9 +159,10 @@ internal static class ControlCopy
         return button is null ? "" : " (" + button + ")";
     }
 
-    private static string Direction(string text, ControlBinding binding, Func<int, string> name)
+    /// <summary>Gets the list of a direction, or null without a button.</summary>
+    private static string? Direction(string text, ControlBinding binding, Func<int, string> name)
     {
         string[] names = [.. new[] { binding.Primary, binding.Secondary }.OfType<int>().Select(selector: name)];
-        return names.Length == 0 ? "" : text + string.Join(separator: " or ", value: names) + ". ";
+        return names.Length == 0 ? null : text + string.Join(separator: " or ", value: names) + ".";
     }
 }

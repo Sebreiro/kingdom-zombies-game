@@ -43,7 +43,7 @@ public sealed class FoundationLifecycleTests
 
     private static void CheckClosedAuthority()
     {
-        var old = new FoundationSession(sessionId: "old", playerId: "local", actorId: "old-actor");
+        var old = new FoundationSession(sessionId: "old", playerId: "local", actorId: "old-actor", secret: "old");
         var command = new FoundationMovementCommand(sessionId: "old", playerId: "local",
                 actorId: "old-actor", direction: 1);
         FoundationActorState before = old.Actor;
@@ -52,7 +52,8 @@ public sealed class FoundationLifecycleTests
         Should.Throw<InvalidOperationException>(actual: () => old.Advance(command: command,
                 elapsedMilliseconds: 1000));
         old.Actor.ShouldBeSameAs(expected: before);
-        var fresh = new FoundationSession(sessionId: "fresh", playerId: "local", actorId: "fresh-actor");
+        var fresh = new FoundationSession(sessionId: "fresh", playerId: "local", actorId: "fresh-actor",
+                secret: "fresh");
         fresh.Actor.PositionSubunits.ShouldBe(expected: -8000);
         fresh.Actor.Facing.ShouldBe(expected: 1);
         fresh.Actor.PlayerId.ShouldBe(expected: old.Actor.PlayerId);

@@ -38,6 +38,7 @@ public sealed class ControlBindingsTests
             [ControlAction.Food2] = new(primary: 50),
             [ControlAction.Food3] = new(primary: 51),
             [ControlAction.Food4] = new(primary: 52),
+            [ControlAction.Map] = new(primary: 77),
         };
         ControlBindings.Actions.ShouldBe(expected: expected.Keys);
         ControlBindings.Actions.ShouldAllBe(elementPredicate: action => ControlBindings.Defaults.Of(action: action)
@@ -185,16 +186,16 @@ public sealed class ControlBindingsTests
     public void ControlCopy_Hints_NameTheButtonsInUse()
     {
         World(bindings: ControlBindings.Defaults).ShouldBe(expected:
-                "Move: A / D or Left / Right arrows. Esc: Menu.");
+                "Move: A / D or Left / Right arrows.\nM: Map. Esc: Menu.");
         ControlBindings left = ControlBindings.Defaults.Clear(action: ControlAction.MoveRight,
                 field: ControlField.Secondary);
-        World(bindings: left).ShouldBe(expected: "Move left: A or Left. Move right: D. Esc: Menu.");
+        World(bindings: left).ShouldBe(expected: "Move left: A or Left. Move right: D.\nM: Map. Esc: Menu.");
         ControlBindings pair = left.Clear(action: ControlAction.MoveLeft, field: ControlField.Secondary);
-        World(bindings: pair).ShouldBe(expected: "Move: A / D. Esc: Menu.");
+        World(bindings: pair).ShouldBe(expected: "Move: A / D.\nM: Map. Esc: Menu.");
         ControlBindings one = pair.Clear(action: ControlAction.MoveLeft, field: ControlField.Primary);
-        World(bindings: one).ShouldBe(expected: "Move right: D. Esc: Menu.");
+        World(bindings: one).ShouldBe(expected: "Move right: D.\nM: Map. Esc: Menu.");
         World(bindings: one.Clear(action: ControlAction.MoveRight, field: ControlField.Primary)).ShouldBe(
-                expected: "Esc: Menu.");
+                expected: "M: Map. Esc: Menu.");
         ControlCopy.Inventory(quickMove: "Ctrl", split: "Shift", rotate: "R").ShouldBe(expected: [
             ("Double click", "Use"), ("Ctrl+click", "Move"), ("Right click", "Menu"), ("Shift+drag", "Split"),
             ("R", "Rotate")]);
@@ -218,11 +219,11 @@ public sealed class ControlBindingsTests
         texts.Length.ShouldBeGreaterThanOrEqualTo(expected: 5);
         foreach (string text in texts)
         {
-            _shippedKey.IsMatch(input: ControlCopy.Current(text: text, interact: "Mouse 4", inventory: "Tab"))
-                    .ShouldBeFalse(customMessage: text);
+            _shippedKey.IsMatch(input: ControlCopy.Current(text: text, interact: "Mouse 4", inventory: "Tab",
+                    map: "Mouse 5")).ShouldBeFalse(customMessage: text);
             _shippedKey.IsMatch(input: ControlCopy.Current(text: text, interact: null, inventory: null))
                     .ShouldBeFalse(customMessage: text);
-            ControlCopy.Current(text: text, interact: "E", inventory: "I").ShouldBe(expected: text);
+            ControlCopy.Current(text: text, interact: "E", inventory: "I", map: "M").ShouldBe(expected: text);
         }
 
         const string Lost = "Move closer and press E to reopen the camp.";

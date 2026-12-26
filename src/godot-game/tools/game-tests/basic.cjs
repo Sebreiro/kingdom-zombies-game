@@ -10,11 +10,13 @@ const workspace = require('../workspace-paths.cjs');
 
 const tools = 'src/godot-game/tools';
 const assemblyPath = 'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll';
-const testOptions = ['--no-ansi', '--progress', 'off', '--parallel', 'none', '--timeout', '240s'];
+// About 3,800 tests one after another take 3 to 4 minutes, longer on a busy PC and on the Windows runner of GitHub.
+const testOptions = ['--no-ansi', '--progress', 'off', '--parallel', 'none', '--timeout', '360s'];
 // The node tests that basic.repository runs in every pull request: the catalog and runner tests, the proofs of the
 // verification runner's discovery guards, the Godot locator tests, which need no Godot, the tests of the four
 // generators, which compare the committed character rigs, sounds, interface sheet and building sheet with a new
-// generation, and the tests of what the network and survivors drivers decide without a game.
+// generation, the tests of what the network, survivors, camp and campaign drivers decide without a game, and the proof
+// that each of the eight prohibitions of the campaign finds a broken subject.
 const repositoryControls = [
   ...['basic.test.cjs', 'catalog.test.cjs', 'runner.test.cjs'].map(file => tools + '/game-tests/' + file),
   tools + '/verification/check.test.cjs',
@@ -26,7 +28,8 @@ const repositoryControls = [
   tools + '/building-art/generate.test.cjs',
   tools + '/lan-checks/navigation.test.cjs',
   tools + '/lan-checks/timing.test.cjs',
-  'src/godot-game/tests/scenarios/survivors-drivers.test.cjs',
+  ...['survivors-drivers', 'camp-drivers', 'campaign-drivers', 'campaign-window', 'campaign-prohibitions'].map(name =>
+    'src/godot-game/tests/scenarios/' + name + '.test.cjs'),
 ];
 const operations = ['basic.strict-build', 'basic.repository', 'basic.pure', 'basic.headless'];
 
@@ -148,7 +151,7 @@ async function xunit(context, folder, filter, membership = null) {
     '--results-directory', folder,
     // 30 s above the xunit --timeout of testOptions, so a hung session ends by xunit's own timeout and still writes
     // tests.json; at an equal limit this kill fired first and left no report (backlog 999.14).
-  ], 270_000);
+  ], 390_000);
   verifyTestResults(tests, JSON.parse(fs.readFileSync(path.join(folder, 'tests.json'), 'utf8')));
 }
 

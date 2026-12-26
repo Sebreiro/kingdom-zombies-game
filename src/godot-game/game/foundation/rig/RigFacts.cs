@@ -8,7 +8,7 @@ namespace KingdomZombies.Foundation.Rig;
 /// hand goes into the ground, in seconds. The offset from 0 to 1 is the actor's own, so that two actors do not breathe
 /// in step.
 /// </summary>
-internal sealed class RigFacts
+internal sealed record RigFacts
 {
     internal required RigCycle Walk { get; init; }
     internal required RigCycle Jog { get; init; }

@@ -6,10 +6,11 @@ using KingdomZombies.Foundation.Inventory;
 namespace KingdomZombies.Foundation.Sound.Characters;
 
 /// <summary>
-/// Blows on a wall, a tower or the main building. The public world shows only that a structure lost health, so the
-/// blow is the one of a zombie beside it that strikes at that moment and does not hit a character. An arrow has a
-/// sound of its own, and a loss without a blow stays silent. A guest can hear of the loss a moment before or after it
-/// sees the strike, so a loss waits for its blow. Every strike lands once, on a character or on a structure.
+/// Blows on a wall, a tower, the main building or a portal. The public world shows only that one of them lost health,
+/// so the blow is the one of an enemy beside it that strikes at that moment and does not hit a character: of a zombie
+/// at a structure, of a survivor at a portal. An arrow has a sound of its own, and a loss without a blow stays silent.
+/// A guest can hear of the loss a moment before or after it sees the strike, so a loss waits for its blow. Every strike
+/// lands once, on a character or on a structure.
 /// </summary>
 internal sealed class SoundWalls
 {
@@ -48,12 +49,13 @@ internal sealed class SoundWalls
         _standing.Clear();
         _losses.Clear();
         _landed.Clear();
+        _wounds.Clear();
     }
 
     /// <summary>How far the news of a loss and the drawn strike may lie apart.</summary>
     private const double WaitMilliseconds = 400;
 
-    /// <summary>How far a zombie can stand from what it strikes, in subunits. The longest weapon reaches 1.6 u.
+    /// <summary>How far a character can stand from what it strikes, in subunits. The longest weapon reaches 1.6 u.
     /// </summary>
     private const double ArmReach = 2_000;
 
@@ -64,30 +66,42 @@ internal sealed class SoundWalls
     private readonly Dictionary<string, SoundWall> _standing = new(comparer: StringComparer.Ordinal);
     private readonly List<(SoundWall Wall, double At)> _losses = [];
 
-    /// <summary>The last strike of each zombie that has met something.</summary>
+    /// <summary>The last strike of each character that has met something.</summary>
     private readonly Dictionary<string, double> _landed = new(comparer: StringComparer.Ordinal);
+
+    /// <summary>Everybody who was wounded or killed a moment ago, looked up once for all strikes of a frame.</summary>
+    private readonly List<(EquipmentProjectionSubject Victim, double At)> _wounds = [];
     private SoundTerrain? _terrain;
 
+    /// <summary>
+    /// Gets whether a strike can be the one that took the health. Several survivors stand at a portal at once, so one
+    /// that looks away from it does not meet it.
+    /// </summary>
     private static bool Meets(EquipmentProjectionSubject actor, SoundWall wall, double at)
     {
-        return actor is { Hostile: true, Aim: null, StrikeAt: { } strike }
+        return actor is { Aim: null, StrikeAt: { } strike } && actor.Hostile != wall.Portal
+                && (!wall.Portal || (wall.X - actor.At.x) * actor.Facing > 0)
                 && Math.Abs(value: strike - at) <= WaitMilliseconds
                 && Math.Abs(value: actor.At.x - wall.X) <= wall.HalfWidth + ArmReach;
     }
 
-    /// <summary>Gets whether a strike of a zombie met a survivor in its reach. In the frame that brings the strike, a
-    /// later wound counts as well: a guest can miss the state that showed the first one.</summary>
-    private static bool Wounds(EquipmentProjectionFrame frame, EquipmentProjectionSubject zombie, double strike,
-            bool fresh)
+    /// <summary>
+    /// Gets whether a strike met an enemy in its reach. In the frame that brings the strike, a later wound counts as
+    /// well: a guest can miss the state that showed the first one.
+    /// </summary>
+    private static bool Wounds(List<(EquipmentProjectionSubject Victim, double At)> wounds,
+            EquipmentProjectionSubject striker, double strike, bool fresh)
     {
-        return frame.Actors.Any(predicate: actor => Met(victim: actor, at: actor.FlinchAt))
-                || frame.Corpses.Any(predicate: corpse => Met(victim: corpse, at: corpse.DiedAt));
-
-        bool Met(EquipmentProjectionSubject victim, double? at)
+        foreach ((EquipmentProjectionSubject victim, double at) in wounds)
         {
-            return !victim.Hostile && (at == strike || (fresh && at > strike))
-                    && Math.Abs(value: victim.At.x - zombie.At.x) <= ArmReach;
+            if (victim.Hostile != striker.Hostile && (at == strike || (fresh && at > strike))
+                    && Math.Abs(value: victim.At.x - striker.At.x) <= ArmReach)
+            {
+                return true;
+            }
         }
+
+        return false;
     }
 
     private static void Land(SoundSheet sheet, EquipmentProjectionSubject actor, SoundWall wall, double age)
@@ -103,7 +117,7 @@ internal sealed class SoundWalls
     }
 
     /// <summary>
-    /// Notes the strikes that met a survivor, in the frame that shows it: the next wound of the same survivor hides it.
+    /// Notes the strikes that met a character, in the frame that shows it: the next wound of the same one hides it.
     /// Forgets the strikes that are too old for any loss.
     /// </summary>
     private void Wound(EquipmentProjectionFrame frame, IReadOnlyDictionary<string, EquipmentProjectionSubject> before)
@@ -116,16 +130,26 @@ internal sealed class SoundWalls
             }
         }
 
+        _wounds.Clear();
+        _wounds.AddRange(collection: Fresh(everybody: frame.Actors, time: actor => actor.FlinchAt));
+        _wounds.AddRange(collection: Fresh(everybody: frame.Corpses, time: corpse => corpse.DiedAt));
         foreach (EquipmentProjectionSubject actor in frame.Actors)
         {
-            if (actor is { Hostile: true, Aim: null, StrikeAt: { } strike }
+            if (actor is { Aim: null, StrikeAt: { } strike }
                     && frame.Elapsed - strike <= 2 * WaitMilliseconds
-                    && Wounds(frame: frame, zombie: actor, strike: strike,
+                    && Wounds(wounds: _wounds, striker: actor, strike: strike,
                             fresh: before.TryGetValue(key: actor.Id, value: out EquipmentProjectionSubject? last)
                                     && last.StrikeAt != strike))
             {
                 _landed[actor.Id] = strike;
             }
+        }
+
+        IEnumerable<(EquipmentProjectionSubject, double)> Fresh(IEnumerable<EquipmentProjectionSubject> everybody,
+                Func<EquipmentProjectionSubject, double?> time)
+        {
+            return everybody.Where(predicate: victim => frame.Elapsed - time(arg: victim) <= 2 * WaitMilliseconds)
+                    .Select(selector: victim => (victim, time(arg: victim) ?? 0));
         }
     }
 

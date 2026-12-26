@@ -1,0 +1,191 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
+using Godot;
+using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Rig;
+using KingdomZombies.Proofs;
+
+namespace KingdomZombies.Foundation.World;
+
+/// <summary>
+/// Owns the figures of the characters and bodies of the drawn state, survivors and zombies alike. Only those near the
+/// camera have one, and <see cref="CrowdBudget"/> says when they are built and when they move. Those farther away are
+/// only heard, see <see cref="CrowdSteps"/>. A rig that nobody needs
+/// waits outside the world for the next actor with the same body.
+/// </summary>
+internal sealed class FoundationAppearanceCrowd : IDisposable
+{
+    public void Dispose()
+    {
+        _gateway.RequireThread();
+        _cast.Clear();
+        foreach (RigActor rig in _pool.Values.SelectMany(selector: rigs => rigs))
+        {
+            rig.Dispose();
+        }
+
+        _pool.Clear();
+    }
+
+    /// <summary>The root holds the figures, and the beats take what they do that sounds.</summary>
+    internal FoundationAppearanceCrowd(Node2D root, MainThreadGateway gateway, FoundationAppearanceAssets assets,
+            RigBeats beats)
+    {
+        gateway.RequireThread();
+        _root = root;
+        _gateway = gateway;
+        _assets = assets;
+        _beats = beats;
+        _cast = new AppearanceCast<FoundationActorArt>(create: Create, fall: (art, corpse) =>
+                art.Rename(name: FoundationActorNode.Name(actorId: corpse.Id)), retire: Retire);
+        _steps = new CrowdSteps(facts: subject => assets.Facts(body: subject.Body,
+                node: FoundationActorNode.Name(actorId: subject.Id)));
+    }
+
+    /// <summary>Gets how many figures exist, had a turn, lie still and wait for reuse in the last frame.</summary>
+    internal CrowdReport Report { get; private set; } = new();
+
+    /// <summary>
+    /// Shows a state. The aim is the live pointer of the player's own character, the works name the camp work that a
+    /// character does, and the prey is what a hunter aims at.
+    /// </summary>
+    internal void Project(EquipmentProjectionFrame frame, string? own, (double x, double y)? aim,
+            IReadOnlyDictionary<string, string> works, IReadOnlyDictionary<string, (double x, double y)> prey)
+    {
+        _gateway.RequireThread();
+        double camera = Camera(frame: frame);
+        Build(frame: frame, own: own, camera: camera);
+        var settled = new List<(EquipmentProjectionSubject Subject, FoundationActorArt Art)>();
+        var moving = new List<(EquipmentProjectionSubject Subject, FoundationActorArt Art)>();
+        foreach (EquipmentProjectionSubject subject in frame.Actors.Concat(second: frame.Corpses))
+        {
+            if (_cast.Find(subject: subject) is { } art)
+            {
+                (art.Rests ? settled : moving).Add(item: (subject, art));
+            }
+        }
+
+        ImmutableArray<bool> turns = CrowdBudget.Turns(rigs: [.. moving.Select(selector: item =>
+                (CrowdBudget.Always(subject: item.Subject, own: own, elapsed: frame.Elapsed),
+                        frame.Elapsed - (item.Art.TurnedAt ?? double.NegativeInfinity)))],
+                frame: frame.Elapsed - _elapsed);
+        _elapsed = frame.Elapsed;
+        foreach (((EquipmentProjectionSubject subject, FoundationActorArt art), bool turn) in moving.Zip(second: turns)
+                .Concat(second: settled.Select(selector: item => (item, true))))
+        {
+            Vector2 at = Point(frame: frame, position: subject.At, gateway: _gateway);
+            int layer = subject.Hostile ? 0 : SurvivorZ;
+            if (!turn)
+            {
+                art.Place(at: at, layer: layer);
+                continue;
+            }
+
+            art.Apply(subject: subject, elapsed: frame.Elapsed, at: at,
+                    cursor: StringComparer.Ordinal.Equals(x: subject.Id, y: own) ? aim : null,
+                    work: works.GetValueOrDefault(key: subject.Id),
+                    target: ArcherSight.For(archer: subject, frame: frame, prey: prey), layer: layer);
+            foreach (RigBeat beat in art.Beats)
+            {
+                _beats.Add(actor: subject, beat: beat);
+            }
+        }
+
+        _steps.Advance(frame: frame, camera: camera, drawn: subject => _cast.Find(subject: subject) is not null,
+                beats: _beats);
+        Report = new CrowdReport
+        {
+            Heard = _steps.Count,
+            Built = settled.Count + moving.Count,
+            Animated = turns.Count(predicate: turn => turn),
+            Settled = settled.Count,
+            Pooled = _pool.Values.Sum(selector: rigs => rigs.Count),
+            Bodies = _assets.Rigs.Loaded,
+            Elapsed = frame.Elapsed,
+        };
+    }
+
+    /// <summary>Gets a place of the state in pixels of the world layer.</summary>
+    internal static Vector2 Point(EquipmentProjectionFrame frame, (double x, double y) position,
+            MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        return new Vector2(x: (float)((position.x - frame.Origin) * 16 / 1000),
+                y: 540 - (float)((position.y - frame.Ground) * 16 / 1000));
+    }
+
+    /// <summary>
+    /// What a survivor adds to the layer of the characters. A survivor stands in front of the rocks of a portal, while
+    /// a zombie comes out from behind them.
+    /// </summary>
+    private const int SurvivorZ = 2;
+
+    private readonly Node2D _root;
+    private readonly MainThreadGateway _gateway;
+    private readonly FoundationAppearanceAssets _assets;
+    private readonly RigBeats _beats;
+    private readonly AppearanceCast<FoundationActorArt> _cast;
+    private readonly CrowdSteps _steps;
+
+    /// <summary>The rigs that wait for reuse, by body. They are outside the scene tree.</summary>
+    private readonly Dictionary<string, Stack<RigActor>> _pool = new(comparer: StringComparer.Ordinal);
+    private long _elapsed;
+
+    /// <summary>
+    /// Hands the figures of the dead to their bodies, gives back those that are gone or far from the camera, and builds
+    /// the missing ones near it.
+    /// </summary>
+    private void Build(EquipmentProjectionFrame frame, string? own, double camera)
+    {
+        _gateway.RequireThread();
+        ulong start = Time.GetTicksUsec();
+        IEnumerable<EquipmentProjectionSubject> missing = frame.Actors.Concat(second: frame.Corpses).Where(
+                predicate: subject => CrowdBudget.Near(x: subject.At.x, camera: camera)
+                        && _cast.Find(subject: subject) is null);
+        _cast.Follow(frame: frame, order: CrowdBudget.Order(subjects: missing, own: own, camera: camera),
+                may: made => CrowdBudget.Builds(built: made, microseconds: Time.GetTicksUsec() - start),
+                stays: subject => CrowdBudget.Keeps(x: subject.At.x, camera: camera));
+    }
+
+    /// <summary>Gets the place in the state that is in the middle of the view.</summary>
+    private double Camera(EquipmentProjectionFrame frame)
+    {
+        _gateway.RequireThread();
+        return (WorldCamera.At(worldOffsetX: _root.GetGlobalTransformWithCanvas().Origin.X,
+                viewportWidth: _root.GetViewportRect().Size.X) * 1000 / 16) + frame.Origin;
+    }
+
+    private FoundationActorArt Create(EquipmentProjectionSubject subject)
+    {
+        _gateway.RequireThread();
+        var node = new Node2D { Name = FoundationActorNode.Name(actorId: subject.Id) };
+        _root.AddChild(node: node);
+        RigActor? waiting = null;
+        _ = _pool.GetValueOrDefault(key: subject.Body)?.TryPop(result: out waiting);
+        return new FoundationActorArt(root: node, gateway: _gateway, assets: _assets, body: subject.Body,
+                waiting: waiting);
+    }
+
+    /// <summary>Gives a figure back that is gone or far away.</summary>
+    private void Retire(FoundationActorArt art)
+    {
+        if (!_pool.TryGetValue(key: art.Body, value: out Stack<RigActor>? waiting))
+        {
+            waiting = new Stack<RigActor>();
+            _pool.Add(key: art.Body, value: waiting);
+        }
+
+        if (CrowdBudget.Pools(waiting: waiting.Count, fallen: art.Fallen))
+        {
+            waiting.Push(item: art.Release());
+        }
+        else
+        {
+            art.Dispose();
+        }
+    }
+}

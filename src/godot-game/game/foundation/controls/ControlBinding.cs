@@ -14,7 +14,10 @@ internal sealed record ControlBinding
     internal int? Secondary { get; }
 
     /// <summary>Gets whether the action has any button.</summary>
-    internal bool Set => (Primary ?? Secondary).HasValue;
+    internal bool Set => First.HasValue;
+
+    /// <summary>Gets the button that a text names, or null when the action has none.</summary>
+    internal int? First => Primary ?? Secondary;
 
     internal int? At(ControlField field)
     {

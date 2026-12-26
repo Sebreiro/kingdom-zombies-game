@@ -11,6 +11,10 @@ internal static class FoundationCopy
         {
             return "This session is full (4/4). Choose another session or try again later.";
         }
+        if (reason.StartsWith(value: "Ended", comparisonType: StringComparison.Ordinal))
+        {
+            return "The camp has fallen. Only the host can start a new run.";
+        }
         if (reason.StartsWith(value: "Duplicate profile", comparisonType: StringComparison.Ordinal))
         {
             return "This profile is already connected. Go Back and choose or create another local profile.";

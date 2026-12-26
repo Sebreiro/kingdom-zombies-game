@@ -329,16 +329,19 @@ public sealed class RigMotionTests
                 expected: first.Select(selector: frame => (frame.LocoSeek, frame.GaitBlend, frame.Lean)));
     }
 
-    /// <summary>Survivors wear the survivor rig; a hostile keeps one of the seven zombie rigs.</summary>
+    /// <summary>
+    /// Survivors wear the survivor rig, and each archetype has a body of its own. A hostile stand-in without an
+    /// archetype looks like a shambler.
+    /// </summary>
     [Fact]
     public void Bodies_MapActorsToRigs()
     {
-        RigBodies.For(id: "survivor-03", hostile: false).ShouldBe(expected: "CH-01");
-        string[] zombies = [.. Enumerable.Range(start: 0, count: 200).Select(selector: index =>
-                RigBodies.For(id: "zombie-" + index, hostile: true))];
-        zombies.Distinct(comparer: StringComparer.Ordinal).Order(comparer: StringComparer.Ordinal)
-                .ShouldBe(expected: RigBodies.All.Skip(count: 1));
-        RigBodies.For(id: "zombie-7", hostile: true).ShouldBe(expected: zombies[7]);
+        RigBodies.For(archetype: null, hostile: false).ShouldBe(expected: "CH-01");
+        string[] archetypes = ["shambler", "runner", "brute", "armored", "spitter", "archer", "bloater"];
+        archetypes.Select(selector: archetype => RigBodies.For(archetype: archetype, hostile: true))
+                .ShouldBe(expected: ["CH-02", "CH-03", "CH-04", "CH-05", "CH-06", "CH-07", "CH-08"]);
+        RigBodies.For(archetype: null, hostile: true).ShouldBe(expected: "CH-02");
+        _ = Should.Throw<ArgumentException>(actual: () => RigBodies.For(archetype: "ghoul", hostile: true));
         RigBodies.ScenePath(body: "CH-04").ShouldBe(expected: "assets/characters/rig/ch04.tscn");
         _ = Should.Throw<ArgumentException>(actual: () => RigBodies.ScenePath(body: "CH-09"));
     }
@@ -377,6 +380,23 @@ public sealed class RigMotionTests
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// A figure in a crowd moves in every second or third frame only. Its next turn gives the steps of the whole wait,
+    /// so nobody walks in silence and no step sounds twice.
+    /// </summary>
+    [Theory]
+    [InlineData("walk", 1.5)]
+    [InlineData("faster", 5)]
+    public void Steps_InTurns_AreAllHeard(string movement, double speed)
+    {
+        int[] steps = [.. new[] { 16L, 32, 48, 96 }.Select(selector: step => Play(motion: Motion(offset: 0.13), from: 0,
+                until: 4000, step: step, actor: time => Actor(movement: movement, x: speed * time)).Sum(selector:
+                        frame => frame.Beats.Count(predicate: beat => beat.Kind is RigBeatKind.StepWalk
+                                or RigBeatKind.StepRun)))];
+        steps[0].ShouldBeGreaterThan(expected: 5);
+        steps.ShouldAllBe(elementPredicate: count => Math.Abs(value: count - steps[0]) <= 1);
     }
 
     private static RigFrame Work(string work, string movement)

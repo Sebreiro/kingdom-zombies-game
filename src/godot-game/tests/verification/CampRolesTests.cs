@@ -8,6 +8,7 @@ using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Actions;
 using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Camp.Territory;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
@@ -341,24 +342,28 @@ public sealed class CampRolesTests
         }
     }
 
-    /// <summary>A warrior walks to the nearest completed living camp wall and holds it; decoys never qualify.</summary>
+    /// <summary>
+    /// A warrior walks to the outermost completed living camp wall of its side and holds it. An inner wall, the wall
+    /// of the other side and the decoys farther out never qualify.
+    /// </summary>
     [Fact]
-    public void Guard_NearestCompletedWall_IsTheDestination()
+    public void Guard_OutermostWallOfItsSide_IsTheDestination()
     {
         FoundationSession session = Camp();
+        NothingForAGuard(session: session);
         long left = SiteX(session: session, id: LeftWall);
         long right = SiteX(session: session, id: RightWall);
         WorldDefense[] defenses =
         [
             Wall(id: LeftWall, x: left), Wall(id: RightWall, x: right),
-            Wall(id: "left.wall.2", x: -20_000, completed: false), Wall(id: "left.wall.3", x: -15_000, living: false),
-            Wall(id: "left.tower.1", x: -10_000, isWall: false), Wall(id: "camp.fixture.wall", x: -12_000),
+            Wall(id: "left.wall.2", x: -50_000, completed: false), Wall(id: "left.wall.3", x: -55_000, living: false),
+            Wall(id: "left.wall.4", x: -15_000), Wall(id: "left.tower.1", x: -60_000, isWall: false),
+            Wall(id: "camp.fixture.wall", x: -65_000),
         ];
         Walls(session: session, defenses: defenses);
         _ = Warrior(session: session, id: Third);
         RoleDuty.GuardPost(sites: Root(session: session).Camp.Sites, world: Root(session: session).World,
-                x: RunPopulation.StartingPosition).ShouldBe(expected: new WarriorPost(id: LeftWall,
-                        x: left + 3000));
+                side: SiteSide.Left).ShouldBe(expected: new WarriorPost(id: LeftWall, x: left + 3000));
         session.Step(elapsedMilliseconds: 1000);
         ExpectGuarding(session: session, id: Third, target: LeftWall);
         CampSafetyTests.Intent(session: session, id: Third).ShouldBe(expected: -1);
@@ -374,19 +379,22 @@ public sealed class CampRolesTests
         }
     }
 
-    /// <summary>With no completed living wall a warrior guards the main refuge with TargetId null.</summary>
+    /// <summary>With no completed living wall a warrior guards its side of the refuge with TargetId null.</summary>
     [Fact]
     public void Guard_NoWall_UsesTheRefuge()
     {
         FoundationSession session = Camp();
         Warrior(session: session, id: Third);
+        CampRecruitTests.Place(session: session, id: Third, position: 0);
         session.Step(elapsedMilliseconds: 1000);
         ExpectGuarding(session: session, id: Third, target: null);
-        CampSafetyTests.Intent(session: session, id: Third).ShouldBe(expected: 1);
-        WalkToPost(session: session, id: Third, spot: Root(session: session).World.MainBuilding.X);
+        CampSafetyTests.Intent(session: session, id: Third).ShouldBe(expected: -1);
+        WalkToPost(session: session, id: Third, spot: LeftRefuge);
     }
 
-    /// <summary>When its wall is destroyed the warrior re-targets the next wall and walks there at walk pace.</summary>
+    /// <summary>
+    /// When its wall is destroyed the warrior keeps its side, takes the next post there and walks to it at walk pace.
+    /// </summary>
     [Fact]
     public void Guard_WallDestroyed_WalksToTheNextPost()
     {
@@ -401,9 +409,9 @@ public sealed class CampRolesTests
         decimal x = CampSafetyTests.Position(session: session, id: Third);
         session.Step(elapsedMilliseconds: 1000);
         CampSafetyTests.Position(session: session, id: Third).ShouldBe(expected: x);
-        ExpectGuarding(session: session, id: Third, target: RightWall);
+        ExpectGuarding(session: session, id: Third, target: null);
         CampSafetyTests.Intent(session: session, id: Third).ShouldBe(expected: 1);
-        WalkToPost(session: session, id: Third, spot: right - 3000);
+        WalkToPost(session: session, id: Third, spot: LeftRefuge);
     }
 
     /// <summary>Roles leaves other duties alone, never makes a gatherer guard, and re-roles a guard.</summary>
@@ -448,10 +456,10 @@ public sealed class CampRolesTests
     {
         FoundationSession session = Camp();
         _ = Warrior(session: session, id: Third);
-        CampRecruitTests.Place(session: session, id: Third, position: 0);
+        CampRecruitTests.Place(session: session, id: Third, position: RightRefuge);
         session.Step(elapsedMilliseconds: 1000);
         ExpectGuarding(session: session, id: Third, target: null);
-        CampSafetyTests.Threat(session: session, id: "hostile-1", x: 10_000, health: 18);
+        CampSafetyTests.Threat(session: session, id: "hostile-1", x: RightRefuge + 10_000, health: 18);
         (decimal reach, decimal damage) = Approach(session: session, id: Third, hostile: "hostile-1");
         reach.ShouldBeLessThanOrEqualTo(expected: 1400);
         damage.ShouldBe(expected: 18);
@@ -461,7 +469,7 @@ public sealed class CampRolesTests
         session.Step(elapsedMilliseconds: 1000);
         ExpectGuarding(session: session, id: Third, target: null);
         CampSafetyTests.Intent(session: session, id: Third).ShouldBe(expected: -1);
-        WalkToPost(session: session, id: Third, spot: 0);
+        WalkToPost(session: session, id: Third, spot: RightRefuge);
     }
 
     /// <summary>A warrior-archer shoots from where it stands: one arrow in flight, one fewer in hand.</summary>
@@ -473,14 +481,14 @@ public sealed class CampRolesTests
         long arrows = SurvivorsMeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand", owner: Third,
                 quantity: 30).Id;
         CampRecruitTests.Assign(session: session, role: "warrior-archer", ids: Third);
-        CampRecruitTests.Place(session: session, id: Third, position: 0);
+        CampRecruitTests.Place(session: session, id: Third, position: RightRefuge);
         session.Step(elapsedMilliseconds: 1000);
         ExpectGuarding(session: session, id: Third, target: null);
-        CampSafetyTests.Threat(session: session, id: "hostile-1", x: 10_000);
+        CampSafetyTests.Threat(session: session, id: "hostile-1", x: RightRefuge + 10_000);
         session.Step(elapsedMilliseconds: 100);
         Activity(session: session, id: Third).Kind.ShouldBe(expected: CampActivityKind.Defending);
         CampSafetyTests.Intent(session: session, id: Third).ShouldBe(expected: 0);
-        CampSafetyTests.Position(session: session, id: Third).ShouldBe(expected: 0);
+        CampSafetyTests.Position(session: session, id: Third).ShouldBe(expected: RightRefuge);
         Root(session: session).Combat.Arrows.Single().SourceId.ShouldBe(expected: Third);
         session.Inventory.Find(itemId: arrows).ShouldNotBeNull().Quantity.ShouldBe(expected: 29);
     }
@@ -506,11 +514,12 @@ public sealed class CampRolesTests
         CampSafetyTests.Intent(session: portal, id: Third).ShouldBe(expected: 0);
         RunCampTerritory.Passable(world: Root(session: portal).World, fromX: -95_000, toX: -105_000).ShouldBeFalse();
         FoundationSession quiet = Camp();
+        NothingForAGuard(session: quiet);
         _ = Warrior(session: quiet, id: Third);
-        CampRecruitTests.Place(session: quiet, id: Third, position: 0);
-        CampRecruitTests.Place(session: quiet, id: Fourth, position: 5000);
+        CampRecruitTests.Place(session: quiet, id: Third, position: RightRefuge);
+        CampRecruitTests.Place(session: quiet, id: Fourth, position: RightRefuge + 5000);
         CampRecruitTests.Edit(session: quiet, edit: root => CampSeamTests.Rows(root: root,
-                section: "Resources", name: "Animals")[0].ShouldNotBeNull()["X"] = 5000);
+                section: "Resources", name: "Animals")[0].ShouldNotBeNull()["X"] = RightRefuge + 5000);
         for (int step = 0; step < 3; step++)
         {
             quiet.Step(elapsedMilliseconds: 1000);
@@ -573,13 +582,15 @@ public sealed class CampRolesTests
         FoundationSession walls = Camp();
         WorldDefense[] defenses =
         [
-            Wall(id: LeftWall, x: -18_000), Wall(id: RightWall, x: 2001),
-            Wall(id: "left.wall.2", x: -9000, completed: false), Wall(id: "left.wall.3", x: -9000, living: false),
-            Wall(id: "left.tower.1", x: -9000, isWall: false), Wall(id: "camp.fixture.wall", x: -9000),
+            Wall(id: "left.wall.4", x: -17_999), Wall(id: LeftWall, x: -18_000), Wall(id: RightWall, x: 2001),
+            Wall(id: "left.wall.2", x: -19_000, completed: false), Wall(id: "left.wall.3", x: -19_000, living: false),
+            Wall(id: "left.tower.1", x: -19_000, isWall: false), Wall(id: "camp.fixture.wall", x: -19_000),
         ];
         Walls(session: walls, defenses: defenses);
         RoleDuty.GuardPost(sites: Root(session: walls).Camp.Sites, world: Root(session: walls).World,
-                x: RunPopulation.StartingPosition).Id.ShouldBe(expected: LeftWall);
+                side: SiteSide.Left).Id.ShouldBe(expected: LeftWall);
+        RoleDuty.GuardPost(sites: Root(session: walls).Camp.Sites, world: Root(session: walls).World,
+                side: SiteSide.Right).ShouldBe(expected: new WarriorPost(id: RightWall, x: 0));
         _ = Warrior(session: walls, id: Third);
         walls.Step(elapsedMilliseconds: 1000);
         ExpectGuarding(session: walls, id: Third, target: LeftWall);
@@ -606,12 +617,14 @@ public sealed class CampRolesTests
         EmptyStashWaitsWithoutCreating(role: "melee-warrior",
                 essentials: ["IT-03", "IT-04", "IT-05", "IT-06", "IT-26"]);
         FoundationSession quiet = Camp();
-        Withdraw(session: quiet, definitions: ["IT-02", "IT-03", "IT-04", "IT-05", "IT-06", "IT-07", "IT-26"]);
+        NothingForAGuard(session: quiet);
         CampRecruitTests.Assign(session: quiet, role: "gatherer", ids: Fourth);
         _ = Warrior(session: quiet, id: Third);
+        CampRecruitTests.Place(session: quiet, id: Third, position: RightRefuge);
         RoleDuty.GuardPost(sites: Root(session: quiet).Camp.Sites, world: Root(session: quiet).World,
-                x: RunPopulation.StartingPosition).ShouldBe(expected: new WarriorPost(id: null,
-                        x: Root(session: quiet).World.MainBuilding.X));
+                side: SiteSide.Left).ShouldBe(expected: new WarriorPost(id: null, x: LeftRefuge));
+        RoleDuty.GuardPost(sites: Root(session: quiet).Camp.Sites, world: Root(session: quiet).World,
+                side: SiteSide.Right).ShouldBe(expected: new WarriorPost(id: null, x: RightRefuge));
         for (int step = 0; step < 4; step++)
         {
             quiet.Step(elapsedMilliseconds: 1000);
@@ -644,9 +657,9 @@ public sealed class CampRolesTests
         waiting.Step(elapsedMilliseconds: 1000);
         ExpectWaiting(session: waiting, id: Third);
         FoundationSession tie = Camp();
-        Walls(session: tie, defenses: [Wall(id: RightWall, x: 2000), Wall(id: LeftWall, x: -18_000)]);
+        Walls(session: tie, defenses: [Wall(id: "left.wall.2", x: -18_000), Wall(id: LeftWall, x: -18_000)]);
         RoleDuty.GuardPost(sites: Root(session: tie).Camp.Sites, world: Root(session: tie).World,
-                x: RunPopulation.StartingPosition).Id.ShouldBe(expected: LeftWall);
+                side: SiteSide.Left).Id.ShouldBe(expected: LeftWall);
         DepositorsInOrdinalOrder();
     }
 
@@ -672,12 +685,12 @@ public sealed class CampRolesTests
         decimal x = CampSafetyTests.Position(session: walk, id: Third);
         Moved(session: walk, id: Third, milliseconds: 1000);
         (CampSafetyTests.Position(session: walk, id: Third) - x).ShouldBe(expected: 3000);
-        WalkToPost(session: walk, id: Third, spot: 22_000);
+        WalkToPost(session: walk, id: Third, spot: LeftRefuge);
         FoundationSession hit = Camp();
         _ = Warrior(session: hit, id: Third);
-        CampRecruitTests.Place(session: hit, id: Third, position: 0);
+        CampRecruitTests.Place(session: hit, id: Third, position: RightRefuge);
         hit.Step(elapsedMilliseconds: 1000);
-        CampSafetyTests.Threat(session: hit, id: "hostile-1", x: 10_000);
+        CampSafetyTests.Threat(session: hit, id: "hostile-1", x: RightRefuge + 10_000);
         (decimal reach, decimal damage) = Approach(session: hit, id: Third, hostile: "hostile-1");
         reach.ShouldBeLessThanOrEqualTo(expected: 1400);
         reach.ShouldBeGreaterThan(expected: 1100);
@@ -770,13 +783,22 @@ public sealed class CampRolesTests
     internal const string LeftWall = "left.wall.1";
     internal const string RightWall = "right.wall.1";
 
+    /// <summary>The guard post of the left side without a wall: 9 u from the main building at 0.</summary>
+    internal const long LeftRefuge = -9000;
+
+    /// <summary>
+    /// The guard post of the right side without a wall. It is out of reach of the stash that <see cref="Camp"/> puts
+    /// at -8 u, so a guard there takes no equipment.
+    /// </summary>
+    internal const long RightRefuge = 9000;
+
     /// <summary>
     /// Starts an authored "combat" camp, steps it once past its opening (as 07-10's helpers do) and puts the stash
     /// anchor at the local survivor's contact.
     /// </summary>
     internal static FoundationSession Camp(RunWorld? world = null)
     {
-        var session = new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor",
+        var session = new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor", secret: "combat",
                 world: world ?? RunWorld.Foundation, authoredCamp: true);
         session.Step(elapsedMilliseconds: 1000);
         CampRecruitTests.AtCamp(session: session);
@@ -903,6 +925,16 @@ public sealed class CampRolesTests
                 item.Location is StashCell && body.Contains(item: session.Definitions.Items[
                         item.DefinitionId].Slot ?? string.Empty, equalityComparer: StringComparer.Ordinal))
                 .Select(selector: item => item.DefinitionId).Distinct(comparer: StringComparer.Ordinal)]);
+    }
+
+    /// <summary>
+    /// Leaves only money and materials in the stash, so a guard has no reason to leave its post for it.
+    /// </summary>
+    internal static void NothingForAGuard(FoundationSession session)
+    {
+        Withdraw(session: session, definitions: session.Definitions.Items.Values.Where(predicate: rule =>
+                rule.Slot is not null || session.Definitions.Food.ContainsKey(key: rule.Id))
+                .Select(selector: rule => rule.Id));
     }
 
     /// <summary>
@@ -1111,17 +1143,18 @@ public sealed class CampRolesTests
     private static void GuardSpotIsInclusive()
     {
         FoundationSession session = Camp();
+        NothingForAGuard(session: session);
+        CampRecruitTests.Place(session: session, id: Third, position: RightRefuge + 3000);
+        CampRecruitTests.Place(session: session, id: Fourth, position: LeftRefuge - 3001);
         _ = Warrior(session: session, id: Third);
         _ = Warrior(session: session, id: Fourth);
-        CampRecruitTests.Place(session: session, id: Third, position: 3000);
-        CampRecruitTests.Place(session: session, id: Fourth, position: -3001);
         session.Step(elapsedMilliseconds: 1000);
         ExpectGuarding(session: session, id: Third, target: null);
         ExpectGuarding(session: session, id: Fourth, target: null);
         CampSafetyTests.Intent(session: session, id: Third).ShouldBe(expected: 0);
         CampSafetyTests.Intent(session: session, id: Fourth).ShouldBe(expected: 1);
         session.Step(elapsedMilliseconds: 1000);
-        CampSafetyTests.Position(session: session, id: Third).ShouldBe(expected: 3000);
+        CampSafetyTests.Position(session: session, id: Third).ShouldBe(expected: RightRefuge + 3000);
         ExpectGuarding(session: session, id: Third, target: null);
     }
 
@@ -1214,10 +1247,14 @@ public sealed class CampRolesTests
         session.Inventory.Items.ShouldBe(expected: items);
     }
 
-    /// <summary>E064: Returning, then the deposit, then Guarding; never Guarding while the marker owes.</summary>
+    /// <summary>
+    /// E064: Returning, then the deposit, then Guarding; never Guarding while the marker owes. The wall far out on the
+    /// left makes the right side the nearer one, so the guard leaves the stash.
+    /// </summary>
     private static void ReturnDepositThenGuard()
     {
         FoundationSession session = Camp();
+        Walls(session: session, defenses: [Wall(id: LeftWall, x: -50_000)]);
         (long berries, long club, long arrows) = Gatherer(session: session);
         _ = CampRecruitTests.Fund(session: session, amount: 15);
         Change(session: session, survivor: Third, role: "melee-warrior", price: 15, sequence: 1)

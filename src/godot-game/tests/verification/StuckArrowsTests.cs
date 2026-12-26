@@ -38,6 +38,19 @@ public sealed class StuckArrowsTests
         stuck.Current.ShouldBeEmpty();
     }
 
+    /// <summary>A spit that ends in the ground or in a wall leaves no arrow there; an arrow beside it does.</summary>
+    [Fact]
+    public void Spit_IsNoArrow()
+    {
+        var stuck = new StuckArrows();
+        stuck.Follow(frame: Frame(elapsed: 1000), now: 0);
+        EquipmentProjectionImpact arrow = Impact(id: 3, time: 1990);
+        stuck.Follow(frame: Frame(elapsed: 2000, Impact(id: 1, time: 1980) with { Type = "Spit" },
+                Impact(id: 2, time: 1985, kind: "Defense", target: "left.wall.1") with { Type = "Spit" }, arrow),
+                now: 1000);
+        stuck.Current.Select(selector: item => item.Impact).ShouldBe(expected: [arrow]);
+    }
+
     /// <summary>A player who joins sees the arrows of the last seconds at rest; later ones quiver.</summary>
     [Fact]
     public void Follow_FirstFrame_ShowsArrowsAtRest()

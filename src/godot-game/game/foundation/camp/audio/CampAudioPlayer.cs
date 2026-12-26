@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 using CampAudio = KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio;
@@ -53,7 +54,10 @@ internal sealed class CampAudioPlayer : IDisposable
         var streams = new Dictionary<string, AudioStreamWav>(comparer: StringComparer.Ordinal);
         var samples = new Dictionary<string, CampAudioSample>(
                 dictionary: CampAudio.BoundSamples(catalog: catalog, packs: packs), comparer: StringComparer.Ordinal);
-        foreach (KeyValuePair<string, CampAudioSample> trigger in TriggerSamples(catalog: catalog, packs: packs))
+        IEnumerable<string> routes = CampAudio.TriggerKeys.Select(selector: key => CampAudio.CueOf(key: key).RouteId)
+                .Concat(second: CampaignSounds.Cues.Select(selector: cue => cue.RouteId));
+        foreach (KeyValuePair<string, CampAudioSample> trigger in RouteSamples(catalog: catalog, packs: packs,
+                routes: routes))
         {
             _ = samples.TryAdd(key: trigger.Key, value: trigger.Value);
         }
@@ -102,7 +106,10 @@ internal sealed class CampAudioPlayer : IDisposable
         }
     }
 
-    /// <summary>Plays the readback's committed work progress (07-25 interpretation 3) through the one player.</summary>
+    /// <summary>
+    /// Plays the readback's committed work progress and the sounds of the campaign through the
+    /// one player.
+    /// </summary>
     internal void ObserveWork(FoundationRunReadback? readback, string? local, Node parent)
     {
         _gateway.RequireThread();
@@ -113,6 +120,12 @@ internal sealed class CampAudioPlayer : IDisposable
 
         foreach (CampAudioPlay play in _progress.Take(world: world, sessionId: readback.Roster.SessionId, local: local,
                 variant: Pick))
+        {
+            Start(play: play, parent: parent);
+        }
+
+        foreach (CampAudioPlay play in _campaign.Take(world: world, sessionId: readback.Roster.SessionId,
+                local: local))
         {
             Start(play: play, parent: parent);
         }
@@ -152,6 +165,7 @@ internal sealed class CampAudioPlayer : IDisposable
 
         _ledger.Reset();
         _progress.Reset();
+        _campaign.Reset();
         _lastVariant.Clear();
         _interfaceAt.Clear();
         _played.Clear();
@@ -162,6 +176,7 @@ internal sealed class CampAudioPlayer : IDisposable
     private readonly Dictionary<string, AudioStreamWav> _streams;
     private readonly CampAudioLedger _ledger;
     private readonly CampAudioProgress _progress;
+    private readonly CampaignSounds _campaign;
     private readonly int _seed;
     private readonly Dictionary<string, string> _lastVariant = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<string, long> _interfaceAt = new(comparer: StringComparer.Ordinal);
@@ -179,17 +194,17 @@ internal sealed class CampAudioPlayer : IDisposable
         _streams = streams;
         _ledger = new CampAudioLedger(routes: catalog.Routes);
         _progress = new CampAudioProgress(routes: catalog.Routes);
+        _campaign = new CampaignSounds(routes: catalog.Routes);
         _seed = seed;
     }
 
-    /// <summary>Finds the one pack sample of every variant of every 07-25 trigger route.</summary>
-    private static Dictionary<string, CampAudioSample> TriggerSamples(CampAudioCatalog catalog,
-            IEnumerable<CampAudioPack> packs)
+    /// <summary>Finds the one pack sample of every variant of the routes.</summary>
+    private static Dictionary<string, CampAudioSample> RouteSamples(CampAudioCatalog catalog,
+            IEnumerable<CampAudioPack> packs, IEnumerable<string> routes)
     {
         CampAudioSample[] all = [.. packs.SelectMany(selector: pack => pack.Samples)];
         var samples = new Dictionary<string, CampAudioSample>(comparer: StringComparer.Ordinal);
-        foreach (string variant in CampAudio.TriggerKeys.SelectMany(
-                selector: key => catalog.Routes[CampAudio.CueOf(key: key).RouteId].Variants))
+        foreach (string variant in routes.SelectMany(selector: route => catalog.Routes[route].Variants))
         {
             CampAudioSample[] matches = [.. all.Where(predicate: sample => StringComparer.Ordinal.Equals(x: sample.Id,
                     y: variant))];

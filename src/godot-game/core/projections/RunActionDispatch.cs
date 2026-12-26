@@ -44,16 +44,16 @@ internal static class RunActionDispatch
                 "food" => Food(session: session, root: root, controller: controller, sequence: sequence,
                         input: Read<FoodData>(request: request)),
                 "camp-recruit" or "camp-role" or "camp-sell" or "camp-build" or "camp-upgrade" or "camp-repair"
-                        or "camp-bell"
-                        or "camp-craft"
-                        or "camp-uncraft"
-                        or "camp-rebuild" or "camp-clear" => CampAction(session: session, controller: controller,
+                        or "camp-rebuild" or "camp-clear" or "camp-bell" or "camp-craft" or "camp-uncraft"
+                        or "camp-assault" or "camp-recall" => CampAction(session: session, controller: controller,
                                 sequence: sequence, kind: kind, request: request),
 #if DEBUG
                 "proof-lethal" => HudProjections.ProofLethal(session: session, root: root, controller: controller),
                 "fixture-attack" => RunCombatFixture.Trigger(session: session, root: root,
                         controller: controller, sequence: sequence, request: request),
                 "fixture-structure-attack" => CampCombatFixture.TriggerStructure(session: session, root: root,
+                        controller: controller, sequence: sequence, request: request),
+                "fixture-portal-attack" => CampCombatFixture.TriggerPortal(session: session, root: root,
                         controller: controller, sequence: sequence, request: request),
 #endif
                 _ => ItemAction(session: session, controller: controller, sequence: sequence,

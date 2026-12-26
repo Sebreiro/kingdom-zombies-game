@@ -357,6 +357,25 @@ test('InspectionReset_AfterFailedFormsStep_ReleasesInputAndRestoresBaseline', as
 
 // Window-free self-tests of the Phase 7 headless drivers (07-27): catalog order, step bounds, event ledger and budget.
 const headless = require('./camp-headless.cjs');
+
+// The shared line reader keeps only the newest 256 records. An open stream reads all of them, also after a long pause.
+test('Stream_ManyRecordsAtOnce_AreAllRead', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-camp-drivers-'));
+  try {
+    const [state, peer] = [{nonce: 'n'}, {directory, pid: 7}];
+    const write = (from, to) => fs.appendFileSync(path.join(directory, 'frames.ndjson'), Array.from(
+      {length: to - from + 1}, (_, index) => JSON.stringify({frame: from + index, pid: 7, nonce: 'n',
+        provenance: 'read-only-state-observation', survivors: (from + index) % 7 ? {World: {}} : {}}) + '\n').join(''));
+    write(1, 5);
+    const pull = headless.helpers.stream(state, peer, {frame: 5}, row => row.frame);
+    write(6, 705);
+    assert.deepEqual(pull(), Array.from({length: 700}, (_, index) => index + 6).filter(frame => frame % 7));
+    write(707, 707);
+    assert.throws(pull, /FRAME_SPAN_GAP frame 706 missing before 707/);
+  } finally {
+    fs.rmSync(directory, {recursive: true, force: true});
+  }
+});
 const {maximumBudgetMs} = require('../../tools/game-tests/scenario-group.cjs');
 
 const runGroupIds = group => loadCatalog(repository).cases.filter(row => row.runGroup === group)
@@ -465,11 +484,14 @@ test('LanDriver_Cases_FollowCatalogOrder', () => {
 // `change` edits one role's copy of the camp collections.
 function peerFrames(change = () => {}) {
   const wall = {Id: 'right.wall.1', Kind: 'Wall', Health: 184, State: 'Completed'};
+  const portal = {Id: 'left.portal.1', X: -100000, Health: 2500, Maximum: 2500, DestroyedAt: null};
+  const rally = {Id: 'left.rally', Side: 'Left', Needed: 8, Next: 'left.portal.1', State: 'None'};
   const frames = {};
   for (const role of ['host', 'guest-1', 'guest-2', 'guest-3']) {
     frames[role] = [1000, 1100, 1200].map((elapsed, index) => {
-      const World = {Elapsed: elapsed, Clock: {Day: 1, Night: false}, Sites: [{...wall}], Portals: [], Plants: [],
-        Wildlife: [], People: [{Id: 'survivor-02', Role: 'unassigned'}], Guards: [],
+      const World = {Elapsed: elapsed, Clock: {Day: 1, Night: false}, Outcome: null,
+        Explored: [{Id: 'explored', Spans: [-120000, 24000]}], Portals: [{...portal}], Rallies: [{...rally}],
+        Sites: [{...wall}], Plants: [], Wildlife: [], People: [{Id: 'survivor-02', Role: 'unassigned'}], Guards: [],
         Works: [{Id: 'main', Inside: 0, Places: 6}],
         CampEvents: [{Id: 7, Kind: 'Payment', At: 900, Subject: 'survivor-04'}]};
       const row = {frame: index + 1, survivors: {World}};
@@ -863,6 +885,32 @@ test('JobJudges_LimitsPickAndGuardWeapons_ElseRefused', () => {
     [...ids, 'survivor-07'], campConfig()), /a guard without a weapon/);
 });
 
+test('Convergence_CampaignRows_ComparedLikeTheCamp', () => {
+  const {convergence} = headless.helpers;
+  const change = edit => peerFrames((role, row) => {
+    if (role === 'guest-3' && row.survivors.World.Elapsed === 1200) edit(row.survivors.World);
+  });
+  const known = change(() => {});
+  assert.equal(known.host.at(-1).survivors.World.Portals.length, 1);
+  assert.equal(convergence(known).elapsed, 1200);
+  assert.throws(() => convergence(change(world => { world.Portals = []; })), /^Error: CAMP_CONVERGENCE Portals$/);
+  assert.throws(() => convergence(change(world => { world.Portals[0].DestroyedAt = 1100; })),
+    /^Error: CAMP_CONVERGENCE Portals$/);
+  assert.throws(() => convergence(change(world => { world.Explored[0].Spans = [-24000, 24000]; })),
+    /^Error: CAMP_CONVERGENCE Explored$/);
+  assert.throws(() => convergence(change(world => { world.Rallies[0].State = 'Out'; })),
+    /^Error: CAMP_CONVERGENCE Rallies$/);
+  assert.throws(() => convergence(change(world => { world.Outcome = {VictoryAt: 1100}; })),
+    /^Error: CAMP_CONVERGENCE Outcome$/);
+  // A reader that drops a collection for every role is no agreement.
+  assert.throws(() => convergence(peerFrames((role, row) => { delete row.survivors.World.Portals; })),
+    /^Error: CAMP_CONVERGENCE Portals$/);
+  // The readers of the LAN cases keep every compared member.
+  const row = known.host[0];
+  row.survivors.Views = {};
+  assert.deepEqual(lan.helpers.publicRow(row).survivors.World, row.survivors.World);
+});
+
 test('RaceJudge_OneWinnerOneCharge_Accepted', () => {
   const {judgeRace, concurrently} = lan.helpers;
   const race = {name: 'places', win: ['Accepted'], lose: ['PopulationLimit'], price: 12};
@@ -1057,7 +1105,7 @@ test('BandsKept_FullScreenLayers_StayInTheirPanels', async t => {
   const stash = name => stashFamily + name;
   const screen = (extra = []) => ({input: {inventoryOpen: true, hud: {Health: 100}, campWindow: {Open: true,
     Tab: 'Stash'}}, controls: [...vitals(), ...headerOf(stashFamily),
-    placedAt('RunHud/ClockBackplate/Clock', 'Day 1 · Night in 9:53', 990, 662, 1252, 686),
+    placedAt('RunHud/ClockBackplate/Clock', 'Day 1 · Daylight · Stage 0', 990, 662, 1252, 686),
     placedAt(stash('EquipmentTitle'), 'Survivor', 40, 80, 152, 104),
     pressable(stash('equipment_belt'), '', 288, 318, 384, 382),
     placedAt(stash('equipment_belt/Label'), 'Belt', 294, 321, 378, 335),
@@ -1176,7 +1224,7 @@ test('HoverTooltip_PopupWindowCoordinates_NotJudgedAsLayout', async t => {
   const itemTip = (parent = '/@PopupPanel@386/Details/') => placedAt(tile + parent + '@Label@391', '10 / 10', 88, 52,
     228, 75);
   const night = extra => {
-    const draw = campDraw([placedAt('RunHud/ClockBackplate/Clock', 'Day 1 · Night in 0:25', 990, 662, 1252, 686),
+    const draw = campDraw([placedAt('RunHud/ClockBackplate/Clock', 'Day 1 · Night is close · Stage 0', 990, 662, 1252, 686),
       ...extra]);
     return [rendered.bandsKept(draw), clamped(draw), actionRowUncovered(draw), rendered.settledView(draw)];
   };
@@ -1379,8 +1427,9 @@ test('CampCopy_CatalogRows_Formatted', async t => {
     assert.equal(rendered.copy('camp.hint.site', {site: 'Left wall 1'}), 'Left wall 1 in reach (E).');
     assert.equal(rendered.copy('camp.site.health', {current: 62.5, maximum: 250}), 'Health 62.5 / 250');
     assert.equal(rendered.copy('camp.site.health', {current: 183.339, maximum: 0.29}), 'Health 183.33 / 0.29');
-    assert.equal(rendered.copy('camp.clock.day', {day: 1, remaining: 25_001}), 'Day 1 · Night in 0:26');
-    assert.equal(rendered.copy('camp.clock.day', {day: 2, remaining: 90_000}), 'Day 2 · Night in 1:30');
+    assert.equal(rendered.copy('camp.clock.day', {day: 1, stage: 0}), 'Day 1 · Daylight · Stage 0');
+    assert.equal(rendered.copy('campaign.clock.night-close', {day: 2, stage: 1}),
+      'Day 2 · Night is close · Stage 1');
     assert.equal(rendered.copy('camp.food.stale', {count: 7, food: 'Meat.'}), 'Sale not completed: the stash now has '
       + '7 × Meat. No food or money moved. Check the new quote and press Sell again.');
   });
@@ -1913,7 +1962,7 @@ test('GuestSiteHint_NearestSiteInReach_Named', async t => {
   const reach = ['left.tower.1', 'left.wall.1'];
   const hintDraw = text => ({input: {campWindow: {Open: false, Reach: reach}}, controls: [placedAt('Hint', text, 636,
     36, 926, 72)]});
-  const run2 = hintDraw('Move: A / D or Left / Right arrows. Esc: Menu.\nTower 1 (left) in reach (E).');
+  const run2 = hintDraw('Move: A / D or arrows.\nM: Map. Esc: Menu.\nTower 1 (left) in reach (E).');
   const seen = {reach, site: 'left.tower.1', title: 'Tower 1 (left)'};
   await t.test('the Run 2 guest hint names the tower E opened first and fits', () => {
     const expected = guestSiteHint(run2, seen);
@@ -1989,8 +2038,9 @@ test('LanCamp_StartingSurvivors_AreSixForTwoAndForFourPlayers', async t => {
   });
   await t.test('the working places of the buildings are a part of the convergence', () => {
     const {convergence} = headless.helpers;
-    const world = places => ({Elapsed: 5, Clock: {}, Sites: [], Portals: [], Plants: [], Wildlife: [], People: [],
-      Guards: [], CampEvents: [], Works: [{Id: 'right.sawmill.1', WorkerLimit: places}]});
+    const world = places => ({Elapsed: 5, Clock: {}, Outcome: null, Explored: [], Portals: [], Rallies: [], Sites: [],
+      Plants: [], Wildlife: [], People: [], Guards: [], CampEvents: [],
+      Works: [{Id: 'right.sawmill.1', WorkerLimit: places}]});
     const seen = places => [publicRow({frame: 1, survivors: {World: world(places), Views: {}}})];
     assert.equal(convergence({host: seen(2), 'guest-1': seen(2)}).elapsed, 5);
     assert.throws(() => convergence({host: seen(2), 'guest-1': seen(4)}), /CAMP_CONVERGENCE Works/);
@@ -2131,7 +2181,9 @@ test('RepairWalking_OpenUnworkedRepair_Only', async t => {
   await t.test('the guard is judged again on the row the clear-line wait settles on', async () => {
     const calls = [];
     const load = settled => loadWith(soloFile, {
-      './survivors-rendered.cjs': {...rendered, fixture: async (state, peer, request) => { calls.push(request.action); }},
+      './survivors-rendered.cjs': {...rendered, fixture: async (state, peer, request) => { calls.push(request.action); },
+        last: () => ({drawFrame: 100, input: settled}),
+        committed: async () => ({drawFrame: 101, input: {...settled, runAction: {status: 'Accepted'}}})},
       './camp-headless.cjs': {helpers: {...require('./camp-headless.cjs').helpers,
         waitCamp: async (state, peer, predicate, label) => {
           calls.push('wait ' + label);
@@ -3136,13 +3188,35 @@ test('CueSpaced_SecondEvent_WaitsTheCueCooldown', async t => {
       return elapsed;
     }};
     const {helpers} = loadWith(soloFile, {'./survivors-rendered.cjs': clock});
-    const over = events => helpers.jobSoundsOver({root: repository}, {role: 'solo'},
-      () => [{...shown(40_010), frame: 1, CampEvents: events}]);
+    const over = events => helpers.cuesReady({root: repository}, {role: 'solo'},
+      () => [{...shown(40_010), frame: 1, CampEvents: events}], ['JobAssigned', 'Payment'], 'a judged job change');
     const change = (Id, Kind, At) => ({Id, Kind, At});
     assert.equal(await over([change(14, 'JobAssigned', 39_978)]), 40_078, 'the failed run pressed again before');
     assert.equal(await over([change(14, 'JobAssigned', 39_978), change(15, 'Payment', 39_990)]), 40_090);
     assert.equal(await over([change(9, 'Payment', 30_000), change(16, 'FoodSold', 40_005)]), 40_010, 'no wait');
   });
+});
+
+// 08-42 window run: two jobs 79 ms apart, each with its payment, gave one cue entry per route.
+test('CuesReady_SecondJob_WaitsTheJobAndPaymentCooldown', async () => {
+  const cooldown = Math.max(...[solo.helpers.Route.job, solo.helpers.Route.payment]
+    .map(route => solo.helpers.routeCooldownMs(repository, route)));
+  const rows = [{frame: 5, CampEvents: [{Id: 9, Kind: 'JobAssigned', At: 9501}, {Id: 10, Kind: 'Payment', At: 9501}]},
+    {frame: 6, CampEvents: [{Id: 11, Kind: 'SaleProceeds', At: 9590}]}];
+  const waits = [];
+  const stubRun = {...rendered, after: async (peer, predicate, label) => {
+    const shown = Elapsed => predicate({input: {survivors: {World: {Elapsed}}}});
+    waits.push({label, failedRun: shown(9580), early: shown(9500 + cooldown), ready: shown(9501 + cooldown)});
+    return {drawFrame: 7};
+  }};
+  const {cuesReady} = loadWith(soloFile, {'./survivors-rendered.cjs': stubRun}).helpers;
+  for (const kind of ['JobAssigned', 'Payment']) {
+    await cuesReady({root: repository}, {role: 'solo'}, () => rows, [kind], kind);
+  }
+  assert.deepEqual(await cuesReady({root: repository}, {role: 'solo'}, () => rows, ['JobAssigned', 'Payment'], 'job'),
+    {drawFrame: 7});
+  assert.deepEqual(waits, ['JobAssigned', 'Payment', 'job'].map(label => ({label: label + ' after the cue cooldown',
+    failedRun: false, early: false, ready: true})), 'an event of another route does not wait');
 });
 
 // 261219-m5e rendered run: the wait returned the frame of the death while the newest draw was still the one before
@@ -3349,6 +3423,82 @@ test('AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus', async t => {
   });
 });
 
+// Run 8a3e9e14 of 2026-12-26: the arrow accepted at Elapsed 44 783 hit at once, and the next one was asked at 45 867,
+// 1 084 ms later. The bow (1 200 ms) refused it, and the driver waited 15 s for an arrow that never flew.
+test('StructureAttack_WithinBowInterval_WaitsAndJudgesTheStatus', async t => {
+  const target = 'right.wall.1', kind = 'fixture-structure-attack';
+  const drive = ({at = 45_867, seed = {aimedAt: 44_783}, refuse = false} = {}) => {
+    const calls = [];
+    let bowOf, elapsed = at, health = 228, sequence = 21, status = 'Accepted', availableAt = seed.aimedAt === undefined ? 0
+      : seed.aimedAt + 1200;
+    const row = () => ({runAction: {sequence, kind, status}, survivors: {control: 'me', World: {Elapsed: elapsed,
+      Sites: [{Id: target, X: 20_530, Health: health, State: health > 0 ? 'Completed' : 'Destroyed'}], People: [],
+      Actors: [{Id: 'fixture.camp.ranged', X: 32_000, Hostile: true}]}}});
+    const stubRun = {...rendered,
+      last: () => ({drawFrame: 100, input: row()}),
+      committed: async (peer, predicate) => {
+        const draw = {drawFrame: 101, input: row()};
+        assert(predicate(draw.input), 'the receipt of the new request');
+        calls.push('receipt ' + status);
+        return draw;
+      },
+      fixture: async (state, peer, request) => {
+        calls.push(request.action + ' ' + (request.Target) + ' at ' + elapsed);
+        sequence++;
+        if (peer.previousSession !== bowOf) [bowOf, availableAt] = [peer.previousSession, 0];
+        status = refuse || elapsed < availableAt ? 'Cooldown' : 'Accepted';
+        if (status === 'Accepted') { availableAt = elapsed + 1200; health -= 22; }
+      }};
+    const camp7Stub = {helpers: {...require('./camp-headless.cjs').helpers,
+      waitCamp: async (state, peer, predicate, label) => {
+        for (const from = elapsed; !predicate(row()); elapsed++) {
+          if (elapsed - from > 15_000) throw new Error('CAMP_WAIT ' + label);
+        }
+        return row();
+      }}};
+    const driver = loadWith(soloFile, {'./survivors-rendered.cjs': stubRun, './camp-headless.cjs': camp7Stub});
+    const state = {root: repository, ...seed};
+    return {calls, state, shoot: (count, peer = {role: 'solo'}) =>
+      driver.helpers.structureAttack(state, peer, target, count)};
+  };
+  await t.test('the recorded second arrow waits out the interval from the accepted first', async () => {
+    const {calls, state, shoot} = drive();
+    const shots = await shoot(1);
+    assert.deepEqual(calls, [kind + ' ' + target + ' at 45983', 'receipt Accepted']);
+    assert.deepEqual(shots, [{before: 228, after: 206, state: 'Completed'}]);
+    assert.equal(state.aimedAt, 45_983);
+  });
+  await t.test('each arrow of one call waits for the one before', async () => {
+    const {calls, shoot} = drive({at: 1000, seed: {}});
+    await shoot(3);
+    assert.deepEqual(calls.filter(call => call.startsWith(kind)), [1000, 2200, 3400].map(at => kind + ' ' + target
+      + ' at ' + at), 'the first arrow of a session waits for nothing');
+  });
+  await t.test('a refused arrow fails at once instead of a wait for its impact', async () => {
+    await assert.rejects(drive({refuse: true}).shoot(1), {message: 'CAMP_BOW_COOLDOWN ' + kind + ' refused at Elapsed'
+      + ' 45983 after the accepted one at 44783 and a 1200 ms wait'});
+  });
+  await t.test('a new session has a new stand-in, and its first arrow waits for nothing', async () => {
+    const {calls, state, shoot} = drive({at: 9000, seed: {}});
+    const peer = {role: 'solo', previousSession: 'first'};
+    await shoot(1, peer);
+    assert.equal(state.aimedAt, 9000);
+    peer.previousSession = 'second';
+    await shoot(1, {...peer});
+    assert.equal(calls.filter(call => call.startsWith(kind)).length, 2);
+    assert.match(calls.find((call, index) => index > 1 && call.startsWith(kind)), / at 9000$/);
+  });
+});
+
+// The stand-in has one bow, so no window driver sends an arrow past the shared wait and the shared receipt.
+test('RangedStandIn_EveryArrow_GoesThroughBowRequest', () => {
+  const direct = /run\.fixture\([^;]*(?:fixture-structure-attack|fixture\.camp\.ranged|mainArrow)/;
+  assert.match("await run.fixture(state, peer, {action: 'fixture-attack',\n Target: 'fixture.camp.ranged'});", direct);
+  for (const name of ['camp-solo.cjs', 'camp-lan.cjs', 'campaign-solo.cjs', 'campaign-lan.cjs', 'campaign-window.cjs']) {
+    assert.doesNotMatch(fs.readFileSync(path.join(__dirname, name), 'utf8'), direct, name);
+  }
+});
+
 // Repair-12 review repair12R-WR-01: a simulated host and guest-1 at left.wall.1, drawn frame by frame; a click lands on
 // the draw that follows its delivery. The host's order reaches the guest's panel `lag` frames after it commits;
 // `hostStatus` is the receipt status of the host's sent order (only Accepted commits it). `focus` mirrors run.focus:
@@ -3500,10 +3650,12 @@ test('Contested_Run4GuestDraws_OldPassIsNowAFailure', async t => {
   });
   // Repair-13 review repair13R-IN-02: the accepted focused draw is at least two past the last draw on disk once the
   // driver acknowledged the foreground, so a stale focused draw flushed around the request is never taken.
-  const focusPeer = t => {
+  // A focus that comes ends its wait at once, so it has the normal limit and a slow PC cannot fail it. Only a focus that
+  // must never come waits for its whole limit, and that one is short.
+  const focusPeer = (t, limit = 12_000) => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-camp-focus-'));
     t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
-    const peer = {role: 'guest-1', pid: 14040, nonce: 'nonce-1', profile: 'profile-1', directory, budget: () => 400};
+    const peer = {role: 'guest-1', pid: 14040, nonce: 'nonce-1', profile: 'profile-1', directory, budget: () => limit};
     const write = ([drawFrame, focused]) => fs.appendFileSync(path.join(directory, 'draws.ndjson'), JSON.stringify({
       pid: peer.pid, nonce: peer.nonce, role: peer.role, profile: peer.profile, drawn: true, drawFrame, focused,
       controls: [], input: {}}) + '\n');
@@ -3525,7 +3677,7 @@ test('Contested_Run4GuestDraws_OldPassIsNowAFailure', async t => {
     assert.equal(focused.drawFrame, 2071);
   });
   await t.test('stale focused draws flushed around the request fail the focus', async t => {
-    const {peer, write, input} = focusPeer(t);
+    const {peer, write, input} = focusPeer(t, 400);
     write([2067, true]);
     // 2068 is flushed before the acknowledgement and 2069 is the first draw after the mark (2068); both still carry
     // the focus the peer held before, and no later draw is focused.

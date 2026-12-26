@@ -90,6 +90,7 @@ public sealed class BowSoundTests
     [InlineData("Survivor", "z", "arrow.hit.flesh")]
     [InlineData("Survivor", "plated", "arrow.hit.metal")]
     [InlineData("Wildlife", "deer", "arrow.hit.flesh")]
+    [InlineData("Portal", "right.portal.1", "arrow.hit.metal")]
     public void Arrow_ThatEnds_SoundsLikeItsTarget(string kind, string target, string cue)
     {
         var stage = new SoundStage();
@@ -117,6 +118,101 @@ public sealed class BowSoundTests
         }
 
         stage.Take().ShouldBe(expected: ["bow.release.full", "arrow.pass"]);
+    }
+
+    /// <summary>
+    /// An arrow that flies on over unexplored ground is only gone. Nobody hears an end.
+    /// </summary>
+    [Fact]
+    public void Arrow_GoneWithoutAnEnd_IsSilent()
+    {
+        var stage = new SoundStage();
+        _ = stage.Play();
+        stage.Arrows.Add(item: new EquipmentProjectionArrow(id: 3, at: (9_000, 2_000), velocity: (30, 0)));
+        stage.Play().Take().ShouldBe(expected: ["bow.release.full"]);
+        stage.Arrows.Clear();
+        stage.Play(milliseconds: 900).Take().ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// In the last 1 u before the end of the explored ground an arrow has no row any more, but its end at a known
+    /// target has one. The hit still sounds, and only once.
+    /// </summary>
+    [Theory]
+    [InlineData("Portal", "right.portal.1", "arrow.hit.metal")]
+    [InlineData("Survivor", "z", "arrow.hit.flesh")]
+    public void Arrow_GoneBeforeItsEnd_StillSoundsAtTheTarget(string kind, string target, string cue)
+    {
+        var stage = new SoundStage();
+        stage.Actors["z"] = SoundStage.Person(id: "z", hostile: true, body: "CH-02");
+        _ = stage.Play().Take();
+        stage.Arrows.Add(item: new EquipmentProjectionArrow(id: 3, at: (9_000, 2_000), velocity: (30, 0)));
+        stage.Play().Take().ShouldBe(expected: ["bow.release.full"]);
+        stage.Arrows.Clear();
+        stage.Play().Take().ShouldBeEmpty();
+        stage.Impacts.Add(item: new EquipmentProjectionImpact(id: 3, at: (9_900, 1_000), velocity: (30, 0), kind: kind,
+                target: target, time: stage.Elapsed + 1));
+        stage.Play().Take().ShouldBe(expected: [cue]);
+        stage.Play().Take().ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// A spit that appears, passes close by and ends has no sound of a bow or an arrow, only its splash. The arrow that
+    /// does the same beside it has all of its own.
+    /// </summary>
+    [Theory]
+    [InlineData("Spit")]
+    [InlineData("Arrow")]
+    public void Spit_IsNoArrow(string type)
+    {
+        var stage = new SoundStage();
+        _ = stage.Play();
+        for (double x = -20_000; x < 20_000; x += 480)
+        {
+            stage.Arrows.Clear();
+            stage.Arrows.Add(item: new EquipmentProjectionArrow(id: 9, at: (x, 2_000), velocity: (30, 0))
+            {
+                Type = type,
+            });
+            _ = stage.Play();
+        }
+
+        stage.Arrows.Clear();
+        stage.Impacts.Add(item: new EquipmentProjectionImpact(id: 9, at: (20_000, 0), velocity: (30, 0),
+                kind: "Terrain", target: "ground", time: stage.Elapsed + 1)
+        {
+            Type = type,
+        });
+        _ = stage.Play();
+        stage.Take().ShouldBe(expected: type is "Spit" ? ["spit.hit"]
+                : ["bow.release.full", "arrow.pass", "arrow.hit.ground"]);
+    }
+
+    /// <summary>
+    /// A spit splashes once at the place where it ends, whatever it met, and makes no sound of an arrow. One that is
+    /// 600 ms old stays silent, and so does one of the first frame.
+    /// </summary>
+    [Theory]
+    [InlineData("Survivor", SoundStage.Me)]
+    [InlineData("Defense", "left.wall.1")]
+    [InlineData("Terrain", "ground")]
+    public void Spit_ThatEnds_SplashesOnce(string kind, string target)
+    {
+        var stage = new SoundStage();
+        stage.Impacts.Add(item: Splash(id: 1, kind: kind, target: target, time: stage.Elapsed + 1));
+        stage.Play(milliseconds: 100).Take().ShouldBeEmpty();
+        stage.Impacts.Add(item: Splash(id: 2, kind: kind, target: target, time: stage.Elapsed + 1));
+        _ = stage.Play();
+        SoundPlay play = stage.Heard.ShouldHaveSingleItem().Play;
+        (play.Cue, play.At, play.Follows, play.Own).ShouldBe(expected: ("spit.hit", (500, 900), false, false));
+        _ = stage.Take();
+        stage.Play(milliseconds: 900).Take().ShouldBeEmpty();
+        stage.Impacts.Add(item: Splash(id: 3, kind: kind, target: target, time: stage.Elapsed
+                + SoundStage.FrameMilliseconds - 600));
+        stage.Play(milliseconds: 100).Take().ShouldBeEmpty();
+        stage.Impacts.Add(item: Splash(id: 4, kind: kind, target: target, time: stage.Elapsed
+                + SoundStage.FrameMilliseconds - 599));
+        stage.Play(milliseconds: 100).Take().ShouldBe(expected: ["spit.hit"]);
     }
 
     /// <summary>Only the local survivor's breath is heard: with the steps in a run, hard and fast when tired.</summary>
@@ -163,6 +259,15 @@ public sealed class BowSoundTests
         horde.ShouldBeGreaterThan(expected: alone * 3);
         horde.ShouldBeLessThanOrEqualTo(expected: 60_000 / (int)SoundMoans.ShortestMilliseconds);
         Moans(zombies: 0).ShouldBe(expected: 0);
+    }
+
+    private static EquipmentProjectionImpact Splash(long id, string kind, string target, double time)
+    {
+        return new EquipmentProjectionImpact(id: id, at: (500, 900), velocity: (-8, -1), kind: kind, target: target,
+                time: time)
+        {
+            Type = "Spit",
+        };
     }
 
     private static int Moans(int zombies)

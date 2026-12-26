@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.World;
 using Shouldly;
@@ -104,6 +105,53 @@ public sealed class AppearanceCastTests
         cast.Find(subject: frame.Actors[0]).ShouldBeNull();
         cast.Follow(frame: frame, own: "own");
         cast.Find(subject: frame.Actors[0]).ShouldNotBeNull();
+    }
+
+    /// <summary>
+    /// In a crowd the caller names the order, how many figures a frame may make, and who stays. A figure that nobody
+    /// shows or that is out of range goes to the retire action. A death keeps the figure also at the edge of the range.
+    /// </summary>
+    [Fact]
+    public void Follow_Crowd_BuildsInOrderAndRetires()
+    {
+        var retired = new List<Figure>();
+        var cast = new AppearanceCast<Figure>(create: subject => new Figure { Name = subject.Id },
+                fall: (figure, corpse) => figure.Name = corpse.Id, retire: retired.Add);
+        EquipmentProjectionFrame frame = Frame(elapsed: 0, living: ["a", "b", "c", "d", "e"], bodies: ["f"]);
+        EquipmentProjectionSubject[] order = [frame.Corpses[0], frame.Actors[4], frame.Actors[1], frame.Actors[0]];
+        cast.Follow(frame: frame, order: order, may: made => made < 3, stays: _ => true);
+        Names(cast: cast, frame: frame).ShouldBe(expected: ["b", "e", "corpse-f"]);
+        cast.Follow(frame: frame, order: order, may: made => made < 3, stays: _ => true);
+        Names(cast: cast, frame: frame).ShouldBe(expected: ["a", "b", "e", "corpse-f"]);
+        Figure dying = cast.Find(subject: frame.Actors[1]).ShouldNotBeNull();
+        Figure far = cast.Find(subject: frame.Actors[4]).ShouldNotBeNull();
+        Figure gone = cast.Find(subject: frame.Actors[0]).ShouldNotBeNull();
+        EquipmentProjectionFrame after = Frame(elapsed: 1, living: ["c", "d", "e"], bodies: ["f", "b"]);
+        cast.Follow(frame: after, order: [], may: _ => true, stays: subject => subject.Id is not "e");
+        Names(cast: cast, frame: after).ShouldBe(expected: ["corpse-f", "corpse-b"]);
+        cast.Find(subject: after.Corpses[1]).ShouldBeSameAs(expected: dying);
+        retired.ShouldBe(expected: [gone, far], ignoreOrder: true);
+        cast.Follow(frame: after, order: [], may: _ => true, stays: subject => subject.Id is not "corpse-b");
+        retired[^1].ShouldBeSameAs(expected: dying);
+        retired.ShouldAllBe(elementPredicate: figure => !figure.Disposed);
+    }
+
+    /// <summary>The own figure comes first, however many others there are, even when a frame makes only one.</summary>
+    [Fact]
+    public void Follow_Crowd_MakesTheOwnFigureFirst()
+    {
+        AppearanceCast<Figure> cast = Cast();
+        EquipmentProjectionFrame frame = Frame(elapsed: 0,
+                living: [.. Enumerable.Range(start: 0, count: 300).Select(selector: index => "a" + index), "own"]);
+        cast.Follow(frame: frame, order: CrowdBudget.Order(subjects: frame.Actors, own: "own", camera: 0),
+                may: made => made < 1, stays: _ => true);
+        Names(cast: cast, frame: frame).ShouldBe(expected: ["own"]);
+    }
+
+    private static string[] Names(AppearanceCast<Figure> cast, EquipmentProjectionFrame frame)
+    {
+        return [.. frame.Actors.Concat(second: frame.Corpses).Select(selector: cast.Find).OfType<Figure>()
+                .Select(selector: figure => figure.Name)];
     }
 
     private static AppearanceCast<Figure> Cast()

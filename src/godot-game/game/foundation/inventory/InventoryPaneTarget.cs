@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 
@@ -200,7 +201,8 @@ internal sealed class InventoryPaneTarget
         JsonElement row = world.GetProperty(propertyName: scope).EnumerateArray().FirstOrDefault(predicate: entry =>
                 StringComparer.Ordinal.Equals(x: entry.GetProperty(propertyName: "Id").GetString(), y: target.id));
         return row.ValueKind == JsonValueKind.Object ? (row.GetProperty(propertyName: "X").GetDouble(),
-                row.GetProperty(propertyName: "Y").GetDouble()) : null;
+                row.GetProperty(propertyName: "Y").GetDouble())
+                : target.kind is "Corpse" ? HostileRows.Place(world: world, corpse: target.id) : null;
     }
 
     private Polygon2D MarkerPolygon()

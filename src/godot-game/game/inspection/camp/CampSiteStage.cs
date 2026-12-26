@@ -7,6 +7,7 @@ using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Camp.Tabs;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 
@@ -156,7 +157,8 @@ internal sealed class CampSiteStage
                 inFlight: null, now: Now);
         _site ??= new FoundationSitePanel(root: screen, gateway: _gateway, layout: new FoundationCampLayout(
                 gateway: _gateway), copy: _frame.Copy, order: _ => { }, choose: _ => { }, toggle: () => { },
-                close: () => { }, bench: _ => { }, picture: id => _frame.Art.Picture(definition: id));
+                close: () => { }, bench: _ => { }, picture: id => _frame.Art.Picture(definition: id),
+                hold: new InventoryPaneHold(gateway: _gateway));
         Viewport viewport = screen.GetViewport();
         Control? focus = viewport.GuiGetFocusOwner();
         _site.Open(theme: _frame.GameTheme);

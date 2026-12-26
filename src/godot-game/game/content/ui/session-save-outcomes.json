@@ -334,7 +334,7 @@
       "runId": "run-forest-019",
       "address": "192.168.1.42:28961",
       "progress": 63,
-      "message": "Host connection lost after10seconds",
+      "message": "Host connection lost after 10 seconds",
       "detail": "Session ends for everyone; last successful save only; no migration",
       "timeoutSeconds": 30,
       "lossSeconds": 10

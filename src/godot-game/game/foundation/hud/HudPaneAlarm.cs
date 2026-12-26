@@ -95,9 +95,10 @@ internal sealed class HudPaneAlarm
     private ColorRect Build()
     {
         _gateway.RequireThread();
+        _owner.Build();
         ColorRect box = _owner.Box(parent: _root, name: "AlarmSign", at: new Rect2(position: _home,
                 size: Vector2.Zero));
-        box.Theme = _owner.Prepare();
+        box.Theme = _owner.RunArt?.Theme;
         Label glyph = _owner.Text(parent: box, name: "Warning", at: new Rect2(x: 6, y: 0, width: 12, height: Height));
         glyph.Text = HudState.WarningGlyph;
         _owner.Emphasize(label: glyph, active: true);

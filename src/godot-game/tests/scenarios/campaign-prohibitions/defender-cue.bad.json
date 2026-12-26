@@ -1,0 +1,66 @@
+{
+  "rule": "defender-cue",
+  "source": "campaign.headless.defenders",
+  "note": "A warning sounds with the second record after the hit. The rule answers: cue 36220:Campaign:portal.warning at 36220",
+  "portal": "right.portal.1",
+  "hitAt": 35308,
+  "firstSpawnAt": 37308,
+  "before": {"Elapsed": 35294, "cues": [], "music": "music.day", "notices": [], "hud": ["Day 1 · Daylight · Stage 0"]},
+  "during": [
+    {"Elapsed": 35301, "cues": [], "music": "music.day", "notices": [], "hud": ["Day 1 · Daylight · Stage 0"], "threat": false, "news": []},
+    {
+      "Elapsed": 35620,
+      "cues": [],
+      "music": "music.day",
+      "notices": [],
+      "hud": ["Day 1 · Daylight · Stage 0"],
+      "threat": false,
+      "news": ["World.Portals[right.portal.1].Health=2490"]
+    },
+    {
+      "Elapsed": 36220,
+      "cues": ["36220:Campaign:portal.warning"],
+      "music": "music.day",
+      "notices": [],
+      "hud": ["Day 1 · Daylight · Stage 0"],
+      "threat": false,
+      "news": ["World.Portals[right.portal.1].Health=2490"]
+    },
+    {
+      "Elapsed": 36814,
+      "cues": [],
+      "music": "music.day",
+      "notices": [],
+      "hud": ["Day 1 · Daylight · Stage 0"],
+      "threat": false,
+      "news": ["World.Portals[right.portal.1].Health=2490"]
+    },
+    {
+      "Elapsed": 36931,
+      "cues": [],
+      "music": "music.day",
+      "notices": [],
+      "hud": ["Day 1 · Daylight · Stage 0"],
+      "threat": false,
+      "news": ["World.Portals[right.portal.1].Health=2490"]
+    },
+    {
+      "Elapsed": 37529,
+      "cues": [],
+      "music": "music.day",
+      "notices": [],
+      "hud": ["Day 1 · Daylight · Stage 0"],
+      "threat": false,
+      "news": ["World.Portals[right.portal.1].Health=2490"]
+    },
+    {
+      "Elapsed": 37651,
+      "cues": [],
+      "music": "music.day",
+      "notices": [],
+      "hud": ["Day 1 · Daylight · Stage 0"],
+      "threat": false,
+      "news": ["World.Portals[right.portal.1].Health=2490"]
+    }
+  ]
+}

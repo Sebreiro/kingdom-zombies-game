@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Campaign.Surfaces;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
@@ -19,14 +20,14 @@ internal sealed class FoundationWorldInput : IDisposable
 
     internal FoundationWorldInput(Control root, MainThreadGateway gateway, FoundationInput input,
             Func<FoundationCoordinator?> coordinator, Func<IInputWorkspace?> workspace,
-            Func<bool> controlVisible)
+            Func<(bool control, bool map, bool card)> view)
     {
         _root = root;
         _gateway = gateway;
         _input = input;
         _coordinator = coordinator;
         _workspace = workspace;
-        _controlVisible = controlVisible;
+        _view = view;
         _nearby = new FoundationNearbyInput(coordinator: coordinator);
     }
 
@@ -109,7 +110,7 @@ internal sealed class FoundationWorldInput : IDisposable
     {
         _gateway.RequireThread();
         FoundationCoordinator? coordinator = _coordinator();
-        (string id, long epoch)? identity = _controlVisible() && coordinator is { Ready: true, WaitingForHost: false }
+        (string id, long epoch)? identity = _view().control && coordinator is { Ready: true, WaitingForHost: false }
                 && coordinator.LocalRunControl is { generation: > 0 } control
                 ? ((string id, long epoch)?)(control.survivorId, control.generation) : null;
         if (_identity != identity)
@@ -120,12 +121,16 @@ internal sealed class FoundationWorldInput : IDisposable
         }
 
         bool focus = _root.GetViewport().GuiGetFocusOwner() is { } owner && owner.IsVisibleInTree();
+        bool panel = _workspace()?.CapturesWorld == true;
+        _input.SetScreen(open: panel);
         bool gameplay = _world is not null && FoundationInput.WorldAllowed(alive: identity.HasValue,
-                focused: _focused, popup: popup, panel: _workspace()?.CapturesWorld == true, guiFocused: focus);
+                focused: _focused, popup: popup, panel: panel, guiFocused: focus);
         _input.SetContext(gameplay: gameplay);
         if (_surface is not null)
         {
-            _surface.MouseFilter = gameplay ? Control.MouseFilterEnum.Stop : Control.MouseFilterEnum.Ignore;
+            bool watching = identity is null && _focused && !popup && !panel;
+            _surface.MouseFilter = gameplay || watching ? Control.MouseFilterEnum.Stop
+                    : Control.MouseFilterEnum.Ignore;
         }
         if (!gameplay)
         {
@@ -183,7 +188,8 @@ internal sealed class FoundationWorldInput : IDisposable
 
     /// <summary>
     /// Does what the key's action does. Escape is fixed and goes by the key's label, every other key by its place on
-    /// the keyboard. Returns whether the key is used up.
+    /// the keyboard. A key that works inside menus is left to the open screen, see <see cref="FoundationInput.Owner"/>.
+    /// Returns whether the key is used up.
     /// </summary>
     internal bool HandleKey(InputEventKey key)
     {
@@ -199,11 +205,18 @@ internal sealed class FoundationWorldInput : IDisposable
             return HandleWorkspace(command: InputWorkspaceCommand.Escape, fresh: fresh);
         }
 
-        ControlAction? action = _input.Controls.Current.InWorld(code: (int)key.PhysicalKeycode);
-        if (action is ControlAction.Interact or ControlAction.Inventory)
+        (_, bool map, bool card) = _view();
+        KeyOwner owner = _input.Owner(key: ((int)key.Keycode, (int)key.PhysicalKeycode),
+                screen: _workspace()?.CapturesWorld == true, map: map, card: card);
+        if (owner is not KeyOwner.World)
         {
-            return HandleWorkspace(command: action is ControlAction.Interact ? InputWorkspaceCommand.Interact
-                    : InputWorkspaceCommand.Inventory, fresh: fresh);
+            return owner is KeyOwner.Nobody;
+        }
+
+        ControlAction? action = _input.Controls.Current.InWorld(code: (int)key.PhysicalKeycode);
+        if (CommandOf(action: action) is { } command)
+        {
+            return HandleWorkspace(command: command, fresh: fresh);
         }
 
         if (!_input.Gameplay || action is not { } world)
@@ -229,7 +242,8 @@ internal sealed class FoundationWorldInput : IDisposable
         bool armed = _input.Gameplay && actor is not null && FoundationEquipmentProjection.HasBow(subject: actor);
         (double x, double y)? aim = armed && Aim() is { } point ? ((double)point.x, (double)point.y) : null;
         Draw = LocalDraw.Read(actor: actor, elapsed: frame?.Elapsed ?? 0, pointer: aim);
-        _crosshair?.Show(visible: aim.HasValue, draw: Draw, frame: frame);
+        _crosshair?.Show(visible: aim.HasValue && !OutcomeCard.Covers(root: _root,
+                point: _root.GetViewport().GetMousePosition()), draw: Draw, frame: frame);
         return aim;
     }
 
@@ -238,7 +252,12 @@ internal sealed class FoundationWorldInput : IDisposable
     private readonly FoundationInput _input;
     private readonly Func<FoundationCoordinator?> _coordinator;
     private readonly Func<IInputWorkspace?> _workspace;
-    private readonly Func<bool> _controlVisible;
+
+    /// <summary>
+    /// Gets whether the player has a survivor under control, whether the large map is open, and whether the
+    /// spectator card gets the keys of a menu.
+    /// </summary>
+    private readonly Func<(bool control, bool map, bool card)> _view;
     private readonly FoundationMotionInput _motion = new();
     private readonly FoundationAttackInput _attack = new();
     private readonly FoundationNearbyInput _nearby;
@@ -292,11 +311,8 @@ internal sealed class FoundationWorldInput : IDisposable
             case ControlAction.Attack when aim is { } point:
                 Send(request: _attack.Press(aim: point, actor: Actor, now: (long)Time.GetTicksMsec()));
                 break;
-            case ControlAction.Interact:
-                _ = Command(command: InputWorkspaceCommand.Interact);
-                break;
-            case ControlAction.Inventory:
-                _ = Command(command: InputWorkspaceCommand.Inventory);
+            case ControlAction.Interact or ControlAction.Inventory or ControlAction.Map:
+                _ = CommandOf(action: action) is { } command && Command(command: command);
                 break;
             case >= ControlAction.Food1 and <= ControlAction.Food4:
                 _nearby.UseFood(epoch: _identity?.epoch, slot: 1 + (action - ControlAction.Food1));
@@ -304,6 +320,18 @@ internal sealed class FoundationWorldInput : IDisposable
             default:
                 break;
         }
+    }
+
+    /// <summary>Gets what an action asks of the panels, or null for an action of the world alone.</summary>
+    private static InputWorkspaceCommand? CommandOf(ControlAction? action)
+    {
+        return action switch
+        {
+            ControlAction.Interact => InputWorkspaceCommand.Interact,
+            ControlAction.Inventory => InputWorkspaceCommand.Inventory,
+            ControlAction.Map => InputWorkspaceCommand.Map,
+            _ => null,
+        };
     }
 
     private bool HandleWorkspace(InputWorkspaceCommand command, bool fresh)
@@ -315,7 +343,8 @@ internal sealed class FoundationWorldInput : IDisposable
             return false;
         }
 
-        if (fresh && (_identity.HasValue || _workspace()?.CapturesWorld == true) && Command(command: command))
+        if (fresh && (_identity.HasValue || _workspace()?.CapturesWorld == true || command is InputWorkspaceCommand.Map)
+                && Command(command: command))
         {
             return true;
         }
@@ -345,14 +374,14 @@ internal sealed class FoundationWorldInput : IDisposable
 
     /// <summary>
     /// Takes a mouse press that lands on the world and not on the HUD. Open panels cover the world, so a mouse button
-    /// works in the world alone.
+    /// works in the world alone. A player without a survivor can only open the map, as with a key.
     /// </summary>
     private void Click(InputEvent inputEvent)
     {
         _gateway.RequireThread();
         if (inputEvent is InputEventMouseButton { Pressed: true } mouse
-                && _input.TakeClick(world: _workspace()?.CapturesWorld != true, button: ControlInput.Code(mouse: mouse))
-                && _input.Controls.Current.InWorld(code: ControlInput.Code(mouse: mouse)) is { } action)
+                && _input.TakeAction(world: _workspace()?.CapturesWorld != true,
+                        button: ControlInput.Code(mouse: mouse)) is { } action)
         {
             Act(action: action, aim: Aim(viewport: mouse.GlobalPosition));
         }

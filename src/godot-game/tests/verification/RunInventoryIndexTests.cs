@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Session;
 using Shouldly;
 using Xunit;
 
@@ -88,21 +89,41 @@ public sealed class RunInventoryIndexTests
     }
 
     /// <summary>
-    /// Two items with one id are a broken inventory. The search by id gives the first one, and the list of the
-    /// carried things refuses it.
+    /// Two items with one id are a broken inventory. The search by id gives the first one, and the other lookups still
+    /// answer for each item. The inventory says that it has an id twice.
     /// </summary>
     [Fact]
-    public void Lookups_OneIdTwice_FindsTheFirstAndRefusesTheList()
+    public void Lookups_OneIdTwice_FindsTheFirstAndSaysSo()
     {
         InventoryItem first = Item(id: 7, location: new Ground(pileId: "pile-1"));
         InventoryItem second = Item(id: 7, location: new Equipment(survivorId: _people[0], slot: "belt"));
         RunInventory inventory = Inventory(items: [first, second]);
         inventory.Find(itemId: 7).ShouldBeSameAs(expected: first);
         inventory.Equipped(survivorId: _people[0], slot: "belt").ShouldBeSameAs(expected: second);
+        inventory.RepeatsAnId.ShouldBeTrue();
         for (int time = 0; time < 2; time++)
         {
-            _ = Should.Throw<ArgumentException>(actual: () => inventory.CarriedBy(survivorId: _people[0]));
+            inventory.CarriedBy(survivorId: _people[0]).ShouldBe(expected: [second]);
         }
+
+        Inventory(items: [first]).RepeatsAnId.ShouldBeFalse();
+    }
+
+    /// <summary>
+    /// The rules refuse an inventory in which only one thing is wrong: two stacks of the stash have one id.
+    /// </summary>
+    [Fact]
+    public void Rules_OneIdTwice_RefuseTheInventory()
+    {
+        FoundationSession session = CampSafetyTests.Camp();
+        RunInventory right = session.Inventory;
+        right.IsValidFor(definitions: session.Definitions, population: session.Population).ShouldBeTrue();
+        InventoryItem[] stacks = [.. right.InStash.Where(predicate: item => item.StorageGrid is null).Take(count: 2)];
+        RunInventory wrong = right.WithItems(items: right.Items.Replace(oldValue: stacks[1],
+                newValue: new InventoryItem(id: stacks[0].Id, definitionId: stacks[1].DefinitionId,
+                        quantity: stacks[1].Quantity, condition: stacks[1].Condition, location: stacks[1].Location,
+                        storageGrid: null)));
+        wrong.IsValidFor(definitions: session.Definitions, population: session.Population).ShouldBeFalse();
     }
 
     // The last one never has anything.

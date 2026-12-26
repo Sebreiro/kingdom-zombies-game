@@ -91,7 +91,7 @@ public sealed class CampMovementTests
     [Fact]
     public void Barrier_PlainSession_MovesAsDelivered()
     {
-        var session = new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor",
+        var session = new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor", secret: "safety",
                 world: RunWorld.Foundation);
         Hold(session: session, sequence: 1, input: new LocomotionInput(right: true));
         session.Step(elapsedMilliseconds: 120_000);

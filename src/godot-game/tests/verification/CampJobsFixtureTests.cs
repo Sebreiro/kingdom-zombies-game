@@ -166,7 +166,7 @@ public sealed class CampJobsFixtureTests
     internal static FoundationSession Camp()
     {
         return FoundationSession.CreateFromResources(sessionId: "camp", playerId: "host", actorId: "actor",
-                read: SurvivorsLoadTests.Resource, fixture: CampJobsFixture.Mode);
+                secret: "camp", read: SurvivorsLoadTests.Resource, fixture: CampJobsFixture.Mode);
     }
 
     /// <summary>Lists the finished buildings with their level, in the order of the kinds.</summary>

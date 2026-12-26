@@ -119,7 +119,7 @@
     "bloater"
   ],
   "regular": {
-    "source": "each-surviving-portal",
+    "source": "nearest-surviving-portal-of-each-side",
     "frequency": "once-per-eligible-night",
     "start": "nightfall",
     "releaseSeconds": 90,
@@ -143,14 +143,7 @@
     "daytimeSpawns": "retreat-at-next-applicable-dawn-unless-all-portals-destroyed"
   },
   "queues": {
-    "activeLivingCap": 300,
-    "includes": [
-      "regular",
-      "defense",
-      "retaliation"
-    ],
     "corpseCap": false,
-    "full": "wait-never-delete-living-enemies-or-possessions",
     "priority": [
       "defense",
       "retaliation",
@@ -164,7 +157,7 @@
     "saved": [
       "spawning",
       "queues",
-      "warnings",
+      "ready-times",
       "event-identities",
       "created-inventories",
       "random-progression"

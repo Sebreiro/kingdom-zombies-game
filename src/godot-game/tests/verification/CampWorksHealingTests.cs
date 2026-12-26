@@ -275,8 +275,8 @@ public sealed class CampWorksHealingTests
         var definitions = RunDefinitions.Load(read: CampCoherenceTests.Reconfigured(edits: [.. edits.Select(
                 selector: edit => ("content/config/buildings.json", edit.old, edit.now))]));
         var session = new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor",
-                world: CampOrderTests.Shifted(contactX: RunPopulation.StartingPosition), definitions: definitions,
-                authoredCamp: true);
+                secret: "combat", world: CampOrderTests.Shifted(contactX: RunPopulation.StartingPosition),
+                definitions: definitions, authoredCamp: true);
         session.TryRestoreRunSnapshot(data: captured, error: out string? error).ShouldBeTrue(customMessage: error);
         session.CaptureRunSnapshot().ShouldBe(expected: captured);
         return session;

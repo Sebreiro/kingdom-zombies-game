@@ -15,7 +15,6 @@ internal sealed class RunInventory
             RunSavedLayout? savedLayout = null)
     {
         Items = items;
-        _index = new RunInventoryIndex(items: items);
         StashGrid = stashGrid;
         StashPageCount = stashPageCount;
         NextItemId = nextItemId;
@@ -30,6 +29,15 @@ internal sealed class RunInventory
     internal ImmutableDictionary<(string survivor, int slot), long> QuickReferences { get; }
     internal RunSavedLayout? SavedLayout { get; }
 
+    /// <summary>Gets the items that lie directly in a stash cell, in the order of <see cref="Items"/>.</summary>
+    internal ImmutableArray<InventoryItem> InStash => Index.InStash;
+
+    /// <summary>Gets of each kind the two empty items in the stash that are in the best condition.</summary>
+    internal ImmutableArray<InventoryItem> BestInStash => Index.BestInStash;
+
+    /// <summary>Is true when two items have one ID, which only an unchecked candidate can have.</summary>
+    internal bool RepeatsAnId => Index.RepeatsAnId;
+
     internal static RunInventory Create(RunDefinitions definitions, RunPopulation population)
     {
         return population.CreateInitialInventory(definitions: definitions);
@@ -37,23 +45,58 @@ internal sealed class RunInventory
 
     internal InventoryItem? Find(long itemId)
     {
-        return _index.Find(itemId: itemId);
+        return Index.Find(itemId: itemId);
     }
 
     internal InventoryItem? Equipped(string survivorId, string slot)
     {
-        return _index.At(slot: new Equipment(survivorId: survivorId, slot: slot));
+        return Index.Equipped(place: new Equipment(survivorId: survivorId, slot: slot));
     }
 
     internal ItemPath? PathTo(long itemId)
     {
-        InventoryItem? item = Find(itemId: itemId);
-        return item is null ? null : Trace(item: item, lookup: Find);
+        return Index.PathTo(itemId: itemId);
     }
 
     internal ImmutableArray<InventoryItem> CarriedBy(string survivorId)
     {
-        return _index.CarriedBy(survivorId: survivorId);
+        return Index.CarriedBy(survivorId: survivorId);
+    }
+
+    /// <summary>Gets every item at any depth of the corpse or pile, in ascending ID.</summary>
+    internal ImmutableArray<InventoryItem> LootOf(string id)
+    {
+        return Index.LootOf(sourceId: id);
+    }
+
+    /// <summary>Is true when an item lies directly in the container.</summary>
+    internal bool IsFilled(long containerId)
+    {
+        return Index.IsFilled(containerId: containerId);
+    }
+
+    /// <summary>Gets the items that lie directly in the container, in the order of <see cref="Items"/>.</summary>
+    internal IEnumerable<InventoryItem> InContainer(long containerId)
+    {
+        return Index.InContainer(containerId: containerId);
+    }
+
+    /// <summary>
+    /// Is true when the inventory keeps every rule for these people. The rules read only who is alive, and the items
+    /// never change, so the last answer holds until somebody dies or joins.
+    /// </summary>
+    internal bool IsValidFor(RunDefinitions definitions, RunPopulation population)
+    {
+        Tuple<RunDefinitions, RunPopulation, bool>? known = _checked;
+        if (known is null || !ReferenceEquals(objA: known.Item1, objB: definitions)
+                || !SameLiving(first: known.Item2, second: population))
+        {
+            known = Tuple.Create(item1: definitions, item2: population, item3: RunInventoryRules.IsValid(
+                    inventory: this, definitions: definitions, population: population));
+            _checked = known;
+        }
+
+        return known.Item3;
     }
 
     internal RunInventory WithItems(ImmutableArray<InventoryItem> items, long? nextItemId = null)
@@ -64,8 +107,10 @@ internal sealed class RunInventory
 
     internal RunInventory WithReferences(ImmutableDictionary<(string survivor, int slot), long> references)
     {
-        return new RunInventory(items: Items, stashGrid: StashGrid, stashPageCount: StashPageCount,
+        var changed = new RunInventory(items: Items, stashGrid: StashGrid, stashPageCount: StashPageCount,
                 nextItemId: NextItemId, quickReferences: references, savedLayout: SavedLayout);
+        changed._index = _index;
+        return changed;
     }
 
     internal RunInventory MoveToCorpse(string survivorId, string corpseId)
@@ -76,6 +121,19 @@ internal sealed class RunInventory
                         ? item with { Location = new CorpseEquipment(corpseId: corpseId, slot: equipment.Slot) }
                         : item)];
         return Enumerable.SequenceEqual(first: items, second: Items) ? this : WithItems(items: items);
+    }
+
+    /// <summary>
+    /// Takes every item out of the run that one of the survivors wears or carries at any depth. All other items keep
+    /// their instances and their order, and no ID is given out again. The same inventory comes back when they carry
+    /// nothing.
+    /// </summary>
+    internal RunInventory WithoutCarriedBy(IReadOnlyCollection<string> survivorIds)
+    {
+        ArgumentNullException.ThrowIfNull(argument: survivorIds);
+        var gone = survivorIds.SelectMany(selector: id => CarriedBy(survivorId: id)).Select(selector: item => item.Id)
+                .ToHashSet();
+        return gone.Count == 0 ? this : WithItems(items: Items.RemoveAll(match: item => gone.Contains(item: item.Id)));
     }
 
     /// <summary>
@@ -117,32 +175,27 @@ internal sealed class RunInventory
 
     internal bool HasLoot(string id)
     {
-        return Items.Any(predicate: item => item.Location switch
-        {
-            CorpseEquipment corpse => StringComparer.Ordinal.Equals(x: corpse.CorpseId, y: id),
-            Ground ground => StringComparer.Ordinal.Equals(x: ground.PileId, y: id),
-            _ => false,
-        });
+        return Index.HasLoot(sourceId: id);
     }
 
-    private readonly RunInventoryIndex _index;
+    private Tuple<RunDefinitions, RunPopulation, bool>? _checked;
+    private ItemIndex? _index;
 
-    private static ItemPath? Trace(InventoryItem item, Func<long, InventoryItem?> lookup)
+    /// <summary>
+    /// Gets the lookup tables of <see cref="Items"/>, built on first use. The items never change, so the tables never
+    /// go stale, and two threads that build them at the same time get equal answers.
+    /// </summary>
+    private ItemIndex Index => _index ??= new ItemIndex(items: Items);
+
+    private static bool SameLiving(RunPopulation first, RunPopulation second)
     {
-        ImmutableArray<InventoryItem>.Builder ancestors = ImmutableArray.CreateBuilder<InventoryItem>();
-        var seen = new HashSet<long>();
-        InventoryItem? current = item;
-        while (current is not null && seen.Add(item: current.Id))
-        {
-            ancestors.Add(item: current);
-            if (current.Location is not ContainerCell cell)
-            {
-                return new ItemPath(items: ancestors.ToImmutable());
-            }
+        return ReferenceEquals(objA: first, objB: second) || Living(population: first).SequenceEqual(
+                second: Living(population: second), comparer: StringComparer.Ordinal);
+    }
 
-            current = lookup(arg: cell.ContainerId);
-        }
-
-        return null;
+    private static IEnumerable<string> Living(RunPopulation population)
+    {
+        return population.Survivors.Where(predicate: survivor => survivor.Health > 0)
+                .Select(selector: survivor => survivor.Id);
     }
 }

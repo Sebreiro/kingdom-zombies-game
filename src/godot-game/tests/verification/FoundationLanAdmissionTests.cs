@@ -1,8 +1,10 @@
 using System;
 using System.Linq;
+using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Multiplayer.Abstractions;
 using Shouldly;
 using Xunit;
 
@@ -46,6 +48,60 @@ public sealed class FoundationLanAdmissionTests
         CheckConnectionRetirement();
         CheckDisconnectedHistoryCleanup();
         ProofProtocol.Record(id: "core.admission", diagnostic: "PENDING_CAPACITY_REPEAT_HELLO_DISTINCT_REASONS");
+    }
+
+    /// <summary>
+    /// The session list says "Available" exactly while the host gives a new guest a place: also after a victory, but
+    /// not with four players, without a free survivor, or after a defeat.
+    /// </summary>
+    [Theory]
+    [InlineData("open", "Available")]
+    [InlineData("victory", "Available")]
+    [InlineData("defeat", "Unavailable")]
+    [InlineData("four players", "Full")]
+    [InlineData("four players and defeat", "Unavailable")]
+    [InlineData("no free survivor", "Unavailable")]
+    public void Availability_EachState_SaysWhetherAGuestGetsAPlace(string state, string expected)
+    {
+        var room = new SurvivorsPublicationTests.Room(read: SurvivorsLoadTests.Resource, fixture: state is "victory"
+                ? "camp-last-portal" : null);
+        FoundationSession session = room.Host.Session.ShouldNotBeNull();
+        if (state.StartsWith(value: "four players", comparisonType: StringComparison.Ordinal))
+        {
+            foreach (int sender in new[] { 2, 3, 4 })
+            {
+                _ = room.Join(sender: sender);
+            }
+        }
+
+        if (state is "victory")
+        {
+            CampVictoryTests.Destroy(session: session);
+            CampSeamTests.Root(session: session).Campaign.Outcome.VictoryAt.ShouldNotBeNull();
+        }
+        else if (state is "no free survivor")
+        {
+            CampDefeatTests.Slay(session: session, victims: [.. session.Population.Candidates().Select(
+                    selector: survivor => survivor.Id)]);
+        }
+
+        if (state.EndsWith(value: "defeat", comparisonType: StringComparison.Ordinal))
+        {
+            CampDefeatTests.Batter(session: session, health: 0);
+        }
+
+        room.Host.Admission.Availability.ShouldBe(expected: expected);
+        room.HostPort.Sent.Clear();
+        room.HostPort.Enqueue(sender: 9, envelope: new FoundationEnvelope(kind: "hello", playerId: "late",
+                label: "Late"));
+        room.Host.Update(elapsedMilliseconds: 0);
+        room.HostPort.Sent.Any(predicate: row => row.Peer == 9 && row.Envelope.Kind is "baseline").ShouldBe(
+                expected: expected is "Available");
+        var row = new SessionAdvertisement(sessionId: "id", sessionName: "Camp", hostLabel: "Host",
+                address: "127.0.0.1", port: 47778, occupied: 1,
+                availability: room.Host.Admission.Availability, protocol: 1, content: "x");
+        DiscoveryCodec.Decode(bytes: DiscoveryCodec.Encode(advertisement: row), address: "127.0.0.1")
+                .ShouldNotBeNull();
     }
 
     private static void CheckMovingBaseline()

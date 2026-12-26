@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using KingdomZombies.Core.Campaign.Army;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
@@ -34,8 +35,8 @@ internal static class RunCampActions
         return
         [
             .. EconomyEligibility(root: root, actor: actor), .. BuildEligibility(root: root, actor: actor),
-            .. ClearEligibility(root: root, actor: actor),
-            .. WorkEligibility(root: root, actor: actor),
+            .. ClearEligibility(root: root, actor: actor), .. WorkEligibility(root: root, actor: actor),
+            .. RallyActions.Eligibility(root: root, actor: actor),
         ];
     }
 
@@ -69,6 +70,8 @@ internal static class RunCampActions
             "camp-bell" => Bell(current: current, actor: actor, request: request),
             "camp-craft" => Craft(current: current, actor: actor, request: request),
             "camp-uncraft" => Uncraft(current: current, actor: actor, request: request),
+            "camp-assault" => RallyActions.Assault(current: current, actor: actor, request: request),
+            "camp-recall" => RallyActions.Recall(current: current, actor: actor, request: request),
             _ => new PreparedCampAction(status: CampActionStatus.InvalidAction, candidate: null),
         };
     }

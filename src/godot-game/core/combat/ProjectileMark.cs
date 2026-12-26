@@ -23,6 +23,7 @@ internal sealed record ProjectileMark
     internal ProjectileMark(ProjectileContact contact)
     {
         ArrowId = contact.Arrow.Id;
+        Type = contact.Arrow.Type;
         TargetId = contact.TargetId;
         Kind = contact.Kind;
         At = contact.At;
@@ -31,6 +32,10 @@ internal sealed record ProjectileMark
     }
 
     internal long ArrowId { get; }
+
+    /// <summary>Gets what ended here.</summary>
+    internal ProjectileType Type { get; }
+
     internal string TargetId { get; }
     internal ProjectileKind Kind { get; }
     internal decimal At { get; }

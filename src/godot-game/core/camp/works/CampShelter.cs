@@ -21,10 +21,11 @@ namespace KingdomZombies.Core.Camp.Works;
 /// <para>
 /// A survivor is inside the building that its record names when all of this holds: it lives, it is not hostile, its
 /// job is no guard job, no player controls it, the record admits the building (a Sheltering record at stage 1 with
-/// the main building or a barracks, and only at night; a Sawing record at stage 1 with a sawmill, and only by day),
-/// the building stands (completed and living), the survivor stands in reach of it, a lumberjack carries a usable axe,
-/// and the building has a place for it. In every other case the survivor is outside. A lumberjack inside a sawmill is
-/// inside like a sleeper.
+/// the main building or a barracks; a Sawing record at stage 1 with a sawmill, and only by day), the building stands
+/// (completed and living), the survivor stands in reach of it, a lumberjack carries a usable axe, and the building has
+/// a place for it. In every other case the survivor is outside. A lumberjack inside a sawmill is inside like a
+/// sleeper. A Sheltering record lets a survivor in only at night. By day it only keeps one inside that is there
+/// already: the shelter duty keeps such a record while a hostile is near (<see cref="ShelterDuty.Early"/>).
 /// </para>
 /// <para>
 /// The place rule: a barracks never holds more people inside than it has places, and a sawmill never more than the
@@ -211,16 +212,19 @@ internal static class CampShelter
     /// Gives the building that the record of one survivor lets it into, before the reach and the places are asked:
     /// the survivor lives, is not hostile and has no guard job, and the record names a structure that it admits and
     /// that stands. So a sleeper that gets a guard job is outside at the publication of the job change, before its
-    /// record ends. A Sheltering record counts only at night and a Sawing record only by day, so a record left over
-    /// from the night or from the day puts nobody inside. Else null. No balance number decides here, so
-    /// <see cref="Validate"/> can ask it of a saved run.
+    /// record ends. A Sawing record counts only by day, and by day a Sheltering record counts only for a survivor that
+    /// is inside that building already, so a record left over from the night or from the day puts nobody inside. Else
+    /// null. No balance number decides here, also not the danger range, so <see cref="Validate"/> can ask it of a saved
+    /// run.
     /// </summary>
     private static CampStructure? Admitted(RunSurvivor survivor, CampActivity activity, RunCamp camp, RunWorld world,
             RunDefinitions definitions)
     {
         if (survivor.Hostile || survivor.Health <= 0 || activity.TargetId is not { } target
                 || !RunCampSafety.IsCivilian(definitions: definitions, role: survivor.Role)
-                || activity.Kind == (camp.Clock.Night ? CampActivityKind.Sawing : CampActivityKind.Sheltering))
+                || camp.Clock.Night && activity.Kind == CampActivityKind.Sawing
+                || !camp.Clock.Night && activity.Kind == CampActivityKind.Sheltering
+                        && !StringComparer.Ordinal.Equals(x: survivor.InsideId, y: target))
         {
             return null;
         }

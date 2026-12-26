@@ -1,5 +1,6 @@
 using System.Linq;
 using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Camp.Works;
@@ -192,8 +193,8 @@ public sealed class CampNightTests
 
     /// <summary>
     /// When no building stands, the survivor waits where it is and does not work: the worker does not go to its paid
-    /// frame, and the gatherer does not go to a plant. A run without its main building goes on until Phase 8 brings the
-    /// defeat of the specification.
+    /// frame, and the gatherer does not go to a plant. A run without its main building is lost, so this is its last
+    /// state, and no step changes it. The shelter duty would give the same answer again.
     /// </summary>
     [Fact]
     public void Nightfall_NoBuildingStands_EverybodyWaitsWithoutWork()
@@ -204,19 +205,24 @@ public sealed class CampNightTests
         Frame(session: session);
         CampRepairTests.Destroyed(session: session, id: RunCampSites.MainId, lastTier: 1);
         CampSafetyTests.StepTo(session: session, elapsed: Dusk);
-        for (int step = 0; step < 10; step++)
+        RunPublication lost = CampSafetyTests.Root(session: session);
+        (lost.Camp.Clock.Night, lost.Campaign.Ended, lost.Campaign.Outcome.MainDestroyed).ShouldBe(
+                expected: (true, true, true));
+        CampPolicyContext context = CampHuntTests.Context(session: session, night: true);
+        foreach (string id in (string[])[Second, Third])
         {
-            foreach (string id in (string[])[Second, Third])
-            {
-                Doing(session: session, id: id).ShouldBe(expected: (CampActivityKind.Idle, null, 0),
-                        customMessage: id);
-                CampSafetyTests.Intent(session: session, id: id).ShouldBe(expected: 0, customMessage: id);
-                Inside(session: session, id: id).ShouldBeNull(customMessage: id);
-            }
-
-            CampHuntTests.Stepped(session: session);
+            Doing(session: session, id: id).ShouldBe(expected: (CampActivityKind.Idle, null, 0), customMessage: id);
+            CampSafetyTests.Intent(session: session, id: id).ShouldBe(expected: 0, customMessage: id);
+            Inside(session: session, id: id).ShouldBeNull(customMessage: id);
+            CampPolicyOutcome waiting = ShelterDuty.Decide(context: context, survivor: SurvivorsMeleeTests.Survivor(
+                    session: session, id: id), activity: CampReservesTests.Activity(session: session,
+                            survivorId: id)).ShouldNotBeNull(customMessage: id);
+            (waiting.Activity.Kind, waiting.TargetX).ShouldBe(expected: (CampActivityKind.Idle, null),
+                    customMessage: id);
         }
 
+        session.Step(elapsedMilliseconds: 10_000);
+        CampSafetyTests.Root(session: session).ShouldBeSameAs(expected: lost);
         CampWorkerTests.Order(session: session, id: Barracks).WorkDone.ShouldBe(expected: 0);
     }
 

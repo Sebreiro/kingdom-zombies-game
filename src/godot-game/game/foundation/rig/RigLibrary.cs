@@ -53,6 +53,39 @@ internal sealed class RigLibrary : IDisposable
         }
     }
 
+    /// <summary>Gets how many bodies are loaded.</summary>
+    internal int Loaded => _scenes.Count;
+
+    /// <summary>
+    /// Loads every body. The load of one stops the game for up to 0.1 s, so all of them load while a run is prepared
+    /// and not when the first zombie of a kind comes near.
+    /// </summary>
+    internal void LoadAll()
+    {
+        _gateway.RequireThread();
+        foreach (string body in RigBodies.All)
+        {
+            _ = Facts(body: body);
+        }
+    }
+
+    /// <summary>
+    /// Gets the numbers of a body without an actor: its offset and the time of its fall are 0. They are read once.
+    /// </summary>
+    internal RigFacts Facts(string body)
+    {
+        _gateway.RequireThread();
+        if (!_facts.TryGetValue(key: body, value: out RigFacts? facts))
+        {
+            Node2D rig = Instantiate(body: body);
+            facts = Read(rig: rig);
+            rig.Free();
+            _facts.Add(key: body, value: facts);
+        }
+
+        return facts;
+    }
+
     internal Node2D Instantiate(string body)
     {
         _gateway.RequireThread();
@@ -87,8 +120,42 @@ internal sealed class RigLibrary : IDisposable
     private readonly MainThreadGateway _gateway;
     private readonly Dictionary<string, PackedScene> _scenes = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<string, ImageTexture?> _sheets = new(comparer: StringComparer.Ordinal);
+    private readonly Dictionary<string, RigFacts> _facts = new(comparer: StringComparer.Ordinal);
     private Texture2D? _arrow;
     private ImageTexture? _arrowCopy;
+
+    private static RigFacts Read(Node2D rig)
+    {
+        float[] pack = rig.GetMeta(name: "bag_front").AsFloat32Array();
+        return new RigFacts
+        {
+            Walk = Cycle(rig: rig, gait: "walk"),
+            Jog = Cycle(rig: rig, gait: "jog"),
+            Run = Cycle(rig: rig, gait: "run"),
+            Back = Cycle(rig: rig, gait: "back"),
+            Punch = Number(rig: rig, key: "contact_punch"),
+            Thrust = Number(rig: rig, key: "contact_thrust"),
+            Swing = Number(rig: rig, key: "contact_swing"),
+            Second = Number(rig: rig, key: "contact_second"),
+            PackFront = pack[0],
+            PackBack = pack[1],
+            Digs = [.. rig.GetMeta(name: "contact_forage").AsFloat32Array()],
+            Offset = 0,
+            CollapseMilliseconds = 0,
+        };
+    }
+
+    private static RigCycle Cycle(Node2D rig, string gait)
+    {
+        float[] steps = rig.GetMeta(name: "steps_" + gait).AsFloat32Array();
+        return new RigCycle(stride: Number(rig: rig, key: "stride_" + gait) / RigNames.RigPixelsPerUnit,
+                near: steps[0], far: steps[2]);
+    }
+
+    private static double Number(Node2D rig, string key)
+    {
+        return rig.GetMeta(name: key).AsDouble();
+    }
 
     private static ImageTexture? Smooth(Texture2D sheet)
     {

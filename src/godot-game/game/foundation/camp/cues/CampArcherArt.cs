@@ -9,7 +9,7 @@ using KingdomZombies.Proofs;
 namespace KingdomZombies.Foundation.Camp.Cues;
 
 /// <summary>
-/// The camp archers' characters under the camp world root, one per guard slot, reconciled once per frame like the
+/// The camp archers' characters under a node of their own, one per guard slot, reconciled once per frame like the
 /// survivors: at most one new archer is built in a frame (beside the survivors' own limit), and an archer whose row is
 /// gone is freed. Main thread only.
 /// </summary>

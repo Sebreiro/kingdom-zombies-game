@@ -7,8 +7,9 @@ using KingdomZombies.Foundation.Inventory;
 namespace KingdomZombies.Foundation.Sound.Characters;
 
 /// <summary>
-/// Blows and spits: the swing, the hit, the voices of both sides and the deaths. The rules count the damage at the
-/// start of a strike and the drawn blow lands a moment later, so everything here waits for the drawn contact.
+/// Blows: the swing, the hit, the voices of both sides and the deaths. The rules count the damage at the start of a
+/// strike and the drawn blow lands a moment later, so everything here waits for the drawn contact. A spit only leaves
+/// the mouth here: it flies, and <see cref="SoundBows"/> hears where it ends.
 /// </summary>
 internal static class SoundStrikes
 {
@@ -99,9 +100,6 @@ internal static class SoundStrikes
     /// <summary>The drawn body meets the ground 540 ms after the death; the sound needs 200 ms to its thump.</summary>
     private const double FallMilliseconds = 340;
 
-    /// <summary>A spit leaves the mouth like a blow lands and splashes right after.</summary>
-    private const double SpitMilliseconds = SoundHands.LeadMilliseconds + 90;
-
     /// <summary>Gets whether this is the acid bloater: it gurgles, its blows are wet and its body bursts.</summary>
     private static bool Bloated(EquipmentProjectionSubject actor)
     {
@@ -133,13 +131,6 @@ internal static class SoundStrikes
         if (attacker is null)
         {
             return 0;
-        }
-
-        if (Spits(actor: attacker))
-        {
-            double spit = Late(contact: SpitMilliseconds, age: age);
-            sheet.Put(source: victim.Id, at: victim.At, cue: "spit.hit", delay: spit);
-            return spit;
         }
 
         ImmutableArray<SoundBlow> blows = SoundHands.Blows(actor: attacker);
@@ -181,7 +172,7 @@ internal static class SoundStrikes
             EquipmentProjectionSubject victim, double? at)
     {
         return actors.Where(predicate: actor => actor.StrikeAt is { } strike && strike == at
-                && (!actor.Aim.HasValue || Spits(actor: actor)) && actor.Hostile != victim.Hostile)
+                && !actor.Aim.HasValue && actor.Hostile != victim.Hostile)
                 .MinBy(keySelector: actor => SoundSpace.Distance(from: actor.At, to: victim.At));
     }
 }

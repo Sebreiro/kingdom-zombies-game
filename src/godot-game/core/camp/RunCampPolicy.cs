@@ -7,6 +7,7 @@ using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Territory;
+using KingdomZombies.Core.Campaign.Army;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -50,6 +51,7 @@ internal static class RunCampPolicy
         long? nightfall = RunCampClock.Segments(state: candidate.Camp.Clock, interval: interval)
                 .FirstOrDefault(predicate: segment => segment.Night && segment.From > interval.Previous)?.From;
         CampBundle bundle = candidate;
+        var board = new HaulBoard();
         foreach (RunSurvivor survivor in candidate.Population.Ordinary())
         {
             if (candidate.Population.Leased(survivorId: survivor.Id))
@@ -58,7 +60,7 @@ internal static class RunCampPolicy
             }
 
             var context = new CampPolicyContext(candidate: bundle, interval: interval, night: night,
-                    nightfallAt: nightfall);
+                    nightfallAt: nightfall, board: board);
             CampBundle ready = HandGoods.PutDown(context: context with
             {
                 Candidate = RoomWalk.Halted(context: context, survivor: survivor),
@@ -131,9 +133,9 @@ internal static class RunCampPolicy
 
     /// <summary>
     /// Applies a duty outcome: its bundle and activity, plus a camp intent toward its target. A target outside
-    /// Guarding and Defending is gated by <see cref="RunCampSafety.Permit"/>, unless the duty has asked it already: a
-    /// refusal gives Idle with the outcome's cargo, no intent and released reservations. Duties also call Permit before
-    /// committing effects at a spot.
+    /// Guarding, Defending and a squad order is gated by <see cref="RunCampSafety.Permit"/>, unless the duty has asked
+    /// it already: a refusal gives Idle with the outcome's cargo, no intent and released reservations. Duties also call
+    /// Permit before committing effects at a spot.
     /// A survivor that stands in reach of its work turns toward it (<see cref="WorkFacing"/>).
     /// </summary>
     internal static CampBundle Apply(CampPolicyContext context, RunSurvivor survivor,
@@ -147,7 +149,7 @@ internal static class RunCampPolicy
         {
             decimal x = RunCampSafety.ContactX(world: bundle.World, survivor: survivor);
             bool gated = !outcome.Permitted && activity.Kind is not (CampActivityKind.Guarding
-                    or CampActivityKind.Defending);
+                    or CampActivityKind.Defending or CampActivityKind.Assaulting or CampActivityKind.AssaultReturning);
             if (gated && RunCampSafety.Permit(camp: bundle.Camp, world: bundle.World, fromX: x, toX: target)
                     is not null)
             {
@@ -187,7 +189,7 @@ internal static class RunCampPolicy
         return new RunPublication(snapshot: root.Snapshot, world: bundle.World,
                 elapsedMilliseconds: root.ElapsedMilliseconds, definitions: root.Definitions,
                 population: bundle.Population, inventory: bundle.Inventory, combat: bundle.Combat, loot: root.Loot,
-                succession: root.Succession, camp: bundle.Camp);
+                succession: root.Succession, camp: bundle.Camp, campaign: root.Campaign);
     }
 
     /// <summary>
@@ -234,11 +236,8 @@ internal static class RunCampPolicy
             turn = Override(context: context, survivor: survivor, turn: turn, slot: slot);
         }
 
-        if (!turn.Done)
-        {
-            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: ShelterDuty.Decide(
-                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
-        }
+        turn = turn.Done ? turn : Hook(context: context, survivor: survivor, turn: turn, outcome: ShelterDuty.Decide(
+                context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
 
         turn = turn.Done ? turn : Hook(context: context, survivor: survivor, turn: turn, outcome: RecordOwner.Decide(
                 context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
@@ -269,39 +268,30 @@ internal static class RunCampPolicy
 
     private static Turn Duties(CampPolicyContext context, RunSurvivor survivor, Turn turn)
     {
-        if (!turn.Done)
-        {
-            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RoleDuty.Decide(
-                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
-        }
+        turn = turn.Done ? turn : Hook(context: context, survivor: survivor, turn: turn, outcome: AssaultDuty.Decide(
+                context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
 
-        if (!turn.Done)
-        {
-            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: UpkeepDuty.Equipment(
-                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
-        }
+        turn = turn.Done ? turn : Hook(context: context, survivor: survivor, turn: turn, outcome: RoleDuty.Decide(
+                context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
 
-        if (!turn.Done && Works(context: context, survivor: survivor, work: JobWork.GatherFood))
-        {
-            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: GatherDuty.Decide(
-                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
-        }
+        turn = turn.Done ? turn : Hook(context: context, survivor: survivor, turn: turn, outcome: UpkeepDuty.Equipment(
+                context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
+
+        turn = turn.Done || !Works(context: context, survivor: survivor, work: JobWork.GatherFood) ? turn
+                : Hook(context: context, survivor: survivor, turn: turn, outcome: GatherDuty.Decide(context: At(
+                        context: context, turn: turn), survivor: survivor, activity: turn.Activity));
 
         turn = turn.Done || !Works(context: context, survivor: survivor, work: JobWork.Forage) ? turn
                 : Hook(context: context, survivor: survivor, turn: turn, outcome: ForageDuty.Decide(context: At(
                         context: context, turn: turn), survivor: survivor, activity: turn.Activity));
 
-        if (!turn.Done && Works(context: context, survivor: survivor, work: JobWork.Hunt))
-        {
-            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: HuntDuty.Decide(
-                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
-        }
+        turn = turn.Done || !Works(context: context, survivor: survivor, work: JobWork.Hunt) ? turn
+                : Hook(context: context, survivor: survivor, turn: turn, outcome: HuntDuty.Decide(context: At(
+                        context: context, turn: turn), survivor: survivor, activity: turn.Activity));
 
-        if (!turn.Done && Works(context: context, survivor: survivor, work: JobWork.Construction))
-        {
-            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: BuildDuty.Decide(
-                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
-        }
+        turn = turn.Done || !Works(context: context, survivor: survivor, work: JobWork.Construction) ? turn
+                : Hook(context: context, survivor: survivor, turn: turn, outcome: BuildDuty.Decide(context: At(
+                        context: context, turn: turn), survivor: survivor, activity: turn.Activity));
 
         turn = turn.Done ? turn : Hook(context: context, survivor: survivor, turn: turn, outcome: SawDuty.Decide(
                 context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
@@ -310,17 +300,12 @@ internal static class RunCampPolicy
                 : Hook(context: context, survivor: survivor, turn: turn, outcome: CraftDuty.Decide(context: At(
                         context: context, turn: turn), survivor: survivor, activity: turn.Activity));
 
-        if (!turn.Done)
-        {
-            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: HaulDuty.Decide(
-                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
-        }
+        turn = turn.Done ? turn : Hook(context: context, survivor: survivor, turn: turn, outcome: HaulDuty.Decide(
+                context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
 
-        if (!turn.Done && Works(context: context, survivor: survivor, work: JobWork.IdleHauling))
-        {
-            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: BuildDuty.Fireside(
-                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
-        }
+        turn = turn.Done || !Works(context: context, survivor: survivor, work: JobWork.IdleHauling) ? turn
+                : Hook(context: context, survivor: survivor, turn: turn, outcome: BuildDuty.Fireside(context: At(
+                        context: context, turn: turn), survivor: survivor, activity: turn.Activity));
 
         return turn;
     }
@@ -375,23 +360,39 @@ internal static class RunCampPolicy
                         targetId: null, reason: CampInterruption.Danger, direction: home.Direction);
     }
 
+    /// <summary>
+    /// Makes a warrior defend against a hostile within its own reach (<see cref="SideAllocation.Reach"/>). A survivor
+    /// that flees (<see cref="HandGoods.Flees"/>) defends only against a hostile within the danger range that it cannot
+    /// escape, and only when it can fight with the goods in its hand. A warrior without a target stops, and a cornered
+    /// survivor that cannot fight ends its flight.
+    /// </summary>
     private static Turn DefenseSlot(CampPolicyContext context, RunSurvivor survivor, Turn turn)
     {
         RunWorld world = turn.Candidate.World;
-        bool flees = HandGoods.Flees(inventory: turn.Candidate.Inventory, definitions: context.Interval.Definitions,
+        RunDefinitions definitions = context.Interval.Definitions;
+        bool flees = HandGoods.Flees(inventory: turn.Candidate.Inventory, definitions: definitions,
                 survivor: survivor, activity: turn.Activity);
-        bool stands = RunCampSafety.Threatened(world: world, survivor: survivor) && (!flees || RunCampSafety.Escape(
-                world: world, x: RunCampSafety.ContactX(world: world, survivor: survivor)) is null);
-        if (stands && HandGoods.Fights(inventory: turn.Candidate.Inventory, definitions: context.Interval.Definitions,
+        bool cornered = flees && RunCampSafety.Threatened(world: world, survivor: survivor) && RunCampSafety.Escape(
+                world: world, x: RunCampSafety.ContactX(world: world, survivor: survivor)) is null;
+        RunSurvivor? target = null;
+        if (!flees)
+        {
+            target = SideAllocation.Threat(definitions: definitions, bundle: turn.Candidate, survivor: survivor);
+        }
+        else if (cornered && HandGoods.Fights(inventory: turn.Candidate.Inventory, definitions: definitions,
                 survivorId: survivor.Id, activity: turn.Activity))
         {
-            return Change(context: context, survivor: survivor, turn: turn, kind: CampActivityKind.Defending,
-                    targetId: NearestHostile(bundle: turn.Candidate, survivor: survivor)?.Id,
-                    reason: CampInterruption.Danger, direction: 0);
+            target = NearestHostile(bundle: turn.Candidate, survivor: survivor);
         }
 
-        return (stands || !flees) && turn.Activity.Kind == CampActivityKind.Defending
-                || stands && turn.Activity.Kind == CampActivityKind.Fleeing
+        if (target is not null)
+        {
+            return Change(context: context, survivor: survivor, turn: turn, kind: CampActivityKind.Defending,
+                    targetId: target.Id, reason: CampInterruption.Danger, direction: 0);
+        }
+
+        return (cornered || !flees) && turn.Activity.Kind == CampActivityKind.Defending
+                || cornered && turn.Activity.Kind == CampActivityKind.Fleeing
                 ? Change(context: context, survivor: survivor, turn: turn, kind: CampActivityKind.Idle,
                         targetId: null, reason: null, direction: 0, done: false)
                 : turn;

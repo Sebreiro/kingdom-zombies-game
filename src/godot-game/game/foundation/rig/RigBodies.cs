@@ -4,8 +4,9 @@ using System.Linq;
 namespace KingdomZombies.Foundation.Rig;
 
 /// <summary>
-/// Which rig a projected actor wears. Every survivor uses the survivor rig; a hostile actor gets one of the seven
-/// zombie rigs, chosen from its identity so it keeps the same body for the whole run on every peer.
+/// Which rig a projected actor wears. Every survivor uses the survivor rig, and each zombie archetype has a rig of its
+/// own, so a player sees at a glance what comes. The archetype travels with the zombie, alive and dead, so every peer
+/// shows the same body.
 /// </summary>
 internal static class RigBodies
 {
@@ -15,14 +16,23 @@ internal static class RigBodies
     internal static string[] All { get; } =
             ["CH-01", "CH-02", "CH-03", "CH-04", "CH-05", "CH-06", "CH-07", "CH-08"];
 
-    internal static string For(string id, bool hostile)
+    /// <summary>
+    /// Gets the body of a survivor or of a hostile. A hostile without an archetype is a stand-in of a test and wears
+    /// the body of a shambler.
+    /// </summary>
+    internal static string For(string? archetype, bool hostile)
     {
-        if (!hostile)
+        return !hostile ? Survivor : archetype switch
         {
-            return Survivor;
-        }
-
-        return All[1 + (int)(Hash(text: id) % (uint)(All.Length - 1))];
+            null or "shambler" => "CH-02",
+            "runner" => "CH-03",
+            "brute" => "CH-04",
+            "armored" => "CH-05",
+            "spitter" => "CH-06",
+            "archer" => "CH-07",
+            "bloater" => "CH-08",
+            _ => throw new ArgumentException(message: "RIG_ARCHETYPE " + archetype, paramName: nameof(archetype)),
+        };
     }
 
     internal static string ScenePath(string body)

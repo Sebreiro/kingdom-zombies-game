@@ -1,5 +1,6 @@
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Territory;
+using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -13,7 +14,7 @@ internal sealed class RunPublication
 {
     internal RunPublication(FoundationSnapshot snapshot, RunWorld world, long elapsedMilliseconds,
             RunDefinitions definitions, RunPopulation population, RunInventory inventory, CombatState combat,
-            LootState loot, SuccessionState succession, RunCamp camp)
+            LootState loot, SuccessionState succession, RunCamp camp, RunCampaign campaign)
     {
         Snapshot = snapshot;
         World = RunCampTerritory.WithBarriers(world: world, state: camp.Territory, map: definitions.Camp.Sites);
@@ -25,6 +26,7 @@ internal sealed class RunPublication
         Loot = loot;
         Succession = succession;
         Camp = camp;
+        Campaign = campaign;
     }
 
     internal FoundationSnapshot Snapshot { get; }
@@ -37,4 +39,5 @@ internal sealed class RunPublication
     internal LootState Loot { get; }
     internal SuccessionState Succession { get; }
     internal RunCamp Camp { get; }
+    internal RunCampaign Campaign { get; }
 }

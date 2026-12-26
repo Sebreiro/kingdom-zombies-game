@@ -94,6 +94,11 @@ internal sealed class RunWorld
                 RunWorldGeometry.Within(first: actor, second: hostile.Contact, rangeUnits: Settings.DangerUnits)));
     }
 
+    /// <summary>
+    /// Is true when the ground at x lies inside the camp borders and no hostile is at or within the danger range.
+    /// Every person asks this in every step, so the far hostiles are left out by whole numbers before the exact
+    /// distance.
+    /// </summary>
     internal bool SafeGroundRest(decimal x)
     {
         (long left, long right) = Borders();
@@ -104,12 +109,24 @@ internal sealed class RunWorld
 
         long ground = Origin.Y + GroundContactSubunits;
         long range = Settings.DangerUnits * SubunitsPerUnit;
-        return !Hostiles.Any(predicate: hostile =>
+        long low = decimal.ToInt64(d: decimal.Ceiling(d: x - range));
+        long high = decimal.ToInt64(d: decimal.Floor(d: x + range));
+        foreach (WorldHostile hostile in Hostiles)
         {
+            if (hostile.Contact.X < low || hostile.Contact.X > high)
+            {
+                continue;
+            }
+
             decimal dx = x - hostile.Contact.X;
             long dy = ground - hostile.Contact.Y;
-            return dx * dx + dy * dy <= range * range;
-        });
+            if (dx * dx + dy * dy <= range * range)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     internal bool Reachable(WorldPoint actor, WorldAccess kind, string id)

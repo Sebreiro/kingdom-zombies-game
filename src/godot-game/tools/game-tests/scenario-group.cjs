@@ -35,9 +35,33 @@ function launchedProcesses(state) {
   return [...records].filter(record => Number.isSafeInteger(record?.pid) && record.pid > 0).length;
 }
 
+// The rows that are finished, after each row anew. When the group is killed, the runner keeps their results. A rename
+// replaces the file at once, so it is never half written. The file is only a help for a killed group, so an error, for
+// example because another program reads it at this moment, does not end the group. The next row writes it again.
+const finishedName = 'finished.json';
+function writeFinished(directory, results) {
+  const file = path.join(directory, finishedName);
+  try {
+    fs.writeFileSync(file + '.part', JSON.stringify(results, null, 2) + '\n');
+    fs.renameSync(file + '.part', file);
+  } catch (error) {
+    console.error('The finished rows are not saved: ' + error.message);
+  }
+}
+
+// The names of the evidence that only the end of the group writes. The driver declares them.
+function endFiles(driver) {
+  const names = driver.endFiles ?? [];
+  if (!Array.isArray(names) || !names.every(name => name instanceof RegExp)) {
+    throw new Error('Invalid scenario driver end files.');
+  }
+  return name => names.some(pattern => pattern.test(name));
+}
+
 const elapsed = started => Math.max(0, Math.round(performance.now() - started));
 
-async function runScenarios(context, rows, driver) {
+// `finished` gets the results so far after each row, before the reset that can go wrong.
+async function runScenarios(context, rows, driver, finished = () => {}) {
   exact(rows.map(row => row.id), Object.keys(driver.cases ?? {}).filter(id => rows.some(row => row.id === id)));
   const ordered = [...rows].sort((a, b) => a.order - b.order);
   const results = [];
@@ -48,6 +72,7 @@ async function runScenarios(context, rows, driver) {
     for (const row of ordered) {
       if (blocked) {
         results.push({id: row.id, status: 'blocked', message: blocked, durationMs: 0});
+        finished(results);
         continue;
       }
       const started = performance.now();
@@ -57,6 +82,7 @@ async function runScenarios(context, rows, driver) {
       } catch (error) {
         results.push({id: row.id, status: 'fail', message: error.message, durationMs: elapsed(started)});
       }
+      finished(results);
       if (row !== ordered.at(-1)) {
         try {
           await driver.reset(state, context);
@@ -87,7 +113,7 @@ async function main(planFile) {
     ? require('../gameplay-checks/check.cjs').acquireLock(context.root, context.invocation) : () => {};
   let results;
   try {
-    results = await runScenarios(context, rows, driver);
+    results = await runScenarios(context, rows, driver, done => writeFinished(context.directory, done));
   } finally {
     unlock();
   }
@@ -107,7 +133,7 @@ async function main(planFile) {
 }
 
 module.exports = {runScenarios, launchedProcesses, driverPath, loadDriver, groupLimit, defaultLimitMs, limitMarginMs,
-  maximumBudgetMs};
+  maximumBudgetMs, finishedName, writeFinished, endFiles};
 if (require.main === module) {
   main(process.argv[2]).catch(error => {
     console.error(error.message);

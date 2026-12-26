@@ -15,8 +15,9 @@ namespace KingdomZombies.Foundation.Camp;
 /// and reasons come from the rows of the host.
 /// <para>
 /// Who is taken: among the people whose host row says Accepted the selected person first, then a person who waits
-/// for a tool, then an idle one, then everybody else, each in the order of the list. Where a person stands is no part
-/// of it. A person that a player controls is in the row of the players and is never taken.
+/// for a tool, then an idle one, then everybody else, and last one who is out with a squad, each in the order of the
+/// list. Where a person stands is no part of it. A person that a player controls is in the row of the players and is
+/// never taken.
 /// </para>
 /// </summary>
 internal sealed record CampJobBoard
@@ -175,6 +176,7 @@ internal sealed record CampJobBoard
                 {
                     "WaitingForEquipment" => 1,
                     "Idle" => 2,
+                    "Assaulting" or "AssaultReturning" => 4,
                     _ => 3,
                 }).Select(selector: person => (person.Id, quote: camp.Quote(survivor: person.Id, role: role)))
                 .Where(predicate: item => item.quote is { status: "Accepted" })

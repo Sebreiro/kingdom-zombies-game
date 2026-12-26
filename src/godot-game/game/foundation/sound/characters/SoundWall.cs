@@ -1,6 +1,7 @@
 namespace KingdomZombies.Foundation.Sound.Characters;
 
-/// <summary>A standing structure as a blow meets it: where it is, what it is made of and how much it still takes.
+/// <summary>
+/// A standing structure or a portal as a blow meets it: where it is, what it is made of and how much it still takes.
 /// </summary>
 internal sealed record SoundWall
 {
@@ -15,4 +16,7 @@ internal sealed record SoundWall
     internal required string Surface { get; init; }
 
     internal required double Health { get; init; }
+
+    /// <summary>Gets whether it is a portal, which the survivors strike; the zombies strike everything else.</summary>
+    internal bool Portal { get; init; }
 }

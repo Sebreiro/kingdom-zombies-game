@@ -10,7 +10,7 @@
   "stageOriginIndex": 0,
   "stageBoundary": "dawn",
   "firstScheduledNight": 2,
-  "regularWavesPerLivingPortalPerNight": 1,
+  "regularWavesPerSelectedPortalPerNight": 1,
   "graceSuppressesProvocation": false,
   "graceSuppressesRetaliation": false,
   "activeGamePauses": false,

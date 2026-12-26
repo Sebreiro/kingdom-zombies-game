@@ -134,8 +134,7 @@ internal static class RunCampSites
         }
 
         SiteMap map = definitions.Camp.Sites;
-        return map.Walls.Concat(second: map.Towers).FirstOrDefault(predicate: site =>
-                StringComparer.Ordinal.Equals(x: site.Id, y: id));
+        return Find(sites: map.Walls, id: id) ?? Find(sites: map.Towers, id: id);
     }
 
     /// <summary>Finds the structure record with the ordinal ID, or null.</summary>
@@ -287,6 +286,19 @@ internal static class RunCampSites
         ArgumentNullException.ThrowIfNull(argument: inventory);
         ArgumentNullException.ThrowIfNull(argument: world);
         return state;
+    }
+
+    private static StructureSite? Find(ImmutableArray<StructureSite> sites, string id)
+    {
+        foreach (StructureSite site in sites)
+        {
+            if (StringComparer.Ordinal.Equals(x: site.Id, y: id))
+            {
+                return site;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Applies the inclusive Euclidean reach rule of <c>RunWorld.Reachable</c> in checked math.</summary>

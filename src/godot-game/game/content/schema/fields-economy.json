@@ -41,8 +41,8 @@
     },
     {
       "id": "7.4",
-      "sha256": "bee2d956eab431cde9c7b82ef49b4da385703e0f3546c1e7ca87bcb1521075b0",
-      "text": "### 7.4 Defense and rally assaults — proposed baseline\n\nWarriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge.\n\n| Setting | Proposed value |\n| --- | --- |\n| Rebalance interval | 20 seconds, only for warriors not in immediate combat or an assault |\n| Side selection | Prefer the side with fewer stationed warriors; break ties by shorter travel |\n| Rally location | 5 u inside the current outer wall, or beside the refuge if no wall |\n| Assault price | 25 money from the acting player's inventory |\n| Squad size | 8 combat-ready warriors |\n| Preferred mix | 4 melee and 4 archers; fill shortages with other ready warriors |\n| Simultaneous assaults | One per side |\n| Recall price | Free |\n| Warrior threat-engagement distance | 15 u |\n| Archer preferred firing distance | 16 u |\n\nPaying at a side's rally point sends that side's selected squad against its next surviving portal. A shortage of ready warriors, an existing assault on that side, or no remaining portal makes the action unavailable without charging. Players can always attack a reachable portal directly.\n\nSquads remain on their mission through nightfall; they are combatants, not exterior civilian workers. They defend themselves against nearby enemies, then attack the portal. After destroying the target, they automatically return to their camp side. They do not advance to another portal.\n\nPlayers may recall the squad at its rally point. Recall does not teleport units or refund the launch fee. If another group destroys the target before arrival, the squad returns. Returning warriors resume their job, resupply when safe, and rejoin automatic side allocation.\n"
+      "sha256": "5896ae45759795a6cef2a1b1152358384f2a781f57bdbffc2c145ddc86d7fb08",
+      "text": "### 7.4 Defense and rally assaults — proposed baseline\n\nWarriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge.\n\n| Setting | Proposed value |\n| --- | --- |\n| Rebalance interval | 20 seconds, only for warriors not in immediate combat or an assault |\n| Side selection | Prefer the side with fewer stationed warriors; break ties by shorter travel |\n| Rally location | 5 u inside the current outer wall, or beside the refuge if no wall |\n| Assault price | 25 money from the acting player's inventory |\n| Squad size | 8 warriors who can fight |\n| Preferred mix | 4 melee and 4 archers from the ready armed warriors; fill shortages with other warriors who can fight, including injured ones and ones with only their fists |\n| Simultaneous assaults | One per side; a squad on its way back still counts |\n| Recall price | Free |\n| Warrior threat-engagement distance | 15 u |\n| Archer preferred firing distance | 16 u |\n\nPaying at a side's rally point sends that side's selected squad against its next surviving portal. A shortage of ready warriors, an existing assault on that side, or no remaining portal makes the action unavailable without charging. Players can always attack a reachable portal directly.\n\nSquads remain on their mission through nightfall; they are combatants, not exterior civilian workers. They defend themselves against nearby enemies, then attack the portal. After destroying the target, they automatically return to their camp side. They do not advance to another portal.\n\nPlayers may recall the squad at its rally point. Recall does not teleport units or refund the launch fee. If another group destroys the target before arrival, the squad returns. Returning warriors resume their job, resupply when safe, and rejoin automatic side allocation.\n"
     },
     {
       "id": "6.2",
@@ -53,6 +53,11 @@
       "id": "6.3",
       "sha256": "ac431d53449f1eb2dcf38dda83097fb98a45b5644c478514cbecc99aaf5b41e2",
       "text": "### 6.3 Gathering and hunting — proposed baseline\n\n| Source | Daily availability / behavior |\n| --- | --- |\n| Each berry plant | Refilled to 8 berries at dawn |\n| Each fruit plant | Refilled to 6 fruit at dawn |\n| Gathering | 3 seconds per food item; food transferred into the gatherer's inventory |\n| Wildlife per authored zone | Up to 2 new rabbits and 1 new deer each dawn |\n| Total living wildlife cap | 24; skip excess additions rather than deleting existing animals |\n| Rabbit | 15 health; flee speed 4 u/s; corpse contains 2 meat |\n| Deer | 40 health; flee speed 4.5 u/s; corpse contains 5 meat |\n| Wildlife danger detection | Flee from camp characters within 8 u |\n| Hunter operating range | Up to 60 u beyond the current camp border, without crossing an active portal |\n\nPlants refill to their limit, rather than adding that amount to old stock. Remaining wildlife persists; dawn does not duplicate a previously processed batch. A hunter uses actual bow ammunition and collects actual meat from the carcass. Wildlife's meat is its carried loot, not an additional death reroll. Wildlife is not recruitable or eligible for player control.\n\n**Proposed supporting rules:** wildlife does not attack, zombies ignore it, and NPCs do not hunt beyond reachable territory. Food plants are not cleared away with construction trees. Idle non-busy NPCs may haul animal-corpse contents under the common hauling rules.\n"
+    },
+    {
+      "id": "17.7",
+      "sha256": "e5aeb5cd03b0eef5424e280c88586ffba7b3156c1ac7531beaeb565d7712ff12",
+      "text": "### 17.7 Zombie campaign rules (2026-12-22, phase 8)\n\nRequested by the creator. The creator made these decisions while the campaign was specified (D-01 to D-07 on 2026-11-18, D-08 to D-12 on 2026-11-21); the [campaign specification](../../.planning/phases/08-zombie-campaign-and-outcomes/08-SPEC.md) has them in full. This amendment brings the older text above to them. The tables in sections 3.2, 7.4, 9.5, 12.2, 13.1, 13.2 and 14.3 have the current values.\n\n- **Wave sources (D-01).** A regular or retaliation wave comes from the surviving portal nearest to the main building on each side, so one event has zero, one or two sources. A regular wave uses the portals alive at that nightfall. Retaliation uses the portals alive after all destruction of that moment. This replaces \"One per surviving portal per eligible night\" in section 3.2, \"Each surviving portal receives one regular wave on an eligible night\" in section 9.4, \"one additional retaliation wave from every surviving portal\" in section 9.5, \"one wave per surviving portal\" in A-02 and \"every surviving portal schedules extra retaliation\" in A-34.\n- **No limit on living zombies (D-02).** A ready wave is released at its normal pace, however many zombies are alive. This replaces \"The proposed active-zombie cap is 300 across regular attackers, defenders, and retaliation together\", \"This is an active living-enemy limit, not a corpse cleanup limit\", \"if the cap is full, wait to release further queued enemies\" and the word \"limits\" in \"These limits and priorities are configurable\" in section 9.6, the column \"Maximum active defenders from this portal\" (40 / 60 / 80) in section 9.5, \"caps\" in the zombie progression row of section 12.2 and in the escalation line of section 16, and \"fill active-enemy cap\" in A-35. \"Population limits\" in section 12.3 now means the limits of recruited survivors and wildlife. Living zombies and their possessions are still never deleted to make room.\n- **Silent defenders (D-03).** Real damage to a living portal brings defenders from that portal, even when another portal is nearer to the camp. They come after a silent two-second delay, without a cue, a sound or a message. The normal feedback of the hit stays. This replaces \"a two-second warning\" in section 9.5, \"defense/retaliation warning\" in section 13.3, \"warnings\" in the portals row of section 12.2 and \"warning\" in \"warning/release durations\" in section 16.\n- **Releases and ready times (D-04, D-08).** Each portal destruction makes its own retaliation ready at once when that moment is resolved, without a warning, a countdown, a sound or a delay. A portal finishes its current release before it starts another. It then takes a ready wave by priority: defense, retaliation, regular. A wave that is not ready yet does not hold up a ready one. A wave keeps the stage and the generation inputs of the moment that triggered it, also when it is released after a later dawn. Dawn cancels the regular zombies that have not spawned. A destroyed portal cancels its own waiting zombies; they do not move to another portal. This replaces \"Destroying a portal triggers a warning to all players\" and \"ten-second warning, then\" in section 9.5, \"after warning\" in A-34, \"retaliation\" in the list of visible feedback in section 13.1 and in the list of required sounds in section 13.4, and \"the start of retaliation\" in the last paragraph of section 13.4. In sections 9.6 and 11.1 and in A-41, the saved \"warnings\" are now the ready times of the waves.\n- **Squad (D-05).** A squad takes ready armed warriors first, in the mix of 4 melee and 4 archers. Other available warriors who can fight fill the free places, including injured warriors and warriors with only their fists. The members are fixed at launch: a member who dies or comes under player control leaves the squad and is not replaced. This replaces \"8 combat-ready warriors\" and \"fill shortages with other ready warriors\" in section 7.4.\n- **One squad per side until it is back (D-06).** Recall, success or a lost target starts a normal walk back to the squad's own side. The side takes no new order until the remaining members are back and can rejoin the allocation; until then they count as being in an assault. An order without members ends at once. In section 7.4, \"One per side\" and \"an existing assault on that side\" now include the returning squad.\n- **Dawn and dusk (D-07).** A retreating zombie that has not left at nightfall attacks again from where it stands, and it can retreat at the next dawn. A zombie that reaches a living portal in the same moment as nightfall leaves first. When an exit and the destruction of the final portal fall together, the destruction wins and the zombie stays with its belongings. This adds to section 9.4 and replaces no sentence there.\n- **Portal destruction without a message (D-09).** The world shows the destruction effect and the permanent ruins, and the map marker of a known portal changes. There is no separate message, neither to nearby players nor to the camp, and an unknown site stays hidden.\n- **Map, key and clock (D-10).** The minimap shows the whole map in a fixed frame. M opens and closes the expanded map with the same discoveries, and Escape also closes it. The expanded map takes the gameplay input while the world goes on. The HUD shows the day, daylight or night, and the stage. In the background the sun moves from left to right from dawn to dusk and the moon from dusk to dawn. This motion shows the progress, so the clock has no countdown and no progress bar. This replaces \"Tab\" in section 13.2 and \"day/time\" in section 13.1, and it removes the countdown that the HUD clock got on 2026-11-30.\n- **Rally prompt (D-11).** Each rally point shows one nearby action for its side, with the stationed and ready counts, the planned mix, the next known portal and the price in carried money. One press sends the squad. While the order is active, one press recalls it for free. While members walk back, a disabled \"Returning\" shows how many are still on the way. When Send is not possible, the prompt shows the reason: too few ready warriors, an assault on this side, a squad on its way back, no surviving portal, too little carried money, or out of reach. This replaces \"A shortage of ready warriors, an existing assault on that side, or no remaining portal makes the action unavailable without charging\" in section 7.4; an unavailable action still charges nothing.\n- **Victory card and defeat screen (D-12).** The victory card lies over the live world and over any open panel, and that panel keeps its input. The card takes only its own clicks. In a solo run Continue closes the card. In a LAN run only the host's Continue closes it, for everyone. The defeat screen shows the day, every cause that applies and an earlier victory. This replaces \"A victory overlay offers Continue and Main menu while the world continues running\" in section 2.3 and adds to \"Defeat ends active play and offers loading an earlier save, starting a new run, or returning to the menu\" there. Loading an earlier save arrives with the save system.\n- **Configuration.** The configuration files hold these rules. Their checks refuse the removed limits, the removed warning values and the old \"every surviving portal\" values, so that an old rule cannot come back unnoticed. The warning samples of the inspection hub stay as historical assets; the game does not use them.\n- **Unchanged.** The stage table of section 9.3; portal health 2,500 / 5,000 / 8,000, defensive wave sizes 6 / 10 / 14 and minimum defensive stages 0 / 1 / 2; the release times of 90, 10 and 60 seconds and the 30-second cooldown; the assault price, the squad size and the free recall; the 300 active zombies of the scale and stress target in sections 1 and 14.2; the dawn rules of section 9.4; the 24 u of exploration and the rule that unexplored ground hides portals and enemies.\n"
     }
   ],
   "files": [
@@ -387,7 +392,7 @@
               "squadSize": 8,
               "preferredMelee": 4,
               "preferredArchers": 4,
-              "shortageMix": "other-ready-warriors",
+              "shortageMix": "fill-with-other-warriors-who-can-fight",
               "simultaneousPerSide": 1,
               "recallPrice": 0,
               "threatEngagementUnits": 15,
@@ -396,7 +401,10 @@
               "unavailable": [
                 "not-enough-ready",
                 "assault-already-on-side",
-                "no-surviving-portal"
+                "squad-returning",
+                "no-surviving-portal",
+                "insufficient-carried-money",
+                "out-of-reach"
               ],
               "unavailableCharge": 0,
               "playerDirectAttack": true,
@@ -6981,7 +6989,7 @@
             "squadSize": 8,
             "preferredMelee": 4,
             "preferredArchers": 4,
-            "shortageMix": "other-ready-warriors",
+            "shortageMix": "fill-with-other-warriors-who-can-fight",
             "simultaneousPerSide": 1,
             "recallPrice": 0,
             "threatEngagementUnits": 15,
@@ -6990,7 +6998,10 @@
             "unavailable": [
               "not-enough-ready",
               "assault-already-on-side",
-              "no-surviving-portal"
+              "squad-returning",
+              "no-surviving-portal",
+              "insufficient-carried-money",
+              "out-of-reach"
             ],
             "unavailableCharge": 0,
             "playerDirectAttack": true,
@@ -7295,20 +7306,20 @@
           "type": "string",
           "meaning": "army shortage mix; explicit designer baseline used by the named domain",
           "unit": "ordinal-policy-or-identity",
-          "default": "other-ready-warriors",
+          "default": "fill-with-other-warriors-who-can-fight",
           "allowed": {
             "choices": [
-              "other-ready-warriors"
+              "fill-with-other-warriors-who-can-fight"
             ]
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
+            "specs/0.1/initial-spec.md#17.7",
             "src/godot-game/content/config/jobs.json/army"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
+            "section": "17.7",
+            "evidence": "- **Squad (D-05).** A squad takes ready armed warriors first, in the mix of 4 melee and 4 archers. Other available warriors who can fight fill the free places, including injured warriors and warriors with only their fists. The members are fixed at launch: a member who dies or comes under player control leaves the squad and is not replaced. This replaces \"8 combat-ready warriors\" and \"fill shortages with other ready warriors\" in section 7.4."
           },
           "referenceKind": "none"
         },
@@ -7325,13 +7336,13 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
+            "specs/0.1/initial-spec.md#17.7",
             "src/godot-game/content/config/jobs.json/army"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
+            "section": "17.7",
+            "evidence": "- **One squad per side until it is back (D-06).** Recall, success or a lost target starts a normal walk back to the squad's own side. The side takes no new order until the remaining members are back and can rejoin the allocation; until then they count as being in an assault. An order without members ends at once. In section 7.4, \"One per side\" and \"an existing assault on that side\" now include the returning squad."
           },
           "referenceKind": "none"
         },
@@ -7436,20 +7447,23 @@
           "default": [
             "not-enough-ready",
             "assault-already-on-side",
-            "no-surviving-portal"
+            "squad-returning",
+            "no-surviving-portal",
+            "insufficient-carried-money",
+            "out-of-reach"
           ],
           "allowed": {
-            "minItems": 3,
-            "maxItems": 3
+            "minItems": 6,
+            "maxItems": 6
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
+            "specs/0.1/initial-spec.md#17.7",
             "src/godot-game/content/config/jobs.json/army"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
+            "section": "17.7",
+            "evidence": "- **Rally prompt (D-11).** Each rally point shows one nearby action for its side, with the stationed and ready counts, the planned mix, the next known portal and the price in carried money. One press sends the squad. While the order is active, one press recalls it for free. While members walk back, a disabled \"Returning\" shows how many are still on the way. When Send is not possible, the prompt shows the reason: too few ready warriors, an assault on this side, a squad on its way back, no surviving portal, too little carried money, or out of reach. This replaces \"A shortage of ready warriors, an existing assault on that side, or no remaining portal makes the action unavailable without charging\" in section 7.4; an unavailable action still charges nothing."
           },
           "referenceKind": "none"
         },
@@ -7466,13 +7480,13 @@
             ]
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
+            "specs/0.1/initial-spec.md#17.7",
             "src/godot-game/content/config/jobs.json/army"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
+            "section": "17.7",
+            "evidence": "- **Rally prompt (D-11).** Each rally point shows one nearby action for its side, with the stationed and ready counts, the planned mix, the next known portal and the price in carried money. One press sends the squad. While the order is active, one press recalls it for free. While members walk back, a disabled \"Returning\" shows how many are still on the way. When Send is not possible, the prompt shows the reason: too few ready warriors, an assault on this side, a squad on its way back, no surviving portal, too little carried money, or out of reach. This replaces \"A shortage of ready warriors, an existing assault on that side, or no remaining portal makes the action unavailable without charging\" in section 7.4; an unavailable action still charges nothing."
           },
           "referenceKind": "none"
         },
@@ -7489,13 +7503,13 @@
             ]
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
+            "specs/0.1/initial-spec.md#17.7",
             "src/godot-game/content/config/jobs.json/army"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
+            "section": "17.7",
+            "evidence": "- **Rally prompt (D-11).** Each rally point shows one nearby action for its side, with the stationed and ready counts, the planned mix, the next known portal and the price in carried money. One press sends the squad. While the order is active, one press recalls it for free. While members walk back, a disabled \"Returning\" shows how many are still on the way. When Send is not possible, the prompt shows the reason: too few ready warriors, an assault on this side, a squad on its way back, no surviving portal, too little carried money, or out of reach. This replaces \"A shortage of ready warriors, an existing assault on that side, or no remaining portal makes the action unavailable without charging\" in section 7.4; an unavailable action still charges nothing."
           },
           "referenceKind": "none"
         },
@@ -7505,6 +7519,29 @@
           "type": "string",
           "meaning": "army 2; explicit designer baseline used by the named domain",
           "unit": "ordinal-policy-or-identity",
+          "default": "squad-returning",
+          "allowed": {
+            "choices": [
+              "squad-returning"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.7",
+            "src/godot-game/content/config/jobs.json/army"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.7",
+            "evidence": "- **Rally prompt (D-11).** Each rally point shows one nearby action for its side, with the stationed and ready counts, the planned mix, the next known portal and the price in carried money. One press sends the squad. While the order is active, one press recalls it for free. While members walk back, a disabled \"Returning\" shows how many are still on the way. When Send is not possible, the prompt shows the reason: too few ready warriors, an assault on this side, a squad on its way back, no surviving portal, too little carried money, or out of reach. This replaces \"A shortage of ready warriors, an existing assault on that side, or no remaining portal makes the action unavailable without charging\" in section 7.4; an unavailable action still charges nothing."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/army/unavailable/3",
+          "path": "/army/unavailable/3",
+          "type": "string",
+          "meaning": "army 3; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
           "default": "no-surviving-portal",
           "allowed": {
             "choices": [
@@ -7512,13 +7549,59 @@
             ]
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
+            "specs/0.1/initial-spec.md#17.7",
             "src/godot-game/content/config/jobs.json/army"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
+            "section": "17.7",
+            "evidence": "- **Rally prompt (D-11).** Each rally point shows one nearby action for its side, with the stationed and ready counts, the planned mix, the next known portal and the price in carried money. One press sends the squad. While the order is active, one press recalls it for free. While members walk back, a disabled \"Returning\" shows how many are still on the way. When Send is not possible, the prompt shows the reason: too few ready warriors, an assault on this side, a squad on its way back, no surviving portal, too little carried money, or out of reach. This replaces \"A shortage of ready warriors, an existing assault on that side, or no remaining portal makes the action unavailable without charging\" in section 7.4; an unavailable action still charges nothing."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/army/unavailable/4",
+          "path": "/army/unavailable/4",
+          "type": "string",
+          "meaning": "army 4; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "insufficient-carried-money",
+          "allowed": {
+            "choices": [
+              "insufficient-carried-money"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.7",
+            "src/godot-game/content/config/jobs.json/army"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.7",
+            "evidence": "- **Rally prompt (D-11).** Each rally point shows one nearby action for its side, with the stationed and ready counts, the planned mix, the next known portal and the price in carried money. One press sends the squad. While the order is active, one press recalls it for free. While members walk back, a disabled \"Returning\" shows how many are still on the way. When Send is not possible, the prompt shows the reason: too few ready warriors, an assault on this side, a squad on its way back, no surviving portal, too little carried money, or out of reach. This replaces \"A shortage of ready warriors, an existing assault on that side, or no remaining portal makes the action unavailable without charging\" in section 7.4; an unavailable action still charges nothing."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/army/unavailable/5",
+          "path": "/army/unavailable/5",
+          "type": "string",
+          "meaning": "army 5; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "out-of-reach",
+          "allowed": {
+            "choices": [
+              "out-of-reach"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.7",
+            "src/godot-game/content/config/jobs.json/army"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.7",
+            "evidence": "- **Rally prompt (D-11).** Each rally point shows one nearby action for its side, with the stationed and ready counts, the planned mix, the next known portal and the price in carried money. One press sends the squad. While the order is active, one press recalls it for free. While members walk back, a disabled \"Returning\" shows how many are still on the way. When Send is not possible, the prompt shows the reason: too few ready warriors, an assault on this side, a squad on its way back, no surviving portal, too little carried money, or out of reach. This replaces \"A shortage of ready warriors, an existing assault on that side, or no remaining portal makes the action unavailable without charging\" in section 7.4; an unavailable action still charges nothing."
           },
           "referenceKind": "none"
         },

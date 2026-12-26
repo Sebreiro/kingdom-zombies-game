@@ -15,11 +15,11 @@ namespace KingdomZombies.Core.Camp.Works;
 /// </summary>
 internal static class RunCampWorks
 {
-    /// <summary>Gives the empty works section of a new run, with the forage seed made from its session key.</summary>
-    internal static CampWorksState Initial(string sessionKey)
+    /// <summary>Gives the empty works section of a new run, with the forage seed made from its secret.</summary>
+    internal static CampWorksState Initial(string secret)
     {
         return new CampWorksState(alarm: null, borrowers: [], stores: [], benches: [], trips: [],
-                forageSeed: ForageRandom.Seed(sessionKey: sessionKey), forageDraws: 0);
+                forageSeed: ForageRandom.Seed(secret: secret), forageDraws: 0);
     }
 
     /// <summary>

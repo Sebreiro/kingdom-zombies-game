@@ -213,10 +213,10 @@ public sealed class CampForageSearchTests
     public void Draws_AreFixedByTheRunAndNeverEnd()
     {
         ForageSettings settings = Foraging(session: Yard());
-        int run = ForageRandom.Seed(sessionKey: "run-1");
-        ForageRandom.Seed(sessionKey: "run-1").ShouldBe(expected: run);
+        int run = ForageRandom.Seed(secret: "run-1");
+        ForageRandom.Seed(secret: "run-1").ShouldBe(expected: run);
         Series(settings: settings, seed: run).ShouldBe(expected: Series(settings: settings, seed: run));
-        Series(settings: settings, seed: ForageRandom.Seed(sessionKey: "run-2")).ShouldNotBe(
+        Series(settings: settings, seed: ForageRandom.Seed(secret: "run-2")).ShouldNotBe(
                 expected: Series(settings: settings, seed: run));
         FoundationSession session = Barren(x: Spot, ids: Second);
         Searching(session: session, work: 19_000, draws: ForageRandom.LastCounter, ids: Second);

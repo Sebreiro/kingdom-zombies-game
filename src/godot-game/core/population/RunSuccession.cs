@@ -9,10 +9,10 @@ namespace KingdomZombies.Core.Population;
 /// <summary>Orders explicit post-death requests and leases untouched existing survivors.</summary>
 internal static class RunSuccession
 {
-    internal static SuccessionState Start(string sessionId)
+    internal static SuccessionState Start(string secret)
     {
         uint hash = 2166136261;
-        foreach (char unit in sessionId)
+        foreach (char unit in secret)
         {
             hash = unchecked((hash ^ unit) * 16777619);
         }
@@ -45,6 +45,15 @@ internal static class RunSuccession
 
         return new SuccessionBatch(state: state, attempts: attempts.MoveToImmutable(),
                 acknowledgments: acknowledgments);
+    }
+
+    /// <summary>
+    /// Empties the waiting requests of a lost run. Its last players may still leave, and no freed survivor may go to
+    /// somebody who waits.
+    /// </summary>
+    internal static SuccessionState WhileOpen(SuccessionState state, bool ended)
+    {
+        return ended && !state.Waiting.IsEmpty ? state.WithWaiting(waiting: []) : state;
     }
 
     internal static SuccessionFrame Settle(RunPopulation population,

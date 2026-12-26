@@ -399,7 +399,10 @@ public sealed class WorldProportionTests
         CampArtSprite ruin = art.Portal(row: JsonSerializer.SerializeToElement(value: new
         {
             Id = "right.portal.1",
-            Active = false,
+            X = 100_000,
+            Health = 0,
+            Maximum = 2500,
+            DestroyedAt = 5000,
         })).Ruin.ShouldNotBeNull();
         Near(actual: ruin.Factor, expected: 1);
     }

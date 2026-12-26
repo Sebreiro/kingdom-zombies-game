@@ -5,9 +5,13 @@ namespace KingdomZombies.Core.Combat;
 /// <summary>Contains the validated rules for attacks, arrows and wearable protection.</summary>
 internal sealed class RunCombatDefinitions
 {
+    /// <summary>The highest damage of one hit that a table can give and a restored run can hold.</summary>
+    internal const int MaximumDamage = 10000;
+
     internal RunCombatDefinitions(AttackDefinition fists, ImmutableDictionary<string, AttackDefinition> weapons,
             ImmutableDictionary<string, ArmorDefinition> armorByItem, ProjectileDefinition arrow,
-            BowDrawDefinition draw, decimal armorCap, decimal meleeWear, decimal bowWear)
+            BowDrawDefinition draw, decimal armorCap, decimal meleeWear, decimal bowWear,
+            int structureContacts, int survivorContacts)
     {
         Fists = fists;
         Weapons = weapons;
@@ -17,6 +21,8 @@ internal sealed class RunCombatDefinitions
         ArmorCap = armorCap;
         MeleeWear = meleeWear;
         BowWear = bowWear;
+        StructureContacts = structureContacts;
+        SurvivorContacts = survivorContacts;
     }
 
     internal AttackDefinition Fists { get; }
@@ -30,4 +36,10 @@ internal sealed class RunCombatDefinitions
     internal decimal ArmorCap { get; }
     internal decimal MeleeWear { get; }
     internal decimal BowWear { get; }
+
+    /// <summary>Gets the highest number of zombies that can strike one structure at the same time.</summary>
+    internal int StructureContacts { get; }
+
+    /// <summary>Gets the highest number of zombies that can strike one person at the same time.</summary>
+    internal int SurvivorContacts { get; }
 }

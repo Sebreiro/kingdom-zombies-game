@@ -101,6 +101,10 @@ public sealed class CampRecordOwnerTests
         [CampActivityKind.Defending] = (All, All),
         [CampActivityKind.Sheltering] = (All, All),
         [CampActivityKind.Mustering] = (All, All),
+
+        // The campaign owns these two: it leads each member of an order and makes everybody else idle, for every job.
+        [CampActivityKind.Assaulting] = (All, All),
+        [CampActivityKind.AssaultReturning] = (All, All),
     };
 
     private static void Decided(CampPolicyContext context, RunSurvivor survivor, CampActivityKind kind, long goods,

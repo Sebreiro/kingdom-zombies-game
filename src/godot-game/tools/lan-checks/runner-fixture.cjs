@@ -2,6 +2,7 @@
 // Counterfeit records below prove rejection only. Actual tracer/process cases execute their subjects separately.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),zlib=require('node:zlib');
 const assert=require('node:assert/strict'),e=require('./evidence.cjs'),p=require('./processes.cjs');
+const {RefusalMs}=require('../gameplay-checks/desktop-lock.cjs');
 const {acquireLock}=require('../gameplay-checks/check.cjs'),{select}=require('./check.cjs');
 const workspace=require('../workspace-paths.cjs');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -98,7 +99,7 @@ async function run(mode){
     process.env.KZ_SHARED_LOCAL=path.join(lockRoot,'.local');
     try{
       const unlock=acquireLock(lockRoot,context.nonce);
-      try{await assert.rejects(p.run(process.execPath,['-e','require(process.argv[1]).acquireLock(process.argv[2],"competitor")',path.join(root,'src/godot-game/tools/gameplay-checks/check.cjs'),lockRoot],{cwd:root},1000),
+      try{await assert.rejects(p.run(process.execPath,['-e','require(process.argv[1]).acquireLock(process.argv[2],"competitor")',path.join(root,'src/godot-game/tools/gameplay-checks/check.cjs'),lockRoot],{cwd:root},RefusalMs),
         error=>error.record?.code===1&&error.record.stderr.includes('Error: DESKTOP_LOCKED:'));}
       finally{unlock();}
       const release=acquireLock(lockRoot,crypto.randomUUID()),lockFile=workspace.locations(lockRoot).locks.desktop;

@@ -23,11 +23,14 @@ internal static class ForageRandom
     /// </summary>
     internal const long LastCounter = 1_000_000_000_000;
 
-    /// <summary>Makes the seed of a run from its session key. The works section saves it.</summary>
-    internal static int Seed(string sessionKey)
+    /// <summary>
+    /// Makes the seed of a run from its secret, so no guest can work out the spots and the finds from the public
+    /// session ID. The works section saves the seed.
+    /// </summary>
+    internal static int Seed(string secret)
     {
         uint hash = HashStart;
-        foreach (char unit in "camp.forage:" + sessionKey)
+        foreach (char unit in "camp.forage:" + secret)
         {
             hash = unchecked((hash ^ unit) * HashPrime);
         }

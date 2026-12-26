@@ -12,6 +12,7 @@ using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Resources;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Camp.Territory;
+using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
@@ -19,7 +20,7 @@ using KingdomZombies.Core.Session;
 namespace KingdomZombies.Core.Projections;
 
 /// <summary>
-/// Builds the detached camp clock, the seven public camp collections, the survivor ordinal and the private camp
+/// Builds the detached camp clock, the public camp collections, the survivor ordinal and the private camp
 /// scope from the current root. Values travel as IDs, numbers and Core enum names only; clients format all text.
 /// </summary>
 internal static class CampProjections
@@ -33,6 +34,7 @@ internal static class CampProjections
             clock.Night,
             clock.PhaseStartedAt,
             clock.PhaseEndsAt,
+            Stage = CampaignStage.Of(definitions: root.Definitions, day: clock.Day),
         });
     }
 
@@ -62,9 +64,7 @@ internal static class CampProjections
 
     internal static ImmutableArray<JsonElement> CampPortals(RunPublication root)
     {
-        return [.. CampTerritoryRecords.PortalRows(root: root).OrderBy(keySelector: row => row.Id,
-                comparer: StringComparer.Ordinal).Select(selector: row => JsonSerializer.SerializeToElement(
-                        value: new { row.Id, row.X, row.Active }))];
+        return CampaignProjections.Portals(root: root);
     }
 
     internal static ImmutableArray<JsonElement> CampPlants(RunPublication root)
@@ -89,7 +89,7 @@ internal static class CampProjections
             Ordinal = SurvivorOrdinal(survivorId: row.SurvivorId),
             row.Role,
             Activity = row.Activity.ToString(),
-            row.TargetId,
+            TargetId = CampaignProjections.Target(root: root, id: row.TargetId),
             Reason = row.Reason?.ToString(),
             row.AtMainBuilding,
             row.ControllerSlot,
@@ -100,7 +100,12 @@ internal static class CampProjections
     {
         return [.. RunCampGuards.Rows(root: root).OrderBy(keySelector: row => row.Id,
                 comparer: StringComparer.Ordinal).Select(selector: row => JsonSerializer.SerializeToElement(
-                        value: new { row.Id, row.StructureId, row.TargetId }))];
+                        value: new
+                        {
+                            row.Id,
+                            row.StructureId,
+                            TargetId = CampaignProjections.Target(root: root, id: row.TargetId),
+                        }))];
     }
 
     internal static ImmutableArray<JsonElement> CampEvents(RunPublication root)

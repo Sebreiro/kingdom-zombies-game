@@ -659,20 +659,22 @@ async function peopleOpening(state, peer) {
   return shown;
 }
 
-// AC-41: on People with the window open, the clock steps to PhaseEndsAt - 25 000; the night warning shows and the
-// clock stays visible, unclipped and uncovered; Open inventory is hidden with the rest of the action row (spec 17.6).
+// AC-41: on People with the window open, the clock steps to PhaseEndsAt - 25 000; the night warning shows with its
+// text and the clock stays visible, unclipped and uncovered; Open inventory is hidden with the rest of the action row
+// (spec 17.6).
 async function warnedOpen(state, peer) {
   const people = await selectTab(state, peer, 'People');
   const ends = people.input.survivors.World.Clock.PhaseEndsAt;
   if (!Number.isSafeInteger(ends)) throw new Error('CAMP_PRECONDITION daylight phase end');
   await stepTo(state, peer, ends - 25_000, [ends - 30_000, ends], {reason: 'night warning'});
-  const clockClear = draw => {
+  const clockClear = (row, draw) => {
     const clock = found(draw, 'RunHud/ClockBackplate/Clock');
     return !!clock && clock.clipped === false
+      && clock.text === run.copy('campaign.clock.night-close', {day: row.campClock.Day, stage: row.campClock.Stage})
       && !visible(draw).some(entry => panelLayers.test(entry.path) && crosses(edges(entry), edges(clock)));
   };
   const picture = await shot(state, peer, 'window-night-warning', (row, draw) => row.campWindow?.Open === true
-    && row.campClock?.Warning === true && clockClear(draw) && !openInventory(draw), people.drawFrame);
+    && row.campClock?.Warning === true && clockClear(row, draw) && !openInventory(draw), people.drawFrame);
   return {picture, clock: picture.draw.input.campClock, phaseEndsAt: ends};
 }
 
@@ -699,6 +701,8 @@ function slim() {
       Guards: same('guards', shown.Guards ?? []), Works: same('works', shown.Works ?? []),
       Actors: same('actors', (shown.Actors ?? []).map(({Id, X, Hostile, Movement, Equipment}) =>
         ({Id, X, Hostile, Movement, Equipment}))), sounds: same('sounds', row.sounds ?? null),
+      Outcome: same('outcome', shown.Outcome ?? null), Explored: same('explored', shown.Explored ?? []),
+      Portals: same('portals', shown.Portals ?? []), Rallies: same('rallies', shown.Rallies ?? []),
       Loot: same('loot', (shown.Loot ?? []).map(({Id, X}) => ({Id, X}))),
       CampLeft: shown.CampLeft, CampRight: shown.CampRight, hud: row.hud ? {Health: row.hud.Health} : null,
       spectator: row.spectator?.Visible === true};
@@ -787,10 +791,17 @@ function oneCuePerEvent(rows, events) {
 }
 
 // CampAudioLedger leaves out a repeat of a route within that route's cooldown of game time. Two sales 98 ms apart gave
-// one cue entry (261222-i0x window run), and so did two lost jobs 98 ms apart (261223-m4l row 38a). So a press whose
-// sound is judged waits until the cooldown has passed since every earlier event of its kind. The next event is
-// committed no earlier than the game time already shown.
+// one cue entry (261222-i0x window run), and so did two lost jobs 98 ms apart (261223-m4l row 38a) and two jobs 79 ms
+// apart (08-42). So a press whose sound is judged waits until the cooldown has passed since every earlier event of its
+// routes. The next event is committed no earlier than the game time already shown.
 const cueSpaced = (row, events, cooldown) => events.every(event => elapsedOf(row) - event.At >= cooldown);
+
+// Waits until a new event of each of `kinds` gets its own cue entry. `rows` returns the record so far.
+async function cuesReady(state, peer, rows, kinds, label) {
+  const earlier = kinds.flatMap(kind => eventsSince(rows(), 0, kind));
+  const cooldown = Math.max(...kinds.map(kind => routeCooldownMs(state.root, eventRoute[kind])));
+  return run.after(peer, draw => cueSpaced(draw.input, earlier, cooldown), label + ' after the cue cooldown');
+}
 
 const playCount = (rows, pattern) => allPlays(rows).filter(entry => pattern.test(entry)).length;
 
@@ -1137,6 +1148,52 @@ function defenseBetween(row, fromX, toX) {
     && entry.X - 250 < high);
 }
 
+// The stand-in's bow interval (combat.json IT-07 intervalSeconds) in milliseconds.
+const bowIntervalMs = rules => Math.round(rules.combat.attacks.find(entry => entry.itemRef === 'IT-07')
+  .intervalSeconds * 1000);
+
+// The Elapsed of the last accepted arrow of the ranged stand-in in this session. A new session has a new stand-in.
+const lastArrowAt = (state, peer) => state.aimedIn === peer.previousSession ? state.aimedAt : undefined;
+
+// Waits, by near steps, until the bow interval has passed since the last accepted arrow of the ranged stand-in. The
+// first arrow of a session waits for nothing. Every arrow of the stand-in goes through this wait and `bowRequest`,
+// at a survivor as well as at a structure, because it has one bow.
+// 07-31 Run 3 F48: the second request came 1 129 ms of world time after the accepted first (bow interval 1 200 ms)
+// and was refused with Cooldown, so no arrow flew. 08-42 (run 8a3e9e14): the same with two arrows at a wall, 1 084 ms.
+// The wait needs no margin: the game refuses while `Elapsed < AttackAvailableAt` and accepting sets
+// `AttackAvailableAt = Elapsed + interval` (RunCombat.CoolingDown, Pay), Elapsed is a whole, never-decreasing
+// millisecond count, and the receipt's row already holds the accepted attack, so `state.aimedAt` is not earlier than
+// the acceptance and the next request is decided at an Elapsed of at least `aimedAt + interval`.
+async function bowReady(state, peer) {
+  const interval = bowIntervalMs(rulesOf(state)), previous = lastArrowAt(state, peer);
+  if (previous === undefined) return;
+  await nearUntil(state, peer, row => world(row).Elapsed >= previous + interval,
+    'the stand-in bow interval after Elapsed ' + previous, interval + 5000);
+}
+
+// Sends one arrow request after `bowReady`; `before` is the draw it is sent on. Its receipt must be Accepted.
+// A Cooldown after the wait is a game cooldown defect and fails as CAMP_BOW_COOLDOWN (repair-9 WR-01); no request is
+// retried. The freshly placed stand-in has no AttackAvailableAt, so a Cooldown on it is a defect too, and its message
+// says it was the first request rather than naming an acceptance and a wait that did not happen (repair-10 IN-01).
+async function bowRequest(state, peer, request, before) {
+  const kind = request.action, previous = lastArrowAt(state, peer);
+  const sequence = before.input.runAction?.sequence ?? 0;
+  await run.fixture(state, peer, request);
+  const receipt = await run.committed(peer, row => row.runAction?.kind === kind && row.runAction.sequence > sequence,
+    kind + ' receipt', before.drawFrame);
+  const status = receipt.input.runAction.status;
+  const elapsed = world(receipt.input).Elapsed;
+  (state.aimed ??= []).push({target: request.Survivor ?? request.Target, status, Elapsed: elapsed,
+    frame: receipt.input.frame});
+  if (status === 'Cooldown') {
+    throw new Error('CAMP_BOW_COOLDOWN ' + kind + ' refused at Elapsed ' + elapsed + (previous === undefined
+      ? ' on the session\'s first aimed request, with no earlier acceptance and no wait'
+      : ' after the accepted one at ' + previous + ' and a ' + bowIntervalMs(rulesOf(state)) + ' ms wait'));
+  }
+  if (status !== 'Accepted') throw new Error('CAMP_PRECONDITION ' + kind + ' ' + status);
+  Object.assign(state, {aimedAt: elapsed, aimedIn: peer.previousSession});
+}
+
 // Production arrows from the ranged stand-in at a structure (fixture-structure-attack), each judged by the
 // structure's health falling by the bow damage (or its destruction). Each waits up to 30 s of near steps for a clear
 // line, then raises CAMP_PRECONDITION instead of firing.
@@ -1148,6 +1205,7 @@ async function structureAttack(state, peer, target, count, guard) {
   const shots = [];
   for (let index = 0; index < count; index++) {
     let before;
+    await bowReady(state, peer);
     try {
       before = await nearUntil(state, peer, row => !!camp7.site(row, target) && clearShot(row, siteX(row, target)),
         'nobody between the stand-in and ' + target, 30_000);
@@ -1156,7 +1214,8 @@ async function structureAttack(state, peer, target, count, guard) {
     }
     if (guard && !guard.holds(before)) throw new Error('CAMP_PRECONDITION ' + guard.label);
     const health = camp7.site(before, target).Health;
-    await run.fixture(state, peer, {action: 'fixture-structure-attack', Attacker: 'fixture.camp.ranged', Target: target});
+    await bowRequest(state, peer, {action: 'fixture-structure-attack', Attacker: 'fixture.camp.ranged', Target: target},
+      run.last(peer));
     const hit = await nearUntil(state, peer, row => camp7.site(row, target)?.Health <= health - damage
       || camp7.site(row, target)?.State === 'Destroyed', 'arrow impact on ' + target, 15_000);
     shots.push({before: health, after: camp7.site(hit, target).Health, state: camp7.site(hit, target).State});
@@ -1164,30 +1223,11 @@ async function structureAttack(state, peer, target, count, guard) {
   return shots;
 }
 
-// The stand-in's bow interval (combat.json IT-07 intervalSeconds) in milliseconds.
-const bowIntervalMs = rules => Math.round(rules.combat.attacks.find(entry => entry.itemRef === 'IT-07')
-  .intervalSeconds * 1000);
-
 // One aimed production arrow from the ranged stand-in at a named survivor (the camp-name fixture-attack, 07-27),
 // fired only when that survivor is the ordinary survivor nearest the stand-in and no living defense stands between.
-// 07-31 Run 3 F48: the second request came 1 129 ms of world time after the accepted first (bow interval 1 200 ms)
-// and was refused with Cooldown, so no arrow flew. Each request therefore first waits, by near steps, until the bow
-// interval has passed since the stand-in's last accepted request (`state.aimedAt`), and its receipt must be Accepted.
-// The wait needs no margin: the game refuses while `Elapsed < AttackAvailableAt` and accepting sets
-// `AttackAvailableAt = Elapsed + interval` (RunCombat.CoolingDown, Pay), Elapsed is a whole, never-decreasing
-// millisecond count, and the receipt's row already holds the accepted attack, so `state.aimedAt` is not earlier than
-// the acceptance and the next request is decided at an Elapsed of at least `aimedAt + interval`. A Cooldown after
-// that wait is therefore a game cooldown defect and fails as CAMP_BOW_COOLDOWN (repair-9 WR-01); no request is
-// retried. The session's first request has no earlier acceptance and is sent without a wait; the freshly placed
-// stand-in has no AttackAvailableAt, so a Cooldown on it is a defect too, and its message says it was the first
-// request rather than naming an acceptance and a wait that did not happen (repair-10 IN-01).
+// Its spacing and its receipt are those of every arrow of the stand-in (`bowReady`, `bowRequest`).
 async function aimedAttack(state, peer, survivorId) {
-  const interval = bowIntervalMs(rulesOf(state));
-  const previous = state.aimedAt;
-  if (previous !== undefined) {
-    await nearUntil(state, peer, row => world(row).Elapsed >= previous + interval,
-      'the stand-in bow interval after Elapsed ' + previous, interval + 5000);
-  }
+  await bowReady(state, peer);
   const before = await run.committed(peer, row => !!actor(row, survivorId), 'survivor before the aimed arrow');
   const ranged = actor(before.input, 'fixture.camp.ranged');
   const distance = entry => Math.abs(entry.X - ranged.X);
@@ -1197,20 +1237,7 @@ async function aimedAttack(state, peer, survivorId) {
   if (defenseBetween(before.input, ranged.X, actor(before.input, survivorId).X)) {
     throw new Error('CAMP_PRECONDITION a living defense between the stand-in and ' + survivorId);
   }
-  const sequence = before.input.runAction?.sequence ?? 0;
-  await run.fixture(state, peer, {action: 'fixture-attack', Target: 'fixture.camp.ranged', Survivor: survivorId});
-  const receipt = await run.committed(peer, row => row.runAction?.kind === 'fixture-attack'
-    && row.runAction.sequence > sequence, 'fixture-attack receipt', before.drawFrame);
-  const status = receipt.input.runAction.status;
-  const elapsed = world(receipt.input).Elapsed;
-  (state.aimed ??= []).push({survivor: survivorId, status, Elapsed: elapsed, frame: receipt.input.frame});
-  if (status === 'Cooldown') {
-    throw new Error('CAMP_BOW_COOLDOWN fixture-attack refused at Elapsed ' + elapsed + (previous === undefined
-      ? ' on the session\'s first aimed request, with no earlier acceptance and no wait'
-      : ' after the accepted one at ' + previous + ' and a ' + interval + ' ms wait'));
-  }
-  if (status !== 'Accepted') throw new Error('CAMP_PRECONDITION fixture-attack ' + status);
-  state.aimedAt = elapsed;
+  await bowRequest(state, peer, {action: 'fixture-attack', Target: 'fixture.camp.ranged', Survivor: survivorId}, before);
   return before;
 }
 
@@ -1375,20 +1402,13 @@ function personShows(draw, id, text) {
     && entry.text === text);
 }
 
-// Waits until the cooldown of the job sound and of the payment sound has passed since every earlier event of the two.
-const jobSoundsOver = (state, peer, rows) => {
-  const earlier = eventsSince(rows(), 0).filter(event => ['JobAssigned', 'Payment'].includes(event.Kind));
-  const cooldown = Math.max(...[Route.job, Route.payment].map(route => routeCooldownMs(state.root, route)));
-  return run.after(peer, draw => cueSpaced(draw.input, earlier, cooldown), 'the sounds of the last change are over');
-};
-
 // Gives a job or takes it (jobTo), and judges the charge: one JobAssigned, one Payment of the job's price, and no
 // Payment at all for a survivor who leaves its job. The reason line names who has which job now. The case judges the
 // sound of each change, so the press waits for the sounds of the change before it.
 async function judgedJob(state, peer, rows, rules, id, role) {
   const price = camp7.rolePrice(rules, role);
   await topUp(state, peer, price, 'People');
-  await jobSoundsOver(state, peer, rows);
+  await cuesReady(state, peer, rows, ['JobAssigned', 'Payment'], id + ' as ' + role);
   const {before, done} = await jobTo(state, peer, id, role);
   const events = eventsSince(rows(), before.input.frame).filter(event => ['JobAssigned', 'Payment']
     .includes(event.Kind));
@@ -1407,6 +1427,7 @@ async function buyRecruits(state, peer, rows, price, fixedHeader) {
   await selectJob(state, peer, 'unassigned');
   for (let count = 0; count < 16; count++) {
     await topUp(state, peer, price, 'People');
+    await cuesReady(state, peer, rows, ['Recruited', 'Payment'], 'recruit ' + count);
     const before = await run.committed(peer, (row, draw) => !row.campWindow?.InFlight && (campFull(row, draw)
       || content(draw, 'RecruitButton')?.disabled === false), 'Buy recruit is on or the camp is full');
     if (campFull(before.input, before)) break;
@@ -2256,13 +2277,36 @@ async function nightCase(state) {
   const animals = world(first.input).Wildlife.filter(entry => entry.X > mainX).map(entry => entry.Id);
   assert(rows().some(row => row.campArt.some(entry => animals.some(id => entry.startsWith(id + ':')))),
     'right-zone animals drawn');
-  const portalX = world(first.input).Portals.find(entry => entry.Id === 'right.portal.1')?.X;
+  // Nobody has seen the portal yet, so the public world has no row for it: its place comes from the map of the build.
+  const portalX = subunits(rules.map.portals.find(entry => entry.id === 'right.portal.1')?.x);
   if (!Number.isFinite(portalX)) throw new Error('CAMP_PRECONDITION right.portal.1');
+  const known = row => world(row).Portals.some(entry => entry.Id === 'right.portal.1');
+  assert.equal(known(run.last(peer).input), false, 'an unknown portal has no row');
   // East until the portal is in camera view, a few units inside the screen edge.
   await walkTo(state, peer, portalX, ViewSubunits - 3000);
-  const portal = await shot(state, peer, 'night-portal', row => (row.campArt ?? []).includes('right.portal.1:active'));
+  const portal = await shot(state, peer, 'night-portal', row => known(row)
+    && (row.campArt ?? []).includes('right.portal.1:active'));
+  const damaged = await damagedAtNight(state, peer);
   return run.finish(state, 'camp.solo.night', [peer], start, {hunter, carcass, ends, lead, hunterX, nightfall,
-    nightCues, interrupted, span, dawn: dawn.length, steps: state.steps}, [carcassShot, cueShot, portal]);
+    nightCues, interrupted, span, dawn: dawn.length, steps: state.steps}, [carcassShot, cueShot, portal, damaged]);
+}
+
+// The same portal badly damaged, in the dark: its loop and its stones, after the flash of the hit. The row ends with this
+// picture, before the defenders that the hit calls come 2,000 ms later.
+async function damagedAtNight(state, peer) {
+  // campaign-window.cjs needs this file, so it is loaded here and not at the start.
+  const {stageLook, flashOver, drawMark, drawsSince} = require('./campaign-window.cjs');
+  const id = 'right.portal.1';
+  const portalOf = row => world(row).Portals.find(entry => entry.Id === id);
+  const {Health, Maximum} = portalOf(run.last(peer).input);
+  const mark = drawMark(peer);
+  await run.fixture(state, peer, {action: 'fixture-portal-attack', Target: id, Damage: Health - Math.floor(Maximum * 0.35)});
+  await run.committed(peer, row => portalOf(row).Health < Health, 'the hit on ' + id);
+  const [hitAt] = drawsSince(peer, mark, draw => portalOf(draw.input).Health < Health
+    ? draw.input.survivors.Brief.Elapsed : undefined);
+  return shot(state, peer, 'night-portal-damaged', (row, draw) => world(row).Clock.Night
+    && flashOver(draw, id, hitAt) === null && stageLook(draw, id) === null
+    && row.campaign.Portal.find(entry => entry.Id === id).Stage === 'BadlyDamaged');
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -2285,8 +2329,6 @@ function dangerStand(row) {
 async function dangerCase(state) {
   const peer = at(state), start = started(state);
   const first = await run.enter(state, peer, 'camp-breach');
-  // The aimed-arrow spacing belongs to this session (aimedAttack).
-  state.aimedAt = undefined;
   state.aimed = [];
   const rules = rulesOf(state);
   const rows = record(state, peer, first.input);
@@ -2638,6 +2680,7 @@ function budgetMs(ids) {
 }
 
 module.exports = {open: context => run.open(context, ['solo']), reset: run.reset, close: run.close, budgetMs,
+  endFiles: run.endFiles,
   cases: native.tracked(recorded({
     'camp.solo.window': windowCase,
     'camp.solo.people': peopleCase,
@@ -2654,9 +2697,10 @@ module.exports = {open: context => run.open(context, ['solo']), reset: run.reset
   helpers: {shot, actionRowUncovered, campHeader, sameHeader, stashLayout, clamped, hintFits, inside, emptyPoint,
     toMain, openCamp, selectTab, defenseBetween, dangerStand, repairWalking, dragPressed, dragShown, dragItem,
     requestPending, quickDenied, quickWithdraw, bagRows, fillBag, wholeDrawn, routeCooldownMs, routeSpaced,
-    cueSpaced, jobSoundsOver, bowIntervalMs, uiPlays, allAimedAccepted, focusLimit, personShows, repairQuote,
+    cueSpaced, cuesReady, bowIntervalMs, uiPlays, allAimedAccepted, focusLimit, personShows, repairQuote,
     repairFee, tabMove, tabCycle, closeCamp, withdrawMoney, walkTo, walkDeadlineMs, uiSequence, openSite,
-    structureAttack, aimedAttack, cueSpan, shootUntilFallen, followUntil, FollowSubunits, FollowNearSubunits,
+    structureAttack, aimedAttack, cueSpan, bowReady, bowRequest, shootUntilFallen,
+    followUntil, FollowSubunits, FollowNearSubunits,
     stepTo, restStepTo, stepAllowed, atRest, RestlessStepMs, NightLead, playsSince, playsFrom, spanCount, openLayers,
     closePanels, equipBag, stashPage, stashCount, edges, record, stopRecording, eventsSince, oneCuePerEvent, allPlays,
     selectRow, selectJob, pressJob, jobTo, crew, mainUpgrade, survivorName, jobRow, jobsMatch, jobIds, jobHeading,

@@ -186,7 +186,7 @@ internal sealed class InventoryPaneMenu
         if (_model.Amount(text: text))
         {
             RemovePopup();
-            _owner.PanePointer.PaintPreview(point: _root.GetViewport().GetMousePosition());
+            _owner.PanePointer.PaintPreview(point: _owner.PanePointer.Here());
         }
         else
         {

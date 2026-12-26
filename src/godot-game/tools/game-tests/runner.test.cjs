@@ -249,6 +249,211 @@ test('RunScenarios_MockDriver_RecordsDurationsAndLaunches', async t => {
   assert.equal(results[2].message, 'Scenario reset failed: mock reset');
 });
 
+// A group with a case that never ends, in the real child process of the runner. The limit of the group passes when the
+// case hangs and not after some seconds, so a busy PC has all the time that it needs to come so far.
+async function killedGroup(t, cases, rows) {
+  const basic = require('./basic.cjs');
+  const groups = require('./scenario-group.cjs');
+  const processes = require('../lan-checks/processes.cjs');
+  const root = scratch(t);
+  const context = {root, directory: path.join(root, 'invocation'), invocation: randomUUID(), revision: 'c'.repeat(40)};
+  fs.mkdirSync(context.directory);
+  const scenarios = path.join(root, 'src/godot-game/tests/scenarios');
+  fs.mkdirSync(scenarios, {recursive: true});
+  fs.writeFileSync(path.join(scenarios, 'mock.cjs'), `const fs = require('node:fs'), path = require('node:path');
+const hang = () => { fs.writeFileSync(process.env.KZ_TEST_HANGS, ''); return new Promise(done => setTimeout(done, 600_000)); };
+module.exports = {budgetMs: () => 1000, reset: ${cases.reset ?? '() => {}'}, close: ${cases.close ?? '() => {}'},
+  endFiles: [/^cleanup\\.json$/],
+  open(context) { fs.writeFileSync(path.join(context.directory, 'scene.log'), 'seen'); return {}; },
+  cases: {${cases.body}}};`);
+  t.mock.method(basic, 'executeBasic', async () => ({results: [], prepared: true}));
+  const run = processes.run;
+  const hangs = path.join(root, 'hangs');
+  t.mock.method(processes, 'run', async (executable, args, options) => {
+    const limit = {};
+    const passed = t.mock.method(globalThis, 'setTimeout', done => {
+      limit.passes ??= done;
+      return setImmediate(() => {});
+    });
+    const ended = run(executable, [path.join(__dirname, path.basename(args[0])), ...args.slice(1)],
+      {...options, env: {...options.env, KZ_TEST_HANGS: hangs}}, 1);
+    passed.mock.restore();
+    const watch = setInterval(() => { if (fs.existsSync(hangs)) { clearInterval(watch); limit.passes(); } }, 20);
+    try { return await ended; } finally { clearInterval(watch); }
+  });
+  assert.equal(typeof groups.finishedName, 'string');
+  const {results} = await require('./suites.cjs').runGroups(context, rows.map((id, order) => ({id, order, tier: 1,
+    adapter: 'scenario', runGroup: 'mock.killed', driver: 'src/godot-game/tests/scenarios/mock.cjs'})));
+  for (const {artifacts} of results) {
+    for (const file of artifacts) assert(fs.existsSync(path.join(context.directory, file)), file);
+  }
+  return results;
+}
+
+test('RunGroups_GroupKilledInACase_KeepsTheFinishedOnes', async t => {
+  const results = await killedGroup(t, {body: `
+    'mock.first': () => ['scene.log', 'cleanup.json'],
+    'mock.second': () => { throw new Error('mock failure'); },
+    'mock.third': hang,
+    'mock.fourth': () => ['scene.log']`}, ['mock.first', 'mock.second', 'mock.third', 'mock.fourth']);
+  assert.deepEqual(results.map(row => row.status), ['pass', 'fail', 'blocked', 'blocked']);
+  assert.match(results[0].message, /^Scenario group timed out after this case and before it wrote [^ ]+\/cleanup\.json$/,
+    'the file that the driver declares');
+  assert.equal(results[0].artifacts.length, 2, 'the evidence that is there and the log of the child');
+  assert.equal(results[1].message, 'mock failure');
+  assert.equal(results[2].message, 'Scenario group timed out');
+});
+
+test('RunGroups_GroupKilledInItsCleanup_IsNotGreen', async t => {
+  const results = await killedGroup(t, {close: 'hang', body: `
+    'mock.first': () => ['scene.log'], 'mock.second': () => ['scene.log']`}, ['mock.first', 'mock.second']);
+  assert.deepEqual(results.map(row => row.status), ['pass', 'fail']);
+  assert.equal(results[1].message, 'Scenario group timed out');
+});
+
+test('RunGroups_FinishedCaseWithoutEvidence_IsRefused', async t => {
+  const results = await killedGroup(t, {body: `
+    'mock.first': () => ['scene.log', 'cleanup.json', 'never-taken.png'], 'mock.second': () => ['cleanup.json'],
+    'mock.third': () => [], 'mock.fourth': hang`}, ['mock.first', 'mock.second', 'mock.third', 'mock.fourth']);
+  assert.match(results[0].message, /^Scenario evidence missing: [^ ,]+\/never-taken\.png$/);
+  assert.deepEqual(outcomes(results).slice(1), ['fail: Scenario evidence missing.', 'fail: Scenario evidence missing.',
+    'blocked: Scenario group timed out']);
+  assert.equal(results[0].status, 'fail');
+});
+
+test('RunGroups_ResetFailsAndTheCleanupHangs_KeepsTheReason', async t => {
+  const results = await killedGroup(t, {close: 'hang', reset: "() => { throw new Error('mock reset broke'); }", body: `
+    'mock.first': () => ['scene.log'], 'mock.second': hang, 'mock.third': hang`},
+  ['mock.first', 'mock.second', 'mock.third']);
+  assert.deepEqual(outcomes(results), ['pass', 'blocked: Scenario reset failed: mock reset broke',
+    'fail: Scenario reset failed: mock reset broke\nScenario group timed out']);
+});
+
+// Every row of a killed game group names files that are written at the end, so its driver must declare exactly them. The
+// inspection drivers do the same for the end of their one session. A packaged driver declares nothing: its only row ends
+// its games itself and names their records after that, and its `close` writes nothing.
+test('EndFiles_EachDriverOfAGame_DeclaresTheLastRecords', () => {
+  const {endFiles} = require('./scenario-group.cjs');
+  const {loadCatalog} = require('./catalog.cjs');
+  const root = path.resolve(__dirname, '../../../..');
+  const drivers = [...new Set(loadCatalog(root).cases.map(row => row.driver).filter(Boolean))];
+  const ofKind = kind => drivers.filter(file => file.endsWith('-' + kind + '.cjs'));
+  const [inspections, packaged] = [ofKind('inspection'), ofKind('packaged')];
+  const games = drivers.filter(file => ![...inspections, ...packaged].includes(file));
+  assert(games.length >= 10 && inspections.length >= 3 && packaged.length === 1, 'the drivers of the catalog');
+  for (const file of games) {
+    const atEnd = endFiles(require(path.join(root, file)));
+    for (const name of ['ordinary-cleanup.json', 'terminal.json', 'console.log']) assert(atEnd(name), file + ' ' + name);
+    assert.equal(atEnd('native-input-4242.json'), /-(?:solo|lan)\.cjs$/.test(file) && !file.includes('headless'), file);
+    for (const name of ['launch.json', 'frames.ndjson', 'draw-1.png', 'campaign.solo.map.json', 'campaign-audit.ndjson']) {
+      assert(!atEnd(name), file + ' ' + name);
+    }
+  }
+  for (const file of inspections) {
+    const atEnd = endFiles(require(path.join(root, file)));
+    for (const name of ['inspection-cleanup.json', 'terminal.json']) assert(atEnd(name), file + ' ' + name);
+    for (const name of ['launch.json', 'asset-pipeline.edge.UI-16.empty.json', 'input-1.json', 'draw-1.json',
+      'draw-1.png', 'asset-pipeline.edge.UI-16.empty-reset.json']) assert(!atEnd(name), file + ' ' + name);
+  }
+  for (const file of packaged) assert.equal(require(path.join(root, file)).endFiles, undefined, file);
+  assert.throws(() => endFiles({endFiles: ['cleanup.json']}), /Invalid scenario driver end files/);
+  assert.equal(endFiles({})('cleanup.json'), false);
+});
+
+test('WriteFinished_FileThatNobodyCanReplace_EndsNothing', t => {
+  const {writeFinished, finishedName} = require('./scenario-group.cjs');
+  const directory = scratch(t);
+  writeFinished(directory, [{id: 'mock.first'}]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(directory, finishedName), 'utf8')), [{id: 'mock.first'}]);
+  const said = t.mock.method(console, 'error', () => {});
+  writeFinished(path.join(directory, 'nowhere'), []);
+  assert.match(said.mock.calls[0].arguments[0], /^The finished rows are not saved: /);
+});
+
+// The lock of the desktop in a shared folder of its own.
+function desktop(t) {
+  const lock = require('../gameplay-checks/desktop-lock.cjs');
+  const root = path.resolve(__dirname, '../../../..');
+  const previous = process.env.KZ_SHARED_LOCAL;
+  process.env.KZ_SHARED_LOCAL = path.join(scratch(t), 'shared');
+  t.after(() => {
+    if (previous === undefined) delete process.env.KZ_SHARED_LOCAL; else process.env.KZ_SHARED_LOCAL = previous;
+  });
+  const file = workspace.locations(root).locks.desktop;
+  assert(file.startsWith(process.env.KZ_SHARED_LOCAL), 'not the lock of this PC');
+  fs.mkdirSync(path.dirname(file), {recursive: true});
+  const owner = {pid: 4242, nonce: 'other', at: '2026-01-01T12:00:00.000Z', host: lock.host()};
+  const write = (change = {}) => fs.writeFileSync(file, JSON.stringify({...owner, ...change}));
+  return {...lock, root, file, write, read: () => JSON.parse(fs.readFileSync(file, 'utf8'))};
+}
+const written = Date.parse('2026-01-01T12:00:00.000Z');
+const gone = {runs: () => false, startOf: () => null};
+const living = {runs: () => true, startOf: () => written - 1000};
+
+test('DesktopLock_LivingOwner_IsNeverTaken', t => {
+  const {acquireLock, clearLock, root, file, write, read, NewerMs} = desktop(t);
+  const refused = (processes, change, label) => {
+    write(change);
+    const before = fs.readFileSync(file, 'utf8');
+    assert.throws(() => acquireLock(root, 'mine', processes), /^Error: DESKTOP_LOCKED/, label);
+    assert.equal(clearLock(root, 'other', processes), false, label);
+    assert.equal(fs.readFileSync(file, 'utf8'), before, label);
+  };
+  refused(living, {}, 'a living owner');
+  refused({runs: () => true, startOf: () => null}, {}, 'an owner whose start nobody knows');
+  refused({runs: () => true, startOf: () => written + NewerMs}, {}, 'a start that a corrected clock explains');
+  refused(gone, {host: 'linux another-pc'}, 'an owner on another system');
+  refused(gone, {host: undefined}, 'a lock of an older runner');
+  refused(gone, {pid: 'x'}, 'an owner without a process');
+  refused(undefined, {pid: process.pid, at: new Date().toISOString()}, 'this process, asked from the system');
+  fs.writeFileSync(file, '');
+  assert.throws(() => acquireLock(root, 'mine', gone), /DESKTOP_LOCKED/, 'a lock that is being written');
+  // Another run takes the old lock at the same moment.
+  write();
+  fs.writeFileSync(file + '.takeover', '');
+  assert.throws(() => acquireLock(root, 'mine', gone), error => error.message.endsWith(' '
+    + path.basename(file) + ' and ' + path.basename(file) + '.takeover'));
+  assert.equal(read().nonce, 'other');
+  fs.unlinkSync(file + '.takeover');
+  // The old lock was replaced by a new one between the first look and the removal.
+  const faster = {runs() { write({nonce: 'faster'}); return false; }, startOf: () => null};
+  write();
+  assert.throws(() => acquireLock(root, 'mine', faster), /DESKTOP_LOCKED/);
+  assert.equal(read().nonce, 'faster');
+  assert.equal(fs.existsSync(file + '.takeover'), false);
+});
+
+// Without this answer a new process with the ID of a dead owner would keep the desktop for ever.
+test('DesktopLock_StartOfARealProcess_IsReadFromTheSystem', {skip: process.platform !== 'win32'}, () => {
+  const {startOf} = require('../gameplay-checks/desktop-lock.cjs');
+  const started = Date.now() - process.uptime() * 1000;
+  assert(Math.abs(startOf(process.pid) - started) < 5000, 'the start of this process');
+  assert.equal(startOf(2 ** 30 + 1), null, 'nobody has this ID');
+});
+
+test('DesktopLock_OwnerThatIsGone_IsReplaced', async t => {
+  const {acquireLock, clearLock, root, file, write, read, NewerMs} = desktop(t);
+  const taken = (processes, label) => {
+    const unlock = acquireLock(root, 'mine', processes);
+    assert.deepEqual([read().nonce, read().pid], ['mine', process.pid], label);
+    unlock();
+    assert.equal(fs.existsSync(file), false, label);
+  };
+  write();
+  taken(gone, 'a process that is gone');
+  write();
+  taken({runs: () => true, startOf: () => written + NewerMs + 1}, 'a new process with the old ID');
+  // A real process that takes the lock and ends without its cleanup.
+  const modulePath = path.join(__dirname, '../gameplay-checks/desktop-lock.cjs');
+  await run(process.execPath, ['-e', 'require(process.argv[1]).acquireLock(process.argv[2], "killed"); process.exit()',
+    modulePath, root], {cwd: root, env: process.env});
+  assert.equal(read().nonce, 'killed');
+  assert.equal(clearLock(root, 'mine'), false, 'the lock of another run stays');
+  assert.equal(clearLock(root, 'killed'), true);
+  assert.equal(fs.existsSync(file), false);
+  taken(undefined, 'a free desktop');
+});
+
 test('GroupLimit_UndeclaredBudget_UsesDefault', () => {
   const {groupLimit, defaultLimitMs} = require('./scenario-group.cjs');
   assert.equal(defaultLimitMs, 20 * 60_000);

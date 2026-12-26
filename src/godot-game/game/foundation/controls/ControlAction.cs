@@ -20,4 +20,5 @@ internal enum ControlAction
     Food2,
     Food3,
     Food4,
+    Map,
 }

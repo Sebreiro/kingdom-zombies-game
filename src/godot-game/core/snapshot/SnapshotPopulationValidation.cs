@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using KingdomZombies.Core.Campaign;
+using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
@@ -56,7 +59,7 @@ internal static class SnapshotPopulationValidation
                     && MatchesParticipant(participant: participant, lease: retired));
             Require(valid: population.IssuedBindings.Contains(item: participant.BindingId)
                     && participant.Actor.ElapsedMilliseconds <= root.ElapsedMilliseconds
-                    && (bindings.Contains(item: participant.BindingId) || participant.Ready && death),
+                    && (bindings.Contains(item: participant.BindingId) || death),
                     problem: "PARTICIPATION");
         }
     }
@@ -77,6 +80,15 @@ internal static class SnapshotPopulationValidation
     internal static bool ValidId(string id)
     {
         return !string.IsNullOrWhiteSpace(value: id) && id.Length <= 128;
+    }
+
+    /// <summary>
+    /// Is true for the ID of a zombie that this run made at some time, in the one form in which it writes these IDs.
+    /// Such a zombie can be gone: it left through a portal, or its corpse was emptied. What it did before stays.
+    /// </summary>
+    internal static bool IssuedZombie(RunPublication root, string id)
+    {
+        return CampaignChecks.Numbered(id: id, prefix: "zombie-", maximum: root.Campaign.LastZombie, format: "D6");
     }
 
     internal static bool ValidPast(decimal? time, long now)
@@ -119,8 +131,10 @@ internal static class SnapshotPopulationValidation
                 && survivor.PositionSubunitsExact >= -RunWorld.TravelLimitSubunits
                 && survivor.PositionSubunitsExact <= RunWorld.TravelLimitSubunits
                 && survivor.Facing is -1 or 1 && survivor.Health >= 0
-                && survivor.Health <= root.Definitions.MaximumHealth && survivor.Stamina >= 0
-                && survivor.Stamina <= root.Definitions.MaximumStamina && survivor.HeightSubunits >= 0
+                && survivor.Health <= ActorProfile.HealthLimit(definitions: root.Definitions, survivor: survivor)
+                && survivor.Stamina >= 0
+                && survivor.Stamina <= ActorProfile.StaminaLimit(definitions: root.Definitions, survivor: survivor)
+                && survivor.HeightSubunits >= 0
                 && survivor.HeightSubunits <= root.Definitions.Locomotion.JumpHeight * RunWorld.SubunitsPerUnit
                 && (survivor.JumpStartedAt.HasValue || survivor.HeightSubunits == 0);
     }
@@ -136,11 +150,22 @@ internal static class SnapshotPopulationValidation
                 && ValidPast(time: survivor.RestStartedAt, now: now)
                 && ValidPast(time: survivor.JumpStartedAt, now: now)
                 && ValidMotion(survivor: survivor, now: now)
-                && survivor.FoodAvailableAt is not < 0 && survivor.AttackAvailableAt is not < 0
+                && ValidReady(time: survivor.FoodAvailableAt, now: now)
+                && ValidReady(time: survivor.AttackAvailableAt, now: now)
                 && Enum.IsDefined(value: survivor.SprintBlock)
                 && (survivor.SprintFence is not { } stamp || stamp.generation >= 1
                         && stamp.generation <= root.Population.LastControlGeneration && stamp.sequence >= 1)
                 && (survivor.Health > 0 || root.Loot.Deaths.ContainsKey(key: survivor.Id));
+    }
+
+    /// <summary>
+    /// Is true for a ready time that a cooldown from now or earlier can have. No table has a longer duration than the
+    /// limit. A later time would keep the survivor from the action for ever, and a zombie would never give back the
+    /// place at the target that it struck.
+    /// </summary>
+    private static bool ValidReady(decimal? time, long now)
+    {
+        return time is null || time >= 0 && time - (RunDefinitions.MaximumDurationSeconds * 1000) <= now;
     }
 
     private static bool ValidMotion(RunSurvivor survivor, long now)
@@ -153,7 +178,9 @@ internal static class SnapshotPopulationValidation
                 && ValidPast(time: survivor.EatAt, now: now)
                 && ValidPast(time: survivor.ReachAt, now: now)
                 && (survivor.StrikeAt is not { } strike || survivor.AttackAvailableAt > strike)
-                && (survivor.StrikeAim is null || survivor.StrikeAt.HasValue && survivor.StrikeAim.Valid);
+                && (survivor.StrikeAim is null || survivor.StrikeAt.HasValue && survivor.StrikeAim.Valid)
+                && (survivor.StruckId is null || survivor.StrikeAt.HasValue && survivor.StrikeAim is null
+                        && ValidId(id: survivor.StruckId));
     }
 
     private static bool ValidLease(RunPublication root, ControlLease lease)

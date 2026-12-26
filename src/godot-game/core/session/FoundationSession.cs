@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using System.Threading;
 using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Campaign.Outcome;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -23,9 +24,13 @@ public sealed class FoundationSession
     /// <summary>Maximum loose item rows in one selected nearby inventory page.</summary>
     public const int ExternalItemsPageSize = 64;
 
-    /// <summary>Creates a fresh configured run with one ready local participant and a legacy actor token.</summary>
-    public FoundationSession(string sessionId, string playerId, string actorId)
-            : this(sessionId: sessionId, playerId: playerId, actorId: actorId, world: RunWorld.Foundation)
+    /// <summary>
+    /// Creates a fresh configured run with one ready local participant and a legacy actor token. The secret is the one
+    /// of <see cref="CreateFromResources"/>.
+    /// </summary>
+    public FoundationSession(string sessionId, string playerId, string actorId, string secret)
+            : this(sessionId: sessionId, playerId: playerId, actorId: actorId, secret: secret,
+                    world: RunWorld.Foundation)
     {
     }
 
@@ -33,6 +38,18 @@ public sealed class FoundationSession
     public FoundationActorState Actor => Snapshot.Participants[0].Actor;
     /// <summary>Gets one complete immutable publication.</summary>
     public FoundationSnapshot Snapshot => _publication.Snapshot;
+    /// <summary>Gets whether the run is lost.</summary>
+    public bool Ended => _publication.Campaign.Ended;
+
+    /// <summary>
+    /// Gets whether a new participant gets a place now: the run is not lost, and a player number and a living survivor
+    /// without a player are free.
+    /// </summary>
+    public bool HasPlace => !Ended && Roster.HasPlace;
+
+    /// <summary>Gets whether all player numbers of the run are taken.</summary>
+    public bool IsFull => Roster.IsFull;
+
     /// <summary>Gets the exact resource paths and per-file size limit used by the guarded native reader.</summary>
     public static (ImmutableArray<string> paths, int maximumBytes) RequiredRunResources =>
             (RunDefinitions.DocumentPaths, RunDefinitions.MaximumDocumentBytes);
@@ -105,10 +122,16 @@ public sealed class FoundationSession
         return Authority.DispatchRunRespawns(session: session, requests: requests);
     }
 
-    /// <summary>Reserves a distinct participant without making its actor controllable.</summary>
+    /// <summary>
+    /// Reserves a distinct participant without making its actor controllable. Nobody can join a run that has ended.
+    /// </summary>
     public bool AddParticipant(string bindingId, string playerId, string actorId, string label)
     {
-        return Roster.AddParticipant(bindingId: bindingId, playerId: playerId, actorId: actorId, label: label);
+        lock (_gate)
+        {
+            return !Ended && Roster.AddParticipant(bindingId: bindingId, playerId: playerId,
+                    actorId: actorId, label: label);
+        }
     }
 
     /// <summary>Enables a reserved actor after its current binding installed a baseline.</summary>
@@ -150,35 +173,58 @@ public sealed class FoundationSession
         Revisions.Advance(command: command, elapsedMilliseconds: elapsedMilliseconds);
     }
 
+    /// <summary>
+    /// Closes the shared victory card when the host's binding asks. It is true only when this call closed the card.
+    /// </summary>
+    public bool DismissVictory(string bindingId)
+    {
+        return VictoryDismissal.Submit(session: this, bindingId: bindingId);
+    }
+
     /// <summary>Closes acceptance before transport and native scene teardown.</summary>
     public void Close()
     {
         Roster.Close();
     }
 
-    /// <summary>Starts the ordinary run from bounded authored bytes supplied by the native composition.</summary>
+    /// <summary>
+    /// Starts the ordinary run from bounded authored bytes supplied by the native composition. Everything random in
+    /// the run follows from the secret, so the caller draws a new one for each run and gives it to nobody. The session
+    /// ID is public and no secret.
+    /// </summary>
     public static FoundationSession CreateFromResources(string sessionId, string playerId, string actorId,
-            Func<string, int, byte[]?> read, bool observeWorld = false, string? fixture = null)
+            string secret, Func<string, int, byte[]?> read, bool observeWorld = false, string? fixture = null)
     {
         return SessionOpening.CreateFromResources(sessionId: sessionId, playerId: playerId, actorId: actorId,
-                read: read, observeWorld: observeWorld, fixture: fixture);
+                secret: secret, read: read, observeWorld: observeWorld, fixture: fixture);
     }
 
 #if DEBUG
     /// <summary>Creates the fixed world used by the owned native observation run.</summary>
-    public static FoundationSession CreateObserved(string sessionId, string playerId, string actorId)
+    public static FoundationSession CreateObserved(string sessionId, string playerId, string actorId, string secret)
     {
-        return SessionOpening.CreateObserved(sessionId: sessionId, playerId: playerId, actorId: actorId);
+        return SessionOpening.CreateObserved(sessionId: sessionId, playerId: playerId, actorId: actorId,
+                secret: secret);
+    }
+
+    /// <summary>
+    /// Reads the hidden campaign facts of the run for a test driver of the process that owns this session, or null when
+    /// the session is closed. No player and no guest may see them, so they never go into a view or a message.
+    /// </summary>
+    public JsonElement? ReadCampaignAudit()
+    {
+        return Authority.UnderInventoryAuthority(action: root => root is null ? (JsonElement?)null
+                : Projections.CampaignAudit.Read(root: root));
     }
 #endif
 
-    internal FoundationSession(string sessionId, string playerId, string actorId, RunWorld world,
+    internal FoundationSession(string sessionId, string playerId, string actorId, string secret, RunWorld world,
             RunDefinitions? definitions = null, string? fixtureMode = null, bool authoredCamp = false,
             IEnumerable<string>? destroyedPortals = null)
     {
         FixtureMode = fixtureMode;
         _publication = SessionOpening.FirstPublication(sessionId: sessionId, playerId: playerId, actorId: actorId,
-                world: world, definitions: definitions, fixtureMode: fixtureMode, authoredCamp: authoredCamp,
+                secret: secret, world: world, definitions: definitions, authoredCamp: authoredCamp,
                 destroyedPortals: destroyedPortals);
         ItemActions = new RunItemActions(session: this);
         Persistence = new SessionPersistence(owner: this);

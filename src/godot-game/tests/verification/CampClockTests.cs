@@ -37,11 +37,11 @@ public sealed class CampClockTests
         Header(session: session).ShouldBe(expected: (1, false, 0L, (long?)600_000));
         HudStateClockView clock = FoundationHudState.ReadClock(world: World(session: session),
                 copy: Copy()).ShouldNotBeNull();
-        (clock.Day, clock.Night, clock.RemainingMilliseconds, clock.Warning, clock.Text).ShouldBe(
-                expected: (1, false, 599_000L, false, "Day 1 · Night in 9:59"));
+        (clock.Day, clock.Night, clock.Stage, clock.Warning, clock.Text).ShouldBe(
+                expected: (1, false, 0, false, "Day 1 · Daylight · Stage 0"));
     }
 
-    /// <summary>Exactly at 600 000 ms the public header turns to night and the HUD counts down to dawn.</summary>
+    /// <summary>Exactly at 600 000 ms the public header and the HUD turn to night.</summary>
     [Fact]
     public void ClockTracer_NightfallBoundary_ReachesHudText()
     {
@@ -50,7 +50,7 @@ public sealed class CampClockTests
         Header(session: session).ShouldBe(expected: (1, true, 600_000L, (long?)900_000));
         Events(session: session).ShouldBe(expected: [("Nightfall", 600_000L, "night.1")]);
         FoundationHudState.ReadClock(world: World(session: session), copy: Copy()).ShouldNotBeNull().Text
-                .ShouldBe(expected: "Day 1 · Dawn in 5:00");
+                .ShouldBe(expected: "Day 1 · Night · Stage 0");
     }
 
     /// <summary>Only the last 30 s of daylight warn; night and the next daylight do not.</summary>
@@ -61,12 +61,12 @@ public sealed class CampClockTests
         FoundationCampCopy copy = Copy();
         (long at, string text, bool warning)[] expected =
         [
-            (569_999, "Day 1 · Night in 0:31", false),
-            (570_000, "Day 1 · Night in 0:30", true),
-            (599_999, "Day 1 · Night in 0:01", true),
-            (600_000, "Day 1 · Dawn in 5:00", false),
-            (899_999, "Day 1 · Dawn in 0:01", false),
-            (900_000, "Day 2 · Night in 10:00", false),
+            (569_999, "Day 1 · Daylight · Stage 0", false),
+            (570_000, "Day 1 · Night is close · Stage 0", true),
+            (599_999, "Day 1 · Night is close · Stage 0", true),
+            (600_000, "Day 1 · Night · Stage 0", false),
+            (899_999, "Day 1 · Night · Stage 0", false),
+            (900_000, "Day 2 · Daylight · Stage 0", false),
         ];
         long elapsed = 0;
         foreach ((long at, string text, bool warning) in expected)
@@ -175,7 +175,7 @@ public sealed class CampClockTests
         (1_000_000 - clock.PhaseStartedAt, clock.PhaseEndsAt - clock.PhaseStartedAt).ShouldBe(
                 expected: (100_000L, (long?)600_000));
         var fractional = FoundationSession.CreateFromResources(sessionId: "run", playerId: "host",
-                actorId: "host-wire", read: Read(edits:
+                actorId: "host-wire", secret: "run", read: Read(edits:
                 [
                     (TimePath, "\"daylightSeconds\": 600", "\"daylightSeconds\": 0.0015"),
                     (TimePath, "\"eveningLeadSeconds\": 45", "\"eveningLeadSeconds\": 0.001"),
@@ -232,7 +232,7 @@ public sealed class CampClockTests
         _ = second.SubmitRunAction(kind: "camp-build", request: JsonSerializer.SerializeToElement(value: new object()));
         FoundationSession host = SurvivorsPublicationTests.Session(coordinator: room.Host);
         var solo = FoundationSession.CreateFromResources(sessionId: "solo", playerId: "host",
-                actorId: "host-wire", read: read);
+                actorId: "host-wire", secret: "solo", read: read);
         solo.Step(elapsedMilliseconds: CampSeamTests.Root(session: host).ElapsedMilliseconds);
         Dictionary<long, string> published = [];
         for (int step = 0; step < 10; step++)
@@ -263,7 +263,7 @@ public sealed class CampClockTests
     public void Phase07_E165_EmptyDawnRecordsIdentitiesOnly()
     {
         var session = FoundationSession.CreateFromResources(sessionId: "run", playerId: "host",
-                actorId: "host-wire", read: Read(edits:
+                actorId: "host-wire", secret: "run", read: Read(edits:
                 [
                     ("content/config/run.json", "\"livingWildlifeCap\": 24,", "\"livingWildlifeCap\": 0,"),
                     ("content/config/food-wildlife.json", "\"livingCap\": 24,", "\"livingCap\": 0,"),

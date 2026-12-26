@@ -45,6 +45,19 @@ internal static class CampEquipmentTransfers
     }
 
     /// <summary>
+    /// Is true when <see cref="Fetch"/> would change the inventory: the decision tries the visit that the action phase
+    /// will run. A plan whose changes the transfer refuses is worth no decision, so nobody starts a collection that
+    /// moves nothing.
+    /// </summary>
+    internal static bool Worth(CampBundle bundle, RunDefinitions definitions, RunSurvivor survivor,
+            ImmutableHashSet<long> cargo, bool atStash)
+    {
+        return !ReferenceEquals(objA: Fetch(inventory: bundle.Inventory, definitions: definitions,
+                population: bundle.Population, survivor: survivor, cargo: cargo, atStash: atStash),
+                objB: bundle.Inventory);
+    }
+
+    /// <summary>
     /// Applies each planned change atomically and skips one whose candidate is no longer valid: the slot's old item
     /// goes to the stash when <paramref name="atStash"/>, otherwise into carried storage, and so does an item in the
     /// other hand that the hand rule refuses beside the new one (<see cref="Clash"/>); the new item moves in; the

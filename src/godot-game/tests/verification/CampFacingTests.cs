@@ -133,18 +133,18 @@ public sealed class CampFacingTests
     public void Guard_AtItsPost_KeepsItsSide(int side)
     {
         FoundationSession session = Yard();
-        CampReservesTests.Place(session: session, survivorId: Second, x: 2000);
+        CampReservesTests.Place(session: session, survivorId: Second, x: CampRolesTests.RightRefuge);
         Guard(session: session, id: Second);
         Face(session: session, id: Second, side: side);
         CampHuntTests.Stepped(session: session);
         CampSafetyTests.Activity(session: session, id: Second).Kind.ShouldBe(expected: CampActivityKind.Guarding);
-        CampSafetyTests.Position(session: session, id: Second).ShouldBe(expected: 2000);
+        CampSafetyTests.Position(session: session, id: Second).ShouldBe(expected: CampRolesTests.RightRefuge);
         Faced(session: session, id: Second).ShouldBe(expected: side);
         RunPublication root = CampSafetyTests.Root(session: session);
         CampBundle bundle = RunCampPolicy.Of(root: root);
         WorkFacing.Turned(bundle: bundle, survivor: CampSafetyTests.Find(root: root, id: Second),
-                activity: CampSafetyTests.Activity(session: session, id: Second), targetX: 2000 - side * 1000)
-                .ShouldBeSameAs(expected: bundle);
+                activity: CampSafetyTests.Activity(session: session, id: Second),
+                targetX: CampRolesTests.RightRefuge - side * 1000).ShouldBeSameAs(expected: bundle);
     }
 
     /// <summary>

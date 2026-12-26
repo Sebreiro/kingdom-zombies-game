@@ -57,7 +57,7 @@ internal static class WorksWait
 
     /// <summary>
     /// Gets what stops one survivor. One that may not walk to the building or to the stash stands Idle, so for an Idle
-    /// one the very check of the walk is asked again.
+    /// one the very check of the walk is asked again. By day only a hostile near the door keeps a sleeper inside.
     /// </summary>
     private static WorksWaiting? Cause(RunPublication root, RunSurvivor survivor, CampStructure structure)
     {
@@ -65,8 +65,8 @@ internal static class WorksWait
         {
             { Kind: CampActivityKind.Sawing, Stage: SawDuty.NoRoomStage }
                     or { Kind: CampActivityKind.Crafting, Stage: CraftDuty.NoRoomStage } => WorksWaiting.Room,
-            { Kind: CampActivityKind.Fleeing or CampActivityKind.Defending or CampActivityKind.Retreating }
-                    => WorksWaiting.Danger,
+            { Kind: CampActivityKind.Fleeing or CampActivityKind.Defending }
+                    or { Kind: CampActivityKind.Retreating or CampActivityKind.Sheltering } => WorksWaiting.Danger,
             null or { Kind: CampActivityKind.Idle } => Refused(root: root, survivor: survivor, toX: structure.X)
                     ?? Refused(root: root, survivor: survivor, toX: RunCampSupplies.StashX(world: root.World)),
             _ => null,

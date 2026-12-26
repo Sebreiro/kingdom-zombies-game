@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Actions;
@@ -168,17 +169,28 @@ public sealed class CampBellTests
     }
 
     /// <summary>
-    /// The people stand at the wall nearest to the zombie, on the inner side of it, as guards do. With no zombie it is
-    /// the wall nearest to themselves, here the left one. Without a wall they stand at the main building.
+    /// The people stand at the wall nearest to the zombie, on the inner side of it, as guards do. With no zombie on
+    /// explored ground it is the wall nearest to themselves, here the left one. Without a wall they stand 9 u from the
+    /// main building, on the same side.
     /// </summary>
     [Theory]
-    [InlineData(45_000, "right.wall.1", 22_000)]
-    [InlineData(-45_000, "left.wall.1", -22_000)]
-    [InlineData(null, "left.wall.1", -22_000)]
-    [InlineData(30_000, null, 0)]
-    public void Alarm_EverybodyStandsAtThePostNearestToTheZombie(int? zombie, string? wall, int post)
+    [InlineData(45_000, true, "right.wall.1", 22_000)]
+    [InlineData(-45_000, true, "left.wall.1", -22_000)]
+    [InlineData(45_000, false, "left.wall.1", -22_000)]
+    [InlineData(null, true, "left.wall.1", -22_000)]
+    [InlineData(30_000, true, null, 9000)]
+    [InlineData(-30_000, true, null, -9000)]
+    [InlineData(30_000, false, null, -9000)]
+    [InlineData(null, true, null, -9000)]
+    public void Alarm_EverybodyStandsAtThePostNearestToTheKnownZombie(int? zombie, bool explored, string? wall,
+            int post)
     {
         FoundationSession session = Camp();
+        if (explored)
+        {
+            Explore(session: session, from: -120_000, to: 120_000);
+        }
+
         foreach (string id in (string[])(wall is null ? [] : ["left.wall.1", "right.wall.1"]))
         {
             CampRepairTests.Completed(session: session, id: id, tier: 1);
@@ -201,6 +213,27 @@ public sealed class CampBellTests
     }
 
     /// <summary>
+    /// The bell does not show where a hidden zombie is. The one on the left is nearer, but nobody has seen the ground
+    /// where it stands, so the people go to the right, toward the one that they know. As soon as the ground on the left
+    /// is explored, they go there.
+    /// </summary>
+    [Fact]
+    public void Alarm_NearerZombieOnUnexploredGround_DoesNotCount()
+    {
+        FoundationSession session = Camp();
+        Explore(session: session, from: -26_000, to: 60_000);
+        CampSafetyTests.Threat(session: session, id: "hidden", x: -36_000);
+        CampSafetyTests.Threat(session: session, id: "known", x: 58_000);
+        Alarm(session: session);
+        CampHuntTests.Until(session: session, done: () => _others.All(predicate: id => Math.Abs(
+                value: CampSafetyTests.Position(session: session, id: id) - 9000) <= 3000), limit: 15);
+        CampHuntTests.Stepped(session: session);
+        Explore(session: session, from: -60_000, to: 60_000);
+        CampHuntTests.Until(session: session, done: () => _others.All(predicate: id => Math.Abs(
+                value: CampSafetyTests.Position(session: session, id: id) + 9000) <= 3000), limit: 15);
+    }
+
+    /// <summary>
     /// A zombie within 12 u is attacked: the people walk to it and strike until it is dead. Nobody flees, and they
     /// go back to their post.
     /// </summary>
@@ -210,7 +243,7 @@ public sealed class CampBellTests
         FoundationSession session = Camp();
         Alarm(session: session);
         CampHuntTests.Stepped(session: session);
-        CampSafetyTests.Threat(session: session, id: "zombie", x: 9000);
+        CampSafetyTests.Threat(session: session, id: "zombie", x: 2000);
         CampHuntTests.Stepped(session: session);
         foreach (string id in _others)
         {
@@ -290,8 +323,8 @@ public sealed class CampBellTests
     }
 
     /// <summary>
-    /// The alarm ends by itself 20 seconds after it was rung in a quiet camp. Everybody is free again and the event
-    /// names the main building.
+    /// The alarm ends by itself 20 seconds after it was rung in a quiet camp, and the event names the main building.
+    /// Everybody is free again as soon as its weapon is back in the stash.
     /// </summary>
     [Fact]
     public void Alarm_QuietCamp_EndsAfterTwentySeconds()
@@ -307,11 +340,9 @@ public sealed class CampBellTests
         CampHuntTests.Stepped(session: session);
         Alarmed(session: session).ShouldBeFalse();
         Told(session: session, kind: CampEventKind.AlarmEnded).ShouldBe(expected: [(20_000L, Main)]);
-        CampHuntTests.Stepped(session: session);
-        foreach (string id in _others)
-        {
-            Doing(session: session, id: id).ShouldBe(expected: (CampActivityKind.Idle, null, 0), customMessage: id);
-        }
+        CampHuntTests.Until(session: session, done: () => _others.All(predicate: id => Doing(session: session, id: id)
+                == (CampActivityKind.Idle, null, 0)), limit: 5);
+        _others.ShouldAllBe(elementPredicate: id => Hands(session: session, id: id).Length == 0);
 
         Ring(session: session, sequence: 2).ShouldBe(expected: (CampActionStatus.Accepted, false));
     }
@@ -331,11 +362,12 @@ public sealed class CampBellTests
         Alarmed(session: session).ShouldBeTrue();
         Leave(session: session, hostile: "zombie");
         CampSafetyTests.StepTo(session: session, elapsed: 61_000);
-        CampSafetyTests.StepTo(session: session, elapsed: 75_000);
+        CampWorksites.Go(session: session, seconds: 14);
         CampSafetyTests.Threat(session: session, id: "second", x: -42_000);
         CampHuntTests.Stepped(session: session);
         Leave(session: session, hostile: "second");
         CampSafetyTests.StepTo(session: session, elapsed: 77_000);
+        CampWorksites.Go(session: session, seconds: 19);
         CampSafetyTests.StepTo(session: session, elapsed: 96_999);
         Alarmed(session: session).ShouldBeTrue();
         CampSafetyTests.StepTo(session: session, elapsed: 97_000);
@@ -343,22 +375,47 @@ public sealed class CampBellTests
     }
 
     /// <summary>
-    /// The main building falls while the alarm is on. Its bell cannot ring any more, and its row says why. The alarm
-    /// goes on while a zombie is near, everybody still defends, and it ends after 20 quiet seconds as always. A ring
-    /// after that starts no new alarm.
+    /// The main building falls while the alarm is on. This is the defeat: the run stops at once with the alarm on and
+    /// everybody at the defence, and no time passes any more. Its bell cannot ring, its row says why, and a ring is
+    /// refused like every other action.
     /// </summary>
     [Fact]
-    public void Alarm_MainBuildingFalls_GoesOnUntilItEnds()
+    public void Alarm_MainBuildingFalls_StopsWithTheRun()
     {
         FoundationSession session = Camp();
         CampRepairTests.Completed(session: session, id: RunCampSites.MainId, tier: 1);
         CampSafetyTests.Threat(session: session, id: "zombie", x: 42_000);
         Alarm(session: session);
         CampHuntTests.Stepped(session: session);
+        CampSafetyTests.Root(session: session).Campaign.Ended.ShouldBeFalse();
         CampWorksites.Fall(session: session, id: RunCampSites.MainId);
-        CampHuntTests.Stepped(session: session);
-        NoBell(session: session, sequence: 2, alarmed: true);
-        CampSafetyTests.StepTo(session: session, elapsed: 30_000);
+        RunPublication lost = CampSafetyTests.Root(session: session);
+        lost.Campaign.Outcome.ShouldBe(expected: CampDefeatTests.Lost(at: 1000, main: true, people: false));
+        session.Step(elapsedMilliseconds: 60_000);
+        CampRepairTests.Rows(session: session, kind: "camp-bell").ShouldHaveSingleItem().Status.ShouldBe(
+                expected: CampActionStatus.Destroyed);
+        Ring(session: session, sequence: 2).ShouldBe(expected: (CampActionStatus.AccessLost, false));
+        CampSafetyTests.Root(session: session).ShouldBeSameAs(expected: lost);
+        Alarmed(session: session).ShouldBeTrue();
+        foreach (string id in _others)
+        {
+            Doing(session: session, id: id).kind.ShouldBe(expected: CampActivityKind.Mustering, customMessage: id);
+        }
+
+        Told(session: session, kind: CampEventKind.AlarmEnded).ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// The alarm goes on while a zombie is near, and everybody defends. It ends after 20 quiet seconds, with one event.
+    /// </summary>
+    [Fact]
+    public void Alarm_ZombieLeavesLate_EndsAfterTheQuietTime()
+    {
+        FoundationSession session = Camp();
+        CampRepairTests.Completed(session: session, id: RunCampSites.MainId, tier: 1);
+        CampSafetyTests.Threat(session: session, id: "zombie", x: 42_000);
+        Alarm(session: session);
+        CampWorksites.Go(session: session, seconds: 30);
         Alarmed(session: session).ShouldBeTrue();
         foreach (string id in _others)
         {
@@ -367,10 +424,12 @@ public sealed class CampBellTests
 
         Leave(session: session, hostile: "zombie");
         CampSafetyTests.StepTo(session: session, elapsed: 31_000);
+        CampWorksites.Go(session: session, seconds: 19);
         CampSafetyTests.StepTo(session: session, elapsed: 50_999);
-        NoBell(session: session, sequence: 3, alarmed: true);
+        Alarmed(session: session).ShouldBeTrue();
+        Told(session: session, kind: CampEventKind.AlarmEnded).ShouldBeEmpty();
         CampSafetyTests.StepTo(session: session, elapsed: 51_000);
-        NoBell(session: session, sequence: 4, alarmed: false);
+        Alarmed(session: session).ShouldBeFalse();
         Told(session: session, kind: CampEventKind.AlarmEnded).ShouldBe(expected: [(51_000L, Main)]);
     }
 
@@ -442,15 +501,16 @@ public sealed class CampBellTests
     private static readonly string[] _others = [Second, Third, Fourth, Fifth, Sixth];
 
     /// <summary>
-    /// Expects that the destroyed main building refuses a ring, that the row of the bell says so, and that the ring
-    /// changes nothing: the alarm is on or off as before.
+    /// Makes this ground the explored one. The people add what they see around themselves, 24 u on both sides.
     /// </summary>
-    private static void NoBell(FoundationSession session, long sequence, bool alarmed)
+    private static void Explore(FoundationSession session, long from, long to)
     {
-        CampRepairTests.Rows(session: session, kind: "camp-bell").ShouldHaveSingleItem().Status.ShouldBe(
-                expected: CampActionStatus.Destroyed);
-        Ring(session: session, sequence: sequence).ShouldBe(expected: (CampActionStatus.Destroyed, false));
-        Alarmed(session: session).ShouldBe(expected: alarmed);
+        CampSafetyTests.Seed(session: session, edit: root => CampaignRootTests.Section(root: root)["Explored"] =
+                new JsonArray(items: [new JsonObject
+                {
+                    ["From"] = from,
+                    ["To"] = to,
+                }]));
     }
 
     /// <summary>Asks for room for something that fits only when the goods of survivor-02 are gone.</summary>

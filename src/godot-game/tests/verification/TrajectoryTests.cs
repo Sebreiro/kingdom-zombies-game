@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using KingdomZombies.Core.Combat;
 using Shouldly;
 using Xunit;
@@ -104,6 +105,71 @@ public sealed class TrajectoryTests
     }
 
     /// <summary>
+    /// A motion with almost no speed or almost no fall has no contact far away and no error, for boxes of every size.
+    /// Before and after the smallest numbers it finds the same contacts as a motion without this speed or fall.
+    /// </summary>
+    [Fact]
+    public void Enters_AlmostNoSpeedOrFall_StaysInRange()
+    {
+        decimal[] small = [0, 1e-28m, -1e-28m, 1e-19m, -1e-19m, 1e-15m, -1e-15m];
+        decimal[] large = [25, -25, 1_000_100_000, -1_000_100_000];
+        (decimal left, decimal bottom, decimal right, decimal top)[] boxes =
+        [
+            (-Endless, -Endless, Endless, 0), (-250, 0, 250, 2000), (400, 0, 900, 5000), (-900, -5000, -400, 0),
+            (-Endless, 9000, Endless, Endless),
+        ];
+        foreach (decimal fall in new[] { 0, -1e-28m, -1e-15m, -Gravity, -1 })
+        {
+            foreach ((decimal across, decimal up) in small.Concat(second: large).SelectMany(collectionSelector: _ =>
+                    small.Concat(second: large), resultSelector: (across, up) => (across, up)))
+            {
+                var path = new Trajectory(start: 1000, position: (0, 1600), velocity: (across, up),
+                        acceleration: fall);
+                var plain = new Trajectory(start: 1000, position: (0, 1600), velocity: (Plain(value: across),
+                        Plain(value: up)), acceleration: Plain(value: fall));
+                foreach ((decimal left, decimal bottom, decimal right, decimal top) box in boxes)
+                {
+                    path.Enters(bounds: box, from: 1000, to: 601_000).ShouldBe(expected: plain.Enters(bounds: box,
+                            from: 1000, to: 601_000), customMessage: $"{across} {up} {fall} {box}");
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// A shot almost straight up or down flies straight, and a far aim still gives a velocity of the full speed. So no
+    /// launch makes a speed along the ground that is smaller than anybody could see.
+    /// </summary>
+    [Fact]
+    public void Launch_AlmostVertical_IsStraight()
+    {
+        foreach (decimal offset in new[] { 1e-28m, 1e-15m, 1e-10m })
+        {
+            foreach (decimal height in new[] { -1600, 9000, 1_000_000_000 })
+            {
+                foreach (int side in new[] { -1, 1 })
+                {
+                    ArrowLaunch.Arc(origin: (0, 1600), target: (side * offset, 1600 + height), speed: 25,
+                            gravity: Gravity).ShouldBe(expected: (0, 25 * Math.Sign(value: height)));
+                }
+            }
+        }
+
+        ArrowLaunch.Arc(origin: (0, 1600), target: (0.0009m, 1500), speed: 25, gravity: Gravity).ShouldBe(expected:
+                ArrowLaunch.Straight(origin: (0, 1600), aim: (0.0009m, 1500), speed: 25));
+        ArrowLaunch.Straight(origin: (0, 0), aim: (0.5m, 1_000_000_000), speed: 25).ShouldBe(expected: (0, 25));
+        ArrowLaunch.Straight(origin: (0, 0), aim: (-1_000_000_000, -0.5m), speed: 25).ShouldBe(expected: (-25, 0));
+        (decimal x, decimal y) = ArrowLaunch.Straight(origin: (0, 0), aim: (2, 1_000_000_000), speed: 25)
+                .ShouldNotBeNull();
+        x.ShouldBe(expected: 0.00000005m, tolerance: 0.0000000000001m);
+        y.ShouldBe(expected: 25, tolerance: Tolerance);
+        (decimal x, decimal y) near = ArrowLaunch.Arc(origin: (0, 1600), target: (0.001m, 1500), speed: 25,
+                gravity: Gravity).ShouldNotBeNull();
+        near.x.ShouldBe(expected: 0.00025m, tolerance: Tolerance);
+        near.y.ShouldBe(expected: -25, tolerance: Tolerance);
+    }
+
+    /// <summary>
     /// The arc passes its target from any height. Of the two launch slopes that do, whose mean is v²/(g·d), it is the
     /// lower one.
     /// </summary>
@@ -161,6 +227,15 @@ public sealed class TrajectoryTests
     private const decimal Gravity = 0.0112m;
     private const decimal Far = 1_000_000_000;
     private const decimal Tolerance = 0.000001m;
+
+    /// <summary>The half width of the open ground in the flight rules.</summary>
+    private const decimal Endless = 1_000_000_000_000;
+
+    /// <summary>Gives 0 for a value that changes nothing within the longest flight.</summary>
+    private static decimal Plain(decimal value)
+    {
+        return Math.Abs(value: value) < 1e-14m ? 0 : value;
+    }
 
     private static Trajectory Arrow(decimal y, decimal across, decimal up)
     {

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text.Json;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
@@ -82,7 +83,8 @@ internal sealed class FoundationCoordinator
         Lifetime.StartedAt = Link.Now();
         string sessionId = Guid.NewGuid().ToString(format: "N");
         string actorId = Guid.NewGuid().ToString(format: "N");
-        FoundationSession session = CreateSession(sessionId: sessionId, actorId: actorId,
+        string secret = RandomNumberGenerator.GetHexString(stringLength: 32);
+        FoundationSession session = CreateSession(sessionId: sessionId, actorId: actorId, secret: secret,
                 observeWorld: observeWorld && !host, read: read, fixture: fixture);
         if (host)
         {
@@ -162,6 +164,21 @@ internal sealed class FoundationCoordinator
     internal void RequestClose()
     {
         Lifetime.BeginClose(drain: true);
+    }
+
+    /// <summary>
+    /// Closes the victory card for every player. Only the host can: a guest has no session, so its call sends nothing.
+    /// It is true only when this call closed the card.
+    /// </summary>
+    internal bool DismissVictory()
+    {
+        if (_session is null || !_session.DismissVictory(bindingId: BindingId))
+        {
+            return false;
+        }
+
+        _pendingPublication = true;
+        return true;
     }
 
     internal static bool UseObservedWorld(long generation)
@@ -298,22 +315,27 @@ internal sealed class FoundationCoordinator
         Router.FinishRespawnPoll();
     }
 
-    private FoundationSession CreateSession(string sessionId, string actorId, bool observeWorld,
+    /// <summary>
+    /// Creates the session of this host. The secret stays in the core, and everything random in the run
+    /// follows from it.
+    /// </summary>
+    private FoundationSession CreateSession(string sessionId, string actorId, string secret, bool observeWorld,
             Func<string, int, byte[]?>? read, string? fixture)
     {
         if (read is not null)
         {
             return FoundationSession.CreateFromResources(sessionId: sessionId, playerId: PlayerId, actorId: actorId,
-                    read: read, observeWorld: observeWorld, fixture: fixture);
+                    secret: secret, read: read, observeWorld: observeWorld, fixture: fixture);
         }
 
 #if DEBUG
         if (observeWorld)
         {
-            return FoundationSession.CreateObserved(sessionId: sessionId, playerId: PlayerId, actorId: actorId);
+            return FoundationSession.CreateObserved(sessionId: sessionId, playerId: PlayerId, actorId: actorId,
+                    secret: secret);
         }
 #endif
-        return new FoundationSession(sessionId: sessionId, playerId: PlayerId, actorId: actorId);
+        return new FoundationSession(sessionId: sessionId, playerId: PlayerId, actorId: actorId, secret: secret);
     }
 
     private void ReadLocalWorld(FoundationSession session)

@@ -10,8 +10,9 @@ namespace KingdomZombies.Core.Camp.Duty;
 
 /// <summary>
 /// The night shelter (specification 17.9, Night shelter). At night every survivor whose job is no guard job, and
-/// whom no player controls, walks into the main building or a standing barracks and stays inside until dawn. It
-/// decides on every step, also on a step of no length, so that no duty of a job starts work at night.
+/// whom no player controls, walks into the main building or a standing barracks and stays inside until dawn. With a
+/// hostile near its door it stays inside by day too, until the hostile is gone. It decides on every step, also on a
+/// step of no length, so that no duty of a job starts work at night.
 /// <para>
 /// It owns the Sheltering record: stage 0 is the walk to the building, stage 1 is the stay at it. It also writes
 /// the walk to the stash with carried goods (a Hauling record at stage 1 with the stash as target) and the Idle
@@ -22,14 +23,15 @@ namespace KingdomZombies.Core.Camp.Duty;
 internal static class ShelterDuty
 {
     /// <summary>
-    /// Is true when the survivor stays inside its building for this step: it is night, its job is no guard job, its
-    /// record is a Sheltering record at stage 1 and the survivor is inside the building that the record names. Then
-    /// no override and no duty runs for it, so it ignores danger and hunger until dawn. This is the one place that
-    /// decides whether a survivor inside stays inside. A survivor whose record says "inside" while it is outside
-    /// (its building fell, a player had it, no place was left) is not held: the duty decides again for it. While
-    /// the alarm of the bell is active nobody stays inside: the bell duty gives the survivor its next record in the
-    /// same step, and the inside rule puts it outside at the publication of that step. By day a lumberjack inside its
-    /// sawmill is held until the evening (<see cref="SawDuty.Holds"/>).
+    /// Is true when the survivor stays inside its building for this step: it is night, or a hostile threatens the
+    /// place where it would come out (<see cref="RunCampSafety.Threatened"/>), its job is no guard job, its record is a
+    /// Sheltering record at stage 1 and the survivor is inside the building that the record names. Then no override and
+    /// no duty runs for it, so it ignores danger and hunger until it comes out. This is the one place that decides
+    /// whether a survivor inside stays inside. A survivor whose record says "inside" while it is outside (its building
+    /// fell, a player had it, no place was left) is not held: the duty decides again for it. While the alarm of the
+    /// bell is active nobody stays inside: the bell duty gives the survivor its next record in the same step, and the
+    /// inside rule puts it outside at the publication of that step. By day a lumberjack inside its sawmill is held
+    /// until the evening (<see cref="SawDuty.Holds"/>).
     /// </summary>
     internal static bool Early(CampPolicyContext context, RunSurvivor survivor, CampActivity activity)
     {
@@ -38,23 +40,24 @@ internal static class ShelterDuty
             return false;
         }
 
-        return context.Night && activity.Kind == CampActivityKind.Sheltering && activity.Stage == 1
+        return activity.Kind == CampActivityKind.Sheltering && activity.Stage == 1
                 && survivor.InsideId is not null
                 && StringComparer.Ordinal.Equals(x: survivor.InsideId, y: activity.TargetId)
                 && RunCampSafety.IsCivilian(definitions: context.Interval.Definitions, role: survivor.Role)
+                && (context.Night || RunCampSafety.Threatened(world: context.Candidate.World, survivor: survivor))
                 || SawDuty.Holds(context: context, survivor: survivor, activity: activity);
     }
 
     /// <summary>
     /// Decides the night shelter of the survivor; null keeps its record for the duties after it. By day, and for a
-    /// guard job, a Sheltering record becomes Idle and every other record gives null: this is the way out at dawn
-    /// and after a change to a guard job. At night, for every other job: a marked job change that still owes the
-    /// stash goes first through the role duty (null), unless the stash has just refused the rest; carried goods are
-    /// walked to the stash and put down there; all other running work ends; then the survivor walks to the building
-    /// that <see cref="CampShelter.Choose"/> gives, with what the stash refused, and stays at it. When the way to the
-    /// stash is closed (<see cref="StashClosed"/>), nobody waits outside for it: the survivor goes to the building
-    /// with the goods or the gear and brings them to the stash at dawn. With no standing building it waits where it
-    /// is. At night it gives null in the one case named above, so no duty of a job starts work.
+    /// guard job, a Sheltering record becomes Idle and every other record gives null: this is the way out at dawn, or
+    /// later when a hostile was near, and after a change to a guard job. At night, for every other job: a marked job
+    /// change that still owes the stash goes first through the role duty (null), unless the stash has just refused the
+    /// rest; carried goods are walked to the stash and put down there; all other running work ends; then the survivor
+    /// walks to the building that <see cref="CampShelter.Choose"/> gives, with what the stash refused, and stays at it.
+    /// When the way to the stash is closed (<see cref="StashClosed"/>), nobody waits outside for it: the survivor goes
+    /// to the building with the goods or the gear and brings them to the stash at dawn. With no standing building it
+    /// waits where it is. At night it gives null in the one case named above, so no duty of a job starts work.
     /// </summary>
     internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunSurvivor survivor, CampActivity activity)
     {

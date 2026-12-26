@@ -290,6 +290,20 @@ public sealed class SurvivorsUiStateTests
         }
     }
 
+    /// <summary>
+    /// A shown spectator card is never without the focus: it takes the focus when nobody has it, whoever had it before.
+    /// It takes nothing from a control that has it, and a hidden card takes nothing.
+    /// </summary>
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, false)]
+    public void SpectatorCard_Shown_IsNeverWithoutTheFocus(bool shown, bool held, bool takes)
+    {
+        SpectatorFocus.Takes(shown: shown, held: held).ShouldBe(expected: takes);
+    }
+
     private static FoundationRunReadback Readback(FoundationSession session,
             (long sequence, string status, bool replayed)? receipt = null)
     {

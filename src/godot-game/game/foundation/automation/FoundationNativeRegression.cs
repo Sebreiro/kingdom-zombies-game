@@ -269,7 +269,8 @@ internal static class FoundationNativeRegression
         guest.Join(address: "127.0.0.1", port: 47778);
         guest.Update(elapsedMilliseconds: 0);
         string attempt = port.Sent.Single().AttemptId;
-        var session = new FoundationSession(sessionId: "feedback", playerId: "host", actorId: "host");
+        var session = new FoundationSession(sessionId: "feedback", playerId: "host", actorId: "host",
+                secret: "feedback");
         session.AddParticipant(bindingId: "guest", playerId: "feedback-guest", actorId: "guest", label: "Guest");
         port.Enqueue(envelope: new FoundationEnvelope(kind: "baseline", sessionId: "feedback", playerId:
                 "feedback-guest", actorId: "guest", bindingId: "guest", revision: session.Snapshot.Revision,

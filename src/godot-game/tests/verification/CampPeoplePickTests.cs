@@ -97,6 +97,37 @@ public sealed class CampPeoplePickTests
     }
 
     /// <summary>
+    /// Minus at a warrior job takes the people of the squad last, on the way out and on the way back: first everybody
+    /// at home, a guard too, and then the first of the squad in the list. A selected member of the squad is taken.
+    /// </summary>
+    [Fact]
+    public void PeoplePick_MinusAtAWarriorJob_TakesTheSquadLast()
+    {
+        const string Job = "melee-warrior";
+        JsonElement[] people = [Checks.Person(ordinal: 6, role: Job, activity: "WaitingForEquipment"),
+            Checks.Person(ordinal: 5, role: Job), Checks.Person(ordinal: 4, role: Job, activity: "Guarding",
+                    home: false), Checks.Person(ordinal: 3, role: Job, activity: "AssaultReturning", home: false),
+            Checks.Person(ordinal: 2, role: Job, activity: "Assaulting", home: false)];
+        var roster = new Roster();
+        roster.SelectRow(id: Job);
+        foreach ((int skipped, string? selected, string pick) in new[]
+        {
+            (0, null, "survivor-06"), (1, null, "survivor-05"), (2, null, "survivor-04"), (3, null, "survivor-02"),
+            (4, null, "survivor-02"), (0, "survivor-03", "survivor-03"),
+        })
+        {
+            if (selected is not null)
+            {
+                roster.Select(id: selected);
+            }
+
+            CampRosterView view = Fixture.View(roster: roster, readback: Checks.Read(world: Checks.Camp(
+                    people: people.Skip(count: skipped))));
+            Checks.On(view: view, row: Job, plus: false, survivor: pick);
+        }
+    }
+
+    /// <summary>
     /// A survivor that a player controls is never taken, not even when it is selected in the row of the players. As the
     /// only holder it counts and fills its place, the list is empty, and the dead minus and the list name the
     /// player. With another holder minus takes that one.

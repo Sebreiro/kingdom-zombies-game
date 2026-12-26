@@ -13,6 +13,12 @@ namespace KingdomZombies.Foundation.Automation;
 /// <summary>Injects nonce-scoped synthetic native events, independently from read-only observations.</summary>
 internal static class FoundationAutomation
 {
+    /// <summary>
+    /// Gets the last answer to a request to close the victory card: its sequence, and whether the card was closed. Null
+    /// before the first request.
+    /// </summary>
+    internal static object? CampaignContinue { get; private set; }
+
     internal static int Port(int fallback)
     {
         string? value = System.Environment.GetEnvironmentVariable(variable: "KZ_LAN_PORT");
@@ -158,7 +164,9 @@ internal static class FoundationAutomation
             PointWorld(root: root, request: request, gateway: gateway, click: action is "click-world");
         }
 #if DEBUG
-        else if (DeliverFixture(action: action, request: request, coordinator: coordinator))
+        else if (DeliverFixture(action: action, request: request, coordinator: coordinator)
+                || DeliverCampaign(action: action, request: request, coordinator: coordinator)
+                || ClickControl(root: root, action: action, request: request, gateway: gateway))
         {
             return 0;
         }
@@ -183,13 +191,56 @@ internal static class FoundationAutomation
             return true;
         }
 
-        if (action is "fixture-attack" or "fixture-step" or "fixture-structure-attack" && FixtureOwned()
-                && coordinator?.FixtureAction(action: action, request: request) == true)
+        if (action is "fixture-attack" or "fixture-step" or "fixture-structure-attack" or "fixture-portal-attack"
+                && FixtureOwned() && coordinator?.FixtureAction(action: action, request: request) == true)
         {
             return true;
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Closes the victory card for the driver; false when the request is another one. It is delivered also when nothing
+    /// was closed, on a guest for example, and <see cref="CampaignContinue"/> says so.
+    /// </summary>
+    private static bool DeliverCampaign(string action, JsonElement request, FoundationCoordinator? coordinator)
+    {
+        if (action is not "campaign-continue" || !FixtureOwned() || DisplayServer.GetName() is not "headless")
+        {
+            return false;
+        }
+
+        CampaignContinue = new
+        {
+            sequence = request.GetProperty(propertyName: "sequence").GetInt64(),
+            closed = coordinator?.ContinueAfterVictory() == true,
+        };
+        return true;
+    }
+
+    /// <summary>
+    /// Presses or releases the left mouse button in the middle of a named control; false when the request is another
+    /// one. A game without a window writes no places, and some buttons take only the mouse.
+    /// </summary>
+    private static bool ClickControl(Control root, string action, JsonElement request, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        if (action is not "click-control" || !FixtureOwned() || DisplayServer.GetName() is not "headless")
+        {
+            return false;
+        }
+
+        string name = request.GetProperty(propertyName: "control").GetString() ?? "";
+        if (root.GetNodeOrNull<Control>(path: name) is not { } target || !target.IsVisibleInTree())
+        {
+            throw new InvalidOperationException(message: "DRIVER_CONTROL " + name);
+        }
+
+        Vector2 point = root.GetViewport().GetFinalTransform() * target.GetGlobalTransformWithCanvas()
+                * (target.Size / 2);
+        Mouse(point: point, pressed: request.GetProperty(propertyName: "pressed").GetBoolean());
+        return true;
     }
 
     /// <summary>Null when the request is not a survivors one or is refused; else 0 or the allocated sequence.</summary>
@@ -228,6 +279,7 @@ internal static class FoundationAutomation
 
         string? kind = request.GetProperty(propertyName: "kind").GetString();
         return kind is "select" or "browse" or "quick" or "place" or "merge" or "drop" or "assign" or "food" or "close"
+                or "respawn"
                 || kind is not null && FoundationCampProtocol.ActionKinds.Contains(item: kind,
                         equalityComparer: StringComparer.Ordinal)
                 ? coordinator.SubmitRunAction(kind: kind, request: request.GetProperty(propertyName: "request"))
@@ -246,9 +298,20 @@ internal static class FoundationAutomation
         Vector2 point = root.GetViewport().GetFinalTransform() * new Vector2(
                 x: request.GetProperty(propertyName: "x").GetSingle(),
                 y: request.GetProperty(propertyName: "y").GetSingle());
+        Mouse(point: point, pressed: click ? request.GetProperty(propertyName: "pressed").GetBoolean() : null,
+                twice: request.TryGetProperty(propertyName: "double", value: out JsonElement second)
+                        && second.GetBoolean());
+    }
+
+    /// <summary>
+    /// Moves the pointer and, with a state, presses or releases the left button there. The second press of a double
+    /// click says so itself.
+    /// </summary>
+    private static void Mouse(Vector2 point, bool? pressed, bool twice = false)
+    {
         using var movement = new InputEventMouseMotion { Position = point, GlobalPosition = point };
         Input.ParseInputEvent(@event: movement);
-        if (!click)
+        if (pressed is not { } down)
         {
             return;
         }
@@ -258,9 +321,8 @@ internal static class FoundationAutomation
             Position = point,
             GlobalPosition = point,
             ButtonIndex = MouseButton.Left,
-            Pressed = request.GetProperty(propertyName: "pressed").GetBoolean(),
-            DoubleClick = request.TryGetProperty(propertyName: "double", value: out JsonElement second)
-                    && second.GetBoolean()
+            Pressed = down,
+            DoubleClick = twice
         };
         Input.ParseInputEvent(@event: button);
     }

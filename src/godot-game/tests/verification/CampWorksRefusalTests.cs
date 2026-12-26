@@ -169,8 +169,8 @@ public sealed class CampWorksRefusalTests
     }
 
     /// <summary>
-    /// Nobody is inside a building without a record at stage 1 that names it and fits the building and the time of the
-    /// day, and nobody is inside a building that does not stand.
+    /// Nobody is inside a building without a record at stage 1 that names it and fits the building, and nobody is
+    /// inside a building that does not stand.
     /// </summary>
     [Fact]
     public void Restore_ImpossibleStayInside_IsRefused()
@@ -185,9 +185,8 @@ public sealed class CampWorksRefusalTests
             root => Activity(root: root, id: Second)["Stage"] = 0,
             root => Activity(root: root, id: Second)["Stage"] = SawDuty.NoRoomStage,
             root => Activity(root: root, id: Second)["Kind"] = (int)CampActivityKind.Building,
-            root => (Activity(root: root, id: Second)["Kind"], Activity(root: root, id: Second)["TargetId"],
-                    CampSafetyTests.Survivor(root: root, id: Second)["InsideId"])
-                    = ((int)CampActivityKind.Sheltering, Main, Main),
+            root => (Activity(root: root, id: Second)["Kind"], Activity(root: root, id: Second)["TargetId"])
+                    = ((int)CampActivityKind.Sheltering, Main),
             root =>
             {
                 JsonNode body = root["World"].ShouldNotBeNull()["Defenses"].ShouldNotBeNull().AsArray().Single(
@@ -199,6 +198,26 @@ public sealed class CampWorksRefusalTests
         {
             Refuse(session: session, baseline: baseline, problem: "INSIDE", edit: edit);
         }
+    }
+
+    /// <summary>
+    /// At night nobody is inside a sawmill, also not with the record of its work. By day a sleeper may still be inside
+    /// its building, because a zombie near the door keeps it there: <see cref="CampDawnTests"/> restores such a run.
+    /// </summary>
+    [Fact]
+    public void Restore_InsideTheSawmillAtNight_IsRefused()
+    {
+        FoundationSession session = Yard();
+        CampRepairTests.Completed(session: session, id: Main, tier: 1);
+        _ = CampCrew.Building(session: session, kind: SiteKind.Sawmill);
+        CampSafetyTests.StepTo(session: session, elapsed: Dusk);
+        CampCrew.Employ(session: session, role: "lumberjack", ids: Second);
+        Sleep(session: session, ids: Second);
+        Doing(session: session, id: Second).ShouldBe(expected: (CampActivityKind.Sheltering, Main, 1));
+        Refuse(session: session, baseline: session.CaptureRunSnapshot(), problem: "INSIDE", edit: root =>
+                (Activity(root: root, id: Second)["Kind"], Activity(root: root, id: Second)["TargetId"],
+                        CampSafetyTests.Survivor(root: root, id: Second)["InsideId"])
+                        = ((int)CampActivityKind.Sawing, Sawmill, Sawmill));
     }
 
     /// <summary>

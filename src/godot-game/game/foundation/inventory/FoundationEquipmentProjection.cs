@@ -20,11 +20,15 @@ internal static class FoundationEquipmentProjection
         }
 
         ImmutableArray<EquipmentProjectionSubject> actors = [.. world.GetProperty(propertyName: "Actors")
-                .EnumerateArray().Select(selector: Live)];
+                .EnumerateArray().Select(selector: Live),
+            .. EquipmentProjectionZombies.Read(world: world, collection: "Hostiles")];
         ImmutableArray<EquipmentProjectionSubject> corpses = [.. world.GetProperty(propertyName: "Corpses")
-                .EnumerateArray().Select(selector: Dead)];
+                .EnumerateArray().Select(selector: Dead),
+            .. EquipmentProjectionZombies.Read(world: world, collection: "Bodies")];
         ImmutableArray<EquipmentProjectionArrow> arrows = [.. world.GetProperty(propertyName: "Arrows").EnumerateArray()
-                .Select(selector: ArrowFrom)];
+                .Select(selector: ArrowFrom),
+            .. world.GetProperty(propertyName: "Spits").EnumerateArray().Select(selector: ArrowFrom)
+                    .Select(selector: spit => spit with { Type = "Spit" })];
         ImmutableArray<EquipmentProjectionImpact> impacts = [.. world.GetProperty(propertyName: "Impacts")
                 .EnumerateArray().Select(selector: ImpactFrom)];
         int actorCount = actors.Select(selector: actor => actor.Id).Distinct(comparer: StringComparer.Ordinal).Count();
@@ -128,7 +132,7 @@ internal static class FoundationEquipmentProjection
             throw new InvalidDataException(message: "RUN_APPEARANCE_ACTOR");
         }
 
-        return new EquipmentProjectionSubject(id: id, body: RigBodies.For(id: id, hostile: hostile),
+        return new EquipmentProjectionSubject(id: id, body: RigBodies.For(archetype: null, hostile: hostile),
                 at: Contact(data: data), facing: Facing(data: data), layers: Layers(data: data),
                 crowned: binding.ValueKind is JsonValueKind.String && !hostile, hostile: hostile,
                 movement: movement, strikeAt: Number(data: data, field: "StrikeAt"),
@@ -153,7 +157,7 @@ internal static class FoundationEquipmentProjection
         bool hostile = data.GetProperty(propertyName: "Hostile").GetBoolean();
         string survivor = Text(data: data, field: "SurvivorId");
         return new EquipmentProjectionSubject(id: Text(data: data, field: "Id"),
-                body: RigBodies.For(id: survivor, hostile: hostile),
+                body: RigBodies.For(archetype: null, hostile: hostile),
                 at: Contact(data: data),
                 facing: Facing(data: data), layers: Layers(data: data), crowned: false, hostile: hostile,
                 movement: "idle", diedAt: Finite(data: data, field: "At"))
@@ -172,7 +176,10 @@ internal static class FoundationEquipmentProjection
     private static EquipmentProjectionImpact ImpactFrom(JsonElement data)
     {
         string kind = Text(data: data, field: "Kind");
-        if (kind is not ("Terrain" or "Defense" or "Survivor" or "Wildlife"))
+        string type = Text(data: data, field: "Type");
+        bool nameless = data.GetProperty(propertyName: "TargetId").ValueKind == JsonValueKind.Null;
+        if (kind is not ("Terrain" or "Defense" or "Survivor" or "Wildlife" or "Portal")
+                || type is not ("Arrow" or "Spit") || nameless && kind is not "Survivor")
         {
             throw new InvalidDataException(message: "RUN_APPEARANCE_IMPACT");
         }
@@ -180,7 +187,11 @@ internal static class FoundationEquipmentProjection
         return new EquipmentProjectionImpact(id: data.GetProperty(propertyName: "Id").GetInt64(),
                 at: Contact(data: data),
                 velocity: (Finite(data: data, field: "VelocityX"), Finite(data: data, field: "VelocityY")),
-                kind: kind, target: Text(data: data, field: "TargetId"), time: Finite(data: data, field: "At"));
+                kind: kind, target: nameless ? "" : Text(data: data, field: "TargetId"),
+                time: Finite(data: data, field: "At"))
+        {
+            Type = type,
+        };
     }
 
     private static ImmutableArray<EquipmentProjectionLayer> Layers(JsonElement data)

@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.World;
 using static KingdomZombies.Core.Content.JsonFields;
@@ -97,16 +98,21 @@ internal static class CampWorldReader
         JsonElement zones = JsonFields.Array(parent: root, field: "wildlifeZones");
         var ids = new HashSet<string>(comparer: StringComparer.Ordinal);
         foreach (string id in portals.Concat(second: walls).Concat(second: towers).Concat(second: clearings)
-                .Concat(second: plants).Select(selector: placed => placed.Id).Concat(second: zones.EnumerateArray()
-                        .Select(selector: zone => Text(parent: zone, field: "id"))))
+                .Concat(second: plants).Select(selector: placed => placed.Id).Concat(second: MapIdReader.ReadZones(
+                        rows: zones, wildlife: wildlife)))
         {
             Require(condition: ids.Add(item: id), field: "id." + id);
         }
 
         ReadBoundaries(root: root, survivors: survivors);
-        return new SiteMap(leftEdgeSubunits: left, rightEdgeSubunits: right,
-                portals: [.. portals.Select(selector: portal => ReadPortal(placed: portal,
-                        ordinal: Rank(group: portals, item: portal)))],
+        PortalPlaceReader.CheckNames(portals: [.. portals.Select(selector: portal => portal.Id)]);
+        long reveal = PortalPlaceReader.ReadReveal(root: root);
+        ImmutableArray<MapPortal> gates = [.. portals.Select(selector: (portal, index) => ReadPortal(placed: portal,
+                index: index, ordinal: Rank(group: portals, item: portal),
+                edge: portal.Side is MapSide.Left ? left : right, reveal: reveal))];
+        PortalPlaceReader.CheckBlockers(rows: [.. portals.Select(selector: portal => portal.Row)],
+                blockers: [.. gates.Select(selector: gate => gate.Blocker)]);
+        return new SiteMap(leftEdgeSubunits: left, rightEdgeSubunits: right, portals: gates,
                 walls: [.. walls.Select(selector: wall => ReadSite(placed: wall, ordinal: Rank(group: walls,
                         item: wall), portals: portals, clearings: clearings))],
                 towers: [.. towers.Select(selector: tower => ReadSite(placed: tower, ordinal: Rank(group: towers,
@@ -115,7 +121,7 @@ internal static class CampWorldReader
                         ordinal: Rank(group: clearings, item: clearing), sites: [.. walls, .. towers]))],
                 plants: [.. plants.Select(selector: plant => ReadPlantSite(placed: plant, food: food))],
                 wildlifeZones: [.. zones.EnumerateArray().Select(selector: zone => ReadZone(row: zone, left: left,
-                        right: right, portals: portals, wildlife: wildlife))]);
+                        right: right, portals: portals, wildlife: wildlife))], revealSubunits: reveal);
     }
 
     private static void CheckSale(JsonElement sale)
@@ -176,19 +182,20 @@ internal static class CampWorldReader
     private static ImmutableArray<Placed> Place(JsonElement root, string field, long left, long right)
     {
         ImmutableArray<Placed> placed = [.. JsonFields.Array(parent: root, field: field).EnumerateArray()
-                .Select(selector: row => PlaceRow(row: row, left: left, right: right))];
+                .Select(selector: (row, index) => PlaceRow(row: row, id: MapIdReader.Read(row: row, list: field,
+                        index: index), left: left, right: right))];
         Require(condition: placed.GroupBy(keySelector: item => (item.Side, Math.Abs(value: item.XSubunits)))
                 .All(predicate: group => group.Count() == 1), field: field + ".x");
         return placed;
     }
 
-    private static Placed PlaceRow(JsonElement row, long left, long right)
+    private static Placed PlaceRow(JsonElement row, string id, long left, long right)
     {
         MapSide side = ReadSide(row: row);
         long x = Subunits(parent: row, field: "x", minimum: -10000, maximum: 10000);
         Require(condition: x > left && x < right, field: "x");
         Require(condition: side is MapSide.Left ? x < 0 : x > 0, field: "side");
-        return new Placed(id: Text(parent: row, field: "id"), side: side, xSubunits: x, row: row);
+        return new Placed(id: id, side: side, xSubunits: x, row: row);
     }
 
     private static MapSide ReadSide(JsonElement row)
@@ -207,7 +214,7 @@ internal static class CampWorldReader
                 && Math.Abs(value: other.XSubunits) < Math.Abs(value: item.XSubunits));
     }
 
-    private static MapPortal ReadPortal(Placed placed, int ordinal)
+    private static MapPortal ReadPortal(Placed placed, int index, int ordinal, long edge, long reveal)
     {
         JsonElement row = placed.Row;
         Require(condition: Integer(parent: row, field: "sourceIndex", minimum: 1, maximum: 100) == ordinal,
@@ -218,10 +225,12 @@ internal static class CampWorldReader
         Require(condition: ReadOutfit(parent: blocker, field: "passes").SequenceEqual(second: ["zombie"],
                 comparer: StringComparer.Ordinal), field: "passes");
         RequireFlag(parent: blocker, field: "extendsAllJumpHeights", expected: true);
+        SubunitRect rect = ReadRect(value: Field(parent: blocker, field: "rect"), field: "rect");
+        (long spawnX, SubunitRect hitBox) = PortalPlaceReader.ReadPlace(row: row, index: index, x: placed.XSubunits,
+                edge: edge, blocker: rect, reveal: reveal);
         return new MapPortal(id: placed.Id, side: placed.Side, ordinal: ordinal, xSubunits: placed.XSubunits,
-                blocker: ReadRect(value: Field(parent: blocker, field: "rect"), field: "rect"),
-                interactionRadiusSubunits: Subunits(parent: row, field: "interactionRadius", minimum: 1,
-                        maximum: 1000));
+                blocker: rect, interactionRadiusSubunits: Subunits(parent: row, field: "interactionRadius", minimum: 1,
+                        maximum: 1000), spawnXSubunits: spawnX, hitBox: hitBox);
     }
 
     private static StructureSite ReadSite(Placed placed, int ordinal, ImmutableArray<Placed> portals,

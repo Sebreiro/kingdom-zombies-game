@@ -22,7 +22,7 @@
     { "id": "WORLD-ITEM-PREVIEW.loading", "action": "Observe pending resource read before publication", "expected": "Loading identity without previous preview", "actualOwner": "04-32" },
     { "id": "WORLD-ITEM-PREVIEW.error", "action": "Remove one item atlas beside valid world", "expected": "Exact copyable path and error; unrelated world still selectable", "actualOwner": "04-32" },
     { "id": "WORLD-ITEM-PREVIEW.populated", "action": "Select IT-07 and world.assembled", "expected": "Actual native authored item and map identities", "actualOwner": "04-32" },
-    { "id": "WORLD-ITEM-PREVIEW.overflow", "action": "Select every component and pan both map edges at8x", "expected": "Bounded scrolling and reachable view transform", "actualOwner": "04-32" },
+    { "id": "WORLD-ITEM-PREVIEW.overflow", "action": "Zoom the assembled view to 8x, pan to both ends and scroll the body", "expected": "Bounded scrolling and reachable view transform", "actualOwner": "04-32" },
     { "id": "WORLD-ITEM-PREVIEW.long-text", "action": "Expose diagnostic identifier exceeding one row", "expected": "Selectable wrapped full identity outside collapsed metadata", "actualOwner": "04-32" }
   ],
   "acceptance": { "visual": "pending", "owner": "04-32/04-33", "completedObligations": [] }

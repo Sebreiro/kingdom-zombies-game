@@ -2,6 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Camp.Works;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -54,8 +55,8 @@ internal static class AlarmDuty
     /// reservations released and its cargo kept; a stronger weapon of its own comes from the carried storage into a
     /// hand, also in danger; in danger the survivor defends; hungry with food on it and out of danger it eats; not
     /// yet listed as a borrower and with a better weapon free in the stash it walks to the stash and takes it there,
-    /// once; else it stands at the guard post nearest to the nearest hostile. Before all of them comes the survivor
-    /// that cannot fight because of the goods in its hand: null for its flight, else its meal or its way to the stash.
+    /// once; else it stands at a guard post (<see cref="Post"/>). Before all of them comes the survivor that cannot
+    /// fight because of the goods in its hand: null for its flight, else its meal or its way to the stash.
     /// </summary>
     internal static CampBundle? Decide(CampPolicyContext context, RunSurvivor survivor, CampActivity activity)
     {
@@ -231,16 +232,19 @@ internal static class AlarmDuty
     }
 
     /// <summary>
-    /// Gives the Mustering record at the guard post: the post nearest to the nearest living hostile, or nearest to
-    /// the survivor when there is no hostile, with the walk of a guard to it. The walk is not asked from the
+    /// Gives the Mustering record at a guard post: of the posts of both sides the one nearest to the nearest living
+    /// hostile on explored ground, or nearest to the survivor when there is none, with the walk of a guard to it. So
+    /// the bell does not show where hidden hostiles are. The left post wins a tie. The walk is not asked from the
     /// permit rule, like the walk of a guard.
     /// </summary>
     private static CampBundle Post(CampPolicyContext context, RunSurvivor survivor, CampActivity activity)
     {
         CampBundle bundle = context.Candidate;
-        RunSurvivor near = RunCampPolicy.NearestHostile(bundle: bundle, survivor: survivor) ?? survivor;
-        WarriorPost post = RoleDuty.GuardPost(sites: bundle.Camp.Sites, world: bundle.World,
-                x: RunCampSafety.ContactX(world: bundle.World, survivor: near));
+        decimal x = context.Board.NearestKnown(context: context, survivor: survivor)
+                ?? RunCampSafety.ContactX(world: bundle.World, survivor: survivor);
+        WarriorPost left = RoleDuty.GuardPost(sites: bundle.Camp.Sites, world: bundle.World, side: SiteSide.Left);
+        WarriorPost right = RoleDuty.GuardPost(sites: bundle.Camp.Sites, world: bundle.World, side: SiteSide.Right);
+        WarriorPost post = Math.Abs(value: left.X - x) <= Math.Abs(value: right.X - x) ? left : right;
         return Written(bundle: bundle, record: Record(activity: activity, kind: CampActivityKind.Mustering,
                 targetId: post.Id, reason: null), direction: RunCampPolicy.Walk(context: context, survivor: survivor,
                         targetX: post.X,

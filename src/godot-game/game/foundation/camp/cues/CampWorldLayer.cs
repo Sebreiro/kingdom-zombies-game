@@ -11,12 +11,18 @@ internal static class CampWorldLayer
     /// <summary>The main building, the walls, the towers and the watch platforms.</summary>
     internal const int Structures = 0;
 
+    /// <summary>
+    /// The stump of a cleared tree: in front of the stain of a bloater and the ruin of a portal, behind the plants.
+    /// </summary>
+    internal const int Stumps = 1;
+
     /// <summary>The barracks, the sawmill and the workshop: in front of every plant.</summary>
     internal const int Buildings = 4;
 
     /// <summary>
     /// Animals, carcasses and the archers on their posts. They share the layer of the buildings and are drawn after
-    /// them, because the groups of the sites are made first.
+    /// them, because the groups of the sites are made first. The banner of a rally has this layer too. It stands
+    /// between the ground and the archers, which have a node of their own.
     /// </summary>
     internal const int Ground = Buildings;
 

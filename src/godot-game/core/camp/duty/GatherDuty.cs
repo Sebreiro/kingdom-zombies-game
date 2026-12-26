@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Resources;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
@@ -181,8 +182,8 @@ internal static class GatherDuty
 
         /// <summary>
         /// Is true when one unit of the food fits the survivor's carried storage now, topping up only a cargo stack
-        /// (the collection rule of RunCampResources.Plants, 07-29 1B-WR-01). Besides the things and the cargo of the
-        /// gatherer, the answer depends only on whether the run can still give a new item an id.
+        /// (the collection rule of RunCampResources.Plants). Besides the things and the cargo of the gatherer, the
+        /// answer depends only on whether the run can still give a new item an id.
         /// </summary>
         private bool Fits(string food, CampActivity activity)
         {
@@ -193,10 +194,17 @@ internal static class GatherDuty
                             cargo: activity.Cargo));
         }
 
+        /// <summary>
+        /// Tries it without a new inventory. Nothing fits into a broken inventory: an earlier deposit of this pass is
+        /// not checked before the end of the step.
+        /// </summary>
         private bool Taken(CampBundle bundle, string food, ImmutableArray<long> cargo)
         {
-            return StoreCarry.Fitting(bundle: bundle, definitions: _context.Interval.Definitions,
-                    survivorId: _survivor.Id, definitionId: food, quantity: 1, cargo: cargo) is not null;
+            RunDefinitions definitions = _context.Interval.Definitions;
+            return bundle.Inventory.IsValidFor(definitions: definitions, population: bundle.Population)
+                    && RunStash.FitsNewCarried(inventory: bundle.Inventory, definitions: definitions,
+                            population: bundle.Population, survivorId: _survivor.Id, definitionId: food,
+                            topUp: cargo);
         }
 
         private bool Allowed(decimal targetX)

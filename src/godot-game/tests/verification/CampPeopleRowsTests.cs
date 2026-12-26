@@ -266,6 +266,8 @@ public sealed class CampPeopleRowsTests
         ["Sawing"] = "camp.activity.sawing",
         ["Crafting"] = "camp.activity.crafting",
         ["Foraging"] = "camp.activity.foraging",
+        ["Assaulting"] = "camp.activity.assaulting",
+        ["AssaultReturning"] = "camp.activity.assault-returning",
     };
 
     /// <summary>Checks the ids of the nine rows and the title of each with its count.</summary>

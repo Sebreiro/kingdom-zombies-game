@@ -39,6 +39,10 @@ internal sealed record RunSurvivor
     internal int Strikes { get; init; }
 
     internal CombatAim? StrikeAim { get; init; }
+
+    /// <summary>Gets the named target of the last strike, or null when the last attack had no named target.</summary>
+    internal string? StruckId { get; init; }
+
     internal decimal? FlinchAt { get; init; }
 
     /// <summary>Gets the running bow draw, or null while the string rests.</summary>

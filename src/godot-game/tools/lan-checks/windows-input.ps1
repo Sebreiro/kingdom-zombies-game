@@ -177,6 +177,22 @@ function Deliver-Key([int]$SubjectId,[IntPtr]$Target,[string]$Method,[int]$Code,
     } else { throw 'DRIVER_METHOD' }
     if (-not $Pressed) { $held.Remove($token) }
 }
+# A release that failed still frees what this driver holds, also when the window is gone, minimized or has another size.
+# A press and a release of something else change nothing here. A refused 'reversal' also holds a release, but it frees
+# nothing here: only a later release of that key or the end of this driver frees it.
+function Drop-Held($Request) {
+    if (-not ($Request.pressed -is [bool]) -or $Request.pressed) { return }
+    if ($Request.action -eq 'pointer' -and $Request.button -eq 'left' -and $script:mouseHeld) {
+        [LanDesktop]::MouseButton($false);$script:mouseHeld=$false
+    }
+    if ($Request.action -eq 'pointer' -and $Request.button -eq 'right' -and $script:rightHeld) {
+        [LanDesktop]::MouseButton($false,$true);$script:rightHeld=$false
+    }
+    $token="$([int]$Request.pid)/$($Request.method)/$([int]$Request.key)"
+    if ($Request.action -eq 'key' -and $Request.method -eq 'physical-SendInput' -and $held.ContainsKey($token)) {
+        [LanDesktop]::Key([int]$Request.key,$false);$held.Remove($token)
+    }
+}
 function Move-OwnedPointer([int]$SubjectId,[IntPtr]$Target,[int]$X,[int]$Y) {
     if ([LanDesktop]::GetForegroundWindow() -ne $Target) { throw 'DRIVER_MOUSE_FOCUS' }
     if ($X -lt 0 -or $X -ge 1280 -or $Y -lt 0 -or $Y -ge 720) { throw 'DRIVER_MOUSE_BOUNDS' }
@@ -193,10 +209,12 @@ try {
     $desktop=@(76,77,78,79 | ForEach-Object { [LanDesktop]::GetSystemMetrics($_) })
     [Console]::Out.WriteLine((@{ready=$true;nonce=$Nonce;pid=$PID;owned=@($allowed.Keys);desktop=$desktop;methods=@('physical-SendInput','window-message')} | ConvertTo-Json -Compress))
     while ($null -ne ($line=[Console]::In.ReadLine())) {
+        $known=$null
         try {
             $request=$line | ConvertFrom-Json
             if ($request.nonce -cne $Nonce -or [int]$request.sequence -ne $sequence+1) { throw 'DRIVER_REQUEST_IDENTITY' }
             $sequence++
+            $known=$request
             if ($request.action -eq 'close') { break }
             [LanDesktop]::PhysicalCoordinates()
             $subjectId=[int]$request.pid
@@ -267,7 +285,11 @@ try {
                 default { throw 'DRIVER_ACTION' }
             }
             [Console]::Out.WriteLine((@{ok=$true;nonce=$Nonce;sequence=$sequence;pid=$subjectId;driverPid=$PID;window=$window.ToInt64();focused=([LanDesktop]::GetForegroundWindow()-eq$window);action=$request.action;method=$method;key=$request.key;pressed=$request.pressed;releaseKey=$request.releaseKey;x=$request.x;y=$request.y;button=$request.button;deliveryOnly=$true;coordinateSpace='physical-pixels';dpiAwareness='per-monitor-v2';clientWidth=$client.R-$client.L;clientHeight=$client.B-$client.T} | ConvertTo-Json -Compress))
-        } catch { [Console]::Out.WriteLine((@{ok=$false;nonce=$Nonce;sequence=$sequence;error=$_.Exception.Message} | ConvertTo-Json -Compress)) }
+        } catch {
+            $reason=$_.Exception.Message
+            if ($null -ne $known) { try { Drop-Held $known } catch { $reason+=' and DRIVER_RELEASE_FAILED '+$_.Exception.Message } }
+            [Console]::Out.WriteLine((@{ok=$false;nonce=$Nonce;sequence=$sequence;error=$reason} | ConvertTo-Json -Compress))
+        }
     }
 } finally {
     if ($mouseHeld) {

@@ -133,8 +133,9 @@ public sealed class CampHandGoodsTests
     /// <summary>
     /// The master becomes a guard while the bow is in its hand and a zombie is near, by day or during an alarm. It
     /// gets away step by step like a survivor without a guard job, brings the bow to the stash and does not fight on
-    /// the way. Then it is an ordinary guard: it takes its weapon and stands at its post. The zombie is so far away
-    /// that the flight ends before the stash is in reach.
+    /// the way. Then it is an ordinary guard: it takes its weapon and goes to its post. The zombie is so far away that
+    /// the flight ends before the stash is in reach, and that a guard at the stash does not answer it: a guard answers
+    /// at 15 u, and at 16 u with a bow and arrows.
     /// </summary>
     [Theory]
     [InlineData("melee-warrior", false)]
@@ -143,9 +144,10 @@ public sealed class CampHandGoodsTests
     [InlineData("warrior-archer", true)]
     public void Guard_WithTheBowOfItsOldJob_FleesBringsItHomeAndGuards(string role, bool bell)
     {
-        const decimal Zombie = 17_000;
+        const decimal Zombie = 20_500;
         FoundationSession session = Carrying(product: Bow);
         long bow = Held(session: session, id: Second, definition: Bow).Id;
+        CampReservesTests.Place(session: session, survivorId: Second, x: 9000);
         CampSafetyTests.Threat(session: session, id: "zombie", x: Zombie);
         if (bell)
         {
@@ -173,6 +175,7 @@ public sealed class CampHandGoodsTests
         Short(session: session, done: () => Doing(session: session, id: Second).kind == CampActivityKind.Guarding
                 && Hands(session: session, id: Second).Length > 0);
         CampSafetyTests.Position(session: session, id: Second).ShouldBeInRange(from: -4000, to: 4000);
+        CampSafetyTests.Intent(session: session, id: Second).ShouldBe(expected: 1);
         session.Inventory.CarriedBy(survivorId: Second).Any(predicate: item => RunCombatRefill.InHand(item: item)
                 && RunCombatRefill.Usable(item: item) && session.Definitions.Combat.Weapons.ContainsKey(
                         key: item.DefinitionId)).ShouldBeTrue();

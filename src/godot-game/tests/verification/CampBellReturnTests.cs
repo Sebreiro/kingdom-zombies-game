@@ -178,6 +178,12 @@ public sealed class CampBellReturnTests
 
         CampReservesTests.Place(session: session, survivorId: Second, x: -11_900);
         Calm(session: session);
+        for (int step = 0; Listed(session: session).Length > 1; step++)
+        {
+            step.ShouldBeLessThan(expected: 20, customMessage: "the others have 4 u to the stash and this one has 8 u");
+            CampHuntTests.Stepped(session: session, elapsed: 100);
+        }
+
         Hands(session: session, id: Second).ShouldBe(expected: [Club]);
         Alarm(session: session, sequence: 2);
         Listed(session: session).ShouldBe(expected: [Second]);

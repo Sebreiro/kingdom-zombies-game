@@ -17,6 +17,17 @@ internal sealed class FoundationHostAdmission
 
     internal Dictionary<int, FoundationAdmissionHistory> Admissions => _admissions;
 
+    /// <summary>
+    /// Gets what the session list says about joining the own session. "Available" means that the next guest gets a
+    /// place. A lost run is never "Full", because nobody can join it later either.
+    /// </summary>
+    internal string Availability => Session switch
+    {
+        { HasPlace: true } => "Available",
+        { Ended: false, IsFull: true } => "Full",
+        _ => "Unavailable",
+    };
+
     internal void ReceiveHost(int sender, FoundationEnvelope envelope)
     {
         RetireReplacedConnection(sender: sender);
@@ -174,8 +185,9 @@ internal sealed class FoundationHostAdmission
         if (Session?.AddParticipant(bindingId: binding, playerId: envelope.PlayerId, actorId: actor,
                 label: envelope.Label) != true)
         {
-            Refuse(sender: sender, hello: envelope,
-                    reason: "Full: this session already has four participants or reservations.");
+            Refuse(sender: sender, hello: envelope, reason: Session?.Ended == true
+                    ? "Ended: the run of this session is lost."
+                    : "Full: this session already has four participants or reservations.");
             return;
         }
 

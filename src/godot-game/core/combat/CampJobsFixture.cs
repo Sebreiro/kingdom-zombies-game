@@ -35,6 +35,48 @@ internal static class CampJobsFixture
         return session.UnderInventoryAuthority(action: root => root is not null && Fill(session: session, root: root));
     }
 
+    /// <summary>
+    /// Fills the camp of a fixture up to this number of people with the next recruits. Each one wears the clothes of
+    /// the start and has no job, and the stash loses nothing. Null when the content of the game does not allow it.
+    /// </summary>
+    internal static (RunPopulation population, RunInventory inventory, CampPeopleState people)? Join(
+            RunPublication root, int count)
+    {
+        RunPopulation population = root.Population;
+        RunInventory inventory = root.Inventory;
+        CampPeopleState people = root.Camp.People;
+        while (population.Ordinary().Length < count)
+        {
+            (string id, people) = RunCampPeople.NextRecruit(state: people);
+            if (population.Admit(survivor: Newcomer(definitions: root.Definitions, id: id)) is not { } admitted
+                    || Dress(inventory: inventory, definitions: root.Definitions, population: admitted, id: id)
+                            is not { } dressed)
+            {
+                return null;
+            }
+
+            (population, inventory) = (admitted, dressed);
+        }
+
+        return (population, inventory, people);
+    }
+
+    /// <summary>Puts a finished building, wall or tower with full health on its site.</summary>
+    internal static (RunCamp camp, RunWorld world) Stand(RunCamp camp, RunWorld world, RunDefinitions definitions,
+            CampStructure site, int tier)
+    {
+        decimal health = RunCampSites.TierOf(definitions: definitions, kind: site.Kind, tier: tier).MaximumHealth;
+        WorldPoint contact = RunCampSites.DefenseOf(world: world, id: site.Id)?.Contact
+                ?? new WorldPoint(x: site.X, y: world.Origin.Y + world.GroundContactSubunits);
+        var body = new WorldDefense(id: site.Id, contact: contact, completed: true, living: true,
+                isWall: site.Kind == SiteKind.Wall, health: health, maximum: health);
+        var building = new CampStructure(id: site.Id, kind: site.Kind, side: site.Side, x: site.X,
+                completedTier: tier, lastCompletedTier: tier, order: null);
+        return (camp.WithSites(sites: RunCampSites.WithStructure(state: camp.Sites, structure: building)),
+                world.WithDefenses(defenses: world.Defenses.RemoveAll(match: row => StringComparer.Ordinal.Equals(
+                        x: row.Id, y: site.Id)).Add(item: body)));
+    }
+
     // The first survivor with a job: the survivors before it are for the local player and three guests.
     private const int FirstWorker = 5;
 
@@ -55,28 +97,13 @@ internal static class CampJobsFixture
             }
         }
 
-        RunPopulation population = root.Population;
-        RunInventory inventory = root.Inventory;
-        CampPeopleState people = camp.People;
-        while (population.Ordinary().Length < People)
-        {
-            (string id, people) = RunCampPeople.NextRecruit(state: people);
-            if (population.Admit(survivor: Newcomer(definitions: root.Definitions, id: id)) is not { } admitted
-                    || Dress(inventory: inventory, definitions: root.Definitions, population: admitted, id: id)
-                            is not { } dressed)
-            {
-                return false;
-            }
-
-            (population, inventory) = (admitted, dressed);
-        }
-
-        return Employ(population: population, inventory: inventory, definitions: root.Definitions) is { } crew
+        return Join(root: root, count: People) is { } full && Employ(population: full.population,
+                inventory: full.inventory, definitions: root.Definitions) is { } crew
                 && RunInventoryRules.IsValid(inventory: crew.inventory, definitions: root.Definitions,
                         population: crew.population)
                 && session.Revisions.TryPublish(participants: root.Snapshot.Participants, world: world,
                         population: crew.population, inventory: crew.inventory,
-                        camp: camp.WithPeople(people: people));
+                        camp: camp.WithPeople(people: full.people));
     }
 
     /// <summary>Gets the level of a building in this camp, or null for a site that stays unbuilt.</summary>
@@ -88,22 +115,6 @@ internal static class CampJobsFixture
             SiteKind.Sawmill or SiteKind.Workshop => 1,
             _ => null,
         };
-    }
-
-    /// <summary>Puts a finished building with full health on its site.</summary>
-    private static (RunCamp camp, RunWorld world) Stand(RunCamp camp, RunWorld world, RunDefinitions definitions,
-            CampStructure site, int tier)
-    {
-        decimal health = RunCampSites.TierOf(definitions: definitions, kind: site.Kind, tier: tier).MaximumHealth;
-        WorldPoint contact = RunCampSites.DefenseOf(world: world, id: site.Id)?.Contact
-                ?? new WorldPoint(x: site.X, y: world.Origin.Y + world.GroundContactSubunits);
-        var body = new WorldDefense(id: site.Id, contact: contact, completed: true, living: true, isWall: false,
-                health: health, maximum: health);
-        var building = new CampStructure(id: site.Id, kind: site.Kind, side: site.Side, x: site.X,
-                completedTier: tier, lastCompletedTier: tier, order: null);
-        return (camp.WithSites(sites: RunCampSites.WithStructure(state: camp.Sites, structure: building)),
-                world.WithDefenses(defenses: world.Defenses.RemoveAll(match: row => StringComparer.Ordinal.Equals(
-                        x: row.Id, y: site.Id)).Add(item: body)));
     }
 
     private static RunSurvivor Newcomer(RunDefinitions definitions, string id)

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -20,8 +21,8 @@ namespace KingdomZombies.Core.Snapshot;
 /// <see cref="SnapshotPopulationRecords"/>, <see cref="SnapshotInventoryRecords"/> and
 /// <see cref="SnapshotCombatRecords"/>. The population and shared checks live in
 /// <see cref="SnapshotPopulationValidation"/>, the loot, combat, succession and receipt checks in
-/// <see cref="SnapshotHistoryValidation"/>. Version 2 is the version of amendment 17.9 (the camp buildings); a document
-/// of any other version is refused, and none is converted.
+/// <see cref="SnapshotHistoryValidation"/>. Version 2 is the first one with the camp buildings of amendment 17.9 and
+/// with the campaign; a document of any other version is refused, and none is converted.
 /// </summary>
 internal static class RunSnapshotCodec
 {
@@ -67,7 +68,8 @@ internal static class RunSnapshotCodec
                 inventory: inventory, combat: SnapshotCombatRecords.Restore(row: document.Combat),
                 loot: SnapshotCombatRecords.Restore(row: document.Loot),
                 succession: SnapshotPopulationRecords.Restore(row: document.Succession),
-                camp: RunCamp.Restore(data: document.Camp));
+                camp: RunCamp.Restore(data: document.Camp),
+                campaign: RestoreCampaign(document: document));
         ValidateRun(root: root, document: document);
         return (document, root);
     }
@@ -98,6 +100,7 @@ internal static class RunSnapshotCodec
             ItemReceipts = itemReceipts,
             Camp = RunCamp.Capture(camp: root.Camp),
             CampReceipts = campReceipts,
+            Campaign = RunCampaign.Capture(campaign: root.Campaign),
         };
     }
 
@@ -108,6 +111,11 @@ internal static class RunSnapshotCodec
         RespectNullableAnnotations = true,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     };
+
+    private static RunCampaign RestoreCampaign(RunSnapshotDocument document)
+    {
+        return RunCampaign.Restore(data: document.Campaign);
+    }
 
     private static void ValidateArrayEntries(JsonElement element)
     {
@@ -130,6 +138,7 @@ internal static class RunSnapshotCodec
 
     private static void ValidateRun(RunPublication root, RunSnapshotDocument document)
     {
+        ValidateCounters(document: document);
         var survivors = root.Population.Survivors
                 .ToDictionary(keySelector: survivor => survivor.Id, comparer: StringComparer.Ordinal);
         ValidatePopulation(root: root, survivors: survivors, issued: document.Population.IssuedBindings);
@@ -137,6 +146,7 @@ internal static class RunSnapshotCodec
         ValidateCombat(root: root, survivors: survivors);
         ValidateSuccession(root: root, document: document);
         RunCamp.Validate(root: root);
+        CampaignChecks.Validate(root: root);
         ValidateReceipts(root: root, document: document, survivors: survivors);
         Require(valid: ReferenceEquals(objA: root.Inventory, objB: RunQuickReferences.Invalidate(
                 inventory: root.Inventory, definitions: root.Definitions)), problem: "QUICK_REFERENCES");

@@ -20,7 +20,7 @@ public sealed class CampDefinitionsTests
     public void CampDefinitions_PackagedRun_ExposeTimeAndOpening()
     {
         var session = FoundationSession.CreateFromResources(sessionId: "run", playerId: "host",
-                actorId: "host-wire", read: ReadFixture);
+                actorId: "host-wire", secret: "run", read: ReadFixture);
         foreach (RunCampDefinitions camp in new[] { session.Definitions.Camp, RunDefinitions.Default.Camp })
         {
             camp.Time.DaylightMilliseconds.ShouldBe(expected: 600000m);
@@ -43,6 +43,8 @@ public sealed class CampDefinitionsTests
             "content/config/run.json", "content/config/combat.json", "content/config/food-wildlife.json",
             "content/config/time.json", "content/config/jobs.json", "content/config/map-sites.json",
             "content/config/structures.json", "content/config/towers.json", "content/config/buildings.json",
+            "content/config/zombies.json", "content/config/zombie-loot.json",
+            "content/config/zombie-progression.json", "content/config/portals-assaults.json",
         ]);
     }
 
@@ -57,8 +59,9 @@ public sealed class CampDefinitionsTests
         string run = "content/config/run.json";
         InvalidDataException missing = Should.Throw<InvalidDataException>(actual: () =>
                 FoundationSession.CreateFromResources(sessionId: "run", playerId: "host", actorId: "host-wire",
-                        read: (candidate, limit) => StringComparer.Ordinal.Equals(x: candidate, y: time) ? null
-                                : ReadFixture(path: candidate, limit: limit)));
+                        secret: "run", read: (candidate, limit) =>
+                                StringComparer.Ordinal.Equals(x: candidate, y: time) ? null
+                                        : ReadFixture(path: candidate, limit: limit)));
         missing.Message.ShouldContain(expected: "RUN_DEFINITION_INVALID " + time + ": bytes");
         RejectChange(path: time, original: "\"daylightSeconds\": 600", changed: "\"daylightSeconds\": 600.001",
                 field: "daylightSeconds");
