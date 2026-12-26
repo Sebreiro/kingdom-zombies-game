@@ -4,16 +4,16 @@ This page holds the runs at the end of phase 8 on the Windows development PC. Ev
 
 ## Current status
 
-**Declared, not run yet (2026-12-26).** No row of the selection has a result on this page. No game window of this phase has been opened. The checks without a window wait until another session has finished its window tests on this PC.
+**Declared, not run yet (2026-12-26).** No row of the selection has a result on this page. No game window of this phase has been opened. The first part of the checks without a window comes next, then the rows with a window, then the rest.
 
 ## Declaration
 
-Written and committed before the first run.
+Written and committed before the first run. The commit after it changed only the order of step 4a.
 
 | Point | Value |
 | --- | --- |
 | Reviewed commit | `115872090f98d36a011a00ff1d1e56d2da4ebf83`, clean in round 7 of [08-REVIEW](08-REVIEW.md) |
-| Tested commit of the checks without a window | The commit that adds this page. The record of each run names its full ID. Since the reviewed commit only `.planning/` changed |
+| Tested commit of the checks before the windows | The commit that sets the order below. The record of each run names its full ID. Since the reviewed commit only `.planning/` changed |
 | Base | `origin/dev` at `cf1eecf0060a292945feb90b9fd57b90cee6e2ad`, fetched on 2026-12-26. It is also the merge base |
 | Changed files outside `.planning/` | 561 |
 | Selection | `select` of the [catalog](../../../src/godot-game/tools/game-tests/catalog.cjs) with `phase-end`, phase 8 and all files that differ from the base. Printed without running it |
@@ -39,7 +39,11 @@ All 39 active rows of owner 8 are selected: 18 without a window (as phase baseli
 
 ### Step 4a: checks without a window
 
-One `check.cjs` at a time, all on one commit, in this order. The minutes come from earlier runs of this phase; those with "about" are estimates.
+One `check.cjs` at a time in this worktree. The minutes come from earlier runs of this phase; those with "about" are estimates.
+
+**The order was changed on 2026-12-26 before the first run.** Step 4a has two parts now, one before and one after the rows with a window. The desktop is free of people only at night. The content cases and `verification.rules` need a quiet PC, and at this time another session runs its own checks beside this one. The rows with a window start only when every row of the first part passed and the review is closed. No row was added or taken out.
+
+**Before the windows:**
 
 | Order | Rows | Count | Minutes |
 | --- | --- | --- | --- |
@@ -48,17 +52,25 @@ One `check.cjs` at a time, all on one commit, in this order. The minutes come fr
 | A3 | `camp.headless` with its LAN rows | 15 | 9 |
 | A4 | `survivors.headless` and `survivors.packaged` | 8 | 5 |
 | A5 | `verification.docs`, `.pins`, `.runner`, `.state`, `.engine` | 5 | about 15 |
-| A6 | `verification.rules`, alone. It holds the architecture and namespace rules | 1 | about 80 |
-| A7 | `gameplay-checks.core` and `gameplay-checks.runner` | 6 | 3 |
-| A8 | `lan-checks.core`, `.adapters`, `.network` and `.runner` | 19 | 8 |
+| A6 | `gameplay-checks.core` and `gameplay-checks.runner` | 6 | 3 |
+| A7 | `lan-checks.core`, `.adapters`, `.network` and `.runner` | 19 | 8 |
+| | **Sum** | **75** | **about 70** |
+
+**After the windows, on a quiet PC:**
+
+| Order | Rows | Count | Minutes |
+| --- | --- | --- | --- |
+| A8 | `verification.rules`, alone | 1 | about 80 |
 | A9 | 16 selected content rows: 6 `asset-pipeline.data`, 4 `.text`, 4 `.animation`, 2 `.appearance` | 16 | about 15 |
-| | **Sum** | **92** | **about 165** |
+| | **Sum** | **17** | **about 95** |
 
 Not part of the selection, but asked for by plans 08-40 and 08-41:
 
-- `asset-pipeline.layouts.camp`, `.layouts.map-warnings` and `.content.census` run together with A9. Plan 08-41 wants all 13 content cases on the final commit, and the selection holds only 10 of them.
-- `asset-bindings.cjs --check`, `edge-check.cjs` for 06, 07 and 08, and the self-tests of the drivers and tools.
-- The step cost of `retreat-morning` (limit 16 ms), and the time of `defenders`, `archetypes`, `retreat`, `defeat` and `lan.waves` against their allowances. An allowance is at least 1.4 times the slowest pass.
+- Before the windows: `ArchitectureRuleTests` and `NamespaceRuleTests` once from the built test DLL (about 8 minutes), because `verification.rules`, which holds them, comes late. Also `asset-bindings.cjs --check`, `edge-check.cjs` for 06, 07 and 08 after the strict build, and the self-tests of the drivers and tools.
+- After the windows: `asset-pipeline.layouts.camp`, `.layouts.map-warnings` and `.content.census` together with A9. Plan 08-41 wants all 13 content cases, and the selection holds only 10 of them.
+- After the windows: the step cost of `retreat-morning` (limit 16 ms), and the time of `defenders`, `archetypes`, `retreat`, `defeat` and `lan.waves` against their allowances where the PC was too busy before. An allowance is at least 1.4 times the slowest pass.
+
+A failure that is only a time limit is repeated once alone, because another session loads the PC. Both results stay on this page. A row that finds the desktop locked by another session runs later.
 
 ### Step 4b and step 5: rows with a window
 
@@ -116,7 +128,7 @@ These rows were unsteady once. They have no excuse; the list only helps to find 
 | `basic.headless` | `EBUSY` on `preferences.json` once | Repaired by #40 |
 | `survivors.packaged` | Its waits did not follow the order of the game | Repaired in round 3 of the review; no limit changed |
 | `asset-pipeline.text.compatibility` | Came near the 60 s limit of one engine part on a busy PC | Runs only on a quiet PC |
-| `verification.rules` | No complete valid run in this phase yet. The architecture and namespace rules passed alone on `0d65cccf` | A6 is the first complete run |
+| `verification.rules` | No complete valid run in this phase yet. The architecture and namespace rules passed alone on `0d65cccf` | A8 is the first complete run |
 
 ## Runs
 
