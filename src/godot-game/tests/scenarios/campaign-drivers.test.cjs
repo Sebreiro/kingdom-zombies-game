@@ -1961,11 +1961,31 @@ test('FarSteps_SilentOrWrongCount_Violates', () => {
   refuses(farSteps, ({rows}) => { rows[1].Far[0].Way = 29_000; }, /^no zombie without a figure was heard$/);
 });
 
-// Each entry of `rows` is one audit row: the zombies with their places. The player stands at 0.
+// `Zombies` are followed in small steps from 1000 on: each entry of `ways` is the way of a zombie in one record.
+const smallSteps = (ways, Steps = () => [], size = 100) => ({rows: ways.map((way, index) => ({Elapsed: 1000 + index * size,
+  Heard: Object.keys(way).length, Far: Object.entries(way).map(([Id, Way]) => ({Id, Way})), Steps: Steps(index)}))});
+
+test('FarSteps_SilentOnTheWayIntoView_ViolatesAlsoWhenAnotherIsHeard', () => {
+  const {farSteps} = headless;
+  const runner = Array.from({length: 26}, (_, index) => 37_600 - index * 270);
+  const both = runner.map(way => ({'zombie-000004': way, 'zombie-000002': way + 400, 'survivor-000009': way}));
+  const other = () => ['zombie-000002'];
+  assert.equal(farSteps(smallSteps(both, other)), 'zombie-000004 came near without a step at 2200');
+  assert.equal(farSteps(smallSteps(both, index => index < 11 ? other() : ['zombie-000002', 'zombie-000004'])), null,
+    'its first step came late, but not too late');
+  assert.equal(farSteps(smallSteps(both.slice(0, 11), other)), null, 'killed before its step');
+  assert.equal(farSteps(smallSteps(both, other, 300)), null, 'a long step of the game makes no sound');
+});
+
+// Each entry of `rows` is one audit row: the zombies with their places. The player stands at 0. `heardAt` is the last
+// row before a step is heard, and `openTo` the row at which the time is over.
 async function followed(rows, {heardAt = Infinity, openTo = Infinity} = {}) {
   let next = 0;
   const waits = [];
-  const row = () => ({Zombies: Object.entries(rows[next++]).map(([Id, X]) => ({Id, X}))});
+  const row = () => {
+    assert(next < rows.length, 'nothing ends the watch');
+    return {Zombies: Object.entries(rows[next++]).map(([Id, X]) => ({Id, X}))};
+  };
   await headless.followSteps({own: 0, heard: () => next > heardAt, open: () => next < openTo,
     wait: async fits => {
       for (;;) {
@@ -1978,14 +1998,31 @@ async function followed(rows, {heardAt = Infinity, openTo = Infinity} = {}) {
 }
 
 test('FollowSteps_ZombieKilledBeforeItsStep_TakesTheNext', async () => {
-  const rows = [{a: 40_000, b: 48_000}, {a: 35_900, b: 45_000}, {a: 35_600, b: 44_800}, {b: 44_600}, {b: 36_100},
-    {b: 35_900}, {b: 35_700}, {b: 35_500}];
-  assert.deepEqual(await followed(rows, {heardAt: 6}), {read: 7, waits: [1, 5]});
+  const rows = [{a: 40_000, b: 48_000}, {a: 37_900, b: 45_000}, {a: 37_600, b: 44_800}, {b: 44_600}, {b: -38_100},
+    {b: -37_900}, {b: -37_700}, {b: -37_500}];
+  assert.deepEqual(await followed(rows, {heardAt: 6}), {read: 7, waits: [1, 5]}, 'on either side');
 });
 
-test('FollowSteps_ZombieInViewWithoutAStep_EndsTheWatch', async () => {
-  const rows = [{a: 35_900, b: 48_000}, {a: 31_100, b: 47_000}, {a: 30_900, b: 46_000}, {b: 35_000}];
-  assert.deepEqual(await followed(rows), {read: 3, waits: [0]}, 'the silent zombie does not get a second chance');
+// The audit rows of a real run after the archers killed its first zombie at 45 s. They shot each later one on the right
+// at about 36,000. A step on the left was heard at 75,969, after the row at 75,962.
+test('FollowSteps_ArchersKillEveryZombieOnTheRight_EndsWithTheStepOnTheLeft', async () => {
+  const rows = [{}, {b: 48_322}, {b: 46_787}, {b: 44_054}, {b: 42_091}, {b: 40_264}, {b: 40_105}, {b: 38_474}, {b: 38_320},
+    {b: 36_652}, {b: 36_485}, {}, {}, {}, {}, {h: 48_377}, {h: 47_834}, {h: 44_854}, {a: -46_852, h: 41_597},
+    {a: -43_598, h: 38_344}, {a: -40_355}, {a: -36_810, f: 48_719}, {a: -33_546, f: 46_906}, {a: -33_257, f: 46_745},
+    {f: 45_097}, {f: 43_286}, {f: 42_971}, {f: 41_317}, {f: 41_158}, {c: -47_276, f: 39_518}, {c: -44_017, f: 37_708},
+    {c: -43_725, f: 37_546}, {c: -40_463}, {c: -37_215}, {c: -33_975}, {}, {}];
+  assert.deepEqual(await followed(rows, {heardAt: 34}), {read: 35, waits: [9, 21, 30, 33]});
+});
+
+test('FollowSteps_StepOrTimeDuringTheWait_EndsTheWait', async () => {
+  const far = Array.from({length: 6}, () => ({a: 45_000}));
+  assert.deepEqual(await followed(far, {heardAt: 3}), {read: 4, waits: [3]}, 'a step that no audit row shows');
+  assert.deepEqual(await followed(far, {openTo: 4}), {read: 4, waits: [3]}, 'the time is over');
+});
+
+test('FollowSteps_ZombieInView_LooksForTheNext', async () => {
+  const rows = [{a: 35_900, b: 48_000}, {a: 31_100, b: 47_000}, {a: 30_900, b: 46_000}, {b: 35_000}, {b: 34_900}];
+  assert.deepEqual(await followed(rows, {heardAt: 4}), {read: 5, waits: [0, 3]}, 'farSteps refuses the silent one');
   assert.deepEqual(await followed(rows, {heardAt: 1}), {read: 2, waits: [0]}, 'a step ends the watch');
 });
 

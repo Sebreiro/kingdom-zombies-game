@@ -2058,11 +2058,29 @@ async function defenders(state) {
 // the legs of everybody up to 48 u, so that his steps are heard. Between the limits the record is not exact enough.
 const [FigureFrom, FigureTo, HearFrom, HearTo] = [27_000, 31_000, 47_000, 49_000];
 // The step of a zombie ends at about 38 u.
-const HeardWay = 36_000;
+const HeardWay = 38_000;
+const walksInHearing = way => way >= FigureTo && way <= HeardWay;
 const zombieStep = id => 'zombie.step:' + id;
 // `Far` holds everybody alive without a figure for sure or perhaps, with his way to the camera. `Heard` is how many the
 // game followed, and `Steps` the zombies whose steps are among the newest sounds.
 const heardFar = rows => rows.some(({Far, Steps}) => Far.some(({Id, Way}) => Way >= FigureTo && Steps.includes(Id)));
+// The first zombie that came nearer by SilentWay in small steps of the game, while no step of it was among the newest
+// sounds. In the slowest measured case a step was heard after 820. A foot that comes down in a longer step of the game
+// than SteadyMs makes no sound (RigMotion.Since), so such a zombie, or one that dies earlier, proves nothing.
+const [SilentWay, SteadyMs] = [3000, 250];
+function silentWalker(rows) {
+  const walks = new Map();
+  for (const {Elapsed, Far, Steps} of rows) {
+    for (const {Id, Way} of Far.filter(({Id}) => Id.startsWith('zombie-'))) {
+      const walk = walks.get(Id);
+      if (!walk || !walksInHearing(Way) || Steps.includes(Id) || Elapsed - walk.at > SteadyMs) {
+        walks.set(Id, {from: Math.min(Way, HeardWay), at: Elapsed});
+      } else if (walk.from - Way >= SilentWay) return Id + ' came near without a step at ' + Elapsed;
+      else walk.at = Elapsed;
+    }
+  }
+  return null;
+}
 const farSteps = judge({rows: [{Elapsed: 'number', Heard: 'number', Far: maybeEmpty({Id: 'text', Way: 'number'}),
   Steps: maybeEmpty('text')}]}, ({rows}) => {
   const wrong = first(rows, ({Elapsed, Heard, Far}) => {
@@ -2071,19 +2089,18 @@ const farSteps = judge({rows: [{Elapsed: 'number', Heard: 'number', Far: maybeEm
       ? Heard + ' far characters were followed at ' + Elapsed + ', not ' + least + ' to ' + Far.length : null;
   });
   if (wrong) return wrong;
-  return heardFar(rows) ? null : 'no zombie without a figure was heard';
+  return silentWalker(rows) ?? (heardFar(rows) ? null : 'no zombie without a figure was heard');
 });
-// Follows the zombies through the ground where they are heard and have no figure, until a step was heard. An archer can
-// kill one before its first step ends; then the next one counts. A zombie that comes into view without a step ends the
-// watch at once, and farSteps refuses the rows. `wait` gives the first audit row that fits, `watch` the next one.
+// Follows the zombies of both sides through the ground where they are heard and have no figure, until a step was heard or
+// the time is over. Archers can kill one before its first step ends; then the next one counts. A step can also be heard
+// while no audit row shows anybody there, so the wait asks for it too. Whether one of them was silent, farSteps says.
+// `wait` gives the first audit row that fits, `watch` the next one.
 async function followSteps({own, wait, watch, heard, open}) {
-  const hears = ({X}) => X - own >= FigureTo && X - own <= HeardWay;
-  while (!heard() && open()) {
-    let row = await wait(({Zombies}) => Zombies.some(hears));
-    const ids = row.Zombies.filter(hears).map(({Id}) => Id);
-    const followed = ({Id}) => ids.includes(Id);
-    while (!heard() && open() && row.Zombies.some(zombie => followed(zombie) && hears(zombie))) row = await watch();
-    if (row.Zombies.some(zombie => followed(zombie) && zombie.X - own < FigureTo)) return;
+  const over = () => heard() || !open();
+  const near = ({Zombies}) => Zombies.some(({X}) => walksInHearing(Math.abs(X - own)));
+  while (!over()) {
+    let row = await wait(entry => over() || near(entry));
+    while (!over() && near(row)) row = await watch();
   }
 }
 // Every carcass on the ground is drawn, and in a layer above the one of a stain (EffectLedger.StainLayer).
