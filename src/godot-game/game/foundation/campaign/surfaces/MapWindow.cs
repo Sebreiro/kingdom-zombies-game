@@ -132,8 +132,8 @@ internal sealed class MapWindow : IDisposable
         Theme theme = _art.Theme;
         _painter.Digits = theme.GetFont(name: "font", themeType: "Heading");
         InventoryModelRect frame = _layout.Bounds(root: _context.Root);
-        Panel panel = _layout.Surface(parent: _context.Root, name: "CampaignMap", frame: frame, opacity: 0.88f,
-                theme: theme);
+        Panel panel = _layout.Surface(parent: _context.Root, name: "CampaignMap", frame: frame,
+                opacity: MapLayout.Opacity, theme: theme);
         panel.Theme = theme;
         panel.ZIndex = 50;
         panel.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;

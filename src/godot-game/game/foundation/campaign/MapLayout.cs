@@ -9,6 +9,9 @@ namespace KingdomZombies.Foundation.Campaign;
 /// </summary>
 internal sealed record MapLayout
 {
+    /// <summary>The backing of the frame lets nothing of the world through, no label and no light place.</summary>
+    internal const float Opacity = 1;
+
     /// <summary>The header with the title and the button. It never moves.</summary>
     internal const int HeaderTop = 4;
     internal const int HeaderBottom = 46;

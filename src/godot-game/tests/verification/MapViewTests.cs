@@ -23,6 +23,15 @@ namespace KingdomZombies.Verification.Tests;
 [Trait("Tier", "1")]
 public sealed class MapViewTests
 {
+    /// <summary>
+    /// Nothing of the world shows through the open map. Its text would mix with the label of the own player.
+    /// </summary>
+    [Fact]
+    public void OpenMap_Backing_IsOpaque()
+    {
+        MapLayout.Opacity.ShouldBe(expected: 1);
+    }
+
     /// <summary>One explored span, one known portal and two players come out as they are in the public world.</summary>
     [Fact]
     public void MapTracer_PublicWorld_GivesTerrainPortalAndPlayer()

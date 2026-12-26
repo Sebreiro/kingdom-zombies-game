@@ -340,7 +340,7 @@ An explored place stays explored when players leave or switch survivors. Watchin
 
 ### Expanded map (UA-3, UA-4, UA-5)
 
-Frame: a `Surface` at (24, 112, 1232, 528), with the HUD and the strip around it. It is no full screen (U-49). Positions below are inside this frame. The map x is `616 + 1.9 × u`.
+Frame: a `Surface` at (24, 112, 1232, 528), with the HUD and the strip around it. It is no full screen (U-49). Its backing is opaque: the bright label of the own player and the figures shone through at 0.88. Positions below are inside this frame. The map x is `616 + 1.9 × u`.
 
 | Part | y | Content |
 | --- | --- | --- |
