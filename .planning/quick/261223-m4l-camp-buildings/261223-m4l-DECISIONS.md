@@ -552,3 +552,19 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** leave it; show a number; or show one label for people who stand together.
 - **Chosen:** One label for people whose labels would cover each other, for "Danger" and for "Nightfall". Somebody farther away keeps an own label.
 - **Follow-up:** none.
+
+## U-70: Three campaign scripts that did not fit the merged camp
+- **Step:** complete run of the merged game
+- **Kind:** verification
+- **Question or problem:** `campaign.headless` failed in three of 18 cases. The recordings show a fault of the script in each one, not of the game. In `archetypes` the player of the script walked for 20 s to a place for his bow while new zombies came to the same place, and died. In `assault` the arrow for the wounded one hit a former worker with armor, so the wound was half as deep as the script expects. In `lan.exploration` four players need seven survivors one after the other, and a new camp has six (8 before the creator set the six places of the main building).
+- **Options:** loosen the expected results; or correct the steps of the scripts.
+- **Chosen:** Correct the steps. The player stops a walk when a zombie comes near the way. A person with armor gets a second arrow, and the expected wound allows for the armor. The host buys one recruit for the place of the dead survivor. What the cases prove about the game stays the same.
+- **Follow-up:** none.
+
+## U-71: A test player that stepped over its goal comes back
+- **Step:** complete run of the merged game
+- **Kind:** verification
+- **Question or problem:** `camp.headless.clearing` failed once. A build that I started at the same time stopped the game for half a second. In this pause the player of the script passed the whole goal of 1,000 subunits, and the script only waited for a place inside the goal. So the player walked on until the time limit.
+- **Options:** only repeat the case; or also correct the script.
+- **Chosen:** Correct the script and repeat the case. A walk now ends at or behind the goal, and the next attempt comes back from there. The goal stays the same. No build runs at the same time as the remaining tests.
+- **Follow-up:** none.
