@@ -850,6 +850,35 @@ test('RefusedInPrompt_NoWordOrLessMoney_IsAViolation', () => {
   assert.match(window.refusedInPrompt([before, told], 'campaign.rally.blocked.returning'), /no draw says/, 'another reason');
 });
 
+// The notice of RallyPanel: a label of its text width in the slot at (24, 76).
+function noticeDraw(change = () => {}) {
+  return changed('lanRefused', (draw, at) => {
+    draw.controls = draw.controls.filter(entry => entry.path !== paths.rally && !entry.path.startsWith(paths.rally + '/'));
+    const box = {left: 24, top: 76, right: 354, bottom: 112};
+    draw.controls.push({...at('RunHud/Health/Value'), path: paths.rallyNotice, x: 189, y: 94, width: 330, height: 36, z: 52,
+      drawn: box, text: rendered.copy('campaign.rally.recall-failed', {reason: rendered.copy('campaign.rally.blocked.reach')})});
+    change(draw, wanted => draw.controls.find(entry => entry.path === wanted));
+  });
+}
+test('RefusedInSlot_NoNoticeOrOpenPrompt_IsAViolation', () => {
+  const judge = change => window.refusedInSlot(noticeDraw(change), 'campaign.rally.blocked.reach');
+  assert.equal(judge(), null);
+  assert.equal(noticeDraw().controls.at(-1).text, 'Squad not recalled: You are out of reach.');
+  assert.match(window.refusedInSlot(recorded.lanRefused, 'campaign.rally.blocked.reach'), /prompt still shows/);
+  assert.match(judge(draw => { draw.controls.pop(); }), /slot is empty/);
+  assert.match(judge((draw, at) => { at(paths.rallyNotice).text = 'Squad not sent.'; }), /says "Squad not sent\."/);
+  assert.match(judge((draw, at) => { at(paths.rallyNotice).clipped = true; }), /is cut/);
+  assert.match(judge((draw, at) => { move(at(paths.rallyNotice), 0, 40); }), /leaves its slot/);
+  assert.match(judge((draw, at) => { at(paths.rallyNotice).height = 80; }), /leaves its slot/, 'three lines');
+  // The slot may lie over its neighbours in the HUD and over nothing else.
+  assert.equal(uncovered(noticeDraw()), null);
+  assert.match(uncovered(noticeDraw((draw, at) => { move(at(paths.rallyNotice), 0, -40); })), /RallyNotice covers RunHud\//);
+  assert.match(uncovered(noticeDraw((draw, at) => { at(paths.rallyNotice).width = 1400; })), /RallyNotice covers/);
+  assert.match(sourceFile('RallyPanel.cs'), /_slot = new\(x: 24, y: 76, width: 580, height: 36\)/);
+  const reasons = sourceFile('RallyText.cs');
+  assert(reasons.includes('"OutOfReach" => "campaign.rally.blocked.reach"'));
+});
+
 test('GuestCard_ContinueButton_IsAViolation', () => {
   const judge = change => window.guestCard(changed('lanGuestCard', change));
   assert.equal(window.guestCard(recorded.lanGuestCard), null);
@@ -1098,6 +1127,65 @@ test('ContestedSend_TwoPlayers_PressInAFixedOrder', async t => {
   await t.test('a road that was held too long fails', async () => {
     await assert.rejects(contestWorld({limit: true}).contest(), /CAMPAIGN_ROAD held/);
   });
+});
+
+// A guest who walks away from the rally. His window shows nothing new while the road is held. `status` is the answer of
+// the host, and `stays` keeps the guest at his place.
+test('RefusedAway_HeldRoad_AnswersAfterTheWay', async t => {
+  const visit = async ({status = 'OutOfReach', stays = false, blind = false} = {}) => {
+    const world = {held: false, x: -17_500, walks: false, asked: false, calls: []};
+    const sees = role => role === 'host' || !world.held;
+    const draw = ({role}) => {
+      if (world.walks && !stays) world.x += 100;
+      const near = world.seen === undefined || sees(role) ? world.x < -17_000 : world.seen;
+      if (role === 'guest-1') world.seen = near;
+      const shows = near || role === 'host';
+      const text = rendered.copy(world.asked && !blind ? 'campaign.rally.recalling' : 'campaign.rally.recall');
+      return {drawFrame: 1, focused: true, controls: shows ? [{path: paths.rallyOffer, visible: true, text}] : [], input: {
+        campaign: {Rally: shows ? {State: 'Out', Price: 0} : null}, survivors: {Views: {status: {Header: {Hud:
+        {Money: 5}}}}}}};
+    };
+    const stub = {...rendered, last: draw, focus: async (state, peer) => draw(peer), look: async () => {},
+      press: async (state, peer, code, down) => { world.walks = down; world.calls.push(down ? 'walk' : 'stand'); },
+      tap: async () => { world.asked = true; world.calls.push('E at ' + world.x); }};
+    const until = async (peer, rule, label) => {
+      for (let count = 0; count < 50; count++) {
+        const now = draw(peer);
+        if (rule(now.input, now)) return now;
+      }
+      throw new Error('RENDERED_DEADLINE ' + label);
+    };
+    const [headless, real] = [require('./survivors-headless.cjs'), require('./campaign-headless.cjs')];
+    const {helpers} = loadWith(lanFile, {'./survivors-rendered.cjs': stub,
+      './survivors-headless.cjs': {...headless, helpers: {...headless.helpers, receipt: async () =>
+        ({runAction: {status}})}},
+      './campaign-headless.cjs': {...real, helpers: {...real.helpers, reading: () => ({brief: {Survivor: {Id: 'g'}},
+        world: {Actors: [{Id: 'g', X: world.x}], Rallies: [{Id: 'left.rally', X: -20_000, State: 'Out'}]}})}},
+      './campaign-solo.cjs': {helpers: {...driver.helpers, after: until, takesKey: now => now.controls.length > 0,
+        refusedInSlot: () => null, shot: async (state, peer) => {
+          world.calls.push('picture');
+          return {draw: draw(peer)};
+        }}}});
+    const road = {hold() { world.held = true; world.calls.push('hold'); }, release() {
+      if (world.held) world.calls.push('release');
+      world.held = false;
+      return 700;
+    }};
+    try { return {world, ...await helpers.refusedAway({}, {role: 'host'}, {role: 'guest-1'}, road)}; }
+    catch (error) {
+      assert(!world.held && !world.walks, 'the road is open and no key is down');
+      throw error;
+    }
+  };
+  await t.test('he asks outside the reach, and the answer comes after the release', async () => {
+    const {world, heldMs, status, place} = await visit();
+    assert.deepEqual(world.calls.map(call => call.replace(/ at .*/, '')), ['hold', 'walk', 'stand', 'E', 'release', 'picture']);
+    assert(place > -16_500 && Number(world.calls[3].slice(5)) > -16_500);
+    assert.deepEqual([heldMs, status], [700, 'OutOfReach']);
+  });
+  await t.test('a guest who does not move', () => assert.rejects(visit({stays: true}), /the guest leaves the rally/));
+  await t.test('a request that does not go', () => assert.rejects(visit({blind: true}), /is on its way/));
+  await t.test('an accepted recall', () => assert.rejects(visit({status: 'Accepted'}), /CAMPAIGN_CONTEST guest Accepted/));
 });
 
 test('OpenRoad_WhileHeld_KeepsTheOrder', async t => {
@@ -1821,7 +1909,7 @@ test('RowFiles_EachJudge_IsCalled', async t => {
       quietDestruction: 1, keyIgnored: 1, dropKept: 1, defeatTakesInput: 1, noticeBox: 1, crossBesideCard: 1,
       controlsShown: 1, flashSeen: 1, beamRight: 1},
     [lanFile]: {tokensSpread: 1, requireMaps: 4, requireMarkers: 1, mapKept: 1, crowdTimes: 1, nightSound: 1,
-      refusedInPrompt: 1, wordGone: 1, spectatorFocus: 1},
+      refusedInPrompt: 1, refusedInSlot: 1, wordGone: 1, spectatorFocus: 1},
   };
   for (const [file, expected] of Object.entries(wanted)) {
     await t.test(path.basename(file), () => {

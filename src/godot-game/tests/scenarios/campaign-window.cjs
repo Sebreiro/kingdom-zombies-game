@@ -130,6 +130,7 @@ const closers = /\/(?:Close|CloseCamp|CloseSite|CloseInventory|CampTab_[^/]+|Scr
 // the top and the bottom row. The open map may cover the world, and the victory card may cover the middle of a panel
 // but no button that closes it and no tab. The defeat screen covers everything, so only its own controls are judged.
 const InheritedRows = 112;
+const SlotNeighbours = {left: 24, top: 55, right: 628, bottom: 112};
 // The layer of the ordinary HUD (HudPaneCover.HudLayer). Trees, portals and ruins stand below it.
 const HudLayer = 15;
 const [laneName, LaneNameWidth] = [/^CampaignMap\/Body\/Picture\/Player_\d+$/, 240];
@@ -165,8 +166,11 @@ function uncovered(draw) {
   if (behind) return behind.path + ' lies behind the things of the world';
   for (const root of mine.filter(entry => !entry.path.includes('/'))) {
     // The contract lets the open map cover the rows of the roster that reach below y 112.
-    const beside = root.path !== paths.map ? kept : kept.filter(entry => !(/^Roster\//.test(entry.path)
-      && extent(entry).bottom > InheritedRows));
+    // The notice slot belongs to the interface contract. It lies over the lines of stamina, load and speed
+    // for two seconds.
+    const beside = root.path === paths.rallyNotice ? kept.filter(entry => !(entry.path.startsWith('RunHud/')
+      && within(extent(entry), SlotNeighbours))) : root.path !== paths.map ? kept
+      : kept.filter(entry => !(/^Roster\//.test(entry.path) && extent(entry).bottom > InheritedRows));
     const others = root.path === paths.card ? [...kept, ...shown.filter(entry => closers.test(entry.path))]
       : [...beside, ...mine.filter(entry => entry !== root && !entry.path.includes('/') && entry.path !== paths.card)];
     const hit = others.find(entry => crossing(edges(root), extent(entry) ?? edges(root)));
@@ -1582,6 +1586,20 @@ function refusedInPrompt(draws, reason) {
   return textFits(told, [paths.rallyMessage, paths.rallyOffer]);
 }
 
+// The refusal of a player who has left the rally: the prompt is gone, and the notice slot has the whole text in one or
+// two lines.
+function refusedInSlot(draw, reason) {
+  if (found(draw, paths.rally)) return 'the prompt still shows';
+  const notice = found(draw, paths.rallyNotice);
+  if (!notice) return 'the notice slot is empty';
+  const wanted = copy('campaign.rally.recall-failed', {reason: copy(reason)});
+  if (notice.text !== wanted) return 'the notice says "' + notice.text + '" and not "' + wanted + '"';
+  if (notice.clipped !== false || !extent(notice)) return 'the notice is cut';
+  const [box, TwoLines] = [edges(notice), 60];
+  return within(box, {...NoticeSlot, bottom: NoticeSlot.top + TwoLines}) && box.left < NoticeSlot.left + 1
+    && box.top < NoticeSlot.top + 1 ? null : 'the notice leaves its slot';
+}
+
 // The word of a refusal goes when the player leaves the rally. It would go by itself 6 s after it came (RallyPrompt), so
 // a return after that time shows nothing.
 const RefusalMs = 6000;
@@ -1634,7 +1652,7 @@ function spectatorFocus(before, later) {
 
 module.exports = {
   cueRow, nightSound, behind, present, PresentMs, SettledMs, tokensSpread, playersOf, tokenPlaces, tokenMark, rosterFits,
-  rosterBottom, mapKept, mapRow, refusedInPrompt, wordGone, RefusalMs, guestCard, cardBesideSpectator, cardBelowNotice,
+  rosterBottom, mapKept, mapRow, refusedInPrompt, refusedInSlot, wordGone, RefusalMs, guestCard, cardBesideSpectator, cardBelowNotice,
   spectatorChoice, spectatorFocus,
   middle, above, reachable, cardAbove, openFacts, defeatTakesInput, paths, sources, eye, windowIo, MapKey,
   SubunitsPerUnit, Strip, Band, visible, found, extent, fullScreen, surface, survivorOf, pixelsOf, mapX, uncovered,

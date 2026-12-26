@@ -269,7 +269,7 @@ async function openRoad(port, limitMs = HoldMs, clock = Date.now) {
 
 const [Rally, FirstPortal, SquadSize, SendKind, RecallKind] = ['left.rally', 'left.portal.1', 8, 'camp-assault',
   'camp-recall'];
-const SquadOut = 'campaign.rally.blocked.out';
+const [SquadOut, OutOfReach] = ['campaign.rally.blocked.out', 'campaign.rally.blocked.reach'];
 const offer = peer => run.last(peer).input.campaign.Rally;
 const purse = peer => money(run.last(peer).input) ?? 0;
 
@@ -320,6 +320,39 @@ async function contestedSend(state, host, guest, road) {
   if (lost.status !== 'SquadOut') throw new Error('CAMPAIGN_CONTEST guest ' + lost.status);
   for (const side of [won, lost]) delete side.answer;
   return {won, lost, mark};
+}
+
+// A recall whose answer comes when the player has left the rally. While the road is held the guest walks out of the
+// reach of the rally, but his window still shows the offer at his old place. The host refuses his E, and this answer
+// comes after the states that show him away. So the prompt goes first and the refusal has only the notice slot.
+const OutsideReach = 3500;
+async function refusedAway(state, host, guest, road) {
+  const {Id} = reading(guest).brief.Survivor;
+  const {X} = base.rallyOf(reading(host).world, Rally);
+  const place = () => reading(host).world.Actors.find(actor => actor.Id === Id).X;
+  await turn(state, guest, () => after(guest, (row, draw) => draw.focused && takesKey(draw)
+    && offer(guest).State === 'Out', 'the recall of the guest', 0));
+  await run.look(state, guest, key.right);
+  let asked, heldMs;
+  road.hold();
+  try {
+    await run.press(state, guest, key.right, true);
+    try { await after(host, () => place() > X + OutsideReach, 'the guest leaves the rally', 0, 3000); }
+    finally { await run.press(state, guest, key.right, false); }
+    asked = await pressOffer(state, guest, RecallKind);
+    // The answer is judged below. Until then its failure must not end the process.
+    asked.answer.catch(() => {});
+    await after(guest, (row, draw) => found(draw, paths.rallyOffer)?.text === run.copy('campaign.rally.recalling'),
+      'the request of the guest is on its way', 0);
+  } finally { heldMs = road.release(); }
+  // The figures of the guest are late after the held messages. Only the notice counts here, and it shows for two seconds.
+  const picture = await shot(state, guest, 'campaign-lan-rally-notice', (row, draw) =>
+    window.refusedInSlot(draw, OutOfReach), asked.drawFrame, Infinity);
+  const {status} = (await asked.answer).runAction;
+  if (status !== 'OutOfReach') throw new Error('CAMPAIGN_CONTEST guest ' + status);
+  requireRule('refusedInSlot', window.refusedInSlot(picture.draw, OutOfReach));
+  assert.equal(offer(host)?.State ?? base.rallyOf(reading(host).world, Rally).State, 'Out', 'the squad stays out');
+  return {picture, heldMs, status, place: place()};
 }
 
 const promptOf = rule => (row, draw, peer) => {
@@ -419,10 +452,13 @@ async function oneSquad(state, id, start, {host, guests: [guest], first, identit
     'only the winner pays');
   const back = await shot(state, guest, 'campaign-lan-rally-back', (row, draw) => promptOf(shown => shown.State === 'Out'
     && !found(draw, paths.rallyMessage))(row, draw), newest(guest), Infinity);
-  const pictures = [...offers, ...out, ...returning, refused, back];
+  const purses = [purse(guest), purse(host)];
+  const {picture: notice, ...away} = await refusedAway(state, host, guest, road);
+  assert.deepEqual([purse(guest), purse(host)], purses, 'a refused recall is free');
+  const pictures = [...offers, ...out, ...returning, refused, back, notice];
   return finish(state, id, start, {first: first.drawFrame, identity, squad, sent, order, recalled, returning:
     returning.map(({draw}) => draw.input.campaign.Rally), same, won, lost, price: price(),
-  word}, pictures);
+  word, away}, pictures);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -570,6 +606,6 @@ module.exports = {
   cases: native.tracked(window.limitedRows(Object.fromEntries(['', variant].flatMap(suffix => Object.entries(bodies)
     .map(([name, body]) => ['campaign.lan.' + name + suffix, state => body(state, 'campaign.lan.' + name + suffix)]))),
   caseAllowanceMs)),
-  helpers: {rolesFor, notCured, oneSquad, finish, session, contestedSend, pressOffer, openRoad, sameNight, HoldMs,
+  helpers: {rolesFor, notCured, oneSquad, finish, session, contestedSend, refusedAway, pressOffer, openRoad, sameNight, HoldMs,
     caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs},
 };
