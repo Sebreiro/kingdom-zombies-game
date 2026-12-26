@@ -3615,9 +3615,9 @@ const returnOnce = judge({returned: ['text'], rows: [{Elapsed: 'number', Order: 
   }) ?? (turned.join() === returned.join() ? null : 'turned back: ' + turned.join() + ', not ' + returned.join());
 });
 
-// An order that is called back before any member was outside the border or in a fight. It ends at once.
-const endedInside = judge({order: 'text', rows: [{Elapsed: 'number', Order: nullable('text'), State: 'text',
-  Away: 'number'}]}, ({order, rows}) => {
+// An order that is called back before any member was outside the border or in a fight. It ends with the recall itself.
+const endedInside = judge({order: 'text', recalledAt: 'number', rows: [{Elapsed: 'number',
+  Order: nullable('text'), State: 'text', Away: 'number'}]}, ({order, recalledAt, rows}) => {
   const own = rows.filter(row => row.Order === order);
   if (own.length === 0) return order + ' was never seen';
   const out = own.find(row => row.Away > 0);
@@ -3625,7 +3625,9 @@ const endedInside = judge({order: 'text', rows: [{Elapsed: 'number', Order: null
   const other = own.find(row => row.State !== 'Out');
   if (other) return order + ' was ' + other.State + ' at ' + other.Elapsed;
   const end = rows[rows.indexOf(own.at(-1)) + 1];
-  return end?.Order === null && end.State === 'None' ? null : order + ' has not ended';
+  if (end?.Order !== null || end.State !== 'None') return order + ' has not ended';
+  if (end.Away > 0) return order + ' ended with ' + end.Away + ' members away';
+  return end.Elapsed <= recalledAt ? null : order + ' ended at ' + end.Elapsed + ', after the recall at ' + recalledAt;
 });
 
 const memberOf = (Id, more = {}) => ({Id, Side: 'Right', Health: 100, Reach: 1400, Before: 9000, After: 15_000,
@@ -3650,8 +3652,9 @@ Object.assign(judges, {
     ['one', 'Out', 8], ['one', 'Returning', 8], [null, 'None', 0], ['two', 'Out', 0], [null, 'None', 0],
     ['three', 'Out', 3], ['three', 'Returning', 3], [null, 'None', 0]].map(([Order, State, Away], index) => ({
     Elapsed: index * 1000, Order, State, Away}))}},
-  endedInside: {judge: endedInside, mayBeEmpty: [], good: {order: 'one', rows: [[null, 'None'], ['one', 'Out'],
-    ['one', 'Out'], [null, 'None']].map(([Order, State], index) => ({Elapsed: index * 1000, Order, State, Away: 0}))}},
+  endedInside: {judge: endedInside, mayBeEmpty: [], good: {order: 'one', recalledAt: 3000, rows: [[null, 'None'],
+    ['one', 'Out'], ['one', 'Out'], [null, 'None']].map(([Order, State], index) => ({Elapsed: index * 1000, Order,
+    State, Away: 0}))}},
 });
 
 // The rows of a side for `borderFallback`: its public border and rally, its warriors, and the posts that its guards
@@ -3902,8 +3905,9 @@ async function returns(state) {
   // recall and not one place at one moment.
   const early = await send('Accepted');
   const short = rally().Order;
-  await recall(short, 'Accepted');
-  requireRule('endedInside', endedInside({order: short, rows: returnRows(auditRows(peer), span.rows(), 'Left')}));
+  const called = await recall(short, 'Accepted');
+  requireRule('endedInside', endedInside({order: short, recalledAt: called.at,
+    rows: returnRows(auditRows(peer), span.rows(), 'Left')}));
   assert.deepEqual([rally().State, rally().Order], ['None', null], 'an order that ends inside the border is gone');
 
   // The next share of the free warriors comes while the squad is on its way home.

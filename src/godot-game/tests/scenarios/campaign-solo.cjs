@@ -500,6 +500,9 @@ async function portalCase(state) {
 const [Rally, FirstPortal, SquadSize] = ['left.rally', 'left.portal.1', 8];
 // How long the squad and the workers may take in host time.
 const [WorkBeginsMs, SquadLeavesMs, SquadReturnsMs, DefendersComeMs] = [60_000, 60_000, 120_000, 60_000];
+// The squad needs as long for its way home as its farthest member was outside. At 3 u a second this leaves a second for
+// the picture of the return.
+const RecallOutside = 3000;
 const rallyTexts = [paths.rallyName, paths.rallyPortal, paths.rallyCounts, paths.rallySquad, paths.rallyOffer];
 
 async function rallyCase(state) {
@@ -576,7 +579,7 @@ async function rallyCase(state) {
   assert.equal(offer().State, 'Out', 'a second E in the first second does nothing');
   const {Orders: [order]} = await base.freshAudit(state, peer);
   const beyond = () => reading(peer).world.Actors.some(({Id, X: x}) => order.Members.includes(Id)
-    && x < reading(peer).world.CampLeft - 500);
+    && x < reading(peer).world.CampLeft - RecallOutside);
   await window.passUntil(state, peer, 'a member leaves the camp', beyond, SquadLeavesMs, {stepMs: 200});
   await after(peer, (row, draw) => takesKey(draw), 'the recall still takes the key', 0);
   const recall = await prompt('recall', (rally, draw) => rally.State === 'Out' && takesKey(draw));
@@ -1071,7 +1074,7 @@ module.exports = {
     'campaign.solo.defeat': defeatCase,
     [expandedId]: expandedCase,
   }, caseAllowanceMs)),
-  helpers: {...window, openMap, closeMap, SquadReturnsMs, requireMarkers, caseAllowanceMs, sessionAllowanceMs,
-    resetAllowanceMs, preparation, shootMain, rallyTexts, cardTexts, cardOf, win, dismiss, controlsPages, leftPortal, eveningClock, nightHits,
+  helpers: {...window, openMap, closeMap, SquadReturnsMs, RecallOutside, requireMarkers, caseAllowanceMs,
+    sessionAllowanceMs, resetAllowanceMs, preparation, shootMain, rallyTexts, cardTexts, cardOf, win, dismiss, controlsPages, leftPortal, eveningClock, nightHits,
     nightTimes: {NightAt, WarnAt, CrowdFrom, CrowdUntil, HitLateMs, BeforeWall, BehindWall}, PictureLate},
 };

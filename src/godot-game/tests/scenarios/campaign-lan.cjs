@@ -416,7 +416,7 @@ async function oneSquad(state, id, start, {host, guests: [guest], first, identit
   // A recall while everybody is still inside the border ends the order at once, so one member must be outside.
   const {Orders: [order]} = await base.freshAudit(state, host);
   const beyond = () => reading(host).world.Actors.some(({Id, X: x}) => order.Members.includes(Id)
-    && x < reading(host).world.CampLeft - 500);
+    && x < reading(host).world.CampLeft - window.RecallOutside);
   // In real time: after a step the figures of the guest would come late, and the way home is short.
   await after(host, beyond, 'a member leaves the camp', 0, 60_000);
   await lan.caughtUp(state, peers);

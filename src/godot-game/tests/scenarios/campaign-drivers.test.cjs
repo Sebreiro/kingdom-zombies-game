@@ -1584,6 +1584,8 @@ test('EndedInside_MemberOutsideOrOpenOrder_Violates', () => {
   refuses(endedInside, row(2, {Away: 1}), /^one had 1 members away at 2000/);
   refuses(endedInside, row(2, {State: 'Returning'}), /^one was Returning at 2000/);
   refuses(endedInside, ({rows}) => rows.pop(), /^one has not ended/);
+  refuses(endedInside, row(3, {Away: 1}), /^one ended with 1 members away/);
+  refuses(endedInside, row(3, {Elapsed: 3090}), /^one ended at 3090, after the recall at 3000/);
   refuses(endedInside, row(3, {Order: 'two', State: 'Out'}), /^one has not ended/);
   refuses(endedInside, sample => { sample.order = 'two'; }, /^two was never seen/);
 });
