@@ -2065,7 +2065,7 @@ const zombieStep = id => 'zombie.step:' + id;
 // game followed, and `Steps` the zombies whose steps are among the newest sounds.
 const heardFar = rows => rows.some(({Far, Steps}) => Far.some(({Id, Way}) => Way >= FigureTo && Steps.includes(Id)));
 // The first zombie that came nearer by SilentWay in small steps of the game, while no step of it was among the newest
-// sounds. In the slowest measured case a step was heard after 820. A foot that comes down in a longer step of the game
+// sounds. The longest measured way without one was 1,040. A foot that comes down in a longer step of the game
 // than SteadyMs makes no sound (RigMotion.Since), so such a zombie, or one that dies earlier, proves nothing.
 const [SilentWay, SteadyMs] = [3000, 250];
 function silentWalker(rows) {
@@ -2083,10 +2083,16 @@ function silentWalker(rows) {
 }
 const farSteps = judge({rows: [{Elapsed: 'number', Heard: 'number', Far: maybeEmpty({Id: 'text', Way: 'number'}),
   Steps: maybeEmpty('text')}]}, ({rows}) => {
-  const wrong = first(rows, ({Elapsed, Heard, Far}) => {
+  // A long step of the game can bring several into view at once. Each frame builds at least one figure
+  // (CrowdBudget.Builds), and the others are followed until their turn.
+  let waiting = 0;
+  const wrong = first(rows, ({Elapsed, Heard, Far}, index) => {
+    const gone = (rows[index - 1]?.Far ?? []).filter(({Id}) => !Far.some(entry => entry.Id === Id)).length;
+    waiting = Math.max(0, waiting + gone - 1);
     const least = Far.filter(({Way}) => Way >= FigureTo && Way <= HearFrom).length;
-    return Heard < least || Heard > Far.length
-      ? Heard + ' far characters were followed at ' + Elapsed + ', not ' + least + ' to ' + Far.length : null;
+    const most = Far.length + waiting;
+    return Heard < least || Heard > most
+      ? Heard + ' far characters were followed at ' + Elapsed + ', not ' + least + ' to ' + most : null;
   });
   if (wrong) return wrong;
   return silentWalker(rows) ?? (heardFar(rows) ? null : 'no zombie without a figure was heard');

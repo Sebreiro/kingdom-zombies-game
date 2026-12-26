@@ -1961,6 +1961,18 @@ test('FarSteps_SilentOrWrongCount_Violates', () => {
   refuses(farSteps, ({rows}) => { rows[1].Far[0].Way = 29_000; }, /^no zombie without a figure was heard$/);
 });
 
+// The numbers of a real run: five survivors came home in one step of 1,014 ms, and the game built two figures a frame.
+test('FarSteps_SeveralInViewAtOnce_WaitForTheirFigures', () => {
+  const {farSteps, judges} = headless;
+  const far = (...ids) => ids.map(id => ({Id: 'survivor-0' + id, Way: 29_000}));
+  const rows = later => [{Elapsed: 96_685, Heard: 4, Far: far(2, 3, 4, 5, 6), Steps: []},
+    ...later.map((Heard, index) => ({Elapsed: 97_699 + index * 50, Heard, Far: [], Steps: []})), ...judges.farSteps.good.rows];
+  assert.equal(farSteps({rows: rows([3, 1, 0])}), null);
+  assert.match(farSteps({rows: rows([5])}), /^5 far characters were followed at 97699, not 0 to 4$/);
+  assert.match(farSteps({rows: rows([3, 3, 3, 1, 1])}), /^3 far characters were followed at 97799, not 0 to 2$/,
+    'one keeps his steps beside his figure');
+});
+
 // `Zombies` are followed in small steps from 1000 on: each entry of `ways` is the way of a zombie in one record.
 const smallSteps = (ways, Steps = () => [], size = 100) => ({rows: ways.map((way, index) => ({Elapsed: 1000 + index * size,
   Heard: Object.keys(way).length, Far: Object.entries(way).map(([Id, Way]) => ({Id, Way})), Steps: Steps(index)}))});
