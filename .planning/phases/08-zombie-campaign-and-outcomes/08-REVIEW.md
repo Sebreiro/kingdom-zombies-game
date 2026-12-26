@@ -1385,6 +1385,16 @@ Their complete answers stand in [08-REVIEW-ROUND-4](08-REVIEW-ROUND-4.md). **Res
 | R4-L02-01, R4-L03-01 | P3 | Enter, Space, Tab or an arrow key stops working on the defeat screen, the open map, the panels and the card of a watching player when the player gives it to Interact, Inventory or Map | 12 | Fixed, `59c99652`. `MenuKeyTests` and `campaign.headless.defeat` fail without the rule |
 | R4-L03-02 | P3 | "Close the map first" can name a mouse button that does not close the map | 12 | Fixed, `038dbcff`. `MapButton_ClosingTexts_NameAKeyThatCloses` fails without the rule |
 
+### Round 5
+
+Commit `8f8e7ab4`. Scope: package 12 (`59c99652` to `8f8e7ab4`, 19 files) with every caller and reader of the touched members. One fresh reviewer.
+
+His complete answer stands in [08-REVIEW-ROUND-5](08-REVIEW-ROUND-5.md). **Results of round 4:** both faults accepted, the first one with a gap. **With the shipped keys nothing changed for a player:** 519,895 random key events gave the same result in the old and the new code, except that a repeated menu key is now used up while a screen changes. **New findings:** 1, P3. Package 13 repairs it together with two weak places of the new test steps that he named as suggestions.
+
+| Finding | Severity | Subject | Package | Result |
+| --- | --- | --- | --- | --- |
+| R5-L01-01 | P3 | With Map on Tab, a dead player whose card has the focus itself opens the map and never reaches Respawn with the keyboard | 13 | open |
+
 ## Verdict
 
-Open. Package 12 repairs the findings of round 4, and a fresh reviewer reads the repair.
+Open. Package 13 repairs the finding of round 5, and a fresh reviewer reads the repair (U-105).

@@ -833,3 +833,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** forbid these keys on the controls page; repair only the new screens; one rule for all screens
 - **Chosen:** One rule for all screens. While a screen is open these keys work the screen. The key of the map still closes the open map. For a player who watches others they press the button of his card. In the open world every key does its action as before. Forbidding the keys would take away a choice that pull request #49 gave on purpose. A text that says how to close a window names a key, never a mouse button, because mouse buttons do nothing while a window is open.
 - **Follow-up:** none
+
+## U-105: After round 5 a check reads one repair with everything it touches
+- **Step:** execute (08-40)
+- **Kind:** verification
+- **Question or problem:** U-16 and plan 08-40 ask for another way of working when five rounds did not end the review. Rounds 1 to 5 found 94, 23, 8, 2 and 1 faults. The last two rounds found only small faults in the code that the round before had changed.
+- **Options:** read the whole phase again in smaller lanes; read only the repair with every caller; stop and accept the open finding
+- **Chosen:** Each later check reads one repair, every caller and reader of the touched members, and every order in which the changed states can follow each other. It goes on until a reviewer has no finding. The whole state is proved by the complete test selection, which runs after it. No finding stays open.
+- **Follow-up:** none
