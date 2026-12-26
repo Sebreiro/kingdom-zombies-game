@@ -889,3 +889,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** keep them uncounted until the order ends; count them as on the way; count them as stationed; count them as stationed and ready
 - **Chosen:** They count as stationed from the moment they are inside the border and not in a fight. So stationed, out and on the way are always the whole side. They are not ready: D-06 says that the squad counts as being in an assault until everybody is back, and none of them can join a squad before. Only the number of the prompt changes. The sharing between the sides, the planned squad and the block of a second squad stay as they were, and nothing in a save changes.
 - **Follow-up:** none
+
+## U-112: Older small faults in the window pictures become issues
+- **Step:** execute (08-42)
+- **Kind:** bug
+- **Question or problem:** The pictures of the window runs showed older small faults that `dev` has too: fleeing animals collapse onto one point; the LAN page says "below" for a field that is above; the transfer notice shows an internal ID; health and stamina have decimals; the deer is partly transparent.
+- **Options:** repair them here, or file them
+- **Chosen:** File them, because they are older than the phase and no requirement depends on them.
+- **Follow-up:** issues #52 and #53
