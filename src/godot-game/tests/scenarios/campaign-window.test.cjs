@@ -1582,6 +1582,118 @@ test('OffersOf_EachState_HasTheWordsOfTheView', () => {
 });
 
 // ---------------------------------------------------------------------------------------------------------------
+// The left portal: the flash of a hit and the beam. The pictures are painted at the measured places of a real one.
+
+const LeftPortal = 'left.portal.1';
+const portalDraw = (now, DestroyedAt = null) => ({drawFrame: 1, width: 1280, height: 720, cameraX: -93 * 16, controls: [],
+  input: {campaign: {Portal: [{Id: LeftPortal, Stage: DestroyedAt === null ? 'Intact' : 'Destroying', Debris: 0, Rocks: 0}]},
+    campArt: [LeftPortal + ':active'], runAction: null,
+    survivors: {Brief: {Elapsed: now}, World: {Elapsed: now, OriginX: 0, Actors: [], Portals: [{Id: LeftPortal, X: -100_000,
+      Health: DestroyedAt === null ? 2500 : 0, Maximum: 2500, DestroyedAt}]}}}});
+
+test('FlashSeen_DarkLateOrOtherPortal_IsAViolation', () => {
+  const rocks = new Map(window.artOf('rocks').dots.map(([x, y, colour]) => [x + ' ' + y, colour]));
+  const painted = (light, middle = 360) => ({width: 1280, at: (x, y) => {
+    const colour = rocks.get(Math.floor((x - middle) / 5 + 24) + ' ' + Math.floor((y - 540) / 5 + 70));
+    return (colour ?? [40, 60, 90]).slice(0, 3).map(value => Math.min(255, Math.round(value * (colour ? light : 1))));
+  }});
+  assert.equal(window.screenXOf(portalDraw(0), -100_000), 360);
+  const calm = {draw: portalDraw(5000), picture: painted(1)};
+  const judge = (light, age, middle) => window.flashSeen(calm, {draw: portalDraw(6000 + age), picture: painted(light,
+    middle)}, LeftPortal, 6000);
+  assert.equal(judge(1 + 0.6 * (1 - 40 / 150), 40), null);
+  assert.equal(judge(1 + 0.6 * (1 - 110 / 150), 110), null);
+  assert.match(judge(1, 40), /1\.00 times as bright and not 1\.44/, 'no flash');
+  assert.match(judge(1.1, 40), /1\.10 times as bright/, 'a weak flash');
+  assert.match(judge(0.8, 40), /0\.80 times as bright/);
+  assert.match(judge(1.6, 111), /111 ms after the hit/);
+  assert.match(judge(1.6, -20), /-20 ms after the hit/);
+  assert.match(window.flashSeen({draw: portalDraw(5000), picture: {width: 1280, at: () => [0, 0, 0]}}, {draw:
+    portalDraw(6040), picture: painted(1.4)}, LeftPortal, 6000), /only 0 pixels/);
+  const flash = sourceFile('PortalFlash.cs');
+  assert.match(flash, new RegExp('FlashMilliseconds = ' + window.FlashMs + ';'));
+  assert.match(flash, /PauseMilliseconds = 500;/);
+  assert.match(sourceFile('PortalView.cs'), /GlowAlpha = 0\.6f;/);
+  assert.match(sourceFile('PortalStage.cs'), /\("portal-front", -24, -70, 5\)/);
+  assert.match(sourceFile('CampCueStyle.cs'), /GroundScreenY = 540;/);
+});
+
+test('BeamRight_NoBeamOrOtherSide_IsAViolation', () => {
+  const [beam, ground] = [[138, 15, 92], [90, 80, 70]];
+  const side = (left, right) => ({width: 1280, at: (x, y) => (x < 360 ? left : right) && y > 400 && y < 530 ? beam : ground});
+  const [lit, other, none] = [side(false, true), side(true, false), side(false, false)];
+  const at = (age, picture) => ({draw: portalDraw(9000 + age, 9000), picture});
+  const judge = (beams, ruin = at(7600, none)) => window.beamRight(beams, ruin, LeftPortal);
+  assert.equal(judge([at(1300, lit), at(2900, lit)]), null);
+  assert.match(judge([]), /no picture/);
+  assert.match(judge([at(1300, other)]), /goes to the left/);
+  assert.match(judge([at(1300, side(true, true))]), /goes to the left/);
+  assert.match(judge([at(1300, lit), at(2900, none)]), /no beam to the right of left\.portal\.1 after 2900/);
+  assert.match(judge([at(1000, lit)]), /1000 ms after the destruction/);
+  assert.match(judge([at(3200, lit)]), /3200 ms after the destruction/);
+  assert.match(judge([at(1300, lit)], at(7600, lit)), /still there/);
+  // The clip is as wide as the view between these two times, and only then.
+  const pack = JSON.parse(fs.readFileSync(path.join(gameRoot, 'content/packs/effects-portals.json'), 'utf8'));
+  const {keys} = pack.portalClips.find(({name}) => name === 'portal_permanent_destroy').layers[0];
+  const wide = keys.map(({time, sprite}, index) => ({from: time * 1000, until: keys[index + 1]?.time * 1000,
+    width: pack.parts.find(({key}) => key === sprite).atlasRect[2]})).filter(({from, width}) => from < 3500 && width > 500);
+  assert.deepEqual([wide[0].from, wide.at(-1).until].map(Math.round), [window.BeamFromMs, window.BeamUntilMs]);
+});
+
+// A game at the left portal. `lateMs` is how old the first pictures are.
+test('LeftPortal_LateFlash_TriesAgain', async t => {
+  const visit = async lateMs => {
+    const world = {now: 1000, health: 2500, destroyedAt: null, x: 0, sequence: 0, hits: [], draws: []};
+    const draw = () => {
+      const row = portalDraw(world.now, world.destroyedAt);
+      Object.assign(row.input.survivors.World.Portals[0], {Health: world.health});
+      row.input.runAction = {kind: 'fixture-portal-attack', sequence: world.sequence};
+      return {...row, drawFrame: world.now};
+    };
+    const hit = damage => {
+      world.now += 16;
+      world.health -= damage;
+      world.sequence++;
+      world.hits.push(world.now);
+      if (world.health === 0) world.destroyedAt = world.now;
+      world.draws.push(draw());
+    };
+    const labels = [];
+    const own = {...window, drawMark: () => world.draws.length, walk: async () => {}, picturePixels: () => null,
+      drawsSince: (peer, mark, reduce) => world.draws.slice(mark).map(reduce).filter(row => row !== undefined),
+      after: async (peer, rule) => {
+        for (let count = 0; count < 2000; count++, world.now += 16) if (rule(draw().input, draw())) return draw();
+        throw new Error('STUB nothing comes');
+      }, stageLook: () => null, flashSeen: () => null, beamRight: () => null, shot: async (state, peer, label) => {
+        labels.push(label.replace('campaign-rally-portal-', ''));
+        world.now += label.endsWith('flash') ? lateMs[world.hits.length - 1] : 30;
+        const row = draw();
+        row.input.campaign.Portal[0].Stage = 'Intact';
+        return {draw: row};
+      }};
+    const headless = require('./survivors-headless.cjs'), real = require('./campaign-headless.cjs');
+    const {helpers: {leftPortal}} = loadWith(soloFile, {'./campaign-window.cjs': own,
+      './survivors-rendered.cjs': {...rendered, last: draw},
+      './survivors-headless.cjs': {...headless, helpers: {...headless.helpers, inject: async (state, peer, {Damage}) =>
+        hit(Damage)}},
+      './campaign-headless.cjs': {...real, helpers: {...real.helpers, reading: Object.assign(() => real.helpers.reading
+        .of(draw().input), {of: real.helpers.reading.of}), portalHit: async (state, peer, target, damage) => hit(damage)}}});
+    return {...await leftPortal({}, {role: 'solo'}), labels, world};
+  };
+  await t.test('the first picture is early enough', async () => {
+    const {hits, labels, world} = await visit([40]);
+    assert.deepEqual([hits.length, labels], [1, ['intact', 'flash', 'beam', 'beam-late', 'ruin']]);
+    assert.equal(world.health, 0);
+  });
+  await t.test('a late one gets another hit after the rest', async () => {
+    const {hits, world} = await visit([200, 60]);
+    assert.deepEqual(hits.map(({age}) => age > window.FlashSeenMs), [true, false]);
+    assert(world.hits[1] - world.hits[0] >= 600);
+  });
+  await t.test('three late ones fail', () => assert.rejects(visit([200, 200, 200]), /CAMPAIGN_FLASH no picture/));
+});
+
+// ---------------------------------------------------------------------------------------------------------------
 // The controls page and the aim cross.
 
 // The controls page as the game lays it out: rows of 50 px in a scroll area of `height` px from y 180 on, moved up by
@@ -1707,7 +1819,7 @@ test('RowFiles_EachJudge_IsCalled', async t => {
   const wanted = {
     [soloFile]: {requireMarkers: 4, markersOf: 1, clickedOnly: 2, skyOf: 1, crowdTimes: 1, nightSound: 1, clipSeen: 1,
       quietDestruction: 1, keyIgnored: 1, dropKept: 1, defeatTakesInput: 1, noticeBox: 1, crossBesideCard: 1,
-      controlsShown: 1},
+      controlsShown: 1, flashSeen: 1, beamRight: 1},
     [lanFile]: {tokensSpread: 1, requireMaps: 4, requireMarkers: 1, mapKept: 1, crowdTimes: 1, nightSound: 1,
       refusedInPrompt: 1, wordGone: 1, spectatorFocus: 1},
   };

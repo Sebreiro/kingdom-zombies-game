@@ -593,10 +593,59 @@ async function rallyCase(state) {
   const camped = await shot(state, peer, 'campaign-rally-camp', row => row.campWindow?.Open === true, run.last(peer)
     .drawFrame);
   await solo.closeCamp(state, peer);
+  const left = await leftPortal(state, peer);
   return run.finish(state, 'campaign.solo.rally', [peer], start, {first: first.drawFrame, seven, eight, works, covered,
+    hits: left.hits, destroyedAt: left.destroyedAt,
     order, usable: usable.drawFrame, prompts: [...Object.values(reasons), ready, out, recall, returning].map(({draw}) =>
       draw.input.campaign.Rally), steps: base.allSteps(state)}, [...Object.values(reasons), ready, out, recall,
-    returning, camped]);
+    returning, camped, ...left.pictures]);
+}
+
+// The first left portal, seen from the side of the camp: the flash of a hit, the beam and the ruin. It falls here and not
+// in the row of the right one: after that one falls, this one sends zombies, and they would meet the player on his way.
+// The hits and the destruction follow at once, because the defenders come 2,000 ms after the first hit.
+const [FlashTries, FlashRestMs, BeamLateMs, BesideLeft] = [3, 600, 2857, 7000];
+async function leftPortal(state, peer) {
+  const portal = () => base.portalOf(reading(peer).world, FirstPortal);
+  const look = (label, stage, minimumFrame = run.last(peer).drawFrame) => shot(state, peer, 'campaign-rally-portal-'
+    + label, (row, draw) => stageLook(draw, FirstPortal)
+    ?? (row.campaign.Portal.find(({Id}) => Id === FirstPortal).Stage === stage ? null : 'not yet ' + stage), minimumFrame);
+  const seenIn = picture => ({draw: picture.draw, picture: picturePixels(state, picture)});
+  await walk(state, peer, portal().X + BesideLeft, 'beside the first left portal');
+  const calm = await look('intact', 'Intact');
+
+  // The picture is asked for as soon as a draw shows the lost health. On a busy PC it can be too late for the flash, and
+  // then the next hit gives another one. The picture that is early enough must show it.
+  const hits = [];
+  let flash = null;
+  for (let count = 0; !flash; count++) {
+    if (count === FlashTries) throw new Error('CAMPAIGN_FLASH no picture within ' + window.FlashSeenMs + ' ms: '
+      + hits.map(hit => hit.age).join());
+    const [{Health}, mark, sequence] = [portal(), drawMark(peer), run.last(peer).input.runAction?.sequence ?? 0];
+    const [, picture] = await Promise.all([
+      native.inject(state, peer, {action: 'fixture-portal-attack', Target: FirstPortal, Damage: 1}),
+      after(peer, () => portal().Health < Health, 'a hit on ' + FirstPortal, 0).then(({drawFrame}) =>
+        look('flash', 'Intact', drawFrame - 1))]);
+    await after(peer, row => row.runAction?.kind === 'fixture-portal-attack' && row.runAction.sequence > sequence,
+      'the answer to the hit', 0);
+    const [hitAt] = drawsSince(peer, mark, draw => base.portalOf(reading.of(draw.input).world, FirstPortal).Health < Health
+      ? reading.of(draw.input).now : undefined);
+    hits.push({at: hitAt, age: reading.of(picture.draw.input).now - hitAt});
+    if (hits.at(-1).age <= window.FlashSeenMs) flash = {picture, hitAt};
+    else await after(peer, row => reading.of(row).now >= hitAt + FlashRestMs, 'the rest after a flash', 0);
+  }
+  await portalHit(state, peer, FirstPortal, portal().Health);
+  requireRule('flashSeen', window.flashSeen(seenIn(calm), seenIn(flash.picture), FirstPortal, flash.hitAt));
+  const {DestroyedAt: destroyedAt} = portal();
+  const age = (ms, label) => after(peer, row => reading.of(row).now >= destroyedAt + ms, label, 0);
+  await age(window.BeamFromMs, 'the beam');
+  const beams = [await look('beam', 'Destroying')];
+  await age(BeamLateMs, 'the end of the beam');
+  beams.push(await look('beam-late', 'Destroying'));
+  await age(window.DestructionMs, 'the ruin');
+  const ruin = await look('ruin', 'Ruin');
+  requireRule('beamRight', window.beamRight(beams.map(seenIn), seenIn(ruin), FirstPortal));
+  return {hits, destroyedAt, pictures: [calm, flash.picture, ...beams, ruin]};
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1019,6 +1068,6 @@ module.exports = {
     [expandedId]: expandedCase,
   }, caseAllowanceMs)),
   helpers: {...window, openMap, closeMap, SquadReturnsMs, requireMarkers, caseAllowanceMs, sessionAllowanceMs,
-    resetAllowanceMs, preparation, shootMain, rallyTexts, cardTexts, cardOf, win, dismiss, controlsPages, eveningClock, nightHits,
+    resetAllowanceMs, preparation, shootMain, rallyTexts, cardTexts, cardOf, win, dismiss, controlsPages, leftPortal, eveningClock, nightHits,
     nightTimes: {NightAt, WarnAt, CrowdFrom, CrowdUntil, HitLateMs, BeforeWall, BehindWall}, PictureLate},
 };

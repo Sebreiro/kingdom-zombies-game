@@ -244,7 +244,7 @@ const Band = {name: 'the map', scale: 2, wall: [4, 24], tower: [8, 16]};
 const mapX = units => 640 + 1.9 * units;
 
 // The authored pictures of the camp and of the portals, as opaque pixels from their upper left corner.
-const drawnParts = {portal: 'portal-map', ruin: 'portal-map-ruin', camp: 'camp-map'};
+const drawnParts = {portal: 'portal-map', ruin: 'portal-map-ruin', camp: 'camp-map', rocks: 'portal-front'};
 let artParts = null;
 function artOf(kind) {
   if (!artParts) {
@@ -544,6 +544,67 @@ function stageLook(draw, id) {
   const drawn = wanted === 'Destroying' ? '' : id + ':' + (wanted === 'Ruin' ? PortalRuin : 'active');
   return art === drawn ? null : 'the camp layer draws "' + art + '" and not "' + drawn + '" while ' + id + ' looks '
     + wanted;
+}
+
+// PortalFlash and PortalView: after a hit the rocks of a portal are up to 1.6 times as bright, and less from draw to draw
+// for 150 ms. The front of the rocks begins 24 authored pixels to the left of the middle and 70 above the ground, and an
+// authored pixel is 5 px wide. The same pixels before the hit tell how bright the rocks are without it.
+const [FlashMs, FlashGlow, FlashSeenMs] = [150, 0.6, 110];
+const [RocksX, RocksY, ArtPixels, GroundY] = [-24, -70, 5, 540];
+const portalRow = (draw, id) => reading.of(draw.input).world?.Portals?.find(entry => entry.Id === id);
+function rockLight(draw, picture, id) {
+  const middle = screenXOf(draw, portalRow(draw, id).X);
+  return artOf('rocks').dots.map(([x, y]) => {
+    const [column, row] = [middle + (RocksX + x + 0.5) * ArtPixels, GroundY + (RocksY + y + 0.5) * ArtPixels]
+      .map(Math.floor);
+    if (column < 0 || column >= picture.width) return null;
+    const [red, green, blue] = picture.at(column, row);
+    return red + green + blue;
+  });
+}
+function flashSeen(calm, hit, id, hitAt) {
+  const age = reading.of(hit.draw.input).now - hitAt;
+  if (!(age >= 0 && age <= FlashSeenMs)) return 'the picture is ' + age + ' ms after the hit';
+  const [before, after] = [calm, hit].map(({draw, picture}) => rockLight(draw, picture, id));
+  // A pixel that is nearly black says nothing about its light.
+  const ratios = before.flatMap((light, index) => light > 60 && after[index] !== null ? [after[index] / light] : [])
+    .sort((one, other) => one - other);
+  if (ratios.length < 300) return 'only ' + ratios.length + ' pixels of the rocks are in the view';
+  const [shown, wanted] = [ratios[Math.floor(ratios.length / 2)], 1 + FlashGlow * (1 - age / FlashMs)];
+  return shown >= 1 + (wanted - 1) * 0.6 ? null : 'the rocks are ' + shown.toFixed(2) + ' times as bright and not '
+    + wanted.toFixed(2) + ' times, ' + age + ' ms after the hit';
+}
+
+// The beam of a falling portal goes to the right at every portal (U-56). It is as wide as the view from 1,286 ms to
+// 3,143 ms of the clip. The colours are those of its pictures, and the band of rows lies inside of it.
+const [BeamFromMs, BeamUntilMs] = [1286, 3143];
+const BeamColours = [[52, 21, 70], [108, 20, 93], [138, 15, 92], [198, 22, 130]];
+const [BeamTop, BeamBottom, BesidePortal] = [440, 525, 160];
+function beamShare(picture, from, to) {
+  let [all, lit] = [0, 0];
+  for (let y = BeamTop; y < BeamBottom; y += 3) {
+    for (let x = Math.max(0, Math.round(from)); x < Math.min(picture.width, to); x += 3) {
+      const colour = picture.at(x, y);
+      all++;
+      if (BeamColours.some(beam => [0, 1, 2].every(index => Math.abs(beam[index] - colour[index]) <= 8))) lit++;
+    }
+  }
+  return all ? lit / all : null;
+}
+function beamRight(beams, ruin, id) {
+  if (!beams.length) return 'no picture of the beam';
+  for (const {draw, picture, falls} of [...beams.map(beam => ({...beam, falls: true})), {...ruin, falls: false}]) {
+    const portal = portalRow(draw, id);
+    const [age, middle] = [reading.of(draw.input).now - portal.DestroyedAt, screenXOf(draw, portal.X)];
+    if (falls !== (age >= BeamFromMs && age < BeamUntilMs)) return 'a picture is ' + age + ' ms after the destruction';
+    const [left, right] = [beamShare(picture, 0, middle - BesidePortal), beamShare(picture, middle + BesidePortal,
+      picture.width)];
+    if (left === null || right === null) return 'one side of ' + id + ' is out of the view';
+    if (left > 0.02) return 'the beam goes to the left of ' + id + ' after ' + age + ' ms';
+    if (falls && right < 0.5) return 'no beam to the right of ' + id + ' after ' + age + ' ms';
+    if (!falls && right > 0.02) return 'the beam is still there after ' + age + ' ms';
+  }
+  return null;
 }
 
 // Around the destruction `at` there is the effect of the portal and one sound of it, and nothing tells the player more:
@@ -1585,5 +1646,5 @@ module.exports = {
   longestRejection, noticeBox, enter, shot, picturePixels, after, settled, holdFor, walk, limitedRows, passUntil, foodInSlot, campTab,
   supplied, SiegeArchers, buyWarriors, readyWarriors, buyWorkers, depositMoney, orderWork, takeItem, carriedRows, inSlot, dropFrom,
   slotNode, openInventory, closeInventory, aimPoint, shoot, muteSound, menuKeys, controlWords, controlNames,
-  wholeControlRows, controlsShown, crossAt, crossBesideCard,
+  screenXOf, artOf, FlashMs, FlashSeenMs, flashSeen, BeamFromMs, BeamUntilMs, beamRight, wholeControlRows, controlsShown, crossAt, crossBesideCard,
 };
