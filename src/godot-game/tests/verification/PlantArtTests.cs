@@ -16,7 +16,7 @@ namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves on the packaged picture where the berries and the fruit of the plants are drawn, that the trees of the
-/// clearings stand on the ground, and that the sky of the run scene is behind all of them.
+/// clearings and the portals stand on the ground, and that the sky of the run scene is behind all of them.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed class PlantArtTests
@@ -101,6 +101,26 @@ public sealed class PlantArtTests
         int lowest = Enumerable.Range(start: 0, count: rect.Height).Last(predicate: y => Enumerable.Range(start: 0,
                 count: rect.Width).Any(predicate: x => rows[((((rect.Y + y) * width) + rect.X + x) * 4) + 3] > 0));
         CampArtLayout.TreeMargin.ShouldBe(expected: rect.Height - 1 - lowest);
+    }
+
+    /// <summary>
+    /// Both pictures of a portal have empty rows below the rock. The map places every portal lower by these rows, so
+    /// its rock stands on the ground line.
+    /// </summary>
+    [Theory]
+    [InlineData("left.portal.1")]
+    [InlineData("left.portal.2")]
+    [InlineData("left.portal.3")]
+    [InlineData("right.portal.1")]
+    [InlineData("right.portal.2")]
+    [InlineData("right.portal.3")]
+    public void Portal_StandsOnTheGround(string portal)
+    {
+        Art art = CampWorldCueTests.Packaged();
+        foreach (string layer in new[] { ".0", ".1" })
+        {
+            Pixels(art: art, id: portal + layer).Max(selector: pixel => pixel.Y).ShouldBe(expected: -1);
+        }
     }
 
     /// <summary>

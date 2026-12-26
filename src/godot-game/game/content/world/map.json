@@ -4677,7 +4677,7 @@
         "part": "portal-back",
         "position": [
           -822,
-          -70
+          -68
         ],
         "z": 1,
         "rotation": 0,
@@ -4695,7 +4695,7 @@
         "part": "portal-front",
         "position": [
           -824,
-          -70
+          -68
         ],
         "z": 5,
         "rotation": 0,
@@ -4713,7 +4713,7 @@
         "part": "portal-back",
         "position": [
           -1542,
-          -70
+          -68
         ],
         "z": 1,
         "rotation": 0,
@@ -4731,7 +4731,7 @@
         "part": "portal-front",
         "position": [
           -1544,
-          -70
+          -68
         ],
         "z": 5,
         "rotation": 0,
@@ -4749,7 +4749,7 @@
         "part": "portal-back",
         "position": [
           -2262,
-          -70
+          -68
         ],
         "z": 1,
         "rotation": 0,
@@ -4767,7 +4767,7 @@
         "part": "portal-front",
         "position": [
           -2264,
-          -70
+          -68
         ],
         "z": 5,
         "rotation": 0,
@@ -4785,7 +4785,7 @@
         "part": "portal-back",
         "position": [
           778,
-          -70
+          -68
         ],
         "z": 1,
         "rotation": 0,
@@ -4803,7 +4803,7 @@
         "part": "portal-front",
         "position": [
           776,
-          -70
+          -68
         ],
         "z": 5,
         "rotation": 0,
@@ -4821,7 +4821,7 @@
         "part": "portal-back",
         "position": [
           1498,
-          -70
+          -68
         ],
         "z": 1,
         "rotation": 0,
@@ -4839,7 +4839,7 @@
         "part": "portal-front",
         "position": [
           1496,
-          -70
+          -68
         ],
         "z": 5,
         "rotation": 0,
@@ -4857,7 +4857,7 @@
         "part": "portal-back",
         "position": [
           2218,
-          -70
+          -68
         ],
         "z": 1,
         "rotation": 0,
@@ -4875,7 +4875,7 @@
         "part": "portal-front",
         "position": [
           2216,
-          -70
+          -68
         ],
         "z": 5,
         "rotation": 0,

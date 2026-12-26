@@ -365,7 +365,7 @@ public sealed class WorldProportionTests
         Layer fruit = CampArtLayout.Nodes(model: art.Model, ids: ["left.fruit.1.base"]).ShouldHaveSingleItem();
         (fruit.X, fruit.Y, fruit.Scale).ShouldBe(expected: (-352d, -208d, 2d));
         Layer portal = CampArtLayout.Nodes(model: art.Model, ids: ["right.portal.1.0", "right.portal.1.1"])[0];
-        (portal.X, portal.Y, portal.Scale).ShouldBe(expected: (1556d, -140d, 2d));
+        (portal.X, portal.Y, portal.Scale).ShouldBe(expected: (1556d, -136d, 2d));
         CampArtLayout.Nodes(model: art.Model, ids: []).ShouldBeEmpty();
     }
 

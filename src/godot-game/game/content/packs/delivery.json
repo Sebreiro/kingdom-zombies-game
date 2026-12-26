@@ -205,12 +205,12 @@
     {
       "path": "src/godot-game/content/world/map.json",
       "bytes": 122329,
-      "sha256": "f8104257ed7d016ee046165b074bf7265fa62c0c96b98a65a666c2ef192d4574"
+      "sha256": "9052be5e05f05e875204fbfec465058d539fba635cebc8e444cab60a344dea22"
     },
     {
       "path": "src/godot-game/content/world/portal-assemblies.json",
       "bytes": 14147,
-      "sha256": "8e461b5ef1e6f724f594bc4d9f1dac607ea267ba08a08e76076c84284f183838"
+      "sha256": "af19713a9fde96e80e7d5fda9a45ccefb3c62b5cd8d460e4384fe6d7599bcc67"
     },
     {
       "path": "src/godot-game/content/packs/effects-portals.json",
@@ -316,7 +316,7 @@
   },
   "textPackBinding": {
     "path": "content/packs/text-data.json",
-    "sha256": "7622b73601a402f7590c8d240b6b6181e2618fc00dd75209580906afec36353d"
+    "sha256": "e9600b1585679f8f8a634847341c705d27de08b1f9c2b6de4f234afd3b2999da"
   },
   "runtimeInclusion": "The exporter verifies exact indexed runtime bytes alongside Godot's imported resources, the independent register and the packaged inspection guide.",
   "futureExecutableGates": {

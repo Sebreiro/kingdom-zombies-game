@@ -16,7 +16,7 @@
     },
     {
       "path": "content/packs/text-data.json",
-      "sha256": "7622b73601a402f7590c8d240b6b6181e2618fc00dd75209580906afec36353d"
+      "sha256": "e9600b1585679f8f8a634847341c705d27de08b1f9c2b6de4f234afd3b2999da"
     },
     {
       "path": "content/packs/corpses-wildlife.json",
@@ -32,7 +32,7 @@
     },
     {
       "path": "content/world/portal-assemblies.json",
-      "sha256": "8e461b5ef1e6f724f594bc4d9f1dac607ea267ba08a08e76076c84284f183838"
+      "sha256": "af19713a9fde96e80e7d5fda9a45ccefb3c62b5cd8d460e4384fe6d7599bcc67"
     }
   ]
 }
