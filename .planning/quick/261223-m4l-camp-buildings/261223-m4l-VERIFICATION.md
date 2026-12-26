@@ -1,33 +1,425 @@
 ---
 phase: quick-261223-m4l
-verified: 2026-12-25
-verified_commit: b530ab76
-base: f52d3ca0
-method: reading only (code, data, tests, records); the verifier ran no test, no build and no game
+verified: 2026-12-26
+verified_commit: 71bd723f
+base: cf1eecf0
+method: a fresh verifier read code, data, tests and records on b530ab76; then every selected case ran on 71bd723f
 status: human_needed
-score: 18/19 truths verified by reading
-final_pass: pending
-behavior_unverified: 1
+score: 19/19 truths verified
+final_pass: passed, 163 of 163 cases on 71bd723f
+behavior_unverified: 0
 overrides_applied: 0
 gaps: []
-behavior_unverified_items:
-  - truth: "A guest in a LAN game sees the same camp as the host, in time"
-    test: "Run camp.lan, survivors.lan and lan-checks G2 to G4 with a window on the final commit"
-    expected: "All pass, camp.lan.purchase too: new survivors are drawn on the guest without a long wait"
-    why_human: "camp.lan.purchase failed in the only window run (20a0b330). Its repair 33b3b2bb has .NET tests, but no window case has run since"
-warnings:
-  - "The final pass of 157 cases has not run (U-52). The status rests on it"
-  - "verification.rules has never run to its end on this branch"
-  - "origin/dev is one commit ahead (3efe6510, #48) and changes two files that this branch changes too"
-  - "PROJECT.md line 66 and REQUIREMENTS.md line 284 still exclude crafting and raw materials without a note"
-  - "Decisions U-07 and U-10 say the opposite of what the code does"
+behavior_unverified_items: []
+warnings: []
+covered_files:
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-01-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-01-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-02-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-02-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-03-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-03-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-04-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-04-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-05-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-05-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-06-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-06-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-07-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-07-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-08-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-08-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-09-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-09-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-09b-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-09b-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-10-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-10-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-11-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-11-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-12-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-12-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-12b-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-12b-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-13-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-13-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-14-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-14-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-15-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-15-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-15b-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-15b-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-16-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-16-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-16b-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-16b-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-17-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-17-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-17b-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-17b-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-18-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-18-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-18b-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-18b-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-18c-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-18c-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-18d-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-18d-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-19-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-19-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-19b-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-19b-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-20-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-20-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-21-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-21-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-22-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-22-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-22b-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-22b-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-23-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-23-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-23b-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-23b-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-24-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-24-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-25-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-25-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-26-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-26-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-27-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-27-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-28-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-28-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-29-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-29-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-30-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-30-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-31-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-31-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-32-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-32-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-33-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-33-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-34a-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-34a-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-34b-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-34b-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-35-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-35-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-36-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-36-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-37-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-37-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-38a-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-38a-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-38b-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-38b-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-G-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-G-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-H-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-I-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-J-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-K-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-L-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-M-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-N-SUMMARY.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-PLAN.md
+  - .planning/quick/261223-m4l-camp-buildings/261223-m4l-SUMMARY.md
+  - src/godot-game/core/KingdomZombies.Core.csproj
+  - src/godot-game/core/camp/CampActionPhase.cs
+  - src/godot-game/core/camp/CampActionStatus.cs
+  - src/godot-game/core/camp/CampBundle.cs
+  - src/godot-game/core/camp/CampData.cs
+  - src/godot-game/core/camp/CampEquipmentTransfers.cs
+  - src/godot-game/core/camp/CampEventKind.cs
+  - src/godot-game/core/camp/CampInterval.cs
+  - src/godot-game/core/camp/CampPolicyOutcome.cs
+  - src/godot-game/core/camp/CampTrials.cs
+  - src/godot-game/core/camp/RunCamp.cs
+  - src/godot-game/core/camp/RunCampEquipment.cs
+  - src/godot-game/core/camp/RunCampPayment.cs
+  - src/godot-game/core/camp/RunCampPolicy.cs
+  - src/godot-game/core/camp/RunCampSafety.cs
+  - src/godot-game/core/camp/RunCampSupplies.cs
+  - src/godot-game/core/camp/actions/CampBuildActions.cs
+  - src/godot-game/core/camp/actions/CampEconomyActions.cs
+  - src/godot-game/core/camp/actions/CampJobLimits.cs
+  - src/godot-game/core/camp/actions/CampWorkActions.cs
+  - src/godot-game/core/camp/actions/RunCampActions.cs
+  - src/godot-game/core/camp/clock/RunCampClock.cs
+  - src/godot-game/core/camp/definitions/AlarmSettings.cs
+  - src/godot-game/core/camp/definitions/BuildingCapacity.cs
+  - src/godot-game/core/camp/definitions/BuildingPresentation.cs
+  - src/godot-game/core/camp/definitions/BuildingSettings.cs
+  - src/godot-game/core/camp/definitions/CampBuildingRulesReader.cs
+  - src/godot-game/core/camp/definitions/CampBuildingsReader.cs
+  - src/godot-game/core/camp/definitions/CampJobsReader.cs
+  - src/godot-game/core/camp/definitions/CampStructuresReader.cs
+  - src/godot-game/core/camp/definitions/CampWorldReader.cs
+  - src/godot-game/core/camp/definitions/ClearingTree.cs
+  - src/godot-game/core/camp/definitions/ForageFind.cs
+  - src/godot-game/core/camp/definitions/ForageSettings.cs
+  - src/godot-game/core/camp/definitions/JobWork.cs
+  - src/godot-game/core/camp/definitions/Recruitment.cs
+  - src/godot-game/core/camp/definitions/RunCampDefinitions.cs
+  - src/godot-game/core/camp/definitions/StructureKind.cs
+  - src/godot-game/core/camp/definitions/TimeSettings.cs
+  - src/godot-game/core/camp/definitions/WorkshopRecipe.cs
+  - src/godot-game/core/camp/duty/AlarmDuty.cs
+  - src/godot-game/core/camp/duty/BuildDuty.cs
+  - src/godot-game/core/camp/duty/CraftDuty.cs
+  - src/godot-game/core/camp/duty/ForageDuty.cs
+  - src/godot-game/core/camp/duty/GatherDuty.cs
+  - src/godot-game/core/camp/duty/HandGoods.cs
+  - src/godot-game/core/camp/duty/HaulDuty.cs
+  - src/godot-game/core/camp/duty/HuntDuty.cs
+  - src/godot-game/core/camp/duty/PackRoom.cs
+  - src/godot-game/core/camp/duty/PackSpares.cs
+  - src/godot-game/core/camp/duty/RecordOwner.cs
+  - src/godot-game/core/camp/duty/RoleDuty.cs
+  - src/godot-game/core/camp/duty/RoleEssentials.cs
+  - src/godot-game/core/camp/duty/RoomPlan.cs
+  - src/godot-game/core/camp/duty/RoomWalk.cs
+  - src/godot-game/core/camp/duty/SawDuty.cs
+  - src/godot-game/core/camp/duty/ShelterDuty.cs
+  - src/godot-game/core/camp/duty/StashMeal.cs
+  - src/godot-game/core/camp/duty/StoreCarry.cs
+  - src/godot-game/core/camp/duty/UpkeepDuty.cs
+  - src/godot-game/core/camp/duty/WorkFacing.cs
+  - src/godot-game/core/camp/duty/WorkGround.cs
+  - src/godot-game/core/camp/duty/WorkPlaces.cs
+  - src/godot-game/core/camp/people/CampActivityKind.cs
+  - src/godot-game/core/camp/people/CampPeopleLimits.cs
+  - src/godot-game/core/camp/people/CampPeopleValidation.cs
+  - src/godot-game/core/camp/people/CampWorkStop.cs
+  - src/godot-game/core/camp/people/RunCampPeople.cs
+  - src/godot-game/core/camp/sites/CampBuildingSites.cs
+  - src/godot-game/core/camp/sites/CampSiteOrders.cs
+  - src/godot-game/core/camp/sites/CampSiteValidation.cs
+  - src/godot-game/core/camp/sites/RunCampSites.cs
+  - src/godot-game/core/camp/sites/SiteKind.cs
+  - src/godot-game/core/camp/territory/RunCampTerritory.cs
+  - src/godot-game/core/camp/works/AlarmBorrow.cs
+  - src/godot-game/core/camp/works/AlarmReturn.cs
+  - src/godot-game/core/camp/works/AlarmWatch.cs
+  - src/godot-game/core/camp/works/BenchWork.cs
+  - src/godot-game/core/camp/works/CampAlarm.cs
+  - src/godot-game/core/camp/works/CampAlarmData.cs
+  - src/godot-game/core/camp/works/CampSawmill.cs
+  - src/godot-game/core/camp/works/CampShelter.cs
+  - src/godot-game/core/camp/works/CampWorksData.cs
+  - src/godot-game/core/camp/works/CampWorksRows.cs
+  - src/godot-game/core/camp/works/CampWorksState.cs
+  - src/godot-game/core/camp/works/FinishedRecipe.cs
+  - src/godot-game/core/camp/works/FinishedRecipeData.cs
+  - src/godot-game/core/camp/works/ForageRandom.cs
+  - src/godot-game/core/camp/works/ForageSearch.cs
+  - src/godot-game/core/camp/works/ForageTrip.cs
+  - src/godot-game/core/camp/works/ForageTripData.cs
+  - src/godot-game/core/camp/works/RunCampWorks.cs
+  - src/godot-game/core/camp/works/SawmillStore.cs
+  - src/godot-game/core/camp/works/SawmillStoreData.cs
+  - src/godot-game/core/camp/works/WorksRow.cs
+  - src/godot-game/core/camp/works/WorksWait.cs
+  - src/godot-game/core/camp/works/WorksWaiting.cs
+  - src/godot-game/core/camp/works/WorkshopBench.cs
+  - src/godot-game/core/camp/works/WorkshopBenchData.cs
+  - src/godot-game/core/combat/CampCombatFixture.cs
+  - src/godot-game/core/combat/CampJobsFixture.cs
+  - src/godot-game/core/combat/RunCombat.cs
+  - src/godot-game/core/combat/RunCombatFixture.cs
+  - src/godot-game/core/combat/RunCombatRefill.cs
+  - src/godot-game/core/combat/RunDamage.cs
+  - src/godot-game/core/combat/RunProjectiles.cs
+  - src/godot-game/core/content/CombatDefinitionsReader.cs
+  - src/godot-game/core/content/CompletedIndexReader.cs
+  - src/godot-game/core/content/InventoryDefinitionsReader.cs
+  - src/godot-game/core/content/ItemDefinition.cs
+  - src/godot-game/core/content/PackLinkCheck.cs
+  - src/godot-game/core/content/RunDefinitions.cs
+  - src/godot-game/core/inventory/InventoryCellSearch.cs
+  - src/godot-game/core/inventory/RunExternalAccess.cs
+  - src/godot-game/core/inventory/RunInventory.cs
+  - src/godot-game/core/inventory/RunInventoryIndex.cs
+  - src/godot-game/core/population/AppearanceState.cs
+  - src/godot-game/core/population/RunSurvivor.cs
+  - src/godot-game/core/projections/CampProjections.cs
+  - src/godot-game/core/projections/RunActionDispatch.cs
+  - src/godot-game/core/projections/RunProjections.cs
+  - src/godot-game/core/session/SessionAuthority.cs
+  - src/godot-game/core/session/SessionOpening.cs
+  - src/godot-game/core/session/SessionPersistence.cs
+  - src/godot-game/core/session/SessionRevisions.cs
+  - src/godot-game/core/snapshot/RunSnapshotCodec.cs
+  - src/godot-game/core/snapshot/SnapshotPopulationRecords.cs
+  - src/godot-game/core/snapshot/SnapshotSurvivorData.cs
+  - src/godot-game/core/world/RunLocomotion.cs
+  - src/godot-game/game/content/animation/bow.json
+  - src/godot-game/game/content/animation/fits-a.json
+  - src/godot-game/game/content/animation/locomotion-melee.json
+  - src/godot-game/game/content/audio/generated.json
+  - src/godot-game/game/content/config/buildings.json
+  - src/godot-game/game/content/config/combat.json
+  - src/godot-game/game/content/config/food-wildlife.json
+  - src/godot-game/game/content/config/items.json
+  - src/godot-game/game/content/config/jobs.json
+  - src/godot-game/game/content/config/map-sites.json
+  - src/godot-game/game/content/config/run.json
+  - src/godot-game/game/content/config/structures.json
+  - src/godot-game/game/content/config/time.json
+  - src/godot-game/game/content/fixtures/crowds.json
+  - src/godot-game/game/content/fixtures/world-states.json
+  - src/godot-game/game/content/schema/fields-buildings.json
+  - src/godot-game/game/content/schema/fields-economy.json
+  - src/godot-game/game/content/schema/fields-foundation.json
+  - src/godot-game/game/content/schema/fields-items-combat.json
+  - src/godot-game/game/content/schema/fields-world.json
+  - src/godot-game/game/content/text/en.json
+  - src/godot-game/game/content/text/expanded.json
+  - src/godot-game/game/content/ui/camp-panels.json
+  - src/godot-game/game/content/world/map.json
+  - src/godot-game/game/content/world/portal-assemblies.json
+  - src/godot-game/game/foundation/automation/FoundationDrawObserver.cs
+  - src/godot-game/game/foundation/camp/CampActionRows.cs
+  - src/godot-game/game/foundation/camp/CampAlarmWatch.cs
+  - src/godot-game/game/foundation/camp/CampBellLines.cs
+  - src/godot-game/game/foundation/camp/CampBellView.cs
+  - src/godot-game/game/foundation/camp/CampBenchButton.cs
+  - src/godot-game/game/foundation/camp/CampBenchLines.cs
+  - src/godot-game/game/foundation/camp/CampBenchView.cs
+  - src/godot-game/game/foundation/camp/CampBuildingFacts.cs
+  - src/godot-game/game/foundation/camp/CampBuildingLevel.cs
+  - src/godot-game/game/foundation/camp/CampBuildingLines.cs
+  - src/godot-game/game/foundation/camp/CampBuildingRecipe.cs
+  - src/godot-game/game/foundation/camp/CampBuildingView.cs
+  - src/godot-game/game/foundation/camp/CampJobBoard.cs
+  - src/godot-game/game/foundation/camp/CampJobRow.cs
+  - src/godot-game/game/foundation/camp/CampOrderContext.cs
+  - src/godot-game/game/foundation/camp/CampOrderLines.cs
+  - src/godot-game/game/foundation/camp/CampOrderReader.cs
+  - src/godot-game/game/foundation/camp/CampOrderView.cs
+  - src/godot-game/game/foundation/camp/CampPeopleFrames.cs
+  - src/godot-game/game/foundation/camp/CampQuoteReader.cs
+  - src/godot-game/game/foundation/camp/CampRosterContext.cs
+  - src/godot-game/game/foundation/camp/CampRosterHeader.cs
+  - src/godot-game/game/foundation/camp/CampRosterReader.cs
+  - src/godot-game/game/foundation/camp/CampRosterRole.cs
+  - src/godot-game/game/foundation/camp/CampRosterScope.cs
+  - src/godot-game/game/foundation/camp/CampRosterView.cs
+  - src/godot-game/game/foundation/camp/CampRosterWording.cs
+  - src/godot-game/game/foundation/camp/CampWaitLines.cs
+  - src/godot-game/game/foundation/camp/CampWindowOutcome.cs
+  - src/godot-game/game/foundation/camp/CampWindowRequests.cs
+  - src/godot-game/game/foundation/camp/CampWorksProtocol.cs
+  - src/godot-game/game/foundation/camp/CampWorksReader.cs
+  - src/godot-game/game/foundation/camp/CampWorksRow.cs
+  - src/godot-game/game/foundation/camp/FoundationCampCopy.cs
+  - src/godot-game/game/foundation/camp/FoundationCampProtocol.cs
+  - src/godot-game/game/foundation/camp/FoundationCampQuote.cs
+  - src/godot-game/game/foundation/camp/FoundationCampRoster.cs
+  - src/godot-game/game/foundation/camp/FoundationCampSites.cs
+  - src/godot-game/game/foundation/camp/cues/CampArcherArt.cs
+  - src/godot-game/game/foundation/camp/cues/CampArtCatalog.cs
+  - src/godot-game/game/foundation/camp/cues/CampArtJson.cs
+  - src/godot-game/game/foundation/camp/cues/CampArtLayout.cs
+  - src/godot-game/game/foundation/camp/cues/CampArtModel.cs
+  - src/godot-game/game/foundation/camp/cues/CampArtReader.cs
+  - src/godot-game/game/foundation/camp/cues/CampArtScale.cs
+  - src/godot-game/game/foundation/camp/cues/CampArtTree.cs
+  - src/godot-game/game/foundation/camp/cues/CampBuildingArt.cs
+  - src/godot-game/game/foundation/camp/cues/CampBuildingReader.cs
+  - src/godot-game/game/foundation/camp/cues/CampCueReadback.cs
+  - src/godot-game/game/foundation/camp/cues/CampInsideLabel.cs
+  - src/godot-game/game/foundation/camp/cues/CampSawStrokes.cs
+  - src/godot-game/game/foundation/camp/cues/CampWorkRows.cs
+  - src/godot-game/game/foundation/camp/cues/CampWorldGroups.cs
+  - src/godot-game/game/foundation/camp/cues/CampWorldLayer.cs
+  - src/godot-game/game/foundation/camp/cues/CampWorldScene.cs
+  - src/godot-game/game/foundation/camp/cues/FoundationCampCueState.cs
+  - src/godot-game/game/foundation/camp/cues/FoundationCampCues.cs
+  - src/godot-game/game/foundation/camp/cues/FoundationCampWorld.cs
+  - src/godot-game/game/foundation/camp/tabs/CampBellBlock.cs
+  - src/godot-game/game/foundation/camp/tabs/CampBenchTile.cs
+  - src/godot-game/game/foundation/camp/tabs/CampBuildingLoader.cs
+  - src/godot-game/game/foundation/camp/tabs/CampFoodTab.cs
+  - src/godot-game/game/foundation/camp/tabs/CampJobList.cs
+  - src/godot-game/game/foundation/camp/tabs/CampMainTab.cs
+  - src/godot-game/game/foundation/camp/tabs/CampNotice.cs
+  - src/godot-game/game/foundation/camp/tabs/CampPeopleFeed.cs
+  - src/godot-game/game/foundation/camp/tabs/CampPeopleTab.cs
+  - src/godot-game/game/foundation/camp/tabs/CampPersonList.cs
+  - src/godot-game/game/foundation/camp/tabs/CampSiteFlow.cs
+  - src/godot-game/game/foundation/camp/tabs/CampSiteRows.cs
+  - src/godot-game/game/foundation/camp/tabs/CampWorkshopPanel.cs
+  - src/godot-game/game/foundation/camp/tabs/FoundationSitePanel.cs
+  - src/godot-game/game/foundation/hud/FoundationHud.cs
+  - src/godot-game/game/foundation/hud/HudPaneActions.cs
+  - src/godot-game/game/foundation/hud/HudPaneAlarm.cs
+  - src/godot-game/game/foundation/hud/HudPaneCover.cs
+  - src/godot-game/game/foundation/hud/HudRunScene.cs
+  - src/godot-game/game/foundation/inventory/FoundationEquipmentProjection.cs
+  - src/godot-game/game/foundation/inventory/FoundationInventoryArt.cs
+  - src/godot-game/game/foundation/inventory/FoundationInventoryGrid.cs
+  - src/godot-game/game/foundation/inventory/InventoryItemFacts.cs
+  - src/godot-game/game/foundation/inventory/InventoryItemLabels.cs
+  - src/godot-game/game/foundation/inventory/InventoryPaneFigure.cs
+  - src/godot-game/game/foundation/inventory/InventoryScreenFrames.cs
+  - src/godot-game/game/foundation/network/FoundationProtocol.cs
+  - src/godot-game/game/foundation/rig/RigActor.cs
+  - src/godot-game/game/foundation/rig/RigBeat.cs
+  - src/godot-game/game/foundation/rig/RigBeatKind.cs
+  - src/godot-game/game/foundation/rig/RigFacts.cs
+  - src/godot-game/game/foundation/rig/RigHands.cs
+  - src/godot-game/game/foundation/rig/RigMix.cs
+  - src/godot-game/game/foundation/rig/RigMotion.cs
+  - src/godot-game/game/foundation/rig/RigNames.cs
+  - src/godot-game/game/foundation/rig/RigStrike.cs
+  - src/godot-game/game/foundation/session/FoundationRunPublisher.cs
+  - src/godot-game/game/foundation/sound/characters/CharacterSounds.cs
+  - src/godot-game/game/foundation/sound/characters/SoundCamp.cs
+  - src/godot-game/game/foundation/sound/characters/SoundCampWorld.cs
+  - src/godot-game/game/foundation/sound/characters/SoundNote.cs
+  - src/godot-game/game/foundation/sound/characters/SoundRank.cs
+  - src/godot-game/game/foundation/sound/characters/SoundScene.cs
+  - src/godot-game/game/foundation/sound/characters/SoundSheet.cs
+  - src/godot-game/game/foundation/sound/characters/SoundSpace.cs
+  - src/godot-game/game/foundation/sound/characters/SoundTurn.cs
+  - src/godot-game/game/foundation/sound/characters/SoundWear.cs
+  - src/godot-game/game/foundation/sound/library/SoundCues.cs
+  - src/godot-game/game/foundation/sound/players/GameSound.cs
+  - src/godot-game/game/foundation/sound/players/SoundBank.cs
+  - src/godot-game/game/foundation/world/AppearanceTimeline.cs
+  - src/godot-game/game/foundation/world/FoundationAppearance.cs
+  - src/godot-game/game/foundation/world/FoundationAppearanceAssets.cs
+  - src/godot-game/game/foundation/world/FoundationStuckArrows.cs
+  - src/godot-game/game/inspection/CampLayouts.cs
+  - src/godot-game/game/inspection/CorpsePreview.cs
+  - src/godot-game/game/inspection/CrowdPreview.cs
+  - src/godot-game/game/inspection/IdentityKit.cs
+  - src/godot-game/game/inspection/camp/CampChecks.cs
+  - src/godot-game/game/inspection/camp/CampJobBuilding.cs
+  - src/godot-game/game/inspection/camp/CampJobPerson.cs
+  - src/godot-game/game/inspection/camp/CampJobSample.cs
+  - src/godot-game/game/inspection/camp/CampJobWire.cs
+  - src/godot-game/game/inspection/camp/CampPeopleStage.cs
+  - src/godot-game/game/inspection/camp/CampSiteLevel.cs
+  - src/godot-game/game/inspection/camp/CampSiteSample.cs
+  - src/godot-game/game/inspection/camp/CampSiteStage.cs
+  - src/godot-game/game/inspection/camp/CampSiteWire.cs
+  - src/godot-game/game/inspection/camp/CampStageFrame.cs
+  - src/godot-game/game/inspection/camp/CampWidgets.cs
+  - src/godot-game/game/inspection/crowd/CrowdDefinitions.cs
+  - src/godot-game/game/inspection/inventory/InventoryChecks.cs
+  - src/godot-game/game/inspection/viewer/ResourceLibrary.cs
+  - src/godot-game/game/inspection/viewer/ResourceScenes.cs
+  - src/godot-game/game/inspection/world/WorldMapScene.cs
+  - src/godot-game/game/inspection/world/WorldPortalScene.cs
+covered_digest: "v4:sha256:3db0d2d1683ef2c7b60352e6e3e4e21b919cbeea926440303d7aaca00279de02"
 human_verification:
   - test: "Listen to the four new sounds: camp.bell, saw.stroke (five variants), workshop.work, forage.dig"
     expected: "Each fits what it stands for, and the saw does not get on your nerves over a whole day"
-    why_human: "The creator said he listens once before the merge; no test can judge a sound"
-  - test: "Look at the bell line of a destroyed main building"
-    expected: "The button is off, and the line 'The main building is destroyed. Its bell cannot ring.' is whole and readable"
-    why_human: "No window case and no hub sample shows it (U-45)"
+    why_human: "The creator said that they listen once before the merge; no test can judge a sound"
   - test: "Play with two computers: stand as a guest at the sawmill, then ring the bell near and far from the main building"
     expected: "The guest hears the saw without obvious holes, and the bell is loud enough near and far"
     why_human: "A late world makes a stroke silent on purpose (SoundCamp.cs line 116); the real network decides"
@@ -41,13 +433,15 @@ human_verification:
 
 # Quick task 261223-m4l: camp buildings. Verification
 
-**The code delivers what the creator asked for, as far as reading can show it.** No stub, no dead rule and no balance number in the rule code was found. The three buildings, the three jobs, the night, the bell, foraging, the job list and the tooltip are wired from the configuration to the screen. **The proof by running is not complete:** the final pass did not run, and no case with a game window ran after the last repairs. So the status is `human_needed` and rests on that pass.
+**The code delivers what the creator asked for.** No stub, no dead rule and no balance number in the rule code was found. The three buildings, the three jobs, the night, the bell, foraging, the job list and the tooltip are wired from the configuration to the screen. **All 163 selected cases passed on `71bd723f`** ([final pass](#final-pass)). The status stays `human_needed`, because four points need a person ([list](#human-verification)). None of them blocks the pull request.
+
+The tables were written by reading `b530ab76`. After it came the merges of `dev` (#48 and #49) and the repairs of rows L, M and N and of the ground line (U-53 to U-55). Fresh reviews checked these repairs, and the final pass ran on the result.
 
 Paths: `core/` and `game/` stand for `src/godot-game/core/` and `src/godot-game/game/`. Test classes are in `src/godot-game/tests/verification/`.
 
 ## Observable truths
 
-"Verified" means: read in code, data, wiring and tests. The .NET tests named here last passed on `27538724` (2121 of 2121). `b530ab76` differs from it only in three files under `.planning/`. They did not run on `b530ab76` itself.
+"Verified" means: read in code, data, wiring and tests. The .NET tests named here passed on `27538724` (2121 of 2121). They passed again on `71bd723f` in the final pass.
 
 | # | A player sees | Status | Evidence |
 | --- | --- | --- | --- |
@@ -69,13 +463,13 @@ Paths: `core/` and `game/` stand for `src/godot-game/core/` and `src/godot-game/
 | 16 | The numbers of the rules come from configuration files | VERIFIED | No balance number in the new rule files. A few presentation times are in client code, see Anti-patterns |
 | 17 | A saved run keeps buildings, people inside, stores, queue and alarm; an old save is refused | VERIFIED | `RunSnapshotCodec.cs` 46, 104; `RunCampWorks.cs`. Tests: `CampWorksSnapshotTests` (3), `CampWorksRefusalTests` (8) |
 | 18 | The inspection hub shows the People sample as the job list | VERIFIED | `game/inspection/camp/CampPeopleStage.cs`; `camp-panels.json`. Test: `CampPeopleSampleTests.PeopleSamples_Document_HoldsNineStates` |
-| 19 | A guest sees and does the same as the host | PARTIAL | Wire: `FoundationCampProtocol.cs` 20, 45-47, 132. Tests: `CampBellTests.Ring_ByAGuest_BothPlayersGetTheAlarm`, `CampWorksWireTests`; LAN cases without a window passed on `27538724`. With a window `camp.lan.purchase` failed on `20a0b330`, and its repair has not been seen with a window |
+| 19 | A guest sees and does the same as the host | VERIFIED | Wire: `FoundationCampProtocol.cs` 20, 45-47, 132. Tests: `CampBellTests.Ring_ByAGuest_BothPlayersGetTheAlarm`, `CampWorksWireTests`; `camp.lan` (4), `survivors.lan` (3) and `lan-checks` G2 to G4 (10) passed with a window on `71bd723f`, `camp.lan.purchase` too |
 
-**Score: 18 of 19.** No truth failed.
+**Score: 19 of 19.** No truth failed.
 
 ## Required artifacts
 
-All artifacts of the master plan exist and have real content, except one: `261223-m4l-SCENARIOS.md`. Its text is in `07-SCENARIOS.md`, because the catalog test accepts only that file. This is recorded (summary 34a, DECISIONS line 290), so it is no gap. `261223-m4l-SUMMARY.md`, which the draft names, does not exist yet, and `STATE.md` has no row for this task.
+All artifacts of the master plan exist and have real content, except one: `261223-m4l-SCENARIOS.md`. Its text is in `07-SCENARIOS.md`, because the catalog test accepts only that file. This is recorded (summary 34a, DECISIONS line 290), so it is no gap. The task summary and the row in `STATE.md` were written after the final pass.
 
 ## Key links
 
@@ -120,7 +514,7 @@ All artifacts of the master plan exist and have real content, except one: `26122
 | Making room: things in the hands stay beside goods | `PackRoom.cs` 216-219 |
 | A new guard at the stash puts its goods down and fights | `HandGoods.cs` 62 |
 
-**Records that contradict the code or each other**
+**Records that contradicted the code or each other.** Each has a note or a correction now.
 
 | Record | Problem |
 | --- | --- |
@@ -134,7 +528,7 @@ All artifacts of the master plan exist and have real content, except one: `26122
 
 ## Claims of the pull request draft
 
-Checked line by line. **Wrong or imprecise:**
+Checked line by line against the draft of 2026-12-25. **Wrong or imprecise, and corrected before the description was published:**
 
 | Draft line | Claim | Right |
 | --- | --- | --- |
@@ -150,11 +544,11 @@ Checked line by line. **Wrong or imprecise:**
 | 28 | `261223-m4l-SUMMARY.md` | Does not exist yet |
 | not in the draft | | `dev` has moved: #48 (`3efe6510`) also changes `CampArtModel.cs` and `FoundationCampWorld.cs` |
 
-**Checked and right:** all numbers under "New in the game"; the sites; 16 places after the barracks; the button and row names; 20 seconds for the alarm and the search; queue of eight and taking back; `Damage n` and `Armor n%`; the four sound ids with five saw strokes; `generate.cjs --out`; all four commands and the shape of the review file; 157 cases with 67 in a window (computed again with the selection function of the catalog, without running a case); guards take axes before clubs; tools break; at most 40 people; the HUD tiles do not take the mouse; the hub page lists 24 items; the three equal files (U-41); #46 and #47 are open issues; four seconds of the alarm notice.
+**Checked and right:** all numbers under "New in the game"; the sites; 16 places after the barracks; the button and row names; 20 seconds for the alarm and the search; queue of eight and taking back; `Damage n` and `Armor n%`; the four sound ids with five saw strokes; `generate.cjs --out`; all four commands and the shape of the review file; 157 cases with 67 in a window (163 since U-55; computed again with the selection function of the catalog, without running a case); guards take axes before clubs; tools break; at most 40 people; the HUD tiles do not take the mouse; the hub page lists 24 items; the three equal files (U-41); #46 and #47 are open issues; four seconds of the alarm notice.
 
 ## Verification runs so far
 
-Reports are under `.local/runs/game-tests/`. Every line is on a commit older than `b530ab76`. Only the lines on `27538724` have the same code as the head.
+Reports are under `.local/runs/game-tests/`. These are the runs before the final pass. Every line is on a commit older than `b530ab76`.
 
 | Row | Commit | What ran | Result | Report |
 | --- | --- | --- | --- | --- |
@@ -171,15 +565,29 @@ Reports are under `.local/runs/game-tests/`. Every line is on a commit older tha
 | K | `27538724` | `--pr`, first run | 3/4: the frame budget test took 17.2 ms of 16 | `caca52ee` |
 | K | `27538724` | `--pr`, second run (2121); `camp.headless`; `.lan`; self-tests | 4/4; 23/23; 3/3; 464/464 | `5d4c19f8`; `72a6c8c6`; `f6809dc6` |
 
-**What this leaves open on the code of today:**
-
-- No window case ran after `20a0b330`. Rows 38a, J and K changed drawn code after it. Both failed window cases have never been run again.
-- `verification.rules` has no complete run at all.
-- The asset cases, `survivors.packaged` and the `verification` and `gameplay-checks` groups ran only on older commits.
+The final pass closes what these runs left open: the cases with a window after `20a0b330`, a complete run of `verification.rules`, and the asset, packaging, `verification` and `gameplay-checks` cases.
 
 ## Final pass
 
-PENDING: filled by the orchestrator after the run
+On 2026-12-26, 06:30 to 12:00 local time, on `71bd723f0fd416105be62f5463de9feea58a357e`, the last commit that changes the game, a test or a tool. Windows, one run at a time. Every report says that the tree was clean and that no source changed.
+
+| What | Passed | Reports |
+| --- | --- | --- |
+| `--pr`: strict build, repository rules, 2288 .NET tests, headless start | 4/4 | `f5cea06c` |
+| `camp.headless` and `camp.headless.lan`, one run | 23/23 | `f9bcf098` |
+| `survivors.headless`; `survivors.packaged` | 7/7; 1/1 | `6ba6a8bc`; `d50e5e76` |
+| `asset-pipeline` without a window | 30/30 | `a9de942b`, `4b8fb616`, `f8d208d8`, `1dcacfd4`, `75ca5114` |
+| `gameplay-checks` core and runner | 6/6 | `c10bb568`, `51b617a5` |
+| `lan-checks` without a window | 19/19 | `b6d71e69`, `2bbf1f0c`, `f56bad37`, `b17c5089`, `374f6a19`, `34142667`, `2f7780a1` |
+| `verification`: runner, pins, docs, state, engine, rules | 6/6 | `16acd5c2`, `342bcc84`, `2b1bade0`, `a7c7a3ca`, `b9d72770`, `6c857444` |
+| **Without a window** | **96/96** | |
+| `camp.solo`; `camp.lan`; `camp.inspection` | 10/10; 4/4; 6/6 | `ad29c6d4`; `d0cd891f`; `f9718e3d` |
+| `survivors.solo`; `survivors.lan`; `survivors.inspection` | 6/6; 3/3; 18/18 | `1368aa99`; `f6a95a88` and `e7d499d8`; `1fe06f9e` |
+| `lan-checks` G2, G3, G4 | 4/4; 5/5; 1/1 | `82ccd4d9`; `8e42133e`; `a0f252c5` |
+| `asset-pipeline.G1-hub`; `gameplay-checks.rendered` | 1/1; 9/9 | `685c8a51`; `ae9a1f92` |
+| **With a window** | **67/67** | |
+
+Three runs failed at first and passed in a repeat: `camp.headless` and `survivors.packaged` on time while another session built on the same PC, and `survivors.lan.conflicts` because of its own script (U-58). The causes, all times, the self-tests and what the pictures show are in the [summary of row 38b](261223-m4l-38b-SUMMARY.md).
 
 ## Anti-patterns
 
@@ -192,18 +600,14 @@ PENDING: filled by the orchestrator after the run
 ## Human verification
 
 1. **Sounds by ear.** Bell, saw, workshop, digging.
-2. **Bell line of a destroyed main building.** Never seen on a screen.
-3. **Two computers.** Saw strokes and the loudness of the bell for a guest.
-4. **40 people in a normal window.** Whether it feels smooth.
-5. **40 people as the limit.** A decision of the creator (U-03).
+2. **Two computers.** Saw strokes and the loudness of the bell for a guest.
+3. **40 people in a normal window.** Whether it feels smooth.
+4. **40 people as the limit.** A decision of the creator (U-03).
+
+The bell line of a destroyed main building was on this list. A picture of the running game shows it: the button is off and the line is whole and readable (row 38b).
 
 ## Gaps
 
-No gap in the game was found by reading. Before the pull request is ready:
+No gap is open. The four points that this section named before the final pass are done: `dev` is merged (#48 and #49), the planning files are committed, the selected cases ran, and the draft of the description and the notes to U-07, U-10, `PROJECT.md` and `REQUIREMENTS.md` are corrected.
 
-1. Merge `dev` (#48) first, else the final pass proves a commit that will not be merged. #48 changes how the trees of the clearings are drawn; this branch changes the draw order in the same class.
-2. Commit the open planning files before the pass. The window cases refuse a tree with changes, and the review file must name the new commit (`tools/game-tests/check.cjs`, `codeReview`).
-3. Run the 157 cases and fill "Final pass".
-4. Correct the draft lines above, and add notes to U-07, U-10, `PROJECT.md` line 66 and `REQUIREMENTS.md` line 284.
-
-**Not checked by reading:** whether pictures look right, the measured frame times, and whether the merge with `dev` or Phase 8 has conflicts. The fields `covered_files` and `covered_digest` are left out: the task summary is still to come and would make them stale. Write them after the final pass.
+**Speed after the last repairs.** The frame times of U-50 were measured on `5fe5ce2f`. The repairs after it change the step of the rules, so this step was measured again: 40 people, three of them building, Debug build, both versions in turns on a PC that other sessions used too. The median of the quiet rounds is about 0.95 ms on `5fe5ce2f` and 1.0 ms on `71bd723f`. A day frame with 40 people takes about 12 ms, so the difference is below half a percent.

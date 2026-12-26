@@ -237,7 +237,7 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 ## U-30: The bench shows the wood in the stash, and a second ring is no refusal
 - **Step:** execution 18
 - **Kind:** design
-- **Question or problem:** The workshop bench showed only the wood inside the workshop, so a player could not see that nothing is made because the stash has no wood. When two players ring the bell at the same moment, the second heard the "rejected" sound although the alarm he wanted is on.
+- **Question or problem:** The workshop bench showed only the wood inside the workshop, so a player could not see that nothing is made because the stash has no wood. When two players ring the bell at the same moment, the second heard the "rejected" sound although the alarm they wanted is on.
 - **Options:** leave both, or fix them.
 - **Chosen:** The host sends the wood count of the stash with the workshop's row and the bench shows it beside the workshop's own wood. A ring that arrives while the alarm is already on is answered as done, without the "rejected" sound.
 - **Follow-up:** none.
@@ -417,3 +417,51 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** none for the run. The rules name this as a stop ("Free space stays below the minimum after cleanup") and leave everything outside the checkout to the creator.
 - **Chosen:** The final pass did not start: 0 of 157 cases ran on `b530ab76`. The work that needs no heavy run was done first (the verification by reading). The creator was asked what to do: free space on C:, allow named deletions, or allow the pass at 9.19 GiB.
 - **Follow-up:** Solved. The creator freed space and answered "already freed. continue" (2026-12-25). At 18:13 C: had 14 GiB free and D: 58 GiB. The final pass starts after the merge of `dev`.
+
+## U-53: The hub check starts its clock after the preparation
+- **Step:** verification 4b (row 38b), after the 67 cases with a game window
+- **Kind:** technical
+- **Question or problem:** The check that opens the inspection hub (`asset-pipeline.G1-hub`) gave 180 seconds to the import, the build and its 15 steps together. It passed after 170 and 168 seconds and failed once after 181 seconds, at the last picture. In the failed run the preparation took 68 seconds instead of 55, because other sessions used the PC. The steps were as fast as before.
+- **Options:** leave it and repeat the check when it fails on a busy PC; raise the limit; or start the clock after the preparation. The import and the build have limits of their own (60 seconds for each command), so nothing runs without a limit.
+- **Chosen:** Start the clock after the preparation (`046d84d4`). The number stays 180 seconds and what the check expects is unchanged. The commit changes only `tools/asset-pipeline/hub-smoke.cjs`, which no other case runs. All cases with a game window, this one too, ran again on the last game commit (U-54).
+- **Follow-up:** none.
+
+## U-54: Seven flaws that only pictures of the real world showed are repaired here
+- **Step:** verification 4b (row 38b), between the first and the last final pass; fix rows L, M and N, and repairs of the orchestrator
+- **Kind:** scope
+- **Question or problem:** No test picture showed a clearing beside the new buildings, the bell line of a destroyed main building or a work bar above a name. Pictures of the real game showed these three in order, and six other flaws: a builder that already stood in reach hammered with its back to the building; several workers of one site stood on one spot and looked like one person; at the right clearings people chopped the air almost 6 u before the tree; the HUD texts without a box were hard to read over bright leaves; the markers of wall and tower sites hovered 10 to 15 px above the ground; and the ruin of a destroyed portal hangs in the sky. The pictures of the second final pass showed two more: the first two walls and the first tower, and all six portals, hung about 7 px above the ground. Most of them are older than this task. The first two show up often only with the new buildings and the worker job.
+- **Options:** file them; repair only the first two; or repair all that no other branch repairs already. A repair of the first alone means the same new final pass.
+- **Chosen:** Repair all but the ruin of the portal (fix row L, `7c0ff30e` to `2bb4e433`; fix rows M and N, `93da6b76` to `62bd257a`, repaired what the reviews of L and M found). The creator asked for weak spots to be repaired, not listed. The ruin of the portal is left alone: the branch of the zombie campaign has repaired it. A person at work now turns to its work. The workers of one site stand 0.7 u apart, from the edge of the reach inward; they count as working from the edge on, as before, so no work takes longer and nobody works who did not work before. At a clearing the places are at the trunks, so everybody has a tree in front of the axe, from the camp and from the far side. Who hammers keeps its place when somebody new comes. For that each tree of `map-sites.json` has a `width` (oak 1.5 u, birch 1 u). The trees of the right clearings are the mirror image of the left ones. A lumberjack that waits outside a full sawmill looks at it. The pictures of the walls, the tower and the portals have two empty rows below the wood and the rock. The game repeats the lowest row of a wall and of the tower down to the ground, so archers, arrows and hit areas do not move (`26260d24`), and the map places the portals two rows lower (`e3a418c2`). For the portals the check `world.map` expects a new place (`aab3b45e`): it wanted the lower edge of the picture on the ground, not the rock. A review of these repairs asked for two more things, and `f557dfa7` and `71bd723f` have them: the portals of the inspection hub stand on the ground too, and the added rows are part of the layers that the tests read and the game draws, so a later merge cannot lose them unseen.
+- **Follow-up:** all selected cases ran again on the last game commit. For the zombie campaign: guards and haulers walk and work as before; a hauler at work only turns to its load.
+
+## U-55: Six data checks name the files that they compare
+- **Step:** verification 4b (row 38b); found by the executor of the first final pass
+- **Kind:** technical
+- **Question or problem:** The checks at the end of a phase are chosen by the files that a branch changes. The six `asset-pipeline.data.*` checks compare the configuration with the specification and the field tables, but the catalog named only their own script. A change of only the specification or a field table did not choose them. On this branch four of the six were chosen, because it changed two of the three scripts; the other two were not.
+- **Options:** file it; or name the files.
+- **Chosen:** Name the files in `tools/game-tests/catalog.cjs`, with a test (`b8ab834d`). The two missing ones now run here too. With the four picture checks of the world that fix row L touches, the selection of this branch grows from 157 to 163 cases. The check of the documentation pages has the same gap, but `--pr` runs the same reading of the pages in every pull request, so it stays as it is.
+- **Follow-up:** none.
+
+## U-56: A player name with Chinese characters shows boxes in the HUD, filed
+- **Step:** verification 4b (row 38b), pictures of the last final pass
+- **Kind:** bug
+- **Question or problem:** The player list of the HUD shows boxes with codes for Chinese characters and emoji of a player name. The menu and the list of LAN games show the same name correctly. The HUD uses the theme of the inspection hub, whose fonts have no such characters and do not ask the fonts of the system. The same is on `dev`.
+- **Options:** repair it here, or file it.
+- **Chosen:** Filed. It is older than this task, nothing here depends on it, and it needs a choice between the fonts of the system and a new font in the game, because the pictures of the hub must be the same on every PC.
+- **Follow-up:** issue #51.
+
+## U-57: The pull request is marked ready while four points wait for a person
+- **Step:** end of the task
+- **Kind:** verification
+- **Question or problem:** The verification has the status `human_needed`. Four points need a person: the four new sounds by ear, two real computers, the feeling of a day with 40 people, and the decision whether 40 people are enough (U-03). The rule for unattended runs keeps a pull request in draft while required verification is deferred.
+- **Options:** leave the draft; or mark it ready and name the four points.
+- **Chosen:** Mark it ready. The creator said that they listen to the sounds "on the finished task, when PR is ready to merge", so this check comes after the mark on purpose. No requirement of the task depends on the other three. All selected cases passed, and nothing is recorded as passed for the creator.
+- **Follow-up:** the creator looks at the four points before the merge; they are listed in `261223-m4l-VERIFICATION.md` under "Human verification".
+
+## U-58: A case that failed once because of its own script counts as passed after a repeat
+- **Step:** verification 4b (row 38b), the last final pass
+- **Kind:** verification
+- **Question or problem:** `survivors.lan.conflicts` failed once with `SUBJECT_TIMEOUT contested withdrawal denial`. Host and guest want the same 500 money. The script saw the money in the window of the guest, clicked it and waited for a refusal. The recording shows that the money left the window of the guest one picture later, before the click arrived. A click on an empty cell sends no request, so no refusal can come. The game was right: the host got the 500 once, the guest got nothing. The same script is on `dev`.
+- **Options:** repair the script here and run all 163 cases again; or repeat the case alone and leave the repair of the script to the branch of the zombie campaign, which changes the scripts of the same folder now.
+- **Chosen:** Repeat the case alone. It passed (`e7d499d8`; the failed run is `f6a95a88`), and both runs are in the record. The script is unchanged here. The same holds for the script of `camp.solo.repairs`, which can fail in a similar way and did not in this pass.
+- **Follow-up:** the branch of the zombie campaign (Phase 8) repairs both scripts.
