@@ -241,7 +241,7 @@ public sealed class CampWorkPlacesTests
         FoundationSession session = Site(ids: [Second, Third, Fourth], x: 23_600);
         Reaches(session: session, reach: 1400, step: Step).ShouldBe(expected: [1400, 700, 1400]);
         Reaches(session: session, reach: 1400, step: 1000).ShouldBe(expected: [1400, 1400, 1400]);
-        Reaches(session: session, reach: 3000, step: Step).ShouldBe(expected: [3000, 900, 3000]);
+        Reaches(session: session, reach: 3000, step: Step).ShouldBe(expected: [1400, 900, 1400]);
         Go(session: session, steps: 60);
         Positions(session: session, ids: [Second, Third, Fourth]).ShouldBe(expected: [23_600m, 24_200m, 23_600m]);
     }

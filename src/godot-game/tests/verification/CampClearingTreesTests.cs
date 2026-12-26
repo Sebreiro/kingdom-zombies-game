@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
@@ -21,8 +22,9 @@ public sealed class CampClearingTreesTests
 {
     /// <summary>
     /// One, two and three workers come from the camp or from the far side and clear. Each of them stops where the next
-    /// trunk on the side it looks to is within the reach of its axe, so nobody chops the air. From the camp the first
-    /// stops at the edge of the clearing, the second beside it at the same tree, and the third at the other tree.
+    /// trunk on the side it looks to is within the reach of its axe, so nobody chops the air, and has its shoulder
+    /// room. From the camp the first stops at the edge of the clearing, the second beside it at the birch, and the
+    /// third at the oak. From the far side all three stop at the oak.
     /// </summary>
     [Theory]
     [InlineData("left.clearing.1", 1)]
@@ -50,15 +52,59 @@ public sealed class CampClearingTreesTests
 
                 double[] places = [.. crew[..workers].Select(selector: worker => Distance(session: session, id: id,
                         worker: worker))];
-                places.ShouldBe(expected: camp ? ((double[])[5.85, 5.25, 2.55])[..workers] : [.. places.Select(
-                        selector: _ => -0.45)], tolerance: 0.151);
+                places.ShouldBe(expected: (camp ? (double[])[5.85, 5.25, 2.55] : [-0.5, 0.2, 0.9])[..workers],
+                        tolerance: 0.151);
+                double[] row = [.. places.Order()];
+                row.Zip(second: row.Skip(count: 1)).ShouldAllBe(elementPredicate: pair => pair.Second - pair.First
+                        >= 0.5);
             }
         }
     }
 
     /// <summary>
+    /// A hostile behind the oak is too far away to forbid the way to the middle of the clearing, but near enough to
+    /// frighten somebody who stands at the camp side of it. Workers from the far side clear all the time and stay
+    /// before the middle. When it comes later, only the one who stands too near to it runs away, and once.
+    /// </summary>
+    [Theory]
+    [InlineData("left.clearing.1", false)]
+    [InlineData("right.clearing.1", false)]
+    [InlineData("left.clearing.1", true)]
+    [InlineData("right.clearing.1", true)]
+    public void HostileBehindTheOak_DoesNotStopTheWork(string id, bool later)
+    {
+        string[] crew = [Second, Third, Fourth];
+        FoundationSession session = Open();
+        long middle = Clearing(session: session, id: id).XSubunits;
+        int camp = -Math.Sign(value: middle);
+        Send(session: session, id: id, ordinal: 1, crew: crew, distance: -7_000);
+        Go(session: session, milliseconds: later ? 3000 : 0, steps: 50);
+        CampSafetyTests.Threat(session: session, id: "zombie", x: middle + (camp * 12_500));
+        RunPublication root = CampSafetyTests.Root(session: session);
+        RunCampSafety.Permit(camp: root.Camp, world: root.World, fromX: middle - (camp * 7000), toX: middle)
+                .ShouldBeNull();
+        RunCampSafety.Clear(world: root.World, x: middle + (camp * 1000)).ShouldBeFalse();
+        Go(session: session, milliseconds: later ? 2000 : 0, steps: 50);
+        for (int step = 0; step < 80; step++)
+        {
+            session.Step(elapsedMilliseconds: 50);
+            crew.ShouldAllBe(elementPredicate: worker => CampSafetyTests.Activity(session: session,
+                    id: worker).Kind == CampActivityKind.Clearing);
+        }
+
+        foreach (string worker in crew)
+        {
+            Ahead(session: session, id: id, worker: worker).ShouldBeLessThanOrEqualTo(expected: AxeReach);
+            Distance(session: session, id: id, worker: worker).ShouldBeLessThan(expected: 0.5);
+        }
+
+        CampSafetyTests.Root(session: session).Camp.Events.Count(predicate: item => item.Kind
+                == CampEventKind.InterruptedDanger).ShouldBe(expected: later ? 1 : 0);
+    }
+
+    /// <summary>
     /// Three workers who are anywhere in the clearing when the order comes also find a tree, in every step that the
-    /// game can make. Nobody walks past the middle of the clearing, and one who stands past the last tree turns back.
+    /// game can make. Nobody goes past the middle of the oak by more than one step.
     /// </summary>
     [Theory]
     [InlineData("left.clearing.1", new[] { 50 })]
@@ -72,14 +118,14 @@ public sealed class CampClearingTreesTests
         for (long distance = -6_400; distance <= 6_400; distance += 400)
         {
             Send(session: session, id: id, ordinal: 1, crew: crew, distance: distance);
-            Go(session: session, milliseconds: 2500, steps: steps);
+            Go(session: session, milliseconds: 3500, steps: steps);
             foreach (string worker in crew)
             {
                 string who = worker + " from " + distance;
                 Ahead(session: session, id: id, worker: worker).ShouldBeLessThanOrEqualTo(expected: AxeReach,
                         customMessage: who);
-                (Distance(session: session, id: id, worker: worker) * Math.Sign(value: distance))
-                        .ShouldBeGreaterThanOrEqualTo(expected: 0, customMessage: who);
+                ((Distance(session: session, id: id, worker: worker) - 1) * Math.Sign(value: distance - 1000))
+                        .ShouldBeGreaterThanOrEqualTo(expected: -0.45, customMessage: who);
             }
         }
     }
@@ -133,6 +179,39 @@ public sealed class CampClearingTreesTests
         Distance(session: session, id: id, worker: Second).ShouldBeInRange(from: 1.802, to: 2.015);
         Distance(session: session, id: id, worker: Third).ShouldBe(expected: 1.302);
         Distance(session: session, id: id, worker: Fourth).ShouldBe(expected: 2.515);
+    }
+
+    /// <summary>
+    /// A long step can carry a worker past the middle of the oak. It has the oak in front of it from there too, so it
+    /// stays on that side and does not walk to and fro between the two who stand there.
+    /// </summary>
+    [Theory]
+    [InlineData("left.clearing.1")]
+    [InlineData("right.clearing.1")]
+    public void LongStepPastTheOak_StaysOnTheOtherSide(string id)
+    {
+        FoundationSession session = Open();
+        long middle = Clearing(session: session, id: id).XSubunits;
+        int camp = -Math.Sign(value: middle);
+        Send(session: session, id: id, ordinal: 1, crew: [Second, Fourth], distance: 1588);
+        CampSafetyTests.Seed(session: session, edit: root =>
+        {
+            CampSafetyTests.Move(root: root, id: Fourth, x: middle + (camp * 149));
+            CampCrew.Hire(root: root, ids: Third);
+            CampSafetyTests.Move(root: root, id: Third, x: middle + (camp * 499));
+            CampReservesTests.DropWalk(root: root, survivorId: Third);
+        });
+        session.Step(elapsedMilliseconds: 100);
+        Go(session: session, milliseconds: 500, steps: 100);
+        double past = Distance(session: session, id: id, worker: Third);
+        past.ShouldBeInRange(from: 1, to: 1.3);
+        for (int step = 0; step < 30; step++)
+        {
+            session.Step(elapsedMilliseconds: 100);
+            Distance(session: session, id: id, worker: Third).ShouldBe(expected: past);
+        }
+
+        Ahead(session: session, id: id, worker: Third).ShouldBe(expected: 0);
     }
 
     /// <summary>

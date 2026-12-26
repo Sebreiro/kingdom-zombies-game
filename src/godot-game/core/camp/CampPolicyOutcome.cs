@@ -25,4 +25,10 @@ internal sealed record CampPolicyOutcome
 
     /// <summary>Gets the distance within which the survivor stops walking.</summary>
     internal long ReachSubunits { get; }
+
+    /// <summary>
+    /// Gets whether the duty has asked <see cref="RunCampSafety.Permit"/> itself, for a way that may end beside the
+    /// target.
+    /// </summary>
+    internal bool Permitted { get; init; }
 }

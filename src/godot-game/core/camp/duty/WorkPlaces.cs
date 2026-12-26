@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.World;
 
@@ -10,9 +11,10 @@ namespace KingdomZombies.Core.Camp.Duty;
 
 /// <summary>
 /// The places of the workers of one target beside each other. Without them everybody stops at the edge of the reach,
-/// so all workers from one side stand on one spot and look like one person. The first place is the edge of the reach,
-/// where a single worker always stops. Each next place lies one spacing nearer to the target. At a clearing the places
-/// are the spots from which the axe meets a trunk (<see cref="WorkGround"/>), so nobody chops the air.
+/// so all workers from one side stand on one spot and look like one person. At a building the first place is the edge
+/// of the reach, and each next place lies one spacing nearer to the target. At a clearing the places are the spots from
+/// which the axe meets a trunk, so nobody chops the air. All distances are measured from the pivot of the target
+/// (<see cref="WorkGround.Pivot"/>).
 /// <para>
 /// Nothing is stored. The distances of the people who stand there decide. A worker that stands keeps its place as long
 /// as nobody who goes before it stands nearer than the shoulder room. The one that has this work already goes before a
@@ -55,23 +57,30 @@ internal static class WorkPlaces
     internal const long LongestWalkSubunits = 450;
 
     /// <summary>
-    /// Gets how near to its target the worker goes: the reach of the work when it may stop here, or less when it walks
-    /// on to its place. Outside the reach it is always the full reach.
+    /// Gets how near to the pivot the worker goes: its own distance when it stops here, or less when it walks on to its
+    /// place. Outside the reach of the work, which is measured from the middle of the target, it always walks on.
     /// </summary>
     internal static long Reach(CampPolicyContext context, RunSurvivor survivor, PaidWork work, decimal x)
     {
         ArgumentNullException.ThrowIfNull(argument: context);
         ArgumentNullException.ThrowIfNull(argument: survivor);
         ArgumentNullException.ThrowIfNull(argument: work);
-        long reach = work.ReachSubunits;
-        if (Math.Abs(value: work.X - x) > reach || Stride(interval: context.Interval) > LongestWalkSubunits)
+        if (Math.Abs(value: work.X - x) > work.ReachSubunits)
         {
-            return reach;
+            return 0;
         }
 
-        ImmutableArray<WorkGround> grounds = WorkGround.Of(definitions: context.Interval.Definitions, work: work,
-                side: Math.Sign(value: x - work.X));
-        Spot[] spots = [.. Spots(bundle: context.Candidate, survivor: survivor, work: work, x: x)
+        RunDefinitions definitions = context.Interval.Definitions;
+        long pivot = WorkGround.Pivot(definitions: definitions, work: work);
+        long here = (long)decimal.Ceiling(d: Math.Abs(value: x - pivot));
+        if (Stride(interval: context.Interval) > LongestWalkSubunits)
+        {
+            return here;
+        }
+
+        ImmutableArray<WorkGround> grounds = WorkGround.Of(definitions: definitions, world: context.Candidate.World,
+                work: work, side: x < pivot ? -1 : 1);
+        Spot[] spots = [.. Spots(bundle: context.Candidate, survivor: survivor, work: work, x: x, pivot: pivot)
                 .OrderBy(keySelector: spot => !spot.Held)
                 .ThenBy(keySelector: spot => spot.Distance)
                 .ThenBy(keySelector: spot => spot.Id, comparer: StringComparer.Ordinal)];
@@ -85,11 +94,11 @@ internal static class WorkPlaces
             taken.Add(item: place);
             if (StringComparer.Ordinal.Equals(x: spot.Id, y: survivor.Id))
             {
-                return place < spot.Distance ? (long)decimal.Floor(d: place) : reach;
+                return place < spot.Distance ? (long)decimal.Floor(d: place) : here;
             }
         }
 
-        return reach;
+        return here;
     }
 
     /// <summary>
@@ -167,13 +176,13 @@ internal static class WorkPlaces
     }
 
     /// <summary>
-    /// Lists where the unleased workers of the target stand on the survivor's side of it, the survivor itself
+    /// Lists where the unleased workers of the target stand on the survivor's side of the pivot, the survivor itself
     /// included: it can be new on the target.
     /// </summary>
-    private static IEnumerable<Spot> Spots(CampBundle bundle, RunSurvivor survivor, PaidWork work, decimal x)
+    private static IEnumerable<Spot> Spots(CampBundle bundle, RunSurvivor survivor, PaidWork work, decimal x,
+            long pivot)
     {
-        int side = Math.Sign(value: work.X - x);
-        yield return At(bundle: bundle, survivorId: survivor.Id, work: work, x: x);
+        yield return At(bundle: bundle, survivorId: survivor.Id, work: work, offset: x - pivot);
         foreach (CampActivity activity in bundle.Camp.People.Activities)
         {
             if (StringComparer.Ordinal.Equals(x: activity.SurvivorId, y: survivor.Id)
@@ -186,18 +195,19 @@ internal static class WorkPlaces
             }
 
             decimal spot = RunCampSafety.ContactX(world: bundle.World, survivor: other);
-            if (Math.Sign(value: work.X - spot) == side && Math.Abs(value: work.X - spot) <= work.ReachSubunits)
+            if (spot < pivot == x < pivot && Math.Abs(value: work.X - spot) <= work.ReachSubunits)
             {
-                yield return At(bundle: bundle, survivorId: other.Id, work: work, x: spot);
+                yield return At(bundle: bundle, survivorId: other.Id, work: work, offset: spot - pivot);
             }
         }
     }
 
-    private static Spot At(CampBundle bundle, string survivorId, PaidWork work, decimal x)
+    private static Spot At(CampBundle bundle, string survivorId, PaidWork work, decimal offset)
     {
-        return new Spot(id: survivorId, walking: (bundle.Camp.IntentFor(survivorId: survivorId)?.Direction ?? 0) != 0,
-                held: BuildDuty.Holds(activity: bundle.Camp.People.ActivityOf(survivorId: survivorId), work: work),
-                distance: Math.Abs(value: work.X - x));
+        int direction = bundle.Camp.IntentFor(survivorId: survivorId)?.Direction ?? 0;
+        return new Spot(id: survivorId, walking: direction * offset < 0, held: BuildDuty.Holds(
+                activity: bundle.Camp.People.ActivityOf(survivorId: survivorId), work: work),
+                distance: Math.Abs(value: offset));
     }
 
     /// <summary>Gets how far a survivor without a load walks in a step like this one, in subunits.</summary>
@@ -208,8 +218,9 @@ internal static class WorkPlaces
     }
 
     /// <summary>
-    /// Where one worker of the target is: its distance from the middle, whether it walks, and whether it had this work
-    /// before this decision.
+    /// Where one worker of the target is: its distance from the pivot, whether it walks toward it, and whether it had
+    /// this work before this decision. One that a long step has carried past the pivot counts as standing, so it does
+    /// not walk to and fro.
     /// </summary>
     private sealed record Spot
     {

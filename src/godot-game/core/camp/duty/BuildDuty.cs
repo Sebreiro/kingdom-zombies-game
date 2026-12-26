@@ -34,7 +34,8 @@ internal static class BuildDuty
     /// current activity. Only Idle, Returning, Hauling, Building, Repairing and Clearing records of unmarked
     /// holders of that job are decided: the best permitted task with a free claim gives its work record (Stage 1
     /// within reach, also on the way to its own place there: <see cref="WorkPlaces"/>), otherwise the fireside return.
-    /// A worker of a clearing that stands past the last tree stays there and turns back to that tree.
+    /// It walks to the pivot of its target and looks at it (<see cref="WorkGround.Pivot"/>); the way to the middle of
+    /// the target has the permission, so a hostile near the pivot alone ends no work.
     /// A holder without the tool of the job gets no task, also in the middle of one: the order keeps its progress.
     /// </summary>
     internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunSurvivor survivor,
@@ -66,14 +67,12 @@ internal static class BuildDuty
         var next = new CampActivity(survivorId: survivor.Id, kind: choice.Kind,
                 targetId: choice.TargetId, stage: stage, reason: null, cargo: activity.Cargo,
                 decidedAt: activity.DecidedAt);
-        if (WorkGround.Passed(definitions: definitions, work: choice, x: x) is { } trunk)
+        long reach = WorkPlaces.Reach(context: context, survivor: survivor, work: choice, x: x);
+        return new CampPolicyOutcome(candidate: bundle, activity: next,
+                targetX: WorkGround.Pivot(definitions: definitions, work: choice), reachSubunits: reach)
         {
-            return new CampPolicyOutcome(candidate: WorkFacing.Turned(bundle: bundle, survivor: survivor,
-                    activity: next, targetX: trunk), activity: next, targetX: null, reachSubunits: 0);
-        }
-
-        return new CampPolicyOutcome(candidate: bundle, activity: next, targetX: choice.X,
-                reachSubunits: WorkPlaces.Reach(context: context, survivor: survivor, work: choice, x: x));
+            Permitted = true,
+        };
     }
 
     /// <summary>
