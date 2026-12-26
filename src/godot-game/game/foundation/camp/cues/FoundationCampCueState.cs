@@ -230,15 +230,24 @@ internal sealed class FoundationCampCueState
     /// Stacks overlapping cues upward by their height plus <see cref="CampCueStyle.StackGapPixels"/> in ordinal
     /// (Kind, Subject) order, also over the names of the players, then clamps every frame into
     /// <see cref="CampCueStyle.Box"/>. The frame of a new barracks, sawmill or workshop is lower than the name of a
-    /// player in front of it, so its sign would hide that name.
+    /// player in front of it, so its sign would hide that name. Of people who are interrupted close together, only the
+    /// first one gets a label: a crowd that flees would else build a tower of equal signs up to the top of the box.
     /// </summary>
     private static ImmutableArray<CampCue> Arrange(List<CampCue> cues, ImmutableArray<Rect> names)
     {
         List<CampCue> placed = [];
         List<Rect> taken = [.. names];
+        List<(CampCue Cue, Rect Frame)> labels = [];
         foreach (CampCue cue in cues.OrderBy(keySelector: item => item.Kind).ThenBy(keySelector: item => item.Subject,
                 comparer: StringComparer.Ordinal))
         {
+            int near = labels.FindIndex(match: label => Together(one: label.Cue, other: cue));
+            if (near >= 0)
+            {
+                placed.Add(item: cue with { Frame = labels[near].Frame, Shared = true });
+                continue;
+            }
+
             Rect frame = cue.Frame;
             bool moved = true;
             while (moved)
@@ -253,9 +262,17 @@ internal sealed class FoundationCampCueState
 
             placed.Add(item: cue with { Frame = frame });
             taken.Add(item: frame);
+            labels.Add(item: (cue, frame));
         }
 
         return [.. placed.Select(selector: cue => cue with { Frame = Clamp(frame: cue.Frame) })];
+    }
+
+    /// <summary>Is true for two interruptions of one kind whose labels would cover each other.</summary>
+    private static bool Together(CampCue one, CampCue other)
+    {
+        return one.Kind is CampCueKind.Danger or CampCueKind.Nightfall && one.Kind == other.Kind
+                && one.Frame.Intersects(other: other.Frame);
     }
 
     private static Rect Clamp(Rect frame)

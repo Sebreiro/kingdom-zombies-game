@@ -266,6 +266,34 @@ public sealed class CampWorldCueTests
     }
 
     /// <summary>
+    /// Twelve people who flee close together get one sign and not a tower of twelve, and each of them stays in the
+    /// list of the visible cues. Somebody farther away than one sign is wide gets an own sign beside it, and another
+    /// kind of interruption stands over it.
+    /// </summary>
+    [Fact]
+    public void WorldCueInterrupt_PeopleCloseTogether_ShareOneSign()
+    {
+        string[] crowd = [.. Enumerable.Range(start: 1, count: 12).Select(selector: index => "survivor-"
+                + index.ToString(format: "D2", provider: CultureInfo.InvariantCulture))];
+        const string Far = "survivor-13";
+        const string Late = "survivor-14";
+        object[] actors = [.. crowd.Select(selector: (id, index) => new { Id = id, X = 100m * index, Y = 0m }),
+            new { Id = Far, X = 6000m, Y = 0m }, new { Id = Late, X = 0m, Y = 0m }];
+        object[] events = [.. crowd.Append(element: Far).Select(selector: (id, index) => Event(id: index + 1,
+                kind: "InterruptedDanger", at: 5000, subject: id)),
+            Event(id: 20, kind: "InterruptedNightfall", at: 5000, subject: Late)];
+        var state = new State();
+        ImmutableArray<Cue> cues = Build(state: state, copy: CampTabTests.English(), art: Packaged(),
+                world: World(sites: [], actorX: null, events: events, actors: actors));
+        cues.Select(selector: cue => cue.Subject).ShouldBe(expected: [.. crowd, Far, Late]);
+        state.Shown.Count.ShouldBe(expected: 14);
+        ImmutableArray<Cue> drawn = [.. cues.Where(predicate: cue => !cue.Shared)];
+        drawn.Select(selector: cue => (cue.Subject, cue.Frame.Y)).ShouldBe(expected:
+                [(crowd[0], 348), (Far, 348), (Late, 312)]);
+        cues.Where(predicate: cue => cue.Shared).ShouldAllBe(elementPredicate: cue => cue.Frame == drawn[0].Frame);
+    }
+
+    /// <summary>
     /// E155 (R24): republished, later and restored worlds never replay a one-shot. A real session restored from a
     /// snapshot edit holds an InterruptedDanger and an OrderCompleted event; the cue starts once and the completion
     /// plays once, an event first seen 2 s late is handled silently, and another session clears both ledgers.

@@ -39,8 +39,8 @@ internal sealed class FoundationCampCues : IDisposable
     }
 
     /// <summary>
-    /// Gets the visible cues as <c>{Kind}:{Subject}</c> (frames.ndjson evidence). The labels of the people inside are
-    /// no cues and are not in it.
+    /// Gets the visible cues as <c>{Kind}:{Subject}</c> (frames.ndjson evidence), also of a person for whom the label
+    /// of another one speaks. The labels of the people inside are no cues and are not in it.
     /// </summary>
     internal IReadOnlyList<string> Visible => _visible.AsReadOnly();
 
@@ -48,9 +48,9 @@ internal sealed class FoundationCampCues : IDisposable
     internal IReadOnlyList<string> Shown => _state.Shown;
 
     /// <summary>
-    /// Builds the cues of the readback with the world node's screen offset and reconciles one Cue_ control per cue and
-    /// one Inside_ control per building with people inside. Without a world, art or a valid public world the overlay
-    /// hides.
+    /// Builds the cues of the readback with the world node's screen offset and reconciles one Cue_ control per cue
+    /// that is not shared and one Inside_ control per building with people inside. Without a world, art or a valid
+    /// public world the overlay hides.
     /// </summary>
     internal void Observe(FoundationRunReadback? readback, Node2D? world, string? local,
             CampArtCatalog? art, double viewportWidth)
@@ -85,8 +85,13 @@ internal sealed class FoundationCampCues : IDisposable
         var present = new HashSet<string>(comparer: StringComparer.Ordinal);
         foreach (Cue cue in cues)
         {
-            _ = present.Add(item: cue.Key);
             _visible.Add(item: cue.Key);
+            if (cue.Shared)
+            {
+                continue;
+            }
+
+            _ = present.Add(item: cue.Key);
             Apply(entry: Controls(layer: layer, cue: cue), cue: cue);
         }
 

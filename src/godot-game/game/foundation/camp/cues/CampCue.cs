@@ -32,4 +32,10 @@ internal sealed record CampCue
     internal bool Emphasis { get; init; }
     internal Rect Frame { get; init; }
     internal long? EventId { get; init; }
+
+    /// <summary>
+    /// Gets whether the label of another person who stands close by speaks for this cue too. It has the frame of that
+    /// label and draws nothing of its own.
+    /// </summary>
+    internal bool Shared { get; init; }
 }
