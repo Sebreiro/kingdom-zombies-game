@@ -103,6 +103,32 @@ public sealed class CampClearingTreesTests
     }
 
     /// <summary>
+    /// A hostile stands just out of the danger range of the oak. A long frame can carry a worker from the far side a
+    /// little past the oak, so its last place must be free of danger there too. Without that the worker flees, comes
+    /// back and flees again.
+    /// </summary>
+    [Theory]
+    [InlineData("left.clearing.1")]
+    [InlineData("right.clearing.1")]
+    public void HostileJustOutOfRangeOfTheOak_NobodyWalksIntoIt(string id)
+    {
+        string[] crew = [Second, Third, Fourth];
+        for (int start = 6100; start < 6550; start += 50)
+        {
+            FoundationSession session = Open();
+            long middle = Clearing(session: session, id: id).XSubunits;
+            int camp = -Math.Sign(value: middle);
+            Send(session: session, id: id, ordinal: 1, crew: crew, distance: -start);
+            CampSafetyTests.Threat(session: session, id: "zombie", x: middle + (camp * 13_050));
+            Go(session: session, milliseconds: 8520, steps: 142);
+            crew.ShouldAllBe(elementPredicate: worker => CampSafetyTests.Activity(session: session,
+                    id: worker).Kind == CampActivityKind.Clearing);
+            CampSafetyTests.Root(session: session).Camp.Events.ShouldNotContain(elementPredicate: item => item.Kind
+                    == CampEventKind.InterruptedDanger, customMessage: $"start {start}");
+        }
+    }
+
+    /// <summary>
     /// Three workers who are anywhere in the clearing when the order comes also find a tree, in every step that the
     /// game can make. Nobody goes past the middle of the oak by more than one step.
     /// </summary>

@@ -23,8 +23,9 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// where it is, or goes to the last tree of the clearing. The host decides this for everybody.
 /// </para>
 /// <para>
-/// So a newcomer without a free place sends nobody away, also not later, when it has the work too: a place that is
-/// free for the outer one of two people is free for the inner one as well, and the newcomer has found none.
+/// So a newcomer without a free place sends nobody away, also when it has the work too: a place that is free for the
+/// outer one of two people is free for the inner one as well, and the newcomer has found none. When somebody leaves,
+/// the outer one of the two can walk on to the place that is free then.
 /// </para>
 /// <para>
 /// The places change no work: a worker counts from the edge of the full reach on, also on its way to its place.

@@ -45,7 +45,8 @@ internal sealed record WorkGround
     /// Lists the grounds on this side of the pivot (-1 left, 1 right), the outer one first. Behind the middle of an
     /// outer trunk there is nothing to hit, so its last place keeps the longest walk of a step from it. The trunk at
     /// the pivot is in front of a worker from both sides, so its places go down to its middle. While a hostile is near
-    /// the pivot, they end before the middle of the clearing: only the way up to there is known to be safe.
+    /// the pivot or the longest walk behind it, they end before the middle of the clearing: only the way up to there is
+    /// known to be safe.
     /// </summary>
     internal static ImmutableArray<WorkGround> Of(RunDefinitions definitions, RunWorld world, PaidWork work, int side)
     {
@@ -53,7 +54,8 @@ internal sealed record WorkGround
         long centre = (work.X - pivot) * side;
         long edge = centre + work.ReachSubunits;
         ImmutableArray<ClearingTree> trees = Trees(definitions: definitions, work: work);
-        long last = RunCampSafety.Clear(world: world, x: pivot) ? 0
+        long past = pivot - (side * WorkPlaces.LongestWalkSubunits);
+        long last = RunCampSafety.RouteClear(world: world, from: pivot, to: past) ? 0
                 : Math.Max(val1: 0, val2: centre + WorkPlaces.LongestWalkSubunits);
         return trees.IsEmpty ? [new WorkGround(top: edge, bottom: 0, lowest: WorkPlaces.SpacingSubunits)]
                 : [.. trees.Select(selector: tree => (Middle: (work.X + tree.OffsetSubunits - pivot) * side,
