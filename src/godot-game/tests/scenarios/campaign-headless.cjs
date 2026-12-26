@@ -2381,11 +2381,22 @@ function standing(rows, now, me) {
   return still.filter(zombie => shoots(zombie) && clearWay(others, me, bowPost(zombie), QuietSubunits + 3000));
 }
 
-// The player goes to that place and shoots once.
+// Whether a zombie that has moved since `from`, or a new one, is near the way between two places.
+function crossed(from, row, me, to) {
+  const places = new Map(from.Zombies.map(({Id, X}) => [Id, X]));
+  return !clearWay({Zombies: row.Zombies.filter(({Id, X}) => places.get(Id) !== X)}, me, to);
+}
+
+// The player goes to that place and shoots once. The walk can take 20 s, and a zombie that was far away at its start can
+// come near the way in that time. Then the player stops, and the result is null.
 async function finishOff(state, peer, target) {
   const post = bowPost(target);
-  if (Math.abs(reading(peer).brief.Survivor.X - post) > 1000) {
-    await walk(state, peer, post, 'bow post', null, {near: 300, watch: true});
+  const away = () => Math.abs(reading(peer).brief.Survivor.X - post) > 1000;
+  if (away()) {
+    const from = audit(peer);
+    await walk(state, peer, post, 'bow post', ({brief: {Survivor}}) => Survivor !== null
+      && crossed(from, audit(peer), Survivor.X, post), {near: 300, watch: true});
+    if (away()) return null;
   }
   const shot = await shootAt(state, peer, target.X);
   await pass(state, peer, NearStepMs, 'the arrow flies');
@@ -2495,7 +2506,8 @@ async function archetypes(state) {
     const [idle] = standing(auditRows(peer), now, me())
       .toSorted((a, b) => Math.abs(a.X - me()) - Math.abs(b.X - me()));
     if (idle) {
-      shots.push(await finishOff(state, peer, idle));
+      const shot = await finishOff(state, peer, idle);
+      if (shot) shots.push(shot);
       continue;
     }
     const post = postBetween(row);
@@ -3749,9 +3761,10 @@ const settle = async (state, peer, label, done, limitMs, near = NearStepMs) => {
   }
 };
 
-// One arrow hurts one of the seventeen who wait at the fire. Fifteen of the others get their jobs and their weapons,
-// and the wounded one gets the job of an archer when no arrows are left. The builder keeps the job of a worker, unless
-// the arrow hurts the builder.
+// An arrow hurts one of the seventeen who wait at the fire. Three of them were workers and wear armor, which takes about
+// half of a hit. If the arrow hits one of these, a second one makes the wound as deep as one arrow makes it without
+// armor. Fifteen of the others get their jobs and their weapons, and the wounded one gets the job of an archer when no
+// arrows are left. The builder keeps the job of a worker, unless the arrow hurts the builder.
 // The stash has 240 arrows and an archer takes 60. It has 30 melee weapons with the axes and a warrior takes two. So it
 // arms four archers and the eleven others. The left side gets eight of them and the right side seven, and the wounded
 // one goes right.
@@ -3761,21 +3774,33 @@ const HealedMs = 10_500;
 async function woundedSquad(state, peer, content, orders) {
   const free = () => ownPeople(reading(peer).world).filter(({Id}) => Id !== reading(peer).brief.Survivor.Id);
   const [lowest] = free().map(({Id}) => Id).sort();
-  await camp.helpers.shoot(state, peer, lowest);
-  const shotAt = reading(peer).now;
-  await pass(state, peer, NearStepMs, 'the arrow flies');
-  const healthOf = async () => (await freshAudit(state, peer)).People.filter(person => person.Health < 100);
-  let hurt = await healthOf();
-  while (!hurt.length) {
-    requireTime(reading(peer).now, shotAt, shotAt + 3000, 'the wound');
-    await pass(state, peer, 200, 'the arrow flies');
-    hurt = await healthOf();
+  const newestHit = () => reading(peer).world.Impacts.at(-1)?.Id ?? 0;
+  const hit = async () => {
+    const known = newestHit();
+    await camp.helpers.shoot(state, peer, lowest);
+    const shotAt = reading(peer).now;
+    await pass(state, peer, NearStepMs, 'the arrow flies');
+    while (newestHit() <= known) {
+      requireTime(reading(peer).now, shotAt, shotAt + 3000, 'the wound');
+      await pass(state, peer, 200, 'the arrow flies');
+    }
+    return (await freshAudit(state, peer)).People.filter(person => person.Health < 100);
+  };
+  const reduction = new Map(content.combat.armor.map(({itemRef, reductionFraction}) => [itemRef, reductionFraction]));
+  const damageTo = ({Items}) => camp.helpers.bowDamage(content) * Items.reduce((part, {Definition}) => part
+    * (1 - (reduction.get(Definition) ?? 0)), 1);
+  let hurt = await hit();
+  let taken = hurt.length === 1 ? damageTo(hurt[0]) : 0;
+  if (taken < camp.helpers.bowDamage(content)) {
+    await pass(state, peer, 500, 'the next arrow is on the bow');
+    hurt = await hit();
+    taken *= 2;
   }
   // He has rested for a long time, so he heals from the first moment on and is healthy again after 11 s.
   const [{Id: wounded, Health}] = hurt;
   const H = reading(peer).world.Impacts.findLast(impact => impact.TargetId === wounded).At;
   const wound = 100 - camp.helpers.bowDamage(content);
-  assert(hurt.length === 1 && Health >= wound && Health < wound + 5, 'one wound: ' + JSON.stringify(hurt));
+  assert(hurt.length === 1 && Health >= 100 - taken && Health < wound + 5, 'one wound: ' + JSON.stringify(hurt));
   const chosen = unassigned(reading(peer).row).map(({Id}) => Id).filter(id => id !== wounded).sort()
     .slice(0, ArmedWarriors);
   assert.equal(chosen.length, ArmedWarriors, 'enough healthy survivors without a job');
@@ -4794,13 +4819,13 @@ module.exports = {
     campaignContent, requireRunning, pass, assignJob, hireWorkers,
     passTo, watchTo, waitAudit, requireTime, clockEdges, campaignEdges, requireBodies, enterCampaign, surfaceOf, headlessIo,
     resetRun, closeCampaign, walk, portalHit, armed, moreDefenders, equip, orderSite, orderMain, waitWorks, shootAt,
-    portalOf, waveOf, wavesOf, spawnsOf, endsOf, wentHome, standing, finishOff, fallenSpan, chronicle, remains,
+    portalOf, waveOf, wavesOf, spawnsOf, endsOf, wentHome, standing, crossed, finishOff, fallenSpan, chronicle, remains,
     livesOf, combatSpan, mostAttackers, flownSpits, speedsAt, healedBy, acidSample, siegeFacts, boxOf, clearWay,
     postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, firstStage, nightOf, silence, calm, requireRule, lacks,
     campaignEvidence, reachWith, armySpan, marksOf, keptOf, threatRows, portalBox, nextRoles, readySide, purseOf,
     rallyCommand, readyPrompt, pressRally, depositMoney, atRally, strikeSite, fallbackRows, guardTrails, returnRows, settle,
     calledBy, lastWear, allSteps, setKeys, resetRow, leaveFrom, clickOn, leaveByCard, clearForMain, endRows, outcomeCues,
-    stepToEnd, requireLost, ownStateOf, respawnByKeys, menuCodes, MapKey,
+    stepToEnd, requireLost, ownStateOf, respawnByKeys, recruitOne, menuCodes, MapKey,
     continueRun, siteOf, rallyOf, sendTerms, ownPeople, textsOf, placeRow, placeSpan},
   rules, judges, plantsRefilled, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
   stashKept, contactLimits, warriorsHold, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, longestWait, farSteps, followSteps, carcassLayer, atDawn,

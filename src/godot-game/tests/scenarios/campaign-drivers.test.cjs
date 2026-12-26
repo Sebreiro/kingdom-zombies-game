@@ -1334,6 +1334,18 @@ test('Standing_OneZombieMoved_IsNoStandstill', () => {
   assert.deepEqual(spat(-31_000, -30_000, -15_000), [], 'too close to the way to it');
 });
 
+test('Crossed_SomebodyComesNearTheWay_EndsTheWalk', () => {
+  const {crossed} = headless.helpers;
+  const row = (...places) => ({Zombies: places.map((X, index) => ({Id: 'zombie-' + index, X}))});
+  // The way from -20,000 to -62,000. The first zombie strikes a tower and the second one comes from far away.
+  const from = row(-84_000, -79_700);
+  assert.equal(crossed(from, row(-84_000, -76_100), -20_000, -62_000), false, 'still far enough from the place');
+  assert.equal(crossed(from, row(-84_000, -75_900), -20_000, -62_000), true, 'too close to the place');
+  assert.equal(crossed(from, row(-75_900, -79_700), -20_000, -62_000), true, 'the one at the tower walks on');
+  assert.equal(crossed(from, row(-84_000, -79_700, -10_000), -20_000, -62_000), true, 'a new one behind the player');
+  assert.equal(crossed(row(-70_000), row(-70_000), -20_000, -62_000), false, 'one who stands was there before');
+});
+
 test('FlownSpits_ShotCloseBy_ShowsTheFlight', () => {
   const {flownSpits, campaignContent} = headless.helpers;
   const content = campaignContent(repository);
