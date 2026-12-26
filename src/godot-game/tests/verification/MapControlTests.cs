@@ -142,6 +142,40 @@ public sealed class MapControlTests
         }
     }
 
+    /// <summary>
+    /// A text that says how to close an open window names the first key that does it, and no button without one. A
+    /// mouse button works in the open world alone. A key that works inside menus closes the map but no other window.
+    /// </summary>
+    [Fact]
+    public void MapButton_ClosingTexts_NameAKeyThatCloses()
+    {
+        const int Middle = ControlButton.MiddleMouse;
+        (int? primary, int? secondary, int? map, int? inventory)[] rows =
+        [
+            (Middle, 'M', 'M', 'M'), (Middle, null, null, null), ('M', Middle, 'M', 'M'), (null, 'M', 'M', 'M'),
+            (Middle, ControlButton.FourthMouse, null, null), ('M', 'K', 'M', 'M'), (null, null, null, null),
+            (ControlButton.Tab, 'M', ControlButton.Tab, 'M'), (ControlButton.Tab, null, ControlButton.Tab, null),
+        ];
+        foreach ((int? primary, int? secondary, int? map, int? inventory) in rows)
+        {
+            Bound(action: ControlAction.Map, primary: primary, secondary: secondary).Closing(
+                    action: ControlAction.Map).ShouldBe(expected: map);
+            Bound(action: ControlAction.Inventory, primary: primary, secondary: secondary).Closing(
+                    action: ControlAction.Inventory).ShouldBe(expected: inventory);
+        }
+
+        Named(text: "Close the map first (M).", interact: "E", map: null).ShouldBe(expected: "Close the map first.");
+    }
+
+    private static ControlBindings Bound(ControlAction action, int? primary, int? secondary)
+    {
+        ControlBindings empty = ControlBindings.Defaults.Clear(action: action, field: ControlField.Primary);
+        ControlBindings first = primary is { } one ? empty.Assign(action: action, field: ControlField.Primary,
+                code: one).bindings : empty;
+        return secondary is { } two ? first.Assign(action: action, field: ControlField.Secondary, code: two).bindings
+                : first;
+    }
+
     private static string Named(string text, string? interact, string? map)
     {
         return ControlCopy.Current(text: text, interact: interact, inventory: "I", map: map);

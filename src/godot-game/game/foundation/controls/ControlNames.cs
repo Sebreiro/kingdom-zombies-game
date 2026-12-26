@@ -37,6 +37,19 @@ internal sealed class ControlNames
     }
 
     /// <summary>
+    /// Names keys in a catalog text that says how to close the open window, see <see cref="ControlBindings.Closing"/>.
+    /// </summary>
+    [return: NotNullIfNotNull(parameterName: nameof(text))]
+    internal string? InClosingText(string? text)
+    {
+        ControlBindings current = Settings.Current;
+        return text is null ? null : ControlCopy.Current(text: text,
+                interact: Named(code: current.Closing(action: ControlAction.Interact)),
+                inventory: Named(code: current.Closing(action: ControlAction.Inventory)),
+                map: Named(code: current.Closing(action: ControlAction.Map)));
+    }
+
+    /// <summary>
     /// Gets the name of a button. The keyboard layout decides only over the keys that type a character; the others have
     /// one name everywhere. Without a window there is no layout, and a key keeps the name of its place.
     /// </summary>
@@ -59,6 +72,11 @@ internal sealed class ControlNames
     /// <summary>Gets the name of the first button of an action, or null when it has none.</summary>
     private string? Of(ControlAction action)
     {
-        return Settings.Current.Of(action: action).First is { } code ? Name(code: code) : null;
+        return Named(code: Settings.Current.Of(action: action).First);
+    }
+
+    private string? Named(int? code)
+    {
+        return code is { } button ? Name(code: button) : null;
     }
 }

@@ -155,7 +155,7 @@ internal sealed class RootScene : IDisposable
         _hud.Observe(readback: readback, coordinator: coordinator,
                 browsing: _bag.Opening || _workspace()?.CapturesWorld == true, now: now,
                 visible: _spectator.State.CanDrive,
-                capture: _names.InText(text: _campaign.CaptureReason ?? _camp.CaptureReason));
+                capture: _names.InClosingText(text: _campaign.CaptureReason ?? _camp.CaptureReason));
         _campAudio.Observe(readback: readback, parent: root);
         if (_appearance?.Drawn is { } frame)
         {

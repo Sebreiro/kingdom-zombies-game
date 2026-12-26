@@ -114,6 +114,17 @@ internal sealed record ControlBindings
     }
 
     /// <summary>
+    /// Gets the first key that closes an open window with the action, or null. A mouse button does nothing there, and a
+    /// key that works inside menus belongs to the window; only the map closes with every key it has.
+    /// </summary>
+    internal int? Closing(ControlAction action)
+    {
+        ControlBinding binding = Of(action: action);
+        return new[] { binding.Primary, binding.Secondary }.FirstOrDefault(predicate: code => code > 0
+                && (action is ControlAction.Map || !ControlButton.MenuKeys.Contains(item: code.Value)));
+    }
+
+    /// <summary>
     /// Gives a field a button and takes that button from the other field of the action and from every action that
     /// conflicts with it. It also returns the actions that lost the button. A button that the action cannot have
     /// changes nothing.
