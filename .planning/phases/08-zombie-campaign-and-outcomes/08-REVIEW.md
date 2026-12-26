@@ -2,16 +2,16 @@
 phase: 08-zombie-campaign-and-outcomes
 status: open
 depth: deep
-revision: 9497f3f4124572d6cf772849f71f9f6c49f24ecc
+revision: a78d3d1e57095fe8613f6a1681e3a7fcdc2174c7
 base_revision: cf1eecf0060a292945feb90b9fd57b90cee6e2ad
 reviewer: fresh gsd-code-reviewer agents, one per lane
-rounds: 10
+rounds: 11
 files_reviewed: 561
 ---
 
 # Phase 8: code review
 
-Ten rounds are done; round 10 left seven small findings, and package 18 repairs them. Round 7 found nothing in the game on `115872090f98d36a011a00ff1d1e56d2da4ebf83`. Rounds 8 and 9 read what came after it, only a test script and one comment, and round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all window rows ran once, and package 16 repaired what they and their pictures showed. Round 4 is also the check of the merge and the bindings that plan 08-41 asks for (U-103). The review is open again; see the [verdict](#verdict).
+Eleven rounds are done; round 11 left two findings, and package 19 repairs them. Round 7 found nothing in the game on `115872090f98d36a011a00ff1d1e56d2da4ebf83`. Rounds 8 and 9 read what came after it, only a test script and one comment, and round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all window rows ran once, and package 16 repaired what they and their pictures showed. Round 4 is also the check of the merge and the bindings that plan 08-41 asks for (U-103). The review is open again; see the [verdict](#verdict).
 
 ## Baseline
 
@@ -1435,13 +1435,26 @@ The complete answers stand in [08-REVIEW-ROUND-10](08-REVIEW-ROUND-10.md). **New
 
 | Finding | Severity | Subject | Package | Result |
 | --- | --- | --- | --- | --- |
-| R10-L01-01 | P3 | The no-break space of the hint probably does not hold in an exported game, because an export has no data for line breaks | 18 | open |
-| R10-L01-02 | P3 | A guest whose world comes late reads for up to 2 s that warriors return who are already home | 18 | open |
-| R10-L01-03 | P3 | A recorded sample that counts as good still has the old wrong sum of the warriors, and no window driver checks the sum | 18 | open |
-| R10-L01-04 | P3 | The comment at `RallyRow.Stationed` tells the old rule | 18 | open |
-| R10-L02-01 | P3 | The loop of a living portal stands two rows lower than its rocks, so a purple strip shows under every portal | 18 | open |
-| R10-L02-02 | P3 | The stones that stay beside a ruin hide carcasses and animals | 18 | open |
-| R10-L02-03 | P3 | A branch in the map preview of the inspection hub can never run | 18 | open |
+| R10-L01-01 | P3 | The no-break space of the hint probably does not hold in an exported game, because an export has no data for line breaks | 18 | Fixed, `df7a2d77`: the hint has a fixed line break before the keys of map and menu. Round 11 accepted it |
+| R10-L01-02 | P3 | A guest whose world comes late reads for up to 2 s that warriors return who are already home | 18 | Fixed, `1af3873a`: the message goes when a late world does not agree, for a send and a recall. Accepted for this case; one more order of events is R11-L02-02 |
+| R10-L01-03 | P3 | A recorded sample that counts as good still has the old wrong sum of the warriors, and no window driver checks the sum | 18 | Fixed, `4ecde13c`: the sample says 7. The new judge for the sum was not accepted, see R11-L02-01 |
+| R10-L01-04 | P3 | The comment at `RallyRow.Stationed` tells the old rule | 18 | Fixed, `ec0e989d`. Round 11 accepted it |
+| R10-L02-01 | P3 | The loop of a living portal stands two rows lower than its rocks, so a purple strip shows under every portal | 18 | Fixed, `2af9bb85`: the loop ends at the lowest row of the rocks (U-113). Round 11 accepted it |
+| R10-L02-02 | P3 | The stones that stay beside a ruin hide carcasses and animals | 18 | Fixed, `7d68df99`: a ruin and its stones lie behind animals, carcasses, loot and plants. Round 11 accepted it |
+| R10-L02-03 | P3 | A branch in the map preview of the inspection hub can never run | 18 | Fixed, `b314e5a4`. Round 11 accepted it |
+
+### Round 11
+
+Two fresh reviewers. L01 read package 17 (`2425a055` to `647331ac`): new pictures in the window drivers for the points that no picture of the first pass shows. L02 read package 18 (`2af9bb85` to `a78d3d1e`): the repairs of round 10 and of lane L01.
+
+The complete answers stand in [08-REVIEW-ROUND-11](08-REVIEW-ROUND-11.md). **Results of round 10:** six of seven accepted; for R10-L01-03 the sample is right, but the new judge is not. **New findings:** 4, two P2 and two P3. Three of them are in test scripts.
+
+| Finding | Severity | Subject | Package | Result |
+| --- | --- | --- | --- | --- |
+| R11-L01-01 | P2 | The only picture of a damaged portal at night was taken while the portal still flashes from the hit | 18 | Fixed, `44ad53c9`: 600 to 1,900 ms after the hit, and a judge refuses other times. Lane L02 accepted it |
+| R11-L01-02 | P3 | A slow judge ran between two timed pictures of the destruction | 18 | Fixed, `ec49a851`. Lane L02 accepted it |
+| R11-L02-01 | P2 | The new judge wants the sum of one side to stay the same, but the game moves free warriors between the sides every 20 s, so a correct game can fail | 19 | open |
+| R11-L02-02 | P3 | A guest whose connection stalls after his recall can read the old message above the next squad of another player | 19 | open |
 
 ## Check of the merge and the bindings
 
