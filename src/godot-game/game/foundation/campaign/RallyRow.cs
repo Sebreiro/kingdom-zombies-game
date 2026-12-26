@@ -11,7 +11,9 @@ internal sealed record RallyRow
 
     internal double X { get; init; }
 
-    /// <summary>Gets the number of living warriors of this side that are on no order.</summary>
+    /// <summary>
+    /// Gets the number of living warriors of this side that are at home: on no order, or back from a returning one.
+    /// </summary>
     internal int Stationed { get; init; }
 
     /// <summary>Gets the number of stationed warriors that could go now. One that a player controls cannot.</summary>
