@@ -2350,7 +2350,7 @@ async function nightInside(state) {
   const frames = stream(state, peer, {frame: first.frame - 1}, compact);
   await toMain(state, peer);
   await withdraw(state, peer, 1);
-  await crew(state, peer, config);
+  const workers = await crew(state, peer, config);
   await buildBarracks(state, peer, config);
   // More sleepers than one building has places.
   const recruits = [];
@@ -2358,6 +2358,8 @@ async function nightInside(state) {
   const [guard, gatherer] = recruits;
   await assignRole(state, peer, config, guard, 'melee-warrior');
   const dusk = world(current(peer)).Clock.PhaseEndsAt;
+  // A long step carries on everybody who walks, so the workers must be at the fire before the first one.
+  await sample(state, peer, row => workers.every(id => person(row, id)?.Activity === 'Idle'), 'the workers are home');
   await advance(state, peer, dusk - 60_000, [dusk]);
   // The gatherer works outside the building until the night begins.
   await assignRole(state, peer, config, gatherer, 'gatherer');
