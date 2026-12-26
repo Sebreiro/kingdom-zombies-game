@@ -10,12 +10,6 @@ namespace KingdomZombies.Inspection.World;
 /// <summary>Projects the portals and the loop effects of a world preview: ruins, interiors and clips.</summary>
 internal sealed class WorldPortalScene
 {
-    /// <summary>
-    /// The top of the two pictures of a portal, in art pixels: they are 70 rows high and have two empty rows below the
-    /// rock, so the rock stands on the ground.
-    /// </summary>
-    private const int Top = -68;
-
     internal WorldPortalScene(MainThreadGateway gateway, WorldCanvas canvas, JsonElement definition,
             JsonElement effects, WorldEffectScene effectScene)
     {
@@ -102,6 +96,12 @@ internal sealed class WorldPortalScene
                 && time >= WorldJson.Number(row: _canvas.Effect(id: "portal.destroy"),
                         name: "duration") ? "ruins" : state;
     }
+
+    /// <summary>
+    /// The top of the two pictures of a portal, in art pixels: they are 70 rows high and have two empty rows below the
+    /// rock, so the rock stands on the ground.
+    /// </summary>
+    private const int Top = -68;
 
     private readonly MainThreadGateway _gateway;
     private readonly WorldCanvas _canvas;

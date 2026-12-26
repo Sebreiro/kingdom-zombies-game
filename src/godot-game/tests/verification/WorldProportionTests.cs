@@ -186,7 +186,8 @@ public sealed class WorldProportionTests
                     Id = kind,
                 };
                 CampArtPart part = art.Structure(site: site).ShouldNotBeNull();
-                Layer layer = CampArtLayout.Layers(model: art.Model, part: part)[0];
+                ImmutableArray<Layer> layers = CampArtLayout.Layers(model: art.Model, part: part);
+                Layer layer = kind is "Wall" or "Tower" ? layers[0] : layers.ShouldHaveSingleItem();
                 int height = art.Region(pack: part.Pack, key: part.Key).ShouldNotBeNull().Height;
                 Near(actual: layer.Scale, expected: scale);
                 Near(actual: layer.X, expected: -part.AnchorX * scale);
