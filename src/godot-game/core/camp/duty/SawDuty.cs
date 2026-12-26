@@ -18,8 +18,8 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// The duty of the lumberjack (specification 17.9, Sawmill). By day, before the evening, an idle lumberjack that
 /// carries a usable axe and no goods walks into the nearest standing sawmill with a free place and a store that is
 /// not full. Its Sawing record names the sawmill: stage 0 is the walk, stage 1 is inside. Inside it is like a
-/// sleeper, and it stays there until the evening. The bell, the night, a new job and the fall of the sawmill end the
-/// stay too. A lumberjack without a place keeps its job and hauls.
+/// sleeper, and it stays there until the evening, and longer while a hostile is near the door. The bell, a new job
+/// and the fall of the sawmill end the stay too. A lumberjack without a place keeps its job and hauls.
 /// <para>
 /// In the evening, and at no other time, the lumberjacks bring the wood of the store to the stash. Each trip takes
 /// what fits into the pockets, at most the amount of one trip. The wood leaves the store in the same bundle that
@@ -71,22 +71,24 @@ internal static class SawDuty
     }
 
     /// <summary>
-    /// Is true when a lumberjack inside its sawmill stays inside for this step: it is day and not evening, no alarm
-    /// is active, its job saws, its record is a Sawing record at stage 1 without goods, and it is inside the sawmill
-    /// that the record names. <see cref="ShelterDuty.Early"/> asks it, and this is the one place that decides it. It
+    /// Is true when a lumberjack inside its sawmill stays inside for this step: it is day and not evening, or a hostile
+    /// threatens the place where it would come out (<see cref="RunCampSafety.Threatened"/>), no alarm is active, its
+    /// job saws, its record is a Sawing record at stage 1 without goods, and it is inside the sawmill that the record
+    /// names. <see cref="ShelterDuty.Early"/> asks it, and this is the one place that decides it. It
     /// asks for no place, for no standing sawmill and for no axe: the inside rule asked for them at the last
     /// publication, and only a survivor that has them is inside. It does not ask the store: a full store stops the saw,
     /// and the lumberjacks wait inside for the evening.
     /// </summary>
     internal static bool Holds(CampPolicyContext context, RunSurvivor survivor, CampActivity activity)
     {
-        return !context.Night && activity.Kind == CampActivityKind.Sawing && activity.Stage == 1
+        return activity.Kind == CampActivityKind.Sawing && activity.Stage == 1
                 && activity.Cargo.IsEmpty && survivor.InsideId is not null
                 && StringComparer.Ordinal.Equals(x: survivor.InsideId, y: activity.TargetId)
                 && context.Candidate.Camp.Works.Alarm is null
-                && !RunCampClock.Evening(state: context.Candidate.Camp.Clock,
+                && Saws(definitions: context.Interval.Definitions, survivor: survivor)
+                && (!context.Night && !RunCampClock.Evening(state: context.Candidate.Camp.Clock,
                         definitions: context.Interval.Definitions, now: context.Interval.Now)
-                && Saws(definitions: context.Interval.Definitions, survivor: survivor);
+                        || RunCampSafety.Threatened(world: context.Candidate.World, survivor: survivor));
     }
 
     /// <summary>Is true when the work list of the survivor's job has the work of the sawmill.</summary>

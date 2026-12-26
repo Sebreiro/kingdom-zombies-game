@@ -215,6 +215,63 @@ public sealed class CampSawmillCarryTests
     }
 
     /// <summary>
+    /// A zombie stands at the sawmill when the evening starts. The lumberjack stays inside, unseen and unharmed, and
+    /// the saw goes on until night. When the zombie leaves in the evening, the wood goes to the stash. When it leaves
+    /// at night, the lumberjack goes to bed and the wood stays.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Evening_ZombieAtTheSawmill_TheCrewStaysInsideUntilItIsGone(bool night)
+    {
+        FoundationSession session = Sawing(tier: 1, ids: Second);
+        CampSafetyTests.StepTo(session: session, elapsed: Evening - 1000);
+        Store(session: session, wood: 3);
+        CampSafetyTests.Threat(session: session, id: "zombie", x: 14_000);
+        CampSafetyTests.StepTo(session: session, elapsed: night ? Dusk + 5000 : Evening + 5000);
+        (Inside(session: session, id: Second), Doing(session: session, id: Second)).ShouldBe(expected: (Sawmill,
+                (CampActivityKind.Sawing, Sawmill, 1)));
+        Row(session: session, id: Sawmill).Working.ShouldBe(expected: !night);
+        SurvivorsMeleeTests.Survivor(session: session, id: Second).Health.ShouldBe(expected: 100);
+        int wood = Stored(session: session).wood;
+        wood.ShouldBe(expected: 3);
+        session.TryRestoreRunSnapshot(data: session.CaptureRunSnapshot(), error: out string? error).ShouldBeTrue(
+                customMessage: error);
+        Inside(session: session, id: Second).ShouldBe(expected: Sawmill);
+        Leave(session: session, hostile: "zombie");
+        CampHuntTests.Stepped(session: session);
+        Inside(session: session, id: Second).ShouldBeNull();
+        if (night)
+        {
+            Sleep(session: session, ids: Second);
+            Inside(session: session, id: Second).ShouldBe(expected: Main);
+            Stored(session: session).wood.ShouldBe(expected: wood);
+            return;
+        }
+
+        CampHuntTests.Until(session: session, done: () => Stock(session: session, definition: Wood) == 5 + wood,
+                limit: 15);
+    }
+
+    /// <summary>
+    /// The bell brings out a crew that a zombie keeps inside after the evening, and the crew fights.
+    /// </summary>
+    [Fact]
+    public void Evening_BellWhileTheCrewIsHeld_ItComesOut()
+    {
+        FoundationSession session = Sawing(tier: 1, ids: Second);
+        CampSafetyTests.StepTo(session: session, elapsed: Evening - 1000);
+        CampSafetyTests.Threat(session: session, id: "zombie", x: 14_000);
+        CampSafetyTests.StepTo(session: session, elapsed: Evening + 2000);
+        Inside(session: session, id: Second).ShouldBe(expected: Sawmill);
+        Alarm(session: session);
+        CampHuntTests.Stepped(session: session);
+        Inside(session: session, id: Second).ShouldBeNull();
+        Doing(session: session, id: Second).kind.ShouldBeOneOf(expected: [CampActivityKind.Defending,
+            CampActivityKind.Mustering]);
+    }
+
+    /// <summary>
     /// Nightfall ends the carry. The wood that a lumberjack has in its pockets still goes to the stash. The rest stays
     /// in the store with the begun one, and nobody takes it in the night or in the morning.
     /// </summary>

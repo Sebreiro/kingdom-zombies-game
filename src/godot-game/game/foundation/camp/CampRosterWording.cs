@@ -55,9 +55,10 @@ internal static class CampRosterWording
     /// the line of <see cref="CampWaitLines.Stuck"/> while it stands at its work and cannot go on, otherwise the
     /// camp.activity row of its committed kind with its food, site or post. An unresolvable target fails closed
     /// (CAMP_ROSTER_TARGET). Fleeing, Defending and Retreating keep the committed interruption visible (D-17). During
-    /// the alarm of the bell a Defending survivor defends the camp, like the ones that muster. By day only a hostile
-    /// near the door keeps a Sheltering survivor inside, so its line names the danger. The caller reads the
-    /// <paramref name="works"/> of the world once for all people (<see cref="CampWorksReader"/>).
+    /// the alarm of the bell a Defending survivor defends the camp, like the ones that muster. Only a hostile
+    /// near the door keeps a Sheltering survivor inside by day and a Sawing one at night, so the line names the
+    /// danger. The caller reads the <paramref name="works"/> of the world once for all people
+    /// (<see cref="CampWorksReader"/>).
     /// </summary>
     internal static string Activity(FoundationCampCopy copy, CampRosterPerson person, JsonElement world,
             ImmutableArray<CampWorksRow> works)
@@ -85,8 +86,8 @@ internal static class CampRosterWording
             "Guarding" => copy.Format(id: "camp.activity.guarding", arguments: [CampCopyArgument.Label(name: "post",
                     value: Post(copy: copy, world: world, target: person.TargetId))]),
             "Defending" when works.Any(predicate: row => row.Alarm is true) => copy.Text(id: "camp.activity.alarm"),
-            "Sheltering" when !CampBuildingLines.Night(world: world) => copy.Text(
-                    id: "camp.activity.staying-inside"),
+            "Sheltering" or "Sawing" when CampBuildingLines.Night(world: world) == person.Activity is "Sawing" =>
+                    copy.Text(id: "camp.activity.staying-inside"),
             _ => copy.Text(id: Reader.Activities[person.Activity]),
         };
     }

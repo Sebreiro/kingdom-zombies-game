@@ -212,18 +212,16 @@ internal static class CampShelter
     /// Gives the building that the record of one survivor lets it into, before the reach and the places are asked:
     /// the survivor lives, is not hostile and has no guard job, and the record names a structure that it admits and
     /// that stands. So a sleeper that gets a guard job is outside at the publication of the job change, before its
-    /// record ends. A Sawing record counts only by day, and by day a Sheltering record counts only for a survivor that
-    /// is inside that building already, so a record left over from the night or from the day puts nobody inside. Else
-    /// null. No balance number decides here, also not the danger range, so <see cref="Validate"/> can ask it of a saved
-    /// run.
+    /// record ends. At night a Sawing record, and by day a Sheltering record, counts only for a survivor that is inside
+    /// that building already, so a record left over from the night or from the day puts nobody inside. Else null. No
+    /// balance number decides here, also not the danger range, so <see cref="Validate"/> can ask it of a saved run.
     /// </summary>
     private static CampStructure? Admitted(RunSurvivor survivor, CampActivity activity, RunCamp camp, RunWorld world,
             RunDefinitions definitions)
     {
         if (survivor.Hostile || survivor.Health <= 0 || activity.TargetId is not { } target
                 || !RunCampSafety.IsCivilian(definitions: definitions, role: survivor.Role)
-                || camp.Clock.Night && activity.Kind == CampActivityKind.Sawing
-                || !camp.Clock.Night && activity.Kind == CampActivityKind.Sheltering
+                || activity.Kind == (camp.Clock.Night ? CampActivityKind.Sawing : CampActivityKind.Sheltering)
                         && !StringComparer.Ordinal.Equals(x: survivor.InsideId, y: target))
         {
             return null;

@@ -126,7 +126,7 @@
     },
     {
       "path": "content/schema/fields-buildings.json",
-      "sha256": "cc51082354c2447440aaa4c55217dd1695feb7b680b1c4b87a7df4c6c0eed9a7"
+      "sha256": "8bb3909522b49700b8459880148d5c34f7e5e2f86a2de237822b862252940123"
     },
     {
       "path": "content/schema/fields-economy.json",
@@ -134,11 +134,11 @@
     },
     {
       "path": "content/schema/fields-foundation.json",
-      "sha256": "7d42c751b9c0cc7d38f9ffc51b21502fec96277de580e60241462a8eca7ae964"
+      "sha256": "0ab7c1fb644929aa6aa5348e2add2105197ac824454bf3ddb1873731e2bd8217"
     },
     {
       "path": "content/schema/fields-items-combat.json",
-      "sha256": "996441ade1b3fb2fa3070bbd8185a745ba1083aa508e9439b71ff96bd702d374"
+      "sha256": "d6636261379306661f54916181f4b9e21b0653ed9007aa3fe57536a3e51bccee"
     },
     {
       "path": "content/schema/fields-world.json",

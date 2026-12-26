@@ -68,7 +68,8 @@ internal static class CampSawmill
 
     /// <summary>
     /// Is true while the sawmill works: it is day, the sawmill stands, a lumberjack is inside and the store is not
-    /// full. In the evening and during an alarm nobody is inside, so the sawmill does not work then.
+    /// full. During an alarm nobody is inside, so the sawmill does not work then, and in the evening only a crew that a
+    /// hostile near the door keeps inside goes on.
     /// </summary>
     internal static bool Working(RunPublication root, CampStructure structure)
     {

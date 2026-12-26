@@ -584,3 +584,19 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** leave it to the zombie campaign; or remove the spaces here.
 - **Chosen:** The 30 characters are removed. The data that the file holds is exactly the same, and its 180 tests pass.
 - **Follow-up:** `dev` gets the repair with this pull request.
+
+## U-74: Arrows and spit hit a building that stands in their way
+- **Step:** second comparison of the merged game with the request
+- **Kind:** decision
+- **Question or problem:** Section 17.9 said that only stray arrows damage the barracks, the sawmill and the workshop. In the merged game a zombie that shoots or spits at the main building hits the building that stands between, each time. Without a wall on that side one spitter breaks a new barracks in about 75 seconds.
+- **Options:** let these shots pass the three buildings until 999.19; or leave the game as it is and correct the text.
+- **Chosen:** Leave the game. The creator said that zombies attack the buildings, a shot that flies through a house would look wrong, and the people inside step out unharmed when a building falls. Section 17.9 and backlog item 999.19 now say what happens.
+- **Follow-up:** 999.19 decides how the other zombies attack these buildings.
+
+## U-75: Lumberjacks stay in the sawmill in the evening while a zombie is near
+- **Step:** second comparison of the merged game with the request
+- **Kind:** bug fixed
+- **Question or problem:** U-65 keeps sleepers inside after dawn while a zombie is near the door. The lumberjacks did not have this rule. At the start of the evening the whole crew stepped out of the sawmill beside a zombie and ran.
+- **Options:** leave it, because it can happen only when a zombie is in the camp in the last 45 seconds of the day; or use the same rule.
+- **Chosen:** The same rule. The crew stays inside while a hostile is within 12 u of the door, in the evening and at night too. The bell brings it out at once. Afterwards it carries the wood in the evening, or goes to bed at night. One test said that a saved game with a lumberjack in the sawmill at night is refused. This state is now real, so the test says instead that the game loads, and that the lumberjack comes out at the first step when no zombie is near.
+- **Follow-up:** none.
