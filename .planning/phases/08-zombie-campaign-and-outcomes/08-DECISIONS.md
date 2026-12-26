@@ -857,3 +857,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** keep the hard change; fade the rocks; also keep the debris as the foot of the ruin
 - **Chosen:** The back and the front fade out over the first second of the clip, by the public time, so a late player sees the same. All 13 stones lie on the ground, spread over the foot, during the clip and beside the ruin for ever. They stay behind characters and block nobody. The loop, the clip and the ruin go down by the two empty rows and stand on the line. The authored rocks of a living portal stay where `map.json` has them; pull request #44 moves them down by the same two rows (-70 to -68), and `PortalStage.Rocks` follows then, because a test compares both.
 - **Follow-up:** `PortalStage.Rocks` gets -68 when #44 and this branch meet
+
+## U-111: A member of a returning squad who is inside the border counts as stationed
+- **Step:** execute (08-42)
+- **Kind:** rule
+- **Question or problem:** The specification names a stationed and a ready count, but not who is in them while a squad returns. Six of eight recalled warriors were back inside the border and stood in no number: the prompt showed "Stationed 1 · Ready 0" and two on the way.
+- **Options:** keep them uncounted until the order ends; count them as on the way; count them as stationed; count them as stationed and ready
+- **Chosen:** They count as stationed from the moment they are inside the border and not in a fight. So stationed, out and on the way are always the whole side. They are not ready: D-06 says that the squad counts as being in an assault until everybody is back, and none of them can join a squad before. Only the number of the prompt changes. The sharing between the sides, the planned squad and the block of a second squad stay as they were, and nothing in a save changes.
+- **Follow-up:** none

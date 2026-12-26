@@ -421,7 +421,7 @@ Only the winner shows a prompt or hint. A tower stands 1 u from the rally, so on
 | Message, 24 high | Only when there is one: result of the last command, across both columns, 592 wide | |
 | Last row, 32 high | Action line across both columns, 608 wide, text inset 8 | |
 
-- "Stationed" counts the warriors allocated to this side. "Ready" counts those who could join now, including unarmed ones.
+- "Stationed" counts the warriors of this side who are at home. A member of a returning squad counts from the moment he is inside the border and not in a fight, so stationed, out and on the way are always the whole side (U-111). "Ready" counts those who could join now, including unarmed ones. A member of a squad is not ready before his order ends.
 - The planned squad shows the warriors who would go now, at most the squad size. With nobody ready it reads "0 melee · 0 archers". The unarmed part appears only when it is above zero.
 - Longer text wraps. The panel then grows upward; its lower edge stays at y 640.
 - The prompt is shown while the rally is the E target and gameplay owns input. It stays with only the victory card open. It is hidden while any panel, the map, the in-run menu or the defeat screen is open, and for spectators.

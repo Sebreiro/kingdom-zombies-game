@@ -391,7 +391,7 @@ public sealed class AssaultReturnTests
 
             waited++;
             RallyOffer offer = RallyOrderTests.Offer(session: session);
-            (offer.Ready, offer.OnTheWay).ShouldBe(expected: (8, 1));
+            (offer.Stationed, offer.Ready, offer.OnTheWay).ShouldBe(expected: (15, 8, 1));
             Kinds(session: session, ids: early).ShouldBe(expected: [CampActivityKind.AssaultReturning]);
             early.Select(selector: id => CampSafetyTests.Position(session: session, id: id)).Distinct().ShouldBe(
                     expected: [-11_000m]);
@@ -406,6 +406,40 @@ public sealed class AssaultReturnTests
         RallyOrderTests.Send(session: session, sequence: sequence).status.ShouldBe(expected:
                 CampActionStatus.Accepted);
         Order(session: session).ShouldNotBeNull().Id.ShouldBe(expected: "assault.left.2");
+    }
+
+    /// <summary>
+    /// The members come home one after another. In every step the ones at home and the ones away are the whole side, on
+    /// the way out and on the way back: a member inside the border counts as stationed at once. He is not ready before
+    /// the order is over, so the ready ones are always those who stayed at home.
+    /// </summary>
+    [Fact]
+    public void Return_EachStep_CountsTheWholeSide()
+    {
+        FoundationSession session = RallyOrderTests.Marching(fighters: [.. Squad(x: -40_000),
+            .. Squad(x: -40_000, first: 10)]);
+        Put(session: session, x: -9000, ids: RallyOrderTests.Ids(first: 10, count: 8));
+        string[] squad = RallyOrderTests.Ids(first: 2, count: 8);
+        for (int index = 0; index < squad.Length; index++)
+        {
+            Put(session: session, x: -12_500 - (index * 1500), ids: squad[index]);
+        }
+
+        Whole(session: session).ShouldBe(expected: (8, 8, 8, 0));
+        Call(session: session);
+        List<int> away = [];
+        for (int step = 0; step < 80 && Order(session: session) is not null; step++)
+        {
+            int outside = squad.Count(predicate: id => CampSafetyTests.Position(session: session, id: id) < -12_000);
+            int free = Free(session: session);
+            Whole(session: session).ShouldBe(expected: (free + 8 - outside, free, 0, outside));
+            away.Add(item: outside);
+            session.Step(elapsedMilliseconds: 100);
+        }
+
+        away.Distinct().ShouldBe(expected: [8, 7, 6, 5, 4, 3, 2, 1]);
+        int home = Free(session: session);
+        Whole(session: session).ShouldBe(expected: (home, home, 0, 0));
     }
 
     /// <summary>
@@ -463,7 +497,8 @@ public sealed class AssaultReturnTests
             session.Step(elapsedMilliseconds: 250);
             Kinds(session: session, ids: squad).ShouldBe(expected: [CampActivityKind.Defending]);
             Order(session: session).ShouldNotBeNull().Phase.ShouldBe(expected: AssaultPhase.Returning);
-            RallyOrderTests.Offer(session: session).OnTheWay.ShouldBe(expected: 8);
+            RallyOffer offer = RallyOrderTests.Offer(session: session);
+            (offer.Stationed, offer.OnTheWay).ShouldBe(expected: (0, 8));
         }
 
         Outermost(session: session, ids: squad).ShouldBeGreaterThan(expected: -12_000);
@@ -884,6 +919,21 @@ public sealed class AssaultReturnTests
         return (CampPaymentTests.Carried(session: session), CampPaymentTests.Carried(session: session,
                 survivorId: "survivor-02"), RunStash.StashQuantity(inventory: session.Inventory,
                         definitionId: "IT-01"));
+    }
+
+    /// <summary>Gets the four numbers of the offer that count warriors.</summary>
+    private static (int stationed, int ready, int away, int onTheWay) Whole(FoundationSession session)
+    {
+        RallyOffer offer = RallyOrderTests.Offer(session: session);
+        return (offer.Stationed, offer.Ready, offer.Out, offer.OnTheWay);
+    }
+
+    /// <summary>Gets how many warriors of the left side are on no order.</summary>
+    private static int Free(FoundationSession session)
+    {
+        string[] members = [.. Order(session: session)?.Members ?? []];
+        return Root(session: session).Campaign.Warriors.Count(predicate: row => row.Side == SiteSide.Left
+                && !members.Contains(value: row.SurvivorId, comparer: StringComparer.Ordinal));
     }
 
     /// <summary>Gets the order of the left side, or null.</summary>

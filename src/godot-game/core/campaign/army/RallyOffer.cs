@@ -27,10 +27,16 @@ internal sealed record RallyOffer
     /// <summary>World x in subunits.</summary>
     public required long X { get; init; }
 
-    /// <summary>The number of living warriors of this side that are on no order.</summary>
+    /// <summary>
+    /// The number of living warriors of this side that are at home: on no order, or back from a returning one. With
+    /// <see cref="Out"/> and <see cref="OnTheWay"/> it always gives the whole side.
+    /// </summary>
     public required int Stationed { get; init; }
 
-    /// <summary>The number of stationed warriors that could go now, armed or not.</summary>
+    /// <summary>
+    /// The number of stationed warriors that could go now, armed or not. A member of a returning order can go only when
+    /// the order is over.
+    /// </summary>
     public required int Ready { get; init; }
 
     /// <summary>The number of warriors that a squad needs.</summary>
@@ -127,14 +133,17 @@ internal sealed record RallyOffer
         AssaultSettings rules = root.Definitions.Campaign.Assault;
         long x = PlaceOf(root: root, side: side);
         CampBundle camp = RunCampPolicy.Of(root: root);
-        ImmutableArray<RunSurvivor> stationed = SideAllocation.Stationed(definitions: root.Definitions,
+        ImmutableArray<RunSurvivor> unordered = SideAllocation.Stationed(definitions: root.Definitions,
                 campaign: root.Campaign, candidate: camp, side: side);
-        ImmutableArray<RunSurvivor> ready = [.. stationed.Where(predicate: survivor => Free(root: root,
+        ImmutableArray<RunSurvivor> ready = [.. unordered.Where(predicate: survivor => Free(root: root,
                 survivorId: survivor.Id))];
         ImmutableArray<RunSurvivor> squad = Choose(root: root, ready: ready, x: x);
         KnownPortal? next = KnownPortals.Next(campaign: root.Campaign, territory: root.Camp.Territory, side: side);
         string? target = next is { Explored: true } ? next.Id : null;
         AssaultOrder? order = root.Campaign.Orders.FirstOrDefault(predicate: row => row.Side == side);
+        ImmutableArray<string> returning = order?.Phase == AssaultPhase.Returning ? order.Members : [];
+        int back = returning.Count(predicate: id => AssaultProgress.Back(candidate: camp, side: side,
+                survivorId: id));
         ImmutableArray<RunSurvivor> armed = [.. squad.Where(predicate: survivor => Armed(root: root,
                 survivor: survivor))];
         int archers = armed.Count(predicate: survivor => Archer(definitions: root.Definitions, survivor: survivor));
@@ -143,7 +152,7 @@ internal sealed record RallyOffer
             Id = side == SiteSide.Left ? LeftId : RightId,
             Side = side,
             X = x,
-            Stationed = stationed.Length,
+            Stationed = unordered.Length + back,
             Ready = ready.Length,
             Needed = rules.SquadSize,
             Price = rules.Price,
@@ -153,8 +162,7 @@ internal sealed record RallyOffer
             Unarmed = squad.Length - armed.Length,
             Next = target,
             Order = order,
-            OnTheWay = order?.Phase != AssaultPhase.Returning ? 0 : order.Members.Count(predicate: id =>
-                    !AssaultProgress.Back(candidate: camp, side: side, survivorId: id)),
+            OnTheWay = returning.Length - back,
             Status = order is null ? Vacant(target: target, enough: ready.Length >= rules.SquadSize)
                     : order.Phase == AssaultPhase.Returning ? CampActionStatus.SquadReturning
                             : CampActionStatus.SquadOut,
