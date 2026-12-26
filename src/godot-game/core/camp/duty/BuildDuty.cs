@@ -2,6 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
+using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Camp.Territory;
@@ -13,24 +14,29 @@ using KingdomZombies.Core.World;
 namespace KingdomZombies.Core.Camp.Duty;
 
 /// <summary>
-/// Unassigned paid-work dispatch (owner 07-22, spec R14, DT-07 <c>work</c>): every unleased, unmarked survivor
-/// in the initial role chooses, in 07-10's people slot, the best permitted paid task, walks to the accrual reach
-/// of its target and leaves progress to the sites and territory ticks. Ranks follow DT-07
-/// <c>unassignedPriority</c>: paid main repair, paid outer-wall repair (the border wall of its side), other paid
-/// repair, paid construction and upgrade (rebuild included), then paid clearing; corpse hauling is 07-19's later
-/// hook and fireside idle is the return home. Within a rank the nearest task wins, then the ordinal target ID.
-/// A task holds at most the configured maximum workers; an incumbent counts only holders with a smaller ordinal
-/// ID, so it keeps its claim against a newcomer. Reaches: 3 u walls and towers, 4 u main
-/// (<see cref="RunCampSites.ReachSubunits"/>), the 6 u DT-09 clearing extent
-/// (<see cref="RunCampTerritory.ReachSubunits"/>). The duty never builds or edits an order, structure, clearing,
-/// Defense row, payment or camp event, and nothing here publishes.
+/// Paid-work dispatch (owner 07-22, spec R14, DT-07 <c>work</c>): every unleased, unmarked survivor with the
+/// worker job (DT-07 <c>work.workerRole</c>) chooses, in 07-10's people slot, the best permitted paid task, walks
+/// to the accrual reach of its target and leaves progress to the sites and territory ticks. Nobody else is given
+/// paid work, and a worker without a usable hammer gets none until it has one again: it goes home, where the role
+/// duty and the equipment rule find one for it. Ranks follow DT-07 <c>unassignedPriority</c>: paid main repair, paid
+/// outer-wall repair (the border wall of its side), other paid repair, paid construction and upgrade (rebuild
+/// included), then paid clearing; corpse hauling is 07-19's later hook and fireside idle is the return home, also for a
+/// survivor without a job. Within a rank the nearest task wins, then the ordinal target ID. A task holds at most the
+/// configured maximum workers; an incumbent counts only holders with a smaller ordinal ID, so it keeps its claim
+/// against a newcomer. Reaches: 3 u walls and towers, 4 u main (<see cref="RunCampSites.ReachSubunits"/>), the 6 u
+/// DT-09 clearing extent (<see cref="RunCampTerritory.ReachSubunits"/>). The duty never builds or edits an order,
+/// structure, clearing, Defense row, payment or camp event, and nothing here publishes.
 /// </summary>
 internal static class BuildDuty
 {
     /// <summary>
-    /// Decides the survivor's paid work; null keeps its current activity. Only Idle, Returning, Hauling,
-    /// Building, Repairing and Clearing records of unmarked workers are decided: the best permitted task with a
-    /// free claim gives its work record (Stage 1 within reach), otherwise the fireside return.
+    /// Decides the paid work of a survivor with the worker job (DT-07 <c>work.workerRole</c>); null keeps its
+    /// current activity. Only Idle, Returning, Hauling, Building, Repairing and Clearing records of unmarked
+    /// holders of that job are decided: the best permitted task with a free claim gives its work record (Stage 1
+    /// within reach, also on the way to its own place there: <see cref="WorkPlaces"/>), otherwise the fireside return.
+    /// It walks to the pivot of its target and looks at it (<see cref="WorkGround.Pivot"/>); the way to the middle of
+    /// the target has the permission, so a hostile near the pivot alone ends no work.
+    /// A holder without the tool of the job gets no task, also in the middle of one: the order keeps its progress.
     /// </summary>
     internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunSurvivor survivor,
             CampActivity activity)
@@ -48,7 +54,9 @@ internal static class BuildDuty
         }
 
         decimal x = RunCampSafety.ContactX(world: bundle.World, survivor: survivor);
-        PaidWork? choice = Choose(candidate: bundle, definitions: definitions, survivor: survivor, x: x);
+        PaidWork? choice = RoleEssentials.Equipped(inventory: bundle.Inventory, definitions: definitions,
+                survivor: survivor)
+                ? Choose(candidate: bundle, definitions: definitions, survivor: survivor, x: x) : null;
         if (choice is null)
         {
             return activity.Kind is CampActivityKind.Idle or CampActivityKind.Hauling ? null
@@ -59,17 +67,24 @@ internal static class BuildDuty
         var next = new CampActivity(survivorId: survivor.Id, kind: choice.Kind,
                 targetId: choice.TargetId, stage: stage, reason: null, cargo: activity.Cargo,
                 decidedAt: activity.DecidedAt);
-        return new CampPolicyOutcome(candidate: bundle, activity: next, targetX: choice.X,
-                reachSubunits: choice.ReachSubunits);
+        long reach = WorkPlaces.Reach(context: context, survivor: survivor, work: choice, x: x);
+        return new CampPolicyOutcome(candidate: bundle, activity: next,
+                targetX: WorkGround.Pivot(definitions: definitions, work: choice), reachSubunits: reach)
+        {
+            Permitted = true,
+        };
     }
 
     /// <summary>
-    /// Fireside idle for Idle records (DT-07 fireside-idle, the last unassigned priority; creator decision D-25):
-    /// the policy calls it after 07-19's Haul hook, so corpse hauling still comes first. An Idle unassigned worker
-    /// with no pending job change that stands outside the stash reach becomes Returning toward the stash anchor
+    /// Fireside idle (DT-07 fireside-idle, the last entry of <c>unassignedPriority</c>; creator decision D-25):
+    /// the policy calls it after 07-19's Haul hook, so corpse hauling still comes first. It is for a survivor whose
+    /// job has the work <c>idle-hauling</c>: an unemployed survivor or an idle worker. With an Idle record and no
+    /// pending job change, one that stands outside the stash reach becomes Returning toward the stash anchor
     /// through <see cref="Home"/>, the same fireside return that ended work uses; inside the reach it returns
-    /// null and the record stays as it is. Every other record, role or pending change returns null. Night,
-    /// danger and portal rules stay with 07-10's overrides and <see cref="RunCampPolicy.Walk"/>.
+    /// null and the record stays as it is. A Returning record is brought home the same way and becomes Idle
+    /// inside the reach, because nothing else ends the walk of a survivor without paid work. Every other record,
+    /// job or pending change returns null. Night, danger and portal rules stay with 07-10's overrides and
+    /// <see cref="RunCampPolicy.Walk"/>.
     /// </summary>
     internal static CampPolicyOutcome? Fireside(CampPolicyContext context, RunSurvivor survivor,
             CampActivity activity)
@@ -78,53 +93,32 @@ internal static class BuildDuty
         ArgumentNullException.ThrowIfNull(argument: survivor);
         ArgumentNullException.ThrowIfNull(argument: activity);
         CampBundle bundle = context.Candidate;
-        return activity.Kind != CampActivityKind.Idle
-                || !Worker(definitions: context.Interval.Definitions, survivor: survivor)
+        return activity.Kind is not (CampActivityKind.Idle or CampActivityKind.Returning)
+                || !Idles(definitions: context.Interval.Definitions, survivor: survivor)
                 || RunCampPeople.Changing(state: bundle.Camp.People, survivorId: survivor.Id)
                 ? null : Home(candidate: bundle, survivor: survivor, activity: activity,
                         x: RunCampSafety.ContactX(world: bundle.World, survivor: survivor));
     }
 
     /// <summary>
-    /// Clears stale work records in the post-tick action phase on an authored territory: an unleased survivor that
-    /// holds a Building, Repairing or Clearing record but is no longer in the initial role (a paid job change)
-    /// becomes Idle with its cargo kept and its camp intent removed, so its new role's duty decides it next. A
-    /// leased survivor keeps its record for resumption. The same instances come back when nothing changes.
+    /// Is true when the survivor has the worker job (DT-07 <c>work.workerRole</c>), the job the accrual counts
+    /// (AC-23). No job ID is written in code.
     /// </summary>
-    internal static CampBundle Act(RunPublication root, CampInterval interval)
-    {
-        ArgumentNullException.ThrowIfNull(argument: root);
-        ArgumentNullException.ThrowIfNull(argument: interval);
-        CampBundle bundle = RunCampPolicy.Of(root: root);
-        if (!RunCampTerritory.Authored(state: root.Camp.Territory))
-        {
-            return bundle;
-        }
-
-        CampPeopleState people = root.Camp.People;
-        foreach (RunSurvivor survivor in root.Population.Ordinary())
-        {
-            if (root.Population.Leased(survivorId: survivor.Id)
-                    || Worker(definitions: root.Definitions, survivor: survivor)
-                    || people.ActivityOf(survivorId: survivor.Id) is not { } stale || !Work(kind: stale.Kind))
-            {
-                continue;
-            }
-
-            people = people.WithActivity(activity: Rest(activity: stale, kind: CampActivityKind.Idle))
-                    .WithIntent(survivorId: survivor.Id, direction: 0);
-        }
-
-        return ReferenceEquals(objA: people, objB: root.Camp.People) ? bundle
-                : bundle.WithCamp(camp: root.Camp.WithPeople(people: people));
-    }
-
-    /// <summary>Is true when the survivor holds the initial role, the role the accrual counts (AC-23).</summary>
     internal static bool Worker(RunDefinitions definitions, RunSurvivor survivor)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
         ArgumentNullException.ThrowIfNull(argument: survivor);
-        return StringComparer.Ordinal.Equals(x: survivor.Role, y: definitions.InitialRole);
+        return StringComparer.Ordinal.Equals(x: survivor.Role, y: definitions.Camp.Jobs.Work.WorkerRole);
+    }
+
+    /// <summary>
+    /// Is true when the job of the survivor has the DT-07 work <c>idle-hauling</c>: it waits at the fire while it
+    /// has nothing to do.
+    /// </summary>
+    internal static bool Idles(RunDefinitions definitions, RunSurvivor survivor)
+    {
+        return definitions.Camp.Jobs.TryGetRole(id: survivor.Role, role: out JobRole? role)
+                && role.Work.Contains(item: JobWork.IdleHauling, equalityComparer: StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -183,9 +177,11 @@ internal static class BuildDuty
 
     /// <summary>
     /// Gets why a public site row's paid order waits (D-18): null without an order, when destroyed or with a
-    /// counted worker; otherwise the safety refusal of the route from the main building (Night, Route or Danger),
-    /// otherwise Worker. It is the single site waiting rule for structure and clearing rows, reads only public
-    /// facts and is never stored.
+    /// counted worker. At night an order that nobody works waits for the day (Night), inside the borders too,
+    /// because the workers sleep until dawn (specification 17.9, Night shelter); the worker job is asked, because
+    /// only a job that is no guard job sleeps. By day: Danger while a hostile near the door keeps every worker inside,
+    /// else the safety refusal of the route from the main building (Route or Danger), otherwise Worker. It is the
+    /// single site waiting rule for structure and clearing rows, reads only public facts and is never stored.
     /// </summary>
     internal static SiteWaiting? Waiting(RunPublication root, CampSiteRow row)
     {
@@ -196,8 +192,35 @@ internal static class BuildDuty
             return null;
         }
 
-        return RunCampSafety.Permit(camp: root.Camp, world: root.World, fromX: root.World.MainBuilding.X,
-                toX: row.X) ?? SiteWaiting.Worker;
+        if (root.Camp.Clock.Night && RunCampSafety.IsCivilian(definitions: root.Definitions,
+                role: root.Definitions.Camp.Jobs.Work.WorkerRole))
+        {
+            return SiteWaiting.Night;
+        }
+
+        return Held(root: root) ? SiteWaiting.Danger : RunCampSafety.Permit(camp: root.Camp, world: root.World,
+                fromX: root.World.MainBuilding.X, toX: row.X) ?? SiteWaiting.Worker;
+    }
+
+    /// <summary>Is true for an uninterrupted record of the kind of the task on its target.</summary>
+    internal static bool Holds(CampActivity? activity, PaidWork work)
+    {
+        ArgumentNullException.ThrowIfNull(argument: work);
+        return activity is not null && activity.Kind == work.Kind && activity.Reason is null
+                && StringComparer.Ordinal.Equals(x: activity.TargetId, y: work.TargetId);
+    }
+
+    /// <summary>
+    /// Is true when the camp has workers that no player controls and all of them are in a shelter. By day only a
+    /// hostile near the door keeps them there (<see cref="ShelterDuty.Early"/>).
+    /// </summary>
+    private static bool Held(RunPublication root)
+    {
+        ImmutableArray<RunSurvivor> workers = [.. root.Population.Ordinary().Where(predicate: survivor =>
+                Worker(definitions: root.Definitions, survivor: survivor)
+                        && !root.Population.Leased(survivorId: survivor.Id))];
+        return !workers.IsEmpty && workers.All(predicate: survivor => root.Camp.People.ActivityOf(
+                survivorId: survivor.Id)?.Kind == CampActivityKind.Sheltering);
     }
 
     private static bool Owned(CampActivityKind kind)
@@ -327,11 +350,5 @@ internal static class BuildDuty
     {
         return new CampActivity(survivorId: activity.SurvivorId, kind: kind, targetId: null, stage: 0,
                 reason: null, cargo: activity.Cargo, decidedAt: activity.DecidedAt);
-    }
-
-    private static bool Holds(CampActivity? activity, PaidWork work)
-    {
-        return activity is not null && activity.Kind == work.Kind && activity.Reason is null
-                && StringComparer.Ordinal.Equals(x: activity.TargetId, y: work.TargetId);
     }
 }

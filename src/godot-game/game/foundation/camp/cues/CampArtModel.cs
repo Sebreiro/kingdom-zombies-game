@@ -16,6 +16,10 @@ internal sealed class CampArtModel
     internal Dictionary<string, string> Atlases { get; } = new(comparer: StringComparer.Ordinal);
     internal Dictionary<(string Kind, int Tier), Dictionary<string, string>> Tiers { get; } = [];
     internal Dictionary<string, (int X, int Y)> Anchors { get; } = new(comparer: StringComparer.Ordinal);
+
+    /// <summary>Gets the empty rows below the wood of a wall or tower picture that does not reach its edge.</summary>
+    internal Dictionary<string, int> EmptyRows { get; } = new(comparer: StringComparer.Ordinal);
+
     internal Dictionary<(string Structure, string Socket), (int X, int Y, int Facing)> Sockets { get; } = [];
     internal Dictionary<string, CampMapNode> Nodes { get; } = new(comparer: StringComparer.Ordinal);
     internal Dictionary<string, (int Layers, int Capacity, long Reach)> Plants { get; } =
@@ -43,7 +47,18 @@ internal sealed class CampArtModel
     internal double IntactAbove { get; set; }
     internal double LightAbove { get; set; }
     internal double FrameDamagedBelow { get; set; }
-    internal long MainReach { get; set; } = ReachSubunits;
+
+    /// <summary>
+    /// Gets or sets the work reach of the main building in subunits (inventory.json mainBuildingUnits). It is null
+    /// in a model that was parsed without inventory.json.
+    /// </summary>
+    internal long? MainReach { get; set; }
+
+    /// <summary>
+    /// Gets or sets the host's local range in subunits (inventory.json npcUnits): the work reach of a structure
+    /// that no document authors. It is null in a model that was parsed without inventory.json.
+    /// </summary>
+    internal long? LocalReach { get; set; }
 
     /// <summary>Gets the tower tier whose platform each main-building archer stands on (attackProfileTier).</summary>
     internal int MainPlatformTier { get; set; }
@@ -116,17 +131,20 @@ internal sealed class CampArtModel
         return health > IntactAbove ? "intact" : health > LightAbove ? "damage-light" : "damage-heavy";
     }
 
+    /// <summary>
+    /// Gets the marker of a wall or tower site. Its picture has empty rows below the stones, so the pack describes
+    /// where it stands on the ground.
+    /// </summary>
     internal CampArtPart Marker(string kind)
     {
         string key = "site-" + kind;
-        Rect rect = Rects[(Defenses, key)];
-        return new CampArtPart(pack: Defenses, key: key, anchorX: rect.Width / 2, anchorY: rect.Height,
-                scaffold: false);
+        (int x, int y) = Anchors[key];
+        return new CampArtPart(pack: Defenses, key: key, anchorX: x, anchorY: y, scaffold: false);
     }
 
     /// <summary>
     /// Gets a tier's state part: walls and towers anchor on their DT-10 collision rect bottom-centre, the main
-    /// building and site markers on their bottom-centre.
+    /// building on its bottom-centre.
     /// </summary>
     internal CampArtPart? Tiered(string kind, int tier, string state, bool scaffold)
     {

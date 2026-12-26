@@ -71,7 +71,7 @@ internal sealed class CampaignEars
                 y: _local)).At.x;
         Cues.AddRange(collection: _cues.Build(copy: _copy, world: world, local: _local,
                 worldOffsetX: (Screen / 2) - ((Middle - _frame.Origin) * PixelsPerSubunit), viewportWidth: Screen,
-                sessionId: Run, art: _art).Select(selector: cue => cue.Key));
+                sessionId: Run, art: _art, names: []).Select(selector: cue => cue.Key));
         _beats.Begin();
         _steps.Advance(frame: _frame, camera: Middle, drawn: _ => false, beats: _beats);
         var scene = new SoundScene

@@ -20,7 +20,7 @@ const {newest, reading, stream, framesAfter, gather, seen, freshAudit, auditRows
   firstStage, nightOf, portalHit, portalOf, waveOf, wavesOf, silence, calm, requireTime, requireRule, resetRun, closeCampaign,
   placeRow, placeSpan, surfaceOf, readySide, moreDefenders, readyPrompt, pressRally, rallyOf, sendTerms, ownPeople, pass,
   waitAudit, clearForMain, strikeSite, stepToEnd, requireLost, endRows, outcomeCues, ownStateOf, continueRun,
-  leaveByCard, siteOf, calledBy, allSteps, resetRow, respawnByKeys, menuCodes, MapKey} = solo.helpers;
+  leaveByCard, siteOf, calledBy, allSteps, resetRow, respawnByKeys, recruitOne, menuCodes, MapKey} = solo.helpers;
 const {rules, nightWaves, revealed, outcomeOnce, onlyDismissed} = solo;
 const {unequalWaves, pieces: {judge, first, waveInputs}} = require('./campaign-prohibitions.cjs');
 const {secretNames, secretMember} = require('./campaign-records.cjs');
@@ -976,6 +976,10 @@ async function exploration(state) {
     'the player watched all others');
   assert.deepEqual(await grounds(), wide, 'the death and the watching reveal nothing');
   requireNear('nothing new for a spectator');
+  // The four players need seven survivors, and a new camp has six. The place of the dead one is free for a recruit.
+  await toMain(state, host);
+  await withdraw(state, host, 1);
+  const recruit = await recruitOne(state, host, campaignContent(state.root));
   const focus = await cardKeepsTheFocus(state, {host, east, west, watcher});
 
   // Nobody learns that an unknown portal fell.
@@ -1007,7 +1011,7 @@ async function exploration(state) {
   for (const span of spans) span.stop();
   const end = requireTime(reading(host).now, 0, 300_000, 'the end');
   return finish(state, 'campaign.headless.lan.exploration', peers, {identity, wide, victim, shots, deadAt,
-    followed, T0, delays, told, hidden, convergences, focus, end});
+    followed, recruit, T0, delays, told, hidden, convergences, focus, end});
 }
 
 const cases = tracked({

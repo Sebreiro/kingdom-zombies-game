@@ -11,9 +11,11 @@ using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Camp.Works;
 using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Campaign.Army;
 using KingdomZombies.Core.Campaign.Definitions;
+using KingdomZombies.Core.Campaign.Discovery;
 using KingdomZombies.Core.Campaign.Waves;
 using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Combat;
@@ -497,12 +499,13 @@ public sealed class CampaignCostTests
         { Survivors = 8, Zombies = 0, Corpses = 0 }));
         RunSurvivor gatherer = root.Population.Survivors.Single(predicate: row => Same(left: row.Role,
                 right: "gatherer"));
-        RunInventory broken = root.Inventory.WithItems(items: root.Inventory.Items.Add(item: Item(
-                definitions: root.Definitions, id: root.Inventory.NextItemId, definitionId: "IT-08", quantity: 0,
-                location: new Ground(pileId: "run.pile.901"))), nextItemId: root.Inventory.NextItemId + 1);
+        RunInventory whole = Dressed(root: root);
+        RunInventory broken = whole.WithItems(items: whole.Items.Add(item: Item(definitions: root.Definitions,
+                id: whole.NextItemId, definitionId: "IT-08", quantity: 0,
+                location: new Ground(pileId: "run.pile.901"))), nextItemId: whole.NextItemId + 1);
         foreach ((RunInventory inventory, CampActivityKind? kind) in new (RunInventory, CampActivityKind?)[]
         {
-            (root.Inventory, CampActivityKind.Gathering), (broken, null),
+            (whole, CampActivityKind.Gathering), (broken, null),
         })
         {
             var bundle = new CampBundle(camp: root.Camp, population: root.Population, inventory: inventory,
@@ -517,12 +520,12 @@ public sealed class CampaignCostTests
         RunPopulation fallen = root.Population.Replace(previous: gatherer, current: gatherer with { Health = 0 });
         foreach (RunPopulation population in new[] { root.Population, fallen, root.Population })
         {
-            root.Inventory.IsValidFor(definitions: root.Definitions, population: population).ShouldBe(expected:
-                    RunInventoryRules.IsValid(inventory: root.Inventory, definitions: root.Definitions,
+            whole.IsValidFor(definitions: root.Definitions, population: population).ShouldBe(expected:
+                    RunInventoryRules.IsValid(inventory: whole, definitions: root.Definitions,
                             population: population));
         }
 
-        root.Inventory.IsValidFor(definitions: root.Definitions, population: fallen).ShouldBeFalse();
+        whole.IsValidFor(definitions: root.Definitions, population: fallen).ShouldBeFalse();
     }
 
     /// <summary>
@@ -575,6 +578,60 @@ public sealed class CampaignCostTests
     public void CampaignCost_RetreatMorning_StaysFarBelowTheOldCost()
     {
         Cheap(name: RetreatMorning);
+    }
+
+    /// <summary>
+    /// A step of the alarm with 40 people and 300 known zombies has the same limit. Everybody without a player looks
+    /// for the nearest zombie in every step.
+    /// </summary>
+    [Fact]
+    public void CampaignCost_BellInAFullWave_StaysFarBelowTheOldCost()
+    {
+        Cheap(name: Bell);
+    }
+
+    /// <summary>
+    /// The shared list of the known zombies gives each person of the alarm the zombie that a search of its own finds:
+    /// the nearest living one on explored ground, with ties by ID. First the camp knows the whole ground, then only the
+    /// ground to 100 u on the left, and then no ground with a zombie.
+    /// </summary>
+    [Fact]
+    public void CampaignCost_KnownHostiles_ChoosesLikeEachPersonAlone()
+    {
+        FoundationSession session = Build(scene: Timed(name: Bell));
+        session.Step(elapsedMilliseconds: 16);
+        RunPublication root = Root(session: session);
+        root.Camp.Works.Alarm.ShouldNotBeNull();
+        root.Camp.People.Activities.Count(predicate: row => row.Kind == CampActivityKind.Mustering).ShouldBe(
+                expected: 39);
+        CampBundle bundle = RunCampPolicy.Of(root: root);
+        RunSurvivor[] people = [.. root.Population.Ordinary()];
+        people.Length.ShouldBe(expected: 40);
+        foreach ((long from, long to, int sides) in new[]
+        {
+            (-300_000L, 300_000L, 2), (-100_000L, 0L, 1), (-1L, 1L, 0),
+        })
+        {
+            RunCampaign campaign = root.Campaign.WithExplored(explored: [new ExploredSpan { From = from, To = to }]);
+            var context = new CampPolicyContext(candidate: bundle, interval: new CampInterval(
+                    previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds + 16,
+                    definitions: root.Definitions, campaign: campaign), night: false, nightfallAt: null,
+                    board: new HaulBoard());
+            var known = new CampBundle(camp: bundle.Camp, population: new RunPopulation(survivors:
+                    [.. root.Population.Survivors.Where(predicate: row => !row.Hostile || ExploredGround.Contains(
+                            campaign: campaign, x: RunCampSafety.ContactX(world: root.World, survivor: row)))],
+                    leases: root.Population.Leases, issuedBindings: root.Population.IssuedBindings,
+                    lastControlGeneration: root.Population.LastControlGeneration), inventory: bundle.Inventory,
+                    world: bundle.World, combat: bundle.Combat);
+            decimal?[] chosen = [.. people.Select(selector: person => context.Board.NearestKnown(context: context,
+                    survivor: person))];
+            decimal?[] alone = [.. people.Select(selector: person => RunCampPolicy.NearestHostile(bundle: known,
+                    survivor: person) is { } nearest ? RunCampSafety.ContactX(world: root.World, survivor: nearest)
+                    : (decimal?)null)];
+            chosen.ShouldBe(expected: alone);
+            chosen.Where(predicate: x => x is not null).Select(selector: x => Math.Sign(value: x ?? 0)).Distinct()
+                    .Count().ShouldBe(expected: sides);
+        }
     }
 
     /// <summary>
@@ -653,6 +710,7 @@ public sealed class CampaignCostTests
     [InlineData("night")]
     [InlineData("night-corpses")]
     [InlineData("morning")]
+    [InlineData(Bell)]
     [InlineData(SiegeNight)]
     [InlineData(SiegeDay)]
     [InlineData(RetreatMorning)]
@@ -682,6 +740,8 @@ public sealed class CampaignCostTests
         Split(scene: scene, root: Root(session: session));
     }
 
+    /// <summary>The morning with 40 people and no corpses. The alarm is on and all ground is explored.</summary>
+    private const string Bell = "bell";
     private const string SiegeNight = "siege-night";
 
     /// <summary>The same siege on the next day. Loot lies around, and warriors stay at their attacked side.</summary>
@@ -730,6 +790,11 @@ public sealed class CampaignCostTests
     /// <summary>Gets a scene of the cost target: the largest world with steps of 16 ms.</summary>
     private static Scene Timed(string name)
     {
+        if (name is Bell)
+        {
+            return Timed(name: "morning") with { Name = name, Survivors = 40, Corpses = 0 };
+        }
+
         bool real = Real(name: name);
         Scene scene = Digested(name: name is "morning" || real ? "night-corpses" : name) with { Milliseconds = 16 };
         return name is "morning" || real ? scene with
@@ -921,7 +986,31 @@ public sealed class CampaignCostTests
         session.Revisions.TryPublish(participants: root.Snapshot.Participants, world: frame.World,
                 population: frame.Population, inventory: frame.Inventory, combat: root.Combat.WithHits(hits: hits),
                 loot: frame.Loot, camp: root.Camp.WithPeople(people: people)).ShouldBeTrue();
+        if (scene.Name is Bell)
+        {
+            Ring(session: session);
+        }
+
         return session;
+    }
+
+    /// <summary>
+    /// Starts the alarm in the built world, takes the guard jobs away, so that everybody answers the bell, and makes
+    /// the ground of all zombies known.
+    /// </summary>
+    private static void Ring(FoundationSession session)
+    {
+        RunPublication root = Root(session: session);
+        RunPopulation current = root.Population;
+        long now = root.ElapsedMilliseconds;
+        session.Revisions.TryPublish(participants: root.Snapshot.Participants, population: new RunPopulation(
+                survivors: [.. current.Survivors.Select(selector: row => row.Hostile ? row
+                        : row with { Role = root.Definitions.InitialRole })], leases: current.Leases,
+                issuedBindings: current.IssuedBindings, lastControlGeneration: current.LastControlGeneration),
+                camp: root.Camp.WithWorks(works: root.Camp.Works.WithAlarm(alarm: new CampAlarm(rungAt: now,
+                        quietSince: now))),
+                campaign: root.Campaign.WithExplored(explored:
+                        [new ExploredSpan { From = -300_000, To = 300_000 }])).ShouldBeTrue();
     }
 
     /// <summary>Is true for the scenes whose zombies come from the spawner and follow the campaign.</summary>
@@ -1623,7 +1712,8 @@ public sealed class CampaignCostTests
     private static CampBundle Littered(RunPublication root)
     {
         RunDefinitions definitions = root.Definitions;
-        long next = root.Inventory.NextItemId;
+        RunInventory dressed = Dressed(root: root);
+        long next = dressed.NextItemId;
         InventoryItem[] litter =
         [
             Item(definitions: definitions, id: next, definitionId: "IT-01", quantity: 40,
@@ -1649,10 +1739,20 @@ public sealed class CampaignCostTests
             people = people.WithActivity(activity: Idle(survivorId: id));
         }
 
-        RunInventory inventory = root.Inventory.WithItems(items: [.. root.Inventory.Items, .. litter],
-                nextItemId: next + 3);
+        RunInventory inventory = dressed.WithItems(items: [.. dressed.Items, .. litter], nextItemId: next + 3);
         return new CampBundle(camp: root.Camp.WithPeople(people: people), population: population, inventory: inventory,
                 world: world, combat: root.Combat);
+    }
+
+    /// <summary>
+    /// Gives an outfit to everybody who has none. A run starts with six people, and the ones that a scene adds wear
+    /// nothing, so they could carry nothing.
+    /// </summary>
+    private static RunInventory Dressed(RunPublication root)
+    {
+        return Outfitted(inventory: root.Inventory, definitions: root.Definitions, owners: root.Population.Survivors
+                .Where(predicate: row => row.Health > 0 && root.Inventory.Equipped(survivorId: row.Id,
+                        slot: "torso-clothing") is null));
     }
 
     /// <summary>

@@ -115,7 +115,8 @@ internal static class RunCombatFixture
     /// <summary>Reports whether a fixture name selects the camp family; names compare ordinally.</summary>
     internal static bool IsCamp(string? mode)
     {
-        return mode is "camp" or "camp-breach" or "camp-portal" or "camp-works" or "camp-last-portal" or "camp-siege";
+        return mode is "camp" or "camp-breach" or "camp-portal" or "camp-works" or "camp-last-portal" or "camp-siege"
+                or CampJobsFixture.Mode;
     }
 
     internal static void Require(bool applied)

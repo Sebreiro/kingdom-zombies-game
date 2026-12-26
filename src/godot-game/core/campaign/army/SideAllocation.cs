@@ -118,6 +118,7 @@ internal static class SideAllocation
     /// <summary>
     /// Gets the distance in subunits at which a survivor answers a hostile. For a warrior it is the firing range with
     /// a usable bow and arrows, and the engagement range with everything else. For a civilian it is the danger range.
+    /// A bow that the survivor only carries to the stash does not count.
     /// </summary>
     internal static long Reach(RunDefinitions definitions, CampBundle bundle, RunSurvivor survivor)
     {
@@ -127,7 +128,10 @@ internal static class SideAllocation
         }
 
         AssaultSettings assault = definitions.Campaign.Assault;
-        return RoleDuty.StrikeReach(inventory: bundle.Inventory, definitions: definitions, survivor: survivor) is null
+        ImmutableHashSet<long> goods = RunCampSupplies.Cargo(activity: bundle.Camp.People.ActivityOf(
+                survivorId: survivor.Id));
+        return RoleDuty.StrikeReach(inventory: bundle.Inventory, definitions: definitions, survivor: survivor,
+                goods: goods) is null
                 && RunCombatRefill.Ready(inventory: bundle.Inventory, definitions: definitions, survivorId: survivor.Id)
                 ? assault.ArcherFiring : assault.ThreatEngagement;
     }

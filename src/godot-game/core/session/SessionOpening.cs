@@ -54,8 +54,9 @@ internal static class SessionOpening
 #endif
 
     /// <summary>
-    /// Builds the first publication. The secret of the campaign and the seeds of the wildlife and of the succession
-    /// follow from the secret of the run alone. The saved run holds these three and never the secret of the run.
+    /// Builds the first publication. The secret of the campaign and the seeds of the wildlife, of the foraging and of
+    /// the succession follow from the secret of the run alone. The saved run holds these four and never the secret of
+    /// the run.
     /// </summary>
     internal static RunPublication FirstPublication(string sessionId, string playerId, string actorId, string secret,
             RunWorld world, RunDefinitions? definitions, bool authoredCamp, IEnumerable<string>? destroyedPortals)
@@ -107,7 +108,7 @@ internal static class SessionOpening
         {
             SiteMap map = definitions.Camp.Sites;
             camp = camp.WithTerritory(territory: RunCampTerritory.Authored(map: map, destroyedPortals: destroyed))
-                    .WithSites(sites: RunCampSites.Authored(map: map));
+                    .WithSites(sites: RunCampSites.Authored(map: map, buildings: definitions.Camp.Buildings));
             (CampSitesState sites, world) = RunCampSites.SeedMain(state: camp.Sites, world: world,
                     definitions: definitions);
             camp = camp.WithSites(sites: sites);

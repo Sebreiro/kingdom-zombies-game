@@ -1334,6 +1334,18 @@ test('Standing_OneZombieMoved_IsNoStandstill', () => {
   assert.deepEqual(spat(-31_000, -30_000, -15_000), [], 'too close to the way to it');
 });
 
+test('Crossed_SomebodyComesNearTheWay_EndsTheWalk', () => {
+  const {crossed} = headless.helpers;
+  const row = (...places) => ({Zombies: places.map((X, index) => ({Id: 'zombie-' + index, X}))});
+  // The way from -20,000 to -62,000. The first zombie strikes a tower and the second one comes from far away.
+  const from = row(-84_000, -79_700);
+  assert.equal(crossed(from, row(-84_000, -76_100), -20_000, -62_000), false, 'still far enough from the place');
+  assert.equal(crossed(from, row(-84_000, -75_900), -20_000, -62_000), true, 'too close to the place');
+  assert.equal(crossed(from, row(-75_900, -79_700), -20_000, -62_000), true, 'the one at the tower walks on');
+  assert.equal(crossed(from, row(-84_000, -79_700, -10_000), -20_000, -62_000), true, 'a new one behind the player');
+  assert.equal(crossed(row(-70_000), row(-70_000), -20_000, -62_000), false, 'one who stands was there before');
+});
+
 test('FlownSpits_ShotCloseBy_ShowsTheFlight', () => {
   const {flownSpits, campaignContent} = headless.helpers;
   const content = campaignContent(repository);
@@ -2180,9 +2192,11 @@ test('RecordNews_WarningBesideAnEverydayChange_IsNews', () => {
       world.Actors = [{Id: 'survivor-02', X: 100, Facing: 1, Movement: 'idle', Hostile: false, AimX: null}];
       world.People = [{Id: 'survivor-02', Activity: 'Idle', Reason: null, AtMainBuilding: true}];
       world.Wildlife = [{Id: 'left.wildlife.1.d1.deer.1', X: -44_000, Facing: 1}];
+      world.Works = [{Id: 'main', Inside: 0, Places: 6, Alarm: false}];
       Object.assign(record, {campArt: ['left.wildlife.1.d1.deer.1:standing', 'left.portal.1:active'], snapshot: {Revision: 1,
         Participants: [{BindingId: 'local', Label: 'Survivor', Actor: {PositionSubunits: 0, Facing: 1}}]}});
-      record.survivors.Views = {nearby: {Header: {Count: 1}}, camp: {Revision: 1, Header: {AtMainBuilding: true},
+      record.survivors.Views = {nearby: {Header: {Count: 1}}, camp: {Revision: 1, Header: {AtMainBuilding: true,
+        Tools: [{Role: 'worker', Stock: 10}]},
         Rows: [{Kind: 'camp-role', TargetId: 'survivor-02/hunter', Status: 'Accepted'}]}};
       record.sounds = {Played: ['camp.alarm:main', 'step.ground.walk:survivor-02'], Started: 40};
     });
@@ -2199,6 +2213,7 @@ test('RecordNews_WarningBesideAnEverydayChange_IsNews', () => {
     Object.assign(row.snapshot.Participants[0].Actor, {PositionSubunits: 50, Facing: -1});
     Object.assign(views, {nearby: {Header: {Count: 2}}});
     views.camp.Header.AtMainBuilding = false;
+    views.camp.Header.Tools[0].Stock = 9;
     views.camp.Rows[0].Status = 'NotAtMainBuilding';
   }), [], 'an everyday change');
   const heard = change => assert.equal(news(change).length, 1, String(change));
@@ -2207,6 +2222,7 @@ test('RecordNews_WarningBesideAnEverydayChange_IsNews', () => {
   heard((row, world) => { world.People[0].TargetId = 'zombie-000001'; });
   heard((row, world) => { world.Actors[0].AimX = -190_000; });
   heard((row, world) => { world.Wildlife[0].Species = 'wolf'; });
+  heard((row, world) => { world.Works[0].Alarm = true; });
   heard((row, world, views) => { views.camp.Header.Attack = 'from the left in 60 s'; });
   heard((row, world, views) => { views.camp.Rows[0].Status = 'Attacked'; });
   heard(row => { row.snapshot.NextAttack = {In: 60_000}; });

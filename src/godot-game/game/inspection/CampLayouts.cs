@@ -23,6 +23,10 @@ internal sealed class CampLayouts
         JsonElement icons = Read(bytes: inputs[5]).GetProperty(propertyName: "items");
         _checks = new CampChecks(data: _data, definitions: _definitions, icons: icons);
         _widgets = new CampWidgets(root: root, gateway: gateway, icons: icons);
+        _frame = new CampStageFrame(root: root, gateway: gateway, widgets: _widgets);
+        _stage = new CampPeopleStage(root: root, gateway: gateway, definitions: _definitions, widgets: _widgets,
+                frame: _frame);
+        _buildings = new CampSiteStage(gateway: gateway, definitions: _definitions, widgets: _widgets, frame: _frame);
         _map = new CampMapView(root: root, gateway: gateway, data: _data, definitions: _definitions,
                 widgets: _widgets, accepting: () => _accepting, generation: () => _generation, project: Project,
                 open: Open);
@@ -49,6 +53,10 @@ internal sealed class CampLayouts
         JsonElement icons = Read(bytes: inputs[2]);
         _checks = new CampChecks(data: _data, definitions: _definitions, icons: icons);
         _widgets = new CampWidgets(root: root, gateway: gateway, icons: icons);
+        _frame = new CampStageFrame(root: root, gateway: gateway, widgets: _widgets);
+        _stage = new CampPeopleStage(root: root, gateway: gateway, definitions: _definitions, widgets: _widgets,
+                frame: _frame);
+        _buildings = new CampSiteStage(gateway: gateway, definitions: _definitions, widgets: _widgets, frame: _frame);
         _map = new CampMapView(root: root, gateway: gateway, data: _data, definitions: _definitions,
                 widgets: _widgets, accepting: () => _accepting, generation: () => _generation, project: Project,
                 open: Open);
@@ -72,7 +80,7 @@ internal sealed class CampLayouts
         return checked(stashMoney + selected * unitPrice);
     }
 
-    /// <summary>Returns capacity from the last completed main-building tier.</summary>
+    /// <summary>Returns the places of the last completed main-building tier; an ordered tier gives none yet.</summary>
     internal static int Capacity(int completedTier, int pendingTier)
     {
         if (completedTier is < 1 or > 3 || pendingTier < 0 || pendingTier > 3
@@ -81,7 +89,7 @@ internal sealed class CampLayouts
             throw new InvalidDataException(message: "CAMP_TIER_DOMAIN");
         }
 
-        return completedTier * 4 + 4;
+        return completedTier * 2 + 4;
     }
 
     /// <summary>Returns the exact reason an inspection assault action is unavailable.</summary>
@@ -145,6 +153,8 @@ internal sealed class CampLayouts
             throw new InvalidOperationException(message: "CAMP_NOT_ACTIVE");
         }
 
+        _stage.Clear();
+        _buildings.Clear();
         _widgets.Clear();
         _generation = generation;
         if (_mapMode)
@@ -153,10 +163,22 @@ internal sealed class CampLayouts
             return;
         }
 
-        VBoxContainer content = Attach(state: state);
-        switch (Text(value: state, key: "surface"))
+        string surface = Text(value: state, key: "surface");
+        if (surface is "people")
         {
-            case "people": People(state: state, content: content); break;
+            _stage.Open(state: state);
+            return;
+        }
+
+        if (surface is CampSiteSample.Surface)
+        {
+            _buildings.Open(state: state);
+            return;
+        }
+
+        VBoxContainer content = Attach(state: state);
+        switch (surface)
+        {
             case "sale": Sale(state: state, content: content); break;
             case "site": Site(state: state, content: content); break;
             case "rally": Rally(state: state, content: content); break;
@@ -169,7 +191,10 @@ internal sealed class CampLayouts
         _gateway.RequireThread();
         _accepting = false;
         _generation = checked(_generation + 1);
+        _stage.Clear();
+        _buildings.Clear();
         _widgets.Clear();
+        _frame.Close();
     }
 
     private readonly Control _root;
@@ -179,6 +204,9 @@ internal sealed class CampLayouts
     private readonly bool _mapMode;
     private readonly CampChecks _checks;
     private readonly CampWidgets _widgets;
+    private readonly CampStageFrame _frame;
+    private readonly CampPeopleStage _stage;
+    private readonly CampSiteStage _buildings;
     private readonly CampMapView _map;
     private bool _accepting = true;
     private long _generation;
@@ -197,8 +225,7 @@ internal sealed class CampLayouts
             Name = "Camp",
             Position = new Vector2(x: 24, y: 112),
             Size = new Vector2(x: 1232, y: 584),
-            Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
-                    path: "res://assets/ui/InspectionTheme.tres"))
+            Theme = CampWidgets.HubTheme(gateway: _gateway)
         };
         var scroll = new ScrollContainer
         {
@@ -217,52 +244,6 @@ internal sealed class CampLayouts
         return content;
     }
 
-    private void People(JsonElement state, VBoxContainer content)
-    {
-        _gateway.RequireThread();
-        int capacity = Capacity(completedTier: state.GetProperty(propertyName: "completedTier").GetInt32(),
-                pendingTier: state.GetProperty(propertyName: "pendingTier").GetInt32());
-        _widgets.AddLabel(parent: content, name: "Population", text: "Unassigned "
-                + state.GetProperty(propertyName: "unassigned")
-                + " / " + capacity.ToString(provider: CultureInfo.InvariantCulture) + " · Fireside now "
-                + state.GetProperty(propertyName: "fireside") + " · Total " + state.GetProperty(propertyName: "total")
-                + " /100 · Controlled " + state.GetProperty(propertyName: "controlled"));
-        var split = new HBoxContainer { Name = "PeopleColumns" };
-        var roster = new VBoxContainer { Name = "Roster", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        var jobs = new VBoxContainer { Name = "Jobs", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        content.AddChild(node: split);
-        split.AddChild(node: roster);
-        split.AddChild(node: jobs);
-        foreach (JsonElement person in state.GetProperty(propertyName: "people").EnumerateArray())
-        {
-            JsonElement role = Find(rows: _definitions.GetProperty(propertyName: "roles"),
-                    id: Text(value: person, key: "role"));
-            _widgets.AddLabel(parent: roster, name: "Person", text: Text(value: person, key: "name") + " · "
-                    + Text(value: role, key: "label") + " · " + Text(value: person, key: "activity"),
-                    id: Text(value: person, key: "id"));
-        }
-
-        foreach (JsonElement role in _definitions.GetProperty(propertyName: "roles").EnumerateArray())
-        {
-            _widgets.AddLabel(parent: jobs, name: "Job", text: Text(value: role, key: "label") + " · "
-                    + role.GetProperty(propertyName: "price") + " carried money · "
-                    + Text(value: role, key: "equipment"), id: Text(value: role, key: "id"));
-        }
-
-        string reason = Text(value: state, key: "reason");
-        _widgets.AddLabel(parent: content, name: "Funds", text: "Personal carried money "
-                + state.GetProperty(propertyName: "personalCash") + " · Buy recruit12");
-        _widgets.AddAction(parent: content, name: "Recruit", text: "Buy recruit ·12", reason: reason,
-                available: Same(left: reason, right: "Ready"));
-        JsonElement selected = Find(rows: state.GetProperty(propertyName: "people"),
-                id: Text(value: state, key: "selected"));
-        bool eligible = !selected.GetProperty(propertyName: "controlled").GetBoolean()
-                && selected.GetProperty(propertyName: "atMain").GetBoolean();
-        _widgets.AddAction(parent: jobs, name: "Assign", text: "Assign selected job", reason: eligible ? reason
-                : "Return an uncontrolled survivor to the main building, deposit cargo and obsolete role gear.",
-                available: eligible && Same(left: reason, right: "Ready"));
-    }
-
     private void Sale(JsonElement state, VBoxContainer content)
     {
         _gateway.RequireThread();
@@ -272,7 +253,8 @@ internal sealed class CampLayouts
         {
             JsonElement food = Find(rows: _definitions.GetProperty(propertyName: "foods"),
                     id: Text(value: stock, key: "id"));
-            _widgets.AddIcon(parent: ledger, id: Text(value: food, key: "id"));
+            _widgets.AddIcon(parent: ledger, id: Text(value: food, key: "id"),
+                    drawing: id => _frame.Art.Picture(definition: id));
             _widgets.AddLabel(parent: ledger, name: "Food", text: Text(value: food, key: "label"));
             _widgets.AddLabel(parent: ledger, name: "Stock",
                     text: "Stash stock " + stock.GetProperty(propertyName: "quantity"),

@@ -78,6 +78,28 @@
       "projectile": "spit",
       "releaseSound": "AU-08",
       "impactSound": "AU-04"
+    },
+    {
+      "attackId": "weapon.hammer",
+      "itemRef": "IT-25",
+      "damage": 14,
+      "intervalSeconds": 0.8,
+      "reachUnits": 1.1,
+      "staminaCost": 5,
+      "projectile": null,
+      "releaseSound": "AU-03",
+      "impactSound": "AU-04"
+    },
+    {
+      "attackId": "weapon.axe",
+      "itemRef": "IT-26",
+      "damage": 22,
+      "intervalSeconds": 1,
+      "reachUnits": 1.4,
+      "staminaCost": 8,
+      "projectile": null,
+      "releaseSound": "AU-03",
+      "impactSound": "AU-04"
     }
   ],
   "bowDraw": {

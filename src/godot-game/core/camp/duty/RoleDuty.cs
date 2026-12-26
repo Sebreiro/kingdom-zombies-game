@@ -29,7 +29,8 @@ internal static class RoleDuty
     /// the stash gives Depositing within stash reach or Returning toward the stash anchor through ordinary
     /// movement. Outside a pending change Roles claims only Idle, WaitingForEquipment and Guarding records:
     /// missing essentials the stash cannot supply give WaitingForEquipment, and when the stash can supply them
-    /// Roles yields to 07-15's Equipment hook. Every activity it writes carries TargetId null.
+    /// Roles yields to 07-15's Equipment hook. Both read <see cref="RunCampEquipment.StashSupplies"/>, so a survivor
+    /// at the stash that could take nothing there waits too. Every activity it writes carries TargetId null.
     /// </summary>
     internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunSurvivor survivor,
             CampActivity activity)
@@ -57,7 +58,8 @@ internal static class RoleDuty
         bool civilian = RunCampSafety.IsCivilian(definitions: definitions, role: survivor.Role);
         if (!missing.IsEmpty)
         {
-            if (!RoleEssentials.Supplies(inventory: bundle.Inventory, missing: missing))
+            if (!RunCampEquipment.StashSupplies(bundle: bundle, definitions: definitions, survivor: survivor,
+                    cargo: RunCampSupplies.Cargo(activity: activity), missing: missing))
             {
                 return Waiting(bundle: bundle, survivor: survivor, activity: activity);
             }
@@ -107,14 +109,16 @@ internal static class RoleDuty
     /// <summary>
     /// Gets the reach a warrior closes to: null when a hand holds a usable bow (a combat weapon without reach,
     /// which shoots from where it stands), otherwise the largest reach of the usable melee weapons in its hands,
-    /// otherwise the fists' reach; reach values are already subunits.
+    /// otherwise the fists' reach; reach values are already subunits. A held thing of <paramref name="goods"/> does
+    /// not count, because nobody strikes with goods (<see cref="HandGoods"/>).
     /// </summary>
     internal static decimal? StrikeReach(RunInventory inventory, RunDefinitions definitions,
-            RunSurvivor survivor)
+            RunSurvivor survivor, ImmutableHashSet<long> goods)
     {
         AttackDefinition[] held = [.. _hands
                 .Select(selector: slot => inventory.Equipped(survivorId: survivor.Id, slot: slot))
-                .OfType<InventoryItem>().Where(predicate: RunCombatRefill.Usable)
+                .OfType<InventoryItem>().Where(predicate: item => !goods.Contains(item: item.Id)
+                        && RunCombatRefill.Usable(item: item))
                 .Select(selector: item => definitions.Combat.Weapons.GetValueOrDefault(key: item.DefinitionId))
                 .OfType<AttackDefinition>()];
         if (held.Any(predicate: attack => attack.Reach is null))
@@ -130,8 +134,9 @@ internal static class RoleDuty
     /// job change that is Depositing within stash reach deposits its cargo through
     /// <see cref="RunCampPolicy.Deposit"/> and then its obsolete role gear through <see cref="RunStash.Deposit"/>,
     /// both in ascending item ID; a change that owes nothing more is cleared. Then every unleased Defending
-    /// warrior gets its approach intent toward the nearest local hostile. The same instances come back when
-    /// nothing changes.
+    /// warrior gets its approach intent toward the nearest local hostile, and while the alarm of the bell is active
+    /// every unleased Defending survivor does, whatever its job is. The same instances come back when nothing
+    /// changes.
     /// </summary>
     internal static CampBundle Act(RunPublication root, CampInterval interval)
     {
@@ -149,7 +154,8 @@ internal static class RoleDuty
         foreach (RunSurvivor survivor in bundle.Population.Ordinary())
         {
             if (!bundle.Population.Leased(survivorId: survivor.Id)
-                    && !RunCampSafety.IsCivilian(definitions: root.Definitions, role: survivor.Role)
+                    && (bundle.Camp.Works.Alarm is not null
+                            || !RunCampSafety.IsCivilian(definitions: root.Definitions, role: survivor.Role))
                     && bundle.Camp.People.ActivityOf(survivorId: survivor.Id)?.Kind
                             == CampActivityKind.Defending)
             {
@@ -257,17 +263,19 @@ internal static class RoleDuty
     /// <summary>
     /// Writes each unleased Defending warrior's approach after 07-10's strike loop: toward the nearest living
     /// Hostile survivor (contact distance, then ordinal ID) that it answers (<see cref="SideAllocation.Threat"/>)
-    /// while outside its strike reach and on a passable route; an archer (null reach) and every civilian stand. A
-    /// warrior that has just killed its opponent does not walk toward one out of its reach. Wildlife, portals and
-    /// structures are never survivors and so never targets (Pitfall 9).
+    /// while outside its strike reach and on a passable route; an archer (null reach) stands, and so does every
+    /// civilian, unless the alarm of the bell is active: then a defending civilian closes in like a guard. A warrior
+    /// that has just killed its opponent does not walk toward one out of its reach. Wildlife, portals and structures
+    /// are never survivors and so never targets (Pitfall 9).
     /// </summary>
     private static CampBundle Engage(CampBundle bundle, RunDefinitions definitions,
             RunSurvivor survivor)
     {
         int direction = 0;
         if (SideAllocation.Threat(definitions: definitions, bundle: bundle, survivor: survivor) is { } target
-                && StrikeReach(inventory: bundle.Inventory, definitions: definitions, survivor: survivor)
-                        is { } reach)
+                && StrikeReach(inventory: bundle.Inventory, definitions: definitions, survivor: survivor,
+                        goods: RunCampSupplies.Cargo(activity: bundle.Camp.People.ActivityOf(
+                                survivorId: survivor.Id))) is { } reach)
         {
             decimal from = RunCombat.Contact(world: bundle.World, survivor: survivor).x;
             decimal to = RunCombat.Contact(world: bundle.World, survivor: target).x;

@@ -10,8 +10,12 @@ const {mesh, weights} = require('./rig.cjs');
 const {armArt, headArt, heldArt, legArt, packArt, packFront, place, slingArt, torsoArt} = require('./wardrobe.cjs');
 
 const FAR = 0.78;
-const HELD = ['IT-02', 'IT-03', 'IT-04', 'IT-05', 'IT-06', 'IT-07', 'IT-08', 'IT-09', 'IT-10'];
+const HELD = [
+  'IT-02', 'IT-03', 'IT-04', 'IT-05', 'IT-06', 'IT-07', 'IT-08', 'IT-09', 'IT-10', 'IT-25', 'IT-26', 'IT-28',
+];
 const TOOLS = ['hammer', 'axe'];
+// A held item that is drawn with the drawing of a work tool. Every other held item has a drawing of its own id.
+const DRAWING = {'IT-25': 'hammer', 'IT-26': 'axe'};
 // Half the width of the bow string in rig pixels: wide enough to stay a solid line at the in-game scale.
 const STRING = 2;
 // How far the tips of the bow follow the string, as a share of its pull.
@@ -111,8 +115,9 @@ function layersOf(painter, spec, J) {
         continue;
       }
       const options = {far, slot: TOOLS.includes(name) ? 'tool' : slot, item: name};
-      quad((TOOLS.includes(name) ? 'Tool_' : 'Held' + side + '_') + tag(name), 'Held_' + tag(name),
-        place(held[name], spec, J, shift), bone, options);
+      const art = DRAWING[name] ?? name;
+      quad((TOOLS.includes(name) ? 'Tool_' : 'Held' + side + '_') + tag(name), 'Held_' + tag(art),
+        place(held[art], spec, J, shift), bone, options);
     }
   };
   // The stave bends: its limbs follow the pulled string, more toward the tips.

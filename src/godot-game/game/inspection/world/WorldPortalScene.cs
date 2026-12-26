@@ -36,12 +36,12 @@ internal sealed class WorldPortalScene
 
             Sprite2D back = _canvas.Sprite(key: WorldJson.Text(row: portal, name: "back"), world: false,
                     id: id + ".back");
-            back.Position = new Vector2(x: x - 22, y: -70);
+            back.Position = new Vector2(x: x - 22, y: Top);
             back.ZIndex = 1;
             ProjectInterior(id: id, x: x, active: state is not "closed", time: time);
             Sprite2D front = _canvas.Sprite(key: WorldJson.Text(row: portal, name: "front"), world: false,
                     id: id + ".front");
-            front.Position = new Vector2(x: x - 24, y: -70);
+            front.Position = new Vector2(x: x - 24, y: Top);
             front.ZIndex = 5;
             ProjectPortalClip(portal: portal, state: state, x: x, previewTime: time);
             if (WorldJson.Same(left: state, right: "warning"))
@@ -97,6 +97,12 @@ internal sealed class WorldPortalScene
                 && time >= WorldJson.Number(row: _canvas.Effect(id: "portal.destroy"),
                         name: "duration") ? "ruins" : state;
     }
+
+    /// <summary>
+    /// The top of the two pictures of a portal, in art pixels: they are 70 rows high and have two empty rows below the
+    /// rock, so the rock stands on the ground.
+    /// </summary>
+    private const int Top = -68;
 
     private readonly MainThreadGateway _gateway;
     private readonly WorldCanvas _canvas;

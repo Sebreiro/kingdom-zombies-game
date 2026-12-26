@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Combat;
@@ -10,12 +11,16 @@ namespace KingdomZombies.Core.Camp.Definitions;
 
 /// <summary>
 /// Reads DT-07 money, recruitment, roles, equipment, work and hauling. Each DT-07 copy of a DT-01, DT-03 or DT-06
-/// value is checked against its authority at load and is not exposed.
+/// value is checked against its authority at load and is not exposed. The work words and the price of every job
+/// are checked against what the code decides by them (<see cref="JobWork"/>).
 /// </summary>
 internal static class CampJobsReader
 {
     internal static ImmutableArray<string> RoleIds { get; } =
-            ["unassigned", "gatherer", "hunter", "melee-warrior", "warrior-archer"];
+    [
+        "unassigned", "gatherer", "hunter", "melee-warrior", "warrior-archer",
+        "worker", "lumberjack", "workshop-master",
+    ];
     internal static ImmutableArray<string> OverridePriorities { get; } =
             ["safety-escape", "immediate-self-defense", "necessary-food", "essential-restocking"];
     internal static ImmutableArray<string> UnassignedPriorities { get; } =
@@ -46,9 +51,14 @@ internal static class CampJobsReader
         ImmutableArray<JobRole> roles = ReadRoles(rows: JsonFields.Array(parent: root, field: "roles"),
                 items: items, equipment: equipment);
         ReadSafety(value: Field(parent: root, field: "safety"), survivors: survivors);
+        WorkDispatch work = ReadWork(value: Field(parent: root, field: "work"));
+        foreach (JobRole role in roles)
+        {
+            RequireDuties(role: role, workerRole: work.WorkerRole, initialRole: start.Role);
+        }
+
         return new JobSettings(moneyItemId: money, recruitment: recruitment, roles: roles, equipment: equipment,
-                work: ReadWork(value: Field(parent: root, field: "work")),
-                hauling: ReadHauling(value: Field(parent: root, field: "hauling"), survivors: survivors,
+                work: work, hauling: ReadHauling(value: Field(parent: root, field: "hauling"), survivors: survivors,
                         inventory: inventory));
     }
 
@@ -72,11 +82,11 @@ internal static class CampJobsReader
     private static Recruitment ReadRecruitment(JsonElement value, OpeningSettings opening, StartSettings start)
     {
         int price = Integer(parent: value, field: "price", minimum: 1, maximum: 10000);
-        JsonElement caps = JsonFields.Array(parent: value, field: "unassignedCapByMainTier");
-        Require(condition: caps.GetArrayLength() == 3, field: "unassignedCapByMainTier");
-        ImmutableArray<int> fireside = [.. caps.EnumerateArray().Select(selector: cap => ReadInteger(value: cap,
-                field: "unassignedCapByMainTier", minimum: 1, maximum: opening.PopulationCap))];
-        Require(condition: fireside[0] < fireside[1] && fireside[1] < fireside[2], field: "unassignedCapByMainTier");
+        JsonElement rows = JsonFields.Array(parent: value, field: "placesByMainTier");
+        Require(condition: rows.GetArrayLength() == 3, field: "placesByMainTier");
+        ImmutableArray<int> places = [.. rows.EnumerateArray().Select(selector: row => ReadInteger(value: row,
+                field: "placesByMainTier", minimum: 1, maximum: opening.PopulationCap))];
+        Require(condition: places[0] < places[1] && places[1] < places[2], field: "placesByMainTier");
         RequireSame(condition: Integer(parent: value, field: "populationCap", minimum: 1, maximum: 10000)
                 == opening.PopulationCap, field: "recruitment.populationCap",
                 authority: "content/config/run.json recruitedSurvivorCap");
@@ -92,17 +102,13 @@ internal static class CampJobsReader
         RequireFlag(parent: value, field: "includesControlledSurvivors", expected: true);
         RequireFlag(parent: value, field: "towerGuardsCount", expected: false);
         RequireFlag(parent: value, field: "capacityRequiresCompletedTier", expected: true);
-        RequireFlag(parent: value, field: "voluntaryUnassignOverCap", expected: false);
         RequireFlag(parent: value, field: "newSupplies", expected: false);
-        RequireFlag(parent: value, field: "unassignedAwayCounts", expected: true);
-        RequireFlag(parent: value, field: "assignedWaitingCounts", expected: false);
-        RequireFlag(parent: value, field: "controlledFiresideCounts", expected: false);
-        return new Recruitment(price: price, firesideCapByMainTier: fireside);
+        return new Recruitment(price: price, placesByMainTier: places);
     }
 
     private static void ReadAssignment(JsonElement value)
     {
-        RequireFlag(parent: value, field: "remoteAssignment", expected: false);
+        RequireFlag(parent: value, field: "remoteAssignment", expected: true);
         RequireFlag(parent: value, field: "controlledAssignment", expected: false);
         RequireText(parent: value, field: "price", expected: "destination-role");
         _ = Integer(parent: value, field: "sameRoleCharge", minimum: 0, maximum: 0);
@@ -154,11 +160,14 @@ internal static class CampJobsReader
     private static ImmutableArray<JobRole> ReadRoles(JsonElement rows,
             ImmutableDictionary<string, ItemDefinition> items, EquipmentPolicy equipment)
     {
-        ImmutableArray<JobRole> roles = [.. rows.EnumerateArray().Select(selector: row => ReadRole(row: row,
-                items: items))];
-        Require(condition: roles.Select(selector: role => role.Id).Order(comparer: StringComparer.Ordinal)
-                .SequenceEqual(second: RoleIds.Order(comparer: StringComparer.Ordinal),
-                        comparer: StringComparer.Ordinal), field: "roleId");
+        ImmutableArray<JobRole> roles = [.. rows.EnumerateArray().Select(selector: (row, index) => ReadRole(row: row,
+                index: index, items: items))];
+        foreach (string id in RoleIds)
+        {
+            Require(condition: roles.Count(predicate: role => StringComparer.Ordinal.Equals(x: role.Id, y: id)) == 1,
+                    field: "roles." + id + ".roleId");
+        }
+
         ImmutableArray<string> ranged = [equipment.BowPreference[0], "IT-02"];
         foreach (JobRole role in roles)
         {
@@ -169,6 +178,9 @@ internal static class CampJobsReader
                         comparer: StringComparer.Ordinal),
                 "hunter" or "warrior-archer" => role.RequiredItems.SequenceEqual(second: ranged,
                         comparer: StringComparer.Ordinal),
+                "worker" => role.RequiredItems.SequenceEqual(second: ["IT-25"], comparer: StringComparer.Ordinal),
+                "lumberjack" => role.RequiredItems.SequenceEqual(second: ["IT-26"],
+                        comparer: StringComparer.Ordinal),
                 _ => role.RequiredItems.IsEmpty,
             }, field: "roles." + role.Id + ".requiredItems");
         }
@@ -176,16 +188,85 @@ internal static class CampJobsReader
         return roles;
     }
 
-    private static JobRole ReadRole(JsonElement row, ImmutableDictionary<string, ItemDefinition> items)
+    /// <summary>
+    /// Reads one job. Every refusal names the job and the key, like <c>roles.worker.price</c>, also when the key is
+    /// missing or has a wrong type. A row without a known job id is named by its place in the list, like
+    /// <c>roles[2].roleId</c>.
+    /// </summary>
+    private static JobRole ReadRole(JsonElement row, int index, ImmutableDictionary<string, ItemDefinition> items)
     {
-        ImmutableArray<string> required = ReadOutfit(parent: row, field: "requiredItems");
+        string place = "roles[" + index.ToString(provider: CultureInfo.InvariantCulture) + "].";
+        string id = ReadText(value: RoleField(row: row, key: place, field: "roleId"), field: place + "roleId");
+        Require(condition: RoleIds.Contains(value: id, comparer: StringComparer.Ordinal), field: place + "roleId");
+        string key = "roles." + id + ".";
+        ImmutableArray<string> required = RoleWords(row: row, key: key, field: "requiredItems");
         Require(condition: required.All(predicate: items.ContainsKey) && required.Distinct(
-                comparer: StringComparer.Ordinal).Count() == required.Length, field: "requiredItems");
-        ImmutableArray<string> work = ReadOutfit(parent: row, field: "work");
-        Require(condition: work.Length > 0, field: "work");
-        return new JobRole(id: Text(parent: row, field: "roleId"),
-                price: Integer(parent: row, field: "price", minimum: 1, maximum: 10000), requiredItems: required,
-                work: work);
+                comparer: StringComparer.Ordinal).Count() == required.Length, field: key + "requiredItems");
+        ImmutableArray<string> work = RoleWords(row: row, key: key, field: "work");
+        Require(condition: work.Length > 0, field: key + "work");
+        return new JobRole(id: id, price: ReadInteger(value: RoleField(row: row, key: key, field: "price"),
+                field: key + "price", minimum: 0, maximum: 10000), requiredItems: required, work: work);
+    }
+
+    private static ImmutableArray<string> RoleWords(JsonElement row, string key, string field)
+    {
+        JsonElement words = RoleField(row: row, key: key, field: field);
+        Require(condition: words.ValueKind is JsonValueKind.Array, field: key + field);
+        return [.. words.EnumerateArray().Select(selector: word => ReadText(value: word, field: key + field))];
+    }
+
+    private static JsonElement RoleField(JsonElement row, string key, string field)
+    {
+        return row.ValueKind is JsonValueKind.Object && row.TryGetProperty(propertyName: field,
+                value: out JsonElement value) ? value : throw Invalid(field: key + field);
+    }
+
+    /// <summary>
+    /// Checks the work list and the price of one job against what the code does by them (table 7.1 and section
+    /// 17.9 of the specification). Every word is a <see cref="JobWork"/> word and stands once. A word that decides
+    /// something is held by exactly the jobs of <see cref="Holders"/>. The configured worker job and the job of a
+    /// recruit also hold <see cref="JobWork.IdleHauling"/>, so both wait at the fire. Only the job of a recruit is
+    /// free: every other job costs money. A refusal names the job and the key, like <c>roles.worker.work</c> and
+    /// <c>roles.gatherer.price</c>.
+    /// </summary>
+    private static void RequireDuties(JobRole role, string workerRole, string initialRole)
+    {
+        string key = "roles." + role.Id + ".work";
+        bool initial = StringComparer.Ordinal.Equals(x: role.Id, y: initialRole);
+        Require(condition: role.Work.Distinct(comparer: StringComparer.Ordinal).Count() == role.Work.Length
+                && role.Work.All(predicate: word => JobWork.Words.Contains(item: word,
+                        equalityComparer: StringComparer.Ordinal)), field: key);
+        foreach (string word in JobWork.Words)
+        {
+            ImmutableArray<string> jobs = Holders(word: word, workerRole: workerRole);
+            Require(condition: jobs.IsEmpty || jobs.Contains(item: role.Id, equalityComparer: StringComparer.Ordinal)
+                    == role.Work.Contains(item: word, equalityComparer: StringComparer.Ordinal), field: key);
+        }
+
+        Require(condition: !initial && !StringComparer.Ordinal.Equals(x: role.Id, y: workerRole)
+                || role.Work.Contains(item: JobWork.IdleHauling, equalityComparer: StringComparer.Ordinal),
+                field: key);
+        Require(condition: initial ? role.Price == 0 : role.Price > 0, field: "roles." + role.Id + ".price");
+    }
+
+    /// <summary>
+    /// Gets the jobs that hold a work word by which the code decides; no other job may hold it. The paid work
+    /// (construction, repair and clearing) belongs to the configured worker job alone, so exactly that job builds.
+    /// A guard word belongs to the two guard jobs, and the word of a building to the job of that building. The
+    /// answer is empty for a word that any job may hold.
+    /// </summary>
+    private static ImmutableArray<string> Holders(string word, string workerRole)
+    {
+        return word switch
+        {
+            JobWork.Construction or JobWork.Repair or JobWork.Clearing => [workerRole],
+            JobWork.GatherFood or JobWork.Forage => ["gatherer"],
+            JobWork.Hunt => ["hunter"],
+            JobWork.Defend => ["melee-warrior", "warrior-archer"],
+            JobWork.SawWood => ["lumberjack"],
+            JobWork.Craft => ["workshop-master"],
+            _ => [],
+        };
     }
 
     private static void ReadSafety(JsonElement value, SurvivorSettings survivors)
@@ -213,7 +294,7 @@ internal static class CampJobsReader
         ImmutableArray<string> unassigned = ReadOutfit(parent: value, field: "unassignedPriority");
         Require(condition: unassigned.SequenceEqual(second: UnassignedPriorities, comparer: StringComparer.Ordinal),
                 field: "unassignedPriority");
-        RequireText(parent: value, field: "workerRole", expected: "unassigned");
+        RequireText(parent: value, field: "workerRole", expected: "worker");
         RequireText(parent: value, field: "tieBreak", expected: "nearest-reachable-eligible");
         RequireFlag(parent: value, field: "retainCompletedWork", expected: true);
         RequireFlag(parent: value, field: "retainItems", expected: true);

@@ -535,16 +535,18 @@
       "trees": [
         {
           "offset": [
-            -3,
+            1,
             0
           ],
+          "width": 1.5,
           "species": "oak"
         },
         {
           "offset": [
-            2,
+            4.75,
             0
           ],
+          "width": 1,
           "species": "birch"
         }
       ],
@@ -563,16 +565,18 @@
       "trees": [
         {
           "offset": [
-            -3,
+            1,
             0
           ],
+          "width": 1.5,
           "species": "oak"
         },
         {
           "offset": [
-            2,
+            4.75,
             0
           ],
+          "width": 1,
           "species": "birch"
         }
       ],
@@ -591,16 +595,18 @@
       "trees": [
         {
           "offset": [
-            -3,
+            1,
             0
           ],
+          "width": 1.5,
           "species": "oak"
         },
         {
           "offset": [
-            2,
+            4.75,
             0
           ],
+          "width": 1,
           "species": "birch"
         }
       ],
@@ -619,16 +625,18 @@
       "trees": [
         {
           "offset": [
-            -3,
+            -1,
             0
           ],
+          "width": 1.5,
           "species": "oak"
         },
         {
           "offset": [
-            2,
+            -4.75,
             0
           ],
+          "width": 1,
           "species": "birch"
         }
       ],
@@ -647,16 +655,18 @@
       "trees": [
         {
           "offset": [
-            -3,
+            -1,
             0
           ],
+          "width": 1.5,
           "species": "oak"
         },
         {
           "offset": [
-            2,
+            -4.75,
             0
           ],
+          "width": 1,
           "species": "birch"
         }
       ],
@@ -675,16 +685,18 @@
       "trees": [
         {
           "offset": [
-            -3,
+            -1,
             0
           ],
+          "width": 1.5,
           "species": "oak"
         },
         {
           "offset": [
-            2,
+            -4.75,
             0
           ],
+          "width": 1,
           "species": "birch"
         }
       ],

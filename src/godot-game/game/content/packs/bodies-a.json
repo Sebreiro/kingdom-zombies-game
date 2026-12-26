@@ -12,11 +12,11 @@
       "name": "Survivor",
       "scene": {
         "path": "res://assets/characters/rig/ch01.tscn",
-        "sha256": "e128a548737655193ce9efa8a6b6a85a9a0bf60c0bc3828a7d72b9cd624dc147"
+        "sha256": "fda1d80c75f7612131b88725af7c2fa82f834172a7eba1c06f58c135b7dbae99"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch01.svg",
-        "sha256": "2f7e3662f61a928516dccbd13286b1c0aa1c79981174c1ed03a0ebcdc42e762d"
+        "sha256": "401dd7273b2f30eca3f3bacd616523c3a92ede2583b434be524921a0d1347e54"
       },
       "heightUnits": 2.008,
       "strideUnits": {
@@ -115,6 +115,21 @@
           "item": "IT-10"
         },
         {
+          "name": "HeldBack_IT25",
+          "slot": "left",
+          "item": "IT-25"
+        },
+        {
+          "name": "HeldBack_IT26",
+          "slot": "left",
+          "item": "IT-26"
+        },
+        {
+          "name": "HeldBack_IT28",
+          "slot": "left",
+          "item": "IT-28"
+        },
+        {
           "name": "HeldBack_String",
           "slot": "left",
           "item": "IT-07"
@@ -315,6 +330,21 @@
           "item": "IT-10"
         },
         {
+          "name": "HeldFront_IT25",
+          "slot": "right",
+          "item": "IT-25"
+        },
+        {
+          "name": "HeldFront_IT26",
+          "slot": "right",
+          "item": "IT-26"
+        },
+        {
+          "name": "HeldFront_IT28",
+          "slot": "right",
+          "item": "IT-28"
+        },
+        {
           "name": "Tool_hammer",
           "slot": "tool",
           "item": "hammer"
@@ -409,11 +439,11 @@
       "name": "Shambler",
       "scene": {
         "path": "res://assets/characters/rig/ch02.tscn",
-        "sha256": "851a4b5cdb84aef0280293dfda3a7be91991bfe039382faa40db1b93a5158033"
+        "sha256": "93f29b5984315a6ef67b16024886f8a3d0593555b0a5ac87c79d2a785874fd92"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch02.svg",
-        "sha256": "92f11e2164f95b3bd024ca432afa3e5468acd8134ec91c9159e09d870ed2e8c3"
+        "sha256": "60cf59c8d489ac7b3a276779e61d8b876c8dd535d53cdc36cd5f62fe5b564486"
       },
       "heightUnits": 2.008,
       "strideUnits": {
@@ -512,6 +542,21 @@
           "item": "IT-10"
         },
         {
+          "name": "HeldBack_IT25",
+          "slot": "left",
+          "item": "IT-25"
+        },
+        {
+          "name": "HeldBack_IT26",
+          "slot": "left",
+          "item": "IT-26"
+        },
+        {
+          "name": "HeldBack_IT28",
+          "slot": "left",
+          "item": "IT-28"
+        },
+        {
           "name": "HeldBack_String",
           "slot": "left",
           "item": "IT-07"
@@ -712,6 +757,21 @@
           "item": "IT-10"
         },
         {
+          "name": "HeldFront_IT25",
+          "slot": "right",
+          "item": "IT-25"
+        },
+        {
+          "name": "HeldFront_IT26",
+          "slot": "right",
+          "item": "IT-26"
+        },
+        {
+          "name": "HeldFront_IT28",
+          "slot": "right",
+          "item": "IT-28"
+        },
+        {
           "name": "Tool_hammer",
           "slot": "tool",
           "item": "hammer"
@@ -806,11 +866,11 @@
       "name": "Runner",
       "scene": {
         "path": "res://assets/characters/rig/ch03.tscn",
-        "sha256": "aae9d7adb844b54c8320d40039e8cfc51f744d423ae632b1ad5c69c608b91096"
+        "sha256": "84733386218b5a35ba2d62478826246ca13d44820e7c69696f336517033ee1b4"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch03.svg",
-        "sha256": "a4ab71c889de8b131f8a7fdbeb2235b2dcfb954cb6872afcb9a3dc5ee8e3f6e2"
+        "sha256": "40b241991e912c67253b06ba5c118eb24e554dc6d7e3efff680225491845116b"
       },
       "heightUnits": 2.055,
       "strideUnits": {
@@ -909,6 +969,21 @@
           "item": "IT-10"
         },
         {
+          "name": "HeldBack_IT25",
+          "slot": "left",
+          "item": "IT-25"
+        },
+        {
+          "name": "HeldBack_IT26",
+          "slot": "left",
+          "item": "IT-26"
+        },
+        {
+          "name": "HeldBack_IT28",
+          "slot": "left",
+          "item": "IT-28"
+        },
+        {
           "name": "HeldBack_String",
           "slot": "left",
           "item": "IT-07"
@@ -1107,6 +1182,21 @@
           "name": "HeldFront_IT10",
           "slot": "right",
           "item": "IT-10"
+        },
+        {
+          "name": "HeldFront_IT25",
+          "slot": "right",
+          "item": "IT-25"
+        },
+        {
+          "name": "HeldFront_IT26",
+          "slot": "right",
+          "item": "IT-26"
+        },
+        {
+          "name": "HeldFront_IT28",
+          "slot": "right",
+          "item": "IT-28"
         },
         {
           "name": "Tool_hammer",

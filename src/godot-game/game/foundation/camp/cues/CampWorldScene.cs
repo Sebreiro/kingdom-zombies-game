@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using KingdomZombies.Foundation.Hud;
 
 namespace KingdomZombies.Foundation.Camp.Cues;
@@ -20,6 +21,9 @@ internal sealed record CampWorldScene
     internal decimal Origin { get; }
     internal decimal GroundY { get; }
     internal long Elapsed { get; }
+
+    /// <summary>Gets the Works rows of the world: which building works now.</summary>
+    internal ImmutableArray<CampWorksRow> Works { get; init; } = [];
 
     internal float Local(decimal x)
     {

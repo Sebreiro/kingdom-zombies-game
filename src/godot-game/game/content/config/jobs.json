@@ -34,10 +34,10 @@
   },
   "recruitment": {
     "price": 12,
-    "unassignedCapByMainTier": [
+    "placesByMainTier": [
+      6,
       8,
-      12,
-      16
+      10
     ],
     "populationCap": 100,
     "includesControlledSurvivors": true,
@@ -53,24 +53,17 @@
       "IT-17"
     ],
     "newSupplies": false,
-    "unassignedAwayCounts": true,
-    "assignedWaitingCounts": false,
-    "controlledFiresideCounts": false,
     "limitFailureCharge": 0,
     "capacityRequiresCompletedTier": true,
-    "voluntaryUnassignOverCap": false,
-    "involuntaryOverCap": "preserve-survivor-and-belongings-block-purchases-and-unassignments",
+    "involuntaryOverCap": "preserve-survivor-and-belongings-block-purchases",
     "waitingPlayer": "normal-succession-may-immediately-control"
   },
   "roles": [
     {
       "roleId": "unassigned",
-      "price": 5,
+      "price": 0,
       "requiredItems": [],
       "work": [
-        "construction",
-        "repair",
-        "clearing",
         "idle-hauling"
       ]
     },
@@ -80,6 +73,7 @@
       "requiredItems": [],
       "work": [
         "gather-food",
+        "forage",
         "deliver"
       ]
     },
@@ -103,7 +97,8 @@
         "IT-03",
         "IT-04",
         "IT-05",
-        "IT-06"
+        "IT-06",
+        "IT-26"
       ],
       "work": [
         "defend",
@@ -121,12 +116,45 @@
         "defend",
         "assault"
       ]
+    },
+    {
+      "roleId": "worker",
+      "price": 8,
+      "requiredItems": [
+        "IT-25"
+      ],
+      "work": [
+        "construction",
+        "repair",
+        "clearing",
+        "idle-hauling"
+      ]
+    },
+    {
+      "roleId": "lumberjack",
+      "price": 10,
+      "requiredItems": [
+        "IT-26"
+      ],
+      "work": [
+        "saw-wood",
+        "deliver"
+      ]
+    },
+    {
+      "roleId": "workshop-master",
+      "price": 12,
+      "requiredItems": [],
+      "work": [
+        "craft",
+        "deliver"
+      ]
     }
   ],
   "assignment": {
-    "eligible": "living-uncontrolled-npc-recruit-returned-to-main-fireside",
+    "eligible": "living-uncontrolled-npc-recruit",
     "menu": "local-main-people",
-    "remoteAssignment": false,
+    "remoteAssignment": true,
     "controlledAssignment": false,
     "price": "destination-role",
     "sameRoleCharge": 0,
@@ -154,6 +182,7 @@
     "meleePreference": [
       "IT-06",
       "IT-05",
+      "IT-26",
       "IT-04",
       "IT-03"
     ],
@@ -236,7 +265,7 @@
     "idleSpecialistsBuild": false,
     "warriorPriority": "defense-or-current-assault-before-hauling",
     "maximumWorkers": 3,
-    "workerRole": "unassigned",
+    "workerRole": "worker",
     "dispatch": "automatic-shared-paid-orders-by-priority",
     "constructionClearingUnit": "worker-seconds",
     "repairUnit": "actual-health-restored",

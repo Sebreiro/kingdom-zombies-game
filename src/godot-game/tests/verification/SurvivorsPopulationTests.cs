@@ -21,12 +21,11 @@ public sealed class SurvivorsPopulationTests
 {
     /// <summary>The native session authority owns the persistent run roster.</summary>
     [Fact]
-    public void Phase06_E007_FreshRunCreatesEightIndependentOutfits()
+    public void Phase06_E007_FreshRunCreatesSixIndependentOutfits()
     {
         FoundationSession session = Start();
         session.Population.Survivors.Select(selector: survivor => survivor.Id).ShouldBe(expected:
-                ["survivor-01", "survivor-02", "survivor-03", "survivor-04", "survivor-05", "survivor-06",
-                    "survivor-07", "survivor-08"]);
+                ["survivor-01", "survivor-02", "survivor-03", "survivor-04", "survivor-05", "survivor-06"]);
         session.Population.Survivors.Select(selector: survivor =>
                 (survivor.Health, survivor.Stamina, survivor.Role)).Distinct()
                 .ShouldBe(expected: [(100m, 100m, "unassigned")]);
@@ -42,10 +41,10 @@ public sealed class SurvivorsPopulationTests
         }
 
         session.Inventory.Items.Select(selector: item => item.Id)
-                .ShouldBe(expected: Enumerable.Range(start: 1, count: 137).Select(selector: id => (long)id));
+                .ShouldBe(expected: Enumerable.Range(start: 1, count: 154).Select(selector: id => (long)id));
     }
 
-    /// <summary>Each supported controller count has the same eight survivors and one exact kit.</summary>
+    /// <summary>Each supported controller count has the same six survivors and one exact kit.</summary>
     [Fact]
     public void Phase06_E008_OneThroughFourControllersShareTheOneRunKit()
     {
@@ -142,7 +141,7 @@ public sealed class SurvivorsPopulationTests
         }
 
         session.Inventory.Items.Count(predicate: item => item.Location is Equipment)
-                .ShouldBe(expected: 24);
+                .ShouldBe(expected: 18);
         session.Inventory.Items.All(predicate: item => item.Location is Equipment or
                 StashCell).ShouldBeTrue();
     }
@@ -198,13 +197,13 @@ public sealed class SurvivorsPopulationTests
     {
         FoundationSession session = Start();
         CheckKit(session: session);
-        session.Definitions.Items.Count.ShouldBe(expected: 24);
+        session.Definitions.Items.Count.ShouldBe(expected: 29);
         session.Definitions.Items["IT-01"].WeightKilograms.ShouldBe(expected: 0.001m);
         session.Definitions.Items["IT-02"].WeightKilograms.ShouldBe(expected: 0.03m);
         session.Definitions.Items["IT-21"].Storage.ShouldBe(expected: new GridSize(width: 4, height: 2));
         session.Definitions.Items["IT-23"].Storage.ShouldBe(expected: new GridSize(width: 4, height: 4));
         session.Inventory.StashPageCount.ShouldBe(expected: 5);
-        session.Inventory.NextItemId.ShouldBe(expected: 138);
+        session.Inventory.NextItemId.ShouldBe(expected: 155);
         var occupied = new HashSet<(int page, int x, int y)>();
         foreach (InventoryItem item in session.Inventory.Items.Where(predicate: item =>
                 item.Location is StashCell))
@@ -225,7 +224,7 @@ public sealed class SurvivorsPopulationTests
             }
         }
 
-        occupied.Count.ShouldBe(expected: 433);
+        occupied.Count.ShouldBe(expected: 487);
 
         var configured = FoundationSession.CreateFromResources(sessionId: "configured", playerId: "host",
                 actorId: "host-wire", secret: "configured", read: ReadVariation);
@@ -247,10 +246,10 @@ public sealed class SurvivorsPopulationTests
                 read: (candidate, limit) => StringComparer.Ordinal.Equals(x: candidate, y: path)
                         ? null : ReadFixture(path: candidate, limit: limit)));
         missing.Message.ShouldContain(expected: "RUN_DEFINITION_INVALID " + path);
-        RejectChange(path: path, original: "\"startingSurvivors\": 8", changed: "\"startingSurvivors\": 9");
+        RejectChange(path: path, original: "\"startingSurvivors\": 6", changed: "\"startingSurvivors\": 8");
         RejectChange(path: path, original: "\"quantity\": 240", changed: "\"quantity\": 239");
-        RejectChange(path: path, original: "\"startingSurvivors\": 8",
-                changed: "\"startingSurvivors\": 8, \"startingSurvivors\": 8");
+        RejectChange(path: path, original: "\"startingSurvivors\": 6",
+                changed: "\"startingSurvivors\": 6, \"startingSurvivors\": 6");
         RejectChange(path: "content/config/items.json", original: "\"slot\": \"torso-clothing\"",
                 changed: "\"slot\": \"legs\"");
         RejectChange(path: "content/config/items.json", original: "\"conditionMaximum\": 150",
@@ -345,6 +344,8 @@ public sealed class SurvivorsPopulationTests
             ("IT-11", 1, 5, null), ("IT-12", 1, 5, null), ("IT-13", 1, 5, null), ("IT-14", 1, 5, null),
             ("IT-15", 1, 5, null), ("IT-16", 1, 5, null), ("IT-17", 1, 5, null), ("IT-18", 1, 5, 100m),
             ("IT-19", 1, 5, 100m), ("IT-20", 1, 5, 200m), ("IT-22", 1, 5, null), ("IT-24", 1, 5, null),
+            ("IT-25", 1, 10, 150m), ("IT-26", 1, 10, 180m), ("IT-27", 5, 1, null), ("IT-28", 5, 1, null),
+            ("IT-29", 5, 1, null),
         ];
         stash.GroupBy(keySelector: item => (item.DefinitionId, item.Quantity, item.Condition))
                 .Select(selector: group => (group.Key.DefinitionId, group.Key.Quantity, group.Count(),

@@ -285,7 +285,8 @@ runner.registerCase('animation.bow', {
 const WORK_CLIPS = {
   hammer: {seconds: 1, loop: true}, chop: {seconds: 1, loop: true}, carry: {seconds: 0.8, loop: true},
   reach: {seconds: 1, loop: false}, eat: {seconds: 1, loop: false}, spit: {seconds: 1, loop: false},
-  sit: {seconds: 4, loop: true}, gather: {seconds: 2, loop: true}, death: {seconds: 1, loop: false},
+  sit: {seconds: 4, loop: true}, gather: {seconds: 2, loop: true}, forage: {seconds: 3, loop: true},
+  death: {seconds: 1, loop: false},
 };
 const WORK_OBLIGATIONS = ['AN-10', 'AN-11', 'AN-12', 'AN-13', 'AN-14', 'AN-15', 'AN-16'];
 
@@ -297,7 +298,7 @@ function validateWork(d) {
     for (const body of BODIES) need(equal(d.scenes[body].clips[name], clip), 'WORK_CLIP_SCENE', body + ' ' + name);
   }
   need(['hammer', 'chop', 'carry', 'reach', 'eat', 'spit'].every(name => upper.includes(name))
-    && ['sit', 'gather', 'death'].every(name => full.includes(name) && !upper.includes(name)), 'WORK_TREE');
+    && ['sit', 'gather', 'forage', 'death'].every(name => full.includes(name) && !upper.includes(name)), 'WORK_TREE');
   need(equal(d.fits.props.tool, ['hammer', 'axe']), 'WORK_TOOLS');
   for (const body of BODIES) {
     need(d.fits.props.tool.every(tool => equal(layerNames(d.scenes[body], 'tool', tool), ['Tool_' + tool])),
@@ -407,8 +408,8 @@ function workObservation(d, result) {
       const at = row('work ' + body + ' ' + clip);
       rig.expectPage(d, at, {...table['AN-10'], body, clip, time: 0.5});
       need(!rig.near(at.bones, idle.bones, all, 0.05), 'WORK_POSE', body + ' ' + clip);
-      // Sitting, gathering and dying bend the legs. Other work only shifts the weight of a standing body, and the
-      // animation tree leaves the legs to locomotion when that body walks.
+      // Sitting, gathering, foraging and dying bend the legs. Other work only shifts the weight of a standing body,
+      // and the animation tree leaves the legs to locomotion when that body walks.
       need(upper.includes(clip) || !rig.near(at.bones, idle.bones, LEGS, 0.2), 'WORK_WHOLE_BODY', body + ' ' + clip);
     }
   }
@@ -480,11 +481,11 @@ runner.registerCase('animation.work-special', {
     + 'inspection hub in an owned headless copy of the game project',
   actions: ['Check the work document against its atlas pixels and the spit configuration',
     'Check the work clips, the tool layers and the work actions against the eight rig scenes, with negative controls',
-    'Open AN-10 to AN-16; swap the hammer for the axe; pose the nine work clips on every body',
+    'Open AN-10 to AN-16; swap the hammer for the axe; pose the ten work clips on every body',
     'Work over the walk cycle, sit and resume walking in the animation tree of every body',
     'Inject three faults in the owned copy and run the compiled work and death motion tests'],
   expected: 'Every body poses every work clip; work over the walk cycle leaves the legs to locomotion while '
-    + 'sitting, gathering and dying move the whole body; the tool is a prop outside the '
+    + 'sitting, gathering, foraging and dying move the whole body; the tool is a prop outside the '
     + 'inventory; the spitter and the bloater pages use their own bodies; every fault is named on the page',
   reset: 'Restore each injected fault in the owned copy and close the hub; no game window',
   evidence: ['work-inputs.json', 'work-source.json', 'work-controls.json', 'animation-assemblies.json',

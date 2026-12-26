@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
 using KingdomZombies.Foundation.Sound.Characters;
@@ -30,7 +31,10 @@ internal sealed class GameSound : IDisposable
     internal static GameSound Load(MainThreadGateway gateway)
     {
         gateway.RequireThread();
-        return new GameSound(gateway: gateway, bank: SoundBank.Load(gateway: gateway), seed: Time.GetTicksUsec());
+        (long saw, long workshop) times = CampBuildingReader.Presentation(buildings: SoundBank.Read(gateway: gateway,
+                path: BuildingsPath, maximum: SoundCatalogReader.MaximumDocumentBytes));
+        return new GameSound(gateway: gateway, bank: SoundBank.Load(gateway: gateway), times: times,
+                seed: Time.GetTicksUsec());
     }
 
     /// <summary>Hears one drawn frame of a run; <paramref name="camera"/> is the middle of the view in subunits.
@@ -52,6 +56,8 @@ internal sealed class GameSound : IDisposable
             Local = local,
             Listener = (camera, frame.Ground),
             Terrain = _terrain,
+            Camp = world is { } now ? SoundCampWorld.Read(world: now, times: _times,
+                    last: _scene?.Camp ?? SoundCampWorld.None) : SoundCampWorld.None,
             Now = Time.GetTicksMsec(),
         };
         _sounds.Hear(scene: _scene);
@@ -137,9 +143,13 @@ internal sealed class GameSound : IDisposable
 
     private const double SampleMilliseconds = 140;
     private const double LongestStep = 0.25;
+    private const string BuildingsPath = "content/config/buildings.json";
 
     private readonly MainThreadGateway _gateway;
     private readonly SoundBank _bank;
+
+    /// <summary>The time of one stroke of the saw and the time between two sounds of a workshop.</summary>
+    private readonly (long saw, long workshop) _times;
     private readonly CharacterSounds _sounds;
     private readonly SoundVoicePool _voices;
     private readonly SoundLoopPlayer _music;
@@ -151,10 +161,11 @@ internal sealed class GameSound : IDisposable
     private bool _sample;
     private double _sampledAt;
 
-    private GameSound(MainThreadGateway gateway, SoundBank bank, ulong seed)
+    private GameSound(MainThreadGateway gateway, SoundBank bank, (long saw, long workshop) times, ulong seed)
     {
         _gateway = gateway;
         _bank = bank;
+        _times = times;
         _sounds = new CharacterSounds(catalog: bank.Catalog, seed: seed);
         _voices = new SoundVoicePool(gateway: gateway, bank: bank);
         _music = new SoundLoopPlayer(gateway: gateway, bank: bank, bus: SoundBus.Music, loops: bank.Catalog.Music);

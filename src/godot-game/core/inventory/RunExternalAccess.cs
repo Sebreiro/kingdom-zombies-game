@@ -110,8 +110,9 @@ internal static class RunExternalAccess
         RunPopulation population = current.Population;
         RunSurvivor? survivor = population.Survivors.FirstOrDefault(predicate: item =>
                 StringComparer.Ordinal.Equals(x: item.Id, y: id));
-        if (survivor is null || survivor.Hostile || survivor.Health <= 0 || population.Leases.Any(predicate: lease =>
-                StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: id)))
+        if (survivor is null || survivor.Hostile || survivor.Health <= 0 || survivor.InsideId is not null
+                || population.Leases.Any(predicate: lease =>
+                        StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: id)))
         {
             return false;
         }

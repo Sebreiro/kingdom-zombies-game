@@ -210,8 +210,8 @@ internal sealed class WorldMapScene
                                 + index.ToString(provider: CultureInfo.InvariantCulture));
                 JsonElement offset = clearing.GetProperty(propertyName: "trees")[index].GetProperty(
                         propertyName: "offset");
-                sprite.Position = new Vector2(x: clearing.GetProperty(propertyName: "x").GetSingle() * 8
-                        + offset[0].GetSingle() * 8,
+                sprite.Position = new Vector2(x: ((clearing.GetProperty(propertyName: "x").GetSingle()
+                        + offset[0].GetSingle()) * 8) - (sprite.Texture.GetWidth() / 2),
                         y: stump ? -20 : -60);
             }
         }

@@ -233,7 +233,8 @@ public sealed class CampMovementTests
     public void Apply_ExteriorOutcome_IsGatedByPermit()
     {
         FoundationSession session = CampSafetyTests.Camp();
-        _ = CampSafetyTests.SeedWorker(session: session, x: -8000, kind: CampActivityKind.Gathering);
+        _ = CampSafetyTests.SeedWorker(session: session, x: -8000, kind: CampActivityKind.Gathering,
+                role: "gatherer");
         RunPublication root = CampSafetyTests.Root(session: session);
         RunSurvivor worker = root.Population.Survivors.Single(predicate: row =>
                 CampSafetyTests.Same(left: row.Id, right: CampSafetyTests.Worker));

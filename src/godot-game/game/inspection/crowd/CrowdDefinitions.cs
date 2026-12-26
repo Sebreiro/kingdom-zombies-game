@@ -1,6 +1,7 @@
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -21,8 +22,8 @@ internal sealed class CrowdDefinitions
         _identities = Definition(path: "content/packs/player-identities.json", id: "player-identities");
         Verify(bindings: _identities.GetProperty(propertyName: "sourceBindings"));
         _definition = Definition(path: "content/packs/corpses-wildlife.json", id: "corpses-wildlife");
-        Weapons = Definition(path: "content/packs/items-01-10.json", id: "items-01-10");
-        Clothing = Definition(path: "content/packs/items-11-24.json", id: "items-11-24");
+        ItemPacks = [.. CorpsePreview.ItemPacks.Select(selector: id =>
+                Definition(path: "content/packs/" + id + ".json", id: id))];
         using var common = JsonDocument.Parse(utf8Json: _read(arg: "content/packs/common.json")
                 ?? throw new InvalidDataException(message: "CROWD_COMMON_MISSING"),
                 options: new JsonDocumentOptions { MaxDepth = 32 });
@@ -40,9 +41,9 @@ internal sealed class CrowdDefinitions
 
     internal JsonElement Common { get; }
 
-    internal JsonElement Weapons { get; }
-
-    internal JsonElement Clothing { get; }
+    /// <summary>Gets the packs with the icons of the items, in the order of <see cref="CorpsePreview.ItemPacks"/>.
+    /// </summary>
+    internal ImmutableArray<JsonElement> ItemPacks { get; }
 
     internal static string Text(JsonElement row, string name)
     {

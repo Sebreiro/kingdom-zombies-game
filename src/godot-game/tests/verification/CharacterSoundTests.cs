@@ -82,6 +82,8 @@ public sealed class CharacterSoundTests
     [InlineData("IT-04", "swing.club.right", "hit.flesh.blunt", 900)]
     [InlineData("IT-05", "swing.machete.right", "hit.flesh.blade", 750)]
     [InlineData("IT-06", "swing.bat.right", "hit.flesh.blunt", 1_100)]
+    [InlineData("IT-25", "swing.club.right", "hit.flesh.blunt", 800)]
+    [InlineData("IT-26", "swing.machete.right", "hit.flesh.blade", 1_000)]
     public void Strike_WithAWeapon_SwingsThenHitsAtTheDrawnContact(string item, string swing, string hit,
             double interval)
     {
@@ -449,6 +451,7 @@ public sealed class CharacterSoundTests
         Hands(right: "IT-05", left: "IT-03").ShouldBe(expected: ["right machete 50", "left knife 190"]);
         Hands(right: "IT-07", left: "IT-04").ShouldBe(expected: ["left club 50"]);
         Hands(right: "IT-04!", left: "IT-06").ShouldBe(expected: ["left bat 50"]);
+        Hands(right: "IT-25", left: "IT-26").ShouldBe(expected: ["right club 50", "left machete 190"]);
         Hands(right: "IT-08", left: "Empty").ShouldBe(expected: ["left fist 50"]);
         Hands(right: "Empty", left: "IT-07").ShouldBe(expected: ["right fist 50"]);
         Hands(right: "Empty", left: "Empty", strikes: 1).ShouldBe(expected: ["right fist 50"]);
@@ -610,6 +613,17 @@ public sealed class CharacterSoundTests
         stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, left: "IT-04!", worn: ["IT-12", "IT-20"]);
         _ = stage.Take();
         stage.Play().Take().ShouldBe(expected: ["break.wood"]);
+        foreach (string tool in new[] { "IT-25", "IT-26" })
+        {
+            stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, worn: ["IT-12", "IT-20"]);
+            _ = stage.Play();
+            _ = stage.Take();
+            stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, right: tool, worn: ["IT-12", "IT-20"]);
+            stage.Play().Take().ShouldBe(expected: ["equip.weapon"], customMessage: tool);
+            stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, right: tool + "!",
+                    worn: ["IT-12", "IT-20"]);
+            stage.Play().Take().ShouldBe(expected: ["break.wood"], customMessage: tool);
+        }
     }
 
     /// <summary>The belt and both packs sound like gear and not like clothes, as the generated document says.</summary>

@@ -174,8 +174,12 @@ public sealed class CampClockTests
         CampClockState clock = Clock(session: whole);
         (1_000_000 - clock.PhaseStartedAt, clock.PhaseEndsAt - clock.PhaseStartedAt).ShouldBe(
                 expected: (100_000L, (long?)600_000));
-        FoundationSession fractional = SurvivorsInventoryTests.Configured(oldValue: "\"daylightSeconds\": 600",
-                newValue: "\"daylightSeconds\": 0.0015", config: TimePath);
+        var fractional = FoundationSession.CreateFromResources(sessionId: "run", playerId: "host",
+                actorId: "host-wire", secret: "run", read: Read(edits:
+                [
+                    (TimePath, "\"daylightSeconds\": 600", "\"daylightSeconds\": 0.0015"),
+                    (TimePath, "\"eveningLeadSeconds\": 45", "\"eveningLeadSeconds\": 0.001"),
+                ]));
         RunCampClock.Duration(definitions: fractional.Definitions, night: false).ShouldBe(expected: 2);
         fractional.Step(elapsedMilliseconds: 1);
         Header(session: fractional).ShouldBe(expected: (1, false, 0L, (long?)2));
@@ -220,6 +224,7 @@ public sealed class CampClockTests
         [
             (TimePath, "\"daylightSeconds\": 600", "\"daylightSeconds\": 2"),
             (TimePath, "\"nightSeconds\": 300", "\"nightSeconds\": 1"),
+            (TimePath, "\"eveningLeadSeconds\": 45", "\"eveningLeadSeconds\": 1"),
         ]);
         var room = new SurvivorsPublicationTests.Room(read: read);
         FoundationCoordinator second = room.Join(sender: 2);

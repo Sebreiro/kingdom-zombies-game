@@ -36,7 +36,10 @@ internal static class PackLinkCheck
                     if (value.TryGetProperty(propertyName: "atlas", value: out JsonElement atlas))
                     {
                         string key = CompletedBoundPath(path: Text(row: atlas, field: "path"));
-                        (int width, int height) = CompletedPngSize(path: ResourcePath(path: key));
+                        bool vector = key.EndsWith(value: ".svg", comparisonType: StringComparison.Ordinal);
+                        (int width, int height) = vector
+                                ? CompletedVectorExtent(atlas: atlas, path: key, paths: paths)
+                                : CompletedPngSize(path: ResourcePath(path: key));
                         CompletedAtlas(value: atlas, width: width, height: height);
                         Dictionary<string, (int Width, int Height)> contexts = CompletedRegionSources(
                                 path: path, value: value, files: files, documents: documents);
@@ -68,6 +71,8 @@ internal static class PackLinkCheck
                 || path.StartsWith(value: "inspection/", comparisonType: StringComparison.Ordinal)
                 ? "src/godot-game/" + path : path;
     }
+
+    private const int MaxVectorExtent = 16384;
 
     // The fourteen source bundles deleted with quick task 261218-h68; the published assets are the source of truth.
     // Packs may still name them with their last hash. Every other unindexed production/phase4/ reference is refused.
@@ -149,6 +154,29 @@ internal static class PackLinkCheck
         {
             throw new FormatException(message: "atlas extent disagrees with actual decoded PNG");
         }
+    }
+
+    // A vector sheet has no decoded pixel size, so the pack names the extent and the index vouches for the sheet.
+    private static (int Width, int Height) CompletedVectorExtent(JsonElement atlas, string path,
+            Dictionary<string, JsonElement> paths)
+    {
+        string hash = Text(row: atlas, field: "sha256");
+        if (!paths.TryGetValue(key: path, value: out JsonElement sheet)
+                || Text(row: sheet, field: "role") is not "runtime"
+                || !StringComparer.Ordinal.Equals(x: Text(row: sheet, field: "sha256"), y: hash))
+        {
+            throw new FormatException(
+                    message: "vector atlas needs an indexed runtime sheet with the same sha256 " + path);
+        }
+
+        long width = Integer(row: atlas, field: "width");
+        long height = Integer(row: atlas, field: "height");
+        if (width is < 1 or > MaxVectorExtent || height is < 1 or > MaxVectorExtent)
+        {
+            throw new FormatException(message: "vector atlas needs a width and a height from 1 to 16384");
+        }
+
+        return ((int)width, (int)height);
     }
 
     private static void CompletedRegions(JsonElement value, int width, int height,

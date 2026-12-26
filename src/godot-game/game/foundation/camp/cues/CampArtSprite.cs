@@ -4,10 +4,10 @@ namespace KingdomZombies.Foundation.Camp.Cues;
 internal sealed record CampArtSprite
 {
     /// <summary>
-    /// The layer of an animal, a carcass pile and the stump of a tree: in front of the stain of a bloater and the ruin
-    /// of a portal, behind the plants and the characters.
+    /// The layer of an animal and a carcass pile: in front of the plants, the buildings and the ruin of a portal,
+    /// behind the characters.
     /// </summary>
-    internal const int Layer = 1;
+    internal const int Layer = CampWorldLayer.Ground;
 
     internal CampArtSprite(string id, double offsetX, double offsetY, bool flip, string? clip)
     {
@@ -24,7 +24,7 @@ internal sealed record CampArtSprite
     internal bool Flip { get; }
     internal string? Clip { get; }
 
-    /// <summary>Gets the layer; only the ruin of a portal has another one.</summary>
+    /// <summary>Gets the layer in the world; only the ruin of a portal has another one.</summary>
     internal int Z { get; init; } = Layer;
 
     /// <summary>Gets the drawn species scale (<see cref="CampArtScale.Species"/>), 1 by default.</summary>

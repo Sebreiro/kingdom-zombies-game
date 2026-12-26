@@ -41,30 +41,118 @@ const COPY={
  ,'game.day':'Day {day}','game.player':'Player {player}','game.item-cost':'{item}: {cost} crowns','game.target':'Target: {target}',
  'category.characters':'Characters','category.items':'Items','category.world':'Buildings/world','category.ui':'UI','category.data':'Data/text','category.audio':'Audio'
 };
+// Quick task 261223-m4l: the text of the camp buildings, the three new jobs and the job list of the People tab.
+// The ten rows that the task rewords stay in CAMP_COPY below and are edited there; BUILDINGS_REWORDED names them.
+const BUILDINGS_SOURCE={file:'.planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md',path:'Implementation Decisions'};
+const BUILDINGS_TYPES={wood:'integer',stock:'integer',percent:'integer',fact:'text'};
+const BUILDINGS_REWORDED=['camp.people.population','camp.people.recruit-blocked.population','camp.people.recruit-note','camp.wait.worker','camp.success.order','camp.explain.clearing','camp.food.empty.body','camp.activity.delivering','camp.activity.building','camp.activity.repairing'];
+const BUILDINGS_COPY={
+ 'camp.role.worker':'Worker','camp.role.lumberjack':'Lumberjack','camp.role.workshop-master':'Workshop master',
+ 'camp.people.requirement-item.hammer':'a usable hammer','camp.people.requirement-item.axe':'a usable axe','camp.activity.sleeping':'Sheltering for the night',
+ 'camp.activity.sawing':'Working at the sawmill','camp.activity.crafting':'Working at the workshop','camp.activity.foraging':'Searching the ground','camp.activity.alarm':'Defending the camp',
+ 'camp.activity.carrying-wood':'Carrying wood to the stash','camp.structure.barracks':'Barracks','camp.structure.sawmill':'Sawmill','camp.structure.workshop':'Workshop','camp.site.places':'Places {places}',
+ 'camp.site.inside':'People inside {count}','camp.site.lumberjacks':'Lumberjacks {workers} / {maxWorkers}','camp.site.store':'Wood {count} / {limit}','camp.bell.ring':'Ring the bell',
+ 'camp.bell.active':'Alarm. Everyone who is not a guard defends the camp.','camp.bell.ended':'The alarm is over.','camp.workshop.queue':'Queue {count} / {limit}',
+ 'camp.workshop.add':'Make {count} × {name} · {wood} wood','camp.workshop.queue-full':'The queue is full. Take a product back or wait.','camp.workshop.no-wood':'Waiting for wood. The master fetches it as soon as the stash has some.',
+ 'camp.workshop.no-master':'No workshop master. Give a survivor this job in the People tab.','camp.workshop.product':'Ready: {count} × {name}','camp.people.unemployed':'Unemployed',
+ 'camp.people.players':'Players','camp.people.job-count':'{role} · {count}','camp.people.job-count-limit':'{role} · {count} / {limit}','camp.people.job-note':'{price} money',
+ 'camp.people.job-note.tool':'{price} money · Needs {requirement} · {stock} in the stash',
+ 'camp.people.job-note.wait':'{price} money · Needs {requirement} · None in the stash: will wait',
+ 'camp.people.unemployed-note':'By day, people without a job haul loot or wait at the fireside.','camp.people.players-note':'Survivors that players control. Their jobs cannot be changed.',
+ 'camp.people.plus-blocked.building':'No working {structure}. Build or rebuild one first.','camp.people.plus-blocked.full':'This job is full.','camp.people.plus-blocked.nobody':'Nobody is unemployed.',
+ 'camp.people.plus-blocked.money':'This job costs {price} money; you carry {money}. Withdraw money from the stash first.','camp.people.job-plus':'Give this job to one unemployed survivor',
+ 'camp.people.job-minus':'Make one survivor of this job unemployed','camp.people.list-empty':'Nobody has this job.','camp.people.person-controlled':'{role} · Controlled by P{slot}',
+ 'camp.site.status.building':'{structure} · Tier {tier}',
+ 'camp.site.frame.building':'Under construction. It gives nothing until it is finished.',
+ 'camp.explain.rebuild.building':'Rebuilds directly at tier {tier}. It gives nothing until it is finished.',
+ 'camp.money.need.stash':'Need {price} carried money; you carry {money}. Withdraw money from the stash first.',
+ 'camp.barracks.about':'People sleep inside at night. Each place lets the camp hold one more person.',
+ 'camp.barracks.gives':'Tier {tier} gives {places} places.',
+ 'camp.barracks.day':'Empty by day. People sleep here at night.',
+ 'camp.barracks.night':'Night. People sleep inside until morning.',
+ 'camp.barracks.alarm':'Alarm. The people are out to defend the camp.',
+ 'camp.sawmill.about':'Lumberjacks with an axe saw wood here by day and carry it to the stash in the evening.',
+ 'camp.sawmill.gives':'Tier {tier} gives work for {workers} lumberjacks and a store for {limit} wood.',
+ 'camp.sawmill.working':'Sawing wood.',
+ 'camp.sawmill.none':'No lumberjack. Give a survivor this job in the People tab.',
+ 'camp.sawmill.night':'Night. The saw starts again in the morning.',
+ 'camp.sawmill.alarm':'Alarm. The lumberjacks defend the camp.',
+ 'camp.sawmill.full':'The store is full. The wood goes to the stash in the evening.',
+ 'camp.sawmill.no-axe':'A lumberjack waits for an axe. Put one in the stash; the workshop makes axes.',
+ 'camp.sawmill.no-room':'A lumberjack has no room for the wood. Put clothes with pockets or a backpack in the stash.',
+ 'camp.sawmill.away':'No lumberjack is inside. They are on their way or carry wood to the stash.',
+ 'camp.sawmill.lost':'The wood in its store was lost.',
+ 'camp.workshop.about':'The workshop master makes tools and weapons from wood. You choose what to make.',
+ 'camp.workshop.empty':'Nothing to make. Choose a product below.',
+ 'camp.workshop.working':'The workshop master is at work.',
+ 'camp.workshop.night':'Night. Work goes on in the morning.',
+ 'camp.workshop.alarm':'Alarm. The workshop master defends the camp.',
+ 'camp.workshop.store-full':'The product store is full. The master carries the products to the stash.',
+ 'camp.workshop.away':'The workshop master is on the way or busy with something else.',
+ 'camp.workshop.lost':'Its wood, its queue and its finished products were lost.',
+ 'camp.workshop.queue.full':'Queue {count} / {limit} · Full',
+ 'camp.workshop.ready-note':'Finished products go to the stash in the evening, or sooner when the store is full.',
+ 'camp.workshop.added':'{count} × {name} added to the queue.',
+ 'camp.workshop.removed':'{count} × {name} taken out of the queue. Its wood stays on the bench.',
+ 'camp.workshop.moved':'The queue changed. Nothing was taken back.',
+ 'camp.workshop.blocked.product':'This product cannot be made here.',
+ 'camp.workshop.add.fact':'Make {count} × {name} · {wood} wood · {fact}',
+ 'camp.pending.craft':'Adding…',
+ 'camp.pending.uncraft':'Taking back…',
+ 'camp.bell.on':'Alarm is on',
+ 'camp.bell.state.calm':'Calls everyone who is not a guard to defend the camp.',
+ 'camp.bell.state.alarm':'Alarm. Everyone who is not a guard defends the camp. It ends by itself when no zombie is near.',
+ 'camp.bell.state.destroyed':'The main building is destroyed. Its bell cannot ring.',
+ 'camp.pending.bell':'Ringing…',
+ 'camp.workshop.hint':'Add a product, or take a queued one back.',
+ 'camp.workshop.take':'Take {count} × {name} out of the queue',
+ 'camp.workshop.slot.empty':'Free place in the queue.',
+ 'camp.workshop.slot.percent':'{percent} %',
+ 'camp.workshop.tile.wood':'{wood} wood',
+ 'camp.workshop.shelf.count':'× {count}',
+ 'camp.workshop.label.ready':'Ready',
+ 'camp.barracks.night-empty':'Night. Nobody sleeps here now.',
+ 'camp.workshop.gives':'It gives work for {workers} workshop master and a queue for {limit} products.',
+ 'camp.wait.alarm':'Paused by the alarm. Work goes on when it is over.',
+ 'camp.wait.hammer':'The workers wait for a hammer. Put one in the stash; the workshop makes hammers.',
+ 'camp.wait.busy':'The workers are on their way or busy elsewhere.',
+ 'camp.site.controlled':'Everyone with this job is controlled by a player. Nobody works here now.',
+ 'camp.workshop.stash-wood':'Wood in the stash {stock}',
+ 'camp.people.job-changed':'The job of {name} changed a moment ago.',
+ 'camp.activity.staying-inside':'Staying inside: danger nearby',
+ 'camp.barracks.danger':'The people stay inside: danger nearby. The bell calls them out to defend.',
+ 'camp.workshop.no-room':'The workshop master has no room for the goods. Put clothes with pockets or a backpack in the stash.',
+ 'camp.people.pick-hint.plus':'Select who gets the next job.',
+ 'camp.people.pick.plus':'{name} gets the next job.',
+ 'camp.people.pick-hint.minus':'Select who leaves this job next.',
+ 'camp.people.pick.minus':'{name} leaves this job next.',
+ 'camp.people.minus-symbol':'−',
+ 'camp.people.plus-symbol':'+',
+ 'camp.people.job-refused':'The job of {name} cannot be changed now.',
+ 'camp.activity.no-room':'Waiting: no room for the goods',
+ 'camp.activity.no-way':'Waiting until the way is clear',
+};
+function buildingRows(rows){const taken=new Set(rows.map(x=>x.id)),camp=new Set(['integer','nonnegative-number','text','countdown']);
+ for(const [id,text]of Object.entries(BUILDINGS_COPY)){need(!taken.has(id),'TEXT_BUILDINGS_ID',id);const types=Object.fromEntries(placeholders(text).map(x=>[x,BUILDINGS_TYPES[x]??TYPES[x]]));
+  need(Object.values(types).every(x=>camp.has(x)),'TEXT_BUILDINGS_PLACEHOLDER',id);rows.push({id,text,placeholders:types,sources:[BUILDINGS_SOURCE]});}
+ for(const id of BUILDINGS_REWORDED){const row=rows.find(x=>x.id===id);need(row,'TEXT_BUILDINGS_REWORDED',id);row.sources.push(BUILDINGS_SOURCE);}}
 const CAMP_COPY={
  'camp.tab.stash':'Stash','camp.tab.people':'People','camp.tab.food':'Food sales','camp.tab.main':'Main building','camp.close':'Close camp','camp.site.close':'Close site',
  'camp.pending.opening':'Opening camp…','camp.pending.recruiting':'Recruiting…','camp.pending.job':'Changing job…','camp.pending.selling':'Selling…','camp.pending.order':'Placing order…',
- 'camp.people.recruit':'Buy recruit · {price} money','camp.people.fireside':'Fireside {count} / {limit}','camp.people.population':'Population {population} / {cap}','camp.people.money':'Your money {money}',
- 'camp.people.recruit-note':'Recruits arrive unassigned with a shirt, trousers and boots.',
- 'camp.people.recruit-blocked.fireside':'Fireside full ({count} / {limit}). Complete a main building upgrade or give a survivor a job to free a place.',
- 'camp.people.recruit-blocked.population':'Camp population limit reached ({population} / {cap}).',
+ 'camp.people.recruit':'Buy recruit · {price} money','camp.people.population':'People {population} / {places} places','camp.people.money':'Your money {money}',
+ 'camp.people.recruit-note':'Recruits arrive unemployed with a shirt, trousers and boots.',
+ 'camp.people.recruit-blocked.population':'No free place ({population} / {places}). Upgrade the main building, or build, rebuild or upgrade a barracks.',
  'camp.people.recruit-blocked.money':'Need {price} carried money; you carry {money}. Withdraw money from the stash first.',
- 'camp.people.job-blocked.away':'{name} must return to the main building to change jobs.',
  'camp.people.job-blocked.controlled':'Controlled by P{slot}. Player-controlled survivors cannot change jobs.',
- 'camp.people.job-blocked.fireside':'Fireside full ({count} / {limit}). Unassigning {name} would exceed the fireside places.',
- 'camp.money.need':'Need {price} carried money; you carry {money}.','camp.people.job':'{role} · {price} money','camp.people.job-current':'{role} · Current job',
- 'camp.people.requirement.none':'No tool required','camp.people.requirement.bow':'Needs a usable bow and arrows','camp.people.requirement.melee':'Needs a usable one-handed melee weapon',
- 'camp.people.status.home':'Job: {role} · At the main building','camp.people.status.away':'Job: {role} · Away','camp.people.controlled':'Controlled by P{slot}',
- 'camp.people.waiting-detail':'Waiting for equipment: {requirement} in the stash.',
+ 'camp.money.need':'Need {price} carried money; you carry {money}.',
  'camp.people.requirement-item.bow':'a usable bow and arrows','camp.people.requirement-item.melee':'a usable one-handed melee weapon',
- 'camp.people.group-heading':'{group} · {count}','camp.people.group.gatherer':'Gatherers','camp.people.group.hunter':'Hunters','camp.people.group.melee-warrior':'Melee warriors',
- 'camp.people.group.warrior-archer':'Warrior archers','camp.people.group.controlled':'Controlled by players','camp.people.name-suffix':'{name} · {suffix}',
- 'camp.survivor.name':'Survivor {ordinal}','camp.people.empty.heading':'No survivor selected.','camp.people.empty.body':'Select a survivor to see their job, activity and job prices.',
- 'camp.role.unassigned':'Unassigned','camp.role.gatherer':'Gatherer','camp.role.hunter':'Hunter','camp.role.melee-warrior':'Melee warrior','camp.role.warrior-archer':'Warrior archer',
+ 'camp.people.name-suffix':'{name} · {suffix}',
+ 'camp.survivor.name':'Survivor {ordinal}',
+ 'camp.role.gatherer':'Gatherer','camp.role.hunter':'Hunter','camp.role.melee-warrior':'Melee warrior','camp.role.warrior-archer':'Warrior archer',
  'camp.activity.idle':'Idle at the fireside','camp.activity.returning':'Returning to the main building','camp.activity.depositing':'Depositing cargo',
  'camp.activity.waiting-equipment':'Waiting for equipment','camp.activity.collecting-equipment':'Collecting equipment','camp.activity.restocking-food':'Restocking food',
  'camp.activity.restocking-arrows':'Restocking arrows','camp.activity.eating':'Eating','camp.activity.gathering':'Gathering {food}','camp.activity.hunting':'Hunting',
- 'camp.activity.delivering':'Delivering food','camp.activity.hauling':'Hauling loot','camp.activity.building':'Building {site}','camp.activity.repairing':'Repairing {site}',
+ 'camp.activity.delivering':'Carrying goods to the stash','camp.activity.hauling':'Hauling loot','camp.activity.building':'Construction: {site}','camp.activity.repairing':'Repair: {site}',
  'camp.activity.clearing':'Clearing trees','camp.activity.guarding':'Guarding {post}','camp.guard.refuge':'the main refuge','camp.activity.fleeing':'Fleeing danger',
  'camp.activity.defending':'Defending: escape blocked','camp.activity.retreating':'Retreating for the night',
  'camp.activity.assaulting':'Out with the squad','camp.activity.assault-returning':'Returning from the assault',
@@ -73,14 +161,14 @@ const CAMP_COPY={
  'camp.food.after':'Stash money after sale {result}','camp.food.note':'Proceeds go to the shared stash, not your carried money.','camp.food.sell':'Sell {count} × {food} · {proceeds} money',
  'camp.food.decrease':'Decrease quantity','camp.food.decrease-symbol':'−','camp.food.increase':'Increase quantity','camp.food.increase-symbol':'+','camp.food.max':'Max',
  'camp.food.max-tooltip':'Select all {count} in stash','camp.food.clamped':'Stash stock changed to {count}. Quantity reduced to {count}.',
- 'camp.food.empty.heading':'No food in the shared stash.','camp.food.empty.body':'Deposit berries, fruit or meat in the stash, then sell them here.',
+ 'camp.food.empty.heading':'No food in the shared stash.','camp.food.empty.body':'Deposit berries, fruit, meat or potatoes in the stash, then sell them here.',
  'camp.food.empty.selected':'No {food} in the stash.','camp.food.invalid':'Enter a whole number from 1 to {count}.',
  'camp.food.stale':'Sale not completed: the stash now has {count} × {food}. No food or money moved. Check the new quote and press Sell again.',
  'camp.food.sold':'Sold {count} × {food} for {proceeds} money. Proceeds are in the stash.',
  'camp.order.build':'Build {structure} · {price} money','camp.order.upgrade':'Upgrade to tier {tier} · {price} money','camp.order.repair':'Repair to full health · {fee} money',
  'camp.order.rebuild':'Rebuild at tier {tier} · {price} money','camp.order.clear':'Clear trees · {price} money','camp.site.status':'{structure} · Tier {tier} · {tierName}',
  'camp.site.health':'Health {current} / {maximum}','camp.site.frame':'Unfinished frame: no border, archers or capacity until complete.','camp.site.archers':'Archers {archers}',
- 'camp.site.attached':'Attached archers 2 (share the main building\'s health)','camp.site.fireside':'Fireside places {places}','camp.site.stash-pages':'Stash pages: unlimited',
+ 'camp.site.attached':'Attached archers 2 (share the main building\'s health)','camp.site.stash-pages':'Stash pages: unlimited',
  'camp.site.workers':'Workers {workers} / {maxWorkers}','camp.work.heading':'Paid work','camp.orders.heading':'Orders',
  'camp.work.construction':'Paid construction · {done} / {total} worker-seconds','camp.work.upgrade':'Paid upgrade to tier {tier} · {done} / {total} worker-seconds',
  'camp.work.rebuild':'Paid rebuild at tier {tier} · {done} / {total} worker-seconds','camp.work.clearing':'Paid clearing · {done} / {total} worker-seconds',
@@ -88,8 +176,8 @@ const CAMP_COPY={
  'camp.explain.upgrade':'Tier {old} stays active until the upgrade finishes. Completion restores full health.',
  'camp.explain.repair':'Fixed fee, paid once. Workers repair to full health, including new damage, at no extra charge.',
  'camp.explain.rebuild':'Rebuilds directly at tier {tier}. No border or archers until finished.',
- 'camp.explain.clearing':'Opens the building sites behind these trees. No wood is produced; food plants stay.',
- 'camp.wait.worker':'Waiting for an unassigned worker.','camp.wait.danger':'Paused: danger nearby.','camp.wait.night':'Paused for the night.','camp.wait.route':'Paused: no safe route.',
+ 'camp.explain.clearing':'Opens the building sites behind these trees. Clearing gives no wood; food plants stay.',
+ 'camp.wait.worker':'Waiting for a worker. Give a survivor the Worker job in the People tab.','camp.wait.danger':'Paused: danger nearby.','camp.wait.night':'Paused for the night.','camp.wait.route':'Paused: no safe route.',
  'camp.blocked.main-tier':'Requires a completed main building at tier {tier}.','camp.blocked.trees':'Trees block this site. Clear them first.',
  'camp.blocked.portal':'Unreachable: an active portal blocks the route.','camp.blocked.order':'A paid order is already in progress here.','camp.blocked.full-health':'Already at full health.',
  'camp.blocked.highest-tier':'Highest tier reached.','camp.blocked.destroyed':'Destroyed. Rebuild it first.','camp.work.none':'No paid work order.',
@@ -100,7 +188,7 @@ const CAMP_COPY={
  'camp.cue.danger':'Danger','camp.cue.nightfall':'Nightfall',
  'camp.clock.day':'Day {day} · Daylight · Stage {stage}','camp.clock.night':'Day {day} · Night · Stage {stage}','camp.hint.main':'Main building in reach (E).','camp.hint.site':'{site} in reach (E).',
  'camp.hud.close-camp-first':'Close the camp first (I).','camp.hud.close-site-first':'Close the site first (I).',
- 'camp.success.recruit':'{name} joined the camp.','camp.success.job':'{name}: job set to {role}.','camp.success.order':'Order placed. Unassigned workers start when it is safe.',
+ 'camp.success.recruit':'{name} joined the camp.','camp.success.job':'{name}: job set to {role}.','camp.success.order':'Order placed. Workers start when it is safe.',
  'camp.success.tier':'{structure} tier {tier} complete. Full health restored.','camp.success.repair':'Repair complete. Full health.',
  'camp.error.not-completed':'{action} not completed: {reason}. No money was spent.','camp.error.destroyed':'Destroyed. The paid order ended without a refund.',
  'camp.error.unavailable':'Camp unavailable. Reopen it to try again.','camp.action.recruit':'Recruitment','camp.action.job':'Job change','camp.action.order':'Order',
@@ -161,6 +249,7 @@ function catalogRows(){const rows=Object.entries(COPY).map(([id,text])=>({id,tex
  const items=document(ROOT,BASE+'content/config/items.json').definitions,roster=foundation.roster(fs.readFileSync(inside(ROOT,'specs/0.1/initial-spec.md'),'utf8'));
  for(const item of items)for(const key of ['name','description'])rows.push({id:item[key+'Key'],text:key==='name'?item.name:roster.find(x=>x.id===item.id).purpose,placeholders:{},sources:[{file:BASE+'content/config/items.json',path:'/definitions/'+items.indexOf(item)+'/'+key+'Key'},{file:'specs/0.1/initial-spec.md',path:'5.3/'+item.id}]});
  for(const [i,tier]of document(ROOT,BASE+'content/config/structures.json').tiers.entries())rows.push({id:'structure.'+tier.structureId+'.name',text:tier.appearance,placeholders:{},sources:[{file:BASE+'content/config/structures.json',path:'/tiers/'+i+'/appearance'}]});
+ buildingRows(rows);
  for(const row of rows){if(row.id.startsWith('count.')){row.plural={zero:row.text,one:row.text.replace(/results|items|players|days|seconds/g,x=>x.slice(0,-1)),other:row.text};}else if(row.id.startsWith('camp.')&&Object.hasOwn(row.placeholders,'count')){row.plural={zero:row.text,one:row.text,other:row.text};}}
  const bindings=document(ROOT,BASE+'content/config/local-preferences.json').bindings;for(const b of bindings)rows.push({id:'binding.'+b.action,text:'{binding} — '+b.action.replaceAll('-',' '),placeholders:{binding:'current-binding'},bindingRef:b.action,sources:[{file:BASE+'content/config/local-preferences.json',path:'/bindings/'+bindings.indexOf(b)}]});
  return rows.sort((a,b)=>a.id<b.id?-1:1);}
@@ -194,7 +283,7 @@ function documentationControls(en,expanded,pack){const controls=[],index=documen
  validateCatalog(en,expanded,pack);fieldUnion();need(docs({index})===original,'TEXT_DOC_RESTORATION');
  controls.push({id:'current-text-source-restored-positive',passed:true});return controls;}
 function fieldUnion(actual=fields()){const keys=new Set(),documents=new Map(),coverage=[];for(const f of actual){const key=f.file+'#'+f.path;need(!keys.has(key),'TEXT_FIELD_DUPLICATE',key);keys.add(key);if(!documents.has(f.file)){const data=document(ROOT,f.file);delete data.fieldDocumentation;documents.set(f.file,data);}need(equal(pointer(documents.get(f.file),f.path),f.default),'TEXT_FIELD_DEFAULT',key);for(const k of ['meaning','unit','allowed','dependencies','source'])need(Object.hasOwn(f,k),'TEXT_FIELD_METADATA',key+' '+k);}
- for(const [file,data]of documents){let count=0;walk(data,(v,p)=>{need(keys.has(file+'#'+p),'TEXT_FIELD_UNCOVERED',file+'#'+p);count++;});coverage.push({file,fields:count,scope:file.endsWith('/local-preferences.json')?'local':'host'});}need(actual.length===4711&&keys.size===4711,'TEXT_FIELD_UNION');return coverage;}
+ for(const [file,data]of documents){let count=0;walk(data,(v,p)=>{need(keys.has(file+'#'+p),'TEXT_FIELD_UNCOVERED',file+'#'+p);count++;});coverage.push({file,fields:count,scope:file.endsWith('/local-preferences.json')?'local':'host'});}need(actual.length===5110&&keys.size===5110,'TEXT_FIELD_UNION');return coverage;}
 function validateCatalog(en,expanded,pack){need(en.id==='TXT-01'&&en.locale==='en'&&expanded.id==='TXT-02'&&expanded.testReplacementOnly&&!expanded.shippedLocale,'TEXT_IDENTITY');const expected=catalogRows();need(equal(en.rows,expected),'TEXT_REQUIRED_SOURCE');need(expanded.rows.length===en.rows.length,'TEXT_EXPANDED_COUNT');for(const [i,row]of en.rows.entries()){const other=expanded.rows[i];need(other.id===row.id&&other.text.length>=row.text.length*2&&equal(other.placeholders,row.placeholders),'TEXT_EXPANSION',row.id);need(equal(placeholders(other.text),placeholders(row.text)),'TEXT_PLACEHOLDERS',row.id);if(row.plural)for(const key of ['zero','one','other'])need(other.plural[key].length>=row.plural[key].length*2&&equal(placeholders(other.plural[key]),placeholders(row.plural[key])),'TEXT_PLURAL',row.id);}
  need(pack.documentation.sourcePath===DOC&&unpackDocumentation(pack)===bytes(ROOT,DOC).toString('utf8')&&hash(Buffer.from(unpackDocumentation(pack)))===pack.documentation.sha256,'TEXT_PACKAGED_DOC');need(unpackDocumentation(pack)===docs(),'TEXT_FIELD_DOCUMENTATION');for(const ref of pack.bindings)need(hash(bytes(ROOT,BASE+ref.path))===ref.sha256,'TEXT_BINDING_HASH',ref.path);return {strings:en.rows.length,fields:fields().length,sourceBindings:en.rows.reduce((n,x)=>n+x.sources.length,0),packagedDocumentationBytes:Buffer.byteLength(unpackDocumentation(pack))};}
 async function catalog(context){const before=fingerprint([EN,EXPANDED,PACK,DOC,...sources()]);write(context.directory,'inputs.json',before);write(context.directory,'field-union.json',fieldUnion());const en=document(ROOT,EN),ex=document(ROOT,EXPANDED),pack=document(ROOT,PACK),result=validateCatalog(en,ex,pack),controls=[];for(const kind of ['missing-message','placeholder-type','plural','current-binding','expanded-label','packaged-doc']){const a=structuredClone(en),b=structuredClone(ex),p=structuredClone(pack);if(kind==='missing-message')a.rows.pop();if(kind==='placeholder-type')a.rows.find(x=>x.id==='hub.loading').placeholders.id='integer';if(kind==='plural')b.rows.find(x=>x.id==='count.items').plural.one='items';if(kind==='current-binding')a.rows.find(x=>x.bindingRef).bindingRef='missing-action';if(kind==='expanded-label')b.rows[0].text='short';if(kind==='packaged-doc')p.documentation.sha256='bad';assert.throws(()=>validateCatalog(a,b,p));controls.push({id:kind,rejected:true});}controls.push(...campaignRowControls(),...documentationControls(en,ex,pack));write(context.directory,'negative-controls.json',controls);write(context.directory,'fields.json',fields());need(equal(before,fingerprint([EN,EXPANDED,PACK,DOC,...sources()])),'TEXT_SOURCE_CHANGED');return {...result,negativeControls:controls.length,scope:'Source/headless text and documentation only; native readability and ASSET acceptance pending04-32'};}
@@ -252,7 +341,7 @@ public sealed partial class TextHarness:Node {
   Documentation();await Compatibility();Rejections();AllDomains();ExpandedFields();ParseBounds();SavedBounds();
  }
  private void Backstops(string surface,string id){var root=new Node2D();AddChild(root);object owner=New(root,id);try{Check(surface+".read-only",!root.GetNode<TextEdit>("Body/Detail").Editable,Detail(root).Length);for(int i=0;i<States.Length;i++){Select(root,"State",i);string text=Detail(root);bool pass=States[i] switch{"empty"=>text.Contains("0 results")&&text.Contains("Choose another definition"),"loading"=>text.Contains("Loading "+id)&&!text.Contains("Shipped default"),"error"=>text.Contains("Missing definition TXT-unknown")&&text.Contains("content/text/en.json")&&text.Contains("field /rows/TXT-unknown")&&text.Contains("Recheck resources"),"populated"=>Eq(id,"TXT-01")?text.Contains("item.IT-01.name")&&text.Contains("Current binding example: E"):text.Contains("content/config/run.json")&&text.Contains("startingSurvivors"),"partial"=>text.Contains("Partial data")&&text.Contains("Missing definition")&&text.Contains("Host balance"),"overflow"=>text.Length>2000000&&root.GetNode<TextEdit>("Body/Detail").WrapMode==TextEdit.LineWrappingMode.None&&root.GetNode<TextEdit>("Body/Detail").GetVScrollBar().MaxValue>0,"zero-one-many"=>text.Contains("0 items")&&text.Contains("1 item\n")&&text.Contains("240 items")&&text.Contains("E"),"long-text"=>text.Contains("Élodie")&&text.Contains("İpek")&&text.Contains("U+0378")&&text.Contains("long-identity-")&&text.Contains('\n'),_=>false};Check(surface+"."+States[i],pass,new{length=text.Length,preview=text[..Math.Min(160,text.Length)]});}Select(root,"State",3);Select(root,"TextLength",1);Check(surface+".expanded",Detail(root).Contains("Extended inspection label"),Detail(root).Length);Select(root,"TextLength",0);}finally{Release(root,owner);}}
- private void Domain(string id){var root=new Node2D();AddChild(root);object owner=New(root,id);try{string file=Eq(id,"DT-01")?"run.json":Eq(id,"DT-14")?"zombie-progression.json":"local-preferences.json";var control=root.GetNode<OptionButton>("Body/Choices/Field");Check("domain-initial-"+id,control.GetItemText(control.Selected).StartsWith(file+" ",StringComparison.Ordinal),control.GetItemText(control.Selected));int found=Enumerable.Range(0,control.ItemCount).First(i=>control.GetItemText(i).StartsWith(file+" /",StringComparison.Ordinal));Select(root,"Field",found);Check("domain-source-"+id,Detail(root).Contains("content/config/"+file)&&Detail(root).Contains("dependencies")&&Detail(root).Contains("allowed")&&Detail(root).Contains("default"),Detail(root)[..Math.Min(400,Detail(root).Length)]);Check("host-local-"+id,Detail(root).Contains("Host balance — shared by the run")&&Detail(root).Contains("Local preferences — this player only")&&Detail(root).Contains("never overrides"),file);Check("field-union-"+id,control.ItemCount==4711,control.ItemCount);}finally{Release(root,owner);}}
+ private void Domain(string id){var root=new Node2D();AddChild(root);object owner=New(root,id);try{string file=Eq(id,"DT-01")?"run.json":Eq(id,"DT-14")?"zombie-progression.json":"local-preferences.json";var control=root.GetNode<OptionButton>("Body/Choices/Field");Check("domain-initial-"+id,control.GetItemText(control.Selected).StartsWith(file+" ",StringComparison.Ordinal),control.GetItemText(control.Selected));int found=Enumerable.Range(0,control.ItemCount).First(i=>control.GetItemText(i).StartsWith(file+" /",StringComparison.Ordinal));Select(root,"Field",found);Check("domain-source-"+id,Detail(root).Contains("content/config/"+file)&&Detail(root).Contains("dependencies")&&Detail(root).Contains("allowed")&&Detail(root).Contains("default"),Detail(root)[..Math.Min(400,Detail(root).Length)]);Check("host-local-"+id,Detail(root).Contains("Host balance — shared by the run")&&Detail(root).Contains("Local preferences — this player only")&&Detail(root).Contains("never overrides"),file);Check("field-union-"+id,control.ItemCount==5110,control.ItemCount);}finally{Release(root,owner);}}
  private void Documentation(){var root=new Node2D();AddChild(root);object owner=New(root,"DT-18");try{string text=Detail(root);string doc=File.ReadAllText(ProjectSettings.GlobalizePath("res://fields.md"),Encoding.UTF8);Check("full-authenticated-documentation",text.EndsWith(doc,StringComparison.Ordinal)&&Eq(Digest(Encoding.UTF8.GetBytes(doc)),JsonDocument.Parse(Read("content/packs/text-data.json")).RootElement.GetProperty("documentation").GetProperty("sha256").GetString()),new{bytes=Encoding.UTF8.GetByteCount(doc),textLength=text.Length});}finally{Release(root,owner);}}
  private readonly List<object> _mixEvidence=new();
  private async Task ObserveStartedLoops(Node root){var players=Nodes(root).OfType<AudioStreamPlayer>().ToArray();var baseline=players.Select(p=>p.GetPlaybackPosition()).ToArray();var duration=players.Select(p=>p.Stream.GetLength()).ToArray();double firstMix=AudioServer.GetTimeSinceLastMix(),previousMix=firstMix;bool boundary=false;int frames=0;float[] current=baseline.ToArray();while(!boundary||!current.Select((p,i)=>p>=baseline[i]?p-baseline[i]:duration[i]-baseline[i]+p).All(delta=>delta>0)){if(players.Any(p=>!p.Playing))throw new InvalidOperationException("TEXT_LOOP_NOT_PLAYING");await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);frames++;double mix=AudioServer.GetTimeSinceLastMix();boundary|=mix<previousMix;previousMix=mix;current=players.Select(p=>p.GetPlaybackPosition()).ToArray();if((frames&(frames-1))==0)File.WriteAllText(ProjectSettings.GlobalizePath("res://native-relative-pending.json"),JsonSerializer.Serialize(new{baseline,current,duration,firstMix,previousMix,boundary,frames}));}_mixEvidence.Add(new{baseline,current,duration,firstMix,lastMix=previousMix,boundary,frames,relativeDeltas=current.Select((p,i)=>p>=baseline[i]?p-baseline[i]:duration[i]-baseline[i]+p).ToArray()});File.WriteAllText(ProjectSettings.GlobalizePath("res://native-mix.json"),JsonSerializer.Serialize(_mixEvidence));}
@@ -262,7 +351,7 @@ public sealed partial class TextHarness:Node {
  private void Rejections(){foreach(string kind in new[]{"missing","hash","duplicate","invalid-utf8"}){var root=new Node2D();AddChild(root);Func<string,byte[]?> reader=file=>{if(Eq(file,"content/packs/text-data.json")&&Eq(kind,"duplicate"))return Encoding.UTF8.GetBytes("{\"id\":1,\"id\":2}");if(Eq(file,"content/text/en.json")&&Eq(kind,"missing"))return null;if(Eq(file,"content/text/en.json")&&Eq(kind,"hash"))return Encoding.UTF8.GetBytes("{}");if(Eq(file,"content/packs/text-data.json")&&Eq(kind,"invalid-utf8"))return new byte[]{255,255};return Read(file);};object? owner=null;try{owner=New(root,"TXT-01",reader);string text=Detail(root);Check("rejection-"+kind,text.Contains("Recheck resources")&&(Eq(kind,"missing")?text.Contains("content/text/en.json")&&text.Contains("field bytes"):Eq(kind,"hash")?text.Contains("field sha256")&&text.Contains("hash mismatch"):Eq(kind,"duplicate")?text.Contains("duplicate/unsafe field id"):text.Contains("UTF")),text[..Math.Min(500,text.Length)]);}catch(TargetInvocationException e){Check("rejection-"+kind,false,"Uncaught production parse exception: "+e.InnerException);}finally{if(owner is not null)Release(root,owner);else{RemoveChild(root);root.Free();}}}var restored=new Node2D();AddChild(restored);object positive=New(restored,"TXT-01");try{Check("restored-text-positive",Detail(restored).Contains("item.IT-01.name"),Detail(restored).Length);}finally{Release(restored,positive);}}
  private static readonly string[] DomainFiles={"run","time","survivors","items","combat","inventory","jobs","food-wildlife","map-sites","structures","towers","zombies","zombie-loot","zombie-progression","portals-assaults","session-save","presentation","local-preferences"};
  private static bool DisplayedMetadata(string text){string shown=text.Split("\nSaved/current layout:\n",2,StringSplitOptions.None)[1].Split("\nQuiet AppearanceState:",2,StringSplitOptions.None)[0];using var doc=JsonDocument.Parse(shown);JsonElement data=doc.RootElement,saved=data.GetProperty("saved");return Eq(saved.GetProperty("slot").GetString(),"headwear")&&saved.GetProperty("items")[1].GetProperty("quantity").GetInt32()==31&&saved.GetProperty("depth").GetInt32()==4&&Eq(data.GetProperty("work").GetProperty("buyer").GetString(),"disconnected")&&data.GetProperty("queues").GetArrayLength()==1&&Eq(data.GetProperty("queues")[0].GetProperty("portal").GetString(),"left.portal.2")&&data.GetProperty("ruins").EnumerateArray().Any(x=>Eq(x.GetString(),"left.portal.1"));}
- private void AllDomains(){for(int i=0;i<DomainFiles.Length;i++){string id="DT-"+(i==17?25:i+1).ToString("00",System.Globalization.CultureInfo.InvariantCulture);var root=new Node2D();AddChild(root);object owner=New(root,id);try{var field=root.GetNode<OptionButton>("Body/Choices/Field");string selected=field.GetItemText(field.Selected),file=DomainFiles[i]+".json";Check("all-domain-initial-"+id,selected.StartsWith(file+" ",StringComparison.Ordinal)&&Detail(root).Contains("Source: src/godot-game/content/config/"+file)&&field.ItemCount==4711,new{selected,fields=field.ItemCount});}finally{Release(root,owner);}}}
+ private void AllDomains(){for(int i=0;i<DomainFiles.Length;i++){string id="DT-"+(i==17?25:i+1).ToString("00",System.Globalization.CultureInfo.InvariantCulture);var root=new Node2D();AddChild(root);object owner=New(root,id);try{var field=root.GetNode<OptionButton>("Body/Choices/Field");string selected=field.GetItemText(field.Selected),file=DomainFiles[i]+".json";Check("all-domain-initial-"+id,selected.StartsWith(file+" ",StringComparison.Ordinal)&&Detail(root).Contains("Source: src/godot-game/content/config/"+file)&&field.ItemCount==5110,new{selected,fields=field.ItemCount});}finally{Release(root,owner);}}}
  private void ExpandedFields(){var root=new Node2D();AddChild(root);object owner=New(root,"DT-14");try{var fields=(IList)Field(owner,"_fields");int index=(int)(long)Field(owner,"_fieldIndex");object row=fields[index]!;JsonElement field=(JsonElement)row.GetType().GetField("Item2")!.GetValue(row)!;string exact=field.GetRawText();string before=Detail(root);Select(root,"TextLength",1);Check("expanded-actual-copy-unchanged-fields",before.Contains(exact)&&Detail(root).Contains(exact)&&Detail(root).Contains("Extended inspection label")&&(long)Field(owner,"_fieldIndex")==index,new{field=field.GetProperty("path").GetString(),before=before.Length,after=Detail(root).Length});Select(root,"TextLength",0);Check("expanded-restored-positive",Eq(Detail(root),before),Detail(root).Length);}finally{Release(root,owner);}}
  private object? Static(string method,params object[] args)=>_type.GetMethod(method,BindingFlags.Static|BindingFlags.NonPublic)!.Invoke(null,args);
  private static Exception? Failure(Action action){try{action();return null;}catch(TargetInvocationException error){return error.InnerException??error;}catch(Exception error){return error;}}

@@ -255,13 +255,13 @@ function validateTree(tree) {
     seeks: ['Idle', 'Gait', 'Jump', 'Back', 'Land', 'Skid', 'Turn', 'Fidget'].map(state => state + 'Seek'),
   };
   // A body that stands strikes and works with all of it, so both transitions know those clips. Carrying is only for
-  // the arms; sitting, gathering and dying are only for the whole body.
+  // the arms; sitting, gathering, foraging and dying are only for the whole body.
   const same = (inputs, expected) => Array.isArray(inputs) && equal([...inputs].sort(), [...expected].sort());
   const {inputs: arms, ...upper} = tree.upperBody ?? {}, {inputs: whole, ...full} = tree.fullBody ?? {};
   need(equal(tree.locomotion, legs) && equal(upper, {transition: 'Act', seek: 'ActSeek', mix: 'UpperMix'})
     && equal(full, {transition: 'Full', seek: 'FullSeek', mix: 'FullMix'})
     && same(arms, [...STRIKES, ...ARM_WORK, 'carry', ...BOW_INPUTS])
-    && same(whole, [...STRIKES, ...ARM_WORK, 'sit', 'gather', 'death', ...BOW_INPUTS])
+    && same(whole, [...STRIKES, ...ARM_WORK, 'sit', 'gather', 'forage', 'death', ...BOW_INPUTS])
     && equal(tree.additive, {lean: 'Lean', tired: 'Tired', flinch: 'Flinch'}), 'ANIMATION_TREE');
 }
 

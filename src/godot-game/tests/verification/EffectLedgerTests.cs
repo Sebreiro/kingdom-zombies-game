@@ -26,8 +26,8 @@ public sealed class EffectLedgerTests
 {
     /// <summary>
     /// Animals, carcass piles and stumps stand in front of a stain, and so do the plants and the living portals of the
-    /// map. The first three stay behind the plants. The trees of the clearings are the background
-    /// and lie behind a stain.
+    /// map. The stumps stay behind the plants, animals and carcasses stand in front of them. The trees of the clearings
+    /// are the background and lie behind a stain.
     /// </summary>
     [Fact]
     public void Stain_AmongTheThingsOnTheGround_LiesBehindThem()
@@ -35,8 +35,9 @@ public sealed class EffectLedgerTests
         CampArtCatalog art = CampWorldCueTests.Packaged();
         int plants = Math.Min(val1: Z(art: art, id: "left.berry.1.base"), val2: Z(art: art, id: "right.berry.1.base"));
         int portals = Math.Min(val1: Z(art: art, id: "left.portal.1.0"), val2: Z(art: art, id: "right.portal.1.0"));
-        CampArtSprite.Layer.ShouldBeGreaterThan(expected: EffectLedger.StainLayer);
-        CampArtSprite.Layer.ShouldBeLessThan(expected: plants);
+        CampWorldLayer.Stumps.ShouldBeGreaterThan(expected: EffectLedger.StainLayer);
+        CampWorldLayer.Stumps.ShouldBeLessThan(expected: plants);
+        CampWorldLayer.Ground.ShouldBeGreaterThan(expected: EffectLedger.StainLayer);
         Math.Min(val1: plants, val2: portals).ShouldBeGreaterThan(expected: EffectLedger.StainLayer);
         foreach (string tree in new[] { "left.clearing.1.trunk.0", "right.clearing.3.leaves.0" })
         {

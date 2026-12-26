@@ -13,8 +13,8 @@ using KingdomZombies.Core.World;
 namespace KingdomZombies.Core.Campaign.Zombies;
 
 /// <summary>
-/// The living people and the completed living towers of one moment, ready for one search per zombie. The order of
-/// the rows in the run has no effect.
+/// The living people outside the buildings and the completed living towers of one moment, ready for one search per
+/// zombie. The order of the rows in the run has no effect.
 /// </summary>
 internal sealed class NearThreats
 {
@@ -22,7 +22,8 @@ internal sealed class NearThreats
     {
         _world = candidate.World;
         _definitions = definitions;
-        _people = [.. candidate.Population.Survivors.Where(predicate: row => !row.Hostile && row.Health > 0)
+        _people = [.. candidate.Population.Survivors
+                .Where(predicate: row => !row.Hostile && row.Health > 0 && row.InsideId is null)
                 .Select(selector: row =>
                 {
                     (decimal x, decimal y) = RunCombat.Contact(world: _world, survivor: row);

@@ -4,5 +4,5 @@ internal enum CampActivityKind
 {
     Idle, Returning, Depositing, WaitingForEquipment, CollectingEquipment, RestockingFood, RestockingArrows,
     Eating, Gathering, Hunting, Delivering, Hauling, Building, Repairing, Clearing, Guarding, Fleeing, Defending,
-    Retreating, Assaulting, AssaultReturning,
+    Retreating, Sheltering, Mustering, Sawing, Crafting, Foraging, Assaulting, AssaultReturning,
 }

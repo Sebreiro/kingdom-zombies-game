@@ -14,7 +14,8 @@ namespace KingdomZombies.Core.Camp.Definitions;
 internal sealed class RunCampDefinitions
 {
     internal RunCampDefinitions(OpeningSettings opening, TimeSettings time, JobSettings jobs, FoodSettings food,
-            WildlifeSettings wildlife, SiteMap sites, StructureSettings structures, GuardSettings guards)
+            WildlifeSettings wildlife, SiteMap sites, StructureSettings structures, GuardSettings guards,
+            BuildingSettings buildings)
     {
         Opening = opening;
         Time = time;
@@ -24,6 +25,7 @@ internal sealed class RunCampDefinitions
         Sites = sites;
         Structures = structures;
         Guards = guards;
+        Buildings = buildings;
     }
 
     internal static ImmutableArray<string> KnownDawnEvents { get; } =
@@ -38,6 +40,7 @@ internal sealed class RunCampDefinitions
     internal SiteMap Sites { get; }
     internal StructureSettings Structures { get; }
     internal GuardSettings Guards { get; }
+    internal BuildingSettings Buildings { get; }
 
     internal static OpeningSettings ReadOpening(JsonElement root, int survivorCount)
     {
@@ -57,6 +60,8 @@ internal sealed class RunCampDefinitions
     {
         decimal daylight = Milliseconds(root: root, name: "daylightSeconds", minimum: 0.001m);
         decimal night = Milliseconds(root: root, name: "nightSeconds", minimum: 0.001m);
+        decimal eveningLead = Milliseconds(root: root, name: "eveningLeadSeconds", minimum: 0.001m);
+        Require(condition: eveningLead < daylight, field: "eveningLeadSeconds");
         ImmutableArray<string> events = ReadOutfit(parent: root, field: "dawnEvents");
         Require(condition: events.Length > 0 && StringComparer.Ordinal.Equals(x: events[0], y: KnownDawnEvents[0])
                 && events.Order(comparer: StringComparer.Ordinal).SequenceEqual(
@@ -67,6 +72,7 @@ internal sealed class RunCampDefinitions
         RequireText(parent: root, field: "transitionTiming", expected: "at-phase-boundary");
         RequireFlag(parent: root, field: "visualTransitionChangesDuration", expected: false);
         RequireText(parent: root, field: "stageBoundary", expected: "dawn");
-        return new TimeSettings(daylightMilliseconds: daylight, nightMilliseconds: night, dawnEvents: events);
+        return new TimeSettings(daylightMilliseconds: daylight, nightMilliseconds: night,
+                eveningLeadMilliseconds: eveningLead, dawnEvents: events);
     }
 }

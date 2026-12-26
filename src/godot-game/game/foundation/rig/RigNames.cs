@@ -16,6 +16,7 @@ internal static class RigNames
     internal const string Fidget = "fidget";
     internal const string Death = "death";
     internal const string Gather = "gather";
+    internal const string Forage = "forage";
     internal const string Carry = "carry";
     internal const string Hammer = "hammer";
     internal const string Chop = "chop";
@@ -39,6 +40,14 @@ internal static class RigNames
     internal const double SkidSeconds = 0.3;
     internal const double CarrySeconds = 0.8;
     internal const double GatherSeconds = 2;
+    internal const double ForageSeconds = 3;
+
+    /// <summary>
+    /// How long before the drawn hand touches the ground its beat comes: the sound <c>forage.dig</c> has its hit this
+    /// long after its start.
+    /// </summary>
+    internal const double DigLeadSeconds = 0.05;
+
     internal const double OpenSeconds = 0.55;
     internal const double SearchSeconds = 2;
     internal const double CloseSeconds = 0.4;

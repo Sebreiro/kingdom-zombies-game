@@ -241,6 +241,7 @@ public sealed class RigMotionTests
     [InlineData("Chop", "idle", 1)]
     [InlineData("Carry", "walk", RigNames.CarrySeconds)]
     [InlineData("Gather", "idle", RigNames.GatherSeconds)]
+    [InlineData("Forage", "idle", RigNames.ForageSeconds)]
     public void Work_FollowsTheActorsOwnClock(string work, string movement, double seconds)
     {
         double[] seeks = [.. new[] { 0, 0.25, 0.5 }.Select(selector: offset => Motion(offset: offset).Advance(
@@ -248,6 +249,40 @@ public sealed class RigMotionTests
         seeks.ShouldAllBe(elementPredicate: seek => seek >= 0 && seek < seconds);
         ((seeks[1] - seeks[0] + seconds) % seconds).ShouldBe(expected: seconds / 4, tolerance: 0.001);
         ((seeks[2] - seeks[0] + seconds) % seconds).ShouldBe(expected: seconds / 2, tolerance: 0.001);
+    }
+
+    /// <summary>
+    /// A forager kneels with empty hands and digs twice in every round of three seconds. Each dig is a beat 50 ms
+    /// before the hand meets the ground, so its sound fits. The kneeling down, an unsteady frame and a gatherer give
+    /// no beat.
+    /// </summary>
+    [Fact]
+    public void Forage_DigsTwiceInEveryRound()
+    {
+        ImmutableArray<EquipmentProjectionLayer> hands = [Layer(slot: "right", item: "IT-05"),
+            Layer(slot: "left", item: "IT-25")];
+        RigMotion motion = Motion();
+        _ = motion.Advance(subject: Actor(layers: hands), elapsed: 0, cursor: null, work: null);
+        List<RigFrame> frames = Play(motion: motion, from: 10, until: 6000, step: 10,
+                actor: _ => Actor(layers: hands), work: "Forage");
+        RigFrame kneeling = frames[100];
+        (kneeling.Act, kneeling.Tool, kneeling.UpperMix, kneeling.FullMix).ShouldBe(expected: (RigNames.Forage, null,
+                0, 1));
+        frames.ShouldAllBe(elementPredicate: frame => frame.HideLeft && frame.HideRight);
+        int[] digs = [.. Enumerable.Range(start: 0, count: frames.Count).Where(predicate: index =>
+                frames[index].Beats.Any(predicate: beat => beat.Kind is RigBeatKind.Dig))];
+        int[] moments = [450, 1150, 3450, 4150];
+        digs.Length.ShouldBe(expected: moments.Length);
+        foreach ((int dig, int at) in digs.Zip(second: moments))
+        {
+            ((dig + 1) * 10).ShouldBeInRange(from: at, to: at + 10);
+        }
+
+        Play(motion: Motion(), from: 0, until: 6000, step: 10, actor: _ => Actor(), work: "Gather").ShouldAllBe(
+                elementPredicate: frame => frame.Beats.IsEmpty);
+        RigMotion late = Motion();
+        _ = Play(motion: late, from: 0, until: 400, step: 10, actor: _ => Actor(), work: "Forage");
+        late.Advance(subject: Actor(), elapsed: 2000, cursor: null, work: "Forage").Beats.ShouldBeEmpty();
     }
 
     /// <summary>
@@ -323,6 +358,7 @@ public sealed class RigMotionTests
             (["fidget_a", "fidget_b", "fidget_c"], RigNames.FidgetSeconds),
             (["jump"], RigNames.JumpSeconds), (["land"], RigNames.LandSeconds), (["skid"], RigNames.SkidSeconds),
             (["carry"], RigNames.CarrySeconds), (["gather"], RigNames.GatherSeconds),
+            (["forage"], RigNames.ForageSeconds),
             (["bag_open", "pocket_open"], RigNames.OpenSeconds),
             (["bag_search", "pocket_search"], RigNames.SearchSeconds),
             (["bag_close", "pocket_close"], RigNames.CloseSeconds),

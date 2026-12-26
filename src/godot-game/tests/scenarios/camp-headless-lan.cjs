@@ -14,16 +14,17 @@ const {key, current, wait, evidence, inject, receipt, endRun} = native.helpers;
 const {enter, join, campAction, withdraw, activate, tap, money, sample, step, content, world, stream, convergence,
   elapsedOf, toMain, openCamp, campTab, closeCamp, press, standAt, openSite, closeSite, siteOrder, volley, shoot,
   header, eligibility, foodStock, siteX, tierOf, bowDamage, allWest, eventsOf, campContent, orderControl, rolePrice,
-  recruitPrice, unassigned, person, site, settled} = solo.helpers;
+  recruitPrice, unassigned, person, site, settled, crew, hammerOf, holds, recruitPress, waitCamp} = solo.helpers;
 
 const roles = ['host', 'guest-1'];
 const sessionAllowanceMs = 120_000;
 const resetAllowanceMs = 20_000;
 // Recalibrated for a host and one guest (07-29, D-27): 1.4 x the slower of two measured LAN runs (6e1e755a, 1026ba1c),
-// rounded up to 10 000 ms with a 60 000 ms floor.
+// rounded up to 10 000 ms with a 60 000 ms floor. Row 37 of 261223-m4l measured `orders` again: 49.3 s, with the
+// new worker job in it.
 const caseAllowanceMs = {
   'camp.headless.lan.races': 60_000,
-  'camp.headless.lan.orders': 60_000,
+  'camp.headless.lan.orders': 70_000,
   'camp.headless.lan.spectator': 60_000,
 };
 
@@ -55,11 +56,11 @@ const concurrently = fns => Promise.all(fns.map(fn => fn()));
 
 // The public camp collections of one frame, after the privacy check every judged frame passes.
 function publicRow(row) {
-  const {Elapsed, Clock, Outcome, Explored, Portals, Rallies, Sites, Plants, Wildlife, People, Guards,
-    CampEvents} = row.survivors.World;
+  const {Elapsed, Clock, Outcome, Explored, Portals, Rallies, Sites, Plants, Wildlife, People, Guards, CampEvents,
+    Works} = row.survivors.World;
   assert(!privateMembers.test(JSON.stringify(row.survivors.World)), 'private member in the public world');
   return {frame: row.frame, camp: row.survivors.Views.camp ? true : false, survivors: {World: {Elapsed, Clock,
-    Outcome, Explored, Portals, Rallies, Sites, Plants, Wildlife, People, Guards, CampEvents}}};
+    Outcome, Explored, Portals, Rallies, Sites, Plants, Wildlife, People, Guards, CampEvents, Works}}};
 }
 
 // Waits until every peer holds a frame at one common host Elapsed after now, then compares the public camp
@@ -129,34 +130,13 @@ async function races(state) {
   }
   const results = [];
   const convergences = [await converge(state, peers, 'after withdrawals')];
-  // The host fills the fireside to one place below its limit.
-  const recruits = [];
-  for (let index = 0; index < 8; index++) {
-    const camp = header(current(host));
-    if (camp.Fireside >= camp.FiresideLimit - 1) break;
-    recruits.push((await campAction(state, host, 'camp-recruit', {Price: recruitPrice(config)}, 'Accepted'))
-      .runAction);
-    await sample(state, host, row => header(row).Fireside === camp.Fireside + 1, 'fireside grows');
-  }
-  const filled = header(current(host));
-  // Race 1: the host and guest-1 recruit for the last fireside place. Both racers send the wire request (07-29
-  // 1E-WR-02): a panel press races badly, because the host's local commit can disable guest-1's Recruit before its
-  // press is processed, which submits nothing; the panel purchase is covered by camp.headless.sales.
   const g1 = byRole['guest-1'];
-  for (const peer of [host, g1]) {
-    await openCamp(state, peer);
-    await campTab(state, peer, 'People');
-  }
-  let before = carried([host, g1]);
-  const fireside = await concurrently([host, g1].map(peer => () => campAction(state, peer, 'camp-recruit',
-    {Price: recruitPrice(config)})));
-  let after = await settle(state, [host, g1].map((peer, index) => ({peer, result: fireside[index]})));
-  results.push(judgeRace({name: 'fireside', win: ['Accepted'], lose: ['FiresideFull'], price: recruitPrice(config)},
-    [host, g1].map((peer, index) => ({role: peer.role, status: fireside[index].runAction.status})), before, after));
-  convergences.push(await converge(state, peers, 'fireside'));
-  // Race 2 (before any role change, so no assigned survivor's food upkeep moves stash meat, D-26): guest-1 holds meat
+  for (const peer of [host, g1]) await openCamp(state, peer);
+  // Race 1 (before any job change, so no assigned survivor's food upkeep moves stash meat, D-26): guest-1 holds meat
   // at Max while the host sells three; the live clamp lowers guest-1's quantity, then both send the sale of the rest
-  // over the wire together (1E-WR-02) and the stale one is refused with StaleQuote.
+  // over the wire together (1E-WR-02) and the stale one is refused with StaleQuote. Every racer sends the wire
+  // request: a panel press races badly, because the host's local commit can disable the button of guest-1 before its
+  // press is processed, which submits nothing; the panel purchases are covered by camp.headless.sales.
   const meatPrice = config.food.food.find(entry => entry.itemRef === 'IT-10').salePrice;
   await campTab(state, g1, 'Food');
   await activate(state, g1, campContent + 'Food_IT-10');
@@ -183,11 +163,11 @@ async function races(state) {
   assert.equal(clamped.runAction?.sequence ?? 0, heldSequence, 'guest-1 submitted nothing');
   await activate(state, host, campContent + 'QuantityMax');
   await sample(state, host, row => row.campWindow?.Quantity === stock - 3, 'host meat at Max');
-  before = carried([host, g1]);
+  let before = carried([host, g1]);
   const rest = stock - 3;
   const sale = await concurrently([host, g1].map(peer => () => campAction(state, peer, 'camp-sell',
     {Food: 'IT-10', Quantity: rest, UnitPrice: meatPrice})));
-  after = await settle(state, [host, g1].map((peer, index) => ({peer, result: sale[index]})));
+  let after = await settle(state, [host, g1].map((peer, index) => ({peer, result: sale[index]})));
   results.push(judgeRace({name: 'stale-sale', win: ['Accepted'], lose: ['StaleQuote'], price: 0},
     [host, g1].map((peer, index) => ({role: peer.role, status: sale[index].runAction.status})), before, after));
   const loser = [host, g1][sale.findIndex(entry => entry.runAction.status !== 'Accepted')];
@@ -198,21 +178,51 @@ async function races(state) {
   // The stash money observes every sold unit: the host's three, then the winner's rest (07-29 2R2-IN-04).
   assert.equal(stashAfter - stashBefore, stock * meatPrice, 'stash money rises by all the sold meat');
   convergences.push(await converge(state, peers, 'stale sale'));
-  // Race 3: host and guest-1 assign the same survivor at the main building.
-  const target = await sample(state, host, row => unassigned(row).some(entry => entry.AtMainBuilding
-    && !entry.ControllerSlot && eligibility(row, 'camp-role', entry.Id + '/gatherer')?.Status === 'Accepted'
-    && eligibility(current(g1), 'camp-role', entry.Id + '/gatherer')?.Status === 'Accepted'),
-  'one survivor both can assign');
-  const survivor = unassigned(target).find(entry => entry.AtMainBuilding && !entry.ControllerSlot
-    && eligibility(current(g1), 'camp-role', entry.Id + '/gatherer')?.Status === 'Accepted').Id;
+  // Race 2: host and guest-1 give the worker job to the same unemployed survivor.
+  const accepts = (row, id) => eligibility(row, 'camp-role', id + '/worker')?.Status === 'Accepted';
+  const target = await sample(state, host, row => unassigned(row).some(entry => accepts(row, entry.Id)
+    && accepts(current(g1), entry.Id)), 'one survivor both can assign');
+  const survivor = unassigned(target).find(entry => accepts(target, entry.Id) && accepts(current(g1), entry.Id)).Id;
   before = carried([host, g1]);
   const role = await concurrently([host, g1].map(peer => () => campAction(state, peer, 'camp-role',
-    {Survivor: survivor, Role: 'gatherer', Price: rolePrice(config, 'gatherer')})));
+    {Survivor: survivor, From: 'unassigned', Role: 'worker', Price: rolePrice(config, 'worker')})));
   after = await settle(state, [host, g1].map((peer, index) => ({peer, result: role[index]})));
-  results.push(judgeRace({name: 'role', win: ['Accepted'], lose: ['NotEligible'], price: rolePrice(config,
-    'gatherer')}, [host, g1].map((peer, index) => ({role: peer.role, status: role[index].runAction.status})),
+  results.push(judgeRace({name: 'role', win: ['Accepted'], lose: ['JobChanged'], price: rolePrice(config,
+    'worker')}, [host, g1].map((peer, index) => ({role: peer.role, status: role[index].runAction.status})),
   before, after));
   convergences.push(await converge(state, peers, 'role'));
+  // A new camp is full. The host adds two workers to the one of the race, and the three upgrade the main building,
+  // which gives two more places. The host then takes one, so one place is left.
+  const helpers = await crew(state, host, config, config.jobs.work.maximumWorkers - 1);
+  await waitCamp(state, host, row => holds(row, survivor, hammerOf(config)), 'the worker of the race holds a hammer',
+    {limitMs: 60_000});
+  const full = header(current(host));
+  assert.equal(full.Population, full.PopulationCap, 'a new camp is full');
+  const main2 = tierOf(config, 'main-2');
+  await campAction(state, host, 'camp-upgrade', {Site: 'main', Price: main2.price}, 'Accepted');
+  await waitCamp(state, host, row => site(row, 'main')?.Tier === 2 && header(row)?.PopulationCap === main2.places,
+    'main tier 2', {limitMs: 180_000});
+  const recruits = [];
+  while (header(current(host)).Population < main2.places - 1) {
+    const {Population} = header(current(host));
+    recruits.push((await campAction(state, host, 'camp-recruit', {Price: recruitPrice(config)}, 'Accepted'))
+      .runAction);
+    await sample(state, host, row => header(row)?.Population === Population + 1, 'the population grows');
+  }
+  for (const peer of [host, g1]) {
+    await sample(state, peer, row => header(row)?.PopulationCap === main2.places
+      && header(row).Population === main2.places - 1, peer.role + ' sees one free place');
+  }
+  const filled = header(current(host));
+  convergences.push(await converge(state, peers, 'one free place'));
+  // Race 3: the host and guest-1 recruit for the last free place.
+  before = carried([host, g1]);
+  const places = await concurrently([host, g1].map(peer => () => campAction(state, peer, 'camp-recruit',
+    {Price: recruitPrice(config)})));
+  after = await settle(state, [host, g1].map((peer, index) => ({peer, result: places[index]})));
+  results.push(judgeRace({name: 'places', win: ['Accepted'], lose: ['PopulationLimit'], price: recruitPrice(config)},
+    [host, g1].map((peer, index) => ({role: peer.role, status: places[index].runAction.status})), before, after));
+  convergences.push(await converge(state, peers, 'places'));
   // Race 4: host and guest-1 order right.wall.1 together, each standing at the wall with its site panel open; both
   // send the wire request (1E-WR-02: the accepted order removes the losing panel's priced button).
   for (const peer of [host, g1]) await closeCamp(state, peer);
@@ -237,10 +247,10 @@ async function races(state) {
   const ledgerRows = frames.rows;
   const counts = Object.fromEntries(['Recruited', 'JobAssigned', 'SaleProceeds', 'OrderAccepted']
     .map(kind => [kind, eventsOf(ledgerRows, kind).length]));
-  assert.deepEqual(counts, {Recruited: recruits.length + 1, JobAssigned: 1, SaleProceeds: 2, OrderAccepted: 1},
-    'one committed event per accepted request');
-  return evidence(state, 'camp.headless.lan.races', peers, {identity, withdrawn, recruits, filled, results,
-    clamp: {stock, held: held.campWindow, clamped: clamped.campWindow}, corrected: corrected.campWindow,
+  assert.deepEqual(counts, {Recruited: recruits.length + 1, JobAssigned: helpers.length + 1, SaleProceeds: 2,
+    OrderAccepted: 2}, 'one committed event per accepted request');
+  return evidence(state, 'camp.headless.lan.races', peers, {identity, withdrawn, helpers, recruits, full, filled,
+    results, clamp: {stock, held: held.campWindow, clamped: clamped.campWindow}, corrected: corrected.campWindow,
     stash: [stashBefore, stashAfter], counts, convergences, steps: state.steps});
 }
 
@@ -264,6 +274,9 @@ async function orders(state) {
     await toMain(state, peer);
     withdrawn[peer.role] = await withdraw(state, peer, 1);
   }
+  // The host pays three workers, who fetch their hammers before the first order.
+  const workers = await crew(state, host, config);
+  const wages = workers.length * rolePrice(config, 'worker');
   const convergences = [];
   // guest-1 buys the wall; the host steps until it completes, and both peers see the same frame.
   await standAt(state, g1, wall + 500, wall + 2500, 'guest-1 at ' + wallId);
@@ -282,11 +295,11 @@ async function orders(state) {
   convergences.push(await converge(state, peers, 'frame in progress'));
   await closeSite(state, g1);
   await standAt(state, g1, 18_000, 20_000, 'guest-1 west of the wall');
-  const built = await solo.helpers.waitCamp(state, host, row => site(row, wallId)?.State === 'Completed',
+  const built = await waitCamp(state, host, row => site(row, wallId)?.State === 'Completed',
     wallId + ' completed', {limitMs: 120_000});
   convergences.push(await converge(state, peers, 'wall completed'));
   const shots = await volley(state, host, wallId, 3, allWest(22_000), 'three shots');
-  const damaged = await solo.helpers.waitCamp(state, host, row => site(row, wallId)?.Health === tier.maximumHealth
+  const damaged = await waitCamp(state, host, row => site(row, wallId)?.Health === tier.maximumHealth
     - 3 * damage, 'wall damaged', {limitMs: 10_000});
   // The host first sends camp-repair from the main building (out of reach) and pays nothing. Then the host and
   // guest-1 stand at the wall and send camp-repair together. A panel press races badly with a wire request: the
@@ -318,7 +331,7 @@ async function orders(state) {
   const working = current(host);
   const mid = await volley(state, host, wallId, 1, allWest(wall), 'mid-repair shot');
   convergences.push(await converge(state, peers, 'mid-repair arrow'));
-  const closed = await solo.helpers.waitCamp(state, host, row => site(row, wallId)?.Order === null
+  const closed = await waitCamp(state, host, row => site(row, wallId)?.Order === null
     && site(row, wallId).Health === tier.maximumHealth, 'repair closed', {limitMs: 120_000});
   convergences.push(await converge(state, peers, 'repair closed'));
   frames();
@@ -340,11 +353,11 @@ async function orders(state) {
   const finalStash = header(await sample(state, host, row => typeof header(row)?.StashMoney === 'number',
     'final stash')).StashMoney;
   const purses = peers.reduce((total, peer) => total + money(current(peer)), 0);
-  assert.equal(finalStash + purses, openingStash + openingPurses - tier.price - tier.repairFee,
+  assert.equal(finalStash + purses, openingStash + openingPurses - wages - tier.price - tier.repairFee,
     'carried money plus stash money');
-  return evidence(state, 'camp.headless.lan.orders', peers, {identity, withdrawn, build: {status: build.status,
-    notice: notice.campWindow,
-    charged}, built: site(built, wallId), shots, damaged: site(damaged, wallId), race,
+  return evidence(state, 'camp.headless.lan.orders', peers, {identity, withdrawn, workers, wages,
+    build: {status: build.status, notice: notice.campWindow, charged}, built: site(built, wallId),
+    shots, damaged: site(damaged, wallId), race,
   host: {status: far.runAction.status, purse: [purseFar, farAfter]}, mid, closed: site(closed, wallId),
   completion: completions[0], money: {openingStash, finalStash, purses}, convergences, steps: state.steps});
 }
@@ -376,7 +389,7 @@ async function spectator(state) {
   const shots = [];
   while (!corpseOf(current(host), victim)) {
     assert(shots.length < 10, 'guest-1 dies within ten arrows');
-    await solo.helpers.waitCamp(state, host, clear, 'nobody between the pair and guest-1', {limitMs: 30_000});
+    await waitCamp(state, host, clear, 'nobody between the pair and guest-1', {limitMs: 30_000});
     shots.push((await shoot(state, host, victim)).runAction);
     await step(state, host, solo.NearStepMs, 'arrow flight');
     await step(state, host, solo.MeleeStepMs, 'bow interval');
@@ -404,13 +417,13 @@ async function spectator(state) {
   deadRows();
   deadRows.stop();
   assert(deadRows.rows.every(row => !row.campWindow?.Open && !row.survivors.Views.camp), 'E while dead stays closed');
-  // The host recruits meanwhile, and both peers converge on the new People row.
+  // The host recruits meanwhile: the death of guest-1 freed the only place of the full camp. Both peers converge on
+  // the new People row.
   await toMain(state, host);
   await openCamp(state, host);
   await campTab(state, host, 'People');
   const before = world(current(host)).People.map(entry => entry.Id);
-  const recruit = await press(state, host, campContent + 'RecruitButton', 'camp-recruit', 'host recruit');
-  assert.equal(recruit.status, 'Accepted');
+  const recruit = await recruitPress(state, host);
   const added = await sample(state, host, row => world(row).People.length === before.length + 1, 'the new survivor');
   const newcomer = world(added).People.find(entry => !before.includes(entry.Id)).Id;
   for (const peer of peers) {

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
+using KingdomZombies.Core.Camp.Clock;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.World;
@@ -108,7 +109,8 @@ internal static class CampSiteOrders
 
     /// <summary>
     /// Accrues a living structure's Construction, Upgrade or Rebuild order from its counted workers, capped at the
-    /// work total, and completes it when the total is reached (an upgrade only on a completed structure).
+    /// work total, and completes it when the total is reached (an upgrade only on a completed structure). Only the
+    /// daylight of the step counts, inside the camp borders too, because nobody works at night (specification 17.9).
     /// </summary>
     private static CampBundle Accrue(CampBundle candidate, CampInterval interval, string id)
     {
@@ -124,8 +126,7 @@ internal static class CampSiteOrders
                 kind: CampActivityKind.Building, x: structure.X,
                 reachSubunits: ReachSubunits(definitions: definitions, world: candidate.World, structure: structure));
         decimal done = Math.Min(val1: total, val2: order.WorkDone
-                + (workers.Length * WorkMilliseconds(candidate: candidate, interval: interval, x: structure.X)
-                        / 1000));
+                + (workers.Length * RunCampClock.Daylight(state: candidate.Camp.Clock, interval: interval) / 1000));
         if (done == total && (order.Kind != SiteOrderKind.Upgrade || defense.Completed))
         {
             return Complete(candidate: candidate, interval: interval, structure: structure, defense: defense);
@@ -145,7 +146,7 @@ internal static class CampSiteOrders
 
     /// <summary>
     /// Repairs a living, completed structure under a paid Repair order: the counted Repairing workers restore the
-    /// configured health per worker-second of working time up to the Defense maximum, WorkDone counts those
+    /// configured health per worker-second of daylight up to the Defense maximum, WorkDone counts those
     /// worker-seconds and Contributors the counted workers. Damage already applied in this step is covered by the
     /// same fee, and the order closes once at full health with one OrderCompleted. The tick has no money path.
     /// </summary>
@@ -162,7 +163,7 @@ internal static class CampSiteOrders
         ImmutableArray<string> workers = Contributors(candidate: candidate, definitions: definitions, targetId: id,
                 kind: CampActivityKind.Repairing, x: structure.X,
                 reachSubunits: ReachSubunits(definitions: definitions, world: candidate.World, structure: structure));
-        decimal seconds = workers.Length * WorkMilliseconds(candidate: candidate, interval: interval, x: structure.X)
+        decimal seconds = workers.Length * RunCampClock.Daylight(state: candidate.Camp.Clock, interval: interval)
                 / 1000;
         decimal health = Math.Min(val1: maximum, val2: defense.Health
                 + (definitions.Camp.Structures.RepairHealthPerWorkerSecond * seconds));

@@ -54,7 +54,8 @@ internal static class GatherDuty
     }
 
     /// <summary>
-    /// One gatherer's decision over the step candidate, with capacity checks cached per food and cargo.
+    /// One gatherer's decision over the step candidate. The answer whether a food fits is remembered
+    /// (<see cref="CampTrials"/>), so the trial runs again only when something changed.
     /// </summary>
     private sealed class Trip
     {
@@ -78,7 +79,7 @@ internal static class GatherDuty
             {
                 (CampBundle deposited, CampActivity left) = RunCampPolicy.Deposit(candidate: _bundle,
                         definitions: _context.Interval.Definitions, activity: activity);
-                Use(bundle: deposited);
+                _bundle = deposited;
                 return left.Cargo.IsEmpty
                         ? Next(activity: left, continuing: false) ?? Idle(activity: left)
                         : Idle(activity: left);
@@ -92,7 +93,7 @@ internal static class GatherDuty
         {
             CampPlant? plant = _bundle.Camp.Resources.Plants.FirstOrDefault(predicate: row =>
                     StringComparer.Ordinal.Equals(x: row.Id, y: activity.TargetId));
-            return plant is not null && plant.Stock > 0 && Fits(food: plant.Food, cargo: activity.Cargo)
+            return plant is not null && plant.Stock > 0 && Fits(food: plant.Food, activity: activity)
                     && Allowed(targetX: plant.X)
                     ? Gathering(activity: activity, plant: plant)
                     : Next(activity: activity, continuing: true);
@@ -100,7 +101,8 @@ internal static class GatherDuty
 
         /// <summary>
         /// Chooses what follows: nothing new at night, cargo first on a new trip, then the nearest open permitted
-        /// plant that fits, then delivery of any cargo; null keeps an Idle record unchanged.
+        /// plant that fits, then delivery of any cargo, then the walk that makes room for a plant that does not fit
+        /// (<see cref="PackRoom"/>); null keeps an Idle record unchanged.
         /// </summary>
         internal CampPolicyOutcome? Next(CampActivity activity, bool continuing)
         {
@@ -116,43 +118,53 @@ internal static class GatherDuty
                 return Delivering(activity: activity);
             }
 
-            if (Choose(cargo: activity.Cargo) is { } plant)
+            if (Choose(activity: activity) is { } plant)
             {
                 return Gathering(activity: activity, plant: plant);
             }
 
             return cargo && Allowed(targetX: StashX()) ? Delivering(activity: activity)
-                    : idle ? null : Idle(activity: activity);
+                    : Room(activity: activity) ?? (idle ? null : Idle(activity: activity));
         }
 
         private readonly CampPolicyContext _context;
         private readonly RunSurvivor _survivor;
         private readonly decimal _x;
-        private readonly Dictionary<(string Food, ImmutableArray<long> Cargo), bool> _fits = [];
         private CampBundle _bundle;
 
-        private void Use(CampBundle bundle)
+        /// <summary>
+        /// Gives the walk that makes room for the food of the nearest open, permitted plant, when no plant fits and
+        /// the gatherer has no goods to bring first. Null without such a plant and when nothing helps.
+        /// </summary>
+        private CampPolicyOutcome? Room(CampActivity activity)
         {
-            if (!ReferenceEquals(objA: bundle, objB: _bundle))
-            {
-                _bundle = bundle;
-                _fits.Clear();
-            }
+            return activity.Cargo.IsEmpty
+                    && Open().FirstOrDefault(predicate: plant => Allowed(targetX: plant.X)) is { } wanted
+                    ? PackRoom.Plan(context: _context with { Candidate = _bundle }, survivor: _survivor,
+                            activity: activity, goods: "food " + wanted.Food, fits: freed => Taken(
+                                    bundle: _bundle.WithInventory(inventory: freed), food: wanted.Food,
+                                    cargo: [])).Walk
+                    : null;
+        }
+
+        /// <summary>Picks the nearest open, permitted plant that fits.</summary>
+        private CampPlant? Choose(CampActivity activity)
+        {
+            return Open().FirstOrDefault(predicate: plant => Fits(food: plant.Food, activity: activity)
+                    && Allowed(targetX: plant.X));
         }
 
         /// <summary>
-        /// Picks the nearest open, permitted plant that fits, ties by ordinal ID. A plant is open when its stock
-        /// minus the other gatherers already targeting it is above 0; earlier survivors in ordinal ID order have
-        /// already written their targets into the bundle, so a lower ID claims first.
+        /// Lists the open plants, the nearest first, ties by ordinal ID. A plant is open when its stock minus the
+        /// other gatherers already targeting it is above 0; earlier survivors in ordinal ID order have already
+        /// written their targets into the bundle, so a lower ID claims first.
         /// </summary>
-        private CampPlant? Choose(ImmutableArray<long> cargo)
+        private IEnumerable<CampPlant> Open()
         {
             return _bundle.Camp.Resources.Plants
                     .Where(predicate: plant => plant.Stock - Claims(plantId: plant.Id) > 0)
                     .OrderBy(keySelector: plant => Math.Abs(value: plant.X - _x))
-                    .ThenBy(keySelector: plant => plant.Id, comparer: StringComparer.Ordinal)
-                    .FirstOrDefault(predicate: plant => Fits(food: plant.Food, cargo: cargo)
-                            && Allowed(targetX: plant.X));
+                    .ThenBy(keySelector: plant => plant.Id, comparer: StringComparer.Ordinal);
         }
 
         /// <summary>Counts the other survivors whose activity is Gathering at the plant.</summary>
@@ -170,22 +182,29 @@ internal static class GatherDuty
 
         /// <summary>
         /// Is true when one unit of the food fits the survivor's carried storage now, topping up only a cargo stack
-        /// (the collection rule of RunCampResources.Plants). Nothing fits into a broken inventory: an
-        /// earlier deposit of this pass is not checked before the end of the step.
+        /// (the collection rule of RunCampResources.Plants). Besides the things and the cargo of the gatherer, the
+        /// answer depends only on whether the run can still give a new item an id.
         /// </summary>
-        private bool Fits(string food, ImmutableArray<long> cargo)
+        private bool Fits(string food, CampActivity activity)
         {
-            if (!_fits.TryGetValue(key: (food, cargo), value: out bool fits))
-            {
-                RunDefinitions definitions = _context.Interval.Definitions;
-                fits = _bundle.Inventory.IsValidFor(definitions: definitions, population: _bundle.Population)
-                        && RunStash.FitsNewCarried(inventory: _bundle.Inventory, definitions: definitions,
-                                population: _bundle.Population, survivorId: _survivor.Id, definitionId: food,
-                                topUp: cargo);
-                _fits[(food, cargo)] = fits;
-            }
+            RunInventory inventory = _bundle.Inventory;
+            string question = inventory.NextItemId == long.MaxValue ? "gather without a new id " : "gather ";
+            return _context.Interval.Trials.Ask(context: _context with { Candidate = _bundle }, survivor: _survivor,
+                    activity: activity, question: question + food, trial: () => Taken(bundle: _bundle, food: food,
+                            cargo: activity.Cargo));
+        }
 
-            return fits;
+        /// <summary>
+        /// Tries it without a new inventory. Nothing fits into a broken inventory: an earlier deposit of this pass is
+        /// not checked before the end of the step.
+        /// </summary>
+        private bool Taken(CampBundle bundle, string food, ImmutableArray<long> cargo)
+        {
+            RunDefinitions definitions = _context.Interval.Definitions;
+            return bundle.Inventory.IsValidFor(definitions: definitions, population: bundle.Population)
+                    && RunStash.FitsNewCarried(inventory: bundle.Inventory, definitions: definitions,
+                            population: bundle.Population, survivorId: _survivor.Id, definitionId: food,
+                            topUp: cargo);
         }
 
         private bool Allowed(decimal targetX)

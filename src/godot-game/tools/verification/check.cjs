@@ -206,9 +206,20 @@ function reconcile(selected, results, context) {
   }
   return accepted.sort((a, b) => a.id.localeCompare(b.id, 'en'));
 }
+/** Ends a Windows process with all its descendants. True only when taskkill ran and says 0 (ended) or 128 (no such
+ * process: it has already ended). On a loaded machine one taskkill can miss its 3 seconds and end nothing, and one that
+ * ran can fail while the process lives, so it gets three tries. False when none of them worked. */
+function taskkill(pid, run = spawnSync) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { error, status } = run('taskkill.exe', ['/pid', String(pid), '/T', '/F'], { windowsHide: true, timeout: 3000 });
+    if (!error && (status === 0 || status === 128)) return true;
+  }
+  return false;
+}
 function killTree(child) {
   if (!child?.pid) return;
-  if (process.platform === 'win32') spawnSync('taskkill.exe', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, timeout: 3000 });
+  // Without its descendants is worse than with them, but a child that lives on would block the runner for ever.
+  if (process.platform === 'win32') { if (!taskkill(child.pid)) child.kill(); }
   else { try { process.kill(-child.pid, 'SIGKILL'); } catch {} }
 }
 async function command(executable, args, context, label, timeoutMs = 60_000, extra = {}) {
@@ -340,7 +351,7 @@ async function main(root, args) {
   console.log(`${status.toUpperCase()} ${accepted.length}/${selected.length} selected obligations; [summary](${path.relative(root, path.join(directory, 'summary.json')).replaceAll('\\', '/')})`);
   if (status !== 'pass') process.exitCode = 1;
 }
-module.exports = { reconcile, parse, select, fromListing, requireGroups, discover, snapshot, verifyReport, inside, command, killTree, main,
+module.exports = { reconcile, parse, select, fromListing, requireGroups, discover, snapshot, verifyReport, inside, command, taskkill, killTree, main,
   INPUTS, FLOORS, CONTROL };
 if (require.main === module) main(path.resolve(__dirname, '../../../..'), process.argv.slice(2)).catch(error => {
   console.error(`${error.diagnostic ?? 'CHECK_ERROR'}: ${error.message}`); process.exitCode = 1;

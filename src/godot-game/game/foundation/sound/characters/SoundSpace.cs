@@ -4,13 +4,14 @@ namespace KingdomZombies.Foundation.Sound.Characters;
 
 /// <summary>
 /// How loud a sound is at a distance. The listener is the middle of the view, so what stands in the middle of the
-/// picture is loudest and a sound goes silent one and a half screens away (a screen is 32 u wide). The sounds of the
-/// local survivor do not depend on the distance: the camera follows that survivor with a delay and stops at the map's
-/// edge, and their own steps must not wander because of it.
+/// picture is loudest and a sound goes silent one and a half screens away (a screen is 32 u wide). A sound with a
+/// reach other than 1 goes silent at that share of this distance: cloth sooner, the alarm bell much later. The sounds
+/// of the local survivor do not depend on the distance: the camera follows that survivor with a delay and stops at the
+/// map's edge, and their own steps must not wander because of it.
 /// </summary>
 internal static class SoundSpace
 {
-    /// <summary>The distance in subunits where every sound is silent.</summary>
+    /// <summary>The distance in subunits where a sound with the reach 1 is silent.</summary>
     internal const double Audible = 48_000;
 
     /// <summary>The width of the view in subunits, for the place between the left and the right speaker.</summary>
@@ -18,7 +19,7 @@ internal static class SoundSpace
 
     /// <summary>
     /// Gets the amplitude from 0 to 1 at a distance in subunits. <paramref name="reach"/> below 1 makes a quiet
-    /// sound, such as cloth, fade out sooner.
+    /// sound, such as cloth, fade out sooner; above 1 it lets the alarm bell carry farther.
     /// </summary>
     internal static double Loudness(double distance, double reach, bool own)
     {

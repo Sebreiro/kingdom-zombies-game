@@ -5,8 +5,9 @@ using Interaction = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 namespace KingdomZombies.Foundation.Camp;
 
 /// <summary>
-/// The camp window's action request lifetime: the one guest request still waiting for its action result and the last
-/// result of each tab. A window or site panel close clears both through <see cref="Clear"/>.
+/// The camp window's action request lifetime: the one guest request still waiting for its action result, the last
+/// result of each tab and the last accepted request of each kind. A window or site panel close clears them all
+/// through <see cref="Clear"/>.
 /// </summary>
 internal sealed class CampWindowRequests
 {
@@ -62,25 +63,45 @@ internal sealed class CampWindowRequests
                 && (!outcome.Accepted || now < outcome.At + Interaction.NoticeMilliseconds) ? outcome : null;
     }
 
+    /// <summary>
+    /// Gets the last accepted request of a kind, or null. It is no notice: <see cref="Dismiss"/> leaves it, so a
+    /// guest still knows what the host accepted while its world is behind. The next accepted request of the kind
+    /// replaces it and <see cref="Clear"/> drops it.
+    /// </summary>
+    internal CampWindowOutcome? Accepted(string kind)
+    {
+        return _accepted.GetValueOrDefault(key: kind);
+    }
+
     /// <summary>Clears the tab's result: every interaction in that tab calls it first.</summary>
     internal void Dismiss(CampWindowTab tab)
     {
         _ = _results.Remove(key: tab);
     }
 
-    /// <summary>Clears the request in flight and every stored result, as a window or site panel close does.</summary>
+    /// <summary>
+    /// Clears the request in flight, every stored result and every accepted request, as a window or site panel close
+    /// does.
+    /// </summary>
     internal void Clear()
     {
         InFlight = null;
         _results.Clear();
+        _accepted.Clear();
     }
 
     private const string PendingStatus = "Pending";
     private readonly Dictionary<CampWindowTab, CampWindowOutcome> _results = [];
+    private readonly Dictionary<string, CampWindowOutcome> _accepted = new(comparer: StringComparer.Ordinal);
 
     private CampWindowOutcome Store(CampWindowOutcome outcome)
     {
         _results[outcome.Submission.Tab] = outcome;
+        if (outcome.Accepted)
+        {
+            _accepted[outcome.Submission.Terms.Kind] = outcome;
+        }
+
         return outcome;
     }
 }

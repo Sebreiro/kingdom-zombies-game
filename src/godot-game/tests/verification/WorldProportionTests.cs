@@ -151,7 +151,8 @@ public sealed class WorldProportionTests
     /// <summary>
     /// TopPixels measures the tallest drawn layer: the composed hall 62, tier 1's crates 14, a main frame 88 at the
     /// hall scale, tier 3 rubble 88 as one layer at (-80, -88), tier 1 rubble 11 (its crates' rubble at the prop
-    /// scale); wall and tower parts keep one layer at 2 world px per art px about their DT-10 anchor.
+    /// scale); wall and tower parts keep one layer at 2 world px per art px about their DT-10 anchor, and the
+    /// barracks, the sawmill and the workshop have one layer at 1 world px per art px about their own anchor.
     /// </summary>
     [Fact]
     public void TopPixels_MeasuresTheTallestDrawnLayer()
@@ -172,9 +173,12 @@ public sealed class WorldProportionTests
         Near(actual: single.Y, expected: -88);
         art.TopPixels(site: ruin).ShouldBe(expected: 88);
         art.TopPixels(site: MainRow(tier: 1, state: "Destroyed", health: 0)).ShouldBe(expected: 11);
-        foreach (string kind in new[] { "Wall", "Tower" })
+        foreach ((string kind, int levels, int scale) in new[]
         {
-            foreach (int tier in new[] { 1, 2, 3 })
+            ("Wall", 3, 2), ("Tower", 3, 2), ("Barracks", 3, 1), ("Sawmill", 3, 1), ("Workshop", 1, 1),
+        })
+        {
+            for (int tier = 1; tier <= levels; tier++)
             {
                 CampCueSite site = MainRow(tier: tier, state: "Completed", health: 1000) with
                 {
@@ -182,12 +186,13 @@ public sealed class WorldProportionTests
                     Id = kind,
                 };
                 CampArtPart part = art.Structure(site: site).ShouldNotBeNull();
-                Layer layer = CampArtLayout.Layers(model: art.Model, part: part).ShouldHaveSingleItem();
+                ImmutableArray<Layer> layers = CampArtLayout.Layers(model: art.Model, part: part);
+                Layer layer = kind is "Wall" or "Tower" ? layers[0] : layers.ShouldHaveSingleItem();
                 int height = art.Region(pack: part.Pack, key: part.Key).ShouldNotBeNull().Height;
-                Near(actual: layer.Scale, expected: 2);
-                Near(actual: layer.X, expected: -part.AnchorX * 2);
-                Near(actual: layer.Y, expected: -part.AnchorY * 2);
-                art.TopPixels(site: site).ShouldBe(expected: height * 2);
+                Near(actual: layer.Scale, expected: scale);
+                Near(actual: layer.X, expected: -part.AnchorX * scale);
+                Near(actual: layer.Y, expected: -part.AnchorY * scale);
+                art.TopPixels(site: site).ShouldBe(expected: height * scale);
             }
         }
     }
@@ -195,7 +200,7 @@ public sealed class WorldProportionTests
     /// <summary>
     /// The wall and tower art is authored for the right side of the camp, looking away from it. A left wall or tower
     /// is the same part mirrored about its ground anchor in every state (marker, frame, tier and ruin), so it looks
-    /// away from the camp as well; a right one and the main building are drawn as authored.
+    /// away from the camp as well; a right one, the main building and the camp buildings are drawn as authored.
     /// </summary>
     [Fact]
     public void Structures_OnTheLeft_AreDrawnMirrored()
@@ -217,18 +222,24 @@ public sealed class WorldProportionTests
                 right.Mirrored.ShouldBeFalse(customMessage: detail);
                 (left.Key, left.AnchorX, left.AnchorY, left.Mirrored).ShouldBe(
                         expected: (right.Key, right.AnchorX, right.AnchorY, true), customMessage: detail);
-                Layer authored = CampArtLayout.Layers(model: art.Model, part: right).ShouldHaveSingleItem();
-                Layer mirrored = CampArtLayout.Layers(model: art.Model, part: left).ShouldHaveSingleItem();
-                authored.Mirrored.ShouldBeFalse(customMessage: detail);
-                mirrored.Mirrored.ShouldBeTrue(customMessage: detail);
-                Near(actual: mirrored.X, expected: -(authored.X + authored.Width));
-                Near(actual: mirrored.Y, expected: authored.Y);
-                Near(actual: mirrored.Width, expected: authored.Width);
-                Near(actual: mirrored.Scale, expected: authored.Scale);
+                ImmutableArray<Layer> away = CampArtLayout.Layers(model: art.Model, part: right);
+                ImmutableArray<Layer> flipped = CampArtLayout.Layers(model: art.Model, part: left);
+                flipped.Length.ShouldBe(expected: away.Length, customMessage: detail);
+                foreach ((Layer authored, Layer mirrored) in away.Zip(second: flipped))
+                {
+                    authored.Mirrored.ShouldBeFalse(customMessage: detail);
+                    mirrored.Mirrored.ShouldBeTrue(customMessage: detail);
+                    Near(actual: mirrored.X, expected: -(authored.X + authored.Width));
+                    Near(actual: mirrored.Y, expected: authored.Y);
+                    Near(actual: mirrored.Width, expected: authored.Width);
+                    Near(actual: mirrored.Scale, expected: authored.Scale);
+                }
             }
         }
 
         Layers(art: art, tier: 2).Any(predicate: layer => layer.Mirrored).ShouldBeFalse();
+        art.Structure(site: Defense(kind: "Barracks", side: "Left", tier: 1, state: "Completed")).ShouldNotBeNull()
+                .Mirrored.ShouldBeFalse();
     }
 
     /// <summary>
@@ -359,7 +370,7 @@ public sealed class WorldProportionTests
         Layer fruit = CampArtLayout.Nodes(model: art.Model, ids: ["left.fruit.1.base"]).ShouldHaveSingleItem();
         (fruit.X, fruit.Y, fruit.Scale).ShouldBe(expected: (-352d, -208d, 2d));
         Layer portal = CampArtLayout.Nodes(model: art.Model, ids: ["right.portal.1.0", "right.portal.1.1"])[0];
-        (portal.X, portal.Y, portal.Scale).ShouldBe(expected: (1556d, -140d, 2d));
+        (portal.X, portal.Y, portal.Scale).ShouldBe(expected: (1556d, -136d, 2d));
         CampArtLayout.Nodes(model: art.Model, ids: []).ShouldBeEmpty();
     }
 

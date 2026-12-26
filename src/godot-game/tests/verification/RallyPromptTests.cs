@@ -925,7 +925,7 @@ public sealed class RallyPromptTests
 
     /// <summary>
     /// Both apple trees beside the walls and every other plant stand behind a banner, and every character stands in
-    /// front of it. An archer of a tower shares its layer and enters the world later, so it is in front too.
+    /// front of it. An archer of a tower shares its layer and has a later node of the world, so it is in front too.
     /// </summary>
     [Fact]
     public void Banner_AmongPlantsAndPeople_StandsBetweenThem()
@@ -937,8 +937,8 @@ public sealed class RallyPromptTests
                     customMessage: plant);
         }
 
-        CampArcher.Layer.ShouldBeGreaterThanOrEqualTo(expected: RallyFlag.Layer);
-        Math.Max(val1: CampArcher.Layer, val2: RallyFlag.Layer).ShouldBeLessThan(expected: Characters);
+        CampWorldLayer.Ground.ShouldBeGreaterThanOrEqualTo(expected: RallyFlag.Layer);
+        Math.Max(val1: CampWorldLayer.Ground, val2: RallyFlag.Layer).ShouldBeLessThan(expected: Characters);
     }
 
     /// <summary>A rally without a public row has no banner.</summary>
@@ -1100,7 +1100,7 @@ public sealed class RallyPromptTests
         solo.Start(host: false, read: SurvivorsLoadTests.Resource);
         solo.Update(elapsedMilliseconds: 0);
         FoundationSession session = SurvivorsPublicationTests.Session(coordinator: solo);
-        CampRecruitTests.Grow(session: session, count: 1, role: session.Definitions.InitialRole);
+        CampRecruitTests.Grow(session: session, count: 3, role: session.Definitions.InitialRole);
         long rally = RallyOrderTests.Offer(session: session).X;
         CampOrderTests.Seed(session: session, edit: root =>
         {

@@ -4,6 +4,7 @@ using System.IO;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Inspection;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Campaign.Surfaces;
@@ -11,6 +12,10 @@ namespace KingdomZombies.Foundation.Campaign.Surfaces;
 /// <summary>
 /// Loads the packed pictures of the campaign views once. Every part is checked at the start, so a broken pack fails
 /// there and not in the middle of a night. An error names the pack and the part.
+/// <para>
+/// The camp window that the inspection hub builds names this class through the outcome card. So every loaded resource
+/// goes through <see cref="HubResources.Keep"/>, which holds it while a hub is open and does nothing in the game.
+/// </para>
 /// </summary>
 internal sealed class CampaignArt : IDisposable
 {
@@ -139,7 +144,7 @@ internal sealed class CampaignArt : IDisposable
         _gateway.RequireThread();
         _packs.Add(key: pack, value: CampaignPack.Read(pack: pack, data: Bytes(pack: pack), size: path =>
         {
-            Texture2D atlas = ResourceLoader.Load<Texture2D>(path: path)
+            Texture2D atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(path: path))
                     ?? throw new InvalidDataException(message: "CAMPAIGN_ART_ATLAS " + pack + " " + path);
             _atlases.Add(key: pack, value: atlas);
             return (atlas.GetWidth(), atlas.GetHeight());

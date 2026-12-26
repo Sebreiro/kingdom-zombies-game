@@ -354,6 +354,7 @@ public sealed class CampCoherenceTests
         JsonElement request = JsonSerializer.SerializeToElement(value: new
         {
             Survivor = Changed,
+            From = "unassigned",
             Role = "gatherer",
             Price = 8,
         });
@@ -542,7 +543,7 @@ public sealed class CampCoherenceTests
     /// <summary>The pile the second idle hauler still walks to at the capture instant.</summary>
     internal const string FarPile = "far.pile";
 
-    /// <summary>The survivor whose job a paid camp-role purchase changes: the recruit.</summary>
+    /// <summary>The unemployed survivor whose job a paid camp-role purchase changes.</summary>
     internal const string Changed = "survivor-100";
 
     /// <summary>The survivor made a hunter mid-hunt.</summary>
@@ -611,7 +612,7 @@ public sealed class CampCoherenceTests
         (StructuresPath, Valuation(rebuild: 220, seconds: 50, valuation: 220, fee: 110),
                 Valuation(rebuild: 225, seconds: 50, valuation: 225, fee: 113)),
         (StructuresPath, "\"healthPerWorkerSecond\": 10,", "\"healthPerWorkerSecond\": 20,"),
-        (JobsPath, "\"price\": 12,", "\"price\": 13,"),
+        (JobsPath, "\"recruitment\": {\n    \"price\": 12,", "\"recruitment\": {\n    \"price\": 13,"),
         (JobsPath, "\"roleId\": \"gatherer\",\n      \"price\": 8,", "\"roleId\": \"gatherer\",\n      \"price\": 9,"),
     ];
 
@@ -634,7 +635,17 @@ public sealed class CampCoherenceTests
     /// <summary>The opening NPC survivors.</summary>
     internal static ImmutableArray<string> Opening { get; } =
     [
-        "survivor-02", "survivor-03", "survivor-04", "survivor-05", "survivor-06", "survivor-07", "survivor-08",
+        "survivor-02", "survivor-03", "survivor-04", "survivor-05", "survivor-06",
+    ];
+
+    /// <summary>
+    /// The workers of the populated camp, three for each of its four orders: the opening survivors, the recruit
+    /// survivor-07 and six of the grown survivors.
+    /// </summary>
+    internal static ImmutableArray<string> Builders { get; } =
+    [
+        .. Opening, "survivor-07", "survivor-09", "survivor-10", "survivor-11", "survivor-12", "survivor-13",
+        "survivor-14",
     ];
 
     /// <summary>The portals destroyed in every coherence source session.</summary>
@@ -701,7 +712,8 @@ public sealed class CampCoherenceTests
     /// <summary>
     /// Proves the camp is populated: 100 survivors with survivor-100, 26 guard slots, one order of each structure
     /// kind, a worker walking to its order, a Harvest row, a hunt, a haul with cargo and reservations, a living
-    /// animal and a carcass pile, a JobChanges marker, a DecidedAt, a future FoodAvailableAt, a receipt and an event.
+    /// animal and a carcass pile, a JobChanges marker, a DecidedAt, a future FoodAvailableAt, a receipt and an event,
+    /// and wood in the sawmill and a queued product on the bench of the workshop.
     /// </summary>
     internal static void Census(FoundationSession session)
     {
@@ -733,6 +745,8 @@ public sealed class CampCoherenceTests
         activities.ShouldContain(elementPredicate: row => row.DecidedAt != null);
         survivors.ShouldContain(elementPredicate: row => row.FoodAvailableAt > root.ElapsedMilliseconds);
         camp.Events.ShouldNotBeEmpty();
+        camp.Works.Stores.Single().Wood.ShouldBe(expected: 5);
+        camp.Works.Benches.Single().Queue.ShouldBe(expected: ["IT-04"]);
         session.CaptureRunSnapshot().Length.ShouldBeGreaterThan(expected: 0);
         Receipts(data: session.CaptureRunSnapshot()).Count.ShouldBeGreaterThan(expected: 0);
     }
@@ -843,9 +857,11 @@ public sealed class CampCoherenceTests
     }
 
     /// <summary>
-    /// Populates an authored camp: the opening dawn, 100 survivors, a tier-3 main building, eight tier-3 towers,
-    /// real purchases of every order kind, a recruit, a job change and a sale, a hunt, a haul, a hurt survivor and
-    /// Steps of at most 1 000 ms to a capture instant where a dispatched worker still walks.
+    /// Populates an authored camp: the opening dawn, a tier-3 main building, eight tier-3 towers, the three camp
+    /// buildings, 100 survivors, real purchases of every order kind, a recruit, a job change and a sale, a hunt, a
+    /// haul, a hurt survivor and Steps of at most 1 000 ms to a capture instant where a dispatched worker still walks.
+    /// The real recruit comes first, while the camp has a free place: the buildings hold 40 people, and the seeded
+    /// survivors go beyond that.
     /// </summary>
     internal static FoundationSession Populate(FoundationSession session)
     {
@@ -855,12 +871,14 @@ public sealed class CampCoherenceTests
         }
 
         Structures(session: session);
-        CampRecruitTests.Grow(session: session, count: 8, role: "unassigned");
+        Market(session: session);
+        CampRecruitTests.Grow(session: session, count: 9, role: "unassigned");
         CampRecruitTests.Grow(session: session, count: 30, role: "gatherer");
         CampRecruitTests.Grow(session: session, count: 27, role: "melee-warrior");
         CampRecruitTests.Grow(session: session, count: 26, role: "warrior-archer");
+        CampRecruitTests.Grow(session: session, count: 1, role: "unassigned");
         Outfit(session: session);
-        Market(session: session);
+        Hire(session: session);
         Wildlife(session: session);
         Steps(session: session, count: WorkSteps);
         Orders(session: session);
@@ -872,7 +890,11 @@ public sealed class CampCoherenceTests
         return session;
     }
 
-    /// <summary>Seeds every clearing cleared, the tier-3 main building, eight tier-3 towers and three walls.</summary>
+    /// <summary>
+    /// Seeds every clearing cleared, the tier-3 main building, eight tier-3 towers, three walls and the three camp
+    /// buildings, with wood in the sawmill and one product in work in the workshop. Nobody has a job there, so both
+    /// stay as they are.
+    /// </summary>
     private static void Structures(FoundationSession session)
     {
         CampSafetyTests.Seed(session: session, edit: root =>
@@ -892,6 +914,28 @@ public sealed class CampCoherenceTests
         CampRepairTests.Completed(session: session, id: "left.wall.2", tier: 1);
         CampRepairTests.Completed(session: session, id: "right.wall.1", tier: 1, health: 150);
         CampRepairTests.Destroyed(session: session, id: "right.wall.2", lastTier: 1);
+        CampRepairTests.Completed(session: session, id: "left.barracks.1", tier: 3);
+        CampRepairTests.Completed(session: session, id: "right.sawmill.1", tier: 1);
+        CampRepairTests.Completed(session: session, id: "right.workshop.1", tier: 1);
+        CampSafetyTests.Seed(session: session, edit: root =>
+        {
+            JsonObject works = CampSeamTests.Section(root: root, name: "Works");
+            works["Stores"] = JsonNode.Parse(json: """[{"Id":"right.sawmill.1","Wood":5,"WorkMilliseconds":400}]""");
+            works["Benches"] = JsonNode.Parse(json: """
+                    [{"SiteId":"right.workshop.1","Wood":4,"Queue":["IT-04"],"Work":250,"Products":[]}]
+                    """);
+        });
+    }
+
+    /// <summary>
+    /// Gives <see cref="Builders"/> the worker job and a hammer each. The stash of a new run has ten hammers, so two
+    /// more go in first.
+    /// </summary>
+    private static void Hire(FoundationSession session)
+    {
+        _ = Paged(session: session, definitionId: CampCrew.Hammer(definitions: session.Definitions), quantity: 1,
+                count: 2);
+        CampCrew.Workers(session: session, ids: [.. Builders]);
     }
 
     /// <summary>Takes the given number of 1 000 ms Steps.</summary>
@@ -908,10 +952,18 @@ public sealed class CampCoherenceTests
     {
         foreach (string id in Dressed)
         {
-            _ = CampReservesTests.Wear(session: session, survivorId: id, slot: "torso-clothing",
-                    definitionId: "IT-11");
-            _ = CampReservesTests.Wear(session: session, survivorId: id, slot: "legs", definitionId: "IT-12");
+            Dress(session: session, survivorId: id);
         }
+    }
+
+    /// <summary>
+    /// Dresses one grown survivor in a shirt and trousers. Their pockets are its only room for goods.
+    /// </summary>
+    private static void Dress(FoundationSession session, string survivorId)
+    {
+        _ = CampReservesTests.Wear(session: session, survivorId: survivorId, slot: "torso-clothing",
+                definitionId: "IT-11");
+        _ = CampReservesTests.Wear(session: session, survivorId: survivorId, slot: "legs", definitionId: "IT-12");
     }
 
     /// <summary>Submits a recruit and a food sale at the main building through the real camp command.</summary>
@@ -958,12 +1010,13 @@ public sealed class CampCoherenceTests
     }
 
     /// <summary>
-    /// Makes the recruit a hunter with its gear at the fire, then pays its change to gatherer and takes one Step, so
-    /// the obsolete gear keeps the JobChanges marker until the deposit.
+    /// Makes an unemployed survivor a hunter with its gear away from the stash, then pays its change to gatherer and
+    /// takes one Step. It still walks home with the bow, so it keeps the JobChanges marker until the deposit.
     /// </summary>
     private static void JobChange(FoundationSession session)
     {
-        _ = CampHuntTests.Hunter(session: session, survivorId: Changed, x: CampSafetyTests.FireX);
+        Dress(session: session, survivorId: Changed);
+        _ = CampHuntTests.Hunter(session: session, survivorId: Changed, x: -20_000);
         Role(session: session, survivor: Changed, role: "gatherer", price: 8, sequence: 100);
         session.Step(elapsedMilliseconds: 1000);
     }
@@ -977,6 +1030,7 @@ public sealed class CampCoherenceTests
         JsonElement request = JsonSerializer.SerializeToElement(value: new
         {
             Survivor = survivor,
+            From = CampRoleChangeTests.Held(session: session, survivor: survivor),
             Role = role,
             Price = price,
         });
@@ -987,6 +1041,7 @@ public sealed class CampCoherenceTests
     /// <summary>Makes a hunter mid-hunt, a carcass pile and a corpse pile an idle survivor hauls.</summary>
     private static void Wildlife(FoundationSession session)
     {
+        Dress(session: session, survivorId: HunterId);
         _ = CampHuntTests.Hunter(session: session, survivorId: HunterId, x: -35_000);
     }
 
@@ -1231,14 +1286,14 @@ public sealed class CampCoherenceTests
 
     /// <summary>
     /// Builds the E158 camp: 100 survivors, the opening ones made warriors and survivor-99 and survivor-100 the only
-    /// unassigned ones, both at the fire; equal rabbits, equal adjacent stacks, equal-term frames on left.wall.1 and
-    /// left.tower.1, and a dressed gatherer two thirds through a berry on left.berry.2.
+    /// workers, both at the fire with a hammer; equal rabbits, equal adjacent stacks, equal-term frames on
+    /// left.wall.1 and left.tower.1, and a dressed gatherer two thirds through a berry on left.berry.2.
     /// </summary>
     private static FoundationSession Twins(Func<string, int, byte[]?> read)
     {
         FoundationSession session = Source(read: read);
         session.Step(elapsedMilliseconds: 1000);
-        CampRecruitTests.Grow(session: session, count: 92, role: "melee-warrior");
+        CampRecruitTests.Grow(session: session, count: 94, role: "melee-warrior");
         CampRecruitTests.Assign(session: session, role: "melee-warrior", ids: [.. Opening]);
         _ = CampReservesTests.Wear(session: session, survivorId: Gatherer, slot: "torso-clothing",
                 definitionId: "IT-11");
@@ -1254,6 +1309,7 @@ public sealed class CampCoherenceTests
         }
 
         CampSafetyTests.Seed(session: session, edit: TwinRows);
+        CampRolesTests.NoUpgrades(session: session);
         CampHuntTests.Record(session: session, survivorId: Gatherer, kind: CampActivityKind.Gathering,
                 target: "left.berry.2", stage: 1);
         Adjacent(session: session);
@@ -1275,10 +1331,11 @@ public sealed class CampCoherenceTests
 
         foreach (string id in new[] { "survivor-99", "survivor-100" })
         {
-            CampSafetyTests.Survivor(root: root, id: id)["Role"] = "unassigned";
             CampSafetyTests.Move(root: root, id: id, x: CampSafetyTests.FireX);
             CampReservesTests.DropWalk(root: root, survivorId: id);
         }
+
+        CampCrew.Hire(root: root, ids: ["survivor-99", "survivor-100"]);
 
         CampSafetyTests.Survivor(root: root, id: Gatherer)["Role"] = "gatherer";
         CampSafetyTests.Move(root: root, id: Gatherer, x: -50_000);
@@ -1494,7 +1551,7 @@ public sealed class CampCoherenceTests
     {
         FoundationSession session = Source(read: Packaged);
         session.Step(elapsedMilliseconds: 1000);
-        CampRecruitTests.Grow(session: session, count: 92, role: "melee-warrior");
+        CampRecruitTests.Grow(session: session, count: 94, role: "melee-warrior");
         CampRecruitTests.Assign(session: session, role: "melee-warrior", ids: [.. Opening]);
         foreach (string id in new[] { "survivor-99", "survivor-100" })
         {
@@ -1547,13 +1604,16 @@ public sealed class CampCoherenceTests
     /// <summary>
     /// Builds the AC-44 camp from packaged content: a bought left.wall.1 frame at WorkDone 5 of 20, a bought
     /// left.clearing.1 at 10 of its total, a bought repair of right.wall.1 at Health 150 of 250, and a completed
-    /// right.wall.2 at its full 250; the player then waits at the main building.
+    /// right.wall.2 at its full 250; three workers have hammers, a level-2 main building has room for a recruit, and
+    /// the player then waits at the main building.
     /// </summary>
     private static FoundationSession Accepted()
     {
         FoundationSession session = Opened();
         CampSafetyTests.Seed(session: session, edit: root =>
                 CampSafetyTests.Clearing(root: root, id: "right.clearing.1")["Cleared"] = true);
+        CampCrew.Workers(session: session);
+        CampRepairTests.Completed(session: session, id: RunCampSites.MainId, tier: 2);
         CampRepairTests.Completed(session: session, id: "right.wall.1", tier: 1, health: 150);
         CampRepairTests.Completed(session: session, id: "right.wall.2", tier: 1);
         Buy(session: session, x: -25_000, kind: "camp-build", target: Wall, sequence: 1);
@@ -1624,12 +1684,13 @@ public sealed class CampCoherenceTests
         CampPaymentTests.Carried(session: session).ShouldBe(expected: money - 22);
     }
 
-    /// <summary>Submits the gatherer job for the new recruit survivor-09 at the given price.</summary>
+    /// <summary>Submits the gatherer job for the new recruit survivor-07 at the given price.</summary>
     private static (CampActionStatus, bool) Job(FoundationSession session, int price, long sequence)
     {
         JsonElement request = JsonSerializer.SerializeToElement(value: new
         {
-            Survivor = "survivor-09",
+            Survivor = "survivor-07",
+            From = "unassigned",
             Role = "gatherer",
             Price = price,
         });

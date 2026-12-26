@@ -450,6 +450,16 @@ test('HeadlessDriver_Budget_SumsSelectedCaseAllowances', () => {
   assert.throws(() => headless.budgetMs(['camp.headless.unknown']), /HEADLESS_BUDGET_CASE/);
 });
 
+test('HeadlessDriver_ArrowFlies_CountsOnlyTheArrowsOfTheStandIn', () => {
+  const {arrowFlies} = headless.helpers;
+  const row = (from, ...speeds) => ({survivors: {World: {Actors: [{Id: 'fixture.camp.ranged', X: from}],
+    Sites: [{Id: 'left.barracks.1', X: -6700}], Arrows: speeds.map((VelocityX, Id) => ({Id, VelocityX}))}}});
+  assert.equal(arrowFlies(row(-40_000), 'left.barracks.1'), false);
+  assert.equal(arrowFlies(row(-40_000, -23.8), 'left.barracks.1'), false, 'an arrow at the stand-in');
+  assert.equal(arrowFlies(row(-40_000, -23.8, 23.8), 'left.barracks.1'), true);
+  assert.equal(arrowFlies(row(40_000, -23.8), 'left.barracks.1'), true, 'the stand-in on the other side');
+});
+
 // The two-peer headless driver (07-27 Task 4; the host and guest-1 since 07-29 K-21, D-27): catalog order,
 // convergence and race judgments on fake frames.
 const lan = require('./camp-headless-lan.cjs');
@@ -482,6 +492,7 @@ function peerFrames(change = () => {}) {
       const World = {Elapsed: elapsed, Clock: {Day: 1, Night: false}, Outcome: null,
         Explored: [{Id: 'explored', Spans: [-120000, 24000]}], Portals: [{...portal}], Rallies: [{...rally}],
         Sites: [{...wall}], Plants: [], Wildlife: [], People: [{Id: 'survivor-02', Role: 'unassigned'}], Guards: [],
+        Works: [{Id: 'main', Inside: 0, Places: 6}],
         CampEvents: [{Id: 7, Kind: 'Payment', At: 900, Subject: 'survivor-04'}]};
       const row = {frame: index + 1, survivors: {World}};
       change(role, row);
@@ -504,10 +515,374 @@ test('Convergence_DifferentCampRows_FailClosed', () => {
     if (role === 'guest-2' && row.survivors.World.Elapsed === 1200) row.survivors.World.Sites[0].Health = 162;
   })), /CAMP_CONVERGENCE Sites/);
   assert.throws(() => convergence(peerFrames((role, row) => {
+    if (role === 'guest-3') row.survivors.World.Works[0].Inside = 1;
+  })), /CAMP_CONVERGENCE Works/);
+  assert.throws(() => convergence(peerFrames((role, row) => {
     if (role === 'guest-1') row.survivors.World.CampEvents = [];
   })), /CAMP_CONVERGENCE CampEvents/);
   assert.throws(() => convergence({host: peerFrames().host, 'guest-1': [{frame: 1, survivors: {World: {
     ...peerFrames().host[0].survivors.World, Elapsed: 5}}}]}), /CAMP_CONVERGENCE Elapsed/);
+});
+
+// The job list and the camp buildings of the headless drivers (row 31 of 261223-m4l), judged without a game.
+test('JobSteps_EveryChange_GoesThroughTheUnemployed', () => {
+  const {jobSteps} = headless.helpers;
+  assert.deepEqual(jobSteps('unassigned', 'worker'),
+    [{row: 'unassigned', line: 'worker', button: 'JobPlus_worker', role: 'worker'}]);
+  assert.deepEqual(jobSteps('worker', 'unassigned'),
+    [{row: 'worker', line: 'worker', button: 'JobMinus_worker', role: 'unassigned'}]);
+  assert.deepEqual(jobSteps('hunter', 'gatherer').map(entry => [entry.row, entry.button]),
+    [['hunter', 'JobMinus_hunter'], ['unassigned', 'JobPlus_gatherer']]);
+  assert.throws(() => jobSteps('hunter', 'hunter'), /CAMP_JOB_SAME hunter/);
+});
+
+test('HeadlessDrivers_JobControls_AreNodesOfTheGame', () => {
+  const [list, people, tab] = ['CampJobList.cs', 'CampPersonList.cs', 'CampPeopleTab.cs'].map(sourceFile);
+  for (const [source, names] of [[list, ['Jobs"', 'JobRows"', 'JobLine_"', 'JobRow_"', 'JobMinus_"', 'JobPlus_"']],
+    [people, ['JobPeople"', 'PeopleRows"', 'Survivor_"']], [tab, ['RecruitButton"']]]) {
+    for (const name of names) assert(source.includes('"' + name), name);
+  }
+  for (const file of ['camp-headless.cjs', 'camp-headless-lan.cjs', 'camp-solo.cjs', 'camp-lan.cjs']) {
+    const source = fs.readFileSync(path.join(__dirname, file), 'utf8');
+    assert.doesNotMatch(source,
+      /RosterRows|DetailBody|Fireside(?:Limit|Full|Count)|firesideCapacity|NotAtMainBuilding/, file);
+  }
+});
+
+test('HeadlessContent_CampBuildings_HaveSitePlacesAndTool', () => {
+  const {content, siteX, tierOf, barracksId, barracksPlaces, hammerOf} = headless.helpers;
+  const config = content(repository);
+  assert.equal(siteX(config, barracksId), -6700);
+  assert.equal(siteX(config, 'left.wall.1'), -25_000);
+  assert.deepEqual([tierOf(config, 'barracks-1').price, tierOf(config, 'wall-1').price], [60, 20]);
+  assert.equal(barracksPlaces(config), 16);
+  assert.equal(tierOf(config, 'main-1').places, config.run.startingSurvivors, 'a new camp is full');
+  assert.equal(hammerOf(config), 'IT-25');
+});
+
+test('OnlyWorkersWork_OtherJobAtAnOrder_FailsClosed', () => {
+  const {onlyWorkersWork} = headless.helpers;
+  const row = (Role, Activity) => ({People: [{Id: 'survivor-02', Role, Activity}]});
+  onlyWorkersWork([row('worker', 'Building'), row('gatherer', 'Gathering'), row('unassigned', 'Hauling')]);
+  for (const activity of ['Building', 'Repairing', 'Clearing']) {
+    assert.throws(() => onlyWorkersWork([row('unassigned', activity)]), /survivor-02/);
+  }
+});
+
+test('Lacks_SurvivorInsideABuilding_ProvesNothing', () => {
+  const {holds, lacks} = headless.helpers;
+  const row = Actors => ({survivors: {World: {Actors}}});
+  const armed = row([{Id: 'survivor-02', Equipment: [{DefinitionId: 'IT-25'}]}]);
+  assert.deepEqual([holds(armed, 'survivor-02', 'IT-25'), lacks(armed, 'survivor-02', 'IT-25')], [true, false]);
+  assert.equal(lacks(row([{Id: 'survivor-02', Equipment: []}]), 'survivor-02', 'IT-25'), true);
+  assert.deepEqual([holds(row([]), 'survivor-02', 'IT-25'), lacks(row([]), 'survivor-02', 'IT-25')], [false, false]);
+});
+
+// The eight cases of the buildings, the bell and the job list (row 34 of 261223-m4l), judged without a game. Each
+// judge accepts one good trail and refuses that trail with one broken fact.
+const campConfig = () => headless.helpers.content(repository);
+const altered = (rows, change) => { const copy = structuredClone(rows); change(copy); return copy; };
+const gear = (...ids) => ids.map(DefinitionId => ({DefinitionId}));
+const body = (Id, X = 0, Equipment = []) => ({Id, X, Equipment, Hostile: false});
+const folk = (Id, Role, Activity, TargetId = null) => ({Id, Role, Activity, TargetId, ControllerSlot: null});
+const day = {Night: false, PhaseEndsAt: 600_000};
+
+test('HeadlessDrivers_BuildingControls_AreNodesOfTheGame', () => {
+  const lines = sourceFile('CampBenchLines.cs') + sourceFile('CampWorkshopPanel.cs') + sourceFile('CampBellBlock.cs')
+    + sourceFile('FoundationSitePanel.cs');
+  for (const name of ['BenchStrip', 'BenchProducts', 'Craft_', 'Queue_', 'MainBell', 'SiteBody', 'SiteColumn']) {
+    assert(lines.includes('"' + name + '"'), name);
+  }
+  assert.match(headless.helpers.benchTile('BenchStrip', 'Queue_7'), /SiteBody\/SiteColumn\/BenchStrip\/Queue_7$/);
+});
+
+test('HeadlessContent_WorkBuildings_HoldWhatTheCasesNeed', () => {
+  const {siteX, tierOf, sawmillId, workshopId} = headless.helpers;
+  const config = campConfig();
+  assert.deepEqual([siteX(config, sawmillId), siteX(config, workshopId)], [siteX(config, 'right.sawmill.1'), 6600]);
+  assert.deepEqual([tierOf(config, 'sawmill-1').workers, tierOf(config, 'workshop-1').workers], [2, 1]);
+  const {queueLimit, recipes, woodPerTrip} = config.buildings.workshop;
+  const {productStore, woodStore} = tierOf(config, 'workshop-1');
+  assert.deepEqual([queueLimit, productStore, woodStore, woodPerTrip], [8, 8, 10, 5]);
+  const wood = id => recipes.find(entry => entry.product === id).wood;
+  const stock = id => config.run.initialStash.find(entry => entry.item === id).quantity;
+  assert.equal(wood('IT-02') + wood('IT-25') + wood('IT-04'), stock('IT-27'), 'three products use the whole wood');
+  assert(config.run.startingSurvivors < 40 && stock('IT-04') > 2 && stock('IT-07') > 0, 'the bell case has weapons');
+  assert.deepEqual([stock('IT-06'), stock('IT-05')], [5, 5], 'the sixth guard finds no bat and no machete');
+});
+
+test('InsideJudge_CountOfABuilding_IsTheHiddenPeople', () => {
+  const {judgeInside, barracksId} = headless.helpers;
+  const rows = [{Elapsed: 1, Actors: [body('survivor-04')], Works: [{Id: 'main', Places: 6, Inside: 2}],
+    People: [folk('survivor-02', 'unassigned', 'Sheltering', 'main'),
+      folk('survivor-03', 'worker', 'Sheltering', 'main'), folk('survivor-04', 'unassigned', 'Sheltering', 'main')]}];
+  assert.equal(judgeInside(rows), 2);
+  assert.throws(() => judgeInside(altered(rows, ([row]) => { row.Works[0].Inside = 3; })), /CAMP_INSIDE main at 1/);
+  assert.throws(() => judgeInside(altered(rows, ([row]) => { row.Actors = []; })), /CAMP_INSIDE main at 1/);
+  // Specification 17.9: when no building has a free place, the main building takes the rest above its own places. A
+  // barracks never holds more people than it has places.
+  assert.equal(judgeInside(altered(rows, ([row]) => { row.Works[0].Places = 1; })), 2);
+  const barracks = places => altered(rows, ([row]) => {
+    row.Works.push({Id: barracksId, Places: places, Inside: 2});
+    row.Works[0].Inside = 0;
+    for (const entry of row.People) entry.TargetId = barracksId;
+  });
+  assert.equal(judgeInside(barracks(2)), 2);
+  assert.throws(() => judgeInside(barracks(1)), /holds 2 of 1/);
+});
+
+test('PlacesJudge_LimitFollowsTheStandingBuildings_ElseRefused', () => {
+  const {judgePlaces, barracksId} = headless.helpers;
+  const row = (Elapsed, State, Population, PopulationCap) => ({Elapsed, Sites: [{Id: barracksId, State}],
+    Works: [{Id: 'main', Places: 6}, {Id: barracksId, Places: State === 'Completed' ? 10 : 0}],
+    camp: {Population, PopulationCap}});
+  const rows = [row(1, 'Frame', 6, 6), row(2, 'Completed', 6, 6), row(3, 'Completed', 6, 16),
+    row(4, 'Completed', 7, 16), row(5, 'Destroyed', 7, 6)];
+  assert.deepEqual(judgePlaces(rows, campConfig()), [6, 16, 6]);
+  assert.throws(() => judgePlaces(altered(rows, list => { list[0].Works[1].Places = 10; }), campConfig()),
+    /CAMP_PLACES of the barracks at 1/);
+  assert.throws(() => judgePlaces([1, 2, 3, 4].map(at => row(at, 'Completed', 6, 6)), campConfig()),
+    /limit 6 is not 6 \+ 10/);
+  assert.throws(() => judgePlaces([row(1, 'Frame', 6, 6), row(2, 'Frame', 7, 6)], campConfig()), /7 people on 6/);
+});
+
+test('NightJudge_CiviliansInsideGuardsOutside_ElseRefused', () => {
+  const {judgeNight, barracksId} = headless.helpers;
+  const rows = [{Clock: {Night: true}, Actors: [body('survivor-04')],
+    Works: [{Id: 'main', Inside: 1}, {Id: barracksId, Inside: 1}],
+    People: [folk('survivor-02', 'unassigned', 'Sheltering', 'main'),
+      folk('survivor-03', 'gatherer', 'Sheltering', barracksId), folk('survivor-04', 'melee-warrior', 'Guarding')]}];
+  const who = {civilians: ['survivor-02', 'survivor-03'], guards: ['survivor-04']};
+  assert.deepEqual(judgeNight(rows, who), {main: 1, [barracksId]: 1});
+  assert.throws(() => judgeNight([], who), /no rows/);
+  assert.throws(() => judgeNight(altered(rows, ([row]) => { row.Clock.Night = false; }), who), /by day/);
+  assert.throws(() => judgeNight(altered(rows, ([row]) => { row.Works[0].Inside = 0; }), who), /every civilian/);
+  assert.throws(() => judgeNight(altered(rows, ([row]) => { row.People[1].Activity = 'Gathering'; }), who),
+    /survivor-03/);
+  assert.throws(() => judgeNight(altered(rows, ([row]) => { row.Actors.push(body('survivor-02')); }), who),
+    /survivor-02 stands outside/);
+  assert.throws(() => judgeNight(altered(rows, ([row]) => { row.Actors = []; }), who), /guard survivor-04/);
+});
+
+const alarmRows = () => {
+  const {barracksId} = headless.helpers;
+  const people = ['survivor-02', 'survivor-03', 'survivor-04', 'survivor-05'];
+  const row = (Elapsed, Alarm, hands, events) => ({frame: Elapsed / 1000, Elapsed, CampEvents: events, Corpses: [],
+    Works: [{Id: 'main', Alarm}], Sites: [{Id: barracksId, WorkDone: 7}],
+    Actors: [...people.map((id, index) => body(id, index, gear(...hands[index]))),
+      body('survivor-06', 9, gear('IT-06', 'IT-05'))],
+    People: [...people.map(id => folk(id, id === 'survivor-05' ? 'lumberjack' : 'worker',
+      Alarm ? 'Mustering' : 'Idle')),
+      folk('survivor-06', 'melee-warrior', 'Guarding')]});
+  const calm = [['IT-25'], ['IT-25'], ['IT-25'], ['IT-26']];
+  const armed = [['IT-25', 'IT-04'], ['IT-25', 'IT-04'], ['IT-07', 'IT-02'], ['IT-26']];
+  const rung = {Id: 'e1', Kind: 'AlarmRung', At: 2000, Subject: 'main'};
+  const ended = {Id: 'e2', Kind: 'AlarmEnded', At: 22_000, Subject: 'main'};
+  return [row(1000, false, calm, []), row(2000, true, calm, [rung]), row(4000, true, calm, [rung]),
+    row(21_000, true, armed, [rung]), row(22_000, false, armed, [rung, ended])];
+};
+const alarmFacts = () => ({civilians: ['survivor-02', 'survivor-03', 'survivor-04', 'survivor-05'],
+  guards: ['survivor-06'], axes: ['survivor-05'], borrowed: {'IT-04': 2, 'IT-07': 1},
+  order: headless.helpers.barracksId});
+
+test('AlarmJudge_BorrowingByDamage_ElseRefused', () => {
+  const {judgeAlarm} = headless.helpers;
+  const judge = change => () => judgeAlarm(altered(alarmRows(), change), alarmFacts(), campConfig());
+  assert.deepEqual(judge(() => {})().armed, {'IT-04': ['survivor-02', 'survivor-03'], 'IT-07': ['survivor-04']});
+  const hands = (index, ...ids) => rows => { rows[3].Actors[index].Equipment = gear(...ids); };
+  assert.throws(judge(hands(1, 'IT-25')), /borrowed/, 'a club stays in the stash');
+  assert.throws(judge(hands(2, 'IT-25')), /borrowed/, 'nobody takes the bow');
+  assert.throws(judge(hands(2, 'IT-07')), /has no arrows/);
+  assert.throws(judge(hands(3, 'IT-04')), /borrowed/, 'the lumberjack takes a club');
+  assert.throws(judge(rows => { hands(1, 'IT-25')(rows); hands(3, 'IT-26', 'IT-04')(rows); }), /beside an axe/);
+  assert.throws(judge(hands(3)), /lost its axe/);
+  assert.throws(judge(hands(4, 'IT-06')), /guard survivor-06 changes/);
+  assert.throws(judge(rows => { rows[2].People[4].Activity = 'Mustering'; }), /guard survivor-06/);
+  assert.throws(judge(rows => { rows[2].People[0].Activity = 'Building'; }), /goes on with Building/);
+  assert.throws(judge(rows => { rows[2].Actors.splice(3, 1); }), /survivor-05 stays inside/);
+  assert.throws(judge(rows => { rows[3].Sites[0].WorkDone = 8; }), /the order goes on/);
+  assert.throws(judge(rows => { rows[4].CampEvents[1].At = 12_000; }), /lasts 10000 ms/);
+  assert.throws(judge(rows => { rows[4].CampEvents.push({Id: 'e3', Kind: 'AlarmRung', At: 9000, Subject: 'main'}); }),
+    /one ringing/);
+});
+
+test('CalmJudge_AlarmWaitsForTheLastHostile_ElseRefused', () => {
+  const {judgeCalm} = headless.helpers;
+  const row = (Elapsed, dead, CampEvents) => ({Elapsed, CampEvents, Actors: [{Id: 'hostile-1', Hostile: true}],
+    Corpses: dead ? [{SurvivorId: 'hostile-1'}] : []});
+  const events = [{Id: 'e1', Kind: 'AlarmRung', At: 1000, Subject: 'main'},
+    {Id: 'e2', Kind: 'AlarmEnded', At: 31_000, Subject: 'main'}];
+  const rows = [row(1000, false, events.slice(0, 1)), row(10_000, false, events.slice(0, 1)),
+    row(11_000, true, events.slice(0, 1)), row(31_000, true, events)];
+  assert.equal(judgeCalm(rows, campConfig()).calm, 21_000);
+  assert.throws(() => judgeCalm(altered(rows, list => { list[3].CampEvents[1].At = 21_000; }), campConfig()),
+    /ends 11000 ms after/);
+  assert.throws(() => judgeCalm(altered(rows, list => { list[3].CampEvents[1].At = 60_000; }), campConfig()),
+    /ends 50000 ms after/);
+  assert.throws(() => judgeCalm(altered(rows, list => { for (const entry of list) entry.Actors = []; }),
+    campConfig()), /no hostile lived/);
+});
+
+test('SawmillJudge_WoodByTimeAndEveningTrips_ElseRefused', () => {
+  const {judgeSawmill, sawmillId, workshopId} = headless.helpers;
+  const row = (Elapsed, Activity, Inside, Wood, StashWood, Working = Inside > 0) => ({Elapsed, Clock: day,
+    Actors: Inside ? [] : [body('survivor-05', 8000, gear('IT-26'))],
+    People: [folk('survivor-05', 'lumberjack', Activity, Activity === 'Sawing' ? sawmillId : null)],
+    Works: [{Id: sawmillId, Workers: 1, WorkerLimit: 2, Inside, Wood, WoodLimit: 20, Working},
+      {Id: workshopId, StashWood}]});
+  const rows = [row(0, 'Idle', 0, 0, 5), row(1000, 'Sawing', 1, 0, 5), row(61_000, 'Sawing', 1, 1, 5),
+    row(121_000, 'Sawing', 1, 2, 5), row(555_000, 'Delivering', 0, 0, 5), row(560_000, 'Idle', 0, 0, 7)];
+  const facts = {lumberjacks: ['survivor-05'], evening: 130_000};
+  const judge = change => () => judgeSawmill(altered(rows, change), facts, campConfig());
+  assert.deepEqual([judge(() => {})().stored, judge(() => {})().gain], [2, 2]);
+  assert.throws(judge(list => { list[0].Actors[0].Equipment = []; }), /saws without an axe/);
+  assert.throws(judge(list => { list[2].Works[0].Wood = 0; list[3].Works[0].Wood = 0; }), /0 wood after/);
+  assert.throws(judge(list => { list[2].Works[0].Wood = 2; }), /2 wood after/);
+  assert.throws(judge(list => { list[3].Works[0].Wood = 0; }), /before the evening/);
+  assert.throws(judge(list => { list[3].Works[0].Workers = 3; }), /3 lumberjacks on 2/);
+  assert.throws(judge(list => { list[3].Works[0].Wood = 21; }), /store 21 of 20/);
+  assert.throws(judge(list => { list[4].Works[0].Working = true; }), /works at 555000/);
+  assert.throws(judge(list => { list[5].Works[1].StashWood = 5; }), /the stash got 0 of 2/);
+  assert.throws(judge(list => { list[4].People[0].Activity = 'Idle'; }), /a trip of 2 for 0/);
+  assert.throws(judge(list => {
+    list[4].People[0].Activity = 'Idle';
+    for (const entry of list.slice(4)) entry.Works[0].Wood = 2;
+  }), /nobody carries wood home/);
+  assert.throws(judge(list => { list[4].Works[0].Wood = 1; list[5].Works[0].Wood = 1; }), /left in the store/);
+  assert.throws(judge(list => { for (const entry of list) entry.People[0].Activity = 'Idle'; }), /never saws/);
+  // Two lumberjacks and one trip: a double load of one of them is refused, one load for each of them is not.
+  const pair = second => {
+    const list = altered(rows, () => {});
+    list.splice(4, 0, row(540_000, 'Sawing', 2, 6, 5));
+    for (const [index, entry] of list.entries()) {
+      entry.People.push(folk('survivor-06', 'lumberjack', index === 5 ? second : entry.People[0].Activity));
+      if (entry.Actors.length > 0) entry.Actors.push(body('survivor-06', 8000, gear('IT-26')));
+    }
+    list.at(-1).Works[1].StashWood = 11;
+    return () => judgeSawmill(list, {...facts, lumberjacks: ['survivor-05', 'survivor-06']}, campConfig());
+  };
+  assert.equal(pair('Delivering')().gain, 6);
+  assert.throws(pair('Sawing'), /a trip of 6 for 1/);
+});
+
+test('BenchJudge_QueueWoodAndShelf_ElseRefused', () => {
+  const {judgeBench, finishedOf, workshopId} = headless.helpers;
+  assert.equal(finishedOf(['a', 'b', 'c'], ['b', 'c']), 1);
+  assert.equal(finishedOf(['a', 'b', 'c'], ['a', 'b']), 0, 'a product taken back is not finished');
+  assert.equal(finishedOf(['a', 'b'], ['a', 'b', 'c']), 0);
+  assert.equal(finishedOf(['a', 'b'], ['b', 'c']), 1);
+  assert.equal(finishedOf(['a', 'b'], []), 2);
+  const row = (Elapsed, Queue, Wood, Products, more = {}, Activity = 'Crafting') => ({Elapsed, Clock: day,
+    People: [folk('survivor-07', 'workshop-master', Activity)],
+    Works: [{Id: workshopId, Queue, Wood,
+      Products: Products.map(([DefinitionId, Quantity]) => ({DefinitionId, Quantity})), Workers: 1, Working: false,
+      Progress: 0, ...more}]});
+  const rows = [row(0, ['IT-02', 'IT-25'], 0, []), row(5000, ['IT-02', 'IT-25'], 5, [], {Working: true}),
+    row(35_000, ['IT-25'], 4, [['IT-02', 10]], {Working: true}),
+    row(75_000, [], 2, [['IT-02', 10], ['IT-25', 1]]), row(556_000, [], 2, [], {}, 'Hauling')];
+  const judge = change => () => judgeBench(altered(rows, change), campConfig());
+  const good = judge(() => {})();
+  assert.deepEqual([good.finished.map(entry => entry.product), good.trips, good.byDay, good.inEvening],
+    [['IT-02', 'IT-25'], 1, 0, 1]);
+  const bench = (index, change) => list => Object.assign(list[index].Works[0], change);
+  assert.throws(judge(bench(1, {Wood: 6})), /wood changed by 6/);
+  assert.throws(judge(bench(2, {Wood: 5})), /wood changed by -3 for 2/);
+  assert.throws(judge(bench(2, {Wood: 3})), /wood changed by -2 for 1/);
+  assert.throws(judge(bench(2, {Queue: ['IT-02', 'IT-25'], Wood: 5})), /the shelf grows without a finished product/);
+  assert.throws(judge(bench(1, {Workers: 0})), /works without a master/);
+  assert.throws(judge(list => { list[1].Clock = {Night: true, PhaseEndsAt: 900_000}; }), /works at night/);
+  assert.throws(judge(bench(1, {Wood: 0})), /works without wood/);
+  assert.throws(judge(list => { list[4].Elapsed = 500_000; }), /carried by day from a shelf of 2/);
+  assert.throws(judge(list => { list[4].People[0].Activity = 'Idle'; }), /without the master/);
+  assert.throws(judge(bench(1, {Queue: Array(9).fill('IT-02')})), /queue 9/);
+  assert.throws(judge(bench(1, {Wood: 11})), /wood 11$/);
+  assert.throws(() => judgeBench([row(0, ['IT-02'], 1, [['IT-02', 80]]), row(30_000, [], 0, [['IT-02', 90]])],
+    campConfig()), /shelf 9$/);
+  const night = {Night: true, PhaseEndsAt: 900_000};
+  assert.throws(judge(list => { list[2].Clock = night; list[3].Clock = night; list[2].Works[0].Working = false; }),
+    /goes on at night/);
+  const full = [...Array(8)].map((_, index) => row(index * 30_000, Array(8 - index).fill('IT-02'), 8 - index,
+    index ? [['IT-02', index * 10]] : []));
+  full.push(row(240_000, [], 0, [['IT-02', 80]]), row(241_000, [], 0, [], {}, 'Hauling'));
+  assert.deepEqual([judgeBench(full, campConfig()).byDay, judgeBench(full, campConfig()).finished.length], [1, 8]);
+  assert.throws(() => judgeBench(altered(full, list => Object.assign(list[8].Works[0], {Working: true,
+    Queue: ['IT-02'], Wood: 1})), campConfig()), /works with a full shelf/);
+});
+
+test('WorkersJudge_HammerAndThreeAtOneOrder_ElseRefused', () => {
+  const {judgeWorkers} = headless.helpers;
+  const row = (Elapsed, WorkDone, Workers, Activity = 'Building') => ({Elapsed, Actors: [body('survivor-02', 0,
+    gear('IT-25'))], People: [folk('survivor-02', 'worker', Activity)],
+  Sites: [{Id: 'left.wall.1', Order: 'Build', WorkDone, Workers, Health: 0}]});
+  const rows = [row(0, 0, 0, 'Idle'), row(1000, 0, 1), row(2000, 1, 1)];
+  const judge = change => () => judgeWorkers(altered(rows, change), campConfig());
+  assert.deepEqual(judge(() => {})(), {'left.wall.1': 1});
+  assert.throws(judge(list => { list[1].Actors[0].Equipment = []; }), /works without a hammer/);
+  assert.throws(judge(list => { list[1].People[0].Role = 'gatherer'; }), /survivor-02 is gatherer/);
+  assert.throws(judge(list => { list[2].Sites[0].Workers = 4; }), /4 at left.wall.1/);
+  assert.throws(judge(list => { list[1].Sites[0].Workers = 0; list[2].Sites[0].Workers = 0; }), /grows alone/);
+  assert.throws(judge(list => { for (const entry of list) Object.assign(entry.Sites[0], {Order: 'Repair', WorkDone: 0,
+    Workers: 0, Health: entry.Elapsed}); }), /grows alone/);
+});
+
+test('ForagingJudge_OnlyOutsideWithNothingToPick_ElseRefused', () => {
+  const {judgeForaging} = headless.helpers;
+  const row = (Elapsed, Activity, X, Stock = 0) => ({Elapsed, Clock: day, CampLeft: -6000, CampRight: 6000,
+    People: [folk('survivor-02', 'gatherer', Activity)], Actors: [body('survivor-02', X),
+      {Id: 'hostile-1', X: -40_000, Hostile: true}],
+    Plants: [{Id: 'left.berry.1', Stock}, {Id: 'left.berry.2', Stock: 8}]});
+  const rows = [row(0, 'Idle', 0), row(1000, 'Foraging', 3000), row(5000, 'Foraging', 14_000),
+    row(15_000, 'Foraging', 14_000), row(25_000, 'Foraging', 14_000), row(26_000, 'Delivering', 12_000)];
+  const judge = change => () => judgeForaging(altered(rows, change), 'survivor-02', campConfig());
+  assert.deepEqual([judge(() => {})().trips, judge(() => {})().searched[0].beyond], [1, 8000]);
+  assert.throws(judge(list => { list[0].Plants[0].Stock = 1; }), /plants are left/);
+  assert.throws(judge(list => { list[0].Actors.pop(); }), /plants are left/, 'no hostile guards the far plant');
+  assert.throws(judge(list => { list[3].Clock = {Night: true}; }), /at night/);
+  assert.throws(judge(list => { list[4].Elapsed = 20_000; list[5].Elapsed = 21_000; }), /no whole search/);
+  assert.throws(judge(list => { for (const entry of list.slice(2, 5)) entry.Actors[0].X = 5000; }), /no whole search/);
+  const standing = X => judge(list => { for (const entry of list.slice(2, 5)) entry.Actors[0].X = X; });
+  assert.throws(standing(40_000), /34000 outside the border/);
+  // The band is 4 to 14 units, and the last step of the walk can end 3 units before the spot.
+  assert.equal(standing(20_000)().searched[0].beyond, 14_000);
+  assert.throws(standing(20_001), /14001 outside the border/);
+  assert.equal(standing(7000)().searched[0].beyond, 1000);
+  assert.throws(standing(6999), /999 outside the border/);
+});
+
+test('JobJudges_LimitsPickAndGuardWeapons_ElseRefused', () => {
+  const {judgeJobLimits, judgePick, judgeGuardWeapons, sawmillId, workshopId} = headless.helpers;
+  const works = (saw, craft) => [{Id: sawmillId, Workers: saw, WorkerLimit: 2}, {Id: workshopId, Workers: craft,
+    WorkerLimit: 1}];
+  const camp = {People: [folk('survivor-05', 'lumberjack', 'Sawing'), folk('survivor-07', 'workshop-master', 'Idle')],
+    Works: works(1, 1)};
+  judgeJobLimits([camp]);
+  assert.throws(() => judgeJobLimits([{...camp, Works: works(2, 1)}]), /lumberjack count/);
+  const three = ['survivor-05', 'survivor-06', 'survivor-08'].map(id => folk(id, 'lumberjack', 'Sawing'));
+  assert.throws(() => judgeJobLimits([{People: three, Works: works(3, 0)}]), /lumberjack 3 of 2/);
+  assert.throws(() => judgeJobLimits([{...camp, Works: works(1, 0)}]), /workshop-master count/);
+  const masters = ['survivor-07', 'survivor-08'].map(id => folk(id, 'workshop-master', 'Idle'));
+  assert.throws(() => judgeJobLimits([{People: masters, Works: works(0, 2)}]), /workshop-master 2 of 1/);
+  const before = {People: [folk('survivor-02', 'unassigned', 'Hauling'), folk('survivor-03', 'unassigned', 'Idle'),
+    folk('survivor-04', 'worker', 'WaitingForEquipment')]};
+  const moved = (...ids) => altered(before, row => {
+    for (const entry of row.People) if (ids.includes(entry.Id)) entry.Role = 'worker';
+  });
+  assert.equal(judgePick(before, moved('survivor-03'), 'unassigned', 'worker'), 'survivor-03');
+  assert.throws(() => judgePick(before, moved('survivor-02'), 'unassigned', 'worker'), /leaves Hauling/);
+  assert.throws(() => judgePick(before, moved('survivor-02', 'survivor-03'), 'unassigned', 'worker'), /moves 2 people/);
+  assert.throws(() => judgePick(before, moved(), 'unassigned', 'worker'), /moves 0 people/);
+  assert.throws(() => judgePick(before, moved('survivor-03'), 'unassigned', 'lumberjack'), /survivor-03/);
+  const ids = [1, 2, 3, 4, 5, 6].map(index => 'survivor-0' + index);
+  const guards = {Actors: ids.map((id, index) => body(id, 0,
+    index < 5 ? gear('IT-06', 'IT-05') : gear('IT-26', 'IT-26')))};
+  assert.deepEqual(judgeGuardWeapons(guards, ids, campConfig()), {'IT-06': 5, 'IT-05': 5, 'IT-26': 2, 'IT-04': 0,
+    'IT-03': 0});
+  assert.throws(() => judgeGuardWeapons(altered(guards, row => { row.Actors[0].Equipment = gear('IT-26', 'IT-05'); }),
+    ids, campConfig()), /4 of 5 IT-06/);
+  assert.throws(() => judgeGuardWeapons(altered(guards, row => { row.Actors[5].Equipment = gear('IT-04'); }), ids,
+    campConfig()), /nobody holds an axe/);
+  assert.throws(() => judgeGuardWeapons(altered(guards, row => { row.Actors.push(body('survivor-07')); }),
+    [...ids, 'survivor-07'], campConfig()), /a guard without a weapon/);
 });
 
 test('Convergence_CampaignRows_ComparedLikeTheCamp', () => {
@@ -538,22 +913,22 @@ test('Convergence_CampaignRows_ComparedLikeTheCamp', () => {
 
 test('RaceJudge_OneWinnerOneCharge_Accepted', () => {
   const {judgeRace, concurrently} = lan.helpers;
-  const race = {name: 'fireside', win: ['Accepted'], lose: ['FiresideFull'], price: 12};
+  const race = {name: 'places', win: ['Accepted'], lose: ['PopulationLimit'], price: 12};
   const before = {'guest-1': 100, 'guest-2': 100};
-  const outcomes = [{role: 'guest-1', status: 'Accepted'}, {role: 'guest-2', status: 'FiresideFull'}];
+  const outcomes = [{role: 'guest-1', status: 'Accepted'}, {role: 'guest-2', status: 'PopulationLimit'}];
   const judged = judgeRace(race, outcomes, before, {'guest-1': 88, 'guest-2': 100});
   assert.deepEqual([judged.winner, judged.price, judged.statuses], ['guest-1', 12,
-    {'guest-1': 'Accepted', 'guest-2': 'FiresideFull'}]);
+    {'guest-1': 'Accepted', 'guest-2': 'PopulationLimit'}]);
   assert.throws(() => judgeRace(race, [{role: 'guest-1', status: 'Accepted'}, {role: 'guest-2', status: 'Accepted'}],
-    before, {'guest-1': 88, 'guest-2': 88}), /CAMP_RACE fireside 2 winners/);
-  assert.throws(() => judgeRace(race, [{role: 'guest-1', status: 'FiresideFull'},
-    {role: 'guest-2', status: 'FiresideFull'}], before, before), /CAMP_RACE fireside 0 winners/);
+    before, {'guest-1': 88, 'guest-2': 88}), /CAMP_RACE places 2 winners/);
+  assert.throws(() => judgeRace(race, [{role: 'guest-1', status: 'PopulationLimit'},
+    {role: 'guest-2', status: 'PopulationLimit'}], before, before), /CAMP_RACE places 0 winners/);
   assert.throws(() => judgeRace(race, outcomes, before, {'guest-1': 88, 'guest-2': 88}),
-    /CAMP_RACE fireside loser guest-2 charged 12/);
+    /CAMP_RACE places loser guest-2 charged 12/);
   assert.throws(() => judgeRace(race, outcomes, before, {'guest-1': 76, 'guest-2': 100}),
-    /CAMP_RACE fireside winner guest-1 charged 24/);
+    /CAMP_RACE places winner guest-1 charged 24/);
   assert.throws(() => judgeRace(race, [{role: 'guest-1', status: 'Accepted'}, {role: 'guest-2',
-    status: 'NotEligible'}], before, {'guest-1': 88, 'guest-2': 100}), /CAMP_RACE fireside loser guest-2 status/);
+    status: 'NotEligible'}], before, {'guest-1': 88, 'guest-2': 100}), /CAMP_RACE places loser guest-2 status/);
   const sale = {name: 'stale-sale', win: ['Accepted'], lose: ['StaleQuote'], price: 0};
   assert.equal(judgeRace(sale, [{role: 'guest-2', status: 'StaleQuote'}, {role: 'guest-3', status: 'Accepted'}],
     {'guest-2': 0, 'guest-3': 0}, {'guest-2': 0, 'guest-3': 0}).winner, 'guest-3');
@@ -666,15 +1041,15 @@ test('ActionRow_DrawnExtent_JudgedNotRect', async t => {
     assert.equal(actionRowUncovered(siteDraw([slotLabel({drawn: {left: 236, top: 414, right: 324, bottom: 438}})])),
       true);
   });
-  await t.test('a roster row clipped away by its scroll container draws nothing and is accepted', () => {
-    const row = placedAt(campFamily + 'CampContent/Roster/RosterRows/Survivor_survivor-07', 'Survivor 7', 300, 656,
+  await t.test('a person row clipped away by its scroll container draws nothing and is accepted', () => {
+    const row = placedAt(campFamily + 'CampContent/JobPeople/PeopleRows/Survivor_survivor-07', 'Survivor 7', 300, 656,
       700, 720, {drawn: null});
     assert.equal(actionRowUncovered(siteDraw([row])), true);
   });
   await t.test('a drawn extent that still crosses y 648-696 is rejected', () => {
     assert.equal(actionRowUncovered(siteDraw([slotLabel({drawn: {left: 236, top: 630, right: 324, bottom: 660}})])),
       false);
-    const clipped = placedAt(campFamily + 'CampContent/Roster/RosterRows/Survivor_survivor-07', 'Survivor 7', 300,
+    const clipped = placedAt(campFamily + 'CampContent/JobPeople/PeopleRows/Survivor_survivor-07', 'Survivor 7', 300,
       600, 700, 720, {drawn: {left: 300, top: 600, right: 700, bottom: 650}});
     assert.equal(actionRowUncovered(siteDraw([clipped])), false);
   });
@@ -813,6 +1188,15 @@ test('BandsKept_FullScreenLayers_StayInTheirPanels', async t => {
     assert.equal(bandsKept(moved(stash('KeyHints/@Label@613'), {x: 340})), false, 'over the hint before it');
     assert.equal(bandsKept(moved(stash('Quick_2'), {x: 110})), false, 'over quick slot 1');
     assert.equal(bandsKept(moved(stash('QuickLabel'), {y: 640})), false, 'above the bottom row');
+  });
+  // Spec 17.9 (the bell): the sign of the alarm stands below the key hints while a screen covers the HUD.
+  await t.test('the sign of the alarm stays clear of the key hints, the quick slots and the clock', () => {
+    const sign = (left, top) => screen([placedAt('AlarmSign/Warning', '!', left + 6, top, left + 18, top + 22),
+      placedAt('AlarmSign/Text', 'Alarm is on', left + 22, top, left + 102, top + 22)]);
+    assert.equal(bandsKept(sign(318, 690)), true, 'its place below the hints');
+    assert.equal(bandsKept(sign(318, 680)), false, 'over the hints');
+    assert.equal(bandsKept(sign(210, 690)), false, 'over the last quick slot');
+    assert.equal(bandsKept(sign(980, 670)), false, 'over the clock');
   });
   await t.test('a tab or title that crosses the vitals, or a vital that crosses its title, is rejected', () => {
     assert.equal(bandsKept(moved(stash('CampTab_Main'), {x: 460})), false, 'a tab over the health meter');
@@ -1081,8 +1465,8 @@ test('HintFits_FourLineBudget_Judged', async t => {
   });
 });
 
-const soloRows = ['window', 'people', 'sales', 'sites', 'repairs', 'main', 'night', 'danger']
-  .map(name => 'camp.solo.' + name);
+const soloRows = ['window', 'people', 'sales', 'sites', 'repairs', 'main', 'night', 'danger', 'buildings',
+  'night-inside'].map(name => 'camp.solo.' + name);
 
 test('SoloRenderedDriver_Cases_FollowCatalogOrder', () => {
   const expected = select(loadCatalog(repository), {mode: 'group', value: 'camp.solo'}).selected.map(row => row.id);
@@ -1526,7 +1910,7 @@ test('EmptyPoint_InsideSurface_AvoidsControls', async t => {
 });
 
 // The rendered LAN driver (07-28 Task 4): a host and one guest (06-CONTEXT D-49), planned four-player variants.
-const lanBase = ['purchase', 'sales', 'sites'].map(name => 'camp.lan.' + name);
+const lanBase = ['purchase', 'sales', 'sites', 'buildings'].map(name => 'camp.lan.' + name);
 const lanVariants = lanBase.map(id => id + '.four-player');
 
 test('LanRenderedDriver_CasesAndVariants_FollowCatalogOrder', () => {
@@ -1605,7 +1989,7 @@ test('GuestSiteHint_NearestSiteInReach_Named', async t => {
 test('LanPurchase_GuestWalksToMainBeforeHint', async () => {
   const calls = [], stop = new Error('stop after the hint');
   const row = {snapshot: {SessionId: 's', Participants: [{Ready: true}, {Ready: true}]}, frame: 1,
-    survivors: {epoch: 1, control: {}, World: {Elapsed: 1, Actors: Array.from({length: 8}, (_, index) => ({Id: 'a'
+    survivors: {epoch: 1, control: {}, World: {Elapsed: 1, Actors: Array.from({length: 6}, (_, index) => ({Id: 'a'
       + index}))}, Views: {}}};
   const draw = {drawFrame: 10, input: row, controls: []};
   const stubRun = {...rendered, enter: async () => ({snapshot: row.snapshot}), join: async () => {},
@@ -1629,6 +2013,38 @@ test('LanPurchase_GuestWalksToMainBeforeHint', async () => {
   const state = {peers: [{role: 'host'}, {role: 'guest-1'}], input: {records: []}, root: repository};
   await assert.rejects(driver.helpers.purchase(state, 'camp.lan.purchase'), error => error === stop);
   assert.deepEqual(calls, ['focus guest-1', 'toMain guest-1', 'after guest-1 49', 'focus guest-1']);
+});
+
+// Spec 17.9: the players are among the starting survivors, so four players leave two people without a player.
+test('LanCamp_StartingSurvivors_AreSixForTwoAndForFourPlayers', async t => {
+  const {formed, crewSize, publicRow} = lanRendered().helpers;
+  const actors = (people, hostiles) => [...Array.from({length: people}, (_, index) => ({Id: 'survivor-0' + index,
+    Hostile: false})), ...Array.from({length: hostiles}, (_, index) => ({Id: 'hostile-' + index, Hostile: true}))];
+  const row = (players, people, hostiles = 2) => ({snapshot: {SessionId: 's', Participants: Array.from({length:
+    players}, () => ({Ready: true}))}, survivors: {World: {Actors: actors(people, hostiles)}}});
+  await t.test('a session of two and of four has six people, whatever hostiles stand outside', () => {
+    for (const players of [2, 4]) {
+      assert.equal(formed(row(players, 6), 's', players), true);
+      assert.equal(formed(row(players, 6, 0), 's', players), true);
+      assert.equal(formed(row(players, 8, 0), 's', players), false, 'the old eight');
+      assert.equal(formed(row(players, 5, 3), 's', players), false, 'a hostile is no survivor');
+    }
+    assert.equal(formed(row(2, 6), 'other', 2), false);
+    assert.equal(formed(row(2, 6), 's', 4), false);
+  });
+  await t.test('the host sends three workers beside one guest and two beside three guests', () => {
+    assert.equal(crewSize(campRules, ['host', 'guest-1']), 3);
+    assert.equal(crewSize(campRules, ['host', 'guest-1', 'guest-2', 'guest-3']), 2);
+  });
+  await t.test('the working places of the buildings are a part of the convergence', () => {
+    const {convergence} = headless.helpers;
+    const world = places => ({Elapsed: 5, Clock: {}, Outcome: null, Explored: [], Portals: [], Rallies: [], Sites: [],
+      Plants: [], Wildlife: [], People: [], Guards: [], CampEvents: [],
+      Works: [{Id: 'right.sawmill.1', WorkerLimit: places}]});
+    const seen = places => [publicRow({frame: 1, survivors: {World: world(places), Views: {}}})];
+    assert.equal(convergence({host: seen(2), 'guest-1': seen(2)}).elapsed, 5);
+    assert.throws(() => convergence({host: seen(2), 'guest-1': seen(4)}), /CAMP_CONVERGENCE Works/);
+  });
 });
 
 // 07-31 Run 2 F37: a click on the already active tab is no transition, so selectTab judges no click there.
@@ -2059,10 +2475,11 @@ test('FillBag_EmptyEquippedBag_GetsTheCarriedItem', async t => {
 });
 
 // 07-31 Run 3 F46: in draw-people-header-2 the controlled row Survivor_survivor-01 lay at y 1 044 (drawn null), below
-// the 720 px client; Tab focus scrolls the roster until it is wholly drawn, and its drawn centre is clicked.
-test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
+// the 720 px client; Tab focus scrolls the list until it is wholly drawn, and its drawn centre is clicked. The recorded
+// draws are older than the job list of spec 17.9; their rows have the paths of today.
+test('SelectRow_RowBelowTheList_ScrolledIntoViewFirst', async t => {
   const {wholeDrawn} = solo.helpers;
-  const rows = campContentPath => 'CampWindow/CampPanels/CampContent/Roster/RosterRows/' + campContentPath;
+  const rows = campContentPath => 'CampWindow/CampPanels/CampContent/JobPeople/PeopleRows/' + campContentPath;
   const row = (id, top, drawn, focused = false) => placedAt(rows('Survivor_' + id), '', 40, top, 488, top + 64,
     {drawn, focused, interactive: true});
   const whole = top => ({left: 40, top, right: 488, bottom: top + 64});
@@ -2077,7 +2494,7 @@ test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
   await t.test('only a row whose drawn extent is its whole rect counts as in view', () => {
     const [, , second, sixth, controlled] = run3.controls;
     assert.equal(wholeDrawn(second), true);
-    assert.equal(wholeDrawn(sixth), false, 'cut by the roster');
+    assert.equal(wholeDrawn(sixth), false, 'cut by the list');
     assert.equal(wholeDrawn(controlled), false, 'the Run 3 controlled row');
     assert.equal(wholeDrawn(undefined), false);
   });
@@ -2125,13 +2542,14 @@ test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
     const {calls, select} = drive(run3, sequence);
     await select('survivor-01');
     assert.deepEqual(calls, ['tap 9', 'after Tab moves the 40', 'tap 9', 'after Tab moves the 41', 'tap 9',
-      'after Tab moves the 42', 'after CampWindow/CampPanels/CampContent/Roster/RosterRows/Survivor_survivor-01 focused and 42',
-      'click 264,592', 'committed roster selects survivor-01 50']);
+      'after Tab moves the 42',
+      'after CampWindow/CampPanels/CampContent/JobPeople/PeopleRows/Survivor_survivor-01 focused and 42',
+      'click 264,592', 'committed the people list selects survivor-01 50']);
   });
   await t.test('a wholly drawn row is clicked without any Tab', async () => {
     const {calls, select} = drive(run3, []);
     await select('survivor-02');
-    assert.deepEqual(calls, ['click 264,348', 'committed roster selects survivor-02 50']);
+    assert.deepEqual(calls, ['click 264,348', 'committed the people list selects survivor-02 50']);
   });
   await t.test('without a focused camp control the scroll fails before any key', async () => {
     const unfocused = {drawFrame: 40, controls: [tab(false), ...run3.controls.slice(1)]};
@@ -2141,13 +2559,13 @@ test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
   });
   // Repair-9 IN-01: the press limit is the number of focus stops in the draw, and a closed cycle fails at once.
   await t.test('the Tab limit is the count of visible interactive controls', () => {
-    const {rosterTabLimit} = solo.helpers;
-    assert.equal(rosterTabLimit(run3), 5, 'People, Recruit and three rows');
-    const label = placedAt('CampWindow/CampPanels/CampContent/DetailName', 'Ada', 520, 168, 900, 204);
+    const {focusLimit} = solo.helpers;
+    assert.equal(focusLimit(run3), 5, 'People, Recruit and three rows');
+    const label = placedAt('CampWindow/CampPanels/CampContent/JobPeopleHeading', 'Ada', 520, 168, 900, 204);
     const hidden = {...row('survivor-07', 1076, null), visible: false};
-    assert.equal(rosterTabLimit({...run3, controls: [...run3.controls, label, hidden]}), 5, 'labels and hidden rows');
+    assert.equal(focusLimit({...run3, controls: [...run3.controls, label, hidden]}), 5, 'labels and hidden rows');
     const full = Array.from({length: 100}, (unused, index) => row('survivor-' + index, 300 + index * 64, null));
-    assert.equal(rosterTabLimit({controls: [tab(true), recruit(false), ...full]}), 102, 'a roster at populationCap');
+    assert.equal(focusLimit({controls: [tab(true), recruit(false), ...full]}), 102, 'a long list');
   });
   await t.test('a Tab that brings the focus back without the row fails', async () => {
     const back = [{drawFrame: 41, controls: [tab(false), recruit(true), ...run3.controls.slice(2)]},
@@ -2169,29 +2587,29 @@ test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
     await assert.rejects(select('survivor-01'), /Tab moves the camp focus/);
     assert.deepEqual(calls.slice(0, 1), ['tap 9']);
   });
-  // 07-31 Run 5 F55, D-38: the walk to survivor-06 started on the job buttons; Tab past the last one now wraps to the
-  // first camp tab, and the HUD's disabled Open inventory is no focus stop while the window is open.
+  // 07-31 Run 5 F55, D-38: the walk to survivor-06 started on the last control of the window; Tab past it now wraps to
+  // the first camp tab, and the HUD's disabled Open inventory is no focus stop while the window is open.
   const hud = (focused = false) => placedAt('RunHud/Actions/OpenInventory', 'Open inventory', 660, 648, 830, 696,
     {focused, disabled: true, interactive: true});
-  const job = (role, focused) => placedAt('CampWindow/CampPanels/CampContent/Detail/DetailBody/Job_' + role, '',
-    520, 400, 900, 440, {focused, interactive: true});
+  const job = (role, focused) => placedAt('CampWindow/CampPanels/CampContent/Jobs/JobRows/JobLine_' + role
+    + '/JobRow_' + role, '', 520, 400, 900, 440, {focused, interactive: true});
   const stash = focused => placedAt('CampWindow/CampPanels/CampTab_Stash', 'Stash', 597, 116, 676, 156,
     {focused, interactive: true});
   const sixth = (focused, top) => row('survivor-06', top, top < 600 ? whole(top) : null, focused);
   const run5 = (focus, top = 868) => ({drawFrame: 0, controls: [hud(), stash(focus === 'stash'),
-    recruit(focus === 'recruit'), sixth(focus === 'sixth', top), job('warrior-archer', focus === 'job')]});
+    recruit(focus === 'recruit'), sixth(focus === 'sixth', top), job('controlled', focus === 'job')]});
   await t.test('the Tab limit leaves out the HUD controls (D-38)', () => {
-    const {rosterTabLimit} = solo.helpers;
-    assert.equal(rosterTabLimit(run5('job')), 4, 'Stash, Recruit, one row and the job; not Open inventory');
-    assert.equal(rosterTabLimit({...run3, controls: [...run3.controls, hud()]}), 5);
+    const {focusLimit} = solo.helpers;
+    assert.equal(focusLimit(run5('job')), 4, 'Stash, Recruit, one row and the job; not Open inventory');
+    assert.equal(focusLimit({...run3, controls: [...run3.controls, hud()]}), 5);
   });
-  await t.test('Run 5: Tab past the last job wraps to the camp tabs and the walk goes on', async () => {
+  await t.test('Run 5: Tab past the last control wraps to the camp tabs and the walk goes on', async () => {
     const walk = [{...run5('stash'), drawFrame: 41}, {...run5('recruit'), drawFrame: 42},
       {...run5('sixth'), drawFrame: 43}, {...run5('sixth', 560), drawFrame: 44}];
     const {calls, select} = drive({...run5('job'), drawFrame: 40}, walk);
     await select('survivor-06');
     assert.deepEqual(calls.filter(call => call === 'tap 9').length, 3);
-    assert.deepEqual(calls.slice(-2), ['click 264,592', 'committed roster selects survivor-06 50']);
+    assert.deepEqual(calls.slice(-2), ['click 264,592', 'committed the people list selects survivor-06 50']);
   });
   // Repair-16 review repair16R-WR-02: what the game draws when Tab leaves the camp window. Run 5's walk was on the last
   // job (draw 375), the Tab was input event 41, and draws 377-381 show no focused control at all, because the HUD
@@ -2203,8 +2621,8 @@ test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
     const {calls, select} = drive({...run5('job'), drawFrame: 375}, lostAt([376, 377, 378, 379, 380, 381]),
       {stream: true});
     await assert.rejects(select('survivor-06'), {message: 'CAMP_FOCUS Tab left the camp window (no focus owner, D-38)'
-      + ' from CampWindow/CampPanels/CampContent/Detail/DetailBody/Job_warrior-archer (Tab moves the camp focus'
-      + ' towards CampWindow/CampPanels/CampContent/Roster/RosterRows/Survivor_survivor-06, draw 377)'});
+      + ' from CampWindow/CampPanels/CampContent/Jobs/JobRows/JobLine_controlled/JobRow_controlled (Tab moves the camp'
+      + ' focus towards CampWindow/CampPanels/CampContent/JobPeople/PeopleRows/Survivor_survivor-06, draw 377)'});
     assert.deepEqual(calls.filter(call => call === 'tap 9'), ['tap 9']);
   });
   await t.test('a focus-less draw right after the last focused one is not taken for the Tab', async () => {
@@ -2218,7 +2636,7 @@ test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
     const {select} = drive({...run5('job'), drawFrame: 40},
       [{drawFrame: 41, controls: [hud(true), ...run5('none').controls.slice(1)]}], {stream: true});
     await assert.rejects(select('survivor-06'),
-      /^Error: CAMP_FOCUS Tab left the camp window for RunHud\/Actions\/OpenInventory \(D-38\) from .*Job_warrior-archer/);
+      /^Error: CAMP_FOCUS Tab left the camp window for RunHud\/Actions\/OpenInventory \(D-38\) from .*_controlled/);
   });
   // Repair-16 review repair16R-IN-02: the rendered people case also walks the whole focus cycle with Tab and back with
   // Shift+Tab, so both wraps inside the camp window get engine evidence.
@@ -2226,9 +2644,10 @@ test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
   await t.test('Tab and Shift+Tab each go once round the camp focus cycle, in reverse orders', async () => {
     const draws = cycleDraws(['job', 'stash', 'recruit', 'sixth', 'recruit', 'stash', 'job', 'sixth'], 41);
     const {calls, cycle} = drive({...run5('sixth', 560), drawFrame: 40}, draws, {stream: true});
-    const sixthPath = 'CampWindow/CampPanels/CampContent/Roster/RosterRows/Survivor_survivor-06';
+    const sixthPath = 'CampWindow/CampPanels/CampContent/JobPeople/PeopleRows/Survivor_survivor-06';
     assert.deepEqual(await cycle(), {start: sixthPath, stops: [sixthPath,
-      'CampWindow/CampPanels/CampContent/Detail/DetailBody/Job_warrior-archer', 'CampWindow/CampPanels/CampTab_Stash',
+      'CampWindow/CampPanels/CampContent/Jobs/JobRows/JobLine_controlled/JobRow_controlled',
+      'CampWindow/CampPanels/CampTab_Stash',
       'CampWindow/CampPanels/CampContent/RecruitButton'], forward: 44, backward: 48});
     const presses = calls.filter(call => !call.startsWith('after'));
     assert.deepEqual(presses, [...Array(4).fill('tap 9'), ...Array(4).fill(['down 16', 'tap 9', 'up 16']).flat()]);
@@ -2247,81 +2666,115 @@ test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
   await t.test('a cycle that does not return within the camp focus stops fails', async () => {
     const draws = cycleDraws(['job', 'stash', 'recruit', 'job'], 41);
     const {cycle} = drive({...run5('sixth', 560), drawFrame: 40}, draws, {stream: true});
-    await assert.rejects(cycle(), /CAMP_PRECONDITION the Tab cycle closed on .*Job_warrior-archer without .*Survivor_survivor-06/);
+    await assert.rejects(cycle(), /CAMP_PRECONDITION the Tab cycle closed on .*_controlled without .*_survivor-06/);
     const {cycle: unfocused} = drive({...run5('none'), drawFrame: 40}, [], {stream: true});
     await assert.rejects(unfocused(), /CAMP_PRECONDITION a focused camp control before the Tab cycle/);
   });
 });
 
-// 07-31 Run 5's People header money at the header shot (draw 141): "Your money 200" drew 576-721.
-const headerMoney = {text: 'Your money 200', right: 721};
+// Spec 17.9 "People tab": a simulated People tab with the frames of CampPeopleFrames at 1280x720 (tab content at (24,
+// 112)). The job list draws in (40, 224)-(840, 576), the people of the selected job row in (856, 280)-(1240, 576), both
+// with rows of 52 px and 4 px between them, so six of nine job rows and five people show whole. Every draw lists the
+// controls in reverse tree order, as FoundationDrawObserver records them (07-31 Run 5 draws 361 and 375); a control's
+// `drawn` box is cut by its list and is null when nothing of it draws. Tab moves the focus through the header tabs,
+// Close camp, Recruit, each job row with its minus and plus, and the people, leaves out every button that is off, and
+// wraps inside the window (D-38). By default a list follows the focus in the same draw that shows the new focus, as
+// Run 5 draws 180->181 do. With `lag: 1` the new focus is drawn at the old scroll first and the list follows one frame later,
+// so the driver is proven against both timings. The walk is judged against the header of the
+// first draw; `moneyBox` is the money text and right edge that every later draw shows. A click outside the 1 280 x 720
+// client is refused like the owned driver's (DRIVER_MOUSE_BOUNDS, F46); a click lands on the control whose drawn box
+// holds the point. A job row, a person, a minus and a plus act on the press. The stub's `after` polls the newest draw,
+// then draws one more frame, up to 12 frames, and ends with RENDERED_DEADLINE.
+const campContentPath = campFamily + 'CampContent/';
+const campRules = headless.helpers.content(repository);
+const threeEmployed = {'survivor-02': 'hunter', 'survivor-03': 'hunter', 'survivor-04': 'gatherer'};
+const staffed = {'survivor-02': 'hunter', 'survivor-03': 'hunter', 'survivor-04': 'hunter', 'survivor-05': 'hunter',
+  'survivor-06': 'hunter', 'survivor-07': 'hunter', 'survivor-08': 'gatherer'};
+const campPeople = roles => ['survivor-01', ...Object.keys(roles)].map((id, index) => ({Id: id,
+  Ordinal: Number(id.slice(-2)), Role: roles[id] ?? 'unassigned', ControllerSlot: index === 0 ? 1 : null,
+  Activity: 'Idle', AtMainBuilding: true}));
+// A committed row of a camp with these jobs. `limits` are the places of the sawmill and the workshop, `stock` the
+// tools in the stash.
+const campRow = ({roles = {}, money = 0, places = 6, limits = {}, stock = {}, selected = null} = {}) => ({
+  campWindow: {Open: true, Tab: 'People', Selected: selected, InFlight: false},
+  survivors: {control: 'survivor-01', World: {People: campPeople(roles),
+    Sites: [{Id: 'right.sawmill.1', Kind: 'Sawmill'}, {Id: 'right.workshop.1', Kind: 'Workshop'}],
+    Works: [{Id: 'right.sawmill.1', WorkerLimit: limits.sawmill ?? 0},
+      {Id: 'right.workshop.1', WorkerLimit: limits.workshop ?? 0}]},
+  Views: {status: {Header: {Hud: {Money: money}}}, camp: {Header: {Population: campPeople(roles).length,
+    PopulationCap: places, Tools: [['hunter', 5], ['melee-warrior', 20], ['warrior-archer', 5], ['worker', 10],
+      ['lumberjack', 10]].map(([Role, Stock]) => ({Role, Stock: stock[Role] ?? Stock}))},
+  Rows: campPeople(roles).flatMap(entry => campRules.jobs.roles.map(role => ({Kind: 'camp-role',
+    TargetId: entry.Id + '/' + role.roleId, Price: role.price, Status: 'Accepted'})))}}}});
+const newCamp = Object.fromEntries([2, 3, 4, 5, 6].map(value => ['survivor-0' + value, 'unassigned']));
 
-// Repair-17 review repair17R-WR-01: a simulated People tab with 07-31 Run 5's controls and geometry (draws 361 and
-// 375). The People header has Run 5's rects (Recruit 40-274, Fireside 282-398, Population 406-568, money 576-721,
-// all y 160-208); the walk is judged against the header of a first draw with the money of the header shot, and
-// `money` sets the money text and right edge every later draw shows. Every draw lists the controls in the order FoundationDrawObserver records them, which reverses the tree order
-// of siblings: the job buttons from Job_warrior-archer up, the survivor rows from Survivor_survivor-01 up to
-// Survivor_survivor-08, Recruit, Close camp, the tabs from Main to Stash, then the HUD's disabled Open inventory.
-// Repair-18 review repair18R-IN-01: the roster clips its rows to y 272-624, as Run 5's does (ApplyHeader puts the
-// roster 8 px below a one-line reason: 216 + 48 + 8). Run 5 draws 185-188: survivor-02's rect 220-284 drew 272-284;
-// draws 361-376: Group_unassigned at 228-268 drew nothing and survivor-02's rect 564-628 drew to 624. The row
-// positions below are content positions at scroll 0 (Group_unassigned at 272-312, survivor-08 at 316-380). The
-// default scroll is Run 5's 44 at draw 375, which puts survivor-08 at 272-336 and survivor-01 at 1 036-1 100. Since
-// spec 17.6 the tab content ends at y 592, so the clip ends there instead of at Run 5's 624, and the roster ends at
-// scroll 552 (survivor-01 at 528-592; 520 and 560-624 in draw 193). The other recorded rects do not depend on the frame. A row's `drawn` box is null when nothing of it
-// draws. Tab moves the focus through the 20 camp stops in tree order and wraps inside the window (D-38). By default
-// the roster follows the focus in the same draw that shows the new focus, as Run 5 draws 180->181, 188->189,
-// 192->193 and 324->325 do. With `lag: 1` the new focus is drawn at the old scroll first and the roster follows one
-// frame later, so the driver is proven against both timings. A click outside the 1 280 x 720 client is refused like
-// the owned driver's (DRIVER_MOUSE_BOUNDS, F46); a click lands on the control whose drawn box holds the point. The
-// stub's `after` polls the newest draw, then draws one more frame, up to 12 frames, and ends with RENDERED_DEADLINE.
-function run5People({focus = 'Detail/DetailBody/Job_warrior-archer', selected = 'survivor-07', scroll = 44,
-  follow = true, lag = 0, skip = null, money = headerMoney} = {}) {
-  const content = 'CampWindow/CampPanels/CampContent/';
-  const roles = ['unassigned', 'gatherer', 'hunter', 'melee-warrior', 'warrior-archer'];
-  const rows = [['survivor-08', 348], ['survivor-09', 416], ['survivor-07', 528], ['survivor-02', 640],
-    ['survivor-03', 708], ['survivor-04', 776], ['survivor-05', 844], ['survivor-06', 912], ['survivor-01', 1112]];
-  const clip = {top: 272, bottom: 592}, maxScroll = 1112 + 32 - clip.bottom;
-  const tabs = [['Stash', 661, 84], ['People', 758.5, 95], ['Food', 879, 130], ['Main', 1027, 150]];
-  const rowPath = id => content + 'Roster/RosterRows/Survivor_' + id;
-  const jobPath = role => content + 'Detail/DetailBody/Job_' + role;
-  const stops = [...tabs.map(([name]) => 'CampWindow/CampPanels/CampTab_' + name), 'CampWindow/CampPanels/CloseCamp',
-    content + 'RecruitButton', ...rows.filter(([id]) => id !== skip).map(([id]) => rowPath(id)), ...roles.map(jobPath)];
-  const game = {frame: 360, scroll, focus: content + focus, selected, shift: false, follow: 0, taps: [], clicks: [],
-    money: headerMoney};
-  const centred = (path, x, y, width, height, extra = {}) => ({path, text: '', x, y, width, height, visible: true,
-    disabled: false, focused: game.focus === path, clipped: false, interactive: true, bounds: null, tooltip: '',
-    drawn: {left: x - width / 2, top: y - height / 2, right: x + width / 2, bottom: y + height / 2}, ...extra});
-  const draw = () => {
-    const controls = [
-      ...[...roles].reverse().map((role, index) => centred(jobPath(role), 696, 592 - 52 * index, 320, 48)),
-      ...[...rows].reverse().map(([id, y]) => {
-        const top = Math.max(y - game.scroll - 32, clip.top), bottom = Math.min(y - game.scroll + 32, clip.bottom);
-        return centred(rowPath(id), 264, y - game.scroll, 448, 64,
-          {drawn: bottom > top ? {left: 40, top, right: 488, bottom} : null});
-      }),
-      centred(content + 'RecruitButton', 157, 184, 234, 48),
-      centred('CampWindow/CampPanels/CloseCamp', 1179, 136, 138, 40),
-      ...[...tabs].reverse().map(([name, x, width]) => centred('CampWindow/CampPanels/CampTab_' + name, x, 136, width,
-        40)),
-      centred('RunHud/Actions/OpenInventory', 745, 672, 170, 48, {disabled: true}),
-      ...[['FiresideCount', 282, 398, 'Fireside 8 / 8'], ['PopulationCount', 406, 568, 'Population 9 / 100'],
-        ['CarriedMoney', 576, game.money.right, game.money.text]].map(([name, left, right, text]) => centred(content
-        + name, (left + right) / 2, 184, right - left, 48, {interactive: false, text})),
-      centred(content + 'Detail/DetailBody/DetailName', 888, 234, 704, 36, {interactive: false, text: game.selected})];
-    return {drawFrame: game.frame, drawn: true, controls,
-      input: {survivors: {World: {}}, campWindow: {Open: true, Tab: 'People', Selected: game.selected}}};
+function peopleScene({roles = staffed, money = 154, places = 9, limits = {}, row = 'hunter', selected = null,
+  focus = 'JobPeople/PeopleRows/Survivor_survivor-02', jobScroll = 0, follow = true, lag = 0, skip = null,
+  moneyBox = null} = {}) {
+  const {jobIds, jobRow, jobHeading} = solo.helpers;
+  const ids = jobIds(campRules), step = 56;
+  const jobsClip = {left: 40, top: 224, right: 840, bottom: 576};
+  const peopleClip = {left: 856, top: 280, right: 1240, bottom: 576};
+  const tabs = [['Stash', 24, 97], ['People', 105, 190], ['Food', 198, 322], ['Main', 330, 472]];
+  const game = {frame: 360, roles: {...roles}, money, row, selected, focus: campContentPath + focus, shift: false,
+    follow: 0, moneyBox: null, jobScroll, peopleScroll: 0, taps: [], clicks: [], pressed: []};
+  const input = () => campRow({roles: game.roles, money: game.money, places, limits, selected: game.selected});
+  const listed = () => input().survivors.World.People.filter(entry => game.row === 'controlled' ? entry.ControllerSlot
+    : !entry.ControllerSlot && entry.Role === game.row).map(entry => entry.Id);
+  const personPath = id => campContentPath + 'JobPeople/PeopleRows/Survivor_' + id;
+  const cut = (left, top, right, bottom, clip) => {
+    const box = {left: Math.max(left, clip.left), top: Math.max(top, clip.top), right: Math.min(right, clip.right),
+      bottom: Math.min(bottom, clip.bottom)};
+    return box.bottom > box.top && box.right > box.left ? box : null;
   };
+  const clipped = (name, text, box, clip, extra = {}) => placedAt(name, text, ...box, {focused: game.focus === name,
+    interactive: true, drawn: cut(...box, clip), ...extra});
+  const label = (name, text, box, clip) => clipped(name, text, box, clip, {interactive: false});
+  const draw = () => {
+    const now = input();
+    const full = {left: 0, top: 0, right: 1280, bottom: 720};
+    const button = (name, text, box, extra) => clipped(name, text, box, full, extra);
+    const cash = game.moneyBox ?? {text: rendered.copy('camp.people.money', {money: game.money}), right: 745};
+    const tree = [button('RunHud/Actions/OpenInventory', 'Inventory', [1100, 652, 1250, 692], {disabled: true}),
+      ...tabs.map(([name, left, right]) => button(campFamily + 'CampTab_' + name, name, [left, 16, right, 50])),
+      button(campFamily + 'CloseCamp', 'Close camp', [1143, 16, 1256, 50]),
+      button(campContentPath + 'RecruitButton', 'Buy recruit · 12 money', [40, 112, 274, 160],
+        {disabled: now.survivors.World.People.length >= places || game.money < 12}),
+      ...[['PopulationCount', 298, 440, rendered.copy('camp.people.population', {population: now.survivors.World
+        .People.length, places})], ['UnemployedCount', 464, 576, jobHeading(now, 'unassigned')],
+      ['CarriedMoney', 600, cash.right, cash.text]].map(([name, left, right, text]) => label(campContentPath + name,
+        text, [left, 112, right, 160], full)),
+      ...ids.flatMap((id, index) => {
+        const top = jobsClip.top + index * step - game.jobScroll, shown = jobRow(now, campRules, id);
+        const line = campContentPath + 'Jobs/JobRows/JobLine_' + id + '/', toggle = line + 'JobRow_' + id;
+        const side = (name, left, on) => clipped(line + name + '_' + id, '', [left, top + 2, left + 48, top + 50],
+          jobsClip, {disabled: !on, visible: on !== null});
+        return [clipped(toggle, '', [40, top, 720, top + 52], jobsClip),
+          label(toggle + '/JobTitle_' + id, shown.title, [52, top + 1, 708, top + 27], jobsClip),
+          label(toggle + '/JobNote_' + id, shown.note, [52, top + 27, 708, top + 49], jobsClip),
+          side('JobMinus', 728, shown.minus), side('JobPlus', 780, shown.plus)];
+      }),
+      label(campContentPath + 'JobPeopleHeading', jobHeading(now, game.row), [856, 224, 1240, 256], full),
+      ...listed().flatMap((id, index) => {
+        const top = peopleClip.top + index * step - game.peopleScroll;
+        return [clipped(personPath(id), '', [856, top, 1240, top + 52], peopleClip),
+          label(personPath(id) + '/Name', rendered.copy('camp.survivor.name', {ordinal: Number(id.slice(-2))}),
+            [868, top + 1, 1228, top + 27], peopleClip)];
+      })];
+    return {drawFrame: game.frame, drawn: true, input: now, controls: tree.reverse()};
+  };
+  // The focus stops in tree order: what the window draws, without the HUD, the buttons that are off and `skip`.
+  const stops = () => draw().controls.reverse().filter(entry => entry.interactive && entry.visible && !entry.disabled
+    && !entry.path.startsWith('RunHud/') && !(skip && entry.path.endsWith(skip))).map(entry => entry.path);
   const fixedHeader = solo.helpers.headerRects(draw());
-  game.money = money;
+  game.moneyBox = moneyBox;
   let current = draw();
   const ensureVisible = () => {
-    const row = rows.find(([id]) => rowPath(id) === game.focus);
-    if (!row) return;
-    const top = row[1] - 32 - game.scroll, bottom = top + 64;
-    if (top < clip.top) game.scroll -= clip.top - top;
-    else if (bottom > clip.bottom) game.scroll += bottom - clip.bottom;
-    game.scroll = Math.min(Math.max(game.scroll, 0), maxScroll);
+    const line = /JobLine_([^/]+)\//.exec(game.focus)?.[1];
+    const [index, size, key] = line ? [ids.indexOf(line), 352, 'jobScroll']
+      : [listed().findIndex(id => personPath(id) === game.focus), 296, 'peopleScroll'];
+    if (index < 0) return;
+    game[key] = Math.max(Math.min(game[key], index * step), index * step + 52 - size, 0);
   };
   const advance = () => {
     game.frame += 1;
@@ -2329,18 +2782,34 @@ function run5People({focus = 'Detail/DetailBody/Job_warrior-archer', selected = 
     if (game.follow > 0) game.follow -= 1;
     current = draw();
   };
-  const moveFocus = path => { game.focus = path; game.follow = lag + 1; };
+  const moveFocus = name => { game.focus = name; game.follow = lag + 1; };
+  const press = name => {
+    const [, kind, id] = /(JobRow|JobMinus|JobPlus|Survivor)_([^/]+)$/.exec(name) ?? [];
+    if (kind === 'Survivor') game.selected = id;
+    if (kind === 'JobRow') {
+      if (game.row !== id) game.peopleScroll = 0;
+      Object.assign(game, {row: id, selected: null});
+    }
+    if (kind !== 'JobMinus' && kind !== 'JobPlus') return;
+    const from = kind === 'JobPlus' ? 'unassigned' : id, to = kind === 'JobPlus' ? id : 'unassigned';
+    const taken = game.roles[game.selected] === from ? game.selected
+      : Object.keys(game.roles).find(name => game.roles[name] === from);
+    game.roles[taken] = to;
+    game.money -= headless.helpers.rolePrice(campRules, to);
+    if (game.row !== to) game.selected = null;
+  };
   const click = async (state, peer, point) => {
     game.clicks.push(Math.round(point.x) + ',' + Math.round(point.y));
     if (point.x < 0 || point.y < 0 || point.x >= 1280 || point.y >= 720) {
       throw new Error('DRIVER_ACK click DRIVER_MOUSE_BOUNDS ' + Math.round(point.x) + ',' + Math.round(point.y));
     }
-    const hit = current.controls.find(entry => entry.interactive && !entry.disabled && entry.drawn
+    const hit = current.controls.find(entry => entry.interactive && entry.visible && !entry.disabled && entry.drawn
       && point.x >= entry.drawn.left && point.x < entry.drawn.right && point.y >= entry.drawn.top
       && point.y < entry.drawn.bottom);
     if (hit) {
+      game.pressed.push(hit.path.split('/').pop());
       moveFocus(hit.path);
-      if (hit.path.includes('/Survivor_')) game.selected = hit.path.split('/Survivor_').pop();
+      press(hit.path);
     }
     return current.drawFrame;
   };
@@ -2353,145 +2822,278 @@ function run5People({focus = 'Detail/DetailBody/Job_warrior-archer', selected = 
   };
   const stubRun = {...rendered, last: () => current, after, click,
     committed: (peer, predicate, label, before) => after(peer, frame => predicate(frame.input, frame), label, before),
-    choose: async (state, peer, selector) => {
-      const matches = current.controls.filter(entry => selector(entry) && entry.visible && !entry.disabled);
-      assert.equal(matches.length, 1);
-      return click(state, peer, {x: matches[0].x, y: matches[0].y});
-    },
     press: async (state, peer, code, pressed) => { if (code === 16) game.shift = pressed; },
     tap: async (state, peer, code) => {
       game.taps.push(code);
       if (code !== 9) return;
-      const index = stops.indexOf(game.focus);
-      moveFocus(stops[(index + (game.shift ? stops.length - 1 : 1)) % stops.length]);
+      const order = stops(), index = order.indexOf(game.focus);
+      moveFocus(order[(index + (game.shift ? order.length - 1 : 1)) % order.length]);
     }};
-  const driver = loadWith(soloFile, {'./survivors-rendered.cjs': stubRun});
-  return {game, rowPath, rows: rows.map(([id]) => rowPath(id)), last: () => current,
-    scroll: () => driver.helpers.rosterScroll({}, {role: 'solo'}, fixedHeader),
-    cycle: () => driver.helpers.tabCycle({}, {role: 'solo'})};
+  const {helpers} = loadWith(soloFile, {'./survivors-rendered.cjs': stubRun});
+  const solitary = {role: 'solo'};
+  return {game, stops, last: () => current, walk: name => helpers.listWalk({}, solitary, helpers[name], fixedHeader),
+    cycle: () => helpers.tabCycle({}, solitary), jobTo: (id, role) => helpers.jobTo({}, solitary, id, role),
+    pressLine: (role, side) => helpers.pressLine({}, solitary, role, side)};
 }
 
-test('RosterScroll_Run5DrawOrder_WalksTheRosterInTreeOrder', async t => {
-  await t.test('the scene replays Run 5 draw 375', () => {
-    const scene = run5People();
-    const names = scene.last().controls.filter(entry => entry.interactive).map(entry => entry.path.split('/').pop());
-    assert.deepEqual(names.slice(5, 14), ['Survivor_survivor-01', 'Survivor_survivor-06', 'Survivor_survivor-05',
-      'Survivor_survivor-04', 'Survivor_survivor-03', 'Survivor_survivor-02', 'Survivor_survivor-07',
-      'Survivor_survivor-09', 'Survivor_survivor-08'], 'rows in reverse tree order, as Run 5 recorded them');
-    const shown = id => scene.last().controls.find(entry => entry.path === scene.rowPath(id));
-    assert.equal(shown('survivor-01').drawn, null);
-    assert.deepEqual([shown('survivor-01').y, shown('survivor-02').y, shown('survivor-08').y], [1068, 596, 304],
-      'Run 5 draw 375 rects: survivor-01 1 036-1 100, survivor-02 564-628, survivor-08 272-336');
-    assert.deepEqual(shown('survivor-02').drawn, {left: 40, top: 564, right: 488, bottom: 592});
-    assert.deepEqual(shown('survivor-08').drawn, {left: 40, top: 272, right: 488, bottom: 336});
-    assert.equal(solo.helpers.rosterTabLimit(scene.last()), 20, 'Run 5 draw 375: 20 camp focus stops');
+const stopName = name => name.split('/').pop();
+
+test('ListWalk_JobsAndPeople_FollowTheFocusInTreeOrder', async t => {
+  const jobStops = ['JobRow_unassigned', 'JobRow_gatherer', 'JobMinus_gatherer', 'JobRow_hunter', 'JobMinus_hunter',
+    'JobRow_melee-warrior', 'JobRow_warrior-archer', 'JobRow_worker', 'JobRow_lumberjack', 'JobRow_workshop-master',
+    'JobRow_controlled'];
+  const people = [2, 3, 4, 5, 6, 7].map(value => 'Survivor_survivor-0' + value);
+  await t.test('the scene draws six whole job rows of nine and five whole people of six', () => {
+    const draw = peopleScene().last();
+    const shown = pattern => draw.controls.filter(entry => pattern.test(entry.path)).reverse();
+    const whole = entries => entries.filter(solo.helpers.wholeDrawn).map(entry => stopName(entry.path));
+    assert.deepEqual(whole(shown(/\/JobRow_[^/]+$/)), ['JobRow_unassigned', 'JobRow_gatherer', 'JobRow_hunter',
+      'JobRow_melee-warrior', 'JobRow_warrior-archer', 'JobRow_worker']);
+    assert.deepEqual(whole(shown(/\/Survivor_[^/]+$/)), people.slice(0, 5));
   });
-  await t.test('the rows are taken in tree order, not draw order', () => {
-    const scene = run5People();
-    assert.deepEqual(solo.helpers.rosterOrder(scene.last()).map(entry => entry.path), scene.rows);
+  await t.test('the stops are taken in tree order, not draw order, without the buttons that are off', () => {
+    const draw = peopleScene().last();
+    const {listStops, jobList, peopleList} = solo.helpers;
+    assert.deepEqual(listStops(draw, jobList).map(entry => stopName(entry.path)), jobStops);
+    assert.deepEqual(listStops(draw, peopleList).map(entry => stopName(entry.path)), people);
   });
-  await t.test('Run 5 draw 375: the first row is clicked where it draws, then Tab walks every row', async () => {
-    const scene = run5People();
-    const result = await scene.scroll();
-    assert.deepEqual(scene.game.clicks, ['264,304'], 'Survivor_survivor-08 at its drawn centre, not y 1 068');
+  await t.test('the job list: the first row is clicked where it draws, then Tab walks every stop', async () => {
+    const scene = peopleScene();
+    const result = await scene.walk('jobList');
+    assert.deepEqual(scene.game.clicks, ['380,250'], 'JobRow_unassigned at its drawn centre');
     assert.equal(result.fits, false);
-    assert.deepEqual(result.checked, scene.rows);
-    assert.equal(scene.game.taps.length, scene.rows.length - 1, 'one Tab per remaining row');
-    assert.equal(scene.game.focus, scene.rowPath('survivor-01'), 'the walk ends on the last row');
-    assert.equal(scene.game.scroll, 552, 'the roster followed the focus to its end');
-    // The hand-off: tabCycle starts on the last row and goes once round the 20 camp stops each way.
-    const tabs = await scene.cycle();
-    assert.equal(tabs.start, scene.rowPath('survivor-01'));
-    assert.equal(tabs.stops.length, 20);
-    assert.equal(tabs.stops[1], 'CampWindow/CampPanels/CampContent/Detail/DetailBody/Job_unassigned');
-    assert.equal(scene.game.taps.length, scene.rows.length - 1 + 40);
+    assert.deepEqual(result.checked.map(stopName), jobStops);
+    assert.equal(scene.game.taps.length, jobStops.length - 1, 'one Tab per remaining stop');
+    assert.equal(stopName(scene.game.focus), 'JobRow_controlled', 'the walk ends on the last row');
+    assert.equal(scene.game.jobScroll, 148, 'the list followed the focus to its end');
   });
-  await t.test('a roster at its end: the first row is tabbed into view, clicked, and the walk stops at the last row',
-    async () => {
-      const scene = run5People({focus: 'Roster/RosterRows/Survivor_survivor-01', selected: 'survivor-01',
-        scroll: 552});
-      const result = await scene.scroll();
-      assert.deepEqual(result.checked, scene.rows);
-      assert.equal(scene.game.taps.length, 12 + scene.rows.length - 1, '12 Tabs round to survivor-08, then 8');
-      assert.deepEqual(scene.game.clicks, ['264,304'], 'clicked once wholly drawn at the top of the 272 clip');
-      assert.equal(scene.game.focus, scene.rowPath('survivor-01'));
-    });
-  await t.test('a roster that follows the focus one frame late is walked the same way', async () => {
-    const scene = run5People({lag: 1});
-    const result = await scene.scroll();
-    assert.deepEqual(scene.game.clicks, ['264,304']);
-    assert.deepEqual(result.checked, scene.rows);
-    assert.equal(scene.game.taps.length, scene.rows.length - 1);
-    assert.equal(scene.game.scroll, 552);
-    const late = run5People({focus: 'Roster/RosterRows/Survivor_survivor-01', selected: 'survivor-01', scroll: 552,
-      lag: 1});
-    assert.deepEqual((await late.scroll()).checked, late.rows);
-    assert.deepEqual(late.game.clicks, ['264,304']);
+  await t.test('the job list at its end: the first row is tabbed into view and clicked, then walked', async () => {
+    const scene = peopleScene({focus: 'Jobs/JobRows/JobLine_controlled/JobRow_controlled', row: 'unassigned',
+      jobScroll: 148});
+    const result = await scene.walk('jobList');
+    assert.deepEqual(result.checked.map(stopName), jobStops);
+    assert.equal(scene.game.taps.length, 7 + jobStops.length - 1, 'four tabs, Close camp, Recruit, the row, the walk');
+    assert.deepEqual(scene.game.clicks, ['380,250'], 'clicked once wholly drawn at the top of the list');
   });
-  await t.test('a Tab that misses the next row fails at once with CAMP_FOCUS', async () => {
-    const scene = run5People({skip: 'survivor-03'});
-    await assert.rejects(scene.scroll(), {message: 'CAMP_FOCUS Tab from ' + scene.rowPath('survivor-02') + ' went to '
-      + scene.rowPath('survivor-04') + ', not the next roster row ' + scene.rowPath('survivor-03')
-      + ' (UIC-17, draw 365)'});
-    assert.equal(scene.game.taps.length, 4);
+  await t.test('the people list is walked too, and the Tab circle starts on its last person', async () => {
+    const scene = peopleScene();
+    const result = await scene.walk('peopleList');
+    assert.deepEqual(scene.game.clicks, ['1048,306'], 'the first person at its drawn centre');
+    assert.deepEqual(result.checked.map(stopName), people);
+    assert.equal(scene.game.taps.length, people.length - 1);
+    assert.equal(scene.game.peopleScroll, 36, 'the list followed the focus to its end');
+    const circle = await scene.cycle();
+    assert.equal(stopName(circle.start), 'Survivor_survivor-07');
+    assert.deepEqual(circle.stops.slice(1).map(stopName), ['CampTab_Stash', 'CampTab_People', 'CampTab_Food',
+      'CampTab_Main', 'CloseCamp', 'RecruitButton', ...jobStops, ...people.slice(0, -1)], 'the focus order');
+    assert.equal(scene.game.taps.length, people.length - 1 + 2 * circle.stops.length);
   });
-  await t.test('a roster that does not follow the focus fails on the first row it leaves cut', async () => {
-    const scene = run5People({follow: false});
-    await assert.rejects(scene.scroll(), {message: 'RENDERED_DEADLINE solo the roster follows the focus to '
-      + scene.rowPath('survivor-02')});
+  await t.test('lists that follow the focus one frame late are walked the same way', async () => {
+    for (const [name, stops] of [['jobList', jobStops], ['peopleList', people]]) {
+      const scene = peopleScene({lag: 1});
+      assert.deepEqual((await scene.walk(name)).checked.map(stopName), stops);
+      assert.equal(scene.game.taps.length, stops.length - 1);
+    }
   });
-  await t.test('a roster whose rows all draw whole fits, with no click and no key', async () => {
-    const scene = run5People();
-    const short = {...scene.last(), controls: scene.last().controls
-      .filter(entry => !/Survivor_survivor-0[1-6]$/.test(entry.path))};
-    const fits = loadWith(soloFile, {'./survivors-rendered.cjs': {...rendered, last: () => short}});
-    assert.deepEqual(await fits.helpers.rosterScroll({}, {role: 'solo'}, {}), {fits: true});
+  await t.test('a Tab that misses the next stop fails at once with CAMP_FOCUS', async () => {
+    const scene = peopleScene({skip: 'Survivor_survivor-04'});
+    await assert.rejects(scene.walk('peopleList'),
+      /^Error: CAMP_FOCUS Tab from .*_survivor-03 went to .*_survivor-05, not the next stop .*_survivor-04 of the people/);
+    assert.equal(scene.game.taps.length, 2);
+  });
+  await t.test('a list that does not follow the focus fails on the first stop it leaves cut', async () => {
+    await assert.rejects(peopleScene({follow: false}).walk('jobList'),
+      /^Error: RENDERED_DEADLINE solo the job list follows the focus to .*JobRow_lumberjack$/);
+    await assert.rejects(peopleScene({follow: false}).walk('peopleList'),
+      /^Error: RENDERED_DEADLINE solo the people list follows the focus to .*Survivor_survivor-07$/);
+  });
+  await t.test('a list whose stops all draw whole fits, with no click and no key', async () => {
+    const scene = peopleScene({roles: threeEmployed});
+    assert.deepEqual(await scene.walk('peopleList'), {fits: true});
+    assert.deepEqual([scene.game.clicks, scene.game.taps], [[], []]);
   });
 });
 
+// The physical job change of the solo cases (spec 17.9): the row, the person, then minus or plus.
+test('JobTo_PressesRowPersonAndButton_TakesTheSelectedPerson', async t => {
+  await t.test('plus gives the job to the selected person, not to the first one', async () => {
+    const scene = peopleScene({roles: newCamp, money: 500, row: 'controlled'});
+    const {before, done} = await scene.jobTo('survivor-05', 'worker');
+    assert.deepEqual(scene.game.pressed, ['JobRow_unassigned', 'Survivor_survivor-05', 'JobPlus_worker']);
+    assert.deepEqual(scene.game.roles, {...newCamp, 'survivor-05': 'worker'});
+    const {money} = headless.helpers;
+    assert.deepEqual([money(before.input), money(done.input)], [500, 492]);
+  });
+  await t.test('from one job to another takes minus first, then plus', async () => {
+    const scene = peopleScene();
+    await scene.jobTo('survivor-04', 'worker');
+    assert.deepEqual(scene.game.pressed, ['JobRow_hunter', 'Survivor_survivor-04', 'JobMinus_hunter',
+      'JobRow_unassigned', 'Survivor_survivor-04', 'JobPlus_worker']);
+    assert.equal(scene.game.roles['survivor-04'], 'worker');
+  });
+  await t.test('a line below the frame is tabbed into view before its plus is clicked', async () => {
+    const scene = peopleScene({roles: newCamp, money: 500, limits: {sawmill: 2}});
+    await scene.jobTo('survivor-02', 'lumberjack');
+    assert.equal(scene.game.roles['survivor-02'], 'lumberjack');
+    assert(scene.game.taps.length > 0, 'the seventh row does not show whole at the top of the list');
+    assert.equal(scene.game.clicks.at(-1), '804,550', 'JobPlus_lumberjack whole at the lower end of the list');
+  });
+  await t.test('a button that stays off fails the press, and nobody changes', async () => {
+    const scene = peopleScene({roles: newCamp, money: 0});
+    await assert.rejects(scene.jobTo('survivor-02', 'worker'), /RENDERED_DEADLINE solo JobPlus_worker is on for/);
+    assert.deepEqual(scene.game.roles, newCamp);
+  });
+});
+
+// Spec 17.9 "People tab": what each row of the job list says, and when its buttons are on.
+test('JobRow_EveryReason_StandsInTheRow', async t => {
+  const {jobRow, jobIds} = solo.helpers;
+  const row = (id, camp) => jobRow(campRow(camp), campRules, id);
+  await t.test('the rows are the unemployed, the seven jobs and the players', () => {
+    assert.deepEqual(jobIds(campRules), ['unassigned', 'gatherer', 'hunter', 'melee-warrior', 'warrior-archer',
+      'worker', 'lumberjack', 'workshop-master', 'controlled']);
+  });
+  await t.test('without money a job says its price and what the player carries', () => {
+    assert.deepEqual(row('worker', {roles: newCamp}), {title: 'Worker · 0', minus: false, plus: false,
+      note: 'This job costs 8 money; you carry 0. Withdraw money from the stash first.'});
+  });
+  await t.test('with money a job says its price, its tool and the tools in the stash', () => {
+    const camp = {roles: newCamp, money: 15};
+    assert.deepEqual(row('gatherer', camp), {title: 'Gatherer · 0', note: '8 money', minus: false, plus: true});
+    assert.deepEqual(row('worker', camp), {title: 'Worker · 0', minus: false, plus: true,
+      note: '8 money · Needs a usable hammer · 10 in the stash'});
+    assert.deepEqual(row('hunter', {...camp, stock: {hunter: 0}}), {title: 'Hunter · 0', minus: false, plus: true,
+      note: '15 money · Needs a usable bow and arrows · None in the stash: will wait'});
+  });
+  await t.test('the job of a building that does not stand names the building, whatever the money', () => {
+    for (const money of [0, 500]) {
+      assert.deepEqual(row('lumberjack', {roles: newCamp, money}), {title: 'Lumberjack · 0 / 0', minus: false,
+        plus: false, note: 'No working Sawmill. Build or rebuild one first.'});
+      assert.deepEqual(row('workshop-master', {roles: newCamp, money}), {title: 'Workshop master · 0 / 0', minus: false,
+        plus: false, note: 'No working Workshop. Build or rebuild one first.'});
+    }
+  });
+  await t.test('a job with a person on every place is full, and its people can leave', () => {
+    const camp = {roles: {...newCamp, 'survivor-02': 'lumberjack', 'survivor-03': 'lumberjack'}, money: 500};
+    assert.deepEqual(row('lumberjack', {...camp, limits: {sawmill: 2}}), {title: 'Lumberjack · 2 / 2', minus: true,
+      plus: false, note: 'This job is full.'});
+    assert.equal(row('lumberjack', {...camp, limits: {sawmill: 4}}).plus, true);
+  });
+  await t.test('with nobody unemployed plus is off, and the row still says the price', () => {
+    assert.deepEqual(row('unassigned', {roles: staffed}), {title: 'Unemployed · 0', note: 'Nobody is unemployed.',
+      minus: null, plus: null});
+    assert.deepEqual(row('gatherer', {roles: staffed}), {title: 'Gatherer · 1', note: '8 money', minus: true,
+      plus: false});
+  });
+  await t.test('the players have a row of their own without buttons', () => {
+    assert.deepEqual(row('controlled', {roles: newCamp}), {title: 'Players · 1', minus: null, plus: null,
+      note: 'Survivors that players control. Their jobs cannot be changed.'});
+    assert.equal(row('unassigned', {roles: newCamp}).title, 'Unemployed · 5', 'the controlled survivor is not counted');
+  });
+});
+
+test('JobsMatch_DrawnList_JudgedRowByRow', async t => {
+  const {jobsMatch} = solo.helpers;
+  const spoiled = change => {
+    const draw = peopleScene({roles: newCamp, money: 500, row: 'unassigned'}).last();
+    change(name => draw.controls.find(entry => entry.path.endsWith('/' + name)), draw);
+    return jobsMatch(draw.input, draw, campRules);
+  };
+  await t.test('the list of the camp is accepted', () => assert.equal(spoiled(() => {}), true));
+  for (const [name, change] of [
+    ['another count', find => { find('JobTitle_worker').text = 'Worker · 1'; }],
+    ['another second line', find => { find('JobNote_worker').text = '8 money'; }],
+    ['a plus that is on for a closed job', find => { find('JobPlus_lumberjack').disabled = false; }],
+    ['a plus that is off for a job that can be paid', find => { find('JobPlus_worker').disabled = true; }],
+    ['a button in the row of the players', find => { find('JobMinus_controlled').visible = true; }],
+    ['a missing row', (find, draw) => { draw.controls = draw.controls.filter(entry => !/JobLine_worker\//
+      .test(entry.path)); }],
+    ['two rows in the wrong order', find => { find('JobRow_worker').y -= 120; }],
+    ['a request on its way', (find, draw) => { draw.input.campWindow.InFlight = true; }]]) {
+    await t.test(name + ' is rejected', () => assert.equal(spoiled(change), false));
+  }
+});
+
+// Spec 17.9 "Places": the places are the only limit on people, and the button that is off says so.
+test('CampFull_EveryPlaceTaken_RecruitOffWithItsReason', () => {
+  const {campFull} = solo.helpers;
+  const line = 'No free place (6 / 6). Upgrade the main building, or build, rebuild or upgrade a barracks.';
+  const draw = ({places = 6, disabled = true, text = line} = {}) => ({input: campRow({roles: newCamp, places}),
+    controls: [pressable(campContentPath + 'RecruitButton', 'Buy recruit · 12 money', 40, 112, 274, 160),
+      placedAt(campContentPath + 'RecruitReason', text, 40, 168, 1240, 216)].map((entry, index) => index ? entry
+      : {...entry, disabled})});
+  const judged = options => { const shown = draw(options); return campFull(shown.input, shown); };
+  assert.equal(judged(), true);
+  assert.equal(judged({text: 'Survivor 7: job set to Unemployed.\n' + line}), true, 'below the last answer');
+  assert.equal(judged({disabled: false}), false);
+  assert.equal(judged({text: 'Recruits arrive unemployed with a shirt, trousers and boots.'}), false);
+  assert.equal(judged({places: 8}), false, 'two free places');
+});
+
+// The frames of both lists in the driver are the frames the game places them in.
+test('PeopleLists_FramesOfTheDriver_AreThoseOfTheGame', () => {
+  const source = sourceFile('CampPeopleFrames.cs');
+  const value = name => Number(new RegExp('const int ' + name + ' = (\\d+);').exec(source)[1]);
+  const [left, top, margin, gap, people] = ['Left', 'ListTop', 'Margin', 'ColumnGap', 'PeopleWidth'].map(value);
+  const [width, height] = ['MinimumWidth', 'MinimumHeight'].map(value), origin = {x: 24, y: 112};
+  const frame = (x, y, wide) => ({left: origin.x + x, top: origin.y + y, right: origin.x + x + wide,
+    bottom: origin.y + height - margin});
+  assert.deepEqual({...solo.helpers.jobList.frame}, frame(left, top, width - 2 * left - gap - people));
+  assert.deepEqual({...solo.helpers.peopleList.frame}, frame(width - left - people, top + value('HeadingHeight')
+    + value('HintHeight'), people));
+});
+
 // Repair-18 review (evidence limit on the header judge): the People header controls are sized to their texts, so the
-// judge compares the layout, not the widths of controls whose text changed. Rects from 07-31 Run 5's draw record.
+// judge compares the layout, not the widths of controls whose text changed.
 test('PeopleHeader_TextSizedControls_KeepTheirLayout', async t => {
-  const box = (left, right, text, top = 160, bottom = 208) => ({left, top, right, bottom, text});
-  const header = (money = box(576, 721, 'Your money 200'), fireside = box(282, 398, 'Fireside 7 / 8'),
-    population = box(406, 568, 'Population 8 / 100'), recruit = box(40, 274, 'Buy recruit · 12 money')) => ({
-    RecruitButton: recruit, FiresideCount: fireside, PopulationCount: population, CarriedMoney: money});
+  const box = (left, right, text, top = 112, bottom = 160) => ({left, top, right, bottom, text});
+  const header = (money = box(600, 745, 'Your money 200'), people = box(298, 440, 'People 6 / 6 places'),
+    unemployed = box(464, 576, 'Unemployed · 5'), recruit = box(40, 274, 'Buy recruit · 12 money')) => ({
+    RecruitButton: recruit, PopulationCount: people, UnemployedCount: unemployed, CarriedMoney: money});
   const fixed = header();
   const {headerKept} = solo.helpers;
   await t.test('a changed text may change its width', () => {
-    assert.equal(headerKept(header(box(576, 720, 'Your money 113')), fixed), true, 'Run 5 draw 355: 113 is 1 px narrower');
-    assert.equal(headerKept(header(box(576, 699, 'Your money 0')), fixed), true, 'Run 5 draw 1 081');
-    assert.equal(headerKept(header(box(576, 740, 'Your money 12345')), fixed), true, 'a wider money text');
-    assert.equal(headerKept(header(box(587, 710, 'Your money 0'), box(282, 409, 'Fireside 7 / 12'),
-      box(417, 579, 'Population 8 / 100')), fixed), true, 'Run 5 draw 1 135: the captions after a wider fireside move');
+    assert.equal(headerKept(header(box(600, 744, 'Your money 113')), fixed), true, 'Run 5 draw 355: 1 px narrower');
+    assert.equal(headerKept(header(box(600, 723, 'Your money 0')), fixed), true, 'Run 5 draw 1 081');
+    assert.equal(headerKept(header(box(600, 764, 'Your money 12345')), fixed), true, 'a wider money text');
+    assert.equal(headerKept(header(box(611, 756, 'Your money 200'), box(298, 451, 'People 10 / 16 places'),
+      box(475, 587, 'Unemployed · 5')), fixed), true, 'the captions after a wider one move');
     assert.equal(headerKept(fixed, fixed), true);
   });
   await t.test('a real layout shift fails', () => {
-    assert.equal(headerKept(header(box(576, 720, 'Your money 200')), fixed), false, 'same text, other width');
-    assert.equal(headerKept(header(box(576, 721, 'Your money 113', 164, 212)), fixed), false, 'moved down');
-    assert.equal(headerKept(header(box(576, 721, 'Your money 113', 160, 196)), fixed), false, 'shorter');
-    assert.equal(headerKept(header(box(586, 731, 'Your money 113')), fixed), false, 'the gap before it grew');
-    assert.equal(headerKept(header(box(560, 705, 'Your money 113')), fixed), false, 'it overlaps the population');
-    assert.equal(headerKept(header(undefined, undefined, box(416, 578, 'Population 8 / 100')), fixed), false,
-      'the population moved right with every text unchanged');
+    assert.equal(headerKept(header(box(600, 744, 'Your money 200')), fixed), false, 'same text, other width');
+    assert.equal(headerKept(header(box(600, 745, 'Your money 113', 116, 164)), fixed), false, 'moved down');
+    assert.equal(headerKept(header(box(600, 745, 'Your money 113', 112, 148)), fixed), false, 'shorter');
+    assert.equal(headerKept(header(box(610, 755, 'Your money 113')), fixed), false, 'the gap before it grew');
+    assert.equal(headerKept(header(box(570, 715, 'Your money 113')), fixed), false, 'it overlaps the unemployed');
+    assert.equal(headerKept(header(undefined, undefined, box(474, 586, 'Unemployed · 5')), fixed), false,
+      'the unemployed moved right with every text unchanged');
     assert.equal(headerKept(header(undefined, undefined, undefined, box(48, 282, 'Buy recruit · 12 money')), fixed),
       false, 'the whole row moved right');
     assert.equal(headerKept(null, fixed), false, 'a missing header control');
-    assert.equal(headerKept(header(box(576, 576, 'Your money 113')), fixed), false, 'an empty money box');
+    assert.equal(headerKept(header(box(600, 600, 'Your money 113')), fixed), false, 'an empty money box');
   });
   await t.test('headerRects reads each control with its text', () => {
-    const rects = solo.helpers.headerRects(run5People().last());
-    assert.deepEqual(rects.CarriedMoney, box(576, 721, 'Your money 200'));
-    assert.deepEqual(Object.keys(rects), ['RecruitButton', 'FiresideCount', 'PopulationCount', 'CarriedMoney']);
+    const rects = solo.helpers.headerRects(peopleScene({money: 200}).last());
+    assert.deepEqual(rects.CarriedMoney, box(600, 745, 'Your money 200'));
+    assert.deepEqual(Object.keys(rects), ['RecruitButton', 'PopulationCount', 'UnemployedCount', 'CarriedMoney']);
   });
-  await t.test('the roster walk passes with a money text of another width', async () => {
-    const scene = run5People({money: {text: 'Your money 113', right: 720}});
-    const result = await scene.scroll();
-    assert.deepEqual(result.checked, scene.rows);
+  await t.test('peopleHeader wants the people with their places and the number of the unemployed', () => {
+    const draw = peopleScene({roles: newCamp, places: 6, money: 0}).last();
+    const text = name => draw.controls.find(entry => entry.path.endsWith('/' + name)).text;
+    assert.deepEqual([text('PopulationCount'), text('UnemployedCount')], ['People 6 / 6 places', 'Unemployed · 5']);
+    assert(solo.helpers.peopleHeader(draw.input, draw, 12));
+    assert.equal(solo.helpers.peopleHeader(draw.input, draw, 13), null, 'another recruit price');
+    draw.input.survivors.Views.camp.Header.PopulationCap = 8;
+    assert.equal(solo.helpers.peopleHeader(draw.input, draw, 12), null, 'the drawn places are old');
   });
-  await t.test('the roster walk fails when an unchanged text changes its width', async () => {
-    const scene = run5People({money: {text: 'Your money 200', right: 720}});
-    await assert.rejects(scene.scroll(), /header layout unchanged while scrolling/);
+  await t.test('a walk passes with a money text of another width', async () => {
+    const result = await peopleScene({moneyBox: {text: 'Your money 113', right: 744}}).walk('peopleList');
+    assert.equal(result.checked.length, 6);
+  });
+  await t.test('a walk fails when an unchanged text changes its width', async () => {
+    await assert.rejects(peopleScene({moneyBox: {text: 'Your money 154', right: 744}}).walk('peopleList'),
+      /header layout unchanged while scrolling/);
   });
 });
 
@@ -2570,14 +3172,29 @@ test('RouteSpaced_HeaderClick_WaitsTheRouteCooldown', async t => {
   });
 });
 
-// 261222-i0x window run: the last two sales were 98 ms apart, within the 100 ms cooldown of the sale cue.
-test('CueSpaced_SecondSale_WaitsTheCueCooldown', () => {
+// 261222-i0x window run: the last two sales were 98 ms apart, within the 100 ms cooldown of the sale cue. 261223-m4l
+// row 38a: two survivors lost their jobs 98 ms apart, at 39 978 and 40 076, and only the first one had a sound.
+test('CueSpaced_SecondEvent_WaitsTheCueCooldown', async t => {
   const {routeCooldownMs, cueSpaced, Route} = solo.helpers;
   const cooldown = routeCooldownMs(repository, Route.proceeds);
   const shown = Elapsed => ({survivors: {World: {Elapsed}}});
   assert.equal(cueSpaced(shown(5000), [], cooldown), true, 'the first sale does not wait');
   assert.equal(cueSpaced(shown(5098), [{At: 1000}, {At: 5000}], cooldown), false, 'the failed run');
   assert.equal(cueSpaced(shown(5000 + cooldown), [{At: 1000}, {At: 5000}], cooldown), true);
+  await t.test('a judged job change waits for the sounds of the change before it', async () => {
+    const clock = {...rendered, after: async (peer, predicate) => {
+      let elapsed = 40_010;
+      while (!predicate({input: shown(elapsed)})) elapsed += 1;
+      return elapsed;
+    }};
+    const {helpers} = loadWith(soloFile, {'./survivors-rendered.cjs': clock});
+    const over = events => helpers.cuesReady({root: repository}, {role: 'solo'},
+      () => [{...shown(40_010), frame: 1, CampEvents: events}], ['JobAssigned', 'Payment'], 'a judged job change');
+    const change = (Id, Kind, At) => ({Id, Kind, At});
+    assert.equal(await over([change(14, 'JobAssigned', 39_978)]), 40_078, 'the failed run pressed again before');
+    assert.equal(await over([change(14, 'JobAssigned', 39_978), change(15, 'Payment', 39_990)]), 40_090);
+    assert.equal(await over([change(9, 'Payment', 30_000), change(16, 'FoodSold', 40_005)]), 40_010, 'no wait');
+  });
 });
 
 // 08-42 window run: two jobs 79 ms apart, each with its payment, gave one cue entry per route.
@@ -3121,20 +3738,21 @@ test('Decision_DrawsAfterTheClick_DecideSent', async t => {
 
 // 07-31 Run 4 F51: the recruit's row `Survivor_survivor-09` drew text "" (tooltip "Survivor 9"); its name is the
 // child label `@Label@963`, its activity `@Label@964`.
-test('RosterNamed_RowWithoutText_ReadsItsNameLabel', () => {
-  const {rosterNamed} = solo.helpers;
-  const row = 'CampWindow/CampPanels/CampContent/Roster/RosterRows/Survivor_survivor-09';
+test('PersonShows_RowWithoutText_ReadsItsLabels', () => {
+  const {personShows} = solo.helpers;
+  const row = 'CampWindow/CampPanels/CampContent/JobPeople/PeopleRows/Survivor_survivor-09';
   const shown = (extra = []) => ({controls: [placedAt(row, '', 40, 359, 488, 423, {tooltip: 'Survivor 9',
-    interactive: true}), placedAt(row + '/@Label@964', 'Idle at the fireside', 52, 396, 476, 415),
-  placedAt(row + '/@Label@963', 'Survivor 9', 52, 366, 476, 390), ...extra]});
-  assert.equal(rosterNamed(shown(), 'survivor-09', 'Survivor 9'), true, 'Run 4 draw 565');
-  assert.equal(rosterNamed(shown(), 'survivor-09', 'Survivor 1'), false, 'an exact name, not a prefix');
-  assert.equal(rosterNamed(shown(), 'survivor-10', 'Survivor 9'), false, 'another row');
+    interactive: true}), placedAt(row + '/Activity', 'Waiting for equipment', 52, 396, 476, 415),
+  placedAt(row + '/Name', 'Survivor 9', 52, 366, 476, 390), ...extra]});
+  assert.equal(personShows(shown(), 'survivor-09', 'Survivor 9'), true, 'Run 4 draw 565');
+  assert.equal(personShows(shown(), 'survivor-09', 'Survivor 1'), false, 'an exact name, not a prefix');
+  assert.equal(personShows(shown(), 'survivor-10', 'Survivor 9'), false, 'another row');
+  assert.equal(personShows(shown(), 'survivor-09', 'Waiting for equipment'), true, 'the activity too');
   const hidden = shown();
   hidden.controls[0] = {...hidden.controls[0], visible: false};
-  assert.equal(rosterNamed(hidden, 'survivor-09', 'Survivor 9'), false, 'the row itself must be drawn');
-  const nested = {controls: [shown().controls[0], placedAt(row + '/Inner/@Label@1', 'Survivor 9', 52, 366, 476, 390)]};
-  assert.equal(rosterNamed(nested, 'survivor-09', 'Survivor 9'), false, 'only a direct child label');
+  assert.equal(personShows(hidden, 'survivor-09', 'Survivor 9'), false, 'the row itself must be drawn');
+  const nested = {controls: [shown().controls[0], placedAt(row + '/Inner/Name', 'Survivor 9', 52, 366, 476, 390)]};
+  assert.equal(personShows(nested, 'survivor-09', 'Survivor 9'), false, 'only a direct child label');
 });
 
 // 07-31 Run 4 F52: the damaged tier-3 Main tab drew `MainOrder_camp-repair` (`Repair to full health · 400 money`,
@@ -3175,7 +3793,7 @@ test('RepairQuote_DamagedTier3_OneEnabledRepairBesideTheHighestTierBlock', () =>
 // at the shot deadline; the fee is now checked before any withdrawal.
 test('RepairFee_MissingOrOtherPrice_FailsWithItsCode', () => {
   const {repairFee} = solo.helpers;
-  const rules = {structures: {tiers: [{structureId: 'main-3', repairFee: 400}]}};
+  const rules = {structures: {tiers: [{structureId: 'main-3', repairFee: 400}]}, buildings: {tiers: []}};
   const row = rows => ({survivors: {Views: {camp: {Header: {}, Rows: rows}}}});
   const repair = (price, target = 'main') => ({Kind: 'camp-repair', TargetId: target, Status: 'Accepted', Price: price});
   assert.equal(repairFee(row([repair(400)]), rules), 400);
@@ -3191,7 +3809,7 @@ test('SoldOut_SelectedFoodEmpty_IsTheCorrectedView', () => {
   const {soldOut} = require('./camp-lan.cjs').helpers;
   const content = 'CampWindow/CampPanels/CampContent/';
   const foods = (meat) => [{DefinitionId: 'IT-10', Stock: meat}, {DefinitionId: 'IT-09', Stock: 10},
-    {DefinitionId: 'IT-08', Stock: 20}];
+    {DefinitionId: 'IT-08', Stock: 20}, {DefinitionId: 'IT-28', Stock: 10}];
   const view = ({meat = 0, feedback = 'camp.food.empty.selected', text = 'No Meat in the stash.',
     disabled = true} = {}) => ({input: {campWindow: {Open: true, Tab: 'Food', Feedback: feedback},
     survivors: {Views: {camp: {Header: {Foods: foods(meat)}}}}},
@@ -4379,4 +4997,259 @@ test('DepositsBeforeWork_Run8Trail_JudgesFromTheGathererRole', async t => {
   await t.test('a missing role receipt is refused', () => {
     assert.throws(() => depositsBeforeWork(run8, worker, undefined), /gatherer role receipt/);
   });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The camp buildings in the window (row 34 of 261223-m4l): the judges of camp-building-views.cjs and the helpers of the
+// three cases. The words are written here a second time, so a reader that takes a wrong text is found.
+
+const views = require('./camp-building-views.cjs');
+
+test('BuildingViews_NodeNames_AreNodesOfTheGame', () => {
+  const all = [];
+  const walk = directory => {
+    for (const entry of fs.readdirSync(directory, {withFileTypes: true})) {
+      const file = path.join(directory, entry.name);
+      if (entry.isDirectory() && !['.godot', 'bin', 'obj'].includes(entry.name)) walk(file);
+      else if (entry.name.endsWith('.cs')) all.push(fs.readFileSync(file, 'utf8'));
+    }
+  };
+  walk(gameProject);
+  const source = all.join('\n');
+  for (const name of ['SiteTitle', 'SiteState', 'SiteTier', 'SiteBenefit_', 'WorkLine', 'BenchState', 'BenchQueue',
+    'BenchWood', 'BenchStash', 'BenchDetail', 'BenchProducts', 'Queue_', 'Ready_', 'Craft_', 'Caption', 'Inside:',
+    'AlarmSign', 'CampCues', 'MainBell', 'MainBellState', 'JobMinus_', 'JobPlus_', 'JobLine_', 'Order_']) {
+    assert(source.includes('"' + name), name);
+  }
+});
+
+const [barracks, sawmill, workshop] = [views.barracksId, views.sawmillId, views.workshopId];
+const siteBodyPath = 'SitePanel/SitePanels/SiteBody/SiteColumn/';
+
+// A camp with the player at `x`: the sites, the Works rows and what a site panel shows of them.
+const campWorld = ({x = 6600, night = false, alarm = false, sites = {}, works = {}, site = null} = {}) => ({
+  frame: 1, campWindow: {Open: false, Site: site}, survivors: {control: 'survivor-01', World: {Elapsed: 1000,
+    Clock: {Night: night, PhaseEndsAt: 600_000}, Actors: [body('survivor-01', x)], People: [], CampEvents: [],
+    Sites: [{Id: 'main', Kind: 'Main', X: 0, State: 'Completed', Tier: 1}, {Id: barracks, Kind: 'Barracks', X: -6700,
+      State: 'Completed', Tier: 1, ...sites[barracks]}, {Id: sawmill, Kind: 'Sawmill', X: 13_100, State: 'Completed',
+      Tier: 1, ...sites[sawmill]}, {Id: workshop, Kind: 'Workshop', X: 6600, State: 'Completed', Tier: 1,
+      ...sites[workshop]}],
+    Works: [{Id: 'main', Alarm: alarm, Places: 6, Inside: 0, ...works.main}, {Id: barracks, Places: 10, Inside: 0,
+      ...works[barracks]}, {Id: sawmill, Workers: 0, WorkerLimit: 2, Inside: 0, Wood: 0, WoodLimit: 20,
+      Working: false, ...works[sawmill]}, {Id: workshop, Workers: 0, WorkerLimit: 1, Inside: null, Wood: 0,
+      WoodLimit: 10, StashWood: 5, Queue: [], QueueMoves: 0, Products: [], Progress: 0, Working: false,
+      ...works[workshop]}]},
+  Views: {}}});
+
+const panelDraw = (row, title, texts) => ({drawFrame: 5, input: row, controls: Object.entries({SiteTitle: title,
+  ...texts}).map(([name, text], index) => placedAt(name === 'SiteTitle' ? 'SitePanel/SitePanels/SiteTitle'
+  : siteBodyPath + 'Row/' + name, text, 824, 120 + index * 20, 1240, 138 + index * 20))});
+
+const panelSamples = [
+  ['the offer of the barracks', barracks, {sites: {[barracks]: {State: 'Unbuilt', Tier: null}}}, 'Barracks',
+    {SiteBenefit_0: 'People sleep inside at night. Each place lets the camp hold one more person.',
+      SiteBenefit_1: 'Tier 1 gives 10 places.', 'Order_camp-build': 'Build Barracks · 60 money'}],
+  ['the offer of the sawmill', sawmill, {sites: {[sawmill]: {State: 'Unbuilt', Tier: null}}}, 'Sawmill',
+    {SiteBenefit_0: 'Lumberjacks with an axe saw wood here by day and carry it to the stash in the evening.',
+      SiteBenefit_1: 'Tier 1 gives work for 2 lumberjacks and a store for 20 wood.',
+      'Order_camp-build': 'Build Sawmill · 50 money'}],
+  ['the frame of the workshop', workshop, {sites: {[workshop]: {State: 'Frame', Tier: null}}}, 'Workshop',
+    {SiteState: 'Under construction. It gives nothing until it is finished.',
+      SiteBenefit_0: 'The workshop master makes tools and weapons from wood. You choose what to make.',
+      SiteBenefit_1: 'It gives work for 1 workshop master and a queue for 8 products.',
+      WorkLine: 'Paid construction · 12.5 / 50 worker-seconds'}],
+  ['the barracks at night', barracks, {night: true, works: {[barracks]: {Inside: 7}}}, 'Barracks',
+    {SiteTier: 'Barracks · Tier 1', SiteState: 'Night. People sleep inside until morning.', SiteBenefit_0: 'Places 10',
+      SiteBenefit_1: 'People inside 7', SiteBenefit_2: 'Tier 2 gives 20 places.'}],
+  ['the barracks by day while a zombie keeps people inside', barracks, {works: {[barracks]: {Inside: 2}}}, 'Barracks',
+    {SiteTier: 'Barracks · Tier 1',
+      SiteState: 'The people stay inside: danger nearby. The bell calls them out to defend.',
+      SiteBenefit_0: 'Places 10', SiteBenefit_1: 'People inside 2', SiteBenefit_2: 'Tier 2 gives 20 places.'}],
+  ['the last level of the barracks by day', barracks, {sites: {[barracks]: {Tier: 3}},
+    works: {[barracks]: {Places: 30}}}, 'Barracks', {SiteTier: 'Barracks · Tier 3',
+    SiteState: 'Empty by day. People sleep here at night.', SiteBenefit_0: 'Places 30',
+    SiteBenefit_1: 'People inside 0'}],
+  ['the sawmill at work', sawmill, {works: {[sawmill]: {Workers: 2, Inside: 2, Wood: 3, Working: true}}}, 'Sawmill',
+    {SiteTier: 'Sawmill · Tier 1', SiteState: 'Sawing wood.', SiteBenefit_0: 'Lumberjacks 2 / 2',
+      SiteBenefit_1: 'People inside 2', SiteBenefit_2: 'Wood 3 / 20',
+      SiteBenefit_3: 'Tier 2 gives work for 4 lumberjacks and a store for 40 wood.'}],
+  ['a bench without a master', workshop, {}, 'Workshop',
+    {BenchState: 'No workshop master. Give a survivor this job in the People tab.', BenchQueue: 'Queue 0 / 8',
+      BenchWood: 'Wood 0 / 10', BenchStash: 'Wood in the stash 5'}],
+  ['a bench at work', workshop, {works: {[workshop]: {Workers: 1, Queue: ['IT-02', 'IT-25'], Wood: 5, StashWood: 0,
+    Progress: 40, Working: true}}}, 'Workshop', {BenchState: 'The workshop master is at work.',
+    BenchQueue: 'Queue 2 / 8', BenchWood: 'Wood 5 / 10', BenchStash: 'Wood in the stash 0', 'Queue_0/Caption': '40 %'}],
+  ['a full queue', workshop, {works: {[workshop]: {Queue: Array(8).fill('IT-02')}}}, 'Workshop',
+    {BenchState: 'No workshop master. Give a survivor this job in the People tab.', BenchQueue: 'Queue 8 / 8 · Full',
+      BenchWood: 'Wood 0 / 10', BenchStash: 'Wood in the stash 5'}],
+  ['a finished product', workshop, {works: {[workshop]: {Workers: 1, Wood: 4, StashWood: 0,
+    Products: [{DefinitionId: 'IT-02', Quantity: 10}]}}}, 'Workshop',
+  {BenchState: 'Finished products go to the stash in the evening, or sooner when the store is full.',
+    BenchQueue: 'Queue 0 / 8', BenchWood: 'Wood 4 / 10', BenchStash: 'Wood in the stash 0',
+    'Ready_IT-02/Caption': '× 10'}],
+];
+
+test('BuildingPanels_EveryState_IsReadAsThePlayerReadsIt', async t => {
+  for (const [name, id, change, title, texts] of panelSamples) {
+    await t.test(name, () => {
+      const row = campWorld({...change, site: id});
+      const {WorkLine, ...rest} = texts;
+      assert.deepEqual(views.panelTexts(row, campRules, id), rest);
+      assert.equal(views.panelSays(panelDraw(row, title, texts), campRules, id), true);
+      assert.equal(views.panelSays(panelDraw(row, 'Wall', texts), campRules, id), false, 'another title');
+      assert.equal(views.panelSays(panelDraw({...row, campWindow: {Site: 'main'}}, title, texts), campRules, id), false,
+        'the panel of another site');
+      for (const wrong of Object.keys(texts)) {
+        const other = panelDraw(row, title, {...texts, [wrong]: 'Something else'});
+        assert.equal(views.panelSays(other, campRules, id), false, wrong + ' with other words');
+        const {[wrong]: gone, ...left} = texts;
+        assert.equal(views.panelSays(panelDraw(row, title, left), campRules, id), false, 'without ' + wrong);
+      }
+    });
+  }
+  await t.test('a destroyed building has no panel in these cases', () => {
+    assert.throws(() => views.panelTexts(campWorld({sites: {[barracks]: {State: 'Destroyed'}}}), campRules, barracks),
+      /CAMP_PRECONDITION/);
+  });
+});
+
+const insideLabel = (id, text, extra = {}) => placedAt(views.labelPath(id), text, 600, 300, 700, 320, extra);
+
+test('InsideLabels_NearThePlayer_ShowTheCount', () => {
+  const row = campWorld({x: -4000, night: true, works: {main: {Inside: 6}, [barracks]: {Inside: 4}}});
+  const say = controls => views.labelsSay({input: row, controls});
+  const both = [insideLabel('main', 'People inside 6'), insideLabel(barracks, 'People inside 4')];
+  assert.equal(views.labelPath(sawmill), 'CampCues/Inside_right_sawmill_1/Label');
+  assert.equal(say(both), true);
+  assert.equal(say(both.slice(0, 1)), false, 'the barracks says nothing');
+  assert.equal(say([both[0], insideLabel(barracks, 'People inside 5')]), false, 'a wrong count');
+  assert.equal(say([both[0], insideLabel(barracks, 'People inside 4', {visible: false})]), false, 'a hidden label');
+  assert.equal(say([...both, insideLabel(sawmill, 'People inside 0')]), false, 'a label over an empty building');
+  const far = campWorld({x: -13_000, works: {main: {Inside: 6}}});
+  assert.equal(views.labelsSay({input: far, controls: []}), true, 'a building out of sight is not judged');
+  assert.equal(views.labelsSay({input: {...far, survivors: {...far.survivors, control: 'survivor-09'}}, controls: []}),
+    false, 'no survivor of the player');
+});
+
+test('AlarmSign_FollowsTheAlarm_InBothDirections', () => {
+  const sign = (text = 'Alarm is on', extra = {}) => placedAt('AlarmSign/Text', text, 60, 113, 160, 135, extra);
+  const say = (alarm, controls) => views.signSays({input: campWorld({alarm}), controls});
+  assert.equal(say(true, [sign()]), true);
+  assert.equal(say(false, []), true);
+  assert.equal(say(true, []), false, 'an alarm without a sign');
+  assert.equal(say(false, [sign()]), false, 'a sign without an alarm');
+  assert.equal(say(true, [sign('Alarm')]), false, 'another text');
+  assert.equal(say(true, [sign('Alarm is on', {visible: false})]), false, 'a hidden sign');
+});
+
+test('BuiltJudge_Picture_GoesFromThePlaceOverTheFrameToTheBuilding', () => {
+  const row = (State, part) => ({Sites: [{Id: barracks, State}], campArt: ['main:main-1',
+    ...part ? [barracks + ':' + part] : []]});
+  const rows = [row('Unbuilt', 'site-barracks'), row('Frame', 'site-barracks'), row('Frame', 'barracks-1-frame'),
+    row('Frame', null), row('Completed', 'barracks-1-frame'), row('Completed', 'barracks-1')];
+  assert.deepEqual(views.judgeBuilt(rows, barracks), ['Unbuilt', 'Frame', 'Completed']);
+  const noFrame = rows.filter(entry => !entry.campArt.some(art => art.endsWith('-frame')));
+  assert.throws(() => views.judgeBuilt(noFrame, barracks), /CAMP_BUILT/, 'no picture of the frame');
+  assert.throws(() => views.judgeBuilt([row('Unbuilt', 'barracks-1'), ...rows], barracks), /drawn as Completed/);
+  assert.throws(() => views.judgeBuilt([...rows, row('Completed', 'barracks-1'), row('Completed', 'barracks-1-frame')],
+    barracks), /drawn as Frame/, 'back to the frame');
+  assert.throws(() => views.judgeBuilt(rows.slice(0, 5), barracks), /CAMP_BUILT/, 'the building is never drawn');
+  const twice = altered(rows, all => { all[0].campArt.push(barracks + ':barracks-1'); });
+  assert.throws(() => views.judgeBuilt(twice, barracks), /two pictures/);
+});
+
+test('SawJudge_MovesOnlyWhileSomebodySaws', () => {
+  const row = (Elapsed, Working, frame = null) => ({Elapsed, Works: [{Id: sawmill, Working}],
+    campArt: frame === null ? [] : [sawmill + ':sawmill-1-working-' + frame]});
+  const rows = [row(0, false), row(100, true), row(200, true, 0), row(300, true, 1), row(400, true, 2),
+    row(900, false, 7), row(1100, false)];
+  assert.deepEqual(views.judgeSaw(rows, campRules), [0, 1, 2, 7]);
+  assert.throws(() => views.judgeSaw([row(0, false, 3), ...rows.slice(0, 1), ...rows.slice(1)], campRules),
+    /CAMP_SAW moves/, 'before the work');
+  assert.throws(() => views.judgeSaw([...rows, row(3000, false, 1)], campRules), /CAMP_SAW moves/, 'long after it');
+  assert.throws(() => views.judgeSaw(rows.slice(0, 4), campRules), /shows 2 pictures/, 'a saw that stands still');
+});
+
+test('EntryJudge_LumberjackGoesIn_WithItsAxe', () => {
+  const inAt = {People: [{Id: 'survivor-02'}], Actors: []};
+  const outside = (...items) => ({People: [{Id: 'survivor-02'}], Actors: [body('survivor-02', 0, gear(...items))]});
+  assert.doesNotThrow(() => views.judgeEntry([outside(), outside('IT-26'), inAt], 'survivor-02', 'IT-26'));
+  assert.throws(() => views.judgeEntry([outside('IT-26'), outside('IT-25'), inAt], 'survivor-02', 'IT-26'),
+    /goes in with IT-25/);
+  assert.throws(() => views.judgeEntry([outside('IT-26'), outside('IT-26')], 'survivor-02', 'IT-26'), /never goes in/);
+});
+
+test('SettledCamp_FarStep_OnlyWithoutWalksAndLoot', () => {
+  const {settledCamp} = solo.helpers;
+  const row = (Activity, Movement = 'idle', Equipment = []) => ({survivors: {World: {People: [folk('survivor-02',
+    'worker', Activity), folk('survivor-03', 'lumberjack', 'Sawing')], Corpses: [{SurvivorId: 'x', Equipment}],
+  Actors: [{...body('survivor-02'), Movement}]}}});
+  assert.equal(settledCamp(row('Idle')), true);
+  assert.equal(settledCamp(row('Idle', 'walk')), false, 'somebody walks');
+  assert.equal(settledCamp(row('Hauling')), false, 'somebody carries');
+  assert.equal(settledCamp(row('Idle', 'idle', gear('IT-04'))), false, 'a dead one has something to fetch');
+});
+
+test('SlimRows_BuildingCases_KeepWhatTheJudgesRead', () => {
+  const slim = solo.helpers.slim();
+  const row = campWorld({works: {[sawmill]: {Inside: 1}}});
+  row.survivors.World.Actors[0].Movement = 'idle';
+  const kept = slim({...row, sounds: {Started: 1, Played: ['camp.bell:main']}});
+  assert.deepEqual(kept.Works, row.survivors.World.Works);
+  assert.deepEqual(kept.Actors, [{Id: 'survivor-01', X: 6600, Hostile: false, Movement: 'idle', Equipment: []}]);
+  assert.deepEqual(kept.sounds, {Started: 1, Played: ['camp.bell:main']});
+});
+
+test('PressLine_NobodySelected_TheListTakesAPersonItself', async () => {
+  const scene = peopleScene({roles: {...newCamp, 'survivor-02': 'gatherer'}, selected: null, row: 'unassigned',
+    money: 500, focus: 'Jobs/JobRows/JobLine_unassigned/JobRow_unassigned'});
+  await scene.pressLine('gatherer', 'Minus');
+  assert.equal(scene.game.roles['survivor-02'], 'unassigned');
+  await scene.pressLine('melee-warrior', 'Plus');
+  assert.equal(Object.values(scene.game.roles).filter(role => role === 'melee-warrior').length, 1);
+  assert.deepEqual(scene.game.pressed, ['JobMinus_gatherer', 'JobPlus_melee-warrior']);
+  await assert.rejects(scene.pressLine('gatherer', 'Minus'), /RENDERED_DEADLINE/, 'no gatherer is left');
+});
+
+test('LanPrivacy_FullCamp_CountsPeopleAndNotBodies', () => {
+  const {privacy, profileNames} = require('./survivors-headless.cjs').helpers;
+  const peers = [{role: 'host', pid: 1, profile: 'p1'}, {role: 'guest-1', pid: 2, profile: 'p2'}];
+  const Participants = peers.map(peer => ({Ready: true, Label: profileNames[peer.role], Actor: {PlayerId:
+    peer.profile}}));
+  const agreement = (people, bodies) => peers.map((peer, index) => ({bindingId: 'b' + index,
+    snapshot: {SessionId: 's', Participants}, survivors: {control: 'survivor-0' + (index + 1),
+      World: {Actors: Array.from({length: bodies}, (_, item) => ({Id: 'a' + item})),
+        People: Array.from({length: people}, (_, item) => ({Id: 'a' + item}))},
+      Views: {own: {Header: {SurvivorId: 'survivor-0' + (index + 1)}, Rows: [1, 2, 3].map(item => ({Id: index * 10
+        + item, Location: {TargetId: 'survivor-0' + (index + 1)}}))}}}}));
+  assert.doesNotThrow(() => privacy(agreement(40, 38), peers, 40), 'two of the forty are inside');
+  assert.throws(() => privacy(agreement(39, 39), peers, 40), /people of the camp/);
+  assert.throws(() => privacy(agreement(40, 38), peers), /starting survivors/, 'the old count of the bodies');
+  assert.doesNotThrow(() => privacy(agreement(6, 6), peers));
+});
+
+test('LanBuildings_FullCamp_CountsPeopleAndQueue', () => {
+  const {formed, decision, quietSince} = lanRendered().helpers;
+  assert.equal(views.fullCamp(campRules), 40);
+  const row = (people, actors) => ({snapshot: {SessionId: 's', Participants: [{Ready: true}, {Ready: true}]},
+    survivors: {World: {Actors: Array.from({length: actors}, (_, index) => ({Id: 'a' + index})),
+      People: Array.from({length: people}, (_, index) => ({Id: 'a' + index}))}}});
+  assert.equal(formed(row(40, 38), 's', 2, 40), true, 'two lumberjacks are inside');
+  assert.equal(formed(row(39, 39), 's', 2, 40), false);
+  assert.equal(formed(row(40, 38), 's', 2), false, 'without the count the bodies decide');
+  // The pending copy of the People tab is one line of its reason line.
+  const pending = rendered.copy('camp.pending.job');
+  const reason = text => ({drawFrame: 7, input: {}, controls: [placedAt(campContentPath + 'RecruitReason', text, 40,
+    170, 900, 200)]});
+  assert.deepEqual(decision([reason('Not enough money.\n' + pending)], 'none', 'camp-role', pending, 0),
+    {sent: true, drawFrame: 7});
+  assert.throws(() => quietSince([reason('A\n' + pending)], 'none', 'camp-role', pending, 0, 'guest-1'),
+    /CAMP_CONTEST guest-1 stale click/);
+  assert.equal(quietSince([reason('Not enough money.')], 'none', 'camp-role', pending, 0, 'guest-1'), 1);
+  // The queue that both players fill is one short of its limit, and every product is one that the bench makes.
+  const source = fs.readFileSync(lanRenderedFile, 'utf8');
+  const queued = JSON.parse(/const queued = (\[[^\]]+\]);/.exec(source)[1].replaceAll("'", '"'));
+  const made = campRules.buildings.workshop.recipes.map(entry => entry.product);
+  assert.equal(queued.length, campRules.buildings.workshop.queueLimit - 1);
+  assert(queued.every(product => made.includes(product)));
 });

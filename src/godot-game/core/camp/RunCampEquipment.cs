@@ -13,9 +13,10 @@ namespace KingdomZombies.Core.Camp;
 
 /// <summary>
 /// Pure NPC equipment rules (07-15, R11, NPC-04): the DT-07 ranking of hand weapons by role, protection by DT-05
-/// reduction and storage by grid area, and the planned changes of one decision. Their container-preserving
-/// execution lives in <see cref="CampEquipmentTransfers"/>; nothing here moves, creates, deletes or publishes an
-/// item.
+/// reduction and storage by grid area, and the planned changes of one decision. A role that needs a tool and is no
+/// guard gets one tool into a hand. Their container-preserving execution lives in
+/// <see cref="CampEquipmentTransfers"/>; nothing here moves, creates, deletes or publishes an item. The stash supply
+/// check tries a visit on the candidate it is given and keeps nothing of the result.
 /// </summary>
 internal static class RunCampEquipment
 {
@@ -24,7 +25,9 @@ internal static class RunCampEquipment
     /// <see cref="RunDefinitions.EquipmentSlots"/> order. Candidates are the survivor's equipped items, its carried
     /// storage items outside the cargo and, with <paramref name="includeStash"/>, items in direct stash cells (a stash
     /// container only while it holds nothing, and of each kind only the best two); a change is planned only when
-    /// strictly better than the slot's item, and a candidate used by an earlier change is not reused.
+    /// strictly better than the slot's item, and a candidate used by an earlier change is not reused. The hands of a
+    /// bow role get a bow, those of a role that defends get melee weapons, and every other role with required items
+    /// gets one tool into a hand.
     /// </summary>
     internal static ImmutableArray<EquipmentChange> Plan(RunInventory inventory, RunDefinitions definitions,
             RunSurvivor survivor, ImmutableHashSet<long> cargo, bool includeStash)
@@ -63,13 +66,37 @@ internal static class RunCampEquipment
     }
 
     /// <summary>
-    /// Is true when every missing group has a usable item in a direct stash cell, through the single stash-supply
-    /// check <see cref="RoleEssentials.Supplies"/>.
+    /// Is true when a stash visit can end the wait for the missing groups: the one supply check that Roles' Waiting
+    /// decision and Upkeep's Equipment hook both read. Every missing group needs a usable item in a direct stash cell
+    /// (<see cref="RoleEssentials.Supplies"/>). Away from the stash the stock alone decides, so the survivor walks
+    /// there. At the stash the survivor must also be able to take an item: a trial of the visit
+    /// (<see cref="CampEquipmentTransfers.Fetch"/>, then the reserve top-up that brings arrows) must leave fewer
+    /// groups missing. A survivor whose visit would hand over nothing waits for equipment; it does not start the
+    /// same visit again on every step. The trial publishes nothing.
     /// </summary>
-    internal static bool StashSupplies(RunInventory inventory, ImmutableArray<ImmutableArray<string>> missing)
+    internal static bool StashSupplies(CampBundle bundle, RunDefinitions definitions, RunSurvivor survivor,
+            ImmutableHashSet<long> cargo, ImmutableArray<ImmutableArray<string>> missing)
     {
-        return RoleEssentials.Supplies(inventory: inventory, missing: missing);
+        if (!RoleEssentials.Supplies(inventory: bundle.Inventory, missing: missing))
+        {
+            return false;
+        }
+
+        if (!RunCampSupplies.AtStash(world: bundle.World, survivor: survivor))
+        {
+            return true;
+        }
+
+        RunInventory visited = RunCampSupplies.TopUp(inventory: CampEquipmentTransfers.Fetch(
+                inventory: bundle.Inventory, definitions: definitions, population: bundle.Population,
+                survivor: survivor, cargo: cargo, atStash: true), definitions: definitions,
+                population: bundle.Population, survivor: survivor, cargo: cargo);
+        return RoleEssentials.Missing(inventory: visited, definitions: definitions, survivor: survivor).Length
+                < missing.Length;
     }
+
+    /// <summary>The item slot of a hand item: the inventory rules accept it in the left and the right hand.</summary>
+    private const string HandSlot = "either-logical-hand";
 
     private static InventoryItem[] Candidates(RunInventory inventory, string survivorId,
             ImmutableHashSet<long> cargo, bool includeStash)
@@ -93,7 +120,8 @@ internal static class RunCampEquipment
         return RunCampSupplies.MeleeRole(definitions: definitions, role: survivor.Role)
                 ? MeleeHands(inventory: inventory, definitions: definitions, survivorId: survivor.Id,
                         preference: equipment.MeleePreference, candidates: candidates, used: used)
-                : [];
+                : ToolHand(inventory: inventory, definitions: definitions, survivor: survivor,
+                        candidates: candidates, used: used);
     }
 
     private static IEnumerable<EquipmentChange> BowHand(RunInventory inventory, string survivorId,
@@ -153,6 +181,66 @@ internal static class RunCampEquipment
         }
 
         return changes;
+    }
+
+    /// <summary>
+    /// Plans one tool into a hand for a role that needs items and is neither a bow role nor a guard. The need is the
+    /// DT-07 required items of the survivor's role that a hand can hold; a role without such an item gets nothing, so
+    /// a required item of another slot never plans a hand change. Nothing is planned while a hand holds a usable item
+    /// of the need, so a held tool is never changed for a better one. The tool is a usable candidate of the need: a
+    /// carried one before one in a stash cell, then the higher condition, then the lower item ID. It goes into the
+    /// hand whose content the survivor can spare best (<see cref="Spare"/>), the left hand on a tie. The transfer
+    /// sends the old item of that hand, and a bow in the other hand, to the stash or stows them.
+    /// </summary>
+    private static List<EquipmentChange> ToolHand(RunInventory inventory, RunDefinitions definitions,
+            RunSurvivor survivor, InventoryItem[] candidates, HashSet<long> used)
+    {
+        ImmutableArray<string> need = definitions.Camp.Jobs.TryGetRole(id: survivor.Role, role: out JobRole? role)
+                ? [.. role.RequiredItems.Where(predicate: id => definitions.Items.TryGetValue(key: id,
+                        value: out ItemDefinition? item) && item.Slot is HandSlot)] : [];
+        if (need.IsEmpty)
+        {
+            return [];
+        }
+
+        InventoryItem?[] held = [.. RunCombatRefill.Hands.Select(selector: hand => inventory.Equipped(
+                survivorId: survivor.Id, slot: hand))];
+        InventoryItem? tool = candidates.Where(predicate: item => !used.Contains(item: item.Id)
+                && RunCombatRefill.Usable(item: item) && Ranks(preference: need, item: item))
+                .OrderBy(keySelector: item => item.Location is StashCell)
+                .ThenByDescending(keySelector: item => item.Condition ?? 0).ThenBy(keySelector: item => item.Id)
+                .FirstOrDefault();
+        if (tool is null || held.Any(predicate: item => item is not null && RunCombatRefill.Usable(item: item)
+                && Ranks(preference: need, item: item)))
+        {
+            return [];
+        }
+
+        int[] spare = [.. held.Select(selector: item => Spare(item: item, need: need))];
+        used.Add(item: tool.Id);
+        return [new EquipmentChange(slot: RunCombatRefill.Hands[Array.IndexOf(array: spare, value: spare.Min())],
+                itemId: tool.Id)];
+    }
+
+    /// <summary>
+    /// Ranks what a hand holds by how well the survivor can spare it for a tool; the lowest rank gives way. 0 is a
+    /// broken item of the need, so a dead tool leaves the hand when the new one comes. 1 is any other broken item.
+    /// 2 is a bow: no tool may be held beside a bow, so the bow has to go in any case. 3 is an empty hand. 4 is
+    /// arrows, which are of no use without a bow. 5 is every other usable item.
+    /// </summary>
+    private static int Spare(InventoryItem? item, ImmutableArray<string> need)
+    {
+        if (item is null)
+        {
+            return 3;
+        }
+
+        if (!RunCombatRefill.Usable(item: item))
+        {
+            return Ranks(preference: need, item: item) ? 0 : 1;
+        }
+
+        return RunCombatRefill.IsBow(item: item) ? 2 : RunCombatRefill.IsArrow(item: item) ? 4 : 5;
     }
 
     private static EquipmentChange? Body(RunInventory inventory, RunDefinitions definitions, string survivorId,

@@ -162,7 +162,7 @@ public sealed class CampRepairTests
         foreach ((string id, long x, int tier, int fee) in Fees)
         {
             StructureTier rule = RunCampSites.TierOf(definitions: RunDefinitions.Default,
-                    kind: KindOf(id: id), tier: tier);
+                    kind: Locate(session: CampOrderTests.Plain(), id: id).kind, tier: tier);
             rule.RepairFee.ShouldBe(expected: fee, customMessage: id);
             rule.RepairFee.ShouldBe(expected: Math.Max(val1: settings.MinimumRepairFee,
                     val2: (int)Math.Ceiling(d: settings.RepairFraction * rule.FullValuation)), customMessage: id);
@@ -209,7 +209,8 @@ public sealed class CampRepairTests
 
     /// <summary>
     /// E129: repair restores exactly 10 health per counted worker-second, capped at three workers and at the
-    /// maximum; exterior repair stops at nightfall while the interior main keeps working, and new damage is covered.
+    /// maximum; repair stops at nightfall inside and outside the borders (specification 17.9), and new damage is
+    /// covered.
     /// </summary>
     [Fact]
     public void Phase07_E129_RepairRestoresExactHealth()
@@ -325,8 +326,9 @@ public sealed class CampRepairTests
     }
 
     /// <summary>
-    /// E167: a paid repair without a counted worker keeps its order, payment and health; the buyer's death and a
-    /// guest buyer's disconnection keep it without another charge, and a later worker closes it once.
+    /// E167: a paid repair without a counted worker (another job, a broken hammer, a player, out of reach, in danger)
+    /// keeps its order, payment and health; the buyer's death and a guest buyer's disconnection keep it without
+    /// another charge, and a later worker closes it once.
     /// </summary>
     [Fact]
     public void Phase07_E167_PaidRepairsWaitWithoutWorkers()
@@ -337,6 +339,11 @@ public sealed class CampRepairTests
         {
             CampOrderTests.Work(root: root, survivor: "survivor-02", position: at, target: RightWall, kind: Repair);
             CampSafetyTests.Survivor(root: root, id: "survivor-02")["Role"] = "gatherer";
+        });
+        Idle(seed: root =>
+        {
+            CampOrderTests.Work(root: root, survivor: "survivor-02", position: at, target: RightWall, kind: Repair);
+            CampCrew.Break(root: root, id: "survivor-02");
         });
         Idle(seed: root => CampOrderTests.Work(root: root, survivor: SurvivorsMeleeTests.Owner, position: at,
                 target: RightWall, kind: Repair));
@@ -369,7 +376,8 @@ public sealed class CampRepairTests
 
     /// <summary>
     /// A destroyed main building ends its upgrade without completion or revival: it keeps its dead row and last
-    /// tier, refuses repair, upgrade and rebuild without charge, accrues nothing and has no eligibility row.
+    /// tier, refuses repair, upgrade and rebuild without charge, accrues nothing and has no eligibility row but the one
+    /// of the bell, which does not ring any more.
     /// </summary>
     [Fact]
     public void MainDestruction_UpgradingMain_EndsWorkWithoutRevival()
@@ -408,7 +416,12 @@ public sealed class CampRepairTests
         CampOrderTests.Defense(session: session, id: RunCampSites.MainId).ShouldBe(expected: body);
         RunCampActions.Eligibilities(root: CampOrderTests.Root(session: session),
                 actor: SurvivorsMeleeTests.Survivor(session: session)).Where(predicate: row => CampOrderTests.Same(
-                        left: row.TargetId, right: RunCampSites.MainId)).ShouldBeEmpty();
+                        left: row.TargetId, right: RunCampSites.MainId)).Select(selector: row => row.Kind)
+                .ShouldBe(expected: ["camp-bell"]);
+        Rows(session: session, kind: "camp-bell").ShouldHaveSingleItem().Status.ShouldBe(
+                expected: CampActionStatus.Destroyed);
+        CampNights.Ring(session: session, sequence: 4).ShouldBe(expected: (CampActionStatus.Destroyed, false));
+        CampNights.Alarmed(session: session).ShouldBeFalse();
     }
 
     internal const string Wall = "left.wall.1";
@@ -474,12 +487,24 @@ public sealed class CampRepairTests
         };
     }
 
-    /// <summary>Gets the kind and ground x of a DT-09 site, or of the main building for <c>main</c>.</summary>
+    /// <summary>
+    /// Gets the kind and ground x of a DT-09 site, of a building site of buildings.json, or of the main building for
+    /// <c>main</c>.
+    /// </summary>
     internal static (SiteKind kind, long x) Locate(FoundationSession session, string id)
     {
         if (CampOrderTests.Same(left: id, right: RunCampSites.MainId))
         {
             return (SiteKind.Main, CampOrderTests.Root(session: session).World.MainBuilding.X);
+        }
+
+        foreach ((StructureSite building, SiteKind kind) in CampBuildingSites.Seeds(
+                buildings: session.Definitions.Camp.Buildings))
+        {
+            if (CampOrderTests.Same(left: id, right: building.Id))
+            {
+                return (kind, building.XSubunits);
+            }
         }
 
         StructureSite site = RunCampSites.SiteOf(definitions: session.Definitions, id: id).ShouldNotBeNull();
@@ -719,12 +744,18 @@ public sealed class CampRepairTests
         ("legs", 1, 1),
     ];
 
-    /// <summary>Gets the nine configured repair fees with each structure's ground x (DT-10 literal table).</summary>
+    /// <summary>
+    /// Gets the configured repair fee of every level with the structure's ground x: nine of DT-10 and seven of the
+    /// three buildings (specification 17.9).
+    /// </summary>
     private static ImmutableArray<(string id, long x, int tier, int fee)> Fees { get; } =
     [
         (RunCampSites.MainId, 0, 1, 50), (RunCampSites.MainId, 0, 2, 150), (RunCampSites.MainId, 0, 3, 400),
         (RightWall, 25_000, 1, 10), (RightWall, 25_000, 2, 40), (RightWall, 25_000, 3, 110),
         ("right.tower.1", 21_000, 1, 20), ("right.tower.1", 21_000, 2, 65), ("right.tower.1", 21_000, 3, 155),
+        ("left.barracks.1", -6_700, 1, 30), ("left.barracks.1", -6_700, 2, 60), ("left.barracks.1", -6_700, 3, 100),
+        ("right.sawmill.1", 13_100, 1, 25), ("right.sawmill.1", 13_100, 2, 50), ("right.sawmill.1", 13_100, 3, 80),
+        ("right.workshop.1", 6_600, 1, 40),
     ];
 
     /// <summary>
@@ -775,13 +806,6 @@ public sealed class CampRepairTests
         Buy(session: session, sequence: 1, kind: Kind, site: RightWall, price: 10).ShouldBe(
                 expected: (CampActionStatus.Accepted, false));
         return session;
-    }
-
-    private static SiteKind KindOf(string id)
-    {
-        return CampOrderTests.Same(left: id, right: RunCampSites.MainId) ? SiteKind.Main
-                : id.Contains(value: ".wall.", comparisonType: StringComparison.Ordinal) ? SiteKind.Wall
-                        : SiteKind.Tower;
     }
 
     /// <summary>
@@ -836,8 +860,8 @@ public sealed class CampRepairTests
     }
 
     /// <summary>
-    /// Steps an exterior right.tower.1 repair and an interior main repair across the nightfall instant: the tower
-    /// repairs only the daylight half second and the main building the whole second.
+    /// Steps an exterior right.tower.1 repair and an interior main repair across the nightfall instant: both get only
+    /// the daylight half second.
     /// </summary>
     private static void Night()
     {
@@ -857,7 +881,7 @@ public sealed class CampRepairTests
         Worker(session: session, survivorId: "survivor-03", kind: Repair, targetId: RunCampSites.MainId, x: -2_500);
         session.Step(elapsedMilliseconds: 1000);
         (Health(session: session, id: Tower), Health(session: session, id: RunCampSites.MainId))
-                .ShouldBe(expected: (105m, 110m));
+                .ShouldBe(expected: (105m, 105m));
     }
 
     /// <summary>Repairs arrow damage taken during a paid order to full health for the same single fee.</summary>

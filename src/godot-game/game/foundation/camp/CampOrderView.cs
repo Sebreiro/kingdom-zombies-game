@@ -14,6 +14,15 @@ internal sealed record CampOrderView
     internal required double? HealthFraction { get; init; }
     internal required ImmutableArray<string> Benefits { get; init; }
     internal required CampOrderWork Work { get; init; }
+
+    /// <summary>
+    /// Gets whether the paid-work block is left out. A camp building shows it only while an order runs, so that its
+    /// lines and the Repair button stand in the first screen.
+    /// </summary>
+    internal bool HideWork { get; init; }
+
+    /// <summary>Gets the bench of a standing workshop, or null for every other site.</summary>
+    internal CampBenchView? Bench { get; init; }
     internal required ImmutableArray<CampOrderBlock> Orders { get; init; }
     internal required string? Empty { get; init; }
     internal required string? Feedback { get; init; }

@@ -2,8 +2,8 @@ using System;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
-using KingdomZombies.Core.Camp.Clock;
 using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Territory;
 using KingdomZombies.Core.Content;
@@ -31,12 +31,17 @@ internal static class RunCampSites
         return new CampSitesState(structures: []);
     }
 
-    /// <summary>Seeds every DT-09 wall and tower as an unbuilt structure record with no Defense row.</summary>
-    internal static CampSitesState Authored(SiteMap map)
+    /// <summary>
+    /// Seeds every DT-09 wall and tower and every building site of buildings.json as an unbuilt structure record with
+    /// no Defense row.
+    /// </summary>
+    internal static CampSitesState Authored(SiteMap map, BuildingSettings buildings)
     {
         ArgumentNullException.ThrowIfNull(argument: map);
+        ArgumentNullException.ThrowIfNull(argument: buildings);
         return new CampSitesState(structures: [.. map.Walls.Select(selector: site => (site, kind: SiteKind.Wall))
                 .Concat(second: map.Towers.Select(selector: site => (site, kind: SiteKind.Tower)))
+                .Concat(second: CampBuildingSites.Seeds(buildings: buildings))
                 .OrderBy(keySelector: row => row.site.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: row => new CampStructure(id: row.site.Id, kind: row.kind,
                         side: SideOf(side: row.site.Side), x: row.site.XSubunits, completedTier: 0,
@@ -81,7 +86,10 @@ internal static class RunCampSites
         };
     }
 
-    /// <summary>Maps a camp site kind onto its DT-10 structure kind; a clearing has none.</summary>
+    /// <summary>
+    /// Maps a camp site kind onto its structure kind: main, wall and tower of DT-10 and the three building kinds of
+    /// buildings.json. A clearing has none.
+    /// </summary>
     internal static StructureKind? KindOf(SiteKind kind)
     {
         return kind switch
@@ -89,26 +97,42 @@ internal static class RunCampSites
             SiteKind.Main => StructureKind.Main,
             SiteKind.Wall => StructureKind.Wall,
             SiteKind.Tower => StructureKind.Tower,
+            SiteKind.Barracks => StructureKind.Barracks,
+            SiteKind.Sawmill => StructureKind.Sawmill,
+            SiteKind.Workshop => StructureKind.Workshop,
             _ => null,
         };
     }
 
-    /// <summary>Reads the configured DT-10 tier of a structure kind; a clearing or unknown tier is invalid.</summary>
+    /// <summary>
+    /// Reads the configured tier of a structure kind: a level of buildings.json for a building kind, else the DT-10
+    /// tier. A clearing, or a tier outside 1 to the last level of the kind, is invalid.
+    /// </summary>
     internal static StructureTier TierOf(RunDefinitions definitions, SiteKind kind, int tier)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
-        if (KindOf(kind: kind) is not { } structure || tier is < 1 or > HighestTier)
+        if (KindOf(kind: kind) is not { } structure || tier < 1
+                || tier > CampBuildingSites.HighestTier(definitions: definitions, kind: kind))
         {
             throw new InvalidDataException(message: "RUN_CAMP_TIER");
         }
 
-        return definitions.Camp.Structures.Tier(kind: structure, tier: tier);
+        return CampBuildingSites.Tier(buildings: definitions.Camp.Buildings, kind: structure, tier: tier)
+                ?? definitions.Camp.Structures.Tier(kind: structure, tier: tier);
     }
 
-    /// <summary>Finds the DT-09 wall or tower site with the ordinal ID, or null.</summary>
+    /// <summary>
+    /// Finds the site with the ordinal ID, or null: a building site of buildings.json first, then a DT-09 wall or
+    /// tower site.
+    /// </summary>
     internal static StructureSite? SiteOf(RunDefinitions definitions, string id)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
+        if (CampBuildingSites.Site(buildings: definitions.Camp.Buildings, id: id) is { } building)
+        {
+            return building;
+        }
+
         SiteMap map = definitions.Camp.Sites;
         return Find(sites: map.Walls, id: id) ?? Find(sites: map.Towers, id: id);
     }
@@ -147,8 +171,9 @@ internal static class RunCampSites
     }
 
     /// <summary>
-    /// Gets the interaction radius in subunits: the DT-09 site radius for walls and towers, and the shared 4 u
-    /// stash range for the main building (DT-10 work anchor); an unauthored wall or tower uses the local range.
+    /// Gets the interaction radius in subunits: the DT-09 site radius for walls and towers, the site radius of
+    /// buildings.json for a building, and the shared 4 u stash range for the main building (DT-10 work anchor); an
+    /// unauthored site uses the local range.
     /// </summary>
     internal static long ReachSubunits(RunDefinitions definitions, RunWorld world, CampStructure structure)
     {
@@ -176,12 +201,13 @@ internal static class RunCampSites
 
     /// <summary>
     /// Checks the completed-main prerequisite of a structure tier (DT-10 unlockTier completed-main-only): only the
-    /// completed Main record counts, never a pending order, so payment alone unlocks nothing.
+    /// completed Main record counts, never a pending order, so payment alone unlocks nothing. A tier above the last
+    /// level of the kind answers HighestTier, so a workshop stops at level 1.
     /// </summary>
     internal static CampActionStatus TierRequirement(RunPublication root, SiteKind kind, int tier)
     {
         ArgumentNullException.ThrowIfNull(argument: root);
-        if (tier > HighestTier)
+        if (tier > CampBuildingSites.HighestTier(definitions: root.Definitions, kind: kind))
         {
             return CampActionStatus.HighestTier;
         }
@@ -198,7 +224,8 @@ internal static class RunCampSites
 
     /// <summary>
     /// Checks the DT-09 unlock pair of a wall or tower site: its clearing must be cleared, then every required portal
-    /// destroyed. The main building and unauthored sites are always accessible.
+    /// destroyed. The main building and unauthored sites are always accessible. A building site has no clearing and
+    /// no portal, so it is always accessible too.
     /// </summary>
     internal static CampActionStatus Access(RunPublication root, CampStructure structure)
     {
@@ -223,8 +250,9 @@ internal static class RunCampSites
 
     /// <summary>
     /// Lists the workers counted for one target: activity records of the kind on the target with no interruption,
-    /// from living, non-hostile, unleased survivors in the initial role whose contact lies within reach of the ground
-    /// point at x and who are not threatened, in ordinal ID order and at most the configured maximum workers.
+    /// from living, non-hostile, unleased survivors with the worker job (DT-07 <c>work.workerRole</c>) and a usable
+    /// hammer (<see cref="RoleEssentials.Equipped"/>), whose contact lies within reach of the ground point at x and
+    /// who are not threatened, in ordinal ID order and at most the configured maximum workers.
     /// </summary>
     internal static ImmutableArray<string> Contributors(CampBundle candidate, RunDefinitions definitions,
             string targetId, CampActivityKind kind, long x, long reachSubunits)
@@ -240,26 +268,15 @@ internal static class RunCampSites
                         StringComparer.Ordinal.Equals(x: survivor.Id, y: activity.SurvivorId)))
                 .OfType<RunSurvivor>()
                 .Where(predicate: survivor => survivor.Health > 0 && !survivor.Hostile
-                        && StringComparer.Ordinal.Equals(x: survivor.Role, y: definitions.InitialRole)
+                        && StringComparer.Ordinal.Equals(x: survivor.Role, y: definitions.Camp.Jobs.Work.WorkerRole)
                         && !population.Leased(survivorId: survivor.Id)
+                        && RoleEssentials.Equipped(inventory: candidate.Inventory, definitions: definitions,
+                                survivor: survivor)
                         && Within(world: world, contact: world.ActorContact(survivor: survivor), x: x,
                                 reach: reachSubunits)
                         && !RunCampSafety.Threatened(world: world, survivor: survivor))
                 .Select(selector: survivor => survivor.Id).Order(comparer: StringComparer.Ordinal)
                 .Take(count: definitions.Camp.Jobs.Work.MaximumWorkers)];
-    }
-
-    /// <summary>
-    /// Gets the working milliseconds of the step at x: the summed clock segments, where night segments count only
-    /// inside the live camp borders, so exterior work stops at the nightfall instant (AC-22).
-    /// </summary>
-    internal static decimal WorkMilliseconds(CampBundle candidate, CampInterval interval, long x)
-    {
-        ArgumentNullException.ThrowIfNull(argument: candidate);
-        bool interior = RunCampSafety.Interior(world: candidate.World, x: x);
-        return RunCampClock.Segments(state: candidate.Camp.Clock, interval: interval)
-                .Where(predicate: segment => interior || !segment.Night)
-                .Sum(selector: segment => (decimal)(segment.To - segment.From));
     }
 
     internal static CampSitesState Reconcile(CampSitesState state, RunPopulation population, RunInventory inventory,

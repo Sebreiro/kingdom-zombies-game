@@ -2,548 +2,570 @@
   "schemaVersion": 1,
   "id": "generated-audio",
   "version": 1,
-  "bank": {"path": "assets/audio/character.res", "bytes": 2948936, "sha256": "ac88d22654b5887ce9cd63d6194e718505c7356423f22e3d26619255365f37c4", "format": "qoa", "rate": 44100, "channels": 1},
+  "bank": {"path": "assets/audio/character.res", "bytes": 3275568, "sha256": "6f4618a30a08e9d14c6f6f09efc9f1239bb0e4ba13b04f425889aab34330749a", "format": "qoa", "rate": 44100, "channels": 1},
   "cues": [
     {"id": "step.ground.walk", "use": "Heel contact of a walking step on dirt, grass and leaves", "gain": 0.62, "pitch": 0.06, "spread": 0.2, "samples": [
-      {"id": "step.ground.walk.1", "offset": 24251, "length": 6000, "frames": 14798, "sha256": "a8f40d678ec69b951945aa0d9d45d19794973437b83fb58010dc90299483c10a"},
-      {"id": "step.ground.walk.2", "offset": 30330, "length": 5208, "frames": 12804, "sha256": "04bb959e8a8a0f66f81214af3efd1cf5a31c6532a66cf1a0fcaa69617c04feb5"},
-      {"id": "step.ground.walk.3", "offset": 35617, "length": 5560, "frames": 13687, "sha256": "b9ed04ee8aec44f316df8a4285f7fbe7f85e87629de1a6b753c58dcc8b90c6d2"},
-      {"id": "step.ground.walk.4", "offset": 41256, "length": 5408, "frames": 13319, "sha256": "0dec6192249ebe77c70929c3bad4b1d5f3a62fed8248cceda99d85bf0031e08e"},
-      {"id": "step.ground.walk.5", "offset": 46743, "length": 5016, "frames": 12340, "sha256": "c333710d3fe6ed59a0a45fd4e1154f753fbadc652c3beb00e6c62a5c07853ee9"},
-      {"id": "step.ground.walk.6", "offset": 51838, "length": 5032, "frames": 12364, "sha256": "e1d6550d5d526f8b21e13794e4154b337f4888d8b42919b86ca4605d579b61fc"}
+      {"id": "step.ground.walk.1", "offset": 25089, "length": 6000, "frames": 14798, "sha256": "a8f40d678ec69b951945aa0d9d45d19794973437b83fb58010dc90299483c10a"},
+      {"id": "step.ground.walk.2", "offset": 31168, "length": 5208, "frames": 12804, "sha256": "04bb959e8a8a0f66f81214af3efd1cf5a31c6532a66cf1a0fcaa69617c04feb5"},
+      {"id": "step.ground.walk.3", "offset": 36455, "length": 5560, "frames": 13687, "sha256": "b9ed04ee8aec44f316df8a4285f7fbe7f85e87629de1a6b753c58dcc8b90c6d2"},
+      {"id": "step.ground.walk.4", "offset": 42094, "length": 5408, "frames": 13319, "sha256": "0dec6192249ebe77c70929c3bad4b1d5f3a62fed8248cceda99d85bf0031e08e"},
+      {"id": "step.ground.walk.5", "offset": 47581, "length": 5016, "frames": 12340, "sha256": "c333710d3fe6ed59a0a45fd4e1154f753fbadc652c3beb00e6c62a5c07853ee9"},
+      {"id": "step.ground.walk.6", "offset": 52676, "length": 5032, "frames": 12364, "sha256": "e1d6550d5d526f8b21e13794e4154b337f4888d8b42919b86ca4605d579b61fc"}
     ]},
     {"id": "step.ground.run", "use": "Foot contact of a jogging or running step on dirt, grass and leaves", "gain": 0.75, "pitch": 0.06, "spread": 0.2, "samples": [
-      {"id": "step.ground.run.1", "offset": 56949, "length": 4184, "frames": 10244, "sha256": "5c8c2bd658732f291fd32059ea829057d1efa1a45af33243da9749645b405dac"},
-      {"id": "step.ground.run.2", "offset": 61212, "length": 4016, "frames": 9900, "sha256": "a1347291c01873e50ce6f1213e0c4b721de06fa3df26d86ca948af137d288c59"},
-      {"id": "step.ground.run.3", "offset": 65307, "length": 4000, "frames": 9843, "sha256": "8729521856b0ec02733f53000fbe841779881c6529757dcee9ab232366400325"},
-      {"id": "step.ground.run.4", "offset": 69386, "length": 4112, "frames": 10138, "sha256": "0b34c55e6a45dfa692d51f92bbe54b1f645386228a18df5f4913fd7b283049b2"},
-      {"id": "step.ground.run.5", "offset": 73577, "length": 4488, "frames": 11018, "sha256": "9ec5b14dab4f88fb0b226a25bdb5c92f10abf12b94319dcaac85f2ac52356269"},
-      {"id": "step.ground.run.6", "offset": 78144, "length": 4216, "frames": 10338, "sha256": "3faf18e9f70eed9117a9bf5199441a1b86d8116c77e18405a7a49d9e98991033"}
+      {"id": "step.ground.run.1", "offset": 57787, "length": 4184, "frames": 10244, "sha256": "5c8c2bd658732f291fd32059ea829057d1efa1a45af33243da9749645b405dac"},
+      {"id": "step.ground.run.2", "offset": 62050, "length": 4016, "frames": 9900, "sha256": "a1347291c01873e50ce6f1213e0c4b721de06fa3df26d86ca948af137d288c59"},
+      {"id": "step.ground.run.3", "offset": 66145, "length": 4000, "frames": 9843, "sha256": "8729521856b0ec02733f53000fbe841779881c6529757dcee9ab232366400325"},
+      {"id": "step.ground.run.4", "offset": 70224, "length": 4112, "frames": 10138, "sha256": "0b34c55e6a45dfa692d51f92bbe54b1f645386228a18df5f4913fd7b283049b2"},
+      {"id": "step.ground.run.5", "offset": 74415, "length": 4488, "frames": 11018, "sha256": "9ec5b14dab4f88fb0b226a25bdb5c92f10abf12b94319dcaac85f2ac52356269"},
+      {"id": "step.ground.run.6", "offset": 78982, "length": 4216, "frames": 10338, "sha256": "3faf18e9f70eed9117a9bf5199441a1b86d8116c77e18405a7a49d9e98991033"}
     ]},
     {"id": "step.ground.back", "use": "A backward step on dirt, grass and leaves; the drag starts about 0.12 s before the contact", "gain": 0.6, "pitch": 0.06, "spread": 0.2, "samples": [
-      {"id": "step.ground.back.1", "offset": 82439, "length": 6584, "frames": 16190, "sha256": "e870673d9ccfcd5830c74c0668e50f5fd420d65178c22fe59c9e630f39a94cf6"},
-      {"id": "step.ground.back.2", "offset": 89102, "length": 7096, "frames": 17472, "sha256": "f1febeba9cdeaca7109d7b7aea5e216f27528e4f9ec143aa0c61f39652023acc"},
-      {"id": "step.ground.back.3", "offset": 96277, "length": 6264, "frames": 15386, "sha256": "26cc575bd1a9e0c8fe83abd188881304fc34ac3bf968f4b9e0d248d32d82dcee"},
-      {"id": "step.ground.back.4", "offset": 102620, "length": 6552, "frames": 16118, "sha256": "e5a26b7a4499cc08b913b0a7a08d19e6df45a76066857a1fc87dd991dd24a3db"},
-      {"id": "step.ground.back.5", "offset": 109251, "length": 6952, "frames": 17119, "sha256": "9b50d87760992e738d92709afd58243198bcc174a1b957f51dd231edd25ade78"}
+      {"id": "step.ground.back.1", "offset": 83277, "length": 6584, "frames": 16190, "sha256": "e870673d9ccfcd5830c74c0668e50f5fd420d65178c22fe59c9e630f39a94cf6"},
+      {"id": "step.ground.back.2", "offset": 89940, "length": 7096, "frames": 17472, "sha256": "f1febeba9cdeaca7109d7b7aea5e216f27528e4f9ec143aa0c61f39652023acc"},
+      {"id": "step.ground.back.3", "offset": 97115, "length": 6264, "frames": 15386, "sha256": "26cc575bd1a9e0c8fe83abd188881304fc34ac3bf968f4b9e0d248d32d82dcee"},
+      {"id": "step.ground.back.4", "offset": 103458, "length": 6552, "frames": 16118, "sha256": "e5a26b7a4499cc08b913b0a7a08d19e6df45a76066857a1fc87dd991dd24a3db"},
+      {"id": "step.ground.back.5", "offset": 110089, "length": 6952, "frames": 17119, "sha256": "9b50d87760992e738d92709afd58243198bcc174a1b957f51dd231edd25ade78"}
     ]},
     {"id": "step.wood.walk", "use": "Heel contact of a walking step on planks and floors", "gain": 0.62, "pitch": 0.06, "spread": 0.2, "samples": [
-      {"id": "step.wood.walk.1", "offset": 116282, "length": 4472, "frames": 10962, "sha256": "f24ff66fa9c87a3ddd4fd37d06422fa60a270786f08a35b54e3b5860582040fc"},
-      {"id": "step.wood.walk.2", "offset": 120833, "length": 4376, "frames": 10726, "sha256": "ab4d3de7457756d58f16db30611e654949741408604a1254adcc0fede4488130"},
-      {"id": "step.wood.walk.3", "offset": 125288, "length": 4120, "frames": 10141, "sha256": "b86a1790f8618ed599dd3943c24808caedc83f860a3957babdcc764241a8621f"},
-      {"id": "step.wood.walk.4", "offset": 129487, "length": 4104, "frames": 10113, "sha256": "83d3587335106dd90358c3d7664818f90bcd2521560f87f2dfc2f10d5aef4382"},
-      {"id": "step.wood.walk.5", "offset": 133670, "length": 4152, "frames": 10228, "sha256": "d699ee8b030b498c388c5bd8af2cc958226871001e5da4279f362b9759991132"},
-      {"id": "step.wood.walk.6", "offset": 137901, "length": 4424, "frames": 10853, "sha256": "0cc0278509041ef893b9dbac7f7d6976258f5decfc0055f1a7edaa751511fee7"}
+      {"id": "step.wood.walk.1", "offset": 117120, "length": 4472, "frames": 10962, "sha256": "f24ff66fa9c87a3ddd4fd37d06422fa60a270786f08a35b54e3b5860582040fc"},
+      {"id": "step.wood.walk.2", "offset": 121671, "length": 4376, "frames": 10726, "sha256": "ab4d3de7457756d58f16db30611e654949741408604a1254adcc0fede4488130"},
+      {"id": "step.wood.walk.3", "offset": 126126, "length": 4120, "frames": 10141, "sha256": "b86a1790f8618ed599dd3943c24808caedc83f860a3957babdcc764241a8621f"},
+      {"id": "step.wood.walk.4", "offset": 130325, "length": 4104, "frames": 10113, "sha256": "83d3587335106dd90358c3d7664818f90bcd2521560f87f2dfc2f10d5aef4382"},
+      {"id": "step.wood.walk.5", "offset": 134508, "length": 4152, "frames": 10228, "sha256": "d699ee8b030b498c388c5bd8af2cc958226871001e5da4279f362b9759991132"},
+      {"id": "step.wood.walk.6", "offset": 138739, "length": 4424, "frames": 10853, "sha256": "0cc0278509041ef893b9dbac7f7d6976258f5decfc0055f1a7edaa751511fee7"}
     ]},
     {"id": "step.wood.run", "use": "Foot contact of a jogging or running step on planks and floors", "gain": 0.75, "pitch": 0.06, "spread": 0.2, "samples": [
-      {"id": "step.wood.run.1", "offset": 142404, "length": 3704, "frames": 9111, "sha256": "85a8330789b4b6253410be14b0df8e72fd2ce79c8d5bf71af753afab26fb0924"},
-      {"id": "step.wood.run.2", "offset": 146187, "length": 3888, "frames": 9566, "sha256": "4fe8d36bd6d8f9d6379011411e67597d6dc331aee0ff9f9f213772b1d4b086cd"},
-      {"id": "step.wood.run.3", "offset": 150154, "length": 3488, "frames": 8579, "sha256": "2a9afb8f1558093754ce3379a56a5cf3c0334adba5c01c4cd63aa1ed5e3dd640"},
-      {"id": "step.wood.run.4", "offset": 153721, "length": 3704, "frames": 9109, "sha256": "e10f48e7df2f0b8c0e8d8c59e6036f96a5c28c2003ad640f441f003e0306087b"},
-      {"id": "step.wood.run.5", "offset": 157504, "length": 3512, "frames": 8627, "sha256": "99d70d8757da23377ffed1a0b39cefca81b3cc803bed1faf4031f4e1179e4103"},
-      {"id": "step.wood.run.6", "offset": 161095, "length": 3792, "frames": 9338, "sha256": "7288365305e228df50f0ed5db2a935d75c794531192afa7a1aad6bc87b0d8fc4"}
+      {"id": "step.wood.run.1", "offset": 143242, "length": 3704, "frames": 9111, "sha256": "85a8330789b4b6253410be14b0df8e72fd2ce79c8d5bf71af753afab26fb0924"},
+      {"id": "step.wood.run.2", "offset": 147025, "length": 3888, "frames": 9566, "sha256": "4fe8d36bd6d8f9d6379011411e67597d6dc331aee0ff9f9f213772b1d4b086cd"},
+      {"id": "step.wood.run.3", "offset": 150992, "length": 3488, "frames": 8579, "sha256": "2a9afb8f1558093754ce3379a56a5cf3c0334adba5c01c4cd63aa1ed5e3dd640"},
+      {"id": "step.wood.run.4", "offset": 154559, "length": 3704, "frames": 9109, "sha256": "e10f48e7df2f0b8c0e8d8c59e6036f96a5c28c2003ad640f441f003e0306087b"},
+      {"id": "step.wood.run.5", "offset": 158342, "length": 3512, "frames": 8627, "sha256": "99d70d8757da23377ffed1a0b39cefca81b3cc803bed1faf4031f4e1179e4103"},
+      {"id": "step.wood.run.6", "offset": 161933, "length": 3792, "frames": 9338, "sha256": "7288365305e228df50f0ed5db2a935d75c794531192afa7a1aad6bc87b0d8fc4"}
     ]},
     {"id": "step.wood.back", "use": "A backward step on planks and floors; the drag starts about 0.12 s before the contact", "gain": 0.6, "pitch": 0.06, "spread": 0.2, "samples": [
-      {"id": "step.wood.back.1", "offset": 164966, "length": 6624, "frames": 16296, "sha256": "33d258a34eeb23676f0c7f40420df1f44350b446047f66b2d40704cb71f18aa9"},
-      {"id": "step.wood.back.2", "offset": 171669, "length": 6896, "frames": 16977, "sha256": "050430fe7609ec4c10daeca20f9e79b0828ad496e9a714df779863843a82b498"},
-      {"id": "step.wood.back.3", "offset": 178644, "length": 6592, "frames": 16211, "sha256": "4bf3a262e8878a78812b2cd36f4262ff982e31cc0e5e2eb3091b0b4d5270fba8"},
-      {"id": "step.wood.back.4", "offset": 185315, "length": 6776, "frames": 16677, "sha256": "251a82bebf414042e6e8372309b5afb6adf7d55d5eb4b86844f917a02490e5df"},
-      {"id": "step.wood.back.5", "offset": 192170, "length": 6616, "frames": 16280, "sha256": "81f2845eaf7f8311d22e1bae1bbb8165a8edc845d2efb41dd03f0a28ac007f40"}
+      {"id": "step.wood.back.1", "offset": 165804, "length": 6624, "frames": 16296, "sha256": "33d258a34eeb23676f0c7f40420df1f44350b446047f66b2d40704cb71f18aa9"},
+      {"id": "step.wood.back.2", "offset": 172507, "length": 6896, "frames": 16977, "sha256": "050430fe7609ec4c10daeca20f9e79b0828ad496e9a714df779863843a82b498"},
+      {"id": "step.wood.back.3", "offset": 179482, "length": 6592, "frames": 16211, "sha256": "4bf3a262e8878a78812b2cd36f4262ff982e31cc0e5e2eb3091b0b4d5270fba8"},
+      {"id": "step.wood.back.4", "offset": 186153, "length": 6776, "frames": 16677, "sha256": "251a82bebf414042e6e8372309b5afb6adf7d55d5eb4b86844f917a02490e5df"},
+      {"id": "step.wood.back.5", "offset": 193008, "length": 6616, "frames": 16280, "sha256": "81f2845eaf7f8311d22e1bae1bbb8165a8edc845d2efb41dd03f0a28ac007f40"}
     ]},
     {"id": "step.stone.walk", "use": "Heel contact of a walking step on stone and packed rubble", "gain": 0.62, "pitch": 0.06, "spread": 0.2, "samples": [
-      {"id": "step.stone.walk.1", "offset": 198865, "length": 4848, "frames": 11907, "sha256": "3a6dea572963bef007a0c88a1b3aa736c31ff5beb910ab8cb4c05cb6c6fd7096"},
-      {"id": "step.stone.walk.2", "offset": 203792, "length": 4512, "frames": 11072, "sha256": "5569e9d5c7b5e986796a1289c28417d86c13bb6fed253db3c0eb87f8b402243f"},
-      {"id": "step.stone.walk.3", "offset": 208383, "length": 4328, "frames": 10618, "sha256": "d315ea10774064da46e228011e4251ff6027ae55f5ff1556294ef864b6d04384"},
-      {"id": "step.stone.walk.4", "offset": 212790, "length": 4480, "frames": 10984, "sha256": "e3e5d57c0552b8f6ecf9558fc9153467f29272cfd8f45df8a5e98d53edefc19c"},
-      {"id": "step.stone.walk.5", "offset": 217349, "length": 4928, "frames": 12120, "sha256": "db0230b04ae48851eb0c963e554330eeb9c6a7d2618d4409f1712fa75046637f"},
-      {"id": "step.stone.walk.6", "offset": 222356, "length": 4136, "frames": 10191, "sha256": "ed7506cc354221c4d6831054368eb9a2ac4130e2cad3e5b1c3098423d0a69bbe"}
+      {"id": "step.stone.walk.1", "offset": 199703, "length": 4848, "frames": 11907, "sha256": "3a6dea572963bef007a0c88a1b3aa736c31ff5beb910ab8cb4c05cb6c6fd7096"},
+      {"id": "step.stone.walk.2", "offset": 204630, "length": 4512, "frames": 11072, "sha256": "5569e9d5c7b5e986796a1289c28417d86c13bb6fed253db3c0eb87f8b402243f"},
+      {"id": "step.stone.walk.3", "offset": 209221, "length": 4328, "frames": 10618, "sha256": "d315ea10774064da46e228011e4251ff6027ae55f5ff1556294ef864b6d04384"},
+      {"id": "step.stone.walk.4", "offset": 213628, "length": 4480, "frames": 10984, "sha256": "e3e5d57c0552b8f6ecf9558fc9153467f29272cfd8f45df8a5e98d53edefc19c"},
+      {"id": "step.stone.walk.5", "offset": 218187, "length": 4928, "frames": 12120, "sha256": "db0230b04ae48851eb0c963e554330eeb9c6a7d2618d4409f1712fa75046637f"},
+      {"id": "step.stone.walk.6", "offset": 223194, "length": 4136, "frames": 10191, "sha256": "ed7506cc354221c4d6831054368eb9a2ac4130e2cad3e5b1c3098423d0a69bbe"}
     ]},
     {"id": "step.stone.run", "use": "Foot contact of a jogging or running step on stone and packed rubble", "gain": 0.75, "pitch": 0.06, "spread": 0.2, "samples": [
-      {"id": "step.stone.run.1", "offset": 226571, "length": 3544, "frames": 8718, "sha256": "d75cb85bd4883b978ff25a0bbce1a791048e42bc49cf0819ad584a1f860a62fa"},
-      {"id": "step.stone.run.2", "offset": 230194, "length": 3968, "frames": 9771, "sha256": "d7e83c93005dafdb2aa2805dfae20840e8b42390d52571ae8d722ffaf675fb67"},
-      {"id": "step.stone.run.3", "offset": 234241, "length": 4000, "frames": 9851, "sha256": "d60ebdf2e660fc843e0bdd994f21340133c615d402f80a3d054a491c73a1ca9f"},
-      {"id": "step.stone.run.4", "offset": 238320, "length": 3632, "frames": 8926, "sha256": "aaa6620d36d44d98d2332d6af0032bf839d60c151ef7a71f176e7c16c92344c4"},
-      {"id": "step.stone.run.5", "offset": 242031, "length": 3376, "frames": 8299, "sha256": "016b9ec820d383f6e85c96ed102648858fa4841d511a9b7c89e3ed9d72e591a5"},
-      {"id": "step.stone.run.6", "offset": 245486, "length": 3536, "frames": 8690, "sha256": "c2f2ad0de25a033a46e6aef4c36cc2dbffd9ec9f63d65a96770a1a4163dcf090"}
+      {"id": "step.stone.run.1", "offset": 227409, "length": 3544, "frames": 8718, "sha256": "d75cb85bd4883b978ff25a0bbce1a791048e42bc49cf0819ad584a1f860a62fa"},
+      {"id": "step.stone.run.2", "offset": 231032, "length": 3968, "frames": 9771, "sha256": "d7e83c93005dafdb2aa2805dfae20840e8b42390d52571ae8d722ffaf675fb67"},
+      {"id": "step.stone.run.3", "offset": 235079, "length": 4000, "frames": 9851, "sha256": "d60ebdf2e660fc843e0bdd994f21340133c615d402f80a3d054a491c73a1ca9f"},
+      {"id": "step.stone.run.4", "offset": 239158, "length": 3632, "frames": 8926, "sha256": "aaa6620d36d44d98d2332d6af0032bf839d60c151ef7a71f176e7c16c92344c4"},
+      {"id": "step.stone.run.5", "offset": 242869, "length": 3376, "frames": 8299, "sha256": "016b9ec820d383f6e85c96ed102648858fa4841d511a9b7c89e3ed9d72e591a5"},
+      {"id": "step.stone.run.6", "offset": 246324, "length": 3536, "frames": 8690, "sha256": "c2f2ad0de25a033a46e6aef4c36cc2dbffd9ec9f63d65a96770a1a4163dcf090"}
     ]},
     {"id": "step.stone.back", "use": "A backward step on stone and packed rubble; the drag starts about 0.12 s before the contact", "gain": 0.6, "pitch": 0.06, "spread": 0.2, "samples": [
-      {"id": "step.stone.back.1", "offset": 249101, "length": 6440, "frames": 15821, "sha256": "3112e8dedbda091a0231284ec32eb684984a189aa2aed08cfbd25d75ac3d4d04"},
-      {"id": "step.stone.back.2", "offset": 255620, "length": 7064, "frames": 17400, "sha256": "90cbb9e31afee5ca48ab3b3a5e7a0219bc2b1c9c4c0b099e290024dc3c8ccf6a"},
-      {"id": "step.stone.back.3", "offset": 262763, "length": 5616, "frames": 13821, "sha256": "acc8b05ca7f2d4a2c4236f50d9920ad9cfb1684f8b5b5747fdd3e5db92791e9c"},
-      {"id": "step.stone.back.4", "offset": 268458, "length": 5632, "frames": 13862, "sha256": "aa1c14b83bc89c43010810e342aa6c81318716e33b3a3dde05c8f36b91ab0c98"},
-      {"id": "step.stone.back.5", "offset": 274169, "length": 5504, "frames": 13553, "sha256": "145e338496b156c9b4fdc2bdba4d7bf0d66a91f2a2e515f8bedc9734b20eec32"}
+      {"id": "step.stone.back.1", "offset": 249939, "length": 6440, "frames": 15821, "sha256": "3112e8dedbda091a0231284ec32eb684984a189aa2aed08cfbd25d75ac3d4d04"},
+      {"id": "step.stone.back.2", "offset": 256458, "length": 7064, "frames": 17400, "sha256": "90cbb9e31afee5ca48ab3b3a5e7a0219bc2b1c9c4c0b099e290024dc3c8ccf6a"},
+      {"id": "step.stone.back.3", "offset": 263601, "length": 5616, "frames": 13821, "sha256": "acc8b05ca7f2d4a2c4236f50d9920ad9cfb1684f8b5b5747fdd3e5db92791e9c"},
+      {"id": "step.stone.back.4", "offset": 269296, "length": 5632, "frames": 13862, "sha256": "aa1c14b83bc89c43010810e342aa6c81318716e33b3a3dde05c8f36b91ab0c98"},
+      {"id": "step.stone.back.5", "offset": 275007, "length": 5504, "frames": 13553, "sha256": "145e338496b156c9b4fdc2bdba4d7bf0d66a91f2a2e515f8bedc9734b20eec32"}
     ]},
     {"id": "step.metal.walk", "use": "Heel contact of a walking step on metal plates and grates", "gain": 0.62, "pitch": 0.06, "spread": 0.2, "samples": [
-      {"id": "step.metal.walk.1", "offset": 279752, "length": 8376, "frames": 20607, "sha256": "62b398b3439c5044e520f580f310ea51c701a4c3df837c258dccd431339debda"},
-      {"id": "step.metal.walk.2", "offset": 288207, "length": 9496, "frames": 23420, "sha256": "b009c318fa84a3edc7015dd8d7dc14ed5187263f646347b59342125bd6b60627"},
-      {"id": "step.metal.walk.3", "offset": 297782, "length": 9024, "frames": 22226, "sha256": "323477a6a5a9a0ac550aad36b5073e056aaa1c6974f5911c59dbbe65a1735dc9"},
-      {"id": "step.metal.walk.4", "offset": 306885, "length": 9736, "frames": 24007, "sha256": "b08c4db4ae38d914f33c4186970cfdebdb5e0342ba23cbd5f33b9f134943752c"},
-      {"id": "step.metal.walk.5", "offset": 316700, "length": 8296, "frames": 20466, "sha256": "929ac380f08d49278aa2de9da4d2a7c6013995021aec95d13c7518e080c7d80b"},
-      {"id": "step.metal.walk.6", "offset": 325075, "length": 8688, "frames": 21381, "sha256": "853bc97681008c758fa73c812153e3c04ebd12bc7b0656021b274091de9a14a9"}
+      {"id": "step.metal.walk.1", "offset": 280590, "length": 8376, "frames": 20607, "sha256": "62b398b3439c5044e520f580f310ea51c701a4c3df837c258dccd431339debda"},
+      {"id": "step.metal.walk.2", "offset": 289045, "length": 9496, "frames": 23420, "sha256": "b009c318fa84a3edc7015dd8d7dc14ed5187263f646347b59342125bd6b60627"},
+      {"id": "step.metal.walk.3", "offset": 298620, "length": 9024, "frames": 22226, "sha256": "323477a6a5a9a0ac550aad36b5073e056aaa1c6974f5911c59dbbe65a1735dc9"},
+      {"id": "step.metal.walk.4", "offset": 307723, "length": 9736, "frames": 24007, "sha256": "b08c4db4ae38d914f33c4186970cfdebdb5e0342ba23cbd5f33b9f134943752c"},
+      {"id": "step.metal.walk.5", "offset": 317538, "length": 8296, "frames": 20466, "sha256": "929ac380f08d49278aa2de9da4d2a7c6013995021aec95d13c7518e080c7d80b"},
+      {"id": "step.metal.walk.6", "offset": 325913, "length": 8688, "frames": 21381, "sha256": "853bc97681008c758fa73c812153e3c04ebd12bc7b0656021b274091de9a14a9"}
     ]},
     {"id": "step.metal.run", "use": "Foot contact of a jogging or running step on metal plates and grates", "gain": 0.75, "pitch": 0.06, "spread": 0.2, "samples": [
-      {"id": "step.metal.run.1", "offset": 333842, "length": 8464, "frames": 20829, "sha256": "7e9dfb8d87113b7c0f104518882dacfe210a9a0666072a79c510ced420ac1e67"},
-      {"id": "step.metal.run.2", "offset": 342385, "length": 8408, "frames": 20691, "sha256": "5cfb975ba6613e9105f4ec3142cfc2396677298f6341231d4c8d7df31a31a816"},
-      {"id": "step.metal.run.3", "offset": 350872, "length": 8272, "frames": 20405, "sha256": "c6deacedb14bae7b74c046f234883a1a9a5a13b6c836cc5e055d6025943bc8c1"},
-      {"id": "step.metal.run.4", "offset": 359223, "length": 8296, "frames": 20468, "sha256": "7905e85104699bfa5e7048b4b004bb52a24f084c482f967b0019353945df4e18"},
-      {"id": "step.metal.run.5", "offset": 367598, "length": 8488, "frames": 20885, "sha256": "f3dd04ae59d8269582234957e6aff6d8953f1fb6c5d9b0da066215d039d17831"},
-      {"id": "step.metal.run.6", "offset": 376165, "length": 8488, "frames": 20895, "sha256": "3f812486dbf87d0167c00144081aaa05550d56f1d69e7de197650a906d5c6355"}
+      {"id": "step.metal.run.1", "offset": 334680, "length": 8464, "frames": 20829, "sha256": "7e9dfb8d87113b7c0f104518882dacfe210a9a0666072a79c510ced420ac1e67"},
+      {"id": "step.metal.run.2", "offset": 343223, "length": 8408, "frames": 20691, "sha256": "5cfb975ba6613e9105f4ec3142cfc2396677298f6341231d4c8d7df31a31a816"},
+      {"id": "step.metal.run.3", "offset": 351710, "length": 8272, "frames": 20405, "sha256": "c6deacedb14bae7b74c046f234883a1a9a5a13b6c836cc5e055d6025943bc8c1"},
+      {"id": "step.metal.run.4", "offset": 360061, "length": 8296, "frames": 20468, "sha256": "7905e85104699bfa5e7048b4b004bb52a24f084c482f967b0019353945df4e18"},
+      {"id": "step.metal.run.5", "offset": 368436, "length": 8488, "frames": 20885, "sha256": "f3dd04ae59d8269582234957e6aff6d8953f1fb6c5d9b0da066215d039d17831"},
+      {"id": "step.metal.run.6", "offset": 377003, "length": 8488, "frames": 20895, "sha256": "3f812486dbf87d0167c00144081aaa05550d56f1d69e7de197650a906d5c6355"}
     ]},
     {"id": "step.metal.back", "use": "A backward step on metal plates and grates; the drag starts about 0.12 s before the contact", "gain": 0.6, "pitch": 0.06, "spread": 0.2, "samples": [
-      {"id": "step.metal.back.1", "offset": 384732, "length": 11152, "frames": 27497, "sha256": "73e40d9540b95a75b369472e4f09e01fa6104683e69e301f8cd69ddde5354d37"},
-      {"id": "step.metal.back.2", "offset": 395963, "length": 10672, "frames": 26285, "sha256": "dd602331caa84fab41862d5381d6ca59c6f5951979737fe22d09b6c2fb94a9b3"},
-      {"id": "step.metal.back.3", "offset": 406714, "length": 10912, "frames": 26896, "sha256": "46cb9e17f64fb761eea58eb884a3ffd8c650851b088e419d00bbf5d3244a87be"},
-      {"id": "step.metal.back.4", "offset": 417705, "length": 10992, "frames": 27082, "sha256": "cd706cd4cd13c05b962f6e777efb074e05b3ab64907575bb825fcf113d97934f"},
-      {"id": "step.metal.back.5", "offset": 428776, "length": 11304, "frames": 27871, "sha256": "01c4ce1b794639cf65109b484e939ed4e7171229fd534ca6fb0152301847b186"}
+      {"id": "step.metal.back.1", "offset": 385570, "length": 11152, "frames": 27497, "sha256": "73e40d9540b95a75b369472e4f09e01fa6104683e69e301f8cd69ddde5354d37"},
+      {"id": "step.metal.back.2", "offset": 396801, "length": 10672, "frames": 26285, "sha256": "dd602331caa84fab41862d5381d6ca59c6f5951979737fe22d09b6c2fb94a9b3"},
+      {"id": "step.metal.back.3", "offset": 407552, "length": 10912, "frames": 26896, "sha256": "46cb9e17f64fb761eea58eb884a3ffd8c650851b088e419d00bbf5d3244a87be"},
+      {"id": "step.metal.back.4", "offset": 418543, "length": 10992, "frames": 27082, "sha256": "cd706cd4cd13c05b962f6e777efb074e05b3ab64907575bb825fcf113d97934f"},
+      {"id": "step.metal.back.5", "offset": 429614, "length": 11304, "frames": 27871, "sha256": "01c4ce1b794639cf65109b484e939ed4e7171229fd534ca6fb0152301847b186"}
     ]},
     {"id": "jump.takeoff", "use": "The feet push off the ground", "gain": 0.7, "pitch": 0.05, "spread": 0.15, "samples": [
-      {"id": "jump.takeoff.1", "offset": 440159, "length": 4936, "frames": 12134, "sha256": "1e95d14425c0130e09fef67c1410112e36a286e4970827ed87469e86485e133c"},
-      {"id": "jump.takeoff.2", "offset": 445174, "length": 5824, "frames": 14353, "sha256": "cd2dc5fadfe1390160d324de8dcd07cfb67cd81fb6a912411d3b171645dd5fe8"},
-      {"id": "jump.takeoff.3", "offset": 451077, "length": 4784, "frames": 11750, "sha256": "83dd658cbdfedfe18dfa031955061b7a1c5704179e830b179d6ad4691365fe29"},
-      {"id": "jump.takeoff.4", "offset": 455940, "length": 5192, "frames": 12768, "sha256": "4c1d6e087ad6c3aaba52b5bf6c0844d90879d06e346738b8e612bdad50fc73a5"}
+      {"id": "jump.takeoff.1", "offset": 440997, "length": 4936, "frames": 12134, "sha256": "1e95d14425c0130e09fef67c1410112e36a286e4970827ed87469e86485e133c"},
+      {"id": "jump.takeoff.2", "offset": 446012, "length": 5824, "frames": 14353, "sha256": "cd2dc5fadfe1390160d324de8dcd07cfb67cd81fb6a912411d3b171645dd5fe8"},
+      {"id": "jump.takeoff.3", "offset": 451915, "length": 4784, "frames": 11750, "sha256": "83dd658cbdfedfe18dfa031955061b7a1c5704179e830b179d6ad4691365fe29"},
+      {"id": "jump.takeoff.4", "offset": 456778, "length": 5192, "frames": 12768, "sha256": "4c1d6e087ad6c3aaba52b5bf6c0844d90879d06e346738b8e612bdad50fc73a5"}
     ]},
     {"id": "land.light", "use": "Landing after an ordinary jump", "gain": 0.75, "pitch": 0.05, "spread": 0.15, "samples": [
-      {"id": "land.light.1", "offset": 461211, "length": 4632, "frames": 11361, "sha256": "e0d0ecb542cdf5fdfc052a32e31f375f8cfe6a5d2e9c953ded8e83dd5bbf3eb1"},
-      {"id": "land.light.2", "offset": 465922, "length": 4152, "frames": 10234, "sha256": "76ff0957fc210ffbba6ba58e8ff9fce13d199868dee4e2088c3532e67ce41539"},
-      {"id": "land.light.3", "offset": 470153, "length": 4064, "frames": 10009, "sha256": "b71d5be225c8664f04c4bd75e729edd0ac3bb677255e1afc4dd661c22fcfe2b4"},
-      {"id": "land.light.4", "offset": 474296, "length": 3864, "frames": 9514, "sha256": "660a14ba3c7d3c83a3e0f65fd1e7b1d4283318da24202d3347cdb78f00f64f34"}
+      {"id": "land.light.1", "offset": 462049, "length": 4632, "frames": 11361, "sha256": "e0d0ecb542cdf5fdfc052a32e31f375f8cfe6a5d2e9c953ded8e83dd5bbf3eb1"},
+      {"id": "land.light.2", "offset": 466760, "length": 4152, "frames": 10234, "sha256": "76ff0957fc210ffbba6ba58e8ff9fce13d199868dee4e2088c3532e67ce41539"},
+      {"id": "land.light.3", "offset": 470991, "length": 4064, "frames": 10009, "sha256": "b71d5be225c8664f04c4bd75e729edd0ac3bb677255e1afc4dd661c22fcfe2b4"},
+      {"id": "land.light.4", "offset": 475134, "length": 3864, "frames": 9514, "sha256": "660a14ba3c7d3c83a3e0f65fd1e7b1d4283318da24202d3347cdb78f00f64f34"}
     ]},
     {"id": "land.heavy", "use": "Landing after a high fall or with a heavy load", "gain": 0.9, "pitch": 0.05, "spread": 0.1, "samples": [
-      {"id": "land.heavy.1", "offset": 478239, "length": 14224, "frames": 35102, "sha256": "847cd0ef51cbedb290dc01849d66dc0d1b728249ba537e0c3759a2b72dfa799a"},
-      {"id": "land.heavy.2", "offset": 492542, "length": 13560, "frames": 33456, "sha256": "3ad89c7dbfa821e4f1cbd56c3cef95a8787dfd576730248bba1f44d56c00912c"},
-      {"id": "land.heavy.3", "offset": 506181, "length": 14680, "frames": 36192, "sha256": "f946da5bb41f28bdb67a9a8a2fa83c157e82fc47bdc30ad253cfe762d0276a6f"},
-      {"id": "land.heavy.4", "offset": 520940, "length": 13696, "frames": 33788, "sha256": "95203d7e7ccc3edbfbeb74a6b02d5243cc1f2ea78377d702b814a40cc25bdf88"}
+      {"id": "land.heavy.1", "offset": 479077, "length": 14224, "frames": 35102, "sha256": "847cd0ef51cbedb290dc01849d66dc0d1b728249ba537e0c3759a2b72dfa799a"},
+      {"id": "land.heavy.2", "offset": 493380, "length": 13560, "frames": 33456, "sha256": "3ad89c7dbfa821e4f1cbd56c3cef95a8787dfd576730248bba1f44d56c00912c"},
+      {"id": "land.heavy.3", "offset": 507019, "length": 14680, "frames": 36192, "sha256": "f946da5bb41f28bdb67a9a8a2fa83c157e82fc47bdc30ad253cfe762d0276a6f"},
+      {"id": "land.heavy.4", "offset": 521778, "length": 13696, "frames": 33788, "sha256": "95203d7e7ccc3edbfbeb74a6b02d5243cc1f2ea78377d702b814a40cc25bdf88"}
     ]},
     {"id": "turn.scuff", "use": "The foot turns on the spot", "gain": 0.6, "pitch": 0.08, "spread": 0.25, "samples": [
-      {"id": "turn.scuff.1", "offset": 534715, "length": 6432, "frames": 15805, "sha256": "057f92da6628a736ded272aeafbe55a57c2f5958706d9dabdbc590c00346f379"},
-      {"id": "turn.scuff.2", "offset": 541226, "length": 6256, "frames": 15361, "sha256": "ea267b476b6e7d54781c8a556547cf7bff0c0e92e22b748e9e03f119b94ea3a0"},
-      {"id": "turn.scuff.3", "offset": 547561, "length": 5520, "frames": 13582, "sha256": "03a7f50df56f0902251b0ac5700beff07a89fa670b663d57aa616e9159d1403f"},
-      {"id": "turn.scuff.4", "offset": 553160, "length": 6904, "frames": 16991, "sha256": "65477fde226b78ea3e1452ed392162c84247c429ac5b5b75d28728f97e477c55"},
-      {"id": "turn.scuff.5", "offset": 560143, "length": 6088, "frames": 15013, "sha256": "f02efcc9b3cbbec1ead94d837a2ac95f00855fc0fc155e064f92d056cbcd4c2a"}
+      {"id": "turn.scuff.1", "offset": 535553, "length": 6432, "frames": 15805, "sha256": "057f92da6628a736ded272aeafbe55a57c2f5958706d9dabdbc590c00346f379"},
+      {"id": "turn.scuff.2", "offset": 542064, "length": 6256, "frames": 15361, "sha256": "ea267b476b6e7d54781c8a556547cf7bff0c0e92e22b748e9e03f119b94ea3a0"},
+      {"id": "turn.scuff.3", "offset": 548399, "length": 5520, "frames": 13582, "sha256": "03a7f50df56f0902251b0ac5700beff07a89fa670b663d57aa616e9159d1403f"},
+      {"id": "turn.scuff.4", "offset": 553998, "length": 6904, "frames": 16991, "sha256": "65477fde226b78ea3e1452ed392162c84247c429ac5b5b75d28728f97e477c55"},
+      {"id": "turn.scuff.5", "offset": 560981, "length": 6088, "frames": 15013, "sha256": "f02efcc9b3cbbec1ead94d837a2ac95f00855fc0fc155e064f92d056cbcd4c2a"}
     ]},
     {"id": "turn.skid", "use": "Braking and reversing at a run", "gain": 0.7, "pitch": 0.06, "spread": 0.15, "samples": [
-      {"id": "turn.skid.1", "offset": 566310, "length": 11792, "frames": 29091, "sha256": "0a0171bd4b7394d07e5996e6c7b10ca219ed182ab5c4bdeb08745956187f5ad8"},
-      {"id": "turn.skid.2", "offset": 578181, "length": 13216, "frames": 32589, "sha256": "14e8a5f47ce6d74327f4ca775b58c71bf36bd752f3b516da8a194ff7ef923442"},
-      {"id": "turn.skid.3", "offset": 591476, "length": 11936, "frames": 29455, "sha256": "96f4fed65da7c5ca19687e2ddcc091535c72063511f905f574736e107cd1a1a5"},
-      {"id": "turn.skid.4", "offset": 603491, "length": 12504, "frames": 30812, "sha256": "3807ca1edc5cd4fd8481d96cb9ede8254fcd3ff79e521e1b5e51e7e5437b6778"}
+      {"id": "turn.skid.1", "offset": 567148, "length": 11792, "frames": 29091, "sha256": "0a0171bd4b7394d07e5996e6c7b10ca219ed182ab5c4bdeb08745956187f5ad8"},
+      {"id": "turn.skid.2", "offset": 579019, "length": 13216, "frames": 32589, "sha256": "14e8a5f47ce6d74327f4ca775b58c71bf36bd752f3b516da8a194ff7ef923442"},
+      {"id": "turn.skid.3", "offset": 592314, "length": 11936, "frames": 29455, "sha256": "96f4fed65da7c5ca19687e2ddcc091535c72063511f905f574736e107cd1a1a5"},
+      {"id": "turn.skid.4", "offset": 604329, "length": 12504, "frames": 30812, "sha256": "3807ca1edc5cd4fd8481d96cb9ede8254fcd3ff79e521e1b5e51e7e5437b6778"}
     ]},
     {"id": "cloth.move", "use": "Clothes while walking or moving an arm", "gain": 0.35, "pitch": 0.1, "spread": 0.3, "samples": [
-      {"id": "cloth.move.1", "offset": 616074, "length": 5080, "frames": 12488, "sha256": "4b3848d29e92649a76b0e5a85a65a8e8f16e26cd7ffbf274e050fc348b203cbf"},
-      {"id": "cloth.move.2", "offset": 621233, "length": 4336, "frames": 10636, "sha256": "05a4ca0fe5547ab120feb25c97e97b8d4ed0ad1dd0703842945ad3bcddc9d596"},
-      {"id": "cloth.move.3", "offset": 625648, "length": 4040, "frames": 9946, "sha256": "97a0e46e9d7fb8641755106c1eaf9b17dc631e13c2ad8c10d27b1aec9f81c731"},
-      {"id": "cloth.move.4", "offset": 629767, "length": 4240, "frames": 10398, "sha256": "f788ab842106b5dda3d25f031d60f26390c24ebe30fd9a065c8f6d1240f2f4a0"},
-      {"id": "cloth.move.5", "offset": 634086, "length": 5152, "frames": 12674, "sha256": "6ddaf7179191a1f6716a2fdaa51cb71828afeeb456e5e1f39c5cb4620329e224"},
-      {"id": "cloth.move.6", "offset": 639317, "length": 4848, "frames": 11915, "sha256": "f365f45252881d3fd3e7628cd5e4427ee3f74618c63df6325f0486e05194437c"}
+      {"id": "cloth.move.1", "offset": 616912, "length": 5080, "frames": 12488, "sha256": "4b3848d29e92649a76b0e5a85a65a8e8f16e26cd7ffbf274e050fc348b203cbf"},
+      {"id": "cloth.move.2", "offset": 622071, "length": 4336, "frames": 10636, "sha256": "05a4ca0fe5547ab120feb25c97e97b8d4ed0ad1dd0703842945ad3bcddc9d596"},
+      {"id": "cloth.move.3", "offset": 626486, "length": 4040, "frames": 9946, "sha256": "97a0e46e9d7fb8641755106c1eaf9b17dc631e13c2ad8c10d27b1aec9f81c731"},
+      {"id": "cloth.move.4", "offset": 630605, "length": 4240, "frames": 10398, "sha256": "f788ab842106b5dda3d25f031d60f26390c24ebe30fd9a065c8f6d1240f2f4a0"},
+      {"id": "cloth.move.5", "offset": 634924, "length": 5152, "frames": 12674, "sha256": "6ddaf7179191a1f6716a2fdaa51cb71828afeeb456e5e1f39c5cb4620329e224"},
+      {"id": "cloth.move.6", "offset": 640155, "length": 4848, "frames": 11915, "sha256": "f365f45252881d3fd3e7628cd5e4427ee3f74618c63df6325f0486e05194437c"}
     ]},
     {"id": "cloth.turn", "use": "Clothes when the body turns", "gain": 0.5, "pitch": 0.08, "spread": 0.25, "samples": [
-      {"id": "cloth.turn.1", "offset": 644244, "length": 6008, "frames": 14818, "sha256": "9effb1ade3afb96f06889b53e2633c70567ae834ed134a15e6c0a92b6f25bcf5"},
-      {"id": "cloth.turn.2", "offset": 650331, "length": 6312, "frames": 15506, "sha256": "528f40855ce9e9cce21d63f4c00c3d18a6abafa17e2823c054742805cf878522"},
-      {"id": "cloth.turn.3", "offset": 656722, "length": 6504, "frames": 15995, "sha256": "5f31a30673ba285225c9326ae3ef37d3150b7814e2d585544cf98d87cad84a12"},
-      {"id": "cloth.turn.4", "offset": 663305, "length": 6376, "frames": 15668, "sha256": "14701fe0ea8dd48e6b415c6115ec85fef890d257a7cae4f91e836b0975f38fdd"},
-      {"id": "cloth.turn.5", "offset": 669760, "length": 6536, "frames": 16063, "sha256": "d1c66daeda7c5a2ac3d49debc6c667115a9e80ebac2d92559cab1fe571d1667a"}
+      {"id": "cloth.turn.1", "offset": 645082, "length": 6008, "frames": 14818, "sha256": "9effb1ade3afb96f06889b53e2633c70567ae834ed134a15e6c0a92b6f25bcf5"},
+      {"id": "cloth.turn.2", "offset": 651169, "length": 6312, "frames": 15506, "sha256": "528f40855ce9e9cce21d63f4c00c3d18a6abafa17e2823c054742805cf878522"},
+      {"id": "cloth.turn.3", "offset": 657560, "length": 6504, "frames": 15995, "sha256": "5f31a30673ba285225c9326ae3ef37d3150b7814e2d585544cf98d87cad84a12"},
+      {"id": "cloth.turn.4", "offset": 664143, "length": 6376, "frames": 15668, "sha256": "14701fe0ea8dd48e6b415c6115ec85fef890d257a7cae4f91e836b0975f38fdd"},
+      {"id": "cloth.turn.5", "offset": 670598, "length": 6536, "frames": 16063, "sha256": "d1c66daeda7c5a2ac3d49debc6c667115a9e80ebac2d92559cab1fe571d1667a"}
     ]},
     {"id": "gear.move", "use": "Belt, straps and pack while running or landing", "gain": 0.5, "pitch": 0.08, "spread": 0.3, "samples": [
-      {"id": "gear.move.1", "offset": 676375, "length": 4992, "frames": 12264, "sha256": "9b4b3b8f71600bc6a4dcae9320f3f7b432bf4eb0632a70908df22722382c36d3"},
-      {"id": "gear.move.2", "offset": 681446, "length": 5080, "frames": 12492, "sha256": "dffd8ab0424210d5d3c20bc1eafad1c881b4c00e759a9d051a6a8f2838901b47"},
-      {"id": "gear.move.3", "offset": 686605, "length": 4592, "frames": 11270, "sha256": "cc5cfc8366c0789a435c1c274c3aac8a257df07abbcd8245f03dd524db8f7bd3"},
-      {"id": "gear.move.4", "offset": 691276, "length": 5368, "frames": 13217, "sha256": "8234fb3cf4d02728e19ea1c5cf40c2b1bbcb90850fe7bb0038c4782c2733d924"},
-      {"id": "gear.move.5", "offset": 696723, "length": 5240, "frames": 12892, "sha256": "86e49c155c3c73f58cf27fc3aa90acb56c0c16caf94375a299197191c9da6152"}
+      {"id": "gear.move.1", "offset": 677213, "length": 4992, "frames": 12264, "sha256": "9b4b3b8f71600bc6a4dcae9320f3f7b432bf4eb0632a70908df22722382c36d3"},
+      {"id": "gear.move.2", "offset": 682284, "length": 5080, "frames": 12492, "sha256": "dffd8ab0424210d5d3c20bc1eafad1c881b4c00e759a9d051a6a8f2838901b47"},
+      {"id": "gear.move.3", "offset": 687443, "length": 4592, "frames": 11270, "sha256": "cc5cfc8366c0789a435c1c274c3aac8a257df07abbcd8245f03dd524db8f7bd3"},
+      {"id": "gear.move.4", "offset": 692114, "length": 5368, "frames": 13217, "sha256": "8234fb3cf4d02728e19ea1c5cf40c2b1bbcb90850fe7bb0038c4782c2733d924"},
+      {"id": "gear.move.5", "offset": 697561, "length": 5240, "frames": 12892, "sha256": "86e49c155c3c73f58cf27fc3aa90acb56c0c16caf94375a299197191c9da6152"}
     ]},
     {"id": "breath.calm.in", "use": "Quiet breath through the nose, in", "gain": 0.3, "pitch": 0.04, "spread": 0.2, "samples": [
-      {"id": "breath.calm.in.1", "offset": 702042, "length": 15192, "frames": 37466, "sha256": "904e694463621016bcaa483b2e22e420e18382b66d5061fab9d8cfcafb3acca7"},
-      {"id": "breath.calm.in.2", "offset": 717313, "length": 17344, "frames": 42794, "sha256": "872230a19662beed90df1e4a9b0fd17a92638dede27a8aecaef33c2feb35f5f6"},
-      {"id": "breath.calm.in.3", "offset": 734736, "length": 15224, "frames": 37560, "sha256": "311b773f78b5ecb794c86a6048f3be8082144a934de9136f6a5aface196bc536"},
-      {"id": "breath.calm.in.4", "offset": 750039, "length": 17824, "frames": 44000, "sha256": "4bcc62f22e3c05d028123ea5ca159d09e94252af4a3611c2cb769e3b039245c1"}
+      {"id": "breath.calm.in.1", "offset": 702880, "length": 15192, "frames": 37466, "sha256": "904e694463621016bcaa483b2e22e420e18382b66d5061fab9d8cfcafb3acca7"},
+      {"id": "breath.calm.in.2", "offset": 718151, "length": 17344, "frames": 42794, "sha256": "872230a19662beed90df1e4a9b0fd17a92638dede27a8aecaef33c2feb35f5f6"},
+      {"id": "breath.calm.in.3", "offset": 735574, "length": 15224, "frames": 37560, "sha256": "311b773f78b5ecb794c86a6048f3be8082144a934de9136f6a5aface196bc536"},
+      {"id": "breath.calm.in.4", "offset": 750877, "length": 17824, "frames": 44000, "sha256": "4bcc62f22e3c05d028123ea5ca159d09e94252af4a3611c2cb769e3b039245c1"}
     ]},
     {"id": "breath.calm.out", "use": "Quiet breath through the nose, out", "gain": 0.3, "pitch": 0.04, "spread": 0.2, "samples": [
-      {"id": "breath.calm.out.1", "offset": 767942, "length": 20168, "frames": 49789, "sha256": "c7420735586f71c56f8f24042d8a8ecd32e55b0a70a650414932c8aa57770c75"},
-      {"id": "breath.calm.out.2", "offset": 788189, "length": 20688, "frames": 51083, "sha256": "dfbc249f97d476135d5918baa4be16e8ff6da1f5c1abdb9c1dff78b6b531d45d"},
-      {"id": "breath.calm.out.3", "offset": 808956, "length": 21160, "frames": 52216, "sha256": "47dcc7f2b73ebc408d922e93810d9ec83c4a234d353c6921803ec53248e190dd"},
-      {"id": "breath.calm.out.4", "offset": 830195, "length": 19920, "frames": 49175, "sha256": "94ad39922be991d78c67fda6e4194559cbaeccfca30f2b3e34280ae6699dfc59"}
+      {"id": "breath.calm.out.1", "offset": 768780, "length": 20168, "frames": 49789, "sha256": "c7420735586f71c56f8f24042d8a8ecd32e55b0a70a650414932c8aa57770c75"},
+      {"id": "breath.calm.out.2", "offset": 789027, "length": 20688, "frames": 51083, "sha256": "dfbc249f97d476135d5918baa4be16e8ff6da1f5c1abdb9c1dff78b6b531d45d"},
+      {"id": "breath.calm.out.3", "offset": 809794, "length": 21160, "frames": 52216, "sha256": "47dcc7f2b73ebc408d922e93810d9ec83c4a234d353c6921803ec53248e190dd"},
+      {"id": "breath.calm.out.4", "offset": 831033, "length": 19920, "frames": 49175, "sha256": "94ad39922be991d78c67fda6e4194559cbaeccfca30f2b3e34280ae6699dfc59"}
     ]},
     {"id": "breath.run.in", "use": "Breath of a runner, in", "gain": 0.42, "pitch": 0.04, "spread": 0.2, "samples": [
-      {"id": "breath.run.in.1", "offset": 850194, "length": 5936, "frames": 14634, "sha256": "cd12be7af1cdfeaa95f0dec6cc0f64e2ef54996d133984b2906180ecbabcd003"},
-      {"id": "breath.run.in.2", "offset": 856209, "length": 5600, "frames": 13790, "sha256": "c5e68a120ca6b479a375ed129fc9df10449c85f5b7475bb508148f62dd03fe3a"},
-      {"id": "breath.run.in.3", "offset": 861888, "length": 6736, "frames": 16574, "sha256": "75e4d7f4c9bebcf770fcd1633625c69533b219bc02a205dfd7f352702ddfd1c3"},
-      {"id": "breath.run.in.4", "offset": 868703, "length": 6632, "frames": 16315, "sha256": "0f045474781ed6b8750a2e5675966f31d347a61853f438729807777877b44e62"},
-      {"id": "breath.run.in.5", "offset": 875414, "length": 6416, "frames": 15779, "sha256": "ad0d4cfa42203a42a2702e84193ab2a4fe0bed0ade5be36335a3697b291f0ac7"}
+      {"id": "breath.run.in.1", "offset": 851032, "length": 5936, "frames": 14634, "sha256": "cd12be7af1cdfeaa95f0dec6cc0f64e2ef54996d133984b2906180ecbabcd003"},
+      {"id": "breath.run.in.2", "offset": 857047, "length": 5600, "frames": 13790, "sha256": "c5e68a120ca6b479a375ed129fc9df10449c85f5b7475bb508148f62dd03fe3a"},
+      {"id": "breath.run.in.3", "offset": 862726, "length": 6736, "frames": 16574, "sha256": "75e4d7f4c9bebcf770fcd1633625c69533b219bc02a205dfd7f352702ddfd1c3"},
+      {"id": "breath.run.in.4", "offset": 869541, "length": 6632, "frames": 16315, "sha256": "0f045474781ed6b8750a2e5675966f31d347a61853f438729807777877b44e62"},
+      {"id": "breath.run.in.5", "offset": 876252, "length": 6416, "frames": 15779, "sha256": "ad0d4cfa42203a42a2702e84193ab2a4fe0bed0ade5be36335a3697b291f0ac7"}
     ]},
     {"id": "breath.run.out", "use": "Breath of a runner, out", "gain": 0.46, "pitch": 0.04, "spread": 0.2, "samples": [
-      {"id": "breath.run.out.1", "offset": 881909, "length": 6976, "frames": 17172, "sha256": "192dc2fa2e0bc29d358290dde6fa01f81f1a60db77558ada830c3e69c4988f05"},
-      {"id": "breath.run.out.2", "offset": 888964, "length": 7064, "frames": 17384, "sha256": "36faaf1206090cc8c0a65dc5778732ed8896fb6009d9d059cbe8100c275c31a5"},
-      {"id": "breath.run.out.3", "offset": 896107, "length": 8040, "frames": 19821, "sha256": "f5f5ad4fbd29f2628092f0b14bb7efa825a542655acf5de79bda0ca48d86226d"},
-      {"id": "breath.run.out.4", "offset": 904226, "length": 7776, "frames": 19168, "sha256": "b8d5a38ecd86e35a8bb1ba18fd5e4080adf3f4986f45abb2c195be9d30b74d37"},
-      {"id": "breath.run.out.5", "offset": 912081, "length": 7024, "frames": 17298, "sha256": "cdccf4263641a52dba101c8af41a14bd8ccb5fc8bf4cdec182432bb2e36f8d0b"}
+      {"id": "breath.run.out.1", "offset": 882747, "length": 6976, "frames": 17172, "sha256": "192dc2fa2e0bc29d358290dde6fa01f81f1a60db77558ada830c3e69c4988f05"},
+      {"id": "breath.run.out.2", "offset": 889802, "length": 7064, "frames": 17384, "sha256": "36faaf1206090cc8c0a65dc5778732ed8896fb6009d9d059cbe8100c275c31a5"},
+      {"id": "breath.run.out.3", "offset": 896945, "length": 8040, "frames": 19821, "sha256": "f5f5ad4fbd29f2628092f0b14bb7efa825a542655acf5de79bda0ca48d86226d"},
+      {"id": "breath.run.out.4", "offset": 905064, "length": 7776, "frames": 19168, "sha256": "b8d5a38ecd86e35a8bb1ba18fd5e4080adf3f4986f45abb2c195be9d30b74d37"},
+      {"id": "breath.run.out.5", "offset": 912919, "length": 7024, "frames": 17298, "sha256": "cdccf4263641a52dba101c8af41a14bd8ccb5fc8bf4cdec182432bb2e36f8d0b"}
     ]},
     {"id": "breath.tired.in", "use": "Exhausted panting, in", "gain": 0.6, "pitch": 0.04, "spread": 0.15, "samples": [
-      {"id": "breath.tired.in.1", "offset": 919184, "length": 9440, "frames": 23264, "sha256": "f3a921748e95f1c94e4b79bb19c40044b4067fe5dd40b9510dc6909c4182fe38"},
-      {"id": "breath.tired.in.2", "offset": 928703, "length": 10240, "frames": 25277, "sha256": "8ee856171d7e77a31e7505dfb7922967953cc21b8100e0ef07f5cbdcbef3cc8d"},
-      {"id": "breath.tired.in.3", "offset": 939022, "length": 9984, "frames": 24632, "sha256": "a4554328ae657a5fd7705f83d6c3ba76f8ddf00deb8b3bed82f156ae3336511d"},
-      {"id": "breath.tired.in.4", "offset": 949085, "length": 9744, "frames": 24022, "sha256": "c1b1cad199e9b92918c66641e79a8d8c8570fb0e326c90c917e3e0e51d8f309e"},
-      {"id": "breath.tired.in.5", "offset": 958908, "length": 11472, "frames": 28284, "sha256": "3df0339a0e4f5351c5ebadc16983a7ae881f122e8b0e7e6893c005a4afce8ee8"}
+      {"id": "breath.tired.in.1", "offset": 920022, "length": 9440, "frames": 23264, "sha256": "f3a921748e95f1c94e4b79bb19c40044b4067fe5dd40b9510dc6909c4182fe38"},
+      {"id": "breath.tired.in.2", "offset": 929541, "length": 10240, "frames": 25277, "sha256": "8ee856171d7e77a31e7505dfb7922967953cc21b8100e0ef07f5cbdcbef3cc8d"},
+      {"id": "breath.tired.in.3", "offset": 939860, "length": 9984, "frames": 24632, "sha256": "a4554328ae657a5fd7705f83d6c3ba76f8ddf00deb8b3bed82f156ae3336511d"},
+      {"id": "breath.tired.in.4", "offset": 949923, "length": 9744, "frames": 24022, "sha256": "c1b1cad199e9b92918c66641e79a8d8c8570fb0e326c90c917e3e0e51d8f309e"},
+      {"id": "breath.tired.in.5", "offset": 959746, "length": 11472, "frames": 28284, "sha256": "3df0339a0e4f5351c5ebadc16983a7ae881f122e8b0e7e6893c005a4afce8ee8"}
     ]},
     {"id": "breath.tired.out", "use": "Exhausted panting, out", "gain": 0.65, "pitch": 0.04, "spread": 0.15, "samples": [
-      {"id": "breath.tired.out.1", "offset": 970459, "length": 13512, "frames": 33334, "sha256": "925f42caa06d9ee90086926cf21bf494db05f126b7db958e302f0e8201283017"},
-      {"id": "breath.tired.out.2", "offset": 984050, "length": 12984, "frames": 32004, "sha256": "860063e7dcc5c62377dc41935e0b79f70c1651e359baf0ace86f651451e01182"},
-      {"id": "breath.tired.out.3", "offset": 997113, "length": 13496, "frames": 33282, "sha256": "c552af3692ce9dbb2736ba6d4c592a3cd989cd199db3e452db0eea1afd95ada4"},
-      {"id": "breath.tired.out.4", "offset": 1010688, "length": 13688, "frames": 33769, "sha256": "9d093ef42777df281257a6dd923050efb8d8980ed0e6e10679656b2a27fef9b6"},
-      {"id": "breath.tired.out.5", "offset": 1024455, "length": 13736, "frames": 33889, "sha256": "85a98427f263003ac9da4b7ac554273a44d202f1f75a79e94563ee0b2f56d6b7"}
+      {"id": "breath.tired.out.1", "offset": 971297, "length": 13512, "frames": 33334, "sha256": "925f42caa06d9ee90086926cf21bf494db05f126b7db958e302f0e8201283017"},
+      {"id": "breath.tired.out.2", "offset": 984888, "length": 12984, "frames": 32004, "sha256": "860063e7dcc5c62377dc41935e0b79f70c1651e359baf0ace86f651451e01182"},
+      {"id": "breath.tired.out.3", "offset": 997951, "length": 13496, "frames": 33282, "sha256": "c552af3692ce9dbb2736ba6d4c592a3cd989cd199db3e452db0eea1afd95ada4"},
+      {"id": "breath.tired.out.4", "offset": 1011526, "length": 13688, "frames": 33769, "sha256": "9d093ef42777df281257a6dd923050efb8d8980ed0e6e10679656b2a27fef9b6"},
+      {"id": "breath.tired.out.5", "offset": 1025293, "length": 13736, "frames": 33889, "sha256": "85a98427f263003ac9da4b7ac554273a44d202f1f75a79e94563ee0b2f56d6b7"}
     ]},
     {"id": "effort.strike", "use": "Forced breath with a strike or a heavy lift", "gain": 0.55, "pitch": 0.05, "spread": 0.2, "samples": [
-      {"id": "effort.strike.1", "offset": 1038270, "length": 3808, "frames": 9377, "sha256": "761026d7ffbf758be33d794226a2f95329abeecead49cfaa024d67ab5a4d3ff7"},
-      {"id": "effort.strike.2", "offset": 1042157, "length": 3776, "frames": 9287, "sha256": "88325a9fbe94f5fa4fc49afaf40baf0ee06016d46baa9e22222b370ea247c48a"},
-      {"id": "effort.strike.3", "offset": 1046012, "length": 4352, "frames": 10671, "sha256": "de2a8b3a4260683613add96f52d6ab620b800772c24b2663cca66eb6bf3f6524"},
-      {"id": "effort.strike.4", "offset": 1050443, "length": 4832, "frames": 11871, "sha256": "cfbeb16c9064366da8a0128534e1c56814221ee37af4765b7a7ea120f0dae48c"},
-      {"id": "effort.strike.5", "offset": 1055354, "length": 4008, "frames": 9878, "sha256": "a408207d22be3eca5399d675663a29d54667202c8126dbb8e6108f188c67a1bd"},
-      {"id": "effort.strike.6", "offset": 1059441, "length": 4504, "frames": 11046, "sha256": "9d792b232ff44abcff33d2a38657add5313797b8942e727c3d50cb2846ea0ee0"}
+      {"id": "effort.strike.1", "offset": 1039108, "length": 3808, "frames": 9377, "sha256": "761026d7ffbf758be33d794226a2f95329abeecead49cfaa024d67ab5a4d3ff7"},
+      {"id": "effort.strike.2", "offset": 1042995, "length": 3776, "frames": 9287, "sha256": "88325a9fbe94f5fa4fc49afaf40baf0ee06016d46baa9e22222b370ea247c48a"},
+      {"id": "effort.strike.3", "offset": 1046850, "length": 4352, "frames": 10671, "sha256": "de2a8b3a4260683613add96f52d6ab620b800772c24b2663cca66eb6bf3f6524"},
+      {"id": "effort.strike.4", "offset": 1051281, "length": 4832, "frames": 11871, "sha256": "cfbeb16c9064366da8a0128534e1c56814221ee37af4765b7a7ea120f0dae48c"},
+      {"id": "effort.strike.5", "offset": 1056192, "length": 4008, "frames": 9878, "sha256": "a408207d22be3eca5399d675663a29d54667202c8126dbb8e6108f188c67a1bd"},
+      {"id": "effort.strike.6", "offset": 1060279, "length": 4504, "frames": 11046, "sha256": "9d792b232ff44abcff33d2a38657add5313797b8942e727c3d50cb2846ea0ee0"}
     ]},
     {"id": "effort.jump", "use": "Forced breath at a jump", "gain": 0.5, "pitch": 0.05, "spread": 0.2, "samples": [
-      {"id": "effort.jump.1", "offset": 1064024, "length": 4104, "frames": 10113, "sha256": "638c0e61907fe3e2020623f90f0614a54aaef4e651296344d60570311e7379b7"},
-      {"id": "effort.jump.2", "offset": 1068207, "length": 3336, "frames": 8183, "sha256": "4ec7588083acca92413c6d033cd3618d2c6c15fa6e1dd20ac2def3beef9c6371"},
-      {"id": "effort.jump.3", "offset": 1071622, "length": 4376, "frames": 10727, "sha256": "01c1ac8fd6ef686caf943bf9c818ee334a05d3af659325ede5ec285f86608762"},
-      {"id": "effort.jump.4", "offset": 1076077, "length": 3752, "frames": 9236, "sha256": "2406bcee85be40980c43b3a4e07f34c8604bf4ded850237700feea927dc8c660"}
+      {"id": "effort.jump.1", "offset": 1064862, "length": 4104, "frames": 10113, "sha256": "638c0e61907fe3e2020623f90f0614a54aaef4e651296344d60570311e7379b7"},
+      {"id": "effort.jump.2", "offset": 1069045, "length": 3336, "frames": 8183, "sha256": "4ec7588083acca92413c6d033cd3618d2c6c15fa6e1dd20ac2def3beef9c6371"},
+      {"id": "effort.jump.3", "offset": 1072460, "length": 4376, "frames": 10727, "sha256": "01c1ac8fd6ef686caf943bf9c818ee334a05d3af659325ede5ec285f86608762"},
+      {"id": "effort.jump.4", "offset": 1076915, "length": 3752, "frames": 9236, "sha256": "2406bcee85be40980c43b3a4e07f34c8604bf4ded850237700feea927dc8c660"}
     ]},
     {"id": "hurt", "use": "A survivor is hit", "gain": 0.8, "pitch": 0.05, "spread": 0.12, "samples": [
-      {"id": "hurt.1", "offset": 1079908, "length": 6080, "frames": 14991, "sha256": "0cdeba8b42fe3f7537a3c6d5e51f1db8820ae9212ad66248f77f6e93df5c20c8"},
-      {"id": "hurt.2", "offset": 1086067, "length": 5344, "frames": 13147, "sha256": "e2ee93ccdf4852ec7253beea5cf219469791dee069536d7f14835213ea88b696"},
-      {"id": "hurt.3", "offset": 1091490, "length": 6200, "frames": 15297, "sha256": "cb1b2e165ee57077b8ee7237805d1d0455e7d6ad08d0b6d09a9dcd63dd417331"},
-      {"id": "hurt.4", "offset": 1097769, "length": 5104, "frames": 12547, "sha256": "7b1e517d786d4d4175f8c69d1c293dbb5838a95555a23007b546338f12f08cbf"},
-      {"id": "hurt.5", "offset": 1102952, "length": 5616, "frames": 13829, "sha256": "b3429a540aa88cead6259da059eb5f13c2ef9c47bacff2ad29854505228d3b62"},
-      {"id": "hurt.6", "offset": 1108647, "length": 4968, "frames": 12207, "sha256": "fbbf6ee420d5260ec06458ba59c1a08f912c312af13975d1cc118e1a1c78c150"}
+      {"id": "hurt.1", "offset": 1080746, "length": 6080, "frames": 14991, "sha256": "0cdeba8b42fe3f7537a3c6d5e51f1db8820ae9212ad66248f77f6e93df5c20c8"},
+      {"id": "hurt.2", "offset": 1086905, "length": 5344, "frames": 13147, "sha256": "e2ee93ccdf4852ec7253beea5cf219469791dee069536d7f14835213ea88b696"},
+      {"id": "hurt.3", "offset": 1092328, "length": 6200, "frames": 15297, "sha256": "cb1b2e165ee57077b8ee7237805d1d0455e7d6ad08d0b6d09a9dcd63dd417331"},
+      {"id": "hurt.4", "offset": 1098607, "length": 5104, "frames": 12547, "sha256": "7b1e517d786d4d4175f8c69d1c293dbb5838a95555a23007b546338f12f08cbf"},
+      {"id": "hurt.5", "offset": 1103790, "length": 5616, "frames": 13829, "sha256": "b3429a540aa88cead6259da059eb5f13c2ef9c47bacff2ad29854505228d3b62"},
+      {"id": "hurt.6", "offset": 1109485, "length": 4968, "frames": 12207, "sha256": "fbbf6ee420d5260ec06458ba59c1a08f912c312af13975d1cc118e1a1c78c150"}
     ]},
     {"id": "death.breath", "use": "The last breath of a survivor", "gain": 0.8, "pitch": 0.04, "spread": 0.1, "samples": [
-      {"id": "death.breath.1", "offset": 1113694, "length": 28040, "frames": 69222, "sha256": "afd30d25475216cc4757057676fd4548227c6b464e253b163469869241d4e496"},
-      {"id": "death.breath.2", "offset": 1141813, "length": 27040, "frames": 66730, "sha256": "cb0925be5ea1f0f00ffc1e0a2810d5ce6eb204e2d509b13d7d317a65c964672f"},
-      {"id": "death.breath.3", "offset": 1168932, "length": 25944, "frames": 64046, "sha256": "b4ec9bf316ecb875770c476cf62178e1da2087c12e79f6d99897ba8ae2595869"}
+      {"id": "death.breath.1", "offset": 1114532, "length": 28040, "frames": 69222, "sha256": "afd30d25475216cc4757057676fd4548227c6b464e253b163469869241d4e496"},
+      {"id": "death.breath.2", "offset": 1142651, "length": 27040, "frames": 66730, "sha256": "cb0925be5ea1f0f00ffc1e0a2810d5ce6eb204e2d509b13d7d317a65c964672f"},
+      {"id": "death.breath.3", "offset": 1169770, "length": 25944, "frames": 64046, "sha256": "b4ec9bf316ecb875770c476cf62178e1da2087c12e79f6d99897ba8ae2595869"}
     ]},
     {"id": "death.fall", "use": "A body falls to the ground", "gain": 0.85, "pitch": 0.06, "spread": 0.12, "samples": [
-      {"id": "death.fall.1", "offset": 1194955, "length": 11760, "frames": 29013, "sha256": "5e3c46e67423ef74961157030f8fa80d8ed657183e928d0e27f65da9a459ee81"},
-      {"id": "death.fall.2", "offset": 1206794, "length": 11992, "frames": 29595, "sha256": "a4c8c067735a5f8c15079bd43f840febc9c7f4928a71d54e972ab6523ac65b5e"},
-      {"id": "death.fall.3", "offset": 1218865, "length": 12568, "frames": 30970, "sha256": "3075b0b3a5c33c6e64790b8c308edde2aa09fee4ecb5d700bd133702d2863577"},
-      {"id": "death.fall.4", "offset": 1231512, "length": 12120, "frames": 29907, "sha256": "49e1a90a0416358e550708c23d066f309ce73adfb19cd160868bf8eabd1498a6"}
+      {"id": "death.fall.1", "offset": 1195793, "length": 11760, "frames": 29013, "sha256": "5e3c46e67423ef74961157030f8fa80d8ed657183e928d0e27f65da9a459ee81"},
+      {"id": "death.fall.2", "offset": 1207632, "length": 11992, "frames": 29595, "sha256": "a4c8c067735a5f8c15079bd43f840febc9c7f4928a71d54e972ab6523ac65b5e"},
+      {"id": "death.fall.3", "offset": 1219703, "length": 12568, "frames": 30970, "sha256": "3075b0b3a5c33c6e64790b8c308edde2aa09fee4ecb5d700bd133702d2863577"},
+      {"id": "death.fall.4", "offset": 1232350, "length": 12120, "frames": 29907, "sha256": "49e1a90a0416358e550708c23d066f309ce73adfb19cd160868bf8eabd1498a6"}
     ]},
     {"id": "swing.fist.right", "use": "Air of a fist strike with the right hand", "gain": 0.6, "pitch": 0.07, "spread": 0.15, "samples": [
-      {"id": "swing.fist.right.1", "offset": 1243711, "length": 3520, "frames": 8652, "sha256": "ec6be1ee5d969a7fc9a3ffce8f91fae0ae540c071bbc95934efc0924948a886c"},
-      {"id": "swing.fist.right.2", "offset": 1247310, "length": 3520, "frames": 8648, "sha256": "46b95240932daef85aa593af89aa1ff823f9df3016cd207551884932bf2bfaa3"},
-      {"id": "swing.fist.right.3", "offset": 1250909, "length": 3544, "frames": 8712, "sha256": "032b45c4e0667005c5273a508d7d3e5130d0db5cc309917909fa44550c618580"}
+      {"id": "swing.fist.right.1", "offset": 1244549, "length": 3520, "frames": 8652, "sha256": "ec6be1ee5d969a7fc9a3ffce8f91fae0ae540c071bbc95934efc0924948a886c"},
+      {"id": "swing.fist.right.2", "offset": 1248148, "length": 3520, "frames": 8648, "sha256": "46b95240932daef85aa593af89aa1ff823f9df3016cd207551884932bf2bfaa3"},
+      {"id": "swing.fist.right.3", "offset": 1251747, "length": 3544, "frames": 8712, "sha256": "032b45c4e0667005c5273a508d7d3e5130d0db5cc309917909fa44550c618580"}
     ]},
     {"id": "swing.fist.left", "use": "Air of a fist strike with the left hand", "gain": 0.6, "pitch": 0.07, "spread": 0.15, "samples": [
-      {"id": "swing.fist.left.1", "offset": 1254532, "length": 3664, "frames": 9002, "sha256": "1bc74e266243aafffb88d402a6c9e13fbaa4f34b9c9cac4310321a320ea7041d"},
-      {"id": "swing.fist.left.2", "offset": 1258275, "length": 3480, "frames": 8541, "sha256": "637a09c3cb1661c0d52304b7479d09ffaedfcdd3c6c1796578589b74c55df2af"},
-      {"id": "swing.fist.left.3", "offset": 1261834, "length": 3664, "frames": 9017, "sha256": "404266c1942b9eb6011d679960eb466932ed88f5422beef90f9e3a9cfbbdae67"}
+      {"id": "swing.fist.left.1", "offset": 1255370, "length": 3664, "frames": 9002, "sha256": "1bc74e266243aafffb88d402a6c9e13fbaa4f34b9c9cac4310321a320ea7041d"},
+      {"id": "swing.fist.left.2", "offset": 1259113, "length": 3480, "frames": 8541, "sha256": "637a09c3cb1661c0d52304b7479d09ffaedfcdd3c6c1796578589b74c55df2af"},
+      {"id": "swing.fist.left.3", "offset": 1262672, "length": 3664, "frames": 9017, "sha256": "404266c1942b9eb6011d679960eb466932ed88f5422beef90f9e3a9cfbbdae67"}
     ]},
     {"id": "swing.knife.right", "use": "Air of a knife strike with the right hand", "gain": 0.62, "pitch": 0.07, "spread": 0.15, "samples": [
-      {"id": "swing.knife.right.1", "offset": 1265577, "length": 3136, "frames": 7696, "sha256": "227fa9e354ed0fd9f21d0e548b2d9016a30d1a93e86fa8c9634559cf618e0c90"},
-      {"id": "swing.knife.right.2", "offset": 1268792, "length": 3328, "frames": 8175, "sha256": "341d0bd2abecef28c0a8c11e9d24d9f496ba8835e1c2112dd4a5d012cfba4cda"},
-      {"id": "swing.knife.right.3", "offset": 1272199, "length": 3176, "frames": 7783, "sha256": "0f924edbc04e07954d4b0b18b508975ab107aff0739ba5e0c056847850592ae1"}
+      {"id": "swing.knife.right.1", "offset": 1266415, "length": 3136, "frames": 7696, "sha256": "227fa9e354ed0fd9f21d0e548b2d9016a30d1a93e86fa8c9634559cf618e0c90"},
+      {"id": "swing.knife.right.2", "offset": 1269630, "length": 3328, "frames": 8175, "sha256": "341d0bd2abecef28c0a8c11e9d24d9f496ba8835e1c2112dd4a5d012cfba4cda"},
+      {"id": "swing.knife.right.3", "offset": 1273037, "length": 3176, "frames": 7783, "sha256": "0f924edbc04e07954d4b0b18b508975ab107aff0739ba5e0c056847850592ae1"}
     ]},
     {"id": "swing.knife.left", "use": "Air of a knife strike with the left hand", "gain": 0.62, "pitch": 0.07, "spread": 0.15, "samples": [
-      {"id": "swing.knife.left.1", "offset": 1275454, "length": 3200, "frames": 7841, "sha256": "5b1a3f6dd8c82437ca467e1c955fe1547e9c09f9898399ae2397e4968d329b83"},
-      {"id": "swing.knife.left.2", "offset": 1278733, "length": 3248, "frames": 7967, "sha256": "64c976b0a7e964973ba06ee4ed3af7dead7117f8c9851a091767eb1aef4f9532"},
-      {"id": "swing.knife.left.3", "offset": 1282060, "length": 3192, "frames": 7822, "sha256": "2f716dffdd344a86d21279e8907db151b95077a583d0f0beee4c892a1c8ea940"}
+      {"id": "swing.knife.left.1", "offset": 1276292, "length": 3200, "frames": 7841, "sha256": "5b1a3f6dd8c82437ca467e1c955fe1547e9c09f9898399ae2397e4968d329b83"},
+      {"id": "swing.knife.left.2", "offset": 1279571, "length": 3248, "frames": 7967, "sha256": "64c976b0a7e964973ba06ee4ed3af7dead7117f8c9851a091767eb1aef4f9532"},
+      {"id": "swing.knife.left.3", "offset": 1282898, "length": 3192, "frames": 7822, "sha256": "2f716dffdd344a86d21279e8907db151b95077a583d0f0beee4c892a1c8ea940"}
     ]},
     {"id": "swing.machete.right", "use": "Air of a machete strike with the right hand", "gain": 0.7, "pitch": 0.07, "spread": 0.15, "samples": [
-      {"id": "swing.machete.right.1", "offset": 1285331, "length": 4408, "frames": 10812, "sha256": "e1765188741b0787285ec7048b56ff08a7efc29c7c82902ffefbf0a02f11c379"},
-      {"id": "swing.machete.right.2", "offset": 1289818, "length": 4312, "frames": 10566, "sha256": "eb0663e50bbc5a4b04616389e69356d900d66d1f8f4266d92e3013ed2ea9e58f"},
-      {"id": "swing.machete.right.3", "offset": 1294209, "length": 4184, "frames": 10252, "sha256": "546967645efa35f6d955e23b6a183e9a170ae24a838d133777666d86d63fe033"}
+      {"id": "swing.machete.right.1", "offset": 1286169, "length": 4408, "frames": 10812, "sha256": "e1765188741b0787285ec7048b56ff08a7efc29c7c82902ffefbf0a02f11c379"},
+      {"id": "swing.machete.right.2", "offset": 1290656, "length": 4312, "frames": 10566, "sha256": "eb0663e50bbc5a4b04616389e69356d900d66d1f8f4266d92e3013ed2ea9e58f"},
+      {"id": "swing.machete.right.3", "offset": 1295047, "length": 4184, "frames": 10252, "sha256": "546967645efa35f6d955e23b6a183e9a170ae24a838d133777666d86d63fe033"}
     ]},
     {"id": "swing.machete.left", "use": "Air of a machete strike with the left hand", "gain": 0.7, "pitch": 0.07, "spread": 0.15, "samples": [
-      {"id": "swing.machete.left.1", "offset": 1298472, "length": 4824, "frames": 11845, "sha256": "5ebbe7a3959d6dbaffd3e4ef46d07b411e57dae58ea6d9b262c284a97efa15a5"},
-      {"id": "swing.machete.left.2", "offset": 1303375, "length": 4336, "frames": 10629, "sha256": "3ddf0b007cc0e3ac4cb315045723278e2af059587dcdf9bee3e4228837b8739f"},
-      {"id": "swing.machete.left.3", "offset": 1307790, "length": 4952, "frames": 12172, "sha256": "5f6ae48e16fd812f633342600ed3f8c1a8933e36c821d2521f407ba8156751d4"}
+      {"id": "swing.machete.left.1", "offset": 1299310, "length": 4824, "frames": 11845, "sha256": "5ebbe7a3959d6dbaffd3e4ef46d07b411e57dae58ea6d9b262c284a97efa15a5"},
+      {"id": "swing.machete.left.2", "offset": 1304213, "length": 4336, "frames": 10629, "sha256": "3ddf0b007cc0e3ac4cb315045723278e2af059587dcdf9bee3e4228837b8739f"},
+      {"id": "swing.machete.left.3", "offset": 1308628, "length": 4952, "frames": 12172, "sha256": "5f6ae48e16fd812f633342600ed3f8c1a8933e36c821d2521f407ba8156751d4"}
     ]},
     {"id": "swing.club.right", "use": "Air of a club strike with the right hand", "gain": 0.75, "pitch": 0.07, "spread": 0.15, "samples": [
-      {"id": "swing.club.right.1", "offset": 1312821, "length": 5040, "frames": 12396, "sha256": "26bb6c870599d6833811826f7345357ddab2585c9baf294e2da7a581f9f0049b"},
-      {"id": "swing.club.right.2", "offset": 1317940, "length": 4952, "frames": 12164, "sha256": "827b753b6e985d08d64b59f872486d3f749b4b94556bca790d85db2f86a96cf9"},
-      {"id": "swing.club.right.3", "offset": 1322971, "length": 5224, "frames": 12842, "sha256": "601711e5b7fc0e27742e301a211ae6e863d403095dbca42b6697a33ea517e7e1"}
+      {"id": "swing.club.right.1", "offset": 1313659, "length": 5040, "frames": 12396, "sha256": "26bb6c870599d6833811826f7345357ddab2585c9baf294e2da7a581f9f0049b"},
+      {"id": "swing.club.right.2", "offset": 1318778, "length": 4952, "frames": 12164, "sha256": "827b753b6e985d08d64b59f872486d3f749b4b94556bca790d85db2f86a96cf9"},
+      {"id": "swing.club.right.3", "offset": 1323809, "length": 5224, "frames": 12842, "sha256": "601711e5b7fc0e27742e301a211ae6e863d403095dbca42b6697a33ea517e7e1"}
     ]},
     {"id": "swing.club.left", "use": "Air of a club strike with the left hand", "gain": 0.75, "pitch": 0.07, "spread": 0.15, "samples": [
-      {"id": "swing.club.left.1", "offset": 1328274, "length": 5512, "frames": 13578, "sha256": "0699babdb96888541242377728093b8fbd48f5e5a6e7f616d3ce3cfb087b5fba"},
-      {"id": "swing.club.left.2", "offset": 1333865, "length": 5552, "frames": 13679, "sha256": "6151cea9313c036510997d3b3f8cd5f35b92af2e745c91d925b9a0c4100e53f5"},
-      {"id": "swing.club.left.3", "offset": 1339496, "length": 5584, "frames": 13745, "sha256": "72bedfa7ffe800ac5a831bfb05c626cf8771669c02c8d38533a99d075e5ea857"}
+      {"id": "swing.club.left.1", "offset": 1329112, "length": 5512, "frames": 13578, "sha256": "0699babdb96888541242377728093b8fbd48f5e5a6e7f616d3ce3cfb087b5fba"},
+      {"id": "swing.club.left.2", "offset": 1334703, "length": 5552, "frames": 13679, "sha256": "6151cea9313c036510997d3b3f8cd5f35b92af2e745c91d925b9a0c4100e53f5"},
+      {"id": "swing.club.left.3", "offset": 1340334, "length": 5584, "frames": 13745, "sha256": "72bedfa7ffe800ac5a831bfb05c626cf8771669c02c8d38533a99d075e5ea857"}
     ]},
     {"id": "swing.bat.right", "use": "Air of a bat strike with the right hand", "gain": 0.78, "pitch": 0.07, "spread": 0.15, "samples": [
-      {"id": "swing.bat.right.1", "offset": 1345159, "length": 4872, "frames": 11979, "sha256": "d7e0daea81ab8bb57a05233d115519742c8b838ca8c4901b6e90a43cf31fbb23"},
-      {"id": "swing.bat.right.2", "offset": 1350110, "length": 4528, "frames": 11106, "sha256": "ff66646d308a2d4ab9736675e17443d806dd67e4f6fa82af1e4196def475084c"},
-      {"id": "swing.bat.right.3", "offset": 1354717, "length": 4928, "frames": 12106, "sha256": "761aca9c811e1fa81c0eb6f211c1d03251a6fd809c311c8e7bab9ec4a34368ec"}
+      {"id": "swing.bat.right.1", "offset": 1345997, "length": 4872, "frames": 11979, "sha256": "d7e0daea81ab8bb57a05233d115519742c8b838ca8c4901b6e90a43cf31fbb23"},
+      {"id": "swing.bat.right.2", "offset": 1350948, "length": 4528, "frames": 11106, "sha256": "ff66646d308a2d4ab9736675e17443d806dd67e4f6fa82af1e4196def475084c"},
+      {"id": "swing.bat.right.3", "offset": 1355555, "length": 4928, "frames": 12106, "sha256": "761aca9c811e1fa81c0eb6f211c1d03251a6fd809c311c8e7bab9ec4a34368ec"}
     ]},
     {"id": "swing.bat.left", "use": "Air of a bat strike with the left hand", "gain": 0.78, "pitch": 0.07, "spread": 0.15, "samples": [
-      {"id": "swing.bat.left.1", "offset": 1359724, "length": 4976, "frames": 12238, "sha256": "0540c04e9128c308670695a33252bfe49a4818561b78c966f7f28acc6705fddc"},
-      {"id": "swing.bat.left.2", "offset": 1364779, "length": 5008, "frames": 12310, "sha256": "7cbda28cea94124e851f07d621bca4e38557ef830025044504b5d0a23c05e854"},
-      {"id": "swing.bat.left.3", "offset": 1369866, "length": 5392, "frames": 13265, "sha256": "423e9e155b442e14eedd0eea8c3d26e9dcccef23288468244795603b03e0982f"}
+      {"id": "swing.bat.left.1", "offset": 1360562, "length": 4976, "frames": 12238, "sha256": "0540c04e9128c308670695a33252bfe49a4818561b78c966f7f28acc6705fddc"},
+      {"id": "swing.bat.left.2", "offset": 1365617, "length": 5008, "frames": 12310, "sha256": "7cbda28cea94124e851f07d621bca4e38557ef830025044504b5d0a23c05e854"},
+      {"id": "swing.bat.left.3", "offset": 1370704, "length": 5392, "frames": 13265, "sha256": "423e9e155b442e14eedd0eea8c3d26e9dcccef23288468244795603b03e0982f"}
     ]},
     {"id": "hit.flesh.fist", "use": "A fist lands on a body", "gain": 0.75, "pitch": 0.08, "spread": 0.12, "samples": [
-      {"id": "hit.flesh.fist.1", "offset": 1375337, "length": 2536, "frames": 6194, "sha256": "14f126711762463d96d8de443f5dc6b7170e87aaad081367d21e2b13617067eb"},
-      {"id": "hit.flesh.fist.2", "offset": 1377952, "length": 2664, "frames": 6516, "sha256": "3753f34ab789bf6b7e1eac5111bc94924c455d35efc1eef49f91fcb3136a9c82"},
-      {"id": "hit.flesh.fist.3", "offset": 1380695, "length": 2672, "frames": 6539, "sha256": "ba24ba6df85a35df3feba5e21d40b181b9d3821250dd058adbba9207060a160e"},
-      {"id": "hit.flesh.fist.4", "offset": 1383446, "length": 2680, "frames": 6560, "sha256": "c136fa9e6056e56199da440b3610dc96770d989cae998a4b90af3ce1f7b3c0b4"},
-      {"id": "hit.flesh.fist.5", "offset": 1386205, "length": 2648, "frames": 6471, "sha256": "aa3b5bc0b955f5e363d220d937b4a021004a146b8f7088b5bd0ae020afcb7152"}
+      {"id": "hit.flesh.fist.1", "offset": 1376175, "length": 2536, "frames": 6194, "sha256": "14f126711762463d96d8de443f5dc6b7170e87aaad081367d21e2b13617067eb"},
+      {"id": "hit.flesh.fist.2", "offset": 1378790, "length": 2664, "frames": 6516, "sha256": "3753f34ab789bf6b7e1eac5111bc94924c455d35efc1eef49f91fcb3136a9c82"},
+      {"id": "hit.flesh.fist.3", "offset": 1381533, "length": 2672, "frames": 6539, "sha256": "ba24ba6df85a35df3feba5e21d40b181b9d3821250dd058adbba9207060a160e"},
+      {"id": "hit.flesh.fist.4", "offset": 1384284, "length": 2680, "frames": 6560, "sha256": "c136fa9e6056e56199da440b3610dc96770d989cae998a4b90af3ce1f7b3c0b4"},
+      {"id": "hit.flesh.fist.5", "offset": 1387043, "length": 2648, "frames": 6471, "sha256": "aa3b5bc0b955f5e363d220d937b4a021004a146b8f7088b5bd0ae020afcb7152"}
     ]},
     {"id": "hit.flesh.blade", "use": "A knife or machete cuts a body", "gain": 0.78, "pitch": 0.07, "spread": 0.12, "samples": [
-      {"id": "hit.flesh.blade.1", "offset": 1388932, "length": 3096, "frames": 7583, "sha256": "27e6ca27078271a183b61527ac1821420034c9054d27373a08a32920a4b0b7cb"},
-      {"id": "hit.flesh.blade.2", "offset": 1392107, "length": 3784, "frames": 9301, "sha256": "c550828b7b8ffe3238a8c9a492cfa1cbf4354a7cd2c5f88fd45911bc32a10b54"},
-      {"id": "hit.flesh.blade.3", "offset": 1395970, "length": 4040, "frames": 9950, "sha256": "2e5bbb02da627f8386121dade50a70fc03aa6037775df41a289e657ffbff77a1"},
-      {"id": "hit.flesh.blade.4", "offset": 1400089, "length": 3336, "frames": 8182, "sha256": "578e96227e3b53e7bb3828b9cfb0d0c3c0019291333eda7e7ad92b572124b9d9"},
-      {"id": "hit.flesh.blade.5", "offset": 1403504, "length": 4256, "frames": 10437, "sha256": "65c554c98ef9d33ec5e71dcc10cfd9217570a595b01af1320e4b5fe88281d8bf"}
+      {"id": "hit.flesh.blade.1", "offset": 1389770, "length": 3096, "frames": 7583, "sha256": "27e6ca27078271a183b61527ac1821420034c9054d27373a08a32920a4b0b7cb"},
+      {"id": "hit.flesh.blade.2", "offset": 1392945, "length": 3784, "frames": 9301, "sha256": "c550828b7b8ffe3238a8c9a492cfa1cbf4354a7cd2c5f88fd45911bc32a10b54"},
+      {"id": "hit.flesh.blade.3", "offset": 1396808, "length": 4040, "frames": 9950, "sha256": "2e5bbb02da627f8386121dade50a70fc03aa6037775df41a289e657ffbff77a1"},
+      {"id": "hit.flesh.blade.4", "offset": 1400927, "length": 3336, "frames": 8182, "sha256": "578e96227e3b53e7bb3828b9cfb0d0c3c0019291333eda7e7ad92b572124b9d9"},
+      {"id": "hit.flesh.blade.5", "offset": 1404342, "length": 4256, "frames": 10437, "sha256": "65c554c98ef9d33ec5e71dcc10cfd9217570a595b01af1320e4b5fe88281d8bf"}
     ]},
     {"id": "hit.flesh.blunt", "use": "A club or bat lands on a body", "gain": 0.85, "pitch": 0.07, "spread": 0.12, "samples": [
-      {"id": "hit.flesh.blunt.1", "offset": 1407839, "length": 3992, "frames": 9839, "sha256": "8b6fb6b4c761c97a66badd9db99bc2b859a33214e4bd1763cf26e3feff1ca5a7"},
-      {"id": "hit.flesh.blunt.2", "offset": 1411910, "length": 3824, "frames": 9402, "sha256": "c705694fc57ed9dee8193e8075786254a7847d24d91bccb01d16b627afda2be4"},
-      {"id": "hit.flesh.blunt.3", "offset": 1415813, "length": 4152, "frames": 10227, "sha256": "d06ee685cd8fba8ce5e0dc47ca072997fd889b4bd7074d9c644bf425fea6486c"},
-      {"id": "hit.flesh.blunt.4", "offset": 1420044, "length": 4056, "frames": 9986, "sha256": "e75613c21c5c271ca8e4df533fc3108468acb13348ccf5446c28a012b55e7e6e"},
-      {"id": "hit.flesh.blunt.5", "offset": 1424179, "length": 3904, "frames": 9605, "sha256": "eeea0a3435cb38d391f33ea38318d9017603798e4903c27cdb8a84112fe6a5b9"}
+      {"id": "hit.flesh.blunt.1", "offset": 1408677, "length": 3992, "frames": 9839, "sha256": "8b6fb6b4c761c97a66badd9db99bc2b859a33214e4bd1763cf26e3feff1ca5a7"},
+      {"id": "hit.flesh.blunt.2", "offset": 1412748, "length": 3824, "frames": 9402, "sha256": "c705694fc57ed9dee8193e8075786254a7847d24d91bccb01d16b627afda2be4"},
+      {"id": "hit.flesh.blunt.3", "offset": 1416651, "length": 4152, "frames": 10227, "sha256": "d06ee685cd8fba8ce5e0dc47ca072997fd889b4bd7074d9c644bf425fea6486c"},
+      {"id": "hit.flesh.blunt.4", "offset": 1420882, "length": 4056, "frames": 9986, "sha256": "e75613c21c5c271ca8e4df533fc3108468acb13348ccf5446c28a012b55e7e6e"},
+      {"id": "hit.flesh.blunt.5", "offset": 1425017, "length": 3904, "frames": 9605, "sha256": "eeea0a3435cb38d391f33ea38318d9017603798e4903c27cdb8a84112fe6a5b9"}
     ]},
     {"id": "hit.cloth", "use": "A blow on thick clothes", "gain": 0.7, "pitch": 0.08, "spread": 0.12, "samples": [
-      {"id": "hit.cloth.1", "offset": 1428162, "length": 3832, "frames": 9428, "sha256": "a086292ddb0e6d50b0a76e4ebdf4d26d4a289a503a88a5ba1c6cfc8ecd0443ef"},
-      {"id": "hit.cloth.2", "offset": 1432073, "length": 3736, "frames": 9194, "sha256": "34bb64cf18407aa1a72ecd9e38b36e92e0fb442ac89bee7e9900d1db67c36233"},
-      {"id": "hit.cloth.3", "offset": 1435888, "length": 3840, "frames": 9448, "sha256": "b61d6894fadb8ff448a4fc17550fad40bdab766e0a5fc722399941a248d606d0"},
-      {"id": "hit.cloth.4", "offset": 1439807, "length": 3712, "frames": 9132, "sha256": "a47ffeb6762209fd5e3ac546212090150a8c4927f83b4ff5f0bf6db0aabe90f7"}
+      {"id": "hit.cloth.1", "offset": 1429000, "length": 3832, "frames": 9428, "sha256": "a086292ddb0e6d50b0a76e4ebdf4d26d4a289a503a88a5ba1c6cfc8ecd0443ef"},
+      {"id": "hit.cloth.2", "offset": 1432911, "length": 3736, "frames": 9194, "sha256": "34bb64cf18407aa1a72ecd9e38b36e92e0fb442ac89bee7e9900d1db67c36233"},
+      {"id": "hit.cloth.3", "offset": 1436726, "length": 3840, "frames": 9448, "sha256": "b61d6894fadb8ff448a4fc17550fad40bdab766e0a5fc722399941a248d606d0"},
+      {"id": "hit.cloth.4", "offset": 1440645, "length": 3712, "frames": 9132, "sha256": "a47ffeb6762209fd5e3ac546212090150a8c4927f83b4ff5f0bf6db0aabe90f7"}
     ]},
     {"id": "hit.armor.light", "use": "A blow on improvised armor or a helmet", "gain": 0.78, "pitch": 0.06, "spread": 0.12, "samples": [
-      {"id": "hit.armor.light.1", "offset": 1443598, "length": 3464, "frames": 8509, "sha256": "6dc27a12a437e668c12381088999b682ef319452bd2944ecb196dea187106d86"},
-      {"id": "hit.armor.light.2", "offset": 1447141, "length": 3648, "frames": 8979, "sha256": "0274a312a1f30ec6630a5a8ec5e2250ffb10c307e50ad2e32b028c023e3649be"},
-      {"id": "hit.armor.light.3", "offset": 1450868, "length": 3160, "frames": 7748, "sha256": "406c3e2fda1fc7687f8004bf0055fb36db85ed7765c07e06bbc9f665709a1145"},
-      {"id": "hit.armor.light.4", "offset": 1454107, "length": 3376, "frames": 8288, "sha256": "4b3ef6c0def8e70cb980aa0674786d2adc0c682ac612cbe91c875d33b644da59"},
-      {"id": "hit.armor.light.5", "offset": 1457562, "length": 3536, "frames": 8690, "sha256": "6beed0c49c74ef41bc3149a84a50352325530f873e4b08dd4489bcf9eaa44d2b"}
+      {"id": "hit.armor.light.1", "offset": 1444436, "length": 3464, "frames": 8509, "sha256": "6dc27a12a437e668c12381088999b682ef319452bd2944ecb196dea187106d86"},
+      {"id": "hit.armor.light.2", "offset": 1447979, "length": 3648, "frames": 8979, "sha256": "0274a312a1f30ec6630a5a8ec5e2250ffb10c307e50ad2e32b028c023e3649be"},
+      {"id": "hit.armor.light.3", "offset": 1451706, "length": 3160, "frames": 7748, "sha256": "406c3e2fda1fc7687f8004bf0055fb36db85ed7765c07e06bbc9f665709a1145"},
+      {"id": "hit.armor.light.4", "offset": 1454945, "length": 3376, "frames": 8288, "sha256": "4b3ef6c0def8e70cb980aa0674786d2adc0c682ac612cbe91c875d33b644da59"},
+      {"id": "hit.armor.light.5", "offset": 1458400, "length": 3536, "frames": 8690, "sha256": "6beed0c49c74ef41bc3149a84a50352325530f873e4b08dd4489bcf9eaa44d2b"}
     ]},
     {"id": "hit.armor.plate", "use": "A blow on plated armor", "gain": 0.78, "pitch": 0.05, "spread": 0.12, "samples": [
-      {"id": "hit.armor.plate.1", "offset": 1461177, "length": 4872, "frames": 11973, "sha256": "963d80d8107111d5d25c14113e657b0b0529199f8d6502b93ad79b492c85bfcd"},
-      {"id": "hit.armor.plate.2", "offset": 1466128, "length": 4968, "frames": 12217, "sha256": "1da209e67ef631719ddca81b2b76dd3f192162d6cd2fe4beb51532315e59311c"},
-      {"id": "hit.armor.plate.3", "offset": 1471175, "length": 5264, "frames": 12948, "sha256": "a8374bbf84c9cf41ce0208b0353a50d70b56b846f88f552138bb47edab27c52b"},
-      {"id": "hit.armor.plate.4", "offset": 1476518, "length": 5016, "frames": 12333, "sha256": "3a9dfe4f5586ceb0cc2a8d81fdc6c7ea313680d698aa2f02e410ec6abd2bb312"},
-      {"id": "hit.armor.plate.5", "offset": 1481613, "length": 5352, "frames": 13176, "sha256": "96dbaeb4954fcef487523a8f43a0f826799f70a3be4b5475b32cf3d86e3b43e0"}
+      {"id": "hit.armor.plate.1", "offset": 1462015, "length": 4872, "frames": 11973, "sha256": "963d80d8107111d5d25c14113e657b0b0529199f8d6502b93ad79b492c85bfcd"},
+      {"id": "hit.armor.plate.2", "offset": 1466966, "length": 4968, "frames": 12217, "sha256": "1da209e67ef631719ddca81b2b76dd3f192162d6cd2fe4beb51532315e59311c"},
+      {"id": "hit.armor.plate.3", "offset": 1472013, "length": 5264, "frames": 12948, "sha256": "a8374bbf84c9cf41ce0208b0353a50d70b56b846f88f552138bb47edab27c52b"},
+      {"id": "hit.armor.plate.4", "offset": 1477356, "length": 5016, "frames": 12333, "sha256": "3a9dfe4f5586ceb0cc2a8d81fdc6c7ea313680d698aa2f02e410ec6abd2bb312"},
+      {"id": "hit.armor.plate.5", "offset": 1482451, "length": 5352, "frames": 13176, "sha256": "96dbaeb4954fcef487523a8f43a0f826799f70a3be4b5475b32cf3d86e3b43e0"}
     ]},
     {"id": "hit.wall.wood", "use": "A blow on a wooden wall, tower or building", "gain": 0.85, "pitch": 0.07, "spread": 0.12, "samples": [
-      {"id": "hit.wall.wood.1", "offset": 1487044, "length": 8024, "frames": 19799, "sha256": "0be1dfc3e02b7fe76847bde832f03ba144227be9ef0288fb7af808ba927a7d4f"},
-      {"id": "hit.wall.wood.2", "offset": 1495147, "length": 8176, "frames": 20161, "sha256": "8f7c587ce1890ef94a03f9ec4ba881ba33441e101cd2e6580b3caba625972b65"},
-      {"id": "hit.wall.wood.3", "offset": 1503402, "length": 8904, "frames": 21931, "sha256": "eb775a9f74f965aae2fbcf241332661798e76538d7d2d153792a6fe931b13aa2"},
-      {"id": "hit.wall.wood.4", "offset": 1512385, "length": 8752, "frames": 21543, "sha256": "c0a4bf08fb3f7b8bd39e42f82eaf8fd0edaa9530b96f45b8932d712fd2eb32d0"},
-      {"id": "hit.wall.wood.5", "offset": 1521216, "length": 8848, "frames": 21800, "sha256": "fb508502cfc0b817f3ca78fbb4a09315429ff6c16a3c8c9dda25739dedd9d77b"}
+      {"id": "hit.wall.wood.1", "offset": 1487882, "length": 8024, "frames": 19799, "sha256": "0be1dfc3e02b7fe76847bde832f03ba144227be9ef0288fb7af808ba927a7d4f"},
+      {"id": "hit.wall.wood.2", "offset": 1495985, "length": 8176, "frames": 20161, "sha256": "8f7c587ce1890ef94a03f9ec4ba881ba33441e101cd2e6580b3caba625972b65"},
+      {"id": "hit.wall.wood.3", "offset": 1504240, "length": 8904, "frames": 21931, "sha256": "eb775a9f74f965aae2fbcf241332661798e76538d7d2d153792a6fe931b13aa2"},
+      {"id": "hit.wall.wood.4", "offset": 1513223, "length": 8752, "frames": 21543, "sha256": "c0a4bf08fb3f7b8bd39e42f82eaf8fd0edaa9530b96f45b8932d712fd2eb32d0"},
+      {"id": "hit.wall.wood.5", "offset": 1522054, "length": 8848, "frames": 21800, "sha256": "fb508502cfc0b817f3ca78fbb4a09315429ff6c16a3c8c9dda25739dedd9d77b"}
     ]},
     {"id": "hit.wall.metal", "use": "A blow on a wall or tower of steel sheets", "gain": 0.8, "pitch": 0.06, "spread": 0.12, "samples": [
-      {"id": "hit.wall.metal.1", "offset": 1530143, "length": 15408, "frames": 38010, "sha256": "1b2c9ff2b1d8453b0595507495524fa90b4f6c329de4d7df98f4aa925d1d9b2e"},
-      {"id": "hit.wall.metal.2", "offset": 1545630, "length": 15424, "frames": 38057, "sha256": "d06c329585ebcd2b21da0255da40beb115338355acd337c9844bbb9de6cc6016"},
-      {"id": "hit.wall.metal.3", "offset": 1561133, "length": 15400, "frames": 37981, "sha256": "8bb14fb463376bfc3b7afa6f9bd32982428aa4ccbabe3b3be8f5fb0d1bae4c62"},
-      {"id": "hit.wall.metal.4", "offset": 1576612, "length": 15360, "frames": 37886, "sha256": "3f8a714873fcd08834a64f4d03808499bab1cbc087137422e8749425d6323748"},
-      {"id": "hit.wall.metal.5", "offset": 1592051, "length": 15376, "frames": 37933, "sha256": "07b7f813a0b976a9d8db67b2c6ecd70d8241d94d980bfb08861fe87db5afc7a8"}
+      {"id": "hit.wall.metal.1", "offset": 1530981, "length": 15408, "frames": 38010, "sha256": "1b2c9ff2b1d8453b0595507495524fa90b4f6c329de4d7df98f4aa925d1d9b2e"},
+      {"id": "hit.wall.metal.2", "offset": 1546468, "length": 15424, "frames": 38057, "sha256": "d06c329585ebcd2b21da0255da40beb115338355acd337c9844bbb9de6cc6016"},
+      {"id": "hit.wall.metal.3", "offset": 1561971, "length": 15400, "frames": 37981, "sha256": "8bb14fb463376bfc3b7afa6f9bd32982428aa4ccbabe3b3be8f5fb0d1bae4c62"},
+      {"id": "hit.wall.metal.4", "offset": 1577450, "length": 15360, "frames": 37886, "sha256": "3f8a714873fcd08834a64f4d03808499bab1cbc087137422e8749425d6323748"},
+      {"id": "hit.wall.metal.5", "offset": 1592889, "length": 15376, "frames": 37933, "sha256": "07b7f813a0b976a9d8db67b2c6ecd70d8241d94d980bfb08861fe87db5afc7a8"}
     ]},
     {"id": "break.wood", "use": "A club or bow breaks", "gain": 0.85, "pitch": 0.05, "spread": 0.08, "samples": [
-      {"id": "break.wood.1", "offset": 1607506, "length": 6656, "frames": 16366, "sha256": "3f456bb03c72bbb0342cf32e82e3fc7e36bdfb9055ce31834df141f262fce166"},
-      {"id": "break.wood.2", "offset": 1614241, "length": 6256, "frames": 15378, "sha256": "2b256aeec330073f8335c69ff49a42f1afde2a6e2204a58f06356b5772df5b5a"},
-      {"id": "break.wood.3", "offset": 1620576, "length": 6152, "frames": 15161, "sha256": "c57b16cad6050fbaae0aeb0795875d41e2be3652417950a7ae6c2e2935c3ef6b"}
+      {"id": "break.wood.1", "offset": 1608344, "length": 6656, "frames": 16366, "sha256": "3f456bb03c72bbb0342cf32e82e3fc7e36bdfb9055ce31834df141f262fce166"},
+      {"id": "break.wood.2", "offset": 1615079, "length": 6256, "frames": 15378, "sha256": "2b256aeec330073f8335c69ff49a42f1afde2a6e2204a58f06356b5772df5b5a"},
+      {"id": "break.wood.3", "offset": 1621414, "length": 6152, "frames": 15161, "sha256": "c57b16cad6050fbaae0aeb0795875d41e2be3652417950a7ae6c2e2935c3ef6b"}
     ]},
     {"id": "break.metal", "use": "A knife, machete, bat or plate breaks", "gain": 0.8, "pitch": 0.05, "spread": 0.08, "samples": [
-      {"id": "break.metal.1", "offset": 1626807, "length": 11248, "frames": 27727, "sha256": "72c6a5758c202d5059b73b520d62be0dfe180c2fac891d6e6b5dd409a8d1f28b"},
-      {"id": "break.metal.2", "offset": 1638134, "length": 10232, "frames": 25244, "sha256": "8ea60a0d15956ae834f1e2888095078288d493771df727c21def2c1070b5f426"},
-      {"id": "break.metal.3", "offset": 1648445, "length": 10760, "frames": 26505, "sha256": "b8f8862212c5992157dc371da179818ef5e1f475b803aa3af22ef882f7bb9ed5"}
+      {"id": "break.metal.1", "offset": 1627645, "length": 11248, "frames": 27727, "sha256": "72c6a5758c202d5059b73b520d62be0dfe180c2fac891d6e6b5dd409a8d1f28b"},
+      {"id": "break.metal.2", "offset": 1638972, "length": 10232, "frames": 25244, "sha256": "8ea60a0d15956ae834f1e2888095078288d493771df727c21def2c1070b5f426"},
+      {"id": "break.metal.3", "offset": 1649283, "length": 10760, "frames": 26505, "sha256": "b8f8862212c5992157dc371da179818ef5e1f475b803aa3af22ef882f7bb9ed5"}
     ]},
     {"id": "break.cloth", "use": "Clothes, gloves or light armor tear", "gain": 0.7, "pitch": 0.06, "spread": 0.1, "samples": [
-      {"id": "break.cloth.1", "offset": 1659284, "length": 6160, "frames": 15182, "sha256": "469964df39e8fca569e7c2acde14766ae8e8019a172b050d0d5c489383046638"},
-      {"id": "break.cloth.2", "offset": 1665523, "length": 6304, "frames": 15498, "sha256": "dcecc6b3f829dae108464fa0ba81aab9c3cbc9b820c4ae3a70b382cd45f4760b"},
-      {"id": "break.cloth.3", "offset": 1671906, "length": 6320, "frames": 15538, "sha256": "9a6843c2893812e703ecb0760f912c3dcb3baa6de4165394ae125c3b41e4b38d"}
+      {"id": "break.cloth.1", "offset": 1660122, "length": 6160, "frames": 15182, "sha256": "469964df39e8fca569e7c2acde14766ae8e8019a172b050d0d5c489383046638"},
+      {"id": "break.cloth.2", "offset": 1666361, "length": 6304, "frames": 15498, "sha256": "dcecc6b3f829dae108464fa0ba81aab9c3cbc9b820c4ae3a70b382cd45f4760b"},
+      {"id": "break.cloth.3", "offset": 1672744, "length": 6320, "frames": 15538, "sha256": "9a6843c2893812e703ecb0760f912c3dcb3baa6de4165394ae125c3b41e4b38d"}
     ]},
     {"id": "bow.draw", "use": "The bow is drawn; 0.8 s to full draw, may be cut at any moment", "gain": 0.7, "pitch": 0.05, "spread": 0.12, "samples": [
-      {"id": "bow.draw.1", "offset": 1678305, "length": 15376, "frames": 37926, "sha256": "860c781df500b3f4f0f3520be77fdf53f0b567f6a371cc27a67c174faa7655e4"},
-      {"id": "bow.draw.2", "offset": 1693760, "length": 15376, "frames": 37926, "sha256": "90cf11574d766f0706e594420a8ad9b574563b00ab7af0c2c415f50efdc7b12f"},
-      {"id": "bow.draw.3", "offset": 1709215, "length": 15376, "frames": 37926, "sha256": "c458006d8b8a6d72daad73c551a2328cb03c330d13c7affd50834ce1a3f43132"},
-      {"id": "bow.draw.4", "offset": 1724670, "length": 15376, "frames": 37926, "sha256": "6126cce99ac3e61222b8dce26b8ca9f306040b3517090a51df68b93ee0b2b275"}
+      {"id": "bow.draw.1", "offset": 1679143, "length": 15376, "frames": 37926, "sha256": "860c781df500b3f4f0f3520be77fdf53f0b567f6a371cc27a67c174faa7655e4"},
+      {"id": "bow.draw.2", "offset": 1694598, "length": 15376, "frames": 37926, "sha256": "90cf11574d766f0706e594420a8ad9b574563b00ab7af0c2c415f50efdc7b12f"},
+      {"id": "bow.draw.3", "offset": 1710053, "length": 15376, "frames": 37926, "sha256": "c458006d8b8a6d72daad73c551a2328cb03c330d13c7affd50834ce1a3f43132"},
+      {"id": "bow.draw.4", "offset": 1725508, "length": 15376, "frames": 37926, "sha256": "6126cce99ac3e61222b8dce26b8ca9f306040b3517090a51df68b93ee0b2b275"}
     ]},
     {"id": "bow.letdown", "use": "The string is let down without a shot", "gain": 0.6, "pitch": 0.05, "spread": 0.12, "samples": [
-      {"id": "bow.letdown.1", "offset": 1740125, "length": 6672, "frames": 16413, "sha256": "e4ccba8e42301a7b6657493f7c55e3d56e985bbb04657756f6458ba5ab82166c"},
-      {"id": "bow.letdown.2", "offset": 1746876, "length": 7040, "frames": 17333, "sha256": "756c60f8856cba27f2a123aa234eb845e966aae142d828287264897e8e6cba9d"},
-      {"id": "bow.letdown.3", "offset": 1753995, "length": 7048, "frames": 17356, "sha256": "c7a571cc91d3d97234dbfb9e900dce0c1592ee0e66143e7ee650e9e76a68c7e8"}
+      {"id": "bow.letdown.1", "offset": 1740963, "length": 6672, "frames": 16413, "sha256": "e4ccba8e42301a7b6657493f7c55e3d56e985bbb04657756f6458ba5ab82166c"},
+      {"id": "bow.letdown.2", "offset": 1747714, "length": 7040, "frames": 17333, "sha256": "756c60f8856cba27f2a123aa234eb845e966aae142d828287264897e8e6cba9d"},
+      {"id": "bow.letdown.3", "offset": 1754833, "length": 7048, "frames": 17356, "sha256": "c7a571cc91d3d97234dbfb9e900dce0c1592ee0e66143e7ee650e9e76a68c7e8"}
     ]},
     {"id": "bow.release.weak", "use": "A shot below half draw", "gain": 0.7, "pitch": 0.05, "spread": 0.12, "samples": [
-      {"id": "bow.release.weak.1", "offset": 1761122, "length": 4480, "frames": 10981, "sha256": "4636ec5fc38f1af31f2eef22819c394105267c18c44461855bfecdf907b05bc6"},
-      {"id": "bow.release.weak.2", "offset": 1765681, "length": 4624, "frames": 11359, "sha256": "5af795109fe76aa138fe11b32cb4585938001323a7b6f831ceead9e41925f67e"},
-      {"id": "bow.release.weak.3", "offset": 1770384, "length": 4512, "frames": 11070, "sha256": "2281f41a715b9abbccc5e2a60d1f6f133110b692e379cb729fca21e170f2e6ed"},
-      {"id": "bow.release.weak.4", "offset": 1774975, "length": 4552, "frames": 11174, "sha256": "c15dbcb1f9ff064a72aa35de9a5c9dacaec47674dd9719d7c1fcbc39a6c6338e"}
+      {"id": "bow.release.weak.1", "offset": 1761960, "length": 4480, "frames": 10981, "sha256": "4636ec5fc38f1af31f2eef22819c394105267c18c44461855bfecdf907b05bc6"},
+      {"id": "bow.release.weak.2", "offset": 1766519, "length": 4624, "frames": 11359, "sha256": "5af795109fe76aa138fe11b32cb4585938001323a7b6f831ceead9e41925f67e"},
+      {"id": "bow.release.weak.3", "offset": 1771222, "length": 4512, "frames": 11070, "sha256": "2281f41a715b9abbccc5e2a60d1f6f133110b692e379cb729fca21e170f2e6ed"},
+      {"id": "bow.release.weak.4", "offset": 1775813, "length": 4552, "frames": 11174, "sha256": "c15dbcb1f9ff064a72aa35de9a5c9dacaec47674dd9719d7c1fcbc39a6c6338e"}
     ]},
     {"id": "bow.release.full", "use": "A shot at half draw or more", "gain": 0.8, "pitch": 0.05, "spread": 0.12, "samples": [
-      {"id": "bow.release.full.1", "offset": 1779606, "length": 7096, "frames": 17477, "sha256": "5c820eedda42932742d181301cbb089ee6a3553add942d13990e3629b11ad5db"},
-      {"id": "bow.release.full.2", "offset": 1786781, "length": 7064, "frames": 17394, "sha256": "aab46195c681d0eb334781b774718352ff98e4edca56dc1a907012257c1e6f43"},
-      {"id": "bow.release.full.3", "offset": 1793924, "length": 7000, "frames": 17228, "sha256": "b83482687d9ac3a9f7238e117745d98df32b3c36a9d4e690087f38bff085b2fc"},
-      {"id": "bow.release.full.4", "offset": 1801003, "length": 7008, "frames": 17251, "sha256": "a6cc1f487b21a9773f332d02d9ea94107ab1178486b6e5ace83f62ad00ab9ca8"},
-      {"id": "bow.release.full.5", "offset": 1808090, "length": 7128, "frames": 17560, "sha256": "1721cfe0cc667883180a9b11ed753b00c2f95e7ebb57914716d7ddcfdd3eaeaa"}
+      {"id": "bow.release.full.1", "offset": 1780444, "length": 7096, "frames": 17477, "sha256": "5c820eedda42932742d181301cbb089ee6a3553add942d13990e3629b11ad5db"},
+      {"id": "bow.release.full.2", "offset": 1787619, "length": 7064, "frames": 17394, "sha256": "aab46195c681d0eb334781b774718352ff98e4edca56dc1a907012257c1e6f43"},
+      {"id": "bow.release.full.3", "offset": 1794762, "length": 7000, "frames": 17228, "sha256": "b83482687d9ac3a9f7238e117745d98df32b3c36a9d4e690087f38bff085b2fc"},
+      {"id": "bow.release.full.4", "offset": 1801841, "length": 7008, "frames": 17251, "sha256": "a6cc1f487b21a9773f332d02d9ea94107ab1178486b6e5ace83f62ad00ab9ca8"},
+      {"id": "bow.release.full.5", "offset": 1808928, "length": 7128, "frames": 17560, "sha256": "1721cfe0cc667883180a9b11ed753b00c2f95e7ebb57914716d7ddcfdd3eaeaa"}
     ]},
     {"id": "arrow.pass", "use": "An arrow flies past; it is nearest in the middle", "gain": 0.65, "pitch": 0.08, "spread": 0.2, "samples": [
-      {"id": "arrow.pass.1", "offset": 1815297, "length": 7504, "frames": 18498, "sha256": "a8086a871d1b7e5a7d6039f31b94be435f3d41f078ecd91eecc4e3e723050390"},
-      {"id": "arrow.pass.2", "offset": 1822880, "length": 8072, "frames": 19901, "sha256": "69a4af06e659d53a20a4c702cea5f3d2cbad373d1004c3cf706be347ed6be9ce"},
-      {"id": "arrow.pass.3", "offset": 1831031, "length": 7568, "frames": 18651, "sha256": "5df1fc4eeb06e704ddc66afdd0e6652146a30626d6c0d73ba6bd2f5e2c590a8c"},
-      {"id": "arrow.pass.4", "offset": 1838678, "length": 6808, "frames": 16746, "sha256": "c9901013ea5fb6476768eeb8629cfa65d145500965cc2eb491029d344a81e5df"}
+      {"id": "arrow.pass.1", "offset": 1816135, "length": 7504, "frames": 18498, "sha256": "a8086a871d1b7e5a7d6039f31b94be435f3d41f078ecd91eecc4e3e723050390"},
+      {"id": "arrow.pass.2", "offset": 1823718, "length": 8072, "frames": 19901, "sha256": "69a4af06e659d53a20a4c702cea5f3d2cbad373d1004c3cf706be347ed6be9ce"},
+      {"id": "arrow.pass.3", "offset": 1831869, "length": 7568, "frames": 18651, "sha256": "5df1fc4eeb06e704ddc66afdd0e6652146a30626d6c0d73ba6bd2f5e2c590a8c"},
+      {"id": "arrow.pass.4", "offset": 1839516, "length": 6808, "frames": 16746, "sha256": "c9901013ea5fb6476768eeb8629cfa65d145500965cc2eb491029d344a81e5df"}
     ]},
     {"id": "arrow.hit.ground", "use": "An arrow sticks in the ground", "gain": 0.7, "pitch": 0.07, "spread": 0.15, "samples": [
-      {"id": "arrow.hit.ground.1", "offset": 1845565, "length": 3320, "frames": 8153, "sha256": "06593b2f8640e089ed7d53958a95de85d1158ef5c9a9f1ae13e5335f17596d65"},
-      {"id": "arrow.hit.ground.2", "offset": 1848964, "length": 3392, "frames": 8336, "sha256": "692cc020684598826202e8be930b63eca5dcb6bb4721518bd81879bb9f19b555"},
-      {"id": "arrow.hit.ground.3", "offset": 1852435, "length": 3448, "frames": 8464, "sha256": "b97f5dbcc7776a9073982e631302e9bda349abe7e11c545dca14d049fc33b3dd"},
-      {"id": "arrow.hit.ground.4", "offset": 1855962, "length": 3288, "frames": 8071, "sha256": "4a4f8d46574bc8f15dc81c4382b6040e24cdd8fc008104835fde295fe5f9539f"},
-      {"id": "arrow.hit.ground.5", "offset": 1859329, "length": 3400, "frames": 8355, "sha256": "39ed9073db23518e363fbf216a82ce5ee753d5c2d6d50e2c3950ec82cc8695b2"}
+      {"id": "arrow.hit.ground.1", "offset": 1846403, "length": 3320, "frames": 8153, "sha256": "06593b2f8640e089ed7d53958a95de85d1158ef5c9a9f1ae13e5335f17596d65"},
+      {"id": "arrow.hit.ground.2", "offset": 1849802, "length": 3392, "frames": 8336, "sha256": "692cc020684598826202e8be930b63eca5dcb6bb4721518bd81879bb9f19b555"},
+      {"id": "arrow.hit.ground.3", "offset": 1853273, "length": 3448, "frames": 8464, "sha256": "b97f5dbcc7776a9073982e631302e9bda349abe7e11c545dca14d049fc33b3dd"},
+      {"id": "arrow.hit.ground.4", "offset": 1856800, "length": 3288, "frames": 8071, "sha256": "4a4f8d46574bc8f15dc81c4382b6040e24cdd8fc008104835fde295fe5f9539f"},
+      {"id": "arrow.hit.ground.5", "offset": 1860167, "length": 3400, "frames": 8355, "sha256": "39ed9073db23518e363fbf216a82ce5ee753d5c2d6d50e2c3950ec82cc8695b2"}
     ]},
     {"id": "arrow.hit.wood", "use": "An arrow sticks in wood", "gain": 0.75, "pitch": 0.06, "spread": 0.15, "samples": [
-      {"id": "arrow.hit.wood.1", "offset": 1862808, "length": 3176, "frames": 7785, "sha256": "c0efb7b770cdc8dedd9e109f4c78521a0f9a1a5b2494ff1eb11953377f1336fd"},
-      {"id": "arrow.hit.wood.2", "offset": 1866063, "length": 3152, "frames": 7737, "sha256": "55f79ad0ece4c36ecd16b510db0c656db5ab9274c3215880de95f69f631d9e32"},
-      {"id": "arrow.hit.wood.3", "offset": 1869294, "length": 3296, "frames": 8095, "sha256": "f12e1dcf221bf150657bd51c209bb9d7e799d4fb3c20658f34ee33fa54b5d819"},
-      {"id": "arrow.hit.wood.4", "offset": 1872669, "length": 3184, "frames": 7808, "sha256": "121c157eb1ef4644aa09baf15bd34f5d5b17b618a0acbea9b06194eaaa276057"},
-      {"id": "arrow.hit.wood.5", "offset": 1875932, "length": 3264, "frames": 8010, "sha256": "fcaa65d804eb70bb9ad10e28ca018e3a98e0d135a30f04630b62e35d57129c56"}
+      {"id": "arrow.hit.wood.1", "offset": 1863646, "length": 3176, "frames": 7785, "sha256": "c0efb7b770cdc8dedd9e109f4c78521a0f9a1a5b2494ff1eb11953377f1336fd"},
+      {"id": "arrow.hit.wood.2", "offset": 1866901, "length": 3152, "frames": 7737, "sha256": "55f79ad0ece4c36ecd16b510db0c656db5ab9274c3215880de95f69f631d9e32"},
+      {"id": "arrow.hit.wood.3", "offset": 1870132, "length": 3296, "frames": 8095, "sha256": "f12e1dcf221bf150657bd51c209bb9d7e799d4fb3c20658f34ee33fa54b5d819"},
+      {"id": "arrow.hit.wood.4", "offset": 1873507, "length": 3184, "frames": 7808, "sha256": "121c157eb1ef4644aa09baf15bd34f5d5b17b618a0acbea9b06194eaaa276057"},
+      {"id": "arrow.hit.wood.5", "offset": 1876770, "length": 3264, "frames": 8010, "sha256": "fcaa65d804eb70bb9ad10e28ca018e3a98e0d135a30f04630b62e35d57129c56"}
     ]},
     {"id": "arrow.hit.metal", "use": "An arrow strikes metal or stone and drops", "gain": 0.7, "pitch": 0.06, "spread": 0.15, "samples": [
-      {"id": "arrow.hit.metal.1", "offset": 1879275, "length": 6792, "frames": 16705, "sha256": "4782120c3cf0dede5d9166a933f62244a7b1d754d84e15c429e3303f65730a9d"},
-      {"id": "arrow.hit.metal.2", "offset": 1886146, "length": 6472, "frames": 15914, "sha256": "2d0d5198dd46cf32c152a32e4ba3ba8d51bac8249d5d8cef8c9a40d2d1577d5d"},
-      {"id": "arrow.hit.metal.3", "offset": 1892697, "length": 6680, "frames": 16438, "sha256": "d25f2564ba21f24ff4578e0951f8ea59ad3c1139ac507695f6e3819dd014f186"},
-      {"id": "arrow.hit.metal.4", "offset": 1899456, "length": 6440, "frames": 15832, "sha256": "43f138c826e41aab5e70425f6575753b8e7c3f61b9a53fe7cd47f3c93ccff753"},
-      {"id": "arrow.hit.metal.5", "offset": 1905975, "length": 6824, "frames": 16790, "sha256": "b4bd9d5421df5b8fc1c51c2f4f3ea4686e4d2a8270a3f2626dec3128e30dfc0b"}
+      {"id": "arrow.hit.metal.1", "offset": 1880113, "length": 6792, "frames": 16705, "sha256": "4782120c3cf0dede5d9166a933f62244a7b1d754d84e15c429e3303f65730a9d"},
+      {"id": "arrow.hit.metal.2", "offset": 1886984, "length": 6472, "frames": 15914, "sha256": "2d0d5198dd46cf32c152a32e4ba3ba8d51bac8249d5d8cef8c9a40d2d1577d5d"},
+      {"id": "arrow.hit.metal.3", "offset": 1893535, "length": 6680, "frames": 16438, "sha256": "d25f2564ba21f24ff4578e0951f8ea59ad3c1139ac507695f6e3819dd014f186"},
+      {"id": "arrow.hit.metal.4", "offset": 1900294, "length": 6440, "frames": 15832, "sha256": "43f138c826e41aab5e70425f6575753b8e7c3f61b9a53fe7cd47f3c93ccff753"},
+      {"id": "arrow.hit.metal.5", "offset": 1906813, "length": 6824, "frames": 16790, "sha256": "b4bd9d5421df5b8fc1c51c2f4f3ea4686e4d2a8270a3f2626dec3128e30dfc0b"}
     ]},
     {"id": "arrow.hit.flesh", "use": "An arrow hits a body", "gain": 0.75, "pitch": 0.07, "spread": 0.12, "samples": [
-      {"id": "arrow.hit.flesh.1", "offset": 1912878, "length": 2640, "frames": 6444, "sha256": "9dc2f6437088a5ceb572da71d75dd4e8af7e1432e7405fcf9fd36812ab067f43"},
-      {"id": "arrow.hit.flesh.2", "offset": 1915597, "length": 2968, "frames": 7273, "sha256": "a83e478ee205cb7120c72497c07db060e7359670c7526e9b8fd0e1b92605d029"},
-      {"id": "arrow.hit.flesh.3", "offset": 1918644, "length": 2648, "frames": 6477, "sha256": "a3c616983d87723c401012b87e11d90fcc0a3000522ba2a6daf2397d76a4aaa6"},
-      {"id": "arrow.hit.flesh.4", "offset": 1921371, "length": 2808, "frames": 6870, "sha256": "70ab8347cfeedce0c655208e3df359aed88bdbf02341d6572ca6cda698c3e387"},
-      {"id": "arrow.hit.flesh.5", "offset": 1924258, "length": 3552, "frames": 8729, "sha256": "ab43a364b0c63a5d633b16598de6158216e437c7bb16f5ff12f6b8252d19ac51"}
+      {"id": "arrow.hit.flesh.1", "offset": 1913716, "length": 2640, "frames": 6444, "sha256": "9dc2f6437088a5ceb572da71d75dd4e8af7e1432e7405fcf9fd36812ab067f43"},
+      {"id": "arrow.hit.flesh.2", "offset": 1916435, "length": 2968, "frames": 7273, "sha256": "a83e478ee205cb7120c72497c07db060e7359670c7526e9b8fd0e1b92605d029"},
+      {"id": "arrow.hit.flesh.3", "offset": 1919482, "length": 2648, "frames": 6477, "sha256": "a3c616983d87723c401012b87e11d90fcc0a3000522ba2a6daf2397d76a4aaa6"},
+      {"id": "arrow.hit.flesh.4", "offset": 1922209, "length": 2808, "frames": 6870, "sha256": "70ab8347cfeedce0c655208e3df359aed88bdbf02341d6572ca6cda698c3e387"},
+      {"id": "arrow.hit.flesh.5", "offset": 1925096, "length": 3552, "frames": 8729, "sha256": "ab43a364b0c63a5d633b16598de6158216e437c7bb16f5ff12f6b8252d19ac51"}
     ]},
     {"id": "bag.open", "use": "The pack: buckles, zip, flap (about 0.95 s)", "gain": 0.75, "pitch": 0.04, "spread": 0.1, "samples": [
-      {"id": "bag.open.1", "offset": 1927889, "length": 17448, "frames": 43054, "sha256": "a679f8f9af88e531516f75460dd84ad6978cd4cdedd737dd6556c2dea88bb396"},
-      {"id": "bag.open.2", "offset": 1945416, "length": 17368, "frames": 42856, "sha256": "ba77f9193e79894fd13f2d211c89d19e6089ea7585171790cb284209772430c8"},
-      {"id": "bag.open.3", "offset": 1962863, "length": 17776, "frames": 43868, "sha256": "f1287d0cdd39205c2e030a7356b9ad8072677d833ac0f4583aeae28252f92490"}
+      {"id": "bag.open.1", "offset": 1928727, "length": 17448, "frames": 43054, "sha256": "a679f8f9af88e531516f75460dd84ad6978cd4cdedd737dd6556c2dea88bb396"},
+      {"id": "bag.open.2", "offset": 1946254, "length": 17368, "frames": 42856, "sha256": "ba77f9193e79894fd13f2d211c89d19e6089ea7585171790cb284209772430c8"},
+      {"id": "bag.open.3", "offset": 1963701, "length": 17776, "frames": 43868, "sha256": "f1287d0cdd39205c2e030a7356b9ad8072677d833ac0f4583aeae28252f92490"}
     ]},
     {"id": "bag.search", "use": "One movement of the hand inside the pack; repeat every 0.7 to 1.6 s", "gain": 0.6, "pitch": 0.08, "spread": 0.25, "samples": [
-      {"id": "bag.search.1", "offset": 1980718, "length": 8432, "frames": 20753, "sha256": "2c3c74f16d6f04ccf82b4e13ba02b5f9a3b2ace55cbc1a3017c76f415f977525"},
-      {"id": "bag.search.2", "offset": 1989229, "length": 7144, "frames": 17587, "sha256": "97f2785955faa2191288c30b8f2c5b173d2c156080b51ad4136a66184b1e742f"},
-      {"id": "bag.search.3", "offset": 1996452, "length": 8472, "frames": 20858, "sha256": "f861693b64195e093d2a0ac946dbbefcff907426282c1661942abacb751a8da5"},
-      {"id": "bag.search.4", "offset": 2005003, "length": 7944, "frames": 19593, "sha256": "1a995f1654ae3b9ac28e06da6623a7ef578a03b12bf244ff25e04eb8d3f5342f"},
-      {"id": "bag.search.5", "offset": 2013026, "length": 8760, "frames": 21571, "sha256": "78e3f42dd82137985d9c60e031fc85a36db7ec6da2f85bbf91483f01cc1b993d"},
-      {"id": "bag.search.6", "offset": 2021865, "length": 6672, "frames": 16415, "sha256": "ea42f87b47182cc5465fad57fa3c815aa32d549ad630a9eff736ce77cd1c59ee"}
+      {"id": "bag.search.1", "offset": 1981556, "length": 8432, "frames": 20753, "sha256": "2c3c74f16d6f04ccf82b4e13ba02b5f9a3b2ace55cbc1a3017c76f415f977525"},
+      {"id": "bag.search.2", "offset": 1990067, "length": 7144, "frames": 17587, "sha256": "97f2785955faa2191288c30b8f2c5b173d2c156080b51ad4136a66184b1e742f"},
+      {"id": "bag.search.3", "offset": 1997290, "length": 8472, "frames": 20858, "sha256": "f861693b64195e093d2a0ac946dbbefcff907426282c1661942abacb751a8da5"},
+      {"id": "bag.search.4", "offset": 2005841, "length": 7944, "frames": 19593, "sha256": "1a995f1654ae3b9ac28e06da6623a7ef578a03b12bf244ff25e04eb8d3f5342f"},
+      {"id": "bag.search.5", "offset": 2013864, "length": 8760, "frames": 21571, "sha256": "78e3f42dd82137985d9c60e031fc85a36db7ec6da2f85bbf91483f01cc1b993d"},
+      {"id": "bag.search.6", "offset": 2022703, "length": 6672, "frames": 16415, "sha256": "ea42f87b47182cc5465fad57fa3c815aa32d549ad630a9eff736ce77cd1c59ee"}
     ]},
     {"id": "bag.close", "use": "The pack: flap, zip, buckle (about 0.8 s)", "gain": 0.75, "pitch": 0.04, "spread": 0.1, "samples": [
-      {"id": "bag.close.1", "offset": 2028616, "length": 15432, "frames": 38073, "sha256": "75bee8eebfb2c820a1850a1313fc48449994635f7ba83dec2a56737b1533702c"},
-      {"id": "bag.close.2", "offset": 2044127, "length": 15408, "frames": 38014, "sha256": "231bf66ded4344dc88e55edf63c04f1a2b4facb8c12b477659ef34c51b170026"},
-      {"id": "bag.close.3", "offset": 2059614, "length": 15448, "frames": 38113, "sha256": "9dda39a83d50c7f5c0a58e3f9834ceae7b9f8d426de5e2f21d41c91a091774af"}
+      {"id": "bag.close.1", "offset": 2029454, "length": 15432, "frames": 38073, "sha256": "75bee8eebfb2c820a1850a1313fc48449994635f7ba83dec2a56737b1533702c"},
+      {"id": "bag.close.2", "offset": 2044965, "length": 15408, "frames": 38014, "sha256": "231bf66ded4344dc88e55edf63c04f1a2b4facb8c12b477659ef34c51b170026"},
+      {"id": "bag.close.3", "offset": 2060452, "length": 15448, "frames": 38113, "sha256": "9dda39a83d50c7f5c0a58e3f9834ceae7b9f8d426de5e2f21d41c91a091774af"}
     ]},
     {"id": "pocket.open", "use": "A pocket or pouch is opened", "gain": 0.6, "pitch": 0.06, "spread": 0.2, "samples": [
-      {"id": "pocket.open.1", "offset": 2075141, "length": 4672, "frames": 11470, "sha256": "79751ace2bf88fc983d7f5ea002c05bef4bd0506ac3c1292c34fd2b75d69c7f1"},
-      {"id": "pocket.open.2", "offset": 2079892, "length": 3952, "frames": 9737, "sha256": "1436fb85c3ab38564c9627408e283f5b3cd84536ce547095ab7f0a09cb2880fd"},
-      {"id": "pocket.open.3", "offset": 2083923, "length": 4768, "frames": 11702, "sha256": "c025d5775a616fbd6f0360683fd61140b59cacee44aa6f0bb425e459969d9ab6"}
+      {"id": "pocket.open.1", "offset": 2075979, "length": 4672, "frames": 11470, "sha256": "79751ace2bf88fc983d7f5ea002c05bef4bd0506ac3c1292c34fd2b75d69c7f1"},
+      {"id": "pocket.open.2", "offset": 2080730, "length": 3952, "frames": 9737, "sha256": "1436fb85c3ab38564c9627408e283f5b3cd84536ce547095ab7f0a09cb2880fd"},
+      {"id": "pocket.open.3", "offset": 2084761, "length": 4768, "frames": 11702, "sha256": "c025d5775a616fbd6f0360683fd61140b59cacee44aa6f0bb425e459969d9ab6"}
     ]},
     {"id": "pocket.search", "use": "The hand moves inside a pocket; repeat every 0.8 to 1.8 s", "gain": 0.55, "pitch": 0.08, "spread": 0.25, "samples": [
-      {"id": "pocket.search.1", "offset": 2088770, "length": 6408, "frames": 15743, "sha256": "a984447e83df015c5b1fa9ab28c6f06f6b5596ca3b4a94da06520580687247cc"},
-      {"id": "pocket.search.2", "offset": 2095257, "length": 4848, "frames": 11913, "sha256": "b3c62b1a8999a5f6f80c0fa5bd2da4bc26f37c56247212c2bfae1b5abba9c15b"},
-      {"id": "pocket.search.3", "offset": 2100184, "length": 4760, "frames": 11699, "sha256": "fc7c8f9b8caa83e0baeb28e5273297e4daaba0f0475beda381a910e4a990a40d"},
-      {"id": "pocket.search.4", "offset": 2105023, "length": 5504, "frames": 13556, "sha256": "7ba5b635aa860d47faca6f520a02fb303ffed55fa54fe4c69862ae884096e74d"}
+      {"id": "pocket.search.1", "offset": 2089608, "length": 6408, "frames": 15743, "sha256": "a984447e83df015c5b1fa9ab28c6f06f6b5596ca3b4a94da06520580687247cc"},
+      {"id": "pocket.search.2", "offset": 2096095, "length": 4848, "frames": 11913, "sha256": "b3c62b1a8999a5f6f80c0fa5bd2da4bc26f37c56247212c2bfae1b5abba9c15b"},
+      {"id": "pocket.search.3", "offset": 2101022, "length": 4760, "frames": 11699, "sha256": "fc7c8f9b8caa83e0baeb28e5273297e4daaba0f0475beda381a910e4a990a40d"},
+      {"id": "pocket.search.4", "offset": 2105861, "length": 5504, "frames": 13556, "sha256": "7ba5b635aa860d47faca6f520a02fb303ffed55fa54fe4c69862ae884096e74d"}
     ]},
     {"id": "pocket.close", "use": "The pocket is patted flat", "gain": 0.6, "pitch": 0.06, "spread": 0.2, "samples": [
-      {"id": "pocket.close.1", "offset": 2110606, "length": 4680, "frames": 11484, "sha256": "7f8a4c4f01d1ae0f3b198620a9e8e923935faffd1a728f7caa5ce6ffe0f3f133"},
-      {"id": "pocket.close.2", "offset": 2115365, "length": 4360, "frames": 10695, "sha256": "48bd429a23a6f9508d27103b49c84c061b958ca56a1db1b0d5a772f3505f6587"},
-      {"id": "pocket.close.3", "offset": 2119804, "length": 4464, "frames": 10945, "sha256": "f418326190237f7e686f2e8a824a9d6b797492fad59c8c45500e47973d583d5e"}
+      {"id": "pocket.close.1", "offset": 2111444, "length": 4680, "frames": 11484, "sha256": "7f8a4c4f01d1ae0f3b198620a9e8e923935faffd1a728f7caa5ce6ffe0f3f133"},
+      {"id": "pocket.close.2", "offset": 2116203, "length": 4360, "frames": 10695, "sha256": "48bd429a23a6f9508d27103b49c84c061b958ca56a1db1b0d5a772f3505f6587"},
+      {"id": "pocket.close.3", "offset": 2120642, "length": 4464, "frames": 10945, "sha256": "f418326190237f7e686f2e8a824a9d6b797492fad59c8c45500e47973d583d5e"}
     ]},
     {"id": "hand.grab", "use": "Reaching for and picking up a thing", "gain": 0.6, "pitch": 0.08, "spread": 0.2, "samples": [
-      {"id": "hand.grab.1", "offset": 2124347, "length": 4648, "frames": 11420, "sha256": "5dadd5721eb2f112a444a8bd373fefdc6f5098cc2198073457058741f54027a8"},
-      {"id": "hand.grab.2", "offset": 2129074, "length": 5088, "frames": 12505, "sha256": "e53e3bf1c00e76a2dc34a934f268ed4e97b5f2e2088f7773b478a3bd1df48cc5"},
-      {"id": "hand.grab.3", "offset": 2134241, "length": 4576, "frames": 11225, "sha256": "15aff255369a7dd1744731574f9fc2ad8eb161e2fc87daa18779aab0d1f3fd5d"},
-      {"id": "hand.grab.4", "offset": 2138896, "length": 4720, "frames": 11597, "sha256": "ab5da8b0c5943c08728efb2459c095d63b3911d63826f3269b7af18bbcaeae51"},
-      {"id": "hand.grab.5", "offset": 2143695, "length": 5288, "frames": 13012, "sha256": "2f2f7390580962b97dcb8fe9bdfcfca73f0c29884fde76dcc9346a9a9d9166b1"}
+      {"id": "hand.grab.1", "offset": 2125185, "length": 4648, "frames": 11420, "sha256": "5dadd5721eb2f112a444a8bd373fefdc6f5098cc2198073457058741f54027a8"},
+      {"id": "hand.grab.2", "offset": 2129912, "length": 5088, "frames": 12505, "sha256": "e53e3bf1c00e76a2dc34a934f268ed4e97b5f2e2088f7773b478a3bd1df48cc5"},
+      {"id": "hand.grab.3", "offset": 2135079, "length": 4576, "frames": 11225, "sha256": "15aff255369a7dd1744731574f9fc2ad8eb161e2fc87daa18779aab0d1f3fd5d"},
+      {"id": "hand.grab.4", "offset": 2139734, "length": 4720, "frames": 11597, "sha256": "ab5da8b0c5943c08728efb2459c095d63b3911d63826f3269b7af18bbcaeae51"},
+      {"id": "hand.grab.5", "offset": 2144533, "length": 5288, "frames": 13012, "sha256": "2f2f7390580962b97dcb8fe9bdfcfca73f0c29884fde76dcc9346a9a9d9166b1"}
     ]},
     {"id": "equip.cloth", "use": "Clothes, gloves, boots or a cap are put on or taken off", "gain": 0.65, "pitch": 0.06, "spread": 0.15, "samples": [
-      {"id": "equip.cloth.1", "offset": 2149062, "length": 9840, "frames": 24267, "sha256": "99444250d678d321a4f65a250328622aafba17d0995810c2496d79be057cf8e3"},
-      {"id": "equip.cloth.2", "offset": 2158981, "length": 8984, "frames": 22124, "sha256": "13c6a86b3b148f54b07b31b9e53b4a7e82f549497c6c0a0cb9657f037c77843b"},
-      {"id": "equip.cloth.3", "offset": 2168044, "length": 8912, "frames": 21950, "sha256": "a9c3d9a963fa9bd9bd9d703253defc0ea7e17669834e2eaf309768bc04e2e271"}
+      {"id": "equip.cloth.1", "offset": 2149900, "length": 9840, "frames": 24267, "sha256": "99444250d678d321a4f65a250328622aafba17d0995810c2496d79be057cf8e3"},
+      {"id": "equip.cloth.2", "offset": 2159819, "length": 8984, "frames": 22124, "sha256": "13c6a86b3b148f54b07b31b9e53b4a7e82f549497c6c0a0cb9657f037c77843b"},
+      {"id": "equip.cloth.3", "offset": 2168882, "length": 8912, "frames": 21950, "sha256": "a9c3d9a963fa9bd9bd9d703253defc0ea7e17669834e2eaf309768bc04e2e271"}
     ]},
     {"id": "equip.armor", "use": "Armor, helmet, belt or pack is put on or taken off", "gain": 0.7, "pitch": 0.05, "spread": 0.12, "samples": [
-      {"id": "equip.armor.1", "offset": 2177035, "length": 10192, "frames": 25152, "sha256": "13339581a64b1c1f9f6a0c6c20bffef8b8342dfcc12f8f6a947c10ad17c9232b"},
-      {"id": "equip.armor.2", "offset": 2187306, "length": 10104, "frames": 24939, "sha256": "0da0364de2f9770447647280e02c209fecb66e8df692204a7e060e6c72962c36"},
-      {"id": "equip.armor.3", "offset": 2197489, "length": 9816, "frames": 24205, "sha256": "ae922dfb8a5d9fd64f3dadb4b26cdb42179c731de5c37b2ff0121e020ba3bb0a"}
+      {"id": "equip.armor.1", "offset": 2177873, "length": 10192, "frames": 25152, "sha256": "13339581a64b1c1f9f6a0c6c20bffef8b8342dfcc12f8f6a947c10ad17c9232b"},
+      {"id": "equip.armor.2", "offset": 2188144, "length": 10104, "frames": 24939, "sha256": "0da0364de2f9770447647280e02c209fecb66e8df692204a7e060e6c72962c36"},
+      {"id": "equip.armor.3", "offset": 2198327, "length": 9816, "frames": 24205, "sha256": "ae922dfb8a5d9fd64f3dadb4b26cdb42179c731de5c37b2ff0121e020ba3bb0a"}
     ]},
     {"id": "equip.weapon", "use": "A weapon or bow is taken in hand", "gain": 0.65, "pitch": 0.06, "spread": 0.15, "samples": [
-      {"id": "equip.weapon.1", "offset": 2207384, "length": 4912, "frames": 12068, "sha256": "31e364a3edc4fe12c76e851d21ad528054d9b3387e6711c0538544e00cb22b41"},
-      {"id": "equip.weapon.2", "offset": 2212375, "length": 5064, "frames": 12453, "sha256": "3fb79225e005fba44eb4162d2abc42538ea322ccf326a1ad4d02ac9cafba1e95"},
-      {"id": "equip.weapon.3", "offset": 2217518, "length": 4984, "frames": 12258, "sha256": "93c2571513796492e1e98ce0b93dfa93e4446fa7d9ce4bd301022d472b03edcd"},
-      {"id": "equip.weapon.4", "offset": 2222581, "length": 4840, "frames": 11898, "sha256": "58f4320154cf831d5225334cfcdfd25eb19dc63e4a9254cd0cce5361122714fe"}
+      {"id": "equip.weapon.1", "offset": 2208222, "length": 4912, "frames": 12068, "sha256": "31e364a3edc4fe12c76e851d21ad528054d9b3387e6711c0538544e00cb22b41"},
+      {"id": "equip.weapon.2", "offset": 2213213, "length": 5064, "frames": 12453, "sha256": "3fb79225e005fba44eb4162d2abc42538ea322ccf326a1ad4d02ac9cafba1e95"},
+      {"id": "equip.weapon.3", "offset": 2218356, "length": 4984, "frames": 12258, "sha256": "93c2571513796492e1e98ce0b93dfa93e4446fa7d9ce4bd301022d472b03edcd"},
+      {"id": "equip.weapon.4", "offset": 2223419, "length": 4840, "frames": 11898, "sha256": "58f4320154cf831d5225334cfcdfd25eb19dc63e4a9254cd0cce5361122714fe"}
     ]},
     {"id": "eat.bite", "use": "The first bite", "gain": 0.65, "pitch": 0.08, "spread": 0.2, "samples": [
-      {"id": "eat.bite.1", "offset": 2227500, "length": 5120, "frames": 12586, "sha256": "eb4b5630e800d06737fe24955fdf3ac36152b1a5d11572b74d3d03b19042fbc5"},
-      {"id": "eat.bite.2", "offset": 2232699, "length": 3840, "frames": 9446, "sha256": "bb4e01fa0f23de0d88fb269ccea327cc124a2dd7ac40b860d2a4cec87bf118e6"},
-      {"id": "eat.bite.3", "offset": 2236618, "length": 4472, "frames": 10979, "sha256": "b38731f533c7bf4a8a5f3ee040cc9c8f9aa75b0544d96075b3d3c9ef9f9dac13"},
-      {"id": "eat.bite.4", "offset": 2241169, "length": 4392, "frames": 10769, "sha256": "1b1200f5588aebc1407f4e8dd1f18ce7be21b4b45255c23c533cc12690a223e8"},
-      {"id": "eat.bite.5", "offset": 2245640, "length": 3528, "frames": 8663, "sha256": "d36ddf2dce00c8d9b3d011aa378e43255ee9f19bd54f509d8569605518a114c5"}
+      {"id": "eat.bite.1", "offset": 2228338, "length": 5120, "frames": 12586, "sha256": "eb4b5630e800d06737fe24955fdf3ac36152b1a5d11572b74d3d03b19042fbc5"},
+      {"id": "eat.bite.2", "offset": 2233537, "length": 3840, "frames": 9446, "sha256": "bb4e01fa0f23de0d88fb269ccea327cc124a2dd7ac40b860d2a4cec87bf118e6"},
+      {"id": "eat.bite.3", "offset": 2237456, "length": 4472, "frames": 10979, "sha256": "b38731f533c7bf4a8a5f3ee040cc9c8f9aa75b0544d96075b3d3c9ef9f9dac13"},
+      {"id": "eat.bite.4", "offset": 2242007, "length": 4392, "frames": 10769, "sha256": "1b1200f5588aebc1407f4e8dd1f18ce7be21b4b45255c23c533cc12690a223e8"},
+      {"id": "eat.bite.5", "offset": 2246478, "length": 3528, "frames": 8663, "sha256": "d36ddf2dce00c8d9b3d011aa378e43255ee9f19bd54f509d8569605518a114c5"}
     ]},
     {"id": "eat.chew", "use": "One chew; repeat every 0.28 to 0.4 s", "gain": 0.55, "pitch": 0.08, "spread": 0.25, "samples": [
-      {"id": "eat.chew.1", "offset": 2249247, "length": 4720, "frames": 11588, "sha256": "802fdfc184c16497ef914cd262d670c72475f2a96b508dabc880583be89d046e"},
-      {"id": "eat.chew.2", "offset": 2254046, "length": 4464, "frames": 10948, "sha256": "706ff49f70c1cdd1a75cf1e3e2df2a0d61706ecf4f7abf62309d342d539a2369"},
-      {"id": "eat.chew.3", "offset": 2258589, "length": 5152, "frames": 12664, "sha256": "2fbd3eaae330896c127b1fa5792fd72c1e0d0647c671da58de4244dcf33eec0a"},
-      {"id": "eat.chew.4", "offset": 2263820, "length": 4456, "frames": 10939, "sha256": "a8b5ee14bacd4a90d3ff44dfba0d6ddda3e2f31501e427ef839d11de7e99fcc3"},
-      {"id": "eat.chew.5", "offset": 2268355, "length": 5472, "frames": 13471, "sha256": "09402579d5c8bc14fb6f099d7b363cec58856e50f9301ba20910624229330cbb"}
+      {"id": "eat.chew.1", "offset": 2250085, "length": 4720, "frames": 11588, "sha256": "802fdfc184c16497ef914cd262d670c72475f2a96b508dabc880583be89d046e"},
+      {"id": "eat.chew.2", "offset": 2254884, "length": 4464, "frames": 10948, "sha256": "706ff49f70c1cdd1a75cf1e3e2df2a0d61706ecf4f7abf62309d342d539a2369"},
+      {"id": "eat.chew.3", "offset": 2259427, "length": 5152, "frames": 12664, "sha256": "2fbd3eaae330896c127b1fa5792fd72c1e0d0647c671da58de4244dcf33eec0a"},
+      {"id": "eat.chew.4", "offset": 2264658, "length": 4456, "frames": 10939, "sha256": "a8b5ee14bacd4a90d3ff44dfba0d6ddda3e2f31501e427ef839d11de7e99fcc3"},
+      {"id": "eat.chew.5", "offset": 2269193, "length": 5472, "frames": 13471, "sha256": "09402579d5c8bc14fb6f099d7b363cec58856e50f9301ba20910624229330cbb"}
     ]},
     {"id": "eat.swallow", "use": "Swallowing at the end", "gain": 0.5, "pitch": 0.06, "spread": 0.15, "samples": [
-      {"id": "eat.swallow.1", "offset": 2273906, "length": 5416, "frames": 13326, "sha256": "b092abab5650bbeeff9e52a86faf4be5da61ff60d783f564ba3e80a065f01a05"},
-      {"id": "eat.swallow.2", "offset": 2279401, "length": 5448, "frames": 13417, "sha256": "367649609a09dff8fafd6c992807a293883f301747befd7d0daeae9d167aae08"},
-      {"id": "eat.swallow.3", "offset": 2284928, "length": 5464, "frames": 13445, "sha256": "a07c23f4ef7cca017649bca875983e7e08a13f231aa81a48dc0c8be251a6558f"}
+      {"id": "eat.swallow.1", "offset": 2274744, "length": 5416, "frames": 13326, "sha256": "b092abab5650bbeeff9e52a86faf4be5da61ff60d783f564ba3e80a065f01a05"},
+      {"id": "eat.swallow.2", "offset": 2280239, "length": 5448, "frames": 13417, "sha256": "367649609a09dff8fafd6c992807a293883f301747befd7d0daeae9d167aae08"},
+      {"id": "eat.swallow.3", "offset": 2285766, "length": 5464, "frames": 13445, "sha256": "a07c23f4ef7cca017649bca875983e7e08a13f231aa81a48dc0c8be251a6558f"}
     ]},
     {"id": "zombie.step", "use": "A dragged step; the contact is about 0.23 s after the start", "gain": 0.6, "pitch": 0.1, "spread": 0.25, "samples": [
-      {"id": "zombie.step.1", "offset": 2290471, "length": 7448, "frames": 18354, "sha256": "5d41643b83b5cea7fd3b67cc545edb4137af707be50b209029d036d6cc892922"},
-      {"id": "zombie.step.2", "offset": 2297998, "length": 7472, "frames": 18413, "sha256": "250f70cda1715d1194de2e234c33232931e687df5849be339bdd00fb01ab9483"},
-      {"id": "zombie.step.3", "offset": 2305549, "length": 7416, "frames": 18273, "sha256": "83da7bc4931aaf20a21407cdf3da2c8e23123ef284ee10a359dc04d684dca2a4"},
-      {"id": "zombie.step.4", "offset": 2313044, "length": 7256, "frames": 17869, "sha256": "3eb912c301150dc3acb7eb4bf0da2c2e953a590e5d29b74bcf949f085d590e96"},
-      {"id": "zombie.step.5", "offset": 2320379, "length": 8152, "frames": 20112, "sha256": "0c9e658daa036316b804dfde9422a78112cab3ba096325af6b2f2c7eff7c4aa5"},
-      {"id": "zombie.step.6", "offset": 2328610, "length": 7864, "frames": 19397, "sha256": "08f5dea638f02b3c85cd9123a4c372c117356f0e546bfd341a7ad83a228aa30e"}
+      {"id": "zombie.step.1", "offset": 2291309, "length": 7448, "frames": 18354, "sha256": "5d41643b83b5cea7fd3b67cc545edb4137af707be50b209029d036d6cc892922"},
+      {"id": "zombie.step.2", "offset": 2298836, "length": 7472, "frames": 18413, "sha256": "250f70cda1715d1194de2e234c33232931e687df5849be339bdd00fb01ab9483"},
+      {"id": "zombie.step.3", "offset": 2306387, "length": 7416, "frames": 18273, "sha256": "83da7bc4931aaf20a21407cdf3da2c8e23123ef284ee10a359dc04d684dca2a4"},
+      {"id": "zombie.step.4", "offset": 2313882, "length": 7256, "frames": 17869, "sha256": "3eb912c301150dc3acb7eb4bf0da2c2e953a590e5d29b74bcf949f085d590e96"},
+      {"id": "zombie.step.5", "offset": 2321217, "length": 8152, "frames": 20112, "sha256": "0c9e658daa036316b804dfde9422a78112cab3ba096325af6b2f2c7eff7c4aa5"},
+      {"id": "zombie.step.6", "offset": 2329448, "length": 7864, "frames": 19397, "sha256": "08f5dea638f02b3c85cd9123a4c372c117356f0e546bfd341a7ad83a228aa30e"}
     ]},
     {"id": "zombie.moan", "use": "An idle or walking zombie, every 4 to 14 s", "gain": 0.55, "pitch": 0.12, "spread": 0.3, "samples": [
-      {"id": "zombie.moan.1", "offset": 2336553, "length": 23120, "frames": 57051, "sha256": "dd894c4093280e611c3e27fad3e9143619e24298855807d1fcd809bf44f39e75"},
-      {"id": "zombie.moan.2", "offset": 2359752, "length": 34904, "frames": 86218, "sha256": "08805320e2cac43253e808a0de888ddce943f2c4b1f34cdf84a5f625e301a986"},
-      {"id": "zombie.moan.3", "offset": 2394735, "length": 32480, "frames": 80203, "sha256": "70ad8d5cc92e6607b8ef5106ec67701d2bec2d6ec496f9bd75d8fda51ddd5b76"},
-      {"id": "zombie.moan.4", "offset": 2427294, "length": 34504, "frames": 85216, "sha256": "a0e08a0dbbe3c1ab7e72a21f7c10f7300351c6e479420a5f3e232a5573bb8db5"},
-      {"id": "zombie.moan.5", "offset": 2461877, "length": 22728, "frames": 56126, "sha256": "1afbeb114ece9b6616a50ad297afa1cee41a14490baa04544766608767831cfe"},
-      {"id": "zombie.moan.6", "offset": 2484684, "length": 30856, "frames": 76215, "sha256": "f9d0f8f8dc833908dc8bb34edd7b89f3d18f2f8bedfe14da996b4a84882739d9"},
-      {"id": "zombie.moan.7", "offset": 2515619, "length": 23440, "frames": 57854, "sha256": "0990b1e1a056b11174763d40a78f30f74db10070530fc5f3e70a8a5d02c303fc"}
+      {"id": "zombie.moan.1", "offset": 2337391, "length": 23120, "frames": 57051, "sha256": "dd894c4093280e611c3e27fad3e9143619e24298855807d1fcd809bf44f39e75"},
+      {"id": "zombie.moan.2", "offset": 2360590, "length": 34904, "frames": 86218, "sha256": "08805320e2cac43253e808a0de888ddce943f2c4b1f34cdf84a5f625e301a986"},
+      {"id": "zombie.moan.3", "offset": 2395573, "length": 32480, "frames": 80203, "sha256": "70ad8d5cc92e6607b8ef5106ec67701d2bec2d6ec496f9bd75d8fda51ddd5b76"},
+      {"id": "zombie.moan.4", "offset": 2428132, "length": 34504, "frames": 85216, "sha256": "a0e08a0dbbe3c1ab7e72a21f7c10f7300351c6e479420a5f3e232a5573bb8db5"},
+      {"id": "zombie.moan.5", "offset": 2462715, "length": 22728, "frames": 56126, "sha256": "1afbeb114ece9b6616a50ad297afa1cee41a14490baa04544766608767831cfe"},
+      {"id": "zombie.moan.6", "offset": 2485522, "length": 30856, "frames": 76215, "sha256": "f9d0f8f8dc833908dc8bb34edd7b89f3d18f2f8bedfe14da996b4a84882739d9"},
+      {"id": "zombie.moan.7", "offset": 2516457, "length": 23440, "frames": 57854, "sha256": "0990b1e1a056b11174763d40a78f30f74db10070530fc5f3e70a8a5d02c303fc"}
     ]},
     {"id": "zombie.attack", "use": "A zombie lunges", "gain": 0.75, "pitch": 0.1, "spread": 0.15, "samples": [
-      {"id": "zombie.attack.1", "offset": 2539138, "length": 12416, "frames": 30656, "sha256": "a712225353dbff8cfa99bbbe20ae68d529cae699e136585fd6721a3ecf17bc89"},
-      {"id": "zombie.attack.2", "offset": 2551633, "length": 11088, "frames": 27327, "sha256": "3f937e79864f0eb889b2a644e649c0c0b97d6522ff55a7867a563f37a8db76f4"},
-      {"id": "zombie.attack.3", "offset": 2562800, "length": 12608, "frames": 31078, "sha256": "74f9a0ffaa5090a0f3ce8f7d3e02c17161f711e6c1480f76edafaafa8c9e9280"},
-      {"id": "zombie.attack.4", "offset": 2575487, "length": 9688, "frames": 23884, "sha256": "8f32234837d763a8843ad7d4ca6885d6e46427e67532456c5b8f194d2cd374e3"},
-      {"id": "zombie.attack.5", "offset": 2585254, "length": 12080, "frames": 29805, "sha256": "266a6970f360b05df2f9fb052b21b507d48efcfa66ab59560f1c2f191390aaef"},
-      {"id": "zombie.attack.6", "offset": 2597413, "length": 9968, "frames": 24590, "sha256": "eeb99a2b1f5edec5362bbd31e55a4e1a912e341a2b7bb5b953420b0d3d166902"}
+      {"id": "zombie.attack.1", "offset": 2539976, "length": 12416, "frames": 30656, "sha256": "a712225353dbff8cfa99bbbe20ae68d529cae699e136585fd6721a3ecf17bc89"},
+      {"id": "zombie.attack.2", "offset": 2552471, "length": 11088, "frames": 27327, "sha256": "3f937e79864f0eb889b2a644e649c0c0b97d6522ff55a7867a563f37a8db76f4"},
+      {"id": "zombie.attack.3", "offset": 2563638, "length": 12608, "frames": 31078, "sha256": "74f9a0ffaa5090a0f3ce8f7d3e02c17161f711e6c1480f76edafaafa8c9e9280"},
+      {"id": "zombie.attack.4", "offset": 2576325, "length": 9688, "frames": 23884, "sha256": "8f32234837d763a8843ad7d4ca6885d6e46427e67532456c5b8f194d2cd374e3"},
+      {"id": "zombie.attack.5", "offset": 2586092, "length": 12080, "frames": 29805, "sha256": "266a6970f360b05df2f9fb052b21b507d48efcfa66ab59560f1c2f191390aaef"},
+      {"id": "zombie.attack.6", "offset": 2598251, "length": 9968, "frames": 24590, "sha256": "eeb99a2b1f5edec5362bbd31e55a4e1a912e341a2b7bb5b953420b0d3d166902"}
     ]},
     {"id": "zombie.claw", "use": "The lunge lands on a survivor", "gain": 0.75, "pitch": 0.08, "spread": 0.12, "samples": [
-      {"id": "zombie.claw.1", "offset": 2607460, "length": 3112, "frames": 7633, "sha256": "885e298cda28c1ba6e12e9579e922afa5093e1c90a6d719b5af21d8bf0feeb7f"},
-      {"id": "zombie.claw.2", "offset": 2610651, "length": 3152, "frames": 7739, "sha256": "e270720c2a6f934ff1ce5164e2b047395c39bdd6e65a9b346979d376143a456f"},
-      {"id": "zombie.claw.3", "offset": 2613882, "length": 3000, "frames": 7359, "sha256": "b99e23044ccebdf95a0fe5dc1a108a7157f1cd4d3ce903c414287403a935a4c5"},
-      {"id": "zombie.claw.4", "offset": 2616961, "length": 2984, "frames": 7310, "sha256": "dcb7d417504d694e70547b3e76181a9d756019f267dbf4319d4ff85d27bd88fd"},
-      {"id": "zombie.claw.5", "offset": 2620024, "length": 3064, "frames": 7512, "sha256": "95c562c785e3e429727d9b0e3bf261b41ce16e4c14939d0f75292b9ad35abd5a"}
+      {"id": "zombie.claw.1", "offset": 2608298, "length": 3112, "frames": 7633, "sha256": "885e298cda28c1ba6e12e9579e922afa5093e1c90a6d719b5af21d8bf0feeb7f"},
+      {"id": "zombie.claw.2", "offset": 2611489, "length": 3152, "frames": 7739, "sha256": "e270720c2a6f934ff1ce5164e2b047395c39bdd6e65a9b346979d376143a456f"},
+      {"id": "zombie.claw.3", "offset": 2614720, "length": 3000, "frames": 7359, "sha256": "b99e23044ccebdf95a0fe5dc1a108a7157f1cd4d3ce903c414287403a935a4c5"},
+      {"id": "zombie.claw.4", "offset": 2617799, "length": 2984, "frames": 7310, "sha256": "dcb7d417504d694e70547b3e76181a9d756019f267dbf4319d4ff85d27bd88fd"},
+      {"id": "zombie.claw.5", "offset": 2620862, "length": 3064, "frames": 7512, "sha256": "95c562c785e3e429727d9b0e3bf261b41ce16e4c14939d0f75292b9ad35abd5a"}
     ]},
     {"id": "zombie.hurt", "use": "A zombie is hit", "gain": 0.7, "pitch": 0.12, "spread": 0.15, "samples": [
-      {"id": "zombie.hurt.1", "offset": 2623167, "length": 6008, "frames": 14812, "sha256": "0b2f976058879fd0567416916a807856caa1b945d918bb2d337b5208e4256224"},
-      {"id": "zombie.hurt.2", "offset": 2629254, "length": 6048, "frames": 14914, "sha256": "fdc9c1e431eb131f3d258f5a414ffd08eb9754d682208eb6079ce0a6b5f94eb1"},
-      {"id": "zombie.hurt.3", "offset": 2635381, "length": 6416, "frames": 15767, "sha256": "52774cd216a1527e370c6ea5fd670ca28d6dfb5a89835559d26a0332b0a06691"},
-      {"id": "zombie.hurt.4", "offset": 2641876, "length": 6312, "frames": 15503, "sha256": "b84f78838eb59b42c8c44f114da8bdbbf42a6c90b8bed58e5b253629c7ce8fae"},
-      {"id": "zombie.hurt.5", "offset": 2648267, "length": 5768, "frames": 14218, "sha256": "dd4b89d7c7ff18311b1cc89ddbf73f2247b036f6bbe5bc4459cfb7db5653b03b"},
-      {"id": "zombie.hurt.6", "offset": 2654114, "length": 6752, "frames": 16608, "sha256": "cc2b8de5bf9c6e93a8a4b8ca6ea4dd4b87f6360c13206f0ed25421fd4a332a72"}
+      {"id": "zombie.hurt.1", "offset": 2624005, "length": 6008, "frames": 14812, "sha256": "0b2f976058879fd0567416916a807856caa1b945d918bb2d337b5208e4256224"},
+      {"id": "zombie.hurt.2", "offset": 2630092, "length": 6048, "frames": 14914, "sha256": "fdc9c1e431eb131f3d258f5a414ffd08eb9754d682208eb6079ce0a6b5f94eb1"},
+      {"id": "zombie.hurt.3", "offset": 2636219, "length": 6416, "frames": 15767, "sha256": "52774cd216a1527e370c6ea5fd670ca28d6dfb5a89835559d26a0332b0a06691"},
+      {"id": "zombie.hurt.4", "offset": 2642714, "length": 6312, "frames": 15503, "sha256": "b84f78838eb59b42c8c44f114da8bdbbf42a6c90b8bed58e5b253629c7ce8fae"},
+      {"id": "zombie.hurt.5", "offset": 2649105, "length": 5768, "frames": 14218, "sha256": "dd4b89d7c7ff18311b1cc89ddbf73f2247b036f6bbe5bc4459cfb7db5653b03b"},
+      {"id": "zombie.hurt.6", "offset": 2654952, "length": 6752, "frames": 16608, "sha256": "cc2b8de5bf9c6e93a8a4b8ca6ea4dd4b87f6360c13206f0ed25421fd4a332a72"}
     ]},
     {"id": "zombie.death", "use": "A zombie dies", "gain": 0.75, "pitch": 0.1, "spread": 0.12, "samples": [
-      {"id": "zombie.death.1", "offset": 2660945, "length": 31416, "frames": 77560, "sha256": "9e0ec0af13dbf7adc5ebec2f2ff8d05e1b2261249c7450905898d99030479a0a"},
-      {"id": "zombie.death.2", "offset": 2692440, "length": 32872, "frames": 81184, "sha256": "de7b30b5e01ab57716dbaa35882197216071705d63afd6c9fde014dd616dde46"},
-      {"id": "zombie.death.3", "offset": 2725391, "length": 31144, "frames": 76880, "sha256": "631f04c5841dda40c08d69a0f47f0fedc0c9efee49ae96a6c4ace1802bdbfa17"},
-      {"id": "zombie.death.4", "offset": 2756614, "length": 28384, "frames": 70096, "sha256": "e8cef93969a4191f485dd3449d85e4ac84fe3300464084f37bd2a5438f8da88d"},
-      {"id": "zombie.death.5", "offset": 2785077, "length": 31264, "frames": 77167, "sha256": "b2422abd15aacced0a820519c8b0084c98ce6f2a5d37dd746bf7e2b2f3e59b60"}
+      {"id": "zombie.death.1", "offset": 2661783, "length": 31416, "frames": 77560, "sha256": "9e0ec0af13dbf7adc5ebec2f2ff8d05e1b2261249c7450905898d99030479a0a"},
+      {"id": "zombie.death.2", "offset": 2693278, "length": 32872, "frames": 81184, "sha256": "de7b30b5e01ab57716dbaa35882197216071705d63afd6c9fde014dd616dde46"},
+      {"id": "zombie.death.3", "offset": 2726229, "length": 31144, "frames": 76880, "sha256": "631f04c5841dda40c08d69a0f47f0fedc0c9efee49ae96a6c4ace1802bdbfa17"},
+      {"id": "zombie.death.4", "offset": 2757452, "length": 28384, "frames": 70096, "sha256": "e8cef93969a4191f485dd3449d85e4ac84fe3300464084f37bd2a5438f8da88d"},
+      {"id": "zombie.death.5", "offset": 2785915, "length": 31264, "frames": 77167, "sha256": "b2422abd15aacced0a820519c8b0084c98ce6f2a5d37dd746bf7e2b2f3e59b60"}
     ]},
     {"id": "spit.gather", "use": "The spitter draws up its spit", "gain": 0.7, "pitch": 0.06, "spread": 0.12, "samples": [
-      {"id": "spit.gather.1", "offset": 2816420, "length": 8048, "frames": 19844, "sha256": "f9d8796dea07d4eb4d720e6a9328a45248bc66d95119c0338416b378980fabbe"},
-      {"id": "spit.gather.2", "offset": 2824547, "length": 8960, "frames": 22065, "sha256": "89cf1b8ad8f14c16b683b9d72b9c13036f22abfb994b1adf639ce60b755d9781"},
-      {"id": "spit.gather.3", "offset": 2833586, "length": 7712, "frames": 19016, "sha256": "ec13e7e7efb0dd309e62114c92d3f785c4fce2648eb1b1d37170329fd729afd8"}
+      {"id": "spit.gather.1", "offset": 2817258, "length": 8048, "frames": 19844, "sha256": "f9d8796dea07d4eb4d720e6a9328a45248bc66d95119c0338416b378980fabbe"},
+      {"id": "spit.gather.2", "offset": 2825385, "length": 8960, "frames": 22065, "sha256": "89cf1b8ad8f14c16b683b9d72b9c13036f22abfb994b1adf639ce60b755d9781"},
+      {"id": "spit.gather.3", "offset": 2834424, "length": 7712, "frames": 19016, "sha256": "ec13e7e7efb0dd309e62114c92d3f785c4fce2648eb1b1d37170329fd729afd8"}
     ]},
     {"id": "spit.release", "use": "The spit leaves the mouth", "gain": 0.75, "pitch": 0.06, "spread": 0.12, "samples": [
-      {"id": "spit.release.1", "offset": 2841377, "length": 5368, "frames": 13209, "sha256": "7eb3e25d1555f8a3d7cd5925b3374e99e8eb0b2f405275da6b604b5164c3f9a2"},
-      {"id": "spit.release.2", "offset": 2846824, "length": 5576, "frames": 13726, "sha256": "043e359e47c41adfe7416c8f67b9938340cb6af8ad78fafab8eca3f8d373913a"},
-      {"id": "spit.release.3", "offset": 2852479, "length": 5528, "frames": 13615, "sha256": "043fc771f07a786df87b27c1c2a8c15993210f454fe6ef044e6b70fecf943ebd"},
-      {"id": "spit.release.4", "offset": 2858086, "length": 5496, "frames": 13532, "sha256": "1849d5eb5f628ffebfabbaf51fef03811278622e390f4e5fcf439d6daa586ff0"}
+      {"id": "spit.release.1", "offset": 2842215, "length": 5368, "frames": 13209, "sha256": "7eb3e25d1555f8a3d7cd5925b3374e99e8eb0b2f405275da6b604b5164c3f9a2"},
+      {"id": "spit.release.2", "offset": 2847662, "length": 5576, "frames": 13726, "sha256": "043e359e47c41adfe7416c8f67b9938340cb6af8ad78fafab8eca3f8d373913a"},
+      {"id": "spit.release.3", "offset": 2853317, "length": 5528, "frames": 13615, "sha256": "043fc771f07a786df87b27c1c2a8c15993210f454fe6ef044e6b70fecf943ebd"},
+      {"id": "spit.release.4", "offset": 2858924, "length": 5496, "frames": 13532, "sha256": "1849d5eb5f628ffebfabbaf51fef03811278622e390f4e5fcf439d6daa586ff0"}
     ]},
     {"id": "spit.hit", "use": "The spit lands", "gain": 0.75, "pitch": 0.08, "spread": 0.15, "samples": [
-      {"id": "spit.hit.1", "offset": 2863661, "length": 8088, "frames": 19953, "sha256": "59fd3c9067a170ff00785b51d7524555bd18f7e68729c936728b6ebc7c9219cc"},
-      {"id": "spit.hit.2", "offset": 2871828, "length": 8464, "frames": 20824, "sha256": "b985f7c1bf7f285373e00477137781a54fa7343df15b6c8d6296931fefec7d03"},
-      {"id": "spit.hit.3", "offset": 2880371, "length": 7736, "frames": 19073, "sha256": "365494068ada9b8696b8be24d40182e758621d098ad3a2891b2aef2389aa2281"},
-      {"id": "spit.hit.4", "offset": 2888186, "length": 7904, "frames": 19484, "sha256": "2a6c1b3a2ab1368c457cd4aee9b6a2487409a6025525e844daea305d0781cb1a"}
+      {"id": "spit.hit.1", "offset": 2864499, "length": 8088, "frames": 19953, "sha256": "59fd3c9067a170ff00785b51d7524555bd18f7e68729c936728b6ebc7c9219cc"},
+      {"id": "spit.hit.2", "offset": 2872666, "length": 8464, "frames": 20824, "sha256": "b985f7c1bf7f285373e00477137781a54fa7343df15b6c8d6296931fefec7d03"},
+      {"id": "spit.hit.3", "offset": 2881209, "length": 7736, "frames": 19073, "sha256": "365494068ada9b8696b8be24d40182e758621d098ad3a2891b2aef2389aa2281"},
+      {"id": "spit.hit.4", "offset": 2889024, "length": 7904, "frames": 19484, "sha256": "2a6c1b3a2ab1368c457cd4aee9b6a2487409a6025525e844daea305d0781cb1a"}
     ]},
     {"id": "zombie.burst", "use": "The body of an acid bloater bursts at its death", "gain": 0.8, "pitch": 0.06, "spread": 0.1, "samples": [
-      {"id": "zombie.burst.1", "offset": 2896169, "length": 14808, "frames": 36509, "sha256": "766caf76674d97c00fc459af2099c0bb63ab5e729bf3d2cabdd28f273165b76d"},
-      {"id": "zombie.burst.2", "offset": 2911056, "length": 16768, "frames": 41345, "sha256": "010620897982bcfcd10996d5754e3297edeb575f1bb5527ff1f984f1b76ba5cd"},
-      {"id": "zombie.burst.3", "offset": 2927903, "length": 14992, "frames": 36965, "sha256": "2ea4527806f90cfd02707bde8bcfa95778628baf2eb87028046b11edd3e1bae7"}
+      {"id": "zombie.burst.1", "offset": 2897007, "length": 14808, "frames": 36509, "sha256": "766caf76674d97c00fc459af2099c0bb63ab5e729bf3d2cabdd28f273165b76d"},
+      {"id": "zombie.burst.2", "offset": 2911894, "length": 16768, "frames": 41345, "sha256": "010620897982bcfcd10996d5754e3297edeb575f1bb5527ff1f984f1b76ba5cd"},
+      {"id": "zombie.burst.3", "offset": 2928741, "length": 14992, "frames": 36965, "sha256": "2ea4527806f90cfd02707bde8bcfa95778628baf2eb87028046b11edd3e1bae7"}
+    ]},
+    {"id": "camp.bell", "use": "The alarm bell of the main building: three blows and the ring after them (about 3.5 s)", "gain": 0.9, "pitch": 0.01, "spread": 0.05, "samples": [
+      {"id": "camp.bell.1", "offset": 2943812, "length": 61904, "frames": 152939, "sha256": "2f63b2d5ee13ea44f5ce28a2728d386b0200c4f99ad1136a3171f8f6f25e43ca"},
+      {"id": "camp.bell.2", "offset": 3005795, "length": 61904, "frames": 152939, "sha256": "e9b97877a582450c0ba2a7c53bd240734a14c3d1bfa45b993008e54e0d37a1c6"},
+      {"id": "camp.bell.3", "offset": 3067778, "length": 61904, "frames": 152939, "sha256": "7d68d2dd2087a44ddc5d74f5cb0ae34756480344b3d6da298830eb4dabddbdbb"}
+    ]},
+    {"id": "saw.stroke", "use": "One full movement of the saw in the sawmill: the cut down and the lighter way back up (under 0.77 s)", "gain": 0.6, "pitch": 0.04, "spread": 0.15, "samples": [
+      {"id": "saw.stroke.1", "offset": 3129761, "length": 12816, "frames": 31600, "sha256": "09791ac2fcbc9cf34c2344ec99442972338d7c5ddd596f2f78d82f71f40bec18"},
+      {"id": "saw.stroke.2", "offset": 3142656, "length": 13216, "frames": 32582, "sha256": "1dee51c758b0d9f97f51c33ded358f33d2da15c0d4c3313663c97b8a3706f4f8"},
+      {"id": "saw.stroke.3", "offset": 3155951, "length": 13168, "frames": 32465, "sha256": "d592940764bab61a098b54a132a854cd156f3708e01b3814bf762e86f8afd662"},
+      {"id": "saw.stroke.4", "offset": 3169198, "length": 13240, "frames": 32647, "sha256": "b262c958479fe1444e2752ba7254efb43981708984b2ecdd314b357a659775b3"},
+      {"id": "saw.stroke.5", "offset": 3182517, "length": 13016, "frames": 32084, "sha256": "c9f248d2d4d81eefa62950745e998b9eb81e8ceabcac833210731f397bca76d5"}
+    ]},
+    {"id": "workshop.work", "use": "A moment of work at the bench of the workshop: mallet taps and a stroke of the rasp (up to 1 s)", "gain": 0.6, "pitch": 0.05, "spread": 0.15, "samples": [
+      {"id": "workshop.work.1", "offset": 3195612, "length": 14008, "frames": 34574, "sha256": "e2388dd27a38822438a6663b6b5b4c01a4798f2b3ce65c0066b125559569d242"},
+      {"id": "workshop.work.2", "offset": 3209699, "length": 13552, "frames": 33424, "sha256": "9e5a1177f7c90cbb6019456eb68d3410b721544dde5712999fbbbdc7333c7bc1"},
+      {"id": "workshop.work.3", "offset": 3223330, "length": 13440, "frames": 33142, "sha256": "9a628e9d7a7d7698aaffa162a8d2b3a8cd3f7185adf9d8bb6f30fcae724341b1"}
+    ]},
+    {"id": "forage.dig", "use": "A hand digs in the ground while a gatherer searches it", "gain": 0.55, "pitch": 0.08, "spread": 0.25, "samples": [
+      {"id": "forage.dig.1", "offset": 3236849, "length": 11120, "frames": 27413, "sha256": "77c68e35a7d5d76e5fddb572be185bf797addbbcb45545d64d0622e0440be337"},
+      {"id": "forage.dig.2", "offset": 3248048, "length": 10512, "frames": 25894, "sha256": "beba06035ac50a35e4c8e1ba8cebc14c0e90fafd2caa95c490c8824b0fbfa091"},
+      {"id": "forage.dig.3", "offset": 3258639, "length": 10664, "frames": 26276, "sha256": "10afd6240d0f5108f9c081db31b64774c599805ea8fda5dc585fc312b49a0485"}
     ]}
   ],
   "music": [

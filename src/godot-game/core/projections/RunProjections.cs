@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Camp.Works;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -63,7 +64,7 @@ internal static class RunProjections
             CampRight = world.CampBorders.right,
             Clock = CampClock(root: root),
             Outcome = CampaignProjections.Outcome(root: root),
-            Actors = root.Population.Survivors.Where(predicate: actor => actor.Health > 0
+            Actors = root.Population.Survivors.Where(predicate: actor => actor.Health > 0 && actor.InsideId is null
                     && !HostileProjections.IsZombie(definitions: root.Definitions, survivor: actor))
                     .Select(selector: actor => Actor(root: root, actor: actor, gear: [.. worn[key: actor.Id]])),
             Hostiles = HostileProjections.Alive(root: root, worn: worn),
@@ -94,6 +95,7 @@ internal static class RunProjections
             People = CampPeople(root: root),
             Guards = CampGuards(root: root),
             CampEvents = CampEvents(root: root),
+            Works = CampWorksRows.Public(root: root),
         };
         return (root.Snapshot, JsonSerializer.SerializeToElement(value: data));
     }

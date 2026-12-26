@@ -65,7 +65,10 @@ public sealed class CampTerritoryTests
                 })).Message.ShouldBe(expected: "RUN_WORLD_EDGES");
     }
 
-    /// <summary>A production start seeds DT-09 portals, clearings and unbuilt sites with derived barriers.</summary>
+    /// <summary>
+    /// A production start seeds DT-09 portals, clearings, the unbuilt walls, towers and three buildings of the camp,
+    /// and the derived barriers.
+    /// </summary>
     [Fact]
     public void AuthoredCamp_ProductionStart_SeedsSitesPortalsAndClearings()
     {
@@ -83,6 +86,9 @@ public sealed class CampTerritoryTests
                     (row.id, SiteKind.Wall, row.side, row.x)),
             .. Placed(kind: "tower", ordinals: [21, 71, 151, 241]).Select(selector: row =>
                     (row.id, SiteKind.Tower, row.side, row.x)),
+            ("left.barracks.1", SiteKind.Barracks, SiteSide.Left, -6_700L),
+            ("right.sawmill.1", SiteKind.Sawmill, SiteSide.Right, 13_100L),
+            ("right.workshop.1", SiteKind.Workshop, SiteSide.Right, 6_600L),
         ];
         CampStructure[] authored = [.. root.Camp.Sites.Structures.Where(predicate: item =>
                 item.Kind != SiteKind.Main)];

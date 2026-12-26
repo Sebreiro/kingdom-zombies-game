@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -140,17 +141,58 @@ public sealed class HubResourceRetentionTests
     public void Load_EveryHubLoadSite_IsRetainedForTheSession()
     {
         InvocationExpressionSyntax[] loads = [.. RuntimeSources.Files(project: "game", folder: "inspection")
-                .SelectMany(selector: file => Parse(path: Path.Combine(path1: ProofProtocol.Root, path2: file))
-                        .DescendantNodes().OfType<InvocationExpressionSyntax>()).Where(
-                                predicate: call => call.Expression.ToString().StartsWith(value: "ResourceLoader.Load",
-                                        comparisonType: StringComparison.Ordinal)
-                                        || call.Expression.ToString().StartsWith(value: "GD.Load",
-                                                comparisonType: StringComparison.Ordinal))];
+                .SelectMany(selector: file => Loads(source: Parse(path: Path.Combine(path1: ProofProtocol.Root,
+                        path2: file))))];
         loads.Length.ShouldBe(expected: 26);
         loads.Where(predicate: call => !Retained(load: call)).Select(selector: Site).ShouldBeEmpty();
         loads.Where(predicate: call => Site(load: call) is "WorldPreview.Attach ResourceLoader.Load<Texture2D>").Select(
                 selector: call => call.ArgumentList.Arguments.Single().Expression.ToString()).ShouldBe(
                         expected: ["\"res://assets/world/environment.png\"", "\"res://assets/effects/effects.png\""]);
+    }
+
+    /// <summary>
+    /// The hub builds the real camp window of the game, so it also uses classes outside its own folder. Every load in
+    /// each class that the hub can reach, directly or through other classes, is retained in the same way. A new load
+    /// there, or a new class with a load that the hub begins to use, fails here until it is retained too.
+    /// </summary>
+    [Fact]
+    public void Load_GameClassesThatTheHubUses_AreRetainedForTheSession()
+    {
+        var sources = RuntimeSources.Files(project: "game", folder: "").ToDictionary(keySelector: file => file,
+                elementSelector: file => Parse(path: Path.Combine(path1: ProofProtocol.Root, path2: file)),
+                comparer: StringComparer.Ordinal);
+        ILookup<string, string> declared = sources.SelectMany(selector: source => source.Value.DescendantNodes()
+                .OfType<BaseTypeDeclarationSyntax>().Where(predicate: type => type.Parent
+                        is BaseNamespaceDeclarationSyntax).Select(selector: type => (type.Identifier.ValueText,
+                                source.Key))).ToLookup(keySelector: type => type.ValueText,
+                                        elementSelector: type => type.Key, comparer: StringComparer.Ordinal);
+        string[] hub = [.. RuntimeSources.Files(project: "game", folder: "inspection")];
+        HashSet<string> reached = hub.ToHashSet(comparer: StringComparer.Ordinal);
+        var open = new Queue<string>(collection: hub);
+        while (open.TryDequeue(result: out string? file))
+        {
+            foreach (string used in sources[file].DescendantTokens().Where(predicate: token => token.IsKind(
+                    kind: SyntaxKind.IdentifierToken)).Select(selector: token => token.ValueText).Distinct(
+                            comparer: StringComparer.Ordinal).SelectMany(selector: name => declared[name]))
+            {
+                if (reached.Add(item: used))
+                {
+                    open.Enqueue(item: used);
+                }
+            }
+        }
+
+        InvocationExpressionSyntax[] loads = [.. reached.Except(second: hub, comparer: StringComparer.Ordinal)
+                .Order(comparer: StringComparer.Ordinal).SelectMany(selector: file => Loads(source: sources[file]))];
+        loads.Select(selector: Site).ShouldBe(expected:
+        [
+            "CampaignArt.Load ResourceLoader.Load<Texture2D>",
+            "FoundationInventoryArt.FoundationInventoryArt ResourceLoader.Load<Theme>",
+            "FoundationInventoryArt.FoundationInventoryArt ResourceLoader.Load<Texture2D>",
+            "FoundationInventoryArt.Region ResourceLoader.Load<Texture2D>",
+            "InventoryPaneFigure.Build ResourceLoader.Load<PackedScene>",
+        ]);
+        loads.Where(predicate: call => !Retained(load: call)).Select(selector: Site).ShouldBeEmpty();
     }
 
     /// <summary>The hub opens its session before any selection can load and closes it on leaving the tree.</summary>
@@ -221,6 +263,16 @@ public sealed class HubResourceRetentionTests
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
+    }
+
+    /// <summary>Lists the calls that load a resource, in the order of the source.</summary>
+    private static IEnumerable<InvocationExpressionSyntax> Loads(SyntaxNode source)
+    {
+        return source.DescendantNodes().OfType<InvocationExpressionSyntax>().Where(predicate: call =>
+                call.Expression.ToString().StartsWith(value: "ResourceLoader.Load",
+                        comparisonType: StringComparison.Ordinal)
+                        || call.Expression.ToString().StartsWith(value: "GD.Load",
+                                comparisonType: StringComparison.Ordinal));
     }
 
     private static bool Retained(InvocationExpressionSyntax load)

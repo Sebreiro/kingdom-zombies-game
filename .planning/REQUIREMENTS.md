@@ -87,7 +87,7 @@ Under the 2026-11-23 amendment Phase 11 owns the [Phase 1 certification handoff]
 
 Source: Spec §§2, 4; A-01, A-23.
 
-- [x] **CHAR-01**: Players start with eight total recruited survivors and one configured starting kit, independent of the number of connected players.
+- [x] **CHAR-01**: Players start with eight total recruited survivors and one configured starting kit, independent of the number of connected players. *(Amended 2026-12-23, quick task 261223-m4l, [specification 17.9](../specs/0.1/initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l): six survivors in the place of eight.)*
 - [x] **CHAR-02**: Players can walk, sprint, jump, and control airborne movement under configured movement and stamina rules.
 - [x] **CHAR-03**: Players can observe action stamina costs and natural recovery, with insufficient stamina preventing the relevant action.
 - [x] **CHAR-04**: Players can recover health naturally only under configured safe-camp conditions.
@@ -165,19 +165,19 @@ Source: Spec §6; A-28–A-30.
 Source: Spec §§6.4, 7.1–7.3; A-06, A-10–A-16, A-26, A-28.
 
 - [x] **NPC-01**: Players can buy recruits only at the main building, receiving the basic outfit without replenishing money, food, weapons, or starting supplies.
-- [x] **NPC-02**: Recruitment obeys separate fireside and total-population limits, completed-tier capacity, and non-destructive temporary-control overflow rules.
+- [x] **NPC-02**: Recruitment obeys separate fireside and total-population limits, completed-tier capacity, and non-destructive temporary-control overflow rules. *(Amended 2026-12-23, quick task 261223-m4l, [specification 17.9](../specs/0.1/initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l): one limit by places, 6 / 8 / 10 of the main building and 10 / 20 / 30 of a barracks, in the place of the separate fireside limit. The total limit of 100 stays as an upper bound.)*
 - [x] **NPC-03**: Players can assign gatherer, hunter, melee-warrior, and warrior-archer roles to living uncontrolled NPCs returned to the main building, with specified costs, same-role behavior, cargo/obsolete-gear deposit before new duties, and visible missing-equipment waiting.
 - [x] **NPC-04**: NPCs safely acquire and upgrade real equipment from the stash while preserving replaced gear and container contents.
 - [x] **NPC-05**: NPCs restock actual food/ammunition and safely stow or drop unusable gear without creating or deleting items.
 - [x] **NPC-06**: Every civilian job may work outside camp in reachable, zombie-clear daylight territory; civilians abandon unsafe work and flee with cargo, fight only when escape is blocked, and retreat from exterior work at night.
-- [x] **NPC-07**: Unassigned workers alone automatically select and perform shared paid construction, repair, and clearing under configured priorities; replacement builders preserve the same payment and completed progress.
+- [x] **NPC-07**: Unassigned workers alone automatically select and perform shared paid construction, repair, and clearing under configured priorities; replacement builders preserve the same payment and completed progress. *(Amended 2026-12-23, quick task 261223-m4l, [specification 17.9](../specs/0.1/initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l): only survivors with the worker job and a hammer do this work, not the unassigned ones.)*
 - [x] **NPC-08**: Eligible non-busy ordinary NPCs can reserve, collect, and deliver loot within capacity while retaining their role; carrier death leaves cargo on the carrier's corpse.
 
 ### Structures and paid work
 
 Source: Spec §8; A-17–A-21.
 
-- [x] **BUILD-01**: Players can pay workers to clear required trees and unlock reachable building sites without producing a wood resource.
+- [x] **BUILD-01**: Players can pay workers to clear required trees and unlock reachable building sites without producing a wood resource. *(Amended 2026-12-23, quick task 261223-m4l, [specification 17.9](../specs/0.1/initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l): clearing still gives no wood; the wood resource comes from the sawmill and from foraging. Barracks, sawmill and workshop stand on their own fixed sites.)*
 - [x] **BUILD-02**: Players can build and upgrade the main building, walls, and towers through three tiers with completed-main-tier prerequisites.
 - [x] **BUILD-03**: Accepted work orders commit once, preserve progress on interruption, and supply no completed benefits while a new frame remains unfinished.
 - [x] **BUILD-04**: An old tier remains functional during an upgrade; valid construction, rebuild, and upgrade completion restores full destination-tier health at the original price/work quantity, while destruction retains the specified last-completed-tier behavior.
@@ -281,7 +281,7 @@ Future platform work acknowledged by the specification; no delivery date or next
 | Firearms, crossbows, shields, parries, rolls, mounts | The specified melee/bow combat scope excludes these. |
 | Classes, experience levels, skill trees | Progression is camp, equipment, and wave progression. |
 | Hunger, thirst, infection, detailed injuries, aging, reproduction | The specified survival model excludes these systems. |
-| Crafting, raw materials, rags, cooking, equipment shops/repair | The economy uses physical money, food sales, paid work, and real loot. |
+| Crafting, raw materials, rags, cooking, equipment shops/repair | The economy uses physical money, food sales, paid work, and real loot. *(Amended 2026-12-23, quick task 261223-m4l, [specification 17.9](../specs/0.1/initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l): wood and the products of the workshop are part of the game. The rest of this row stays excluded.)* |
 | Recoverable fired arrows and gameplay acid | Arrows are spent; acid effects are cosmetic. |
 | Tutorial, voice acting, additional shipped locales | Required labels, feedback, controls reference, effects/ambience, ambient music (specification 17.5), and English translation-ready text remain in scope. |
 | In-game balance editor and live reload | Designers edit documented files applied on start/load. |
@@ -539,4 +539,5 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 *Updated 2026-11-30: Phase 6 verification passed; its 29 requirements (CHAR-01–CHAR-06, INV-01–INV-13, COMBAT-01/02/03/05/06/08, RUN-01–RUN-04) are complete. INV-14 filtering stays with Phase 12.*
 *Updated 2026-12-07: the Phase 7 close-out marks NPC-01, NPC-02 and NPC-06 Complete with the 07-VERIFICATION evidence (its open item 3).*
 *Amended 2026-12-22: ZOMB-04, ZOMB-05, ZOMB-06, ZOMB-07 and ARMY-02 follow the creator decisions D-01 to D-06 and D-08 (specification amendment "Zombie campaign rules"). Their owner and status are unchanged.*
+*Updated 2026-12-25: quick task 261223-m4l adds notes to CHAR-01, NPC-02, NPC-07 and BUILD-01 ([specification 17.9](../specs/0.1/initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l)). No requirement ID, owner or status changed.*
 *Updated 2026-12-26: the Phase 8 verification found evidence for each of its 19 requirements (WORLD-01–WORLD-03, ZOMB-01–ZOMB-08, COMBAT-04, COMBAT-07, ARMY-01–ARMY-03, RUN-05–RUN-07), so they are complete. The phase itself is not complete yet: its verification has the status `human_needed`.*

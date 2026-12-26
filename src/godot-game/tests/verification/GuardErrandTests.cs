@@ -9,6 +9,7 @@ using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
@@ -389,6 +390,40 @@ public sealed class GuardErrandTests
         Leaves(session: near, seconds: 1).ShouldBeEmpty();
         CampReservesTests.Activity(session: near, survivorId: First).Kind.ShouldBe(
                 expected: CampActivityKind.Defending);
+    }
+
+    /// <summary>
+    /// A guard on the walk that only makes room is away from its post. So the other guard of its side stays, and a
+    /// guard of the other side may still leave. With goods for the stash it is a hauler, and no other guard waits for
+    /// it.
+    /// </summary>
+    [Fact]
+    public void Errand_GuardThatMakesRoom_KeepsTheOtherGuardOfItsSide()
+    {
+        const string Right = "survivor-04";
+        FoundationSession session = Posted(wall: false, stash: Stack(id: Bat, quantity: 1));
+        Guard(session: session, id: First, arrows: null, food: true);
+        Guard(session: session, id: Second, arrows: null, food: true);
+        Guard(session: session, id: Right, arrows: null, food: true, x: CampRolesTests.RightRefuge);
+        WarriorAllocationTests.Rows(session: session, sides:
+                [(First, SiteSide.Left), (Second, SiteSide.Left), (Right, SiteSide.Right)]);
+        long club = session.Inventory.CarriedBy(survivorId: First).First(predicate: item => CampSafetyTests.Same(
+                left: item.DefinitionId, right: CampEquipmentTests.Club)).Id;
+        foreach ((int stage, bool leaves) in new[] { (1, true), (RoomWalk.Stage, false) })
+        {
+            RunPublication root = CampReservesTests.Root(session: session);
+            var walk = new CampActivity(survivorId: First, kind: CampActivityKind.Hauling, targetId: RunWorld.StashId,
+                    stage: stage, reason: null, cargo: [club], decidedAt: null);
+            CampBundle bundle = RunCampPolicy.Of(root: root).WithCamp(camp: root.Camp.WithPeople(
+                    people: root.Camp.People.WithActivity(activity: walk)));
+            var context = new CampPolicyContext(candidate: bundle, interval: new CampInterval(
+                    previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds + 250,
+                    definitions: root.Definitions, campaign: root.Campaign), night: false, nightfallAt: null);
+            GuardErrand.MayLeave(context: context, survivor: CampReservesTests.Survivor(session: session,
+                    id: Second)).ShouldBe(expected: leaves);
+            GuardErrand.MayLeave(context: context, survivor: CampReservesTests.Survivor(session: session,
+                    id: Right)).ShouldBeTrue();
+        }
     }
 
     /// <summary>

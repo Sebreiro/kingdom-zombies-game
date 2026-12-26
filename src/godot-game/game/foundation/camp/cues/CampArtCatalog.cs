@@ -40,10 +40,17 @@ internal sealed class CampArtCatalog
     internal required CampArtModel Model { get; init; }
 
     /// <summary>
+    /// Gets or sets the pictures of the barracks, the sawmill and the workshop with the two times of the presentation
+    /// block of buildings.json, or null in a catalog that was built without the pack camp-buildings.
+    /// </summary>
+    internal CampBuildingArt? Buildings { get; set; }
+
+    /// <summary>
     /// Chooses the part a Sites row draws (B-11): a site marker while Unbuilt, the target tier's frame or its
     /// damaged frame below newFrameMaxHealthFraction, the tier part by health fraction with the scaffold during an
     /// Upgrade or Repair, the ruin or defeated part of the reported tier, and the marker for a Destroyed Tier 0. A
     /// wall or tower on the left side is mirrored in every state, so it looks away from the camp like the right one.
+    /// A barracks, a sawmill or a workshop draws the part that <see cref="Buildings"/> chooses.
     /// </summary>
     internal CampArtPart? Structure(CampCueSite site)
     {
@@ -66,7 +73,7 @@ internal sealed class CampArtCatalog
 
         if (site.Kind is not ("Wall" or "Tower"))
         {
-            return null;
+            return Buildings?.Structure(site: site);
         }
 
         string kind = site.Kind.ToLowerInvariant();
@@ -134,18 +141,19 @@ internal sealed class CampArtCatalog
 
     /// <summary>
     /// Gets the host's work reach of a structure in subunits (RunCampSites.ReachSubunits): the inventory.json
-    /// mainBuildingUnits stash range for the main building, a wall's or tower's map.json interactionRadius, and
-    /// 3 u for a structure the parsed documents do not author.
+    /// mainBuildingUnits stash range for the main building, a wall's or tower's map.json interactionRadius, a
+    /// building site's buildings.json interactionRadius, and the local range (inventory.json npcUnits) for a
+    /// structure that no parsed document authors. A catalog that was parsed without inventory.json has no value for
+    /// the first and the last case and throws CAMP_CUE_ART, so a wrong pose cannot hide a missing document.
     /// </summary>
     internal long StructureReach(string? id, bool main)
     {
-        if (main)
+        if (!main && id is not null && StructureReaches.TryGetValue(key: id, value: out long reach))
         {
-            return MainReach;
+            return reach;
         }
 
-        return id is not null && StructureReaches.TryGetValue(key: id, value: out long reach) ? reach
-                : ReachSubunits;
+        return (main ? Model.MainReach : Model.LocalReach) ?? throw Fail(code: ArtCode, detail: "inventory");
     }
 
     /// <summary>Gets a plant's interaction radius in subunits (map.json, default 3 u).</summary>
@@ -195,10 +203,10 @@ internal sealed class CampArtCatalog
                 seconds: seconds);
     }
 
-    /// <summary>Gets a tree's falling rotation and seconds (falling-left for trees left of the centre).</summary>
+    /// <summary>Gets a tree's falling rotation and seconds; it falls away from its neighbour.</summary>
     internal (double Rotation, double Seconds) Fall(CampArtTree tree)
     {
-        (bool _, bool _, double rotation, double seconds) = States[tree.Offset < 0 ? "falling-left"
+        (bool _, bool _, double rotation, double seconds) = States[tree.FallsLeft ? "falling-left"
                 : "falling-right"];
         return (rotation, seconds);
     }
@@ -399,7 +407,6 @@ internal sealed class CampArtCatalog
     private Dictionary<string, (int X, int Y)> Pivots => Model.Pivots;
     private string? PortalRuin => Model.PortalRuin;
     private double FrameDamagedBelow => Model.FrameDamagedBelow;
-    private long MainReach => Model.MainReach;
     private Dictionary<string, (decimal X, long? Moved)> Animals => _memory.Animals;
 
     private long Interval(int tier, string slot)

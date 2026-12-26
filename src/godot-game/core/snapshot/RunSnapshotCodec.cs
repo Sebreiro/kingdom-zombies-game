@@ -21,7 +21,8 @@ namespace KingdomZombies.Core.Snapshot;
 /// <see cref="SnapshotPopulationRecords"/>, <see cref="SnapshotInventoryRecords"/> and
 /// <see cref="SnapshotCombatRecords"/>. The population and shared checks live in
 /// <see cref="SnapshotPopulationValidation"/>, the loot, combat, succession and receipt checks in
-/// <see cref="SnapshotHistoryValidation"/>.
+/// <see cref="SnapshotHistoryValidation"/>. Version 2 is the first one with the camp buildings of amendment 17.9 and
+/// with the campaign; a document of any other version is refused, and none is converted.
 /// </summary>
 internal static class RunSnapshotCodec
 {
@@ -103,7 +104,7 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private const int Version = 1;
+    private const int Version = 2;
     private static readonly JsonSerializerOptions _options = new()
     {
         AllowDuplicateProperties = false,

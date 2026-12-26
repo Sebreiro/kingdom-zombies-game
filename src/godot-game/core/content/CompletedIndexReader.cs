@@ -200,6 +200,7 @@ internal static class CompletedIndexReader
     {
         return path switch
         {
+            "content/config/buildings.json" => true,
             "content/config/combat.json" => true,
             "content/config/food-wildlife.json" => true,
             "content/config/inventory.json" => true,
@@ -218,6 +219,7 @@ internal static class CompletedIndexReader
             "content/config/zombie-loot.json" => true,
             "content/config/zombie-progression.json" => true,
             "content/config/zombies.json" => true,
+            "content/schema/fields-buildings.json" => true,
             "content/schema/fields-economy.json" => true,
             "content/schema/fields-world.json" => true,
             "content/schema/fields-zombies.json" => true,
@@ -334,6 +336,7 @@ internal static class CompletedIndexReader
     {
         return path switch
         {
+            "content/config/buildings.json" => "buildings",
             "content/config/combat.json" => "DT-05",
             "content/config/food-wildlife.json" => "DT-08",
             "content/config/inventory.json" => "DT-06",
@@ -352,6 +355,7 @@ internal static class CompletedIndexReader
             "content/config/zombie-loot.json" => "DT-13",
             "content/config/zombie-progression.json" => "DT-14",
             "content/config/zombies.json" => "DT-12",
+            "content/schema/fields-buildings.json" => "fields-buildings",
             "content/schema/fields-economy.json" => "fields-economy",
             "content/schema/fields-foundation.json" => "fields-foundation",
             "content/schema/fields-items-combat.json" => "fields-items-combat",
@@ -385,6 +389,7 @@ internal static class CompletedIndexReader
             "content/packs/bodies-b.json" => "bodies-b",
             "content/packs/bodies-c.json" => "bodies-c",
             "content/packs/camp-access.json" => "camp-access",
+            "content/packs/camp-buildings.json" => "camp-buildings",
             "content/packs/common.json" => "common",
             "content/packs/compatibility.json" => "compatibility",
             "content/packs/corpses-wildlife.json" => "corpses-wildlife",
@@ -394,6 +399,7 @@ internal static class CompletedIndexReader
             "content/packs/guards.json" => "guards",
             "content/packs/items-01-10.json" => "items-01-10",
             "content/packs/items-11-24.json" => "items-11-24",
+            "content/packs/items-25-29.json" => "items-25-29",
             "content/packs/main-buildings.json" => "main-buildings",
             "content/packs/player-identities.json" => "player-identities",
             "content/packs/scale-pilot.json" => "scale-pilot",

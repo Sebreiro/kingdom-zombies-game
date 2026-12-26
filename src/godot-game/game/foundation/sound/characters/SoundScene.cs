@@ -20,6 +20,9 @@ internal sealed record SoundScene
 
     internal SoundTerrain Terrain { get; init; } = SoundTerrain.Soil;
 
+    /// <summary>Gets what the camp at work does: the bell, the saws and the benches.</summary>
+    internal SoundCampWorld Camp { get; init; } = SoundCampWorld.None;
+
     /// <summary>Gets a steady clock in milliseconds; delays and repeats run on it, because a guest's run time moves
     /// in steps.</summary>
     internal required double Now { get; init; }

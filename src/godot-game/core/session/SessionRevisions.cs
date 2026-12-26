@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Works;
 using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Campaign.Army;
 using KingdomZombies.Core.Campaign.Zombies;
@@ -111,6 +112,8 @@ internal sealed class SessionRevisions
                     now: current.ElapsedMilliseconds);
             var settledCamp = RunCamp.Reconcile(camp: frame.Candidate.Camp, population: settled,
                     inventory: items, world: settledWorld);
+            settled = CampShelter.Settle(population: settled, camp: settledCamp, inventory: items,
+                    world: settledWorld, definitions: current.Definitions);
 
             var snapshot = new FoundationSnapshot(sessionId: current.Snapshot.SessionId,
                     revision: checked(current.Snapshot.Revision + 1), participants: assigned.Participants);
@@ -127,6 +130,15 @@ internal sealed class SessionRevisions
         }
     }
 
+    /// <summary>
+    /// Gives the session an empty memory of the camp trials. Each run that replaces the current one needs it: a saved
+    /// run can bring other rules for the same things (<see cref="RunSavedLayout"/>) and an earlier clock.
+    /// </summary>
+    internal void ForgetTrials()
+    {
+        _trials = new CampTrials();
+    }
+
     internal static bool ValidInventory(RunPublication current, RunInventory candidate, RunPopulation population)
     {
         return RunInventoryRules.KeepsIdentities(current: current.Inventory, candidate: candidate)
@@ -138,20 +150,23 @@ internal sealed class SessionRevisions
 
     /// <summary>
     /// Gets the interval of a step with the campaign of the current root. A command uses the current time, so its
-    /// interval is empty.
+    /// interval is empty. Without a memory of the trials every trial runs.
     /// </summary>
-    internal static CampInterval TickInterval(RunPublication current, long now)
+    internal static CampInterval TickInterval(RunPublication current, long now, CampTrials? trials = null)
     {
         return new CampInterval(previous: current.ElapsedMilliseconds, now: now, definitions: current.Definitions,
-                campaign: current.Campaign);
+                campaign: current.Campaign, trials: trials);
     }
 
     private readonly FoundationSession _owner;
+
+    /// <summary>The memory of the camp trials of the current run. It changes no decision and is not saved.</summary>
+    private CampTrials _trials = new();
     private Lock Gate => _owner.Gate;
     private Dictionary<string, (long generation, FoundationHeldIntent intent)> Intents => _owner.Intents;
     private RunPublication Publication { get => _owner.Publication; set => _owner.Publication = value; }
 
-    private static RunPublication FinishStep(RunPublication current, FoundationSnapshot snapshot,
+    private RunPublication FinishStep(RunPublication current, FoundationSnapshot snapshot,
             ProjectileFrame flight, long elapsed)
     {
         RunInventory inventory = flight.Inventory;
@@ -165,7 +180,7 @@ internal sealed class SessionRevisions
             inventory = RunQuickReferences.Invalidate(inventory: inventory, definitions: current.Definitions);
         }
 
-        CampInterval interval = TickInterval(current: current, now: elapsed);
+        CampInterval interval = TickInterval(current: current, now: elapsed, trials: _trials);
         (CampBundle ticked, LootState acted) = AdvanceCamp(current: current, snapshot: snapshot,
                 flight: flight, inventory: inventory, interval: interval);
         CampaignFrame frame = RunCampaign.Settle(moment: new CampaignMoment(previous: current, interval: interval,
@@ -194,6 +209,8 @@ internal sealed class SessionRevisions
         population = RunPosture.Settle(population: assigned.Population, inventory: tick.Inventory, now: elapsed);
         var camp = RunCamp.Reconcile(camp: tick.Camp, population: population, inventory: tick.Inventory,
                 world: world);
+        population = CampShelter.Settle(population: population, camp: camp, inventory: tick.Inventory,
+                world: world, definitions: current.Definitions);
         return new RunPublication(snapshot: snapshot, world: world, elapsedMilliseconds: elapsed,
                 definitions: current.Definitions, population: population, inventory: tick.Inventory,
                 combat: tick.Combat, loot: loot, succession: assigned.State, camp: camp, campaign: released);

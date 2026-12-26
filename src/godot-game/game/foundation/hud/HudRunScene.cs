@@ -119,6 +119,36 @@ internal sealed class HudRunScene : IDisposable
         }
     }
 
+    /// <summary>
+    /// Builds the HUD if it is not there yet. It stays hidden, so a part that also shows without the HUD can call it.
+    /// </summary>
+    internal void Build()
+    {
+        _gateway.RequireThread();
+        if (_panel is not null)
+        {
+            return;
+        }
+
+        _art = new FoundationInventoryArt(gateway: _gateway);
+        _panel = new Control
+        {
+            Name = "RunHud",
+            Theme = _art.Theme,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            ZIndex = HudPaneCover.HudLayer,
+            Visible = false
+        };
+        _root.AddChild(node: _panel);
+        _panel.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
+        PaneVitals.BuildVitals(parent: _panel);
+        PaneActions.BuildActions(parent: _panel);
+        BuildDamage();
+        PaneCover.BuildCover(panel: _panel, theme: _art.Theme);
+        DressHint(theme: _art.Theme);
+        DressRoster(theme: _art.Theme);
+    }
+
     internal string SprintNotice(HudState state)
     {
         if (!StringComparer.Ordinal.Equals(x: _previousSprint, y: state.SprintBlock))
@@ -165,14 +195,13 @@ internal sealed class HudRunScene : IDisposable
         return label;
     }
 
-    /// <summary>A text without a box: a thin dark shadow keeps it readable over a bright sky.</summary>
+    /// <summary>A text without a box: a dark outline keeps it readable over bright leaves and a bright sky.</summary>
     internal Label OpenText(Control parent, string name, Rect2 at)
     {
         _gateway.RequireThread();
         Label label = Text(parent: parent, name: name, at: at);
-        label.AddThemeColorOverride(name: "font_shadow_color", color: Colors.Black with { A = 0.85f });
-        label.AddThemeConstantOverride(name: "shadow_offset_x", constant: 1);
-        label.AddThemeConstantOverride(name: "shadow_offset_y", constant: 1);
+        label.AddThemeColorOverride(name: "font_outline_color", color: StylePalette.EmptySlot);
+        label.AddThemeConstantOverride(name: "outline_size", constant: 5);
         return label;
     }
 
@@ -256,32 +285,6 @@ internal sealed class HudRunScene : IDisposable
         {
             _damage.Visible = false;
         }
-    }
-
-    private void Build()
-    {
-        _gateway.RequireThread();
-        if (_panel is not null)
-        {
-            return;
-        }
-
-        _art = new FoundationInventoryArt(gateway: _gateway);
-        _panel = new Control
-        {
-            Name = "RunHud",
-            Theme = _art.Theme,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            ZIndex = HudPaneCover.HudLayer
-        };
-        _root.AddChild(node: _panel);
-        _panel.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
-        PaneVitals.BuildVitals(parent: _panel);
-        PaneActions.BuildActions(parent: _panel);
-        BuildDamage();
-        PaneCover.BuildCover(panel: _panel, theme: _art.Theme);
-        DressHint(theme: _art.Theme);
-        DressRoster(theme: _art.Theme);
     }
 
     /// <summary>

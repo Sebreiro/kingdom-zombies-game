@@ -2,6 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Content;
@@ -83,12 +84,16 @@ internal static class AssaultProgress
                 comparer: StringComparer.Ordinal));
     }
 
-    /// <summary>Gets the activity row of a survivor with another kind and target. Its cargo stays with it.</summary>
+    /// <summary>
+    /// Gets the activity row of a survivor with another kind and target. Its cargo stays with it. The list of a
+    /// <see cref="RoomWalk"/> does not: it names own things and no goods, and it holds only for that walk.
+    /// </summary>
     internal static CampActivity Record(string survivorId, CampActivity? activity, CampActivityKind kind,
             string? targetId)
     {
         return new CampActivity(survivorId: survivorId, kind: kind, targetId: targetId, stage: 0, reason: null,
-                cargo: activity?.Cargo ?? [], decidedAt: activity?.DecidedAt);
+                cargo: activity is null || RoomWalk.Is(activity: activity) ? [] : activity.Cargo,
+                decidedAt: activity?.DecidedAt);
     }
 
     /// <summary>

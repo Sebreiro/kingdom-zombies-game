@@ -3,7 +3,7 @@ using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Actions;
-using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
@@ -12,7 +12,10 @@ using Xunit;
 
 namespace KingdomZombies.Verification.Tests;
 
-/// <summary>Proves the paid job change at the main building: presence, destination prices and live reasons.</summary>
+/// <summary>
+/// Proves the job change that a player buys at the main building: the price of the new job, a free way back to no
+/// job, survivors anywhere, and the live reasons.
+/// </summary>
 [Trait("Tier", "1")]
 public sealed class CampRoleChangeTests
 {
@@ -40,18 +43,22 @@ public sealed class CampRoleChangeTests
         after.Camp.People.Activities.ShouldBe(expected: before.Camp.People.Activities);
     }
 
-    /// <summary>Each configured role charges its own price, and missing role equipment never blocks it.</summary>
+    /// <summary>Each of the eight jobs charges its own price, and no missing tool blocks a job.</summary>
     [Fact]
     public void RoleChange_DefaultPrices_MatchConfiguredRoles()
     {
         FoundationSession session = CampRecruitTests.Start();
+        CampCrew.Building(session: session, kind: SiteKind.Sawmill);
+        CampCrew.Building(session: session, kind: SiteKind.Workshop);
+        CampRolesTests.Withdraw(session: session, definitions: ["IT-25", "IT-26"]);
         _ = CampRecruitTests.Fund(session: session, amount: 100);
         long next = session.Inventory.NextItemId;
         long sequence = 0;
         long carried = 100;
         foreach ((string role, int price) in new[]
         {
-            ("gatherer", 8), ("hunter", 15), ("melee-warrior", 15), ("warrior-archer", 15), ("unassigned", 5),
+            ("gatherer", 8), ("hunter", 15), ("melee-warrior", 15), ("warrior-archer", 15), ("worker", 8),
+            ("lumberjack", 10), ("workshop-master", 12), ("unassigned", 0),
         })
         {
             Role(session: session, sequence: ++sequence, survivor: "survivor-03", role: role, price: price)
@@ -62,40 +69,103 @@ public sealed class CampRoleChangeTests
         }
 
         session.Inventory.NextItemId.ShouldBe(expected: next);
-        carried.ShouldBe(expected: 42);
+        carried.ShouldBe(expected: 17);
     }
 
-    /// <summary>Selecting the current job is free and has no effect; its row reads NotEligible at price 0.</summary>
+    /// <summary>
+    /// A change to no job costs nothing and adds no payment. No limit refuses it, also in a camp with more people
+    /// than places.
+    /// </summary>
+    [Fact]
+    public void RoleChange_ToUnemployed_IsFreeAndNeverFull()
+    {
+        FoundationSession session = CampRecruitTests.Start();
+        CampRecruitTests.Assign(session: session, role: "gatherer", ids: "survivor-04");
+        CampRecruitTests.Grow(session: session, count: 2, role: "unassigned");
+        _ = CampRecruitTests.Fund(session: session, amount: 25);
+        RunPublication before = CampRecruitTests.Root(session: session);
+        Role(session: session, sequence: 1, survivor: "survivor-04", role: "unassigned", price: 5)
+                .ShouldBe(expected: (CampActionStatus.StaleQuote, false));
+        CampRecruitTests.Root(session: session).ShouldBeSameAs(expected: before);
+        Role(session: session, sequence: 2, survivor: "survivor-04", role: "unassigned", price: 0)
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
+        RunPublication after = CampRecruitTests.Root(session: session);
+        SurvivorsMeleeTests.Survivor(session: session, id: "survivor-04").Role.ShouldBe(expected: "unassigned");
+        CampRecruitTests.NewEvents(before: before, after: after).ShouldBe(expected:
+                [(CampEventKind.JobAssigned, "survivor-04")]);
+        after.Inventory.ShouldBeSameAs(expected: before.Inventory);
+    }
+
+    /// <summary>The place of the survivor does not matter: only the buyer has to be at the main building.</summary>
+    [Fact]
+    public void RoleChange_FarSurvivor_IsAccepted()
+    {
+        FoundationSession session = CampRecruitTests.Start();
+        CampRecruitTests.Place(session: session, id: "survivor-03", position: Away);
+        _ = CampRecruitTests.Fund(session: session, amount: 8);
+        Role(session: session, sequence: 1, survivor: "survivor-03", role: "gatherer", price: 8)
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
+        RunSurvivor far = SurvivorsMeleeTests.Survivor(session: session, id: "survivor-03");
+        (far.Role, far.PositionSubunits).ShouldBe(expected: ("gatherer", Away));
+        CampPaymentTests.Carried(session: session).ShouldBe(expected: 0);
+    }
+
+    /// <summary>
+    /// The job of a building takes as many people as its building has places: none without the building, two with a
+    /// sawmill of level 1. Who leaves the job frees the place.
+    /// </summary>
+    [Fact]
+    public void RoleChange_BuildingJob_IsFullAtTheLimitOfItsBuilding()
+    {
+        FoundationSession session = CampRecruitTests.Start();
+        _ = CampRecruitTests.Fund(session: session, amount: 100);
+        Lumberjack(session: session, sequence: 1, survivor: "survivor-02").ShouldBe(expected: CampActionStatus.JobFull);
+        CampCrew.Building(session: session, kind: SiteKind.Sawmill);
+        Lumberjack(session: session, sequence: 2, survivor: "survivor-02").ShouldBe(
+                expected: CampActionStatus.Accepted);
+        Lumberjack(session: session, sequence: 3, survivor: "survivor-03").ShouldBe(
+                expected: CampActionStatus.Accepted);
+        Lumberjack(session: session, sequence: 4, survivor: "survivor-04").ShouldBe(expected: CampActionStatus.JobFull);
+        CampPaymentTests.Carried(session: session).ShouldBe(expected: 80);
+        Role(session: session, sequence: 5, survivor: "survivor-02", role: "unassigned", price: 0)
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
+        Lumberjack(session: session, sequence: 6, survivor: "survivor-04").ShouldBe(
+                expected: CampActionStatus.Accepted);
+    }
+
+    /// <summary>
+    /// A change to the job that the survivor has is refused at any price. The row of that job is NotEligible and
+    /// still shows the price of the job.
+    /// </summary>
     [Fact]
     public void RoleChange_SameRole_ChargesNothing()
     {
         FoundationSession session = CampRecruitTests.Start();
+        CampRecruitTests.Assign(session: session, role: "gatherer", ids: "survivor-04");
         _ = CampRecruitTests.Fund(session: session, amount: 10);
         RunPublication root = CampRecruitTests.Root(session: session);
-        Role(session: session, sequence: 1, survivor: "survivor-03", role: "unassigned", price: 5)
+        Role(session: session, sequence: 1, survivor: "survivor-04", role: "gatherer", price: 8)
                 .ShouldBe(expected: (CampActionStatus.NotEligible, false));
         Role(session: session, sequence: 2, survivor: "survivor-03", role: "unassigned", price: 0)
                 .ShouldBe(expected: (CampActionStatus.NotEligible, false));
         CampRecruitTests.Root(session: session).ShouldBeSameAs(expected: root);
         CampPaymentTests.Carried(session: session).ShouldBe(expected: 10);
-        CampActionEligibility row = Rows(session: session).Single(predicate: item =>
-                item.TargetId is "survivor-03/unassigned");
-        (row.Price, row.Status).ShouldBe(expected: ((int?)0, CampActionStatus.NotEligible));
+        CampActionEligibility[] rows = Rows(session: session);
+        Status(rows: rows, target: "survivor-03/unassigned").ShouldBe(expected: (0, CampActionStatus.NotEligible));
+        Status(rows: rows, target: "survivor-04/gatherer").ShouldBe(expected: (8, CampActionStatus.NotEligible));
     }
 
-    /// <summary>Remote, controlled, gone or hostile targets, unknown roles and away actors cost nothing.</summary>
+    /// <summary>Controlled, gone or hostile targets, unknown jobs and an actor far away cost nothing.</summary>
     [Fact]
-    public void RoleChange_RemoteControlledOrMissingTarget_RejectsWithoutCharge()
+    public void RoleChange_ControlledOrMissingTarget_RejectsWithoutCharge()
     {
         FoundationSession session = CampRecruitTests.Start();
-        CampRecruitTests.Place(session: session, id: "survivor-03", position: Away);
         CampRecruitTests.KillAlone(session: session, victim: "survivor-06");
         _ = SurvivorsDeathTests.Join(session: session);
         _ = CampRecruitTests.Fund(session: session, amount: 50);
         long sequence = 0;
         foreach ((string survivor, string role, CampActionStatus status) in new[]
         {
-            ("survivor-03", "gatherer", CampActionStatus.NotAtMainBuilding),
             ("survivor-02", "gatherer", CampActionStatus.Controlled),
             (SurvivorsMeleeTests.Owner, "gatherer", CampActionStatus.Controlled),
             ("survivor-06", "gatherer", CampActionStatus.SurvivorGone),
@@ -119,29 +189,6 @@ public sealed class CampRoleChangeTests
         CampPaymentTests.Carried(session: session).ShouldBe(expected: 50);
     }
 
-    /// <summary>A voluntary unassignment needs a fireside place; assigning an unassigned survivor frees one.</summary>
-    [Fact]
-    public void RoleChange_VoluntaryUnassignment_ChecksFireside()
-    {
-        FoundationSession session = CampRecruitTests.Start();
-        CampRecruitTests.Assign(session: session, role: "gatherer", ids: "survivor-04");
-        CampRecruitTests.Grow(session: session, count: 2, role: "unassigned");
-        _ = CampRecruitTests.Fund(session: session, amount: 25);
-        RunCampPeople.Counts(root: CampRecruitTests.Root(session: session)).Fireside.ShouldBe(expected: 8);
-        RunPublication root = CampRecruitTests.Root(session: session);
-        Role(session: session, sequence: 1, survivor: "survivor-04", role: "unassigned", price: 5)
-                .ShouldBe(expected: (CampActionStatus.FiresideFull, false));
-        CampRecruitTests.Root(session: session).ShouldBeSameAs(expected: root);
-        CampPaymentTests.Carried(session: session).ShouldBe(expected: 25);
-        Role(session: session, sequence: 2, survivor: "survivor-03", role: "hunter", price: 15)
-                .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        RunCampPeople.Counts(root: CampRecruitTests.Root(session: session)).Fireside.ShouldBe(expected: 7);
-        Role(session: session, sequence: 3, survivor: "survivor-04", role: "unassigned", price: 5)
-                .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        RunCampPeople.Counts(root: CampRecruitTests.Root(session: session)).Fireside.ShouldBe(expected: 8);
-        CampPaymentTests.Carried(session: session).ShouldBe(expected: 5);
-    }
-
     /// <summary>Malformed, invalid or stale job terms change nothing.</summary>
     [Fact]
     public void RoleChange_MalformedOrStaleTerms_ChangeNothing()
@@ -153,13 +200,18 @@ public sealed class CampRoleChangeTests
         long sequence = 0;
         foreach (string json in new[]
         {
-            """{"Survivor":"survivor-03","Role":"gatherer"}""",
-            """{"Survivor":"survivor-03","Role":"gatherer","Price":8,"Extra":0}""",
-            """{"Survivor":"survivor-03","Survivor":"survivor-04","Role":"gatherer","Price":8}""",
-            """{"Survivor":"survivor-03","Role":"gatherer","Price":8.5}""",
-            """{"Survivor":"survivor-03","Role":"gatherer","Price":"8"}""",
-            """{"Survivor":"","Role":"gatherer","Price":8}""",
-            $$"""{"Survivor":"survivor-03","Role":"{{overlong}}","Price":8}""",
+            """{"Survivor":"survivor-03","From":"unassigned","Role":"gatherer"}""",
+            """{"Survivor":"survivor-03","From":"unassigned","Role":"gatherer","Price":8,"Extra":0}""",
+            """
+            {"Survivor":"survivor-03","Survivor":"survivor-04","From":"unassigned","Role":"gatherer","Price":8}
+            """,
+            """{"Survivor":"survivor-03","Role":"gatherer","Price":8}""",
+            """{"Survivor":"survivor-03","From":"unassigned","From":"unassigned","Role":"gatherer","Price":8}""",
+            """{"Survivor":"survivor-03","From":"","Role":"gatherer","Price":8}""",
+            """{"Survivor":"survivor-03","From":"unassigned","Role":"gatherer","Price":8.5}""",
+            """{"Survivor":"survivor-03","From":"unassigned","Role":"gatherer","Price":"8"}""",
+            """{"Survivor":"","From":"unassigned","Role":"gatherer","Price":8}""",
+            $$"""{"Survivor":"survivor-03","From":"unassigned","Role":"{{overlong}}","Price":8}""",
         })
         {
             Raw(session: session, sequence: ++sequence, json: json)
@@ -168,6 +220,9 @@ public sealed class CampRoleChangeTests
 
         Role(session: session, sequence: ++sequence, survivor: "survivor-03", role: "gatherer", price: 7)
                 .ShouldBe(expected: (CampActionStatus.StaleQuote, false));
+        Raw(session: session, sequence: ++sequence, json:
+                """{"Survivor":"survivor-03","From":"hunter","Role":"gatherer","Price":8}""")
+                .ShouldBe(expected: (CampActionStatus.JobChanged, false));
         CampRecruitTests.Root(session: session).ShouldBeSameAs(expected: root);
     }
 
@@ -211,10 +266,10 @@ public sealed class CampRoleChangeTests
                 comparisonType: StringComparison.Ordinal) || id.StartsWith(value: "enemy/",
                         comparisonType: StringComparison.Ordinal))).ShouldBeFalse();
         Status(rows: rows, target: "survivor-02/gatherer").ShouldBe(expected: (8, CampActionStatus.Controlled));
-        Status(rows: rows, target: "survivor-03/hunter").ShouldBe(expected: (15, CampActionStatus.NotAtMainBuilding));
-        Status(rows: rows, target: "survivor-04/hunter").ShouldBe(expected: (0, CampActionStatus.NotEligible));
-        Status(rows: rows, target: "survivor-04/unassigned").ShouldBe(expected: (5, CampActionStatus.FiresideFull));
-        Status(rows: rows, target: "survivor-05/hunter").ShouldBe(expected: (15, CampActionStatus.InsufficientMoney));
+        Status(rows: rows, target: "survivor-03/hunter").ShouldBe(expected: (15, CampActionStatus.InsufficientMoney));
+        Status(rows: rows, target: "survivor-04/hunter").ShouldBe(expected: (15, CampActionStatus.NotEligible));
+        Status(rows: rows, target: "survivor-04/unassigned").ShouldBe(expected: (0, CampActionStatus.Accepted));
+        Status(rows: rows, target: "survivor-05/lumberjack").ShouldBe(expected: (10, CampActionStatus.JobFull));
         Status(rows: rows, target: "survivor-05/gatherer").ShouldBe(expected: (8, CampActionStatus.Accepted));
         long sequence = 0;
         foreach (CampActionEligibility row in rows.Where(predicate: item =>
@@ -240,11 +295,19 @@ public sealed class CampRoleChangeTests
         JsonElement request = JsonSerializer.SerializeToElement(value: new
         {
             Survivor = survivor,
+            From = Held(session: session, survivor: survivor),
             Role = role,
             Price = price,
         });
         return RunCampActions.Submit(session: session, controller: controller ?? SurvivorsMeleeTests.Control(),
                 sequence: sequence, kind: "camp-role", request: request);
+    }
+
+    /// <summary>Reads the job a request names as the one the client saw: the job of now.</summary>
+    internal static string Held(FoundationSession session, string survivor)
+    {
+        return session.Population.Survivors.FirstOrDefault(predicate: row =>
+                StringComparer.Ordinal.Equals(x: row.Id, y: survivor))?.Role ?? "unassigned";
     }
 
     /// <summary>Lists the local actor's camp-role eligibility rows.</summary>
@@ -258,18 +321,24 @@ public sealed class CampRoleChangeTests
     /// <summary>A position six units beyond the starting survivors, outside the 4 u main-building reach.</summary>
     private const long Away = RunPopulation.StartingPosition + 6000;
 
+    /// <summary>
+    /// Starts a camp with a far survivor, a hunter, a dead one, a guest and ten money: enough for a gatherer, too
+    /// little for a hunter. No sawmill stands.
+    /// </summary>
     private static FoundationSession Mixed()
     {
         FoundationSession session = CampRecruitTests.Start();
         CampRecruitTests.Place(session: session, id: "survivor-03", position: Away);
         CampRecruitTests.Assign(session: session, role: "hunter", ids: "survivor-04");
         CampRecruitTests.KillAlone(session: session, victim: "survivor-06");
-        CampRecruitTests.Grow(session: session, count: 4, role: "unassigned");
         _ = SurvivorsDeathTests.Join(session: session);
         _ = CampRecruitTests.Fund(session: session, amount: 10);
-        CampPeopleLimits counts = RunCampPeople.Counts(root: CampRecruitTests.Root(session: session));
-        (counts.Fireside, counts.FiresideLimit).ShouldBe(expected: (8, 8));
         return session;
+    }
+
+    private static CampActionStatus Lumberjack(FoundationSession session, long sequence, string survivor)
+    {
+        return Role(session: session, sequence: sequence, survivor: survivor, role: "lumberjack", price: 10).Item1;
     }
 
     private static (int? price, CampActionStatus status) Status(CampActionEligibility[] rows, string target)

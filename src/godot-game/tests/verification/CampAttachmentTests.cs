@@ -163,7 +163,7 @@ public sealed class CampAttachmentTests
                 .ShouldBe(expected: (CampActionStatus.SurvivorGone, false));
         CampGuardTests.Root(session: idle).ShouldBeSameAs(expected: root);
         CampPaymentTests.Carried(session: idle).ShouldBe(expected: 50);
-        RunCamp.ActionKinds.Length.ShouldBe(expected: 10);
+        RunCamp.ActionKinds.Length.ShouldBe(expected: 13);
         RunCamp.ActionKinds.Any(predicate: kind => kind.Contains(value: "guard", comparisonType:
                 StringComparison.Ordinal)).ShouldBeFalse();
         root.Population.Survivors.Any(predicate: survivor => survivor.Id is Left or Right).ShouldBeFalse();

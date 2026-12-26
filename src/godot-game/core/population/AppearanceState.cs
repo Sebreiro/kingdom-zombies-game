@@ -200,7 +200,7 @@ public sealed class AppearanceState
             "backpack" => item is "IT-23" or "IT-24",
             "belt" => item is "IT-21",
             "left" or "right" => item is "IT-02" or "IT-03" or "IT-04" or "IT-05" or "IT-06"
-                    or "IT-07" or "IT-08" or "IT-09" or "IT-10",
+                    or "IT-07" or "IT-08" or "IT-09" or "IT-10" or "IT-25" or "IT-26" or "IT-28",
             "crown" => item is "K21",
             "meat" => item is "IT-10",
             _ => false,

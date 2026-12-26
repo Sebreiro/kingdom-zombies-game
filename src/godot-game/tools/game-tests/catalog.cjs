@@ -20,16 +20,37 @@ const characterInputs = [tools + 'character-rig/', 'src/godot-game/game/assets/c
   gameContent + 'config/combat.json', gameContent + 'config/items.json',
   ...['a', 'b', 'c'].map(family => gameContent + 'packs/bodies-' + family + '.json')];
 const caseModule = name => tools + 'asset-pipeline/cases/' + name + '.cjs';
+// The data cases compare the configuration with the specification and with the field tables, and they follow its
+// references into the packs and the world documents. A body or a fit reaches them through the
+// configuration that names it.
+const dataInputs = [specificationPath, gameContent + 'schema/', gameContent + 'config/'];
+const itemPacks = ['01-10', '11-24', '25-29'].map(range => gameContent + 'packs/items-' + range + '.json');
 const liveAssetInputs = {
+  'data-foundation.cjs': [...dataInputs, ...itemPacks],
+  'data-camp.cjs': [...dataInputs, ...itemPacks, caseModule('data-foundation'), gameContent + 'world/',
+    ...['main-buildings', 'defenses', 'guards'].map(name => gameContent + 'packs/' + name + '.json')],
+  'data-campaign.cjs': [...dataInputs, ...itemPacks, caseModule('data-foundation'), gameContent + 'world/',
+    ...['effects-portals', 'ui-kit'].map(name => gameContent + 'packs/' + name + '.json'),
+    tools + 'asset-pipeline/campaign-limits.json'],
   'animation.cjs': [...characterInputs, 'src/godot-game/game/inspection/InspectionRoot.cs'],
   'bow-work.cjs': [...characterInputs, caseModule('animation'), gameContent + 'animation/bow.json'],
-  'data-campaign.cjs': [tools + 'asset-pipeline/campaign-limits.json'],
-  'ui-camp.cjs': [gameContent + 'packs/ui-camp.json', gameContent + 'packs/ui-map-warnings.json'],
+  // The hub draws real tabs and panels of the camp and the alarm sign of the HUD, so a change of one of them, of its
+  // texts, its numbers or its item drawings runs the layout case.
+  'ui-camp.cjs': [gameContent + 'packs/ui-camp.json', gameContent + 'packs/ui-map-warnings.json',
+    'src/godot-game/game/inspection/CampLayouts.cs', 'src/godot-game/game/inspection/camp/',
+    'src/godot-game/game/foundation/camp/', 'src/godot-game/game/foundation/style/',
+    'src/godot-game/game/foundation/hud/', 'src/godot-game/game/foundation/inventory/',
+    tools + 'asset-pipeline/camp-buildings.cjs', gameContent + 'text/en.json', gameContent + 'config/jobs.json',
+    gameContent + 'config/buildings.json', gameContent + 'config/structures.json',
+    gameContent + 'config/food-wildlife.json', gameContent + 'config/combat.json',
+    gameContent + 'animation/fits-a.json', 'src/godot-game/game/assets/characters/rig/icons.svg',
+    'src/godot-game/game/assets/ui/camp/last-camp.svg'],
   'ui-inventory.cjs': [gameContent + 'packs/ui-inventory.json', gameContent + 'packs/ui-legacy-stash.json'],
   'corpses.cjs': [...characterInputs, caseModule('animation'), 'src/godot-game/core/population/AppearanceState.cs',
     'src/godot-game/game/inspection/CorpsePreview.cs', 'src/godot-game/game/inspection/CrowdPreview.cs',
     'src/godot-game/game/inspection/crowd/',
     gameContent + 'packs/corpses-wildlife.json', gameContent + 'packs/player-identities.json',
+    gameContent + 'packs/items-25-29.json',
     gameContent + 'fixtures/crowds.json'],
   'text-data.cjs': [gameContent + 'packs/text-data.json', gameContent + 'packs/compatibility.json',
     gameContent + 'packs/delivery.json', 'docs/content/fields.md']

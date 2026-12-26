@@ -199,14 +199,16 @@ internal sealed record RallyOffer
     }
 
     /// <summary>
-    /// Is true for a stationed warrior that can leave now: without a player, not in a fight, and without a job change
-    /// that still owes the stash.
+    /// Is true for a stationed warrior that can leave now: without a player, not in a fight, without a job change that
+    /// still owes the stash, and not at the call of the bell. A survivor that answered the bell and then got a guard
+    /// job defends the camp until the alarm ends.
     /// </summary>
     private static bool Free(RunPublication root, string survivorId)
     {
         CampPeopleState people = root.Camp.People;
         return !root.Population.Leased(survivorId: survivorId)
-                && people.ActivityOf(survivorId: survivorId)?.Kind != CampActivityKind.Defending
+                && people.ActivityOf(survivorId: survivorId)?.Kind is not (CampActivityKind.Defending
+                        or CampActivityKind.Mustering)
                 && !RunCampPeople.Changing(state: people, survivorId: survivorId);
     }
 

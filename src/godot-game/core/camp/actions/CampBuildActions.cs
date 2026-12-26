@@ -16,9 +16,9 @@ namespace KingdomZombies.Core.Camp.Actions;
 internal static class CampBuildActions
 {
     /// <summary>
-    /// Buys a tier-1 frame at an unbuilt wall or tower site with the visible price (D-12): the frame, the paid
-    /// Construction order, its event and the payment commit in one candidate, and every block charges nothing. No
-    /// action kind cancels or refunds the order (BUILD-03).
+    /// Buys a tier-1 frame at an unbuilt site of a wall, a tower or a building with the visible price (D-12): the
+    /// frame, the paid Construction order, its event and the payment commit in one candidate, and every block charges
+    /// nothing. No action kind cancels or refunds the order (BUILD-03).
     /// </summary>
     internal static PreparedCampAction Build(RunPublication current, RunSurvivor actor,
             JsonElement request)
@@ -30,7 +30,7 @@ internal static class CampBuildActions
         }
 
         CampStructure? structure = RunCampSites.Find(state: current.Camp.Sites, id: terms.Site);
-        if (structure is not { Kind: SiteKind.Wall or SiteKind.Tower })
+        if (structure is null || !CampBuildingSites.Buildable(kind: structure.Kind))
         {
             return new PreparedCampAction(status: CampActionStatus.NotEligible, candidate: null);
         }
@@ -139,9 +139,9 @@ internal static class CampBuildActions
     }
 
     /// <summary>
-    /// Buys the rebuild of a destroyed wall or tower at its last completed tier with the visible price (D-12): a
-    /// living frame at the unfinished fraction of that tier's maximum replaces the dead row, and the paid Rebuild
-    /// order, its event and the payment commit in one candidate; every block charges nothing.
+    /// Buys the rebuild of a destroyed wall, tower or building at its last completed tier with the visible price
+    /// (D-12): a living frame at the unfinished fraction of that tier's maximum replaces the dead row, and the paid
+    /// Rebuild order, its event and the payment commit in one candidate; every block charges nothing.
     /// </summary>
     internal static PreparedCampAction Rebuild(RunPublication current, RunSurvivor actor,
             JsonElement request)
@@ -185,9 +185,9 @@ internal static class CampBuildActions
     }
 
     /// <summary>
-    /// Lists one camp-build row per wall or tower structure without a Defense row, in ordinal ID order, with the
-    /// configured tier-1 price and the handler's status (the actor's carried money last), followed by the upgrade,
-    /// repair and rebuild rows.
+    /// Lists one camp-build row per wall, tower or building structure without a Defense row, in ordinal ID order,
+    /// with the configured tier-1 price and the handler's status (the actor's carried money last), followed by the
+    /// upgrade, repair and rebuild rows.
     /// </summary>
     internal static ImmutableArray<CampActionEligibility> BuildEligibility(RunPublication root,
             RunSurvivor actor)
@@ -195,8 +195,7 @@ internal static class CampBuildActions
         return
         [
             .. root.Camp.Sites.Structures
-                    .Where(predicate: structure => structure.Kind is SiteKind.Wall
-                            or SiteKind.Tower
+                    .Where(predicate: structure => CampBuildingSites.Buildable(kind: structure.Kind)
                             && RunCampSites.DefenseOf(world: root.World, id: structure.Id) is null)
                     .OrderBy(keySelector: structure => structure.Id, comparer: StringComparer.Ordinal)
                     .Select(selector: structure => BuildRow(root: root, actor: actor, structure: structure)),
@@ -244,7 +243,8 @@ internal static class CampBuildActions
     /// <summary>
     /// Checks an upgrade in the handler's order, shared with the eligibility rows: reach first, then one order per
     /// structure, a missing Defense, a destroyed structure, an unfinished or untiered structure, and the next tier's
-    /// rule (HighestTier above tier 3, TierRequired below the completed main tier; a pending order unlocks nothing).
+    /// rule (HighestTier above the last level of the kind, TierRequired below the completed main tier; a pending
+    /// order unlocks nothing).
     /// </summary>
     private static CampActionStatus UpgradeBlock(RunPublication root, RunSurvivor actor,
             CampStructure structure)
@@ -357,15 +357,15 @@ internal static class CampBuildActions
     }
 
     /// <summary>
-    /// Lists one camp-rebuild row per destroyed wall or tower with a last completed tier, in ordinal ID order, with
-    /// the configured rebuild price of that tier and the handler's status (carried money last).
+    /// Lists one camp-rebuild row per destroyed wall, tower or building with a last completed tier, in ordinal ID
+    /// order, with the configured rebuild price of that tier and the handler's status (carried money last).
     /// </summary>
     private static ImmutableArray<CampActionEligibility> RebuildRows(RunPublication root,
             RunSurvivor actor)
     {
         return [.. root.Camp.Sites.Structures
-                .Where(predicate: structure => structure.Kind is SiteKind.Wall
-                        or SiteKind.Tower && structure.LastCompletedTier >= 1
+                .Where(predicate: structure => CampBuildingSites.Buildable(kind: structure.Kind)
+                        && structure.LastCompletedTier >= 1
                         && RunCampSites.DefenseOf(world: root.World, id: structure.Id) is { Living: false })
                 .OrderBy(keySelector: structure => structure.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: structure =>
@@ -380,14 +380,16 @@ internal static class CampBuildActions
 
     /// <summary>
     /// Lists one camp-upgrade row per structure whose Defense is living and completed with a completed tier, in
-    /// ordinal ID order, with the next tier's configured price (null at the highest tier) and the handler's status.
+    /// ordinal ID order, with the next tier's configured price (null at the last level of the kind) and the handler's
+    /// status.
     /// </summary>
     private static ImmutableArray<CampActionEligibility> UpgradeRows(RunPublication root,
             RunSurvivor actor)
     {
         return [.. Serviced(root: root).Select(selector: structure =>
         {
-            int? price = structure.CompletedTier >= RunCampSites.HighestTier ? null : RunCampSites.TierOf(
+            int highest = CampBuildingSites.HighestTier(definitions: root.Definitions, kind: structure.Kind);
+            int? price = structure.CompletedTier >= highest ? null : RunCampSites.TierOf(
                     definitions: root.Definitions, kind: structure.Kind, tier: structure.CompletedTier + 1).Price;
             CampActionStatus status = UpgradeBlock(root: root, actor: actor, structure: structure);
             return new CampActionEligibility(kind: "camp-upgrade", targetId: structure.Id, price: price,

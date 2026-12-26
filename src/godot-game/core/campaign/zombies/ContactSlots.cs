@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Runtime.InteropServices;
 using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
@@ -47,7 +48,8 @@ internal static class ContactSlots
     /// <summary>
     /// Lists every pair in reach of the zombies that can strike now, and counts the places that the others keep. The
     /// way to a person is that between the two contacts, and terrain between them stops the strike. The way to a
-    /// structure is the one on the ground to its near side.
+    /// structure is the one on the ground to its near side. Zombies walk past the barracks, the sawmill and the
+    /// workshop until backlog item 999.19 is done.
     /// </summary>
     private static List<Contact> Contacts(RunPublication root, Dictionary<string, int> taken)
     {
@@ -58,7 +60,8 @@ internal static class ContactSlots
         }
 
         var people = new NearThreats(candidate: RunCampPolicy.Of(root: root), definitions: root.Definitions);
-        ImmutableArray<ZombieGoal> structures = [.. root.World.Defenses.Where(predicate: row => row.Living)
+        ImmutableArray<ZombieGoal> structures = [.. root.World.Defenses.Where(predicate: row => row.Living
+                && CampBuildingSites.Site(buildings: root.Definitions.Camp.Buildings, id: row.Id) is null)
                 .Select(selector: row => NearThreats.Box(definitions: root.Definitions, defense: row))];
         var bodies = root.Population.Survivors.Where(predicate: row => row.Hostile && row.Health > 0)
                 .ToDictionary(keySelector: row => row.Id, comparer: StringComparer.Ordinal);

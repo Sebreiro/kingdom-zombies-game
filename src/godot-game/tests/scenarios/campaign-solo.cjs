@@ -430,6 +430,7 @@ async function portalCase(state) {
   const content = campaignContent(state.root);
   const first = await enter(state, peer, 'camp');
   const club = await bowAndClub(state, peer);
+  const barracks = await window.buildBarracks(state, peer);
   const warriors = await buyWarriors(state, peer, 8);
   const damageOf = attack => content.combat.attacks.find(({attackId}) => attackId === attack).damage;
   const now = () => reading(peer).now;
@@ -489,7 +490,7 @@ async function portalCase(state) {
   await walk(state, peer, X + 6000, 'the gap');
   const beyond = await shot(state, peer, 'campaign-portal-beyond', row => window.survivorOf(row).X > X + 4000,
     run.last(peer).drawFrame);
-  return run.finish(state, 'campaign.solo.portal', [peer], start, {first: first.drawFrame, warriors, blows, own,
+  return run.finish(state, 'campaign.solo.portal', [peer], start, {first: first.drawFrame, barracks, warriors, blows, own,
     destroyedAt, clip: clipTimes, steps: base.allSteps(state)},
   [...steps, ...clip, ruin, beyond]);
 }
@@ -778,6 +779,7 @@ async function victoryCase(state) {
   const peer = at(state), start = started(state);
   const first = await enter(state, peer, 'camp-last-portal');
   await bowAndClub(state, peer);
+  const barracks = await window.buildBarracks(state, peer);
   const warriors = await buyWarriors(state, peer, 8);
   await portalHit(state, peer, lastPortal, 1);
   await window.passUntil(state, peer, 'three zombies', async () => (await base.freshAudit(state, peer)).Zombies.length
@@ -814,7 +816,7 @@ async function victoryCase(state) {
     ends.push(await outcome(state, peer, 'victory-end-' + label, row => !cardOf(row)
       && side * window.survivorOf(row).X > MapEnd - 2500));
   }
-  return run.finish(state, 'campaign.solo.victory', [peer], start, {first: first.drawFrame, warriors, wonAt,
+  return run.finish(state, 'campaign.solo.victory', [peer], start, {first: first.drawFrame, barracks, warriors, wonAt,
     mouse: mouse.checks, drop, kept, later, steps: base.allSteps(state)}, [card, ...mouse.pictures, ...panels,
     ...menus, ...ends]);
 }

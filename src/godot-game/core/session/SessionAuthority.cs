@@ -32,8 +32,8 @@ internal sealed class SessionAuthority
     }
 
     /// <summary>
-    /// Reads the public world. It is built once for each publication: every reader of the same one gets the same
-    /// document.
+    /// Reads the public world of the current publication. A publication never changes, so it is built once for all
+    /// that ask: a host sends it to its guests and draws it itself.
     /// </summary>
     internal (FoundationSnapshot roster, JsonElement world)? ReadRunPublic()
     {

@@ -33,13 +33,16 @@ internal sealed class FoundationCampSites
     internal static ImmutableArray<string> CopyIds { get; } =
     [
         "camp.site.status", "camp.site.health", "camp.site.frame", "camp.site.archers", "camp.site.attached",
-        "camp.site.fireside", "camp.site.stash-pages", "camp.site.workers", "camp.site.close", "camp.site.name",
+        "camp.site.stash-pages", "camp.site.workers", "camp.site.close", "camp.site.name",
         "camp.structure.main", "camp.structure.wall", "camp.structure.tower", "camp.structure.clearing",
+        "camp.structure.barracks", "camp.structure.sawmill", "camp.structure.workshop",
         "camp.side.left", "camp.side.right", "camp.work.heading", "camp.orders.heading", "camp.work.construction",
         "camp.work.upgrade", "camp.work.rebuild", "camp.work.clearing", "camp.work.repair", "camp.work.none",
         "camp.orders.none", "camp.wait.worker", "camp.wait.danger", "camp.wait.night", "camp.wait.route",
         "camp.order.build", "camp.order.upgrade", "camp.order.repair", "camp.order.rebuild", "camp.order.clear",
         "camp.explain.upgrade", "camp.explain.repair", "camp.explain.rebuild", "camp.explain.clearing",
+        "camp.explain.rebuild.building", "camp.money.need.stash", "camp.wait.alarm", "camp.wait.hammer",
+        "camp.wait.busy",
         "camp.blocked.main-tier", "camp.blocked.trees", "camp.blocked.portal", "camp.blocked.order",
         "camp.blocked.full-health", "camp.blocked.highest-tier", "camp.blocked.destroyed", "camp.money.need",
         "camp.pending.order", "camp.pending.opening", "camp.success.order", "camp.success.tier",
@@ -68,6 +71,24 @@ internal sealed class FoundationCampSites
     /// <summary>Gets the Orders column's feedback line, column-local.</summary>
     internal static Rect MainFeedback { get; } = new(x: 0, y: 416, width: 600, height: 48);
 
+    /// <summary>Gets the bell button in the Status column, below the four benefit lines, column-local.</summary>
+    internal static Rect MainBell { get; } = new(x: 0, y: 216, width: 584, height: 48);
+
+    /// <summary>Gets the state line of the bell, two lines high; it ends above the paid work, column-local.</summary>
+    internal static Rect MainBellState { get; } = new(x: 0, y: 268, width: 584, height: 44);
+
+    /// <summary>
+    /// Gets or sets the building facts that word the levels of the three buildings. The presenter sets them once; null
+    /// gives the lines without them.
+    /// </summary>
+    internal CampBuildingFacts? Facts { get; set; }
+
+    /// <summary>
+    /// Gets or sets the function that gives the fact lines of an item id, the damage first, for the products of the
+    /// workshop. The presenter sets it once; null gives the products without facts.
+    /// </summary>
+    internal Func<string, ImmutableArray<string>>? ItemLines { get; set; }
+
     /// <summary>Reads the public Sites rows, failing closed on a wrong type, unknown name or duplicate ID.</summary>
     internal static ImmutableArray<CampOrderSite> Sites(JsonElement? world)
     {
@@ -85,6 +106,14 @@ internal sealed class FoundationCampSites
         }
 
         return sites.ToImmutable();
+    }
+
+    /// <summary>Gets the camp scope of the epoch, or null when it is missing or belongs to another epoch.</summary>
+    internal static FoundationRunView? Scope(FoundationRunReadback? readback, long epoch)
+    {
+        return epoch > 0 && readback is not null && readback.Views.TryGetValue(key: Interaction.CampScope,
+                value: out FoundationRunView? view) && view.Epoch == epoch
+                && view.Header.ValueKind is JsonValueKind.Object ? view : null;
     }
 
     /// <summary>
@@ -129,7 +158,8 @@ internal sealed class FoundationCampSites
     /// <summary>
     /// Gets the sites the local survivor can open, nearest first by |X - actor X|, then ordinal ID, or null without
     /// the camp scope of the epoch. A Wall, Tower or uncleared Clearing is in reach when an order row targets it
-    /// (07-05: OutOfReach rows never travel). A Wall or Tower frame, which has no purchase row, is in reach within
+    /// (07-05: OutOfReach rows never travel). A Barracks, Sawmill or Workshop counts like a Wall or Tower here and in
+    /// every rule below. A Wall or Tower frame, which has no purchase row, is in reach within
     /// <see cref="FrameReachSubunits"/> of (site X, Ground), inclusive, like the host's InReach; this display-only
     /// rule lets the panel open on a frame's paid progress (D-15). The main building's reach is AtMainBuilding.
     /// The <paramref name="open"/> site of the panel also stays in reach while it is a Wall or Tower within that
@@ -161,6 +191,24 @@ internal sealed class FoundationCampSites
                 .OrderBy(keySelector: site => actor is { } at ? Math.Abs(value: site.X - at.X) : 0m)
                 .ThenBy(keySelector: site => site.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: site => site.Id)];
+    }
+
+    /// <summary>
+    /// Gets whether a Wall, Tower or camp building lies within <see cref="FrameReachSubunits"/> of the actor. Only
+    /// distances inside the reach are squared, so no place of the host overflows.
+    /// </summary>
+    internal static bool Near(CampOrderSite site, (decimal X, decimal Y)? actor, long? ground)
+    {
+        if (site.Kind is not ("Wall" or "Tower") && !CampBuildingLines.Owns(kind: site.Kind)
+                || actor is not { } at || ground is not { } floor)
+        {
+            return false;
+        }
+
+        decimal dx = at.X - site.X;
+        decimal dy = at.Y - floor;
+        return Math.Abs(value: dx) <= FrameReachSubunits && Math.Abs(value: dy) <= FrameReachSubunits
+                && (dx * dx) + (dy * dy) <= (decimal)FrameReachSubunits * FrameReachSubunits;
     }
 
     /// <summary>Gets whether the site is a cleared clearing (State Completed), which has nothing left to buy.</summary>
@@ -270,7 +318,8 @@ internal sealed class FoundationCampSites
     /// <summary>
     /// Builds one site's view from the latest committed state: title, status lines, health, benefits, the paid-work
     /// block, the priced blocks in the fixed kind order and the feedback line. A missing world, site, camp scope or
-    /// shown carried money throws CAMP_SITE_SCOPE or CAMP_SITE_ROW (UIC-09).
+    /// shown carried money throws CAMP_SITE_SCOPE or CAMP_SITE_ROW (UIC-09). A kind of building with one tier shows no
+    /// block for a next tier. The answer to a press at the bench of the workshop goes before the order feedback.
     /// </summary>
     internal CampOrderView Build(FoundationCampCopy copy, FoundationRunReadback readback, long epoch, string survivor,
             long generation, string site, CampWindowOutcome? result, CampWindowSubmission? inFlight, long now)
@@ -279,7 +328,7 @@ internal sealed class FoundationCampSites
         CampOrderSite row = Sites(world: world)
                 .FirstOrDefault(predicate: item => Reader.Same(left: item.Id, right: site))
                 ?? throw Reader.Fail(code: Reader.RowCode, detail: site);
-        FoundationRunView scope = Scope(readback: readback, epoch: epoch)
+        _ = Scope(readback: readback, epoch: epoch)
                 ?? throw Reader.Fail(code: Reader.ScopeCode, detail: Interaction.CampScope);
         ImmutableArray<CampOrderOffer> offers = Offers(readback: readback, epoch: epoch) ?? [];
         _watermark ??= CampRosterReader.LastEvent(world: world);
@@ -289,25 +338,35 @@ internal sealed class FoundationCampSites
         }
 
         var context = new CampOrderContext(copy: copy, readback: readback, world: world, site: row, survivor: survivor,
-                generation: generation, inFlight: inFlight);
+                generation: generation, inFlight: inFlight)
+        { Works = CampBuildingLines.Works(world: world, facts: Facts) };
+        CampBuildingView? building = CampBuildingLines.Build(context: context, facts: Facts);
         ImmutableArray<CampOrderBlock> blocks = Lines.Blocks(context: context, offers: offers);
         bool empty = Lines.Empty(site: row, blocks: blocks);
-        (string? feedback, string? feedbackId) = Feedback(context: context, result: result, now: now);
+        ImmutableArray<CampOrderBlock> shown = empty ? [] : Facts?.Top(kind: row.Kind) is 1
+                ? blocks.RemoveAll(match: block => block.Status is "HighestTier") : blocks;
+        CampBenchView? bench = CampBenchLines.Build(context: context, building: building, facts: Facts,
+                rows: CampActionRows.Read(readback: readback, epoch: epoch), result: result, now: now,
+                items: ItemLines);
+        (string? feedback, string? feedbackId) = bench?.FeedbackId is { } answer ? (bench.Feedback, answer)
+                : Feedback(context: context, result: result, now: now);
         return new CampOrderView
         {
             Site = row.Id,
             Kind = row.Kind,
             Title = CampRosterWording.SiteLabel(copy: copy, world: world, siteId: row.Id),
-            TierLine = Lines.TierLine(context: context),
-            StateLine = Lines.StateLine(context: context),
+            TierLine = Lines.TierLine(context: context) ?? building?.TierLine,
+            StateLine = building?.StateLine ?? Lines.StateLine(context: context),
             HealthLine = row.Health is { } health && row.Maximum is { } maximum ? copy.Format(id: "camp.site.health",
                     arguments: [CampCopyArgument.Number(name: "current", value: health),
                         CampCopyArgument.Number(name: "maximum", value: maximum)]) : null,
             HealthFraction = Lines.Fraction(part: row.Health, whole: row.Maximum),
-            Benefits = Lines.Benefits(context: context, scope: scope),
+            Benefits = [.. building?.Benefits ?? [], .. Lines.Benefits(context: context)],
             Work = Lines.Progress(context: context),
-            Orders = empty ? [] : blocks,
-            Empty = empty ? copy.Text(id: "camp.orders.none") : null,
+            HideWork = row.Order is null && CampBuildingLines.Owns(kind: row.Kind),
+            Bench = bench,
+            Orders = shown,
+            Empty = EmptyLine(copy: copy, site: row, empty: empty, shown: shown),
             Feedback = feedback,
             FeedbackId = feedbackId,
         };
@@ -319,24 +378,15 @@ internal sealed class FoundationCampSites
     private long _dismissed;
     private long _latest;
 
-    private static FoundationRunView? Scope(FoundationRunReadback? readback, long epoch)
+    /// <summary>
+    /// Gets the line under the Orders heading when no button stands there: the empty-state sentence, or for a site of
+    /// any kind that its paid order still runs.
+    /// </summary>
+    private static string? EmptyLine(FoundationCampCopy copy, CampOrderSite site, bool empty,
+            ImmutableArray<CampOrderBlock> shown)
     {
-        return epoch > 0 && readback is not null && readback.Views.TryGetValue(key: Interaction.CampScope,
-                value: out FoundationRunView? view) && view.Epoch == epoch
-                && view.Header.ValueKind is JsonValueKind.Object ? view : null;
-    }
-
-    /// <summary>Gets whether a Wall or Tower lies within <see cref="FrameReachSubunits"/> of the actor.</summary>
-    private static bool Near(CampOrderSite site, (decimal X, decimal Y)? actor, long? ground)
-    {
-        if (site.Kind is not ("Wall" or "Tower") || actor is not { } at || ground is not { } floor)
-        {
-            return false;
-        }
-
-        decimal dx = at.X - site.X;
-        decimal dy = at.Y - floor;
-        return (dx * dx) + (dy * dy) <= (decimal)FrameReachSubunits * FrameReachSubunits;
+        return empty ? copy.Text(id: "camp.orders.none")
+                : site.Order is not null && shown.IsEmpty ? copy.Text(id: "camp.blocked.order") : null;
     }
 
     /// <summary>

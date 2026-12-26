@@ -19,7 +19,7 @@ internal static class FoundationProtocol
     internal const string Content =
             "foundation.fixture.v1|foundation.ground.v1|foundation.building.v1|foundation.player.v1";
     internal const int MaximumBytes = 32768;
-    internal const int Version = 5;
+    internal const int Version = 6;
     internal const int NativeHeaderBytes = 8;
     internal const int MaximumWindowSelectors = 16;
     internal const int MaximumViewRows = 4096;

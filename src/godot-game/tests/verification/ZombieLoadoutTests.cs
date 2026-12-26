@@ -363,7 +363,10 @@ public sealed class ZombieLoadoutTests
         Worn(lot: rich, slot: "headwear").ShouldNotBeNull().Condition.ShouldBe(expected: 97);
     }
 
-    /// <summary>Every archetype of every quality carries a legal set, and all items of the game appear.</summary>
+    /// <summary>
+    /// Every archetype of every quality carries a legal set. All items of the game appear but the five of the camp
+    /// buildings: tools, wood, potatoes and metal scraps are no zombie loot (specification 17.9).
+    /// </summary>
     [Fact]
     public void ZombieBelongings_SevenArchetypesFiveQualities_AreAlwaysValid()
     {
@@ -400,8 +403,10 @@ public sealed class ZombieLoadoutTests
             }
         }
 
-        seen.Order(comparer: StringComparer.Ordinal).ShouldBe(expected: Packaged.Items.Keys.Order(
-                comparer: StringComparer.Ordinal));
+        string[] camp = ["IT-25", "IT-26", "IT-27", "IT-28", "IT-29"];
+        Packaged.Items.Keys.Intersect(second: camp, comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 5);
+        seen.Order(comparer: StringComparer.Ordinal).ShouldBe(expected: Packaged.Items.Keys.Except(second: camp,
+                comparer: StringComparer.Ordinal).Order(comparer: StringComparer.Ordinal));
     }
 
     /// <summary>

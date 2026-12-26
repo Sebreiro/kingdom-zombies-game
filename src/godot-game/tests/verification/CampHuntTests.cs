@@ -1022,15 +1022,13 @@ public sealed class CampHuntTests
     /// <summary>
     /// In the Step the rabbit dies, the first decider in ordinal survivor order claims its carcass meat (the hunter
     /// reserves it, or the idle hauler does while the hunter collects nothing and idles); the meat reaches the stash
-    /// exactly once. The hauler is an idle gatherer in a barren camp, since an idle unassigned NPC walks to the fire
-    /// (D-25).
+    /// exactly once. The hauler is an unemployed survivor that waits at the fire (D-25), because hauling is its work.
     /// </summary>
     private static void FirstDecider(string hunter, string hauler)
     {
         FoundationSession session = Hunting();
         _ = Hunter(session: session, survivorId: hunter, x: 10_000);
-        CampGatherTests.Barren(session: session);
-        CampReservesTests.Place(session: session, survivorId: hauler, x: 30_000, role: "gatherer");
+        CampReservesTests.Place(session: session, survivorId: hauler, x: CampSafetyTests.FireX, role: "unassigned");
         Park(session: session, keep: [hunter, hauler]);
         long meat = Animal(session: session, id: Rabbit, species: "rabbit", x: 40_000);
         int stash = RunStash.StashQuantity(inventory: session.Inventory, definitionId: Meat);

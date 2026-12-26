@@ -32,9 +32,13 @@ const follows = (row, draw, id) => row.spectator?.Followed?.Survivor === id
   && Math.abs(row.spectator.Camera - center(row, id)) < 0.02
   && Math.abs(draw.cameraX - row.spectator.Camera) < 0.02;
 
+// The survivors of a new run. Every player controls one of them, so more players bring no more people (spec 17.9).
+const {startingSurvivors} = native.runConfig();
+
 function formed(row, session, count) {
   return row.snapshot?.SessionId === session && row.snapshot.Participants.length === count
-    && row.snapshot.Participants.every(entry => entry.Ready) && row.survivors.World.Actors.length >= 8;
+    && row.snapshot.Participants.every(entry => entry.Ready)
+    && row.survivors.World.Actors.length >= startingSurvivors;
 }
 
 async function startLan(state, mode) {
@@ -107,7 +111,7 @@ const separation = [0, 1500, 3000, 4500];
 async function population(state, id) {
   const start = state.input.records.length, count = state.peers.length;
   const {host, guests, session, roster, identities} = await startLan(state, null);
-  assert(roster.every(draw => draw.input.survivors.World.Actors.length === 8
+  assert(roster.every(draw => draw.input.survivors.World.Actors.length === startingSurvivors
     && draw.input.survivors.World.Actors.every(entry => !entry.Hostile)));
   const targets = roster.map((draw, index) => ({id: identities[index].actor,
     x: actor(draw.input).X + separation[index]}));
@@ -125,7 +129,7 @@ async function population(state, id) {
   const pictures = await allPictures(state, 'population', (row, draw) => formed(row, session, count)
     && targets.every(target => actor(row, target.id)?.X >= target.x)
     && actor(row, targets[0].id)?.X === actor(roster[0].input).X
-    && draw.appearance.filter(entry => entry.kind === 'Actors' && entry.visible).length === 8
+    && draw.appearance.filter(entry => entry.kind === 'Actors' && entry.visible).length === startingSurvivors
     && draw.appearance.filter(entry => entry.crown).length === count
     && draw.actors.some(entry => entry.local && entry.insideCamera)
     && spread(draw, count) && rosterMatches(draw, count) && profilesBound(draw, state.peers));
@@ -484,6 +488,6 @@ const bodies = {population, conflicts, succession};
 module.exports = {open: context => run.open(context, rolesFor(context.selectedCases ?? [])), reset: run.reset,
   close: run.close, endFiles: run.endFiles, cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix => Object.entries(bodies)
     .map(([name, body]) => ['survivors.lan.' + name + suffix, state => body(state, 'survivors.lan.' + name + suffix)])))),
-  helpers: {rosterMatches, spread, nameGaps, namesOver, namesKept, cameraHold, respawnGate, handover, eligible, choicesMatch, rolesFor, othersUnchanged,
-    awaitsFollow, losingEnd}};
+  helpers: {formed, rosterMatches, spread, nameGaps, namesOver, namesKept, cameraHold, respawnGate, handover, eligible,
+    choicesMatch, rolesFor, othersUnchanged, awaitsFollow, losingEnd}};
 

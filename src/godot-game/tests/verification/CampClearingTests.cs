@@ -196,7 +196,10 @@ public sealed class CampClearingTests
         }
     }
 
-    /// <summary>Clearing rows report counted workers and why a paid clearing nobody works is waiting.</summary>
+    /// <summary>
+    /// Clearing rows report counted workers and why a paid clearing nobody works is waiting: by day it waits for a
+    /// worker, and at night for the day.
+    /// </summary>
     [Fact]
     public void ClearingRows_PaidOrder_ReportWorkersAndWaiting()
     {
@@ -489,7 +492,7 @@ public sealed class CampClearingTests
 
     /// <summary>
     /// E107: clearing work accrues in exact decimal worker-seconds from the captured total, capped at three workers,
-    /// split at nightfall for an exterior clearing, and captured terms and integer prices survive restore.
+    /// split at nightfall outside and inside the camp borders, and captured terms and integer prices survive restore.
     /// </summary>
     [Fact]
     public void Phase07_E107_ClearingWorkAccruesExactly()
@@ -515,7 +518,7 @@ public sealed class CampClearingTests
         (counted.WorkDone, string.Join(separator: ',', values: counted.Contributors)).ShouldBe(
                 expected: (0.75m, "survivor-02,survivor-03,survivor-04"));
         Nightfall(wall: false).ShouldBe(expected: 0.5m);
-        Nightfall(wall: true).ShouldBe(expected: 1.0m);
+        Nightfall(wall: true).ShouldBe(expected: 0.5m);
         FoundationSession kept = Camp(contactX: -50_000);
         SeedOrder(session: kept, id: First, paid: 15, workTotal: 30, workDone: 12.345m, tier: 1);
         CampOrderTests.RoundTrip(session: kept);
@@ -699,7 +702,10 @@ public sealed class CampClearingTests
                                 total: workTotal, done: workDone, accepted: accepted)));
     }
 
-    /// <summary>Places a survivor at the world x with one uninterrupted Clearing record on the clearing.</summary>
+    /// <summary>
+    /// Makes a survivor a worker with a hammer at the world x with one Clearing record on the clearing, uninterrupted
+    /// when no reason is given.
+    /// </summary>
     internal static void Work(FoundationSession session, string survivorId, string clearingId, long x,
             CampInterruption? reason = null)
     {
@@ -791,8 +797,9 @@ public sealed class CampClearingTests
     }
 
     /// <summary>
-    /// Gets the seeded worker variants that never count for left.clearing.1: a record 6.001 u away, a survivor in a
-    /// non-initial role, the leased survivor-01, an interrupted record and a worker with a hostile within 12 u.
+    /// Gets the seeded survivors that never count for left.clearing.1: a worker 6.001 u away, a guard, an unemployed
+    /// survivor, a worker with a broken hammer, the leased survivor-01, a worker with an interrupted record and one
+    /// with a hostile within 12 u.
     /// </summary>
     private static ImmutableArray<Action<FoundationSession>> Idle { get; } =
     [
@@ -801,6 +808,16 @@ public sealed class CampClearingTests
         {
             Work(session: session, survivorId: "survivor-02", clearingId: First, x: -50_000);
             CampRecruitTests.Assign(session: session, role: "melee-warrior", ids: "survivor-02");
+        },
+        session =>
+        {
+            Work(session: session, survivorId: "survivor-02", clearingId: First, x: -50_000);
+            CampRecruitTests.Assign(session: session, role: "unassigned", ids: "survivor-02");
+        },
+        session =>
+        {
+            Work(session: session, survivorId: "survivor-02", clearingId: First, x: -50_000);
+            CampSafetyTests.Seed(session: session, edit: root => CampCrew.Break(root: root, id: "survivor-02"));
         },
         session => Work(session: session, survivorId: SurvivorsMeleeTests.Owner, clearingId: First, x: -50_000),
         session => Work(session: session, survivorId: "survivor-02", clearingId: First, x: -50_000,
@@ -949,8 +966,8 @@ public sealed class CampClearingTests
     }
 
     /// <summary>
-    /// Steps a left.clearing.1 order from 599 500 to 600 500 ms with one worker and returns the work done: exterior
-    /// work stops at nightfall, and a completed living wall at -75 u makes the clearing interior.
+    /// Steps a left.clearing.1 order from 599 500 to 600 500 ms with one worker and returns the work done: only
+    /// the daylight counts, also when a completed living wall at -75 u makes the clearing interior.
     /// </summary>
     private static decimal Nightfall(bool wall)
     {

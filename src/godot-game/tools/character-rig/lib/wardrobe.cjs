@@ -26,7 +26,10 @@ const CLOTH = {
   darkWood: palette('#5e4630'),
   steel: palette('#aab1b8'),
   gold: palette('#d9b13b'),
+  potato: palette('#b8935a'),
 };
+// The small dark eyes of a potato.
+const POTATO_EYE = '#4a3420';
 
 const mid = (row) => (row[1] + row[2]) / 2;
 
@@ -240,7 +243,7 @@ function packFront(painter, spec, J, large) {
   bag += painter.shape([[w * 0.17, top], [w * 0.83, top - 0.8], [w * 0.84, top + 7], [w * 0.52, top + 11],
     [w * 0.18, top + 8]]
     .map(at), tones, {tension: 0.22, width: 0.8});
-  bag += painter.circle(...at([w * 0.52, top + 7.4]), 1.3 * s, CLOTH.steel.base, {stroke: tones.line, width: 0.5});
+  bag += painter.dot(at([w * 0.52, top + 7.4]), 1.3 * s, CLOTH.steel.base, {stroke: tones.line, width: 0.5});
   for (const fold of [[[5, h * 0.24], [8, h * 0.38], [7, h * 0.5]], [[w - 4, h * 0.22], [w - 7, h * 0.34],
     [w - 6, h * 0.44]],
     [[w * 0.42, h * 0.27], [w * 0.5, h * 0.36], [w * 0.62, h * 0.3]]]) {
@@ -380,7 +383,8 @@ function headArt(painter, spec, J) {
   art.cap = painter.shape([[-21, -18.5, 1], [-20.5, -27.5], [-12.5, -34], [-3, -36], [5.5, -34], [10.8, -28.5],
     [12.4, -23, 1], [22.5, -21.4], [23, -19.4, 1], [11.6, -19.6], [-4, -19.4]].map(at), CLOTH.cap, {tension: 0.42});
   art.cap += painter.line([[-20.6, -21.5], [-4, -22.4], [12, -22.6]].map(at), CLOTH.cap.line, {width: 0.9 * k});
-  art.cap += painter.circle(...at([-3.4, -36]), 1.3 * k, CLOTH.cap.dark);
+  // The button on top of the cap: it sits on the crown with its own rim.
+  art.cap += painter.dot(at([-3.4, -36.5]), 1.5 * k, CLOTH.cap.base, {stroke: CLOTH.cap.line, width: 0.8 * k});
   // The shell alone is the inventory icon; the worn helmet adds its chin strap.
   art.shell = painter.shape([[-23, -13.5, 1], [-23.4, -25], [-17.5, -33.5], [-7, -38], [3.4, -37.4], [11, -32.4],
     [14.6, -25], [15.6, -19, 1], [8, -19.4], [-4, -18.6], [-14, -14.4]].map(at), CLOTH.helmet, {tension: 0.42});
@@ -399,9 +403,11 @@ function headArt(painter, spec, J) {
   art.crown = painter.shape([[-14.5, -29.5], [-15.5, -41], [-10.4, -36], [-6, -43.5], [-1.6, -37], [3.2, -44],
     [6.8, -36.6], [11.6, -40.4], [10.8, -28.6]].map(at), CLOTH.gold, {sharp: true, width: 0.9});
   art.crown += painter.line([[-14.6, -31.6], [-2, -32.6], [10.8, -30.8]].map(at), CLOTH.gold.dark, {width: 1.1 * k});
-  art.crown += painter.circle(...at([-2, -34.6]), 1.5 * k, '#b6323a');
-  art.crown += painter.circle(...at([-9.6, -33.6]), 1.1 * k, '#3a7cc0');
-  art.crown += painter.circle(...at([5.6, -33.4]), 1.1 * k, '#3a7cc0');
+  // Three jewels over the band, each in a dark gold setting: a red one in the middle and a blue one at each side.
+  const setting = {stroke: CLOTH.gold.dark, width: 0.6 * k};
+  art.crown += painter.dot(at([-2, -34.6]), 1.5 * k, '#b6323a', setting);
+  art.crown += painter.dot(at([-9.6, -33.6]), 1.1 * k, '#3a7cc0', setting);
+  art.crown += painter.dot(at([5.6, -33.4]), 1.1 * k, '#3a7cc0', setting);
   return art;
 }
 
@@ -474,7 +480,28 @@ function heldArt(painter) {
   items['IT-07'] = {svg: bow, box: [-BRACE - 4, -88, 6, 88], angle: 0, bow: true};
   items.arrow = {svg: arrowShape(painter, -BRACE, 0, ARROW), box: [-BRACE - 2, -7, -BRACE + ARROW + 4, 7], angle: 0};
   items.string = {svg: '<rect x="0" y="0" width="8" height="8" fill="#d8ceb4"/>', box: [0, 0, 8, 8], angle: 0};
+  // Three potatoes close together around the grip; the one toward the tip shows in front of the closed hand.
+  // They are painted last, so the art before them keeps its place.
+  const spuds = [[1.5, 4.6, 6, 4.6, -0.3, 0], [9.5, 0.5, 5.4, 4.4, 0.5, -0.07], [4, -5.6, 5.6, 4, 0.15, 0.07]];
+  items['IT-28'] = {svg: spuds.map((row) => potato(painter, ...row)).join(''), box: [-6, -11, 16, 11], angle: 80};
   return items;
+}
+
+// One potato: a lumpy oval round (cx, cy) with the half axes rx and ry, turned by `tilt` radians, in the potato
+// tone made lighter or darker by `tone`, with a pale streak and three small dark eyes.
+function potato(painter, cx, cy, rx, ry, tilt, tone) {
+  const tones = palette(shade(CLOTH.potato.base, tone));
+  const at = ([x, y]) => [cx + x * rx * Math.cos(tilt) - y * ry * Math.sin(tilt),
+    cy + x * rx * Math.sin(tilt) + y * ry * Math.cos(tilt)];
+  const rim = [[1, 0.05], [0.72, 0.72], [0.1, 0.94], [-0.6, 0.8], [-1, 0.1], [-0.74, -0.66], [-0.05, -1],
+    [0.66, -0.74]];
+  let svg = painter.shape(rim.map(at), tones, {tension: 0.5, width: 0.7});
+  svg += painter.line([[-0.55, -0.35], [-0.1, -0.62], [0.4, -0.5]].map(at), tones.light, {width: 0.8, opacity: 0.7});
+  for (const spot of [[-0.4, 0.2], [0.3, 0.32], [0.42, -0.2]]) {
+    const [x, y] = at(spot);
+    svg += painter.circle(x, y, 0.65, POTATO_EYE);
+  }
+  return svg;
 }
 
 // The length of an arrow in rig pixels: a little longer than the draw, so its head stays in front of the bow.

@@ -47,10 +47,10 @@ internal sealed class CampFoodTab
             StashMoney = _layout.TextAt(content: content, name: "StashMoney", at: new Rect(x: FoodLeft, y: 40,
                     width: ColumnWidth, height: 24), heading: false),
             Rows = DrawFoodRows(content: content),
-            EmptyHeading = _layout.TextAt(content: content, name: "FoodEmptyHeading", at: new Rect(x: FoodLeft, y: 256,
-                    width: ColumnWidth, height: 36), heading: true),
-            EmptyBody = _layout.TextAt(content: content, name: "FoodEmptyBody", at: new Rect(x: FoodLeft, y: 296,
-                    width: ColumnWidth, height: 48), heading: false),
+            EmptyHeading = _layout.TextAt(content: content, name: "FoodEmptyHeading", at: new Rect(x: FoodLeft,
+                    y: EmptyTop, width: ColumnWidth, height: 36), heading: true),
+            EmptyBody = _layout.TextAt(content: content, name: "FoodEmptyBody", at: new Rect(x: FoodLeft,
+                    y: EmptyTop + 40, width: ColumnWidth, height: 48), heading: false),
             SellHeading = _layout.TextAt(content: content, name: "SellHeading", at: QuoteAt(top: 0, height: 36),
                     heading: true),
             InStash = _layout.TextAt(content: content, name: "InStash", at: QuoteAt(top: 40, height: 24),
@@ -146,8 +146,11 @@ internal sealed class CampFoodTab
     private long Now => _owner.Now;
     private FoundationInventoryArt? Art => _owner.Art;
 
+    /// <summary>Gets the top of the empty heading, 8 px below the last food row.</summary>
+    private static int EmptyTop => FoodRowTop + (Quote.Foods.Length * FoodRowPitch) + 8;
+
     /// <summary>
-    /// Builds the three 48 px food rows in the fixed order, 8 px apart: toggle buttons in one ButtonGroup with the
+    /// Builds the 48 px food rows in the fixed order, 8 px apart: toggle buttons in one ButtonGroup with the
     /// SelectedButton variation, each holding a 32 px icon, the name at 20 px and the stock-and-price line.
     /// </summary>
     private ImmutableDictionary<string, FoodRow> DrawFoodRows(Control content)

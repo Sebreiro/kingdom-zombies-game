@@ -32,4 +32,5 @@ internal sealed class SnapshotSurvivorData
     public decimal? EatAt { get; init; }
     public decimal? ReachAt { get; init; }
     public required bool Hostile { get; init; }
+    public string? InsideId { get; init; }
 }

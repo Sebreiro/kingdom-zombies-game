@@ -18,7 +18,7 @@ using Xunit;
 namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
-/// Proves that every new run has the full map of DT-09, the same eight survivors and one kit, for one and for four
+/// Proves that every new run has the full map of DT-09, the same six survivors and one kit, for one and for four
 /// players (WORLD-01). The expected places are the numbers of the specification, in whole units.
 /// </summary>
 [Trait("Tier", "1")]
@@ -135,15 +135,15 @@ public sealed class CampaignMapTests
     }
 
     /// <summary>
-    /// E003: on a new run no wall and no tower is built, only the main building at tier 1 can be hit, and the camp
-    /// reaches 12 u to each side.
+    /// E003: on a new run no wall, no tower, no barracks, no workshop and no sawmill is built, only the main building
+    /// at tier 1 can be hit, and the camp reaches 12 u to each side.
     /// </summary>
     [Fact]
     public void Phase08_E003_UnbuiltSites_HaveNoDefense()
     {
         RunPublication root = CampSeamTests.Root(session: Packaged());
         CampStructure[] sites = [.. root.Camp.Sites.Structures.Where(predicate: row => row.Kind != SiteKind.Main)];
-        sites.Length.ShouldBe(expected: 16);
+        sites.Length.ShouldBe(expected: 19);
         sites.ShouldAllBe(elementPredicate: row => row.CompletedTier == 0 && row.LastCompletedTier == 0
                 && row.Order == null);
         CampStructure main = root.Camp.Sites.Structures.Single(predicate: row => row.Kind == SiteKind.Main);
@@ -223,7 +223,7 @@ public sealed class CampaignMapTests
         byte[] first = session.CaptureRunSnapshot();
         Packaged().CaptureRunSnapshot().ShouldBe(expected: first);
         ExpectOneKit(session: session);
-        session.Inventory.Items.Count(predicate: item => item.Location is StashCell).ShouldBe(expected: 113);
+        session.Inventory.Items.Count(predicate: item => item.Location is StashCell).ShouldBe(expected: 136);
         session.Step(elapsedMilliseconds: 1000);
         ExpectOneKit(session: session);
         Join(session: session, labels: ["guest"]);
@@ -235,11 +235,11 @@ public sealed class CampaignMapTests
     }
 
     /// <summary>
-    /// E007: one player and four players have the same eight survivors and the same kit. The four hold four different
-    /// survivors out of the eight.
+    /// E007: one player and four players have the same six survivors and the same kit. The four hold four different
+    /// survivors out of the six.
     /// </summary>
     [Fact]
-    public void Phase08_E007_FourPlayers_ShareTheEight()
+    public void Phase08_E007_FourPlayers_ShareTheSix()
     {
         FoundationSession alone = Packaged();
         FoundationSession four = Packaged();
@@ -249,7 +249,6 @@ public sealed class CampaignMapTests
             session.Population.Survivors.Select(selector: survivor => survivor.Id).ShouldBe(expected:
             [
                 "survivor-01", "survivor-02", "survivor-03", "survivor-04", "survivor-05", "survivor-06",
-                "survivor-07", "survivor-08",
             ]);
             ExpectOneKit(session: session);
         }
@@ -258,7 +257,7 @@ public sealed class CampaignMapTests
         Held(session: four).ShouldBe(expected: ["survivor-01", "survivor-02", "survivor-03", "survivor-04"]);
         four.AddParticipant(bindingId: "late", playerId: "late", actorId: "late", label: "late").ShouldBeFalse();
         four.Step(elapsedMilliseconds: 1000);
-        four.Population.Survivors.Length.ShouldBe(expected: 8);
+        four.Population.Survivors.Length.ShouldBe(expected: 6);
         ExpectOneKit(session: four);
     }
 
@@ -399,12 +398,12 @@ public sealed class CampaignMapTests
     }
 
     /// <summary>
-    /// Checks that the run holds the amounts of one kit and of the clothes of eight survivors. Nobody eats
+    /// Checks that the run holds the amounts of one kit and of the clothes of six survivors. Nobody eats
     /// or sells anything in the first seconds. Meat of animals has later item numbers and is left out.
     /// </summary>
     private static void ExpectOneKit(FoundationSession session)
     {
-        const long LastOpeningItem = 137;
+        const long LastOpeningItem = 154;
         session.Inventory.Items.Where(predicate: item => item.Id <= LastOpeningItem
                 || !CampSafetyTests.Same(left: item.DefinitionId, right: "IT-10"))
                 .GroupBy(keySelector: item => item.DefinitionId, comparer: StringComparer.Ordinal)
@@ -412,9 +411,10 @@ public sealed class CampaignMapTests
                 .Select(selector: group => (group.Key, group.Sum(selector: item => item.Quantity))).ShouldBe(expected:
                 [
                     ("IT-01", 2000), ("IT-02", 240), ("IT-03", 5), ("IT-04", 5), ("IT-05", 5), ("IT-06", 5),
-                    ("IT-07", 5), ("IT-08", 20), ("IT-09", 10), ("IT-10", 10), ("IT-11", 13), ("IT-12", 13),
-                    ("IT-13", 5), ("IT-14", 5), ("IT-15", 5), ("IT-16", 5), ("IT-17", 13), ("IT-18", 5),
+                    ("IT-07", 5), ("IT-08", 20), ("IT-09", 10), ("IT-10", 10), ("IT-11", 11), ("IT-12", 11),
+                    ("IT-13", 5), ("IT-14", 5), ("IT-15", 5), ("IT-16", 5), ("IT-17", 11), ("IT-18", 5),
                     ("IT-19", 5), ("IT-20", 5), ("IT-21", 5), ("IT-22", 5), ("IT-23", 5), ("IT-24", 5),
+                    ("IT-25", 10), ("IT-26", 10), ("IT-27", 5), ("IT-28", 5), ("IT-29", 5),
                 ]);
     }
 }

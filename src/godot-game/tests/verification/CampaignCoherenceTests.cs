@@ -751,10 +751,9 @@ public sealed class CampaignCoherenceTests
                 "day 2, retaliation.right.portal.1.left.portal.1 1/6, "
                         + "retaliation.right.portal.1.right.portal.2 1/6, attack 1, retreat 7"),
         ("release", 7000, "day 1, defense.left.portal.1.1 4/6, attack 4"),
-        ("stage change", 2_699_000, "day 3, defense.left.portal.1.3 0/6, attack 8, dead 27, shots 3, ended 1"),
-        ("stage change", 2_700_000, "day 4, defense.left.portal.1.3 0/6, retreat 8, dead 27, shots 1, ended 3"),
-        ("stage change", 2_701_000,
-                "day 4, defense.left.portal.1.3 1/6, attack 1, retreat 8, dead 27, shots 1, ended 1"),
+        ("stage change", 2_699_000, "day 3, defense.left.portal.1.3 0/6, attack 7, dead 28, ended 2"),
+        ("stage change", 2_700_000, "day 4, defense.left.portal.1.3 0/6, retreat 7, dead 28, shots 3"),
+        ("stage change", 2_701_000, "day 4, defense.left.portal.1.3 1/6, attack 1, retreat 6, dead 29, ended 3"),
         ("squad paid", 0, "day 1, Outbound"),
         ("squad out", 10_000, "day 1, Outbound"),
         ("squad back", 11_000, "day 1, Returning"),

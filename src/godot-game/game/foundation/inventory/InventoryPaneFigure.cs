@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Rig;
+using KingdomZombies.Inspection;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Inventory;
@@ -32,7 +33,8 @@ internal sealed class InventoryPaneFigure : IDisposable
     internal Control Build(Vector2 position, Vector2 size, ImmutableArray<EquipmentProjectionLayer> worn)
     {
         _gateway.RequireThread();
-        _scene ??= ResourceLoader.Load<PackedScene>(path: "res://" + RigBodies.ScenePath(body: RigBodies.Survivor))
+        _scene ??= HubResources.Keep(resource: ResourceLoader.Load<PackedScene>(path: "res://"
+                + RigBodies.ScenePath(body: RigBodies.Survivor)))
                 ?? throw new InvalidDataException(message: "INVENTORY_SILHOUETTE");
         Node2D rig = _scene.Instantiate<Node2D>();
         rig.Name = "Rig";

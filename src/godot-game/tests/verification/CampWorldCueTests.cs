@@ -18,6 +18,7 @@ using Art = KingdomZombies.Foundation.Camp.Cues.CampArtCatalog;
 using CampAudio = KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio;
 using Cue = KingdomZombies.Foundation.Camp.Cues.CampCue;
 using CueKind = KingdomZombies.Foundation.Camp.Cues.CampCueKind;
+using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
 using State = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState;
 
 namespace KingdomZombies.Verification.Tests;
@@ -66,6 +67,7 @@ public sealed class CampWorldCueTests
                 mode: MidpointRounding.AwayFromZero));
         (waiting.Frame.Y + waiting.Frame.Height).ShouldBe(expected: 540 - 240 - 8);
         Inside(cue: waiting);
+        CampCrew.Workers(session: SurvivorsPublicationTests.Session(coordinator: solo));
         FoundationRunReadback working = Staffed(coordinator: solo);
         CampCueSite row = Row(readback: working);
         Cue bar = Build(state: state, copy: copy, readback: working, art: art).ShouldHaveSingleItem();
@@ -211,6 +213,29 @@ public sealed class CampWorldCueTests
     }
 
     /// <summary>
+    /// The frame of a workshop is lower than the name of a player in front of it (y 387 to 419), so its sign and its
+    /// work bar move up over that name with 4 px between them. A name beside them moves neither.
+    /// </summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void WorldCueBox_NameOfAPlayer_StaysReadable(int workers)
+    {
+        object site = Site(id: "left.workshop.1", kind: "Workshop", side: "Left", x: 0, tier: 0, state: "Frame",
+                health: 75, maximum: 300, order: "Construction", orderTier: 1, done: 1, total: 50, workers: workers);
+        JsonElement world = World(sites: [site], actorX: 0);
+        FoundationCampCopy copy = CampTabTests.English();
+        Art art = Packaged();
+        var name = new Rect(x: 592, y: 387, width: 96, height: 32);
+        Cue alone = Cues(copy: copy, art: art, world: world).ShouldHaveSingleItem();
+        alone.Frame.Intersects(other: name).ShouldBeTrue(customMessage: "the picture is lower than the name");
+        Cue over = Cues(copy: copy, art: art, world: world, names: name).ShouldHaveSingleItem();
+        over.Frame.ShouldBe(expected: alone.Frame with { Y = 387 - 4 - alone.Frame.Height });
+        Cues(copy: copy, art: art, world: world, names: name with { X = 700 }).ShouldHaveSingleItem()
+                .Frame.ShouldBe(expected: alone.Frame);
+    }
+
+    /// <summary>
     /// D-17: a committed InterruptedDanger or InterruptedNightfall shows a 2 s cue above an on-screen survivor, also
     /// for a spectator; an off-screen or missing actor and an unrelated event kind show none.
     /// </summary>
@@ -238,6 +263,52 @@ public sealed class CampWorldCueTests
         Cues(copy: copy, art: art, world: Pair(events: danger), local: null).ShouldHaveSingleItem();
         Cues(copy: copy, art: art, world: Pair(events: [Event(id: 9, kind: "Payment", at: 5000, subject: Second)]))
                 .ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// Twelve people who flee close together get one sign and not a tower of twelve, and each of them stays in the
+    /// list of the visible cues. Somebody farther away than one sign is wide gets an own sign beside it, and another
+    /// kind of interruption stands over it.
+    /// </summary>
+    [Fact]
+    public void WorldCueInterrupt_PeopleCloseTogether_ShareOneSign()
+    {
+        string[] crowd = [.. Enumerable.Range(start: 1, count: 12).Select(selector: index => "survivor-"
+                + index.ToString(format: "D2", provider: CultureInfo.InvariantCulture))];
+        const string Far = "survivor-13";
+        const string Late = "survivor-14";
+        object[] actors = [.. crowd.Select(selector: (id, index) => new { Id = id, X = 100m * index, Y = 0m }),
+            new { Id = Far, X = 6000m, Y = 0m }, new { Id = Late, X = 0m, Y = 0m }];
+        object[] events = [.. crowd.Append(element: Far).Select(selector: (id, index) => Event(id: index + 1,
+                kind: "InterruptedDanger", at: 5000, subject: id)),
+            Event(id: 20, kind: "InterruptedNightfall", at: 5000, subject: Late)];
+        var state = new State();
+        ImmutableArray<Cue> cues = Build(state: state, copy: CampTabTests.English(), art: Packaged(),
+                world: World(sites: [], actorX: null, events: events, actors: actors));
+        cues.Select(selector: cue => cue.Subject).ShouldBe(expected: [.. crowd, Far, Late]);
+        state.Shown.Count.ShouldBe(expected: 14);
+        ImmutableArray<Cue> drawn = [.. cues.Where(predicate: cue => !cue.Shared)];
+        drawn.Select(selector: cue => (cue.Subject, cue.Frame.Y)).ShouldBe(expected:
+                [(crowd[0], 348), (Far, 348), (Late, 312)]);
+        cues.Where(predicate: cue => cue.Shared).ShouldAllBe(elementPredicate: cue => cue.Frame == drawn[0].Frame);
+    }
+
+    /// <summary>
+    /// At the edge of the screen the box moves a sign inwards. Two people whose signs meet only there share one sign.
+    /// </summary>
+    [Fact]
+    public void WorldCueInterrupt_SignsMeetAtTheEdge_ShareOneSign()
+    {
+        (string id, decimal x)[] people = [("survivor-01", -15_750), ("survivor-02", -13_250), ("survivor-03", -9750)];
+        object[] events = [.. people.Select(selector: (person, index) => Event(id: index + 1,
+                kind: "InterruptedDanger", at: 5000, subject: person.id))];
+        object[] actors = [.. people.Select(selector: person => new { Id = person.id, X = person.x, Y = 0m })];
+        ImmutableArray<Cue> cues = Build(state: new State(), copy: CampTabTests.English(), art: Packaged(),
+                world: World(sites: [], actorX: null, events: events, actors: actors));
+        cues.Select(selector: cue => (cue.Subject, cue.Shared, cue.Frame.X, cue.Frame.Y)).ShouldBe(expected:
+        [
+            ("survivor-01", false, 24, 348), ("survivor-02", true, 24, 348), ("survivor-03", false, 202, 348),
+        ]);
     }
 
     /// <summary>
@@ -345,7 +416,7 @@ public sealed class CampWorldCueTests
             (0.76, ""), (0.75, "-damage-light"), (0.41, "-damage-light"), (0.4, "-damage-heavy"),
             (0.01, "-damage-heavy"),
         ];
-        foreach (string kind in new[] { "Wall", "Tower" })
+        foreach (string kind in new[] { "Wall", "Tower", "Barracks", "Sawmill", "Workshop" })
         {
             foreach ((double fraction, string suffix) in damage)
             {
@@ -360,6 +431,11 @@ public sealed class CampWorldCueTests
         }
 
         Key(art: art, site: Row(kind: "Wall", state: "Destroyed", tier: 2)).ShouldBe(expected: "wall-2-ruin");
+        Key(art: art, site: Row(kind: "Barracks", state: "Destroyed", tier: 2)).ShouldBe(
+                expected: "barracks-2-destroyed");
+        Key(art: art, site: FrameRow(kind: "Sawmill", tier: 3, health: 250)).ShouldBe(expected: "sawmill-3-frame");
+        Key(art: art, site: FrameRow(kind: "Sawmill", tier: 3, health: 249.9)).ShouldBe(
+                expected: "sawmill-3-frame-damaged");
         Key(art: art, site: Row(kind: "Main", state: "Destroyed", tier: 3)).ShouldBe(expected: "tier-3-defeated");
         Key(art: art, site: Row(kind: "Main", state: "Frame", tier: 0, orderTier: 1, order: "Construction"))
                 .ShouldBe(expected: "main-1-frame");
@@ -524,8 +600,8 @@ public sealed class CampWorldCueTests
 
     /// <summary>
     /// AN-11 to AN-13: Building and Repairing within 3 u, Clearing within the clearing extent and Gathering within the
-    /// plant radius pose with Build, Repair, Chop and Gather; Hauling and Delivering carry; others and a leased
-    /// survivor keep the delivered pose.
+    /// plant radius pose with Build, Repair, Chop and Gather; Hauling and Delivering carry; Foraging digs outside the
+    /// border of the camp only; others and a leased survivor keep the delivered pose.
     /// </summary>
     [Fact]
     public void WorldArt_WorkActions_FollowActivityAndReach()
@@ -542,12 +618,23 @@ public sealed class CampWorldCueTests
         ];
         foreach ((string activity, string? target, decimal x, string? action) in cases)
         {
-            State.WorkAction(world: Workers(activity: activity, target: target, x: x, slot: null), survivorId: Second,
-                    art: art).ShouldBe(expected: action, customMessage: activity + " " + x);
+            var rows = new CampWorkRows(world: Workers(activity: activity, target: target, x: x, slot: null));
+            State.WorkAction(rows: rows, survivorId: Second, art: art).ShouldBe(expected: action,
+                    customMessage: activity + " " + x);
         }
 
-        State.WorkAction(world: Workers(activity: "Building", target: Wall, x: -25_000, slot: 2), survivorId: Second,
-                art: art).ShouldBeNull();
+        var leased = new CampWorkRows(world: Workers(activity: "Building", target: Wall, x: -25_000, slot: 2));
+        State.WorkAction(rows: leased, survivorId: Second, art: art).ShouldBeNull();
+        foreach ((decimal x, int? slot, string? action) in new (decimal, int?, string?)[]
+        {
+            (-30_001, null, "Forage"), (-30_000, null, null), (0, null, null), (30_000, null, null),
+            (30_001, null, "Forage"), (30_001, 2, null),
+        })
+        {
+            var rows = new CampWorkRows(world: Workers(activity: "Foraging", target: null, x: x, slot: slot));
+            State.WorkAction(rows: rows, survivorId: Second, art: art).ShouldBe(expected: action,
+                    customMessage: "Foraging " + x);
+        }
     }
 
     /// <summary>
@@ -558,7 +645,7 @@ public sealed class CampWorldCueTests
     public void WorldArt_PackagedContent_ResolvesEveryKey()
     {
         Art art = Packaged();
-        foreach (string kind in new[] { "Wall", "Tower", "Main" })
+        foreach (string kind in new[] { "Wall", "Tower", "Main", "Barracks", "Sawmill", "Workshop" })
         {
             foreach (string state in new[] { "Unbuilt", "Frame", "Completed", "Destroyed" })
             {
@@ -573,7 +660,10 @@ public sealed class CampWorldCueTests
             }
         }
 
-        foreach (string pack in new[] { "defenses", "main-buildings", "world", "work-special", "common" })
+        foreach (string pack in new[]
+        {
+            "defenses", "main-buildings", "world", "work-special", "common", "camp-buildings",
+        })
         {
             art.Atlas(pack: pack).ShouldNotBeNull().ShouldStartWith(expected: "res://assets/");
         }
@@ -794,13 +884,16 @@ public sealed class CampWorldCueTests
     /// <summary>Parses the packaged camp art documents that FoundationAppearanceAssets.CampArt reads.</summary>
     internal static Art Packaged()
     {
-        return CampArtReader.Parse(defenses: Content(path: "packs/defenses.json"),
+        Art art = CampArtReader.Parse(defenses: Content(path: "packs/defenses.json"),
                 mainBuildings: Content(path: "packs/main-buildings.json"), world: Content(path: "packs/world.json"),
                 map: Content(path: "world/map.json"), corpses: Content(path: "packs/corpses-wildlife.json"),
                 common: Content(path: "packs/common.json"), portals: Content(path: "packs/effects-portals.json"),
                 assemblies: Content(path: "world/portal-assemblies.json"),
                 work: Content(path: "animation/work-special.json"), structures: Content(path: "config/structures.json"),
                 towers: Content(path: "config/towers.json"), inventory: Content(path: "config/inventory.json"));
+        art.Buildings = CampBuildingReader.Parse(pack: Content(path: "packs/camp-buildings.json"),
+                buildings: Content(path: "config/buildings.json"), model: art.Model);
+        return art;
     }
 
     private const string Owner = "survivor-01";
@@ -889,14 +982,14 @@ public sealed class CampWorldCueTests
             Art art)
     {
         return state.Build(copy: copy, world: readback.World, local: Owner, worldOffsetX: Offset(readback: readback),
-                viewportWidth: 1280, sessionId: readback.Roster.SessionId, art: art);
+                viewportWidth: 1280, sessionId: readback.Roster.SessionId, art: art, names: []);
     }
 
     private static ImmutableArray<Cue> Cues(FoundationCampCopy copy, Art art, JsonElement? world,
-            string? local = Owner)
+            string? local = Owner, params Rect[] names)
     {
         return new State().Build(copy: copy, world: world, local: local, worldOffsetX: 640, viewportWidth: 1280,
-                sessionId: "seeded", art: art);
+                sessionId: "seeded", art: art, names: [.. names]);
     }
 
     private static CampCueSite Row(FoundationRunReadback readback)
@@ -1009,7 +1102,7 @@ public sealed class CampWorldCueTests
     private static ImmutableArray<Cue> Build(State state, FoundationCampCopy copy, Art art, JsonElement world)
     {
         return state.Build(copy: copy, world: world, local: Owner, worldOffsetX: 640, viewportWidth: 1280,
-                sessionId: "seeded", art: art);
+                sessionId: "seeded", art: art, names: []);
     }
 
     /// <summary>Builds a spectator's interruption cues with the camera centred on survivor-02.</summary>
@@ -1021,7 +1114,7 @@ public sealed class CampWorldCueTests
                 StringComparer.Ordinal.Equals(x: actor.GetProperty(propertyName: "Id").GetString(), y: Second))
                 .GetProperty(propertyName: "X").GetDecimal();
         return [.. state.Build(copy: copy, world: world, local: null, worldOffsetX: 640 - ((double)(x - origin) * 16
-                / 1000 * Zoom), viewportWidth: 1280, sessionId: sessionId, art: art).Where(predicate: cue =>
+                / 1000 * Zoom), viewportWidth: 1280, sessionId: sessionId, art: art, names: []).Where(predicate: cue =>
                         cue.Kind is CueKind.Danger or CueKind.Nightfall)];
     }
 
@@ -1131,6 +1224,8 @@ public sealed class CampWorldCueTests
             Elapsed = 5000L,
             OriginX = 0L,
             Ground = 0L,
+            CampLeft = -30_000,
+            CampRight = 30_000,
             Actors = new[] { new { Id = Second, X = x, Y = 0m } },
             Sites = new[]
             {

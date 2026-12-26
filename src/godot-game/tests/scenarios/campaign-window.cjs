@@ -11,7 +11,7 @@ const zlib = require('node:zlib');
 const run = require('./survivors-rendered.cjs');
 const {helpers: solo} = require('./camp-solo.cjs');
 const {helpers: base, aimHeight} = require('./campaign-headless.cjs');
-const {helpers: {money, person, unassigned, recruitPrice, rolePrice, siteX, tierOf}} = require('./camp-headless.cjs');
+const {helpers: {money, unassigned, recruitPrice, rolePrice, siteX, tierOf, barracksId}} = require('./camp-headless.cjs');
 const {pieces: {judge, lacks, maybeEmpty}} = require('./campaign-prohibitions.cjs');
 
 const {key, copy} = run;
@@ -602,10 +602,10 @@ function stageLook(draw, id) {
 }
 
 // PortalFlash and PortalView: after a hit the rocks of a portal are up to 1.6 times as bright, and less from draw to draw
-// for 150 ms. The front of the rocks begins 24 authored pixels to the left of the middle and 70 above the ground, and an
+// for 150 ms. The front of the rocks begins 24 authored pixels to the left of the middle and 68 above the ground, and an
 // authored pixel is 5 px wide. The same pixels before the hit tell how bright the rocks are without it.
 const [FlashMs, FlashGlow, FlashSeenMs] = [150, 0.6, 110];
-const [RocksX, RocksY, ArtPixels, GroundY] = [-24, -70, 5, 540];
+const [RocksX, RocksY, ArtPixels, GroundY] = [-24, -68, 5, 540];
 const portalRow = (draw, id) => reading.of(draw.input).world?.Portals?.find(entry => entry.Id === id);
 function rockLight(draw, picture, id) {
   const middle = screenXOf(draw, portalRow(draw, id).X);
@@ -1171,9 +1171,7 @@ async function buyWarriors(state, peer, count, roles = null) {
     limited(audit.Warriors.length + index);
     const id = unassigned(run.last(peer).input).find(entry => entry.AtMainBuilding && entry.Activity === 'Idle')?.Id
       ?? await recruit(state, peer);
-    await solo.selectRow(state, peer, id);
-    const clicked = await solo.activate(state, peer, campContent + 'Detail/DetailBody/Job_' + wanted[index]);
-    await run.committed(peer, row => person(row, id)?.Role === wanted[index], id + ' is a ' + wanted[index], clicked);
+    await solo.jobTo(state, peer, id, wanted[index]);
   }
   if (missing > 0) await solo.closeCamp(state, peer);
   for (;;) {
@@ -1208,17 +1206,30 @@ async function readyWarriors(state, peer, rally, count) {
   }
 }
 
-// Survivors without a job, who do the works.
+// Workers with a hammer, who do the works: survivors without a job, and recruits when there are too few of them.
 async function buyWorkers(state, peer, count) {
   const content = base.campaignContent(state.root);
-  await campTab(state, peer, 'People', count * recruitPrice(content));
+  await campTab(state, peer, 'People', count * (recruitPrice(content) + rolePrice(content, content.jobs.work.workerRole)));
   const known = unassigned(run.last(peer).input).length;
   for (let bought = 0; unassigned(run.last(peer).input).length < count; bought++) {
     if (bought >= count) throw new Error('CAMPAIGN_WORKERS ' + known + ' and ' + bought + ' bought are not ' + count);
     await recruit(state, peer);
   }
+  const workers = await solo.crew(state, peer, count);
   await solo.closeCamp(state, peer);
+  return workers;
 }
+
+// The barracks of a new camp, which has a place for its first six people only. A row that buys warriors there needs it.
+async function buildBarracks(state, peer) {
+  const {jobs} = base.campaignContent(state.root);
+  await buyWorkers(state, peer, jobs.work.maximumWorkers);
+  const work = await orderWork(state, peer, barracksId, 'camp-build', 1);
+  await passUntil(state, peer, 'the barracks', () => base.siteOf(reading(peer).world, barracksId).State === 'Completed',
+    BarracksMs);
+  return work;
+}
+const BarracksMs = 90_000;
 
 // One paid order: at the main building in the camp window, where the player also takes the money for what he orders
 // next, else at the site itself.
@@ -1228,8 +1239,8 @@ async function orderWork(state, peer, id, kind, tier, next = 0) {
   if (id === 'main') await campTab(state, peer, 'Main', price + next);
   else {
     const X = siteX(content, id);
-    // A rally point stands beside each first tower, and the nearer place gets the key E. So the player stands behind a
-    // wall and in front of a tower.
+    // A rally point stands beside each first tower and, without a wall, behind the barracks. The nearer place gets the
+    // key E. So the player stands behind a wall or a barracks and in front of a tower.
     await walk(state, peer, X + (id.includes('tower') ? 1 : -1) * Math.sign(X) * SubunitsPerUnit, id);
     await solo.openSite(state, peer, id);
   }
@@ -1721,7 +1732,7 @@ module.exports = {
   takesKey, offersOf, stageLook, quietDestruction, arrivesAtNight, busiestSpan, frameTimes, crowdTimes, crowdDrawn, legPace, drawMark,
   drawsSince, drawRow, inView, zombiesInView, effectShows, fastFrames, prepareFrames, expandedText, prepareExpanded,
   longestRejection, noticeBox, enter, shot, picturePixels, after, settled, holdFor, walk, limitedRows, passUntil, foodInSlot, campTab,
-  supplied, SiegeArchers, buyWarriors, readyWarriors, buyWorkers, depositMoney, orderWork, takeItem, carriedRows, inSlot, dropFrom,
+  supplied, SiegeArchers, buyWarriors, readyWarriors, buyWorkers, buildBarracks, depositMoney, orderWork, takeItem, carriedRows, inSlot, dropFrom,
   slotNode, openInventory, closeInventory, aimPoint, shoot, muteSound, menuKeys, controlWords, controlNames,
   screenXOf, artOf, FlashMs, FlashSeenMs, flashSeen, flashOver, BeamFromMs, BeamUntilMs, beamRight, wholeControlRows, controlsShown, crossAt, crossBesideCard,
 };

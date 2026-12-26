@@ -16,6 +16,19 @@ Distinct output IDs may share byte paths only when both declare the same nonempt
 
 Evidence separates `source` and `native` (pending/verified), `listening` (pending/accepted/not-applicable) and `judgment` (pending/accepted). A claimed pass requires a packaged exact evidence reference containing current case/invocation and matching output ID/version/hash. Old pass records, arbitrary status text, metadata-only rows or historical V/M/C cannot supply credit. Source/headless runs do not accept appearance or audio suitability. A partial obligation never becomes completed coverage. All expected IDs remain visible in diagnostics; invalid entries identify output ID/path/problem while unaffected outputs remain valid and inspectable. Actual native, listening and separate judgment acceptance belongs to plans 04-32/04-33.
 
+## Generated content
+
+Four tools write game content from code. Each has a `--check` mode that fails when a file of the game differs from its output, and `basic.repository` runs their self-tests.
+
+| Tool | Writes |
+| --- | --- |
+| [character-rig](../../src/godot-game/tools/character-rig/docs/README.md) | The rigs and clips of the eight bodies and the icons of all 29 items; the pack `items-25-29` holds hammer, axe, wood, potatoes and metal scraps |
+| [character-audio](../../src/godot-game/tools/character-audio/docs/README.md) | The character sounds, the music, the outdoor beds and the camp sounds `camp.bell`, `saw.stroke`, `workshop.work` and `forage.dig` |
+| [interface-art](../../src/godot-game/tools/interface-art/docs/README.md) | The sheet with the rust and blood shapes of the interface |
+| [building-art](../../src/godot-game/tools/building-art/docs/README.md) | The sheet `camp-buildings.svg` and the pack `camp-buildings` with the barracks, the sawmill and the workshop |
+
+Never edit the output by hand. Change the tool, run its `--write` mode and close the hash chain as its page says. These packs belong to the [amendments of the asset plan](../../specs/0.1/assets-and-resources.md); the register of 180 required entries does not grow.
+
 ## Authoring API and publication protocol
 
 [The content module](../../src/godot-game/tools/asset-pipeline/content.cjs) exports `expected`, `validate`, `resolveOrigin`, `merge`, `publish`, `readPublished` and `recoverPublication`, plus bounded parsing/path/file helpers. A caller supplies `publish({sourceRoot,index,publicationRoot,invocation})`. The invocation is a fresh lowercase ASCII identifier. The optional synchronous `observe(step)` supports bounded interruption controls; it supplies no validation or completion credit.

@@ -37,11 +37,13 @@ internal sealed class FoundationCampCueState
     /// <summary>
     /// Builds the visible world cues of one public world: a work bar or waiting marker for each ordered site within
     /// 20 u of the local living survivor, and a 2 s interruption cue for each fresh committed interruption whose
-    /// survivor is in the camera view, stacked in ordinal (Kind, Subject) order and clamped into
-    /// <see cref="CampCueStyle.Box"/>. Each interruption is handled once per session, keyed by (Id, Kind, At).
+    /// survivor is in the camera view, stacked in ordinal (Kind, Subject) order over each other and over every frame
+    /// in <paramref name="names"/>, the names of the players, and clamped into <see cref="CampCueStyle.Box"/>. Each
+    /// interruption is handled once per session, keyed by (Id, Kind, At).
     /// </summary>
     internal ImmutableArray<CampCue> Build(FoundationCampCopy copy, JsonElement? world, string? local,
-            double worldOffsetX, double viewportWidth, string sessionId, CampArtCatalog art)
+            double worldOffsetX, double viewportWidth, string sessionId, CampArtCatalog art,
+            ImmutableArray<Rect> names)
     {
         if (!StringComparer.Ordinal.Equals(x: _session, y: sessionId))
         {
@@ -77,7 +79,7 @@ internal sealed class FoundationCampCueState
 
         cues.AddRange(collection: Interrupts(copy: copy, events: events, actors: actors, scene: scene,
                 elapsed: elapsed));
-        return Arrange(cues: cues);
+        return Arrange(cues: cues, names: names);
     }
 
     /// <summary>
@@ -123,15 +125,15 @@ internal sealed class FoundationCampCueState
     /// Chooses the work-special action a survivor poses with (AN-11 to AN-13): Build or Repair within the host's work
     /// reach of the target structure (<see cref="CampArtCatalog.StructureReach"/>: 4 u of the main building, a wall's
     /// or tower's DT-09 radius), Chop within the clearing's extent, Gather within its plant's radius, Carry while
-    /// hauling or delivering. Out of reach, other activities and a survivor controlled by a player give null.
+    /// hauling or delivering. Forage outside the camp for a forager: it searches the ground there where it stands,
+    /// and the rig shows the clip only while it stands; the pack of the work-special actions has no row for it. Out
+    /// of reach, other activities and a survivor controlled by a player give null.
     /// </summary>
-    internal static string? WorkAction(JsonElement world, string survivorId, CampArtCatalog art)
+    internal static string? WorkAction(CampWorkRows rows, string survivorId, CampArtCatalog art)
     {
-        JsonElement? person = Rows(world: world, name: "People").Cast<JsonElement?>().FirstOrDefault(
-                predicate: row => row is { } item && StringComparer.Ordinal.Equals(x: Text(row: item, name: "Id"),
-                        y: survivorId));
-        if (person is not { } row || Field(row: row, name: "ControllerSlot").ValueKind is not JsonValueKind.Null
-                || !Actors(world: world).TryGetValue(key: survivorId, value: out (decimal X, decimal Y) actor))
+        if (rows.Person(id: survivorId) is not { } row
+                || Field(row: row, name: "ControllerSlot").ValueKind is not JsonValueKind.Null
+                || rows.Actor(id: survivorId) is not { } actor)
         {
             return null;
         }
@@ -141,14 +143,15 @@ internal sealed class FoundationCampCueState
         return activity switch
         {
             "Hauling" or "Delivering" => "Carry",
-            "Building" when Near(x: actor.X, target: SiteX(world: world, id: target),
-                    reach: StructureReach(world: world, id: target, art: art)) => "Build",
-            "Repairing" when Near(x: actor.X, target: SiteX(world: world, id: target),
-                    reach: StructureReach(world: world, id: target, art: art)) => "Repair",
-            "Clearing" when Near(x: actor.X, target: SiteX(world: world, id: target),
+            "Building" when Near(x: actor.X, target: rows.Site(id: target)?.X,
+                    reach: StructureReach(rows: rows, id: target, art: art)) => "Build",
+            "Repairing" when Near(x: actor.X, target: rows.Site(id: target)?.X,
+                    reach: StructureReach(rows: rows, id: target, art: art)) => "Repair",
+            "Clearing" when Near(x: actor.X, target: rows.Site(id: target)?.X,
                     reach: art.ClearingExtent(id: target)) => "Chop",
-            "Gathering" when Near(x: actor.X, target: PlantX(world: world, id: target),
+            "Gathering" when Near(x: actor.X, target: PlantX(world: rows.World, id: target),
                     reach: art.PlantReach(id: target)) => "Gather",
+            "Foraging" when Outside(world: rows.World, x: actor.X) => "Forage",
             _ => null,
         };
     }
@@ -224,31 +227,57 @@ internal sealed class FoundationCampCueState
     }
 
     /// <summary>
-    /// Stacks overlapping cues upward by their height plus <see cref="CampCueStyle.StackGapPixels"/> in ordinal
-    /// (Kind, Subject) order, then clamps every frame into <see cref="CampCueStyle.Box"/>.
+    /// Moves every cue sideways into <see cref="CampCueStyle.Box"/>, because cues that stand apart can meet at its
+    /// edge. Then it stacks overlapping cues upward by their height plus <see cref="CampCueStyle.StackGapPixels"/> in
+    /// ordinal (Kind, Subject) order, also over the names of the players, and clamps their height into the box. The
+    /// frame of a new barracks, sawmill or workshop is lower than the name of a player in front of it, so its sign
+    /// would hide that name. Of people who are interrupted close together, only the first one gets a label: a crowd
+    /// that flees would else build a tower of equal signs up to the top of the box.
     /// </summary>
-    private static ImmutableArray<CampCue> Arrange(List<CampCue> cues)
+    private static ImmutableArray<CampCue> Arrange(List<CampCue> cues, ImmutableArray<Rect> names)
     {
         List<CampCue> placed = [];
-        foreach (CampCue cue in cues.OrderBy(keySelector: item => item.Kind).ThenBy(keySelector: item => item.Subject,
-                comparer: StringComparer.Ordinal))
+        List<Rect> taken = [.. names];
+        List<(CampCue Cue, Rect Frame)> labels = [];
+        IEnumerable<CampCue> inside = cues.Select(selector: cue => cue with
         {
+            Frame = cue.Frame with { X = Clamp(frame: cue.Frame).X },
+        });
+        foreach (CampCue cue in inside.OrderBy(keySelector: item => item.Kind).ThenBy(
+                keySelector: item => item.Subject, comparer: StringComparer.Ordinal))
+        {
+            int near = labels.FindIndex(match: label => Together(one: label.Cue, other: cue));
+            if (near >= 0)
+            {
+                placed.Add(item: cue with { Frame = labels[near].Frame, Shared = true });
+                continue;
+            }
+
             Rect frame = cue.Frame;
             bool moved = true;
             while (moved)
             {
                 moved = false;
-                foreach (CampCue other in placed.Where(predicate: other => other.Frame.Intersects(other: frame)))
+                foreach (Rect other in taken.Where(predicate: other => other.Intersects(other: frame)))
                 {
-                    frame = frame with { Y = other.Frame.Y - StackGapPixels - frame.Height };
+                    frame = frame with { Y = other.Y - StackGapPixels - frame.Height };
                     moved = true;
                 }
             }
 
             placed.Add(item: cue with { Frame = frame });
+            taken.Add(item: frame);
+            labels.Add(item: (cue, frame));
         }
 
         return [.. placed.Select(selector: cue => cue with { Frame = Clamp(frame: cue.Frame) })];
+    }
+
+    /// <summary>Is true for two interruptions of one kind whose labels would cover each other.</summary>
+    private static bool Together(CampCue one, CampCue other)
+    {
+        return one.Kind is CampCueKind.Danger or CampCueKind.Nightfall && one.Kind == other.Kind
+                && one.Frame.Intersects(other: other.Frame);
     }
 
     private static Rect Clamp(Rect frame)
@@ -265,17 +294,9 @@ internal sealed class FoundationCampCueState
         return target is { } at && Math.Abs(value: x - at) <= reach;
     }
 
-    private static decimal? SiteX(JsonElement world, string? id)
+    private static long StructureReach(CampWorkRows rows, string? id, CampArtCatalog art)
     {
-        return id is null ? null : Sites(world: world).FirstOrDefault(predicate: site =>
-                StringComparer.Ordinal.Equals(x: site.Id, y: id))?.X;
-    }
-
-    private static long StructureReach(JsonElement world, string? id, CampArtCatalog art)
-    {
-        CampCueSite? site = id is null ? null : Sites(world: world).FirstOrDefault(predicate: row =>
-                StringComparer.Ordinal.Equals(x: row.Id, y: id));
-        return art.StructureReach(id: id, main: site?.Kind is "Main");
+        return art.StructureReach(id: id, main: rows.Site(id: id)?.Kind is "Main");
     }
 
     /// <summary>Reads the CampEvents rows: ID, known kind, an At from 0 to Elapsed and a string Subject.</summary>

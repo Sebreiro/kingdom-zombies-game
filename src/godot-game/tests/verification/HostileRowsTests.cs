@@ -109,7 +109,7 @@ public sealed class HostileRowsTests
         Explore(session: session);
         session.TryAddHostile(id: "stand-in", position: 50_000, facing: -1, health: 40).ShouldBeTrue();
         RunSurvivor killed = CampCoherenceTests.Root(session: session).Population.Survivors.Single(predicate: row =>
-                row.Id is "survivor-08") with
+                row.Id is "survivor-06") with
         { Health = 0 };
         Enter(session: session, arrivals:
         [
@@ -126,14 +126,14 @@ public sealed class HostileRowsTests
                 ["Id", "X", "Y", "Facing", "Hostile", "BindingId", "Movement", "StrikeAt", "StrikeUntil", "Strike",
                     "AimX", "AimY", "DrawAt", "DrawUntil", "BagAt", "BagOpen", "EatAt", "ReachAt", "Fatigue",
                     "FlinchAt", "ArrowReady", "Equipment"]);
-        Rows(world: world, name: "Actors").Length.ShouldBe(expected: 8);
+        Rows(world: world, name: "Actors").Length.ShouldBe(expected: 6);
         JsonElement corpse = Rows(world: world, name: "Corpses").ShouldHaveSingleItem();
         corpse.EnumerateObject().Select(selector: member => member.Name).ShouldBe(expected:
                 ["Id", "SurvivorId", "X", "Y", "Facing", "Hostile", "At", "Equipment"]);
-        corpse.GetProperty(propertyName: "SurvivorId").GetString().ShouldBe(expected: "survivor-08");
+        corpse.GetProperty(propertyName: "SurvivorId").GetString().ShouldBe(expected: "survivor-06");
         corpse.GetProperty(propertyName: "Equipment").GetArrayLength().ShouldBe(expected: 3);
         JsonElement[] loot = Rows(world: world, name: "Loot");
-        loot.Count(predicate: row => Is(row: row, id: deaths["survivor-08"].CorpseId)).ShouldBe(expected: 1);
+        loot.Count(predicate: row => Is(row: row, id: deaths["survivor-06"].CorpseId)).ShouldBe(expected: 1);
         loot.Count(predicate: row => Is(row: row, id: deaths["zombie-000002"].CorpseId)).ShouldBe(expected: 0);
         Column(world: world, name: "Hostiles", column: "Ids").ShouldBe(expected: ["zombie-000001"]);
         Column(world: world, name: "Bodies", column: "Ids").ShouldBe(expected: ["zombie-000002"]);
@@ -141,20 +141,20 @@ public sealed class HostileRowsTests
                 [deaths["zombie-000002"].CorpseId]);
         EquipmentProjectionFrame frame = FoundationEquipmentProjection.Read(revision: 1, world: world);
         frame.Actors.Single(predicate: row => row.Id is "stand-in").Archetype.ShouldBeNull();
-        EquipmentProjectionSubject body = frame.Corpses.Single(predicate: row => row.Survivor is "survivor-08");
+        EquipmentProjectionSubject body = frame.Corpses.Single(predicate: row => row.Survivor is "survivor-06");
         (body.Archetype, body.Hostile).ShouldBe(expected: (null, false));
     }
 
     /// <summary>
-    /// The core and the client hold the same 31 letters and the same archetypes. Every pair that a picture accepts
+    /// The core and the client hold the same 37 letters and the same archetypes. Every pair that a picture accepts
     /// has one letter, and no other pair of a slot and an item has one.
     /// </summary>
     [Fact]
     public void HostileRows_Tables_CoverEveryAllowedPair()
     {
         string.Concat(values: HostileProjections.Letters.Select(selector: row => row.letter)).ShouldBe(
-                expected: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcde");
-        HostileRows.Letters.Distinct().Count().ShouldBe(expected: 31);
+                expected: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijk");
+        HostileRows.Letters.Distinct().Count().ShouldBe(expected: 37);
         FoundationSession session = Opened();
         RunDefinitions definitions = session.Definitions;
         JsonNode world = JsonNode.Parse(json: session.ReadRunPublic().ShouldNotBeNull().world.GetRawText())
@@ -291,12 +291,12 @@ public sealed class HostileRowsTests
     [Fact]
     public void Version_PreviousNumber_IsRefused()
     {
-        FoundationProtocol.Version.ShouldBe(expected: 5);
+        FoundationProtocol.Version.ShouldBe(expected: 6);
         JsonNode hello = JsonNode.Parse(utf8Json: FoundationProtocol.Encode(envelope: new FoundationEnvelope(
                 kind: "hello", playerId: "peer", label: "Guest"))).ShouldNotBeNull();
         FoundationProtocol.Decode(bytes: JsonSerializer.SerializeToUtf8Bytes(value: hello)).Kind.ShouldBe(
                 expected: "hello");
-        hello["ProtocolVersion"] = 4;
+        hello["ProtocolVersion"] = 5;
         Should.Throw<InvalidDataException>(actual: () => FoundationProtocol.Decode(
                 bytes: JsonSerializer.SerializeToUtf8Bytes(value: hello)));
     }
@@ -332,7 +332,8 @@ public sealed class HostileRowsTests
     [InlineData("Hostiles", "Bits/0", "119", "128")]
     [InlineData("Bodies", "Bits/0", "55", "56")]
     [InlineData("Hostiles", "Looks/0", "\"A!C!D!F!G!I!J!K!M!N!W!\"", "\"A!C!D!F!G!I!J!K!M!N!W!!\"")]
-    [InlineData("Hostiles", "Looks/0", "\"Ve\"", "\"Vf\"")]
+    [InlineData("Hostiles", "Looks/0", "\"Ve\"", "\"Vl\"")]
+    [InlineData("Bodies", "Looks/0", "\"f!k\"", "\"Vf\"")]
     [InlineData("Hostiles", "Looks/0", "\"AC\"", "\"AB\"")]
     [InlineData("Bodies", "Looks/0", "\"A!\"", "\"!A\"")]
     [InlineData("Bodies", "Looks/0", "\"A!C\"", "\"A!!C\"")]

@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Foundation.Session;
 
@@ -25,4 +27,10 @@ internal sealed class CampOrderContext
     internal string Survivor { get; }
     internal long Generation { get; }
     internal CampWindowSubmission? InFlight { get; }
+
+    /// <summary>Gets the Works rows of the world; empty in a world without them.</summary>
+    internal ImmutableArray<CampWorksRow> Works { get; init; } = [];
+
+    /// <summary>Gets whether the alarm of the bell is on; only the row of the main building carries it.</summary>
+    internal bool Alarm => Works.Any(predicate: row => row.Alarm is true);
 }

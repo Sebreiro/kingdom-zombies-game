@@ -101,9 +101,12 @@ public sealed class CampUpgradeTests
         CampRepairTests.Rows(session: CampOrderTests.Plain(), kind: Kind).ShouldBeEmpty();
     }
 
-    /// <summary>Main tiers bought through camp-upgrade and completed by workers raise the fireside limit.</summary>
+    /// <summary>
+    /// Main levels bought through camp-upgrade raise the places when workers complete them, never when they are only
+    /// paid (specification 17.9), and the last place is the limit of the recruits.
+    /// </summary>
     [Fact]
-    public void MainUpgrade_PurchasedTiers_RaiseFiresideLimits()
+    public void MainUpgrade_PurchasedTiers_RaisePlaces()
     {
         FoundationSession session = CampOrderTests.Plain(contactX: 0);
         CampRepairTests.Completed(session: session, id: RunCampSites.MainId, tier: 1);
@@ -113,7 +116,7 @@ public sealed class CampUpgradeTests
                 targetId: RunCampSites.MainId, x: 0);
         foreach ((int price, int steps, int before, int after, decimal health) in new[]
         {
-            (200, 30, 8, 12, 1400m), (500, 50, 12, 16, 3200m),
+            (200, 30, 6, 8, 1400m), (500, 50, 8, 10, 3200m),
         })
         {
             CampRepairTests.Purse(session: session, amount: price);
@@ -134,13 +137,13 @@ public sealed class CampUpgradeTests
             (main.Health, main.Maximum).ShouldBe(expected: (health, (decimal?)health));
         }
 
-        CampRecruitTests.Grow(session: session, count: 8, role: session.Definitions.InitialRole);
-        RunCampPeople.Counts(root: CampOrderTests.Root(session: session)).Fireside.ShouldBe(expected: 15);
+        CampRecruitTests.Grow(session: session, count: 3, role: session.Definitions.InitialRole);
+        RunCampPeople.Counts(root: CampOrderTests.Root(session: session)).Population.ShouldBe(expected: 9);
         _ = CampRecruitTests.Fund(session: session, amount: 24);
         CampRecruitTests.Recruit(session: session, sequence: 1000).ShouldBe(expected: (CampActionStatus.Accepted,
                 false));
         CampRecruitTests.Recruit(session: session, sequence: 1001).ShouldBe(
-                expected: (CampActionStatus.FiresideFull, false));
+                expected: (CampActionStatus.PopulationLimit, false));
     }
 
     /// <summary>
@@ -224,6 +227,8 @@ public sealed class CampUpgradeTests
             (RightWall, 25_000L, 2, 60, 35m), (RightWall, 25_000L, 3, 140, 50m),
             ("right.tower.1", 21_000L, 2, 90, 45m), ("right.tower.1", 21_000L, 3, 180, 60m),
             (RunCampSites.MainId, 0L, 2, 200, 90m), (RunCampSites.MainId, 0L, 3, 500, 150m),
+            ("left.barracks.1", -6_700L, 2, 120, 60m), ("left.barracks.1", -6_700L, 3, 200, 80m),
+            ("right.sawmill.1", 13_100L, 2, 100, 60m), ("right.sawmill.1", 13_100L, 3, 160, 80m),
         })
         {
             Charged(id: id, x: x, tier: tier, price: price, work: work);
@@ -413,6 +418,6 @@ public sealed class CampUpgradeTests
 
     private static int Limit(FoundationSession session)
     {
-        return RunCampPeople.Counts(root: CampOrderTests.Root(session: session)).FiresideLimit;
+        return RunCampPeople.Counts(root: CampOrderTests.Root(session: session)).PopulationCap;
     }
 }

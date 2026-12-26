@@ -18,11 +18,18 @@ internal static class RunCombat
 {
     /// <summary>
     /// Prepares the attack of the held weapon. An aim turns the attacker to its side before the strike picks its
-    /// targets. An accepted attack ends a running draw and closes an open bag.
+    /// targets. An accepted attack ends a running draw and closes an open bag. A survivor inside a building is out of
+    /// the fight: it can be hit by nobody, and its own attack is rejected here at no cost. No strike is made with a
+    /// held thing of <paramref name="goods"/>, the things that the survivor only carries.
     /// </summary>
     internal static (CombatStatus status, CombatCandidate? candidate) Prepare(RunPublication current,
-            RunSurvivor attacker, CombatAim? aim)
+            RunSurvivor attacker, CombatAim? aim, ImmutableHashSet<long>? goods = null)
     {
+        if (attacker.InsideId is not null)
+        {
+            return (CombatStatus.Rejected, null);
+        }
+
         if (RunBowDraw.Held(inventory: current.Inventory, survivorId: attacker.Id) is { } hands)
         {
             return PrepareBow(current: current, attacker: attacker, bow: hands.bow, ammo: hands.other, aim: aim);
@@ -34,7 +41,7 @@ internal static class RunCombat
         }
 
         (CombatStatus status, ImmutableArray<Strike> strikes, RunSurvivor? paid) = PayStrikes(current: current,
-                attacker: attacker);
+                attacker: attacker, goods: goods ?? []);
         if (paid is null)
         {
             return (status, null);
@@ -85,13 +92,14 @@ internal static class RunCombat
     /// Strikes once with every hand that can strike at one named target, which the caller found in reach. A bow
     /// counts as a hand that cannot strike. The attacker pays once and turns to the target. A person loses health
     /// here; for a structure, which only a hostile attacker can hit, the caller applies the returned raw damage. A
-    /// missing, dead or allied target is rejected and costs nothing.
+    /// missing, dead or allied target and a survivor inside a building are rejected, and that costs nothing.
     /// </summary>
     internal static (CombatStatus status, CombatCandidate? candidate, decimal structureDamage) StrikeAt(
             RunPublication current, RunSurvivor attacker, string targetId)
     {
         RunSurvivor? body = current.Population.Survivors.FirstOrDefault(predicate: row => row.Health > 0
-                && row.Hostile != attacker.Hostile && StringComparer.Ordinal.Equals(x: row.Id, y: targetId));
+                && row.InsideId is null && row.Hostile != attacker.Hostile
+                && StringComparer.Ordinal.Equals(x: row.Id, y: targetId));
         WorldDefense? structure = body is null && attacker.Hostile
                 ? RunCampSites.DefenseOf(world: current.World, id: targetId) : null;
         if (body is null && structure is not { Living: true })
@@ -100,7 +108,7 @@ internal static class RunCombat
         }
 
         (CombatStatus status, ImmutableArray<Strike> strikes, RunSurvivor? paid) = PayStrikes(current: current,
-                attacker: attacker);
+                attacker: attacker, goods: []);
         if (paid is null)
         {
             return (status, null, 0);
@@ -247,11 +255,11 @@ internal static class RunCombat
     }
 
     /// <summary>
-    /// Finds the strikes of the hands and pays them once. Without a paid attacker the status says why it cannot strike
-    /// now.
+    /// Finds the strikes of the hands and pays them once. No strike is made with a held thing of
+    /// <paramref name="goods"/>. Without a paid attacker the status says why it cannot strike now.
     /// </summary>
     private static (CombatStatus status, ImmutableArray<Strike> strikes, RunSurvivor? paid) PayStrikes(
-            RunPublication current, RunSurvivor attacker)
+            RunPublication current, RunSurvivor attacker, ImmutableHashSet<long> goods)
     {
         if (CoolingDown(current: current, attacker: attacker))
         {
@@ -261,7 +269,7 @@ internal static class RunCombat
         InventoryItem? left = current.Inventory.Equipped(survivorId: attacker.Id, slot: "left-hand");
         InventoryItem? right = current.Inventory.Equipped(survivorId: attacker.Id, slot: "right-hand");
         ImmutableArray<Strike> strikes = Strikes(definitions: current.Definitions.Combat, profile: ActorProfile.Of(
-                definitions: current.Definitions, survivor: attacker), left: left, right: right);
+                definitions: current.Definitions, survivor: attacker), left: left, right: right, goods: goods);
         if (strikes.IsEmpty)
         {
             return (left is { Condition: 0 } && right is { Condition: 0 }
@@ -293,22 +301,23 @@ internal static class RunCombat
         };
     }
 
+    /// <summary>Lists the strikes of both hands of a survivor that holds nothing as its cargo.</summary>
     private static ImmutableArray<Strike> HandStrikes(RunDefinitions definitions, RunInventory inventory,
             RunSurvivor survivor)
     {
         return Strikes(definitions: definitions.Combat, profile: ActorProfile.Of(definitions: definitions,
                 survivor: survivor), left: inventory.Equipped(survivorId: survivor.Id, slot: "left-hand"),
-                right: inventory.Equipped(survivorId: survivor.Id, slot: "right-hand"));
+                right: inventory.Equipped(survivorId: survivor.Id, slot: "right-hand"), goods: []);
     }
 
     private static ImmutableArray<Strike> Strikes(RunCombatDefinitions definitions, ActorProfile profile,
-            InventoryItem? left, InventoryItem? right)
+            InventoryItem? left, InventoryItem? right, ImmutableHashSet<long> goods)
     {
         ImmutableArray<Strike>.Builder result = ImmutableArray.CreateBuilder<Strike>();
         foreach (InventoryItem? hand in new[] { left, right })
         {
-            if (hand is { Condition: > 0 } && definitions.Weapons.TryGetValue(key: hand.DefinitionId,
-                    value: out AttackDefinition? weapon) && weapon.Reach.HasValue)
+            if (hand is { Condition: > 0 } && !goods.Contains(item: hand.Id) && definitions.Weapons.TryGetValue(
+                    key: hand.DefinitionId, value: out AttackDefinition? weapon) && weapon.Reach.HasValue)
             {
                 result.Add(item: new Strike(rule: weapon, damage: weapon.Damage * profile.WeaponFactor, item: hand));
             }
@@ -410,7 +419,8 @@ internal static class RunCombat
             RunSurvivor attacker, decimal reach)
     {
         (decimal x, decimal y) origin = Contact(world: world, survivor: attacker);
-        return population.Survivors.Where(predicate: target => target.Health > 0 && target.Hostile != attacker.Hostile)
+        return population.Survivors.Where(predicate: target => target.Health > 0 && target.InsideId is null
+                && target.Hostile != attacker.Hostile)
                 .Select(selector: target =>
                 {
                     (decimal x, decimal y) contact = Contact(world: world, survivor: target);

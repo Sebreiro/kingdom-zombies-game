@@ -102,8 +102,9 @@ internal sealed class FoundationAppearanceAssets : IDisposable
     }
 
     /// <summary>
-    /// Gets the camp produced-art catalog, parsed once from the packaged documents through <see cref="Read"/>. Plain
-    /// sessions without camp rows never call it.
+    /// Gets the camp produced-art catalog, parsed once from the packaged documents through <see cref="Read"/>, with
+    /// the pictures of the barracks, the sawmill and the workshop set on it once. Plain sessions without camp rows
+    /// never call it.
     /// </summary>
     internal CampArtCatalog CampArt()
     {
@@ -119,6 +120,8 @@ internal sealed class FoundationAppearanceAssets : IDisposable
                 structures: Required(path: "content/config/structures.json"),
                 towers: Required(path: "content/config/towers.json"),
                 inventory: Required(path: "content/config/inventory.json"));
+        _campArt.Buildings ??= CampBuildingReader.Parse(pack: Required(path: "content/packs/camp-buildings.json"),
+                buildings: Required(path: "content/config/buildings.json"), model: _campArt.Model);
         return _campArt;
     }
 
@@ -167,7 +170,8 @@ internal sealed class FoundationAppearanceAssets : IDisposable
                 "content/packs/main-buildings.json", "content/packs/world.json",
                 "content/world/map.json", "content/packs/effects-portals.json",
                 "content/world/portal-assemblies.json", "content/animation/work-special.json",
-                "content/config/structures.json", "content/config/towers.json", "content/config/inventory.json"],
+                "content/config/structures.json", "content/config/towers.json", "content/config/inventory.json",
+                "content/packs/camp-buildings.json", "content/config/buildings.json"],
             comparer: StringComparer.Ordinal);
     private readonly MainThreadGateway _gateway;
     private readonly Dictionary<string, byte[]> _metadata = new(comparer: StringComparer.Ordinal);

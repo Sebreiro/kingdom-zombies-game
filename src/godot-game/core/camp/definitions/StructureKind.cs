@@ -11,4 +11,13 @@ internal enum StructureKind
 
     /// <summary>A tower site.</summary>
     Tower,
+
+    /// <summary>The barracks, which adds places for people.</summary>
+    Barracks,
+
+    /// <summary>The sawmill, where lumberjacks saw wood.</summary>
+    Sawmill,
+
+    /// <summary>The workshop, where the workshop master crafts.</summary>
+    Workshop,
 }

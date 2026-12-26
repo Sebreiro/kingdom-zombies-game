@@ -170,9 +170,9 @@ internal sealed class FoundationDrawObserver
         }
 
         var remaining = new Stack<Node>();
-        foreach (string layer in new[] { "RunHud", "InventoryWorkspace", "SpectatorCard", "DamageTint",
-                "ControlTransferred", "CampWindow", "SitePanel", "CampCues", "RunMenu", "CampaignMap", "MapStrip",
-                "RallyPanel", "RallyNotice", "OutcomeCard", "DefeatScreen" })
+        foreach (string layer in new[] { "RunHud", "AlarmSign", "InventoryWorkspace", "SpectatorCard",
+                "DamageTint", "ControlTransferred", "CampWindow", "SitePanel", "CampCues", "RunMenu", "CampaignMap",
+                "MapStrip", "RallyPanel", "RallyNotice", "OutcomeCard", "DefeatScreen" })
         {
             if (_root.GetNodeOrNull<Control>(path: layer) is { } present)
             {

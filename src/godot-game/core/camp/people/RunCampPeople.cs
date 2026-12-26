@@ -128,7 +128,7 @@ internal static class RunCampPeople
                 })];
     }
 
-    /// <summary>Exposes the derived header counts (D-09); an overflowing fireside is reported unclamped.</summary>
+    /// <summary>Exposes the header counts (D-09). More people than the limit are reported as they are.</summary>
     internal static CampPeopleLimits? Capacity(RunPublication root)
     {
         return Counts(root: root);
@@ -152,18 +152,15 @@ internal static class RunCampPeople
     }
 
     /// <summary>
-    /// Derives the fireside and population counts (D-09): the fireside holds unleased ordinary survivors with the
-    /// initial role, the population every ordinary survivor; limits come from the completed main tier and the cap.
+    /// Counts the people of the camp and their limit (specification 17.9, Places). The people are all ordinary
+    /// survivors, of every job, also one that a player controls. The limit is the smaller of the places of the
+    /// camp and the total cap. No rule counts the survivors at the fire.
     /// </summary>
     internal static CampPeopleLimits Counts(RunPublication root)
     {
-        ImmutableArray<RunSurvivor> ordinary = root.Population.Ordinary();
-        int fireside = ordinary.Count(predicate: survivor => StringComparer.Ordinal.Equals(x: survivor.Role,
-                y: root.Definitions.InitialRole) && !root.Population.Leased(survivorId: survivor.Id));
-        int tier = CompletedMainTier(root: root);
-        int limit = tier < 1 ? 0 : root.Definitions.Camp.Jobs.Recruitment.FiresideCapacity(completedMainTier: tier);
-        return new CampPeopleLimits(fireside: fireside, firesideLimit: limit, population: ordinary.Length,
-                populationCap: root.Definitions.Camp.Opening.PopulationCap);
+        return new CampPeopleLimits(population: root.Population.Ordinary().Length,
+                populationCap: Math.Min(val1: CampBuildingSites.Places(root: root),
+                        val2: root.Definitions.Camp.Opening.PopulationCap));
     }
 
     /// <summary>

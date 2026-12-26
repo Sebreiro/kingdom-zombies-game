@@ -16,7 +16,7 @@ namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves on the packaged picture where the berries and the fruit of the plants are drawn, that the trees of the
-/// clearings stand on the ground, and that the sky of the run scene is behind all of them.
+/// clearings and the portals stand on the ground, and that the sky of the run scene is behind all of them.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed class PlantArtTests
@@ -104,6 +104,26 @@ public sealed class PlantArtTests
     }
 
     /// <summary>
+    /// Both pictures of a portal have empty rows below the rock. The map places every portal lower by these rows, so
+    /// its rock stands on the ground line.
+    /// </summary>
+    [Theory]
+    [InlineData("left.portal.1")]
+    [InlineData("left.portal.2")]
+    [InlineData("left.portal.3")]
+    [InlineData("right.portal.1")]
+    [InlineData("right.portal.2")]
+    [InlineData("right.portal.3")]
+    public void Portal_StandsOnTheGround(string portal)
+    {
+        Art art = CampWorldCueTests.Packaged();
+        foreach (string layer in new[] { ".0", ".1" })
+        {
+            Pixels(art: art, id: portal + layer).Max(selector: pixel => pixel.Y).ShouldBe(expected: -1);
+        }
+    }
+
+    /// <summary>
     /// The middle of a trunk and of a stump is the middle of its wood in the picture, on a row without branches and
     /// roots. The chop mark and the stump are drawn there.
     /// </summary>
@@ -114,10 +134,7 @@ public sealed class PlantArtTests
     [InlineData("stump-birch", 8)]
     public void TrunkMiddle_IsTheMiddleOfTheWood(string part, int row)
     {
-        Rect rect = CampWorldCueTests.Packaged().Region(pack: Art.Environment, key: part).ShouldNotBeNull();
-        (int width, byte[] rows) = _atlas.Value;
-        int[] wood = [.. Enumerable.Range(start: 0, count: rect.Width).Where(predicate: x =>
-                rows[((((rect.Y + row) * width) + rect.X + x) * 4) + 3] > 0)];
+        int[] wood = Wood(part: part, row: row);
         wood.Length.ShouldBe(expected: wood[^1] - wood[0] + 1);
         CampArtLayout.TrunkMiddle(part: part).ShouldBe(expected: (wood[0] + wood[^1] + 1) / 2.0);
     }
@@ -139,6 +156,15 @@ public sealed class PlantArtTests
         CampArtTree[] trees = [.. art.Model.Clearings.Values.SelectMany(selector: clearing => clearing.Trees)];
         trees.Length.ShouldBe(expected: 12);
         trees.Select(selector: tree => Bottom(art: art, id: tree.Trunk)).Distinct().ShouldBe(expected: [0]);
+    }
+
+    /// <summary>Gets the visible pixels of one row of a picture, from its left edge.</summary>
+    internal static int[] Wood(string part, int row)
+    {
+        Rect rect = CampWorldCueTests.Packaged().Region(pack: Art.Environment, key: part).ShouldNotBeNull();
+        (int width, byte[] rows) = _atlas.Value;
+        return [.. Enumerable.Range(start: 0, count: rect.Width).Where(predicate: x =>
+                rows[((((rect.Y + row) * width) + rect.X + x) * 4) + 3] > 0)];
     }
 
     /// <summary>Reads a sheet of the game, an 8 bit RGBA picture, without Godot.</summary>

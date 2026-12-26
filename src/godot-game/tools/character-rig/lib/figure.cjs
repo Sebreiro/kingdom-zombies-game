@@ -190,7 +190,7 @@ function drawHead(painter, spec, J, tones) {
   if (zombie) {
     svg += painter.patch([[5.6, -17.6], [9.6, -18.4], [11.6, -16.2], [9.8, -13.4], [6.2, -14]].map(at),
       shade(spec.skin, -0.62), {opacity: 0.85});
-    svg += painter.circle(...at([9.4, -15.8]), 1.15 * k, spec.eye);
+    svg += painter.dot(at([9.4, -15.8]), 1.15 * k, spec.eye);
     svg += painter.patch([[8.2, -6.4], [13, -5.6], [12.2, -2.2], [8.6, -2.6]].map(at), '#3a2420');
     svg += painter.line([[9, -5.2], [12.4, -4.6]].map(at), '#d9d2b4', {width: 1.1 * k, sharp: true});
     svg += painter.line([[9.2, -3.4], [12, -3]].map(at), '#c9c2a2', {width: 0.9 * k, sharp: true});
@@ -199,7 +199,7 @@ function drawHead(painter, spec, J, tones) {
   } else {
     svg += painter.patch([[6.6, -16.6], [8.4, -17.8], [10.6, -17.6], [11.4, -16.3], [9.6, -15.4], [7.6, -15.6]]
       .map(at), '#f1ebe2');
-    svg += painter.circle(...at([9.9, -16.6]), 1.05 * k, spec.eye);
+    svg += painter.dot(at([9.9, -16.6]), 1.05 * k, spec.eye);
     svg += painter.line([[6.4, -17.2], [8.6, -18.3], [11.2, -17.6]].map(at), skin.line, {width: 0.7 * k});
     svg += painter.line([[5.6, -19.8], [8.4, -21], [11.6, -20]].map(at), tones.hair.base, {width: 1.5 * k});
     svg += painter.line([[11.2, -4.1], [9, -3.9], [7.4, -4.5]].map(at), '#7a473a', {width: 1 * k});
@@ -223,8 +223,8 @@ function drawHead(painter, spec, J, tones) {
   } else {
     svg += painter.patch([[-2, -6], [6, -4], [8, 2], [2, 3.4], [-4, 0]].map(at), mix(spec.skin, '#b9c24a', 0.5),
       {opacity: 0.6});
-    svg += painter.circle(...at([-9, -22]), 2.4 * k, mix(spec.skin, '#c6cf5a', 0.6), {opacity: 0.8});
-    svg += painter.circle(...at([-13, -13]), 1.8 * k, mix(spec.skin, '#c6cf5a', 0.6), {opacity: 0.8});
+    svg += painter.dot(at([-9, -22]), 2.4 * k, mix(spec.skin, '#c6cf5a', 0.6), {opacity: 0.8});
+    svg += painter.dot(at([-13, -13]), 1.8 * k, mix(spec.skin, '#c6cf5a', 0.6), {opacity: 0.8});
   }
   return svg;
 }
@@ -343,5 +343,6 @@ function partBoxes(spec, J) {
 }
 
 module.exports = {
-  drawArm, drawExpressions, drawHand, drawHead, drawLeg, drawTorso, headPlace, inflate, partBoxes, profile, slice,
+  drawArm, drawExpressions, drawHand, drawHead, drawLeg, drawTorso, handPoints, headPlace, inflate, partBoxes, profile,
+  slice,
 };

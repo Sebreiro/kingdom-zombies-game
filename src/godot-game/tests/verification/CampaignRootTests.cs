@@ -171,6 +171,7 @@ public sealed class CampaignRootTests
             campaign["LastZombie"] = 12;
             campaign["LastOrder"] = 2;
         });
+        CampRepairTests.Completed(session: session, id: RunCampSites.MainId, tier: 2);
         CampRecruitTests.AtCamp(session: session);
         _ = CampRecruitTests.Fund(session: session, amount: 12);
         RunCampaign before = CampSeamTests.Root(session: session).Campaign;

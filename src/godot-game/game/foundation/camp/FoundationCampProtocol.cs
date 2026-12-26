@@ -19,7 +19,9 @@ namespace KingdomZombies.Foundation.Camp;
 internal static class FoundationCampProtocol
 {
     internal static ImmutableArray<string> Collections { get; } =
-            [.. CampaignProtocol.Collections, "Sites", "Plants", "Wildlife", "People", "Guards", "CampEvents"];
+    [
+        .. CampaignProtocol.Collections, "Sites", "Plants", "Wildlife", "People", "Guards", "CampEvents", "Works",
+    ];
     internal static ImmutableArray<string> ClockFields { get; } =
             ["Day", "Night", "PhaseStartedAt", "PhaseEndsAt", "Stage"];
     internal static ImmutableArray<string> SiteFields { get; } =
@@ -35,16 +37,18 @@ internal static class FoundationCampProtocol
     internal static ImmutableArray<string> EventFields { get; } = ["Id", "Kind", "At", "Subject"];
     internal static ImmutableArray<string> CampScopeFields { get; } =
     [
-        "AtMainBuilding", "StashMoney", "Foods", "Fireside", "FiresideLimit", "Population", "PopulationCap",
+        "AtMainBuilding", "StashMoney", "Foods", "Tools", "Population", "PopulationCap",
     ];
     internal static ImmutableArray<string> FoodFields { get; } = ["DefinitionId", "Stock"];
+    internal static ImmutableArray<string> ToolFields { get; } = ["Role", "Stock"];
     internal static ImmutableArray<string> EligibilityFields { get; } = ["Kind", "TargetId", "Price", "Status"];
     internal static ImmutableArray<string> ActionKinds { get; } =
     [
         "camp-recruit", "camp-role", "camp-sell", "camp-build", "camp-upgrade", "camp-repair", "camp-rebuild",
-        "camp-clear", "camp-assault", "camp-recall",
+        "camp-clear", "camp-bell", "camp-craft", "camp-uncraft", "camp-assault", "camp-recall",
     ];
-    internal static ImmutableArray<string> SiteKinds { get; } = ["Main", "Wall", "Tower", "Clearing"];
+    internal static ImmutableArray<string> SiteKinds { get; } =
+            ["Main", "Wall", "Tower", "Clearing", "Barracks", "Sawmill", "Workshop"];
     internal static ImmutableArray<string> Sides { get; } = ["Left", "Right", "Center"];
     internal static ImmutableArray<string> SiteStates { get; } = ["Unbuilt", "Frame", "Completed", "Destroyed"];
     internal static ImmutableArray<string> OrderKinds { get; } =
@@ -54,21 +58,32 @@ internal static class FoundationCampProtocol
     [
         "Idle", "Returning", "Depositing", "WaitingForEquipment", "CollectingEquipment", "RestockingFood",
         "RestockingArrows", "Eating", "Gathering", "Hunting", "Delivering", "Hauling", "Building", "Repairing",
-        "Clearing", "Guarding", "Fleeing", "Defending", "Retreating", "Assaulting", "AssaultReturning",
+        "Clearing", "Guarding", "Fleeing", "Defending", "Retreating",
+        "Sheltering",
+        "Mustering",
+        "Sawing",
+        "Crafting",
+        "Foraging",
+        "Assaulting", "AssaultReturning",
     ];
     internal static ImmutableArray<string> Interruptions { get; } = ["Danger", "Nightfall"];
     internal static ImmutableArray<string> EventKinds { get; } =
     [
         "Dawn", "Nightfall", "Payment", "SaleProceeds", "Recruited", "JobAssigned", "OrderAccepted",
         "OrderCompleted", "OrderEnded", "InterruptedDanger", "InterruptedNightfall",
+        "AlarmRung", "AlarmEnded",
     ];
     internal static ImmutableArray<string> Statuses { get; } =
     [
         "Accepted", "AccessLost", "StaleRequest", "InvalidAction", "Unavailable", "Rejected", "OutOfReach",
-        "SurvivorGone", "InsufficientMoney", "FiresideFull", "PopulationLimit", "NotAtMainBuilding", "Controlled",
+        "SurvivorGone", "InsufficientMoney", "PopulationLimit", "Controlled",
         "StaleQuote", "InvalidQuantity", "TierRequired", "TreesBlock", "PortalBlocks", "OrderInProgress",
-        "FullHealth", "HighestTier", "Destroyed", "NotEligible", "SquadReturning", "SquadOut", "NoTarget",
-        "NotEnoughReady",
+        "FullHealth", "HighestTier", "Destroyed", "NotEligible",
+        "JobFull",
+        "AlarmActive",
+        "QueueFull",
+        "JobChanged",
+        "SquadReturning", "SquadOut", "NoTarget", "NotEnoughReady",
     ];
 
     internal static bool IsCollection(string name)
@@ -114,6 +129,9 @@ internal static class FoundationCampProtocol
                 _ = (Id(value: row, name: "Id"), Id(value: row, name: "StructureId"),
                         OptionalId(value: row, name: "TargetId"));
                 break;
+            case "Works":
+                CampWorksProtocol.ValidateRow(row: row);
+                break;
             case "CampEvents":
                 FoundationProtocol.Shape(value: row, names: Fields(names: EventFields));
                 Require(valid: Integer(value: row, name: "Id") >= 1 && Integer(value: row, name: "At") >= 0,
@@ -127,8 +145,8 @@ internal static class FoundationCampProtocol
     }
 
     /// <summary>
-    /// Validates one private camp scope frame: a living epoch, token 0, stash values only at the main building,
-    /// all-or-none counts, and eligibility rows that are in reach and unique by kind and target.
+    /// Validates one private camp scope frame: a living epoch, token 0, stash values and Tools only at the main
+    /// building, all-or-none counts, and eligibility rows that are in reach and unique by kind and target.
     /// </summary>
     internal static bool ValidCampScope(FoundationRunFrame frame, JsonElement body)
     {
@@ -137,6 +155,7 @@ internal static class FoundationCampProtocol
         JsonElement money = body.GetProperty(propertyName: "StashMoney");
         JsonElement foods = body.GetProperty(propertyName: "Foods");
         if (frame.Epoch <= 0 || frame.Token != 0 || !ValidStash(atMain: atMain, money: money, foods: foods)
+                || !ValidTools(atMain: atMain, tools: body.GetProperty(propertyName: "Tools"))
                 || !ValidCounts(body: body))
         {
             return false;
@@ -160,6 +179,7 @@ internal static class FoundationCampProtocol
     }
 
     private const int MaximumText = 128;
+    private const int MaximumTools = 32;
 
     private static void ValidateSite(JsonElement row)
     {
@@ -220,10 +240,38 @@ internal static class FoundationCampProtocol
     {
         long?[] counts =
         [
-            OptionalInteger(value: body, name: "Fireside"), OptionalInteger(value: body, name: "FiresideLimit"),
             OptionalInteger(value: body, name: "Population"), OptionalInteger(value: body, name: "PopulationCap"),
         ];
         return counts.All(predicate: count => count is null) || counts.All(predicate: count => count is >= 0);
+    }
+
+    /// <summary>
+    /// Checks the header field Tools. Away from the main building it must be null. At the main building it must be
+    /// a list of at most 32 rows. Each row has a text Role that appears once and a whole Stock of 0 or more.
+    /// </summary>
+    private static bool ValidTools(bool atMain, JsonElement tools)
+    {
+        if (!atMain)
+        {
+            return tools.ValueKind == JsonValueKind.Null;
+        }
+
+        if (tools.ValueKind != JsonValueKind.Array || tools.GetArrayLength() > MaximumTools)
+        {
+            return false;
+        }
+
+        var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
+        foreach (JsonElement tool in tools.EnumerateArray())
+        {
+            FoundationProtocol.Shape(value: tool, names: Fields(names: ToolFields));
+            if (!seen.Add(item: Id(value: tool, name: "Role")) || Integer(value: tool, name: "Stock") < 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static string[] Fields(ImmutableArray<string> names)

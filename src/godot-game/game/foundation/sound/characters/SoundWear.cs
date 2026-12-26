@@ -8,14 +8,17 @@ namespace KingdomZombies.Foundation.Sound.Characters;
 /// <summary>What the worn and carried items of a character sound like.</summary>
 internal static class SoundWear
 {
-    /// <summary>Gets the name of the usable melee weapon in a hand, or null.</summary>
+    /// <summary>
+    /// Gets the name of the usable melee weapon in a hand, or null. The hammer sounds like the club and the axe like
+    /// the machete: they have no sounds of their own.
+    /// </summary>
     internal static string? Weapon(EquipmentProjectionLayer hand)
     {
         return hand.Broken ? null : hand.Item switch
         {
             "IT-03" => "knife",
-            "IT-04" => "club",
-            "IT-05" => "machete",
+            "IT-04" or "IT-25" => "club",
+            "IT-05" or "IT-26" => "machete",
             "IT-06" => "bat",
             _ => null,
         };
@@ -55,7 +58,7 @@ internal static class SoundWear
     {
         return item switch
         {
-            "IT-04" or "IT-07" => "break.wood",
+            "IT-04" or "IT-07" or "IT-25" or "IT-26" => "break.wood",
             "IT-03" or "IT-05" or "IT-06" or "IT-20" => "break.metal",
             _ => "break.cloth",
         };
@@ -67,7 +70,8 @@ internal static class SoundWear
     {
         if (slot is "left" or "right")
         {
-            return item is "IT-03" or "IT-04" or "IT-05" or "IT-06" or "IT-07" ? "equip.weapon" : null;
+            return item is "IT-03" or "IT-04" or "IT-05" or "IT-06" or "IT-07" or "IT-25" or "IT-26"
+                    ? "equip.weapon" : null;
         }
 
         return _gear.Contains(value: item, comparer: StringComparer.Ordinal) ? "equip.armor" : "equip.cloth";

@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
@@ -18,6 +20,13 @@ internal sealed class CampWidgets
         _root = root;
         _gateway = gateway;
         _icons = icons;
+    }
+
+    /// <summary>Loads the theme of the hub panels and keeps it for the hub session.</summary>
+    internal static Theme? HubTheme(MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        return HubResources.Keep(resource: ResourceLoader.Load<Theme>(path: "res://assets/ui/InspectionTheme.tres"));
     }
 
     internal void Own(Node node)
@@ -57,25 +66,21 @@ internal sealed class CampWidgets
         AddLabel(parent: parent, name: name + "Reason", text: reason);
     }
 
-    internal void AddIcon(Node parent, string id)
+    /// <summary>
+    /// Adds the picture of an item: its region of the pixel sheets, or for an item outside their roster the drawing
+    /// that the game shows. The caller owns the drawing.
+    /// </summary>
+    internal void AddIcon(Node parent, string id, Func<string, Texture2D?> drawing)
     {
         _gateway.RequireThread();
-        JsonElement icon = Find(rows: _icons, id: id);
-        int[] rectangle = [.. icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
-                .Select(selector: number => number.GetInt32())];
-        string path = Text(value: icon, key: "texture");
-        var texture = new AtlasTexture
-        {
-            Atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
-                    path: "res://" + path)),
-            Region = new Rect2(x: rectangle[0], y: rectangle[1], width: rectangle[2], height: rectangle[3])
-        };
-        _textures.Add(item: texture);
+        bool pixel = _icons.EnumerateArray().Any(predicate: row => Same(left: Text(value: row, key: "id"), right: id));
         var image = new TextureRect
         {
             Name = "Icon",
-            Texture = texture,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            Texture = pixel ? Region(id: id) : drawing(arg: id)
+                    ?? throw new InvalidDataException(message: "CAMP_ICON " + id),
+            TextureFilter = pixel ? CanvasItem.TextureFilterEnum.Nearest
+                    : CanvasItem.TextureFilterEnum.LinearWithMipmaps,
             CustomMinimumSize = new Vector2(x: 48, y: 48),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
@@ -111,8 +116,7 @@ internal sealed class CampWidgets
             Position = new Vector2(x: 300, y: 180),
             Size = new Vector2(x: 680, y: 300),
             ZIndex = 50,
-            Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
-                    path: "res://assets/ui/InspectionTheme.tres")),
+            Theme = HubTheme(gateway: _gateway),
             MouseFilter = Control.MouseFilterEnum.Stop
         };
         var content = new VBoxContainer { Name = "Confirmation" };
@@ -134,4 +138,22 @@ internal sealed class CampWidgets
     private readonly JsonElement _icons;
     private readonly List<Node> _owned = [];
     private readonly List<AtlasTexture> _textures = [];
+
+    /// <summary>Makes the region of an item on the pixel sheets.</summary>
+    private AtlasTexture Region(string id)
+    {
+        _gateway.RequireThread();
+        JsonElement icon = Find(rows: _icons, id: id);
+        int[] rectangle = [.. icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
+                .Select(selector: number => number.GetInt32())];
+        string path = Text(value: icon, key: "texture");
+        var texture = new AtlasTexture
+        {
+            Atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
+                    path: "res://" + path)),
+            Region = new Rect2(x: rectangle[0], y: rectangle[1], width: rectangle[2], height: rectangle[3])
+        };
+        _textures.Add(item: texture);
+        return texture;
+    }
 }

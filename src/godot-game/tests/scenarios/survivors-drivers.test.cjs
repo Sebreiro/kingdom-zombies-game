@@ -359,6 +359,13 @@ test('SettledView_PendingOrClipped_Rejected', async t => {
     }
   });
 
+  await t.test('a clipped sign of the camp alarm is rejected', () => {
+    const alarm = clipped => ({input: {inventoryOpen: false}, controls: [...hud(), control('AlarmSign/Warning', '!',
+      {x: 30, y: 400}), control('AlarmSign/Text', 'Alarm is on', {x: 90, y: 400, clipped})]});
+    assert.equal(run.settledView(alarm(false)), true);
+    assert.equal(run.settledView(alarm(true)), false);
+  });
+
   await t.test('a carried item that its scroll area cuts or hides is rejected until it is scrolled into view', () => {
     const item = draw => draw.controls.find(entry => entry.path.endsWith('/Item_66'));
     const at = drawn => {
@@ -1343,6 +1350,35 @@ test('Roster_DistinctNames_MatchSnapshotSlots', async t => {
     assert.equal(lan.spread(bodies([640, 679, 760, 820]), 4), false, 'under one body width (40 px)');
     assert.equal(lan.spread(bodies([640, 640, 760, 820]), 4), false);
     assert.equal(lan.spread(bodies([640, 700, 760]), 4), false);
+  });
+});
+
+// Specification 17.9, Start: a new run has the survivors that run.json names, the players among them.
+test('StartingSurvivors_OfRunJson_AreTheCountTheDriversWaitFor', async t => {
+  const {startingSurvivors} = JSON.parse(fs.readFileSync(path.join(__dirname,
+    '../../game/content/config/run.json'), 'utf8'));
+  await t.test('the population of a session is complete at that number and not below it', () => {
+    const row = people => ({snapshot: {SessionId: 's', Participants: [{Ready: true}, {Ready: true}]},
+      survivors: {World: {Actors: Array.from({length: people}, (_, index) => ({Id: 'survivor-0' + index}))}}});
+    assert.equal(lan.formed(row(startingSurvivors), 's', 2), true);
+    assert.equal(lan.formed(row(startingSurvivors - 1), 's', 2), false);
+    assert.equal(lan.formed(row(startingSurvivors), 's', 4), false, 'two of four players');
+  });
+  await t.test('the packaged game is asked for one rig of each, one of them with the crown', () => {
+    const packaged = require('./survivors-packaged.cjs').helpers;
+    const state = {root: path.join(__dirname, '../../../..')};
+    const art = packaged.expectedArt(state);
+    assert.deepEqual([art.actors, art.rigs.length, art.crowned.length], [startingSurvivors, startingSurvivors, 1]);
+    assert(packaged.gameplayProbe.includes('get_child_count() != ' + startingSurvivors + ':'));
+    packaged.verifyArt(state, structuredClone(art));
+  });
+  // Godot writes the import and remap files, so a fresh clone does not hold all of them.
+  await t.test('every source file the package must hold is a file of the project', () => {
+    const packaged = require('./survivors-packaged.cjs').helpers;
+    for (const file of [...packaged.assetPaths, ...Object.keys(packaged.expectedConfig)]) {
+      if (/\.(?:import|remap)$/.test(file)) continue;
+      assert(fs.existsSync(path.join(__dirname, '../../game', file)), file);
+    }
   });
 });
 

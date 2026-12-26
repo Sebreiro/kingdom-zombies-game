@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Combat;
@@ -17,9 +18,11 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// Roles duty yielded at its post) chooses in daylight the permitted corpse or pile holding the highest DT-07
 /// category, then the nearer and the ordinally smaller one, reserves by ID exactly the items it can carry, walks
 /// there (Stage 0), picks them up within reach while its load is below the return threshold and carries the cargo
-/// to the stash (Stage 1, Hauling foundation.stash), where only cargo IDs are deposited. It keeps its role and
-/// personal stacks, decides only Idle, Hauling and Guarding records and never edits another survivor's record. A
-/// warrior whose side is attacked starts no trip, and its trip without cargo ends (specification 7.3).
+/// to the stash (Stage 1, Hauling foundation.stash), where only cargo IDs are deposited. The walk that makes room
+/// (<see cref="RoomWalk"/>) returns in the same way and keeps its own stage. It keeps its role and personal
+/// stacks, decides only Idle, Hauling and Guarding records and never edits another survivor's record. An idle hauler
+/// whose pack takes no loot makes room first (<see cref="PackRoom"/>). A warrior whose side is attacked starts no
+/// trip, and its trip without cargo ends (specification 7.3).
 /// </summary>
 internal static class HaulDuty
 {
@@ -41,7 +44,7 @@ internal static class HaulDuty
 
         var trip = new Trip(context: context, survivor: survivor);
         return activity.Kind != CampActivityKind.Hauling ? trip.Start(activity: activity)
-                : activity.Stage == 1 ? trip.Return(activity: activity) : trip.Fetch(activity: activity);
+                : activity.Stage >= 1 ? trip.Return(activity: activity) : trip.Fetch(activity: activity);
     }
 
     /// <summary>
@@ -67,9 +70,10 @@ internal static class HaulDuty
         }
 
         /// <summary>
-        /// Starts a trip from an Idle or at-post record in daylight: held cargo goes to the stash first, a full
-        /// load starts nothing, otherwise the best source with a non-empty fit plan is reserved and approached. A
-        /// warrior whose side is attacked stays at its post, also with cargo.
+        /// Starts a trip from an Idle or at-post record in daylight: held cargo goes to the stash first, otherwise
+        /// the best source with a non-empty fit plan is reserved and approached. A full load has no such plan. When
+        /// no source has one, a job that hauls when it is idle makes room, and every other job does nothing. A warrior
+        /// whose side is attacked stays at its post, also with cargo.
         /// </summary>
         internal CampPolicyOutcome? Start(CampActivity activity)
         {
@@ -83,13 +87,14 @@ internal static class HaulDuty
                 return Allowed(targetX: StashX()) ? Returning(activity: activity) : null;
             }
 
-            if (RunCampLoot.Full(inventory: _bundle.Inventory, definitions: _definitions,
-                    survivorId: _survivor.Id))
+            if (!BuildDuty.Idles(definitions: _definitions, survivor: _survivor) && RunCampLoot.Full(
+                    inventory: _bundle.Inventory, definitions: _definitions, survivorId: _survivor.Id))
             {
                 return null;
             }
 
-            foreach ((WorldAnchor anchor, ImmutableArray<InventoryItem> available) in Choices()
+            (WorldAnchor anchor, ImmutableArray<InventoryItem> available)[] choices = [.. Choices()];
+            foreach ((WorldAnchor anchor, ImmutableArray<InventoryItem> available) in choices
                     .Where(predicate: choice => choice.available.Any(predicate: Fits)))
             {
                 ImmutableArray<InventoryItem> kept = RunCampLoot.Plan(bundle: _bundle,
@@ -110,7 +115,7 @@ internal static class HaulDuty
                 }
             }
 
-            return null;
+            return Room(activity: activity, sources: [.. choices.Select(selector: choice => choice.available)]);
         }
 
         /// <summary>
@@ -188,6 +193,30 @@ internal static class HaulDuty
         private readonly decimal _x;
         private readonly Dictionary<string, bool> _fits = new(comparer: StringComparer.Ordinal);
         private CampBundle _bundle;
+
+        /// <summary>
+        /// Gives the walk that makes room for loot when no source has any that the survivor can take. Only a job
+        /// with the work <c>idle-hauling</c> does it, because for every other job hauling is extra. An item that
+        /// is too large for every pack can lie there for ever; the trial runs again only when the loot, the things of
+        /// the survivor or the stash changed. Null when nothing helps and while the way is closed.
+        /// </summary>
+        private CampPolicyOutcome? Room(CampActivity activity,
+                ImmutableArray<ImmutableArray<InventoryItem>> sources)
+        {
+            if (sources.IsEmpty || !BuildDuty.Idles(definitions: _definitions, survivor: _survivor))
+            {
+                return null;
+            }
+
+            string goods = string.Join(separator: ' ', values: sources.SelectMany(selector: available => available)
+                    .OrderBy(keySelector: item => item.Id).Select(selector: item => string.Create(
+                            provider: CultureInfo.InvariantCulture, handler: $"{item.Id}*{item.Quantity}")));
+            return PackRoom.Plan(context: _context with { Candidate = _bundle }, survivor: _survivor,
+                    activity: activity, goods: "loot " + goods, fits: freed => sources.Any(
+                            predicate: available => !RunCampLoot.Plan(bundle: _bundle.WithInventory(
+                                    inventory: freed), definitions: _definitions, survivorId: _survivor.Id,
+                                    candidates: available, cargo: []).IsEmpty)).Walk;
+        }
 
         /// <summary>
         /// Lists the permitted sources with unclaimed items from the shared board, by best category rank, then
@@ -284,7 +313,8 @@ internal static class HaulDuty
 
         private CampPolicyOutcome Returning(CampActivity activity)
         {
-            return Hauling(activity: activity, targetId: RunWorld.StashId, stage: 1, targetX: StashX(),
+            return Hauling(activity: activity, targetId: RunWorld.StashId,
+                    stage: RoomWalk.Is(activity: activity) ? RoomWalk.Stage : 1, targetX: StashX(),
                     reach: Reach(units: _bundle.World.Settings.StashUnits));
         }
 

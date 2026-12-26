@@ -12,11 +12,13 @@ const assert = require('node:assert/strict');
 const run = require('./survivors-rendered.cjs');
 const {helpers: native} = require('./survivors-headless.cjs');
 const {helpers: camp7} = require('./camp-headless.cjs');
+const views = require('./camp-building-views.cjs');
 const {draws} = require('../../tools/lan-checks/rendered.cjs');
 const solo = require('./camp-solo.cjs');
 const {shot, hintFits, panelRules, toMain, openCamp, selectTab, withdrawMoney, walkTo, openSite, escapeSite, activate,
-  typeText, eventsSince, record, stopRecording, oneCuePerEvent, cuesReady,
-  campContent, sitePanels} = solo.helpers;
+  typeText, eventsSince, record, stopRecording, oneCuePerEvent, cuesReady, crew, mainUpgrade, selectJob, personShows,
+  survivorName, campFull, peopleHeader, campContent, sitePanels, rowInView, jobLine, jobToggle, listed, jobsMatch,
+  content, readPanel, craftPath, orderProduct} = solo.helpers;
 const {key, actor} = run;
 
 const pair = ['host', 'guest-1'];
@@ -75,21 +77,34 @@ const world = row => row.survivors.World;
 const header = row => camp7.header(row);
 const money = row => camp7.money(row);
 
-function formed(row, session, count) {
+// The players are among the starting survivors (spec 17.9, Start): a camp has the same people for two and for four.
+const {startingSurvivors} = native.runConfig();
+
+// The full camp of camp-jobs has `people` survivors; its lumberjacks are inside the sawmill and have no body, so there
+// the People rows count.
+function formed(row, session, count, people = null) {
   return row.snapshot?.SessionId === session && row.snapshot.Participants.length === count
-    && row.snapshot.Participants.every(entry => entry.Ready) && row.survivors.World.Actors.length >= 8;
+    && row.snapshot.Participants.every(entry => entry.Ready) && (people === null
+      ? row.survivors.World.Actors.filter(entry => !entry.Hostile).length === startingSurvivors
+      : row.survivors.World.People?.length === people);
 }
 
+// How many survivors the host can send to one order: the survivors without a player, at most the workers of one order.
+const crewSize = (rules, peers) => Math.min(rules.jobs.work.maximumWorkers,
+  rules.run.startingSurvivors - peers.length);
+
 // The host enters with the fixture and each guest joins by address; every peer sees the formed session, and the
-// first rows pass the Phase 6 scope isolation check and campPrivacy.
-async function startCamp(state, mode) {
+// first rows pass the Phase 6 scope isolation check and campPrivacy. `people` counts the survivors of a camp that does
+// not begin with the starting survivors.
+async function startCamp(state, mode, people = null) {
   const [host, ...guests] = state.peers;
   const entered = await run.enter(state, host, mode);
   const session = entered.snapshot.SessionId;
   for (const peer of guests) await run.join(state, peer, session);
+  const count = people?.(camp7.content(state.root)) ?? null;
   const first = await Promise.all(state.peers.map(peer => run.committed(peer,
-    row => formed(row, session, state.peers.length), peer.role + ' sees the formed camp session')));
-  run.privacy(first.map(draw => draw.input), state.peers);
+    row => formed(row, session, state.peers.length, count), peer.role + ' sees the formed camp session')));
+  run.privacy(first.map(draw => draw.input), state.peers, count);
   campPrivacy(first);
   return {host, guests, session, first, rows: Object.fromEntries(state.peers.map((peer, index) => [peer.role,
     record(state, peer, first[index].input)]))};
@@ -98,10 +113,10 @@ async function startCamp(state, mode) {
 // The public camp collections of one frame, after the privacy check every judged frame passes.
 function publicRow(row) {
   campPrivacy([row]);
-  const {Elapsed, Clock, Outcome, Explored, Portals, Rallies, Sites, Plants, Wildlife, People, Guards,
-    CampEvents} = row.survivors.World;
+  const {Elapsed, Clock, Outcome, Explored, Portals, Rallies, Sites, Plants, Wildlife, People, Guards, CampEvents,
+    Works} = row.survivors.World;
   return {frame: row.frame, survivors: {World: {Elapsed, Clock, Outcome, Explored, Portals, Rallies, Sites, Plants,
-    Wildlife, People, Guards, CampEvents}}};
+    Wildlife, People, Guards, CampEvents, Works}}};
 }
 
 // Waits (at least 10 000 ms, no latency bound) until every peer holds a frame at one common host Elapsed after now,
@@ -223,6 +238,10 @@ function inert(draw, path, point) {
     && entry.disabled === false && contains(entry, point));
 }
 
+// A pending copy is a label of its own, or one line of the reason line of the People tab.
+const showsPending = (draw, pending) => draw.controls.some(entry => entry.visible
+  && String(entry.text ?? '').split('\n').includes(pending));
+
 // The first of a peer's draws after its resting draw that decides its click: the pending copy drawn, or a receipt of
 // `kind` newer than the resting draw's `sequence` (a host's own request has no pending draw), means it sent a request;
 // the control drawn no longer enabled without either means it did not. Null while the control is still enabled and
@@ -230,7 +249,7 @@ function inert(draw, path, point) {
 function decision(rows, path, kind, pending, sequence) {
   for (const draw of rows) {
     const action = draw.input?.runAction;
-    if (draw.controls.some(entry => entry.visible && entry.text === pending)) return {sent: true, drawFrame: draw.drawFrame};
+    if (showsPending(draw, pending)) return {sent: true, drawFrame: draw.drawFrame};
     if (action?.kind === kind && (action.sequence ?? 0) > sequence) return {sent: true, drawFrame: draw.drawFrame};
     if (!enabledAt(draw, path)) return {sent: false, drawFrame: draw.drawFrame};
   }
@@ -242,8 +261,7 @@ function decision(rows, path, kind, pending, sequence) {
 function quietSince(rows, path, kind, pending, sequence, role) {
   for (const draw of rows) {
     const action = draw.input?.runAction;
-    if (draw.controls.some(entry => entry.visible && entry.text === pending)
-      || (action?.kind === kind && (action.sequence ?? 0) > sequence)) {
+    if (showsPending(draw, pending) || (action?.kind === kind && (action.sequence ?? 0) > sequence)) {
       throw new Error('CAMP_CONTEST ' + role + ' stale click sent at ' + draw.drawFrame);
     }
   }
@@ -251,7 +269,7 @@ function quietSince(rows, path, kind, pending, sequence, role) {
 }
 
 // An unsent contested sale's corrected view: the food's stock 0, Sell disabled and the selected-food empty line
-// `camp.food.empty.selected` in SaleFeedback. Fruit and berries stay in the stash, so the all-stock-zero heading
+// `camp.food.empty.selected` in SaleFeedback. The other foods stay in the stash, so the all-stock-zero heading
 // `camp.food.empty.heading` (FoundationCampQuote: only when every stock is 0) is not drawn; 07-31 Run 4 F53 waited for
 // it while guest-1 drew `No Meat in the stash.` from draw 335 on.
 function soldOut(draw, food) {
@@ -270,12 +288,16 @@ const clickRecord = ({peer, point, receipt, ...entry}) => ({role: peer.role, ...
   restingFocused: entry.resting.focused, receipt: receipt?.runAction?.status ?? null});
 
 // ---------------------------------------------------------------------------------------------------------------
-// Case 1: a guest recruit, host recruits to a full fireside, and the involuntary overflow after the guest leaves.
+// Case 1: the places are the only limit on people (spec 17.9). A new camp is full for both players, the workers of the
+// host give it two places, the guest and the host take one each, and the survivor of a guest who leaves keeps its
+// place.
+
+const recruitButton = campContent + 'RecruitButton';
 
 async function purchase(state, id) {
   const start = state.input.records.length;
   state.steps = [];
-  const {host, guests, first, rows} = await startCamp(state, 'camp');
+  const {host, guests, first, rows} = await startCamp(state, 'camp-works');
   const rules = camp7.content(state.root);
   const price = camp7.recruitPrice(rules);
   const [buyer] = guests;
@@ -290,68 +312,84 @@ async function purchase(state, id) {
     await openCamp(state, peer);
     await withdrawMoney(state, peer, 1);
   });
-  const convergences = [];
-  // The guest's recruit: its own carried money pays; the host's stays.
-  const before = await turn(state, buyer, () => selectTab(state, buyer, 'People'));
-  const hostBefore = money(run.last(host).input);
-  await activate(state, buyer, campContent + 'RecruitButton');
-  const bought = await run.committed(buyer, row => header(row)?.Population === header(before.input).Population + 1,
-    'the guest recruit commits', before.drawFrame);
+
+  // 1. The players are among the starting survivors, who fill the camp: neither can recruit, whatever it carries.
+  const newCamp = [];
+  for (const peer of [buyer, host]) {
+    const opened = await turn(state, peer, () => selectTab(state, peer, 'People'));
+    newCamp.push(await shot(state, peer, 'purchase-new-camp-' + peer.role, campFull, opened.drawFrame - 1));
+  }
+  const opening = header(newCamp[0].draw.input);
+  assert.deepEqual([opening.Population, opening.PopulationCap], [rules.run.startingSurvivors,
+    camp7.tierOf(rules, 'main-1').places], 'a new camp is full');
+
+  // 2. The host pays workers and the next level of the main building. The places grow when it stands, for both.
+  const {places} = camp7.tierOf(rules, 'main-2');
+  const workers = await turn(state, host, () => crew(state, host, crewSize(rules, state.peers)));
+  const upgrade = await turn(state, host, () => mainUpgrade(state, host, rows.host, rules, 2));
+
+  // 3. The guest's recruit: its own carried money pays; the host's stays.
+  const before = await turn(state, buyer, () => run.committed(buyer, (row, draw) => header(row)?.PopulationCap
+    === places && !!enabledAt(draw, recruitButton), 'the guest can recruit after the upgrade'));
+  const hostBefore = run.last(host).input;
+  await activate(state, buyer, recruitButton);
+  const bought = await run.committed(buyer, row => header(row)?.Population === opening.Population + 1
+    && money(row) !== money(before.input), 'the guest recruit commits', before.drawFrame);
   assert.equal(money(before.input) - money(bought.input), price, 'guest carried money falls by the price');
-  assert.equal(money(run.last(host).input), hostBefore, 'host carried money unchanged');
+  assert.equal(money(run.last(host).input), money(hostBefore), 'host carried money unchanged');
   // The guest can draw the replicated recruit before the host records its own frame of that commit, so the host's
   // events are read only once a host frame shows it (backlog 999.14: the rows held no event yet, actual []).
   await run.committed(host, row => header(row)?.Population === header(bought.input).Population,
     'the host draws the guest recruit');
-  const events = eventsSince(rows.host(), first[0].input.frame);
+  const events = eventsSince(rows.host(), hostBefore.frame).filter(event => ['Payment', 'Recruited']
+    .includes(event.Kind));
   assert.deepEqual(events.map(event => event.Kind).sort(), ['Payment', 'Recruited'], 'one Payment, one Recruited');
   const recruit = events.find(event => event.Kind === 'Recruited').Subject;
-  convergences.push(await converge(state, 'guest recruit'));
-  const hostPeople = await turn(state, host, async () => {
-    await selectTab(state, host, 'People');
-    return run.after(host, draw => draw.controls.some(entry => entry.visible
-      && entry.path === campContent + 'Roster/RosterRows/Survivor_' + recruit)
-      && header(draw.input)?.Population === header(bought.input).Population, 'the host roster shows the recruit');
-  });
-  // The host recruits until the fireside is full.
+  const convergences = [await converge(state, 'guest recruit')];
+
+  // 4. The host lists the guest's recruit among the unemployed and takes the last free place.
   const hostRecruits = [];
-  for (let count = 0; count < 16; count++) {
-    await cuesReady(state, host, rows.host, ['Recruited', 'Payment'], 'host recruit ' + count);
-    const now = run.last(host);
-    const button = now.controls.find(entry => entry.visible && entry.path === campContent + 'RecruitButton');
-    if (!button || button.disabled) break;
-    if (money(now.input) < price) break;
-    await activate(state, host, campContent + 'RecruitButton');
-    const done = await run.committed(host, row => header(row)?.Population === header(now.input).Population + 1,
-      'host recruit', now.drawFrame);
-    hostRecruits.push(done.input.frame);
-    convergences.push(await converge(state, 'host recruit ' + count));
-  }
-  const fullText = draw => run.copy('camp.people.recruit-blocked.fireside', {count: header(draw.input).Fireside,
-    limit: header(draw.input).FiresideLimit});
-  const full = await Promise.all(state.peers.filter(peer => peer === host || peer === buyer).map(peer =>
-    shot(state, peer, 'purchase-full-' + peer.role, (row, draw) => draw.controls.some(entry => entry.visible
-      && entry.path === campContent + 'RecruitButton' && entry.disabled) && draw.controls.some(entry => entry.visible
-      && entry.text === fullText(draw)))));
+  const hostPeople = await turn(state, host, async () => {
+    const listed = await selectJob(state, host, 'unassigned');
+    const shown = await run.committed(host, (row, draw) => !!camp7.person(row, recruit)
+      && personShows(draw, recruit, survivorName(camp7.person(row, recruit))), 'the host lists the recruit',
+    listed.drawFrame - 1);
+    for (let count = 0; count < places; count++) {
+      await cuesReady(state, host, rows.host, ['Recruited', 'Payment'], 'host recruit ' + count);
+      const now = await run.committed(host, (row, draw) => !row.campWindow?.InFlight && (campFull(row, draw)
+        || header(row)?.Population < header(row)?.PopulationCap && !!enabledAt(draw, recruitButton)),
+      'Buy recruit is on or the camp is full');
+      if (campFull(now.input, now)) break;
+      await activate(state, host, recruitButton);
+      const done = await run.committed(host, row => header(row)?.Population === header(now.input).Population + 1,
+        'host recruit', now.drawFrame);
+      hostRecruits.push(done.input.frame);
+    }
+    return shown;
+  });
+  assert.equal(hostRecruits.length, places - opening.Population - 1, 'the host takes what the guest left');
+  convergences.push(await converge(state, 'host recruit'));
+  const full = await Promise.all([host, buyer].map(peer => shot(state, peer, 'purchase-full-' + peer.role,
+    (row, draw) => campFull(row, draw) && header(row).PopulationCap === places)));
   const recruited = eventsSince(rows.host(), first[0].input.frame, 'Recruited');
+  assert.equal(recruited.length, places - opening.Population, 'one recruit for each new place');
   const cues = {host: oneCuePerEvent(rows.host(), recruited), [buyer.role]: oneCuePerEvent(rows[buyer.role](),
     recruited)};
-  // The leaving guest returns to the menu through the Escape order; its survivor stays, unassigned (UIC-14, AC-13).
+
+  // 5. The leaving guest returns to the menu through the Escape order; its survivor stays as one of the unemployed and
+  // keeps its place, so the camp is as full as before (UIC-14, AC-13).
   const leaverControl = run.last(leaver).input.survivors.control;
-  const population = header(run.last(host).input).Population;
   await turn(state, leaver, () => run.menu(state, leaver));
-  const overflow = await shot(state, host, 'purchase-overflow', (row, draw) => {
-    const camp = header(row);
+  const stayed = await shot(state, host, 'purchase-stayed', (row, draw) => {
     const person = camp7.person(row, leaverControl);
-    return camp && camp.Fireside === camp.FiresideLimit + 1 && camp.Population === population
-      && person?.Role === 'unassigned' && !person.ControllerSlot && draw.controls.some(entry => entry.visible
-      && entry.path === campContent + 'RecruitButton' && entry.disabled) && draw.controls.some(entry => entry.visible
-      && entry.text === fullText(draw));
+    return campFull(row, draw) && header(row).PopulationCap === places && person?.Role === 'unassigned'
+      && !person.ControllerSlot && personShows(draw, leaverControl, survivorName(person))
+      && !!peopleHeader(row, draw, price);
   });
-  campPrivacy([overflow.draw, ...full.map(picture => picture.draw)]);
-  return run.finish(state, id, [host, buyer], start, {hint: hint.drawFrame, recruit, events,
+  campPrivacy([stayed.draw, ...newCamp.map(picture => picture.draw), ...full.map(picture => picture.draw)]);
+  return run.finish(state, id, [host, buyer], start, {hint: hint.drawFrame, opening, workers, upgrade, recruit, events,
     hostPeople: hostPeople.drawFrame, hostRecruits, convergences, cues, leaver: leaver.role,
-    overflow: header(overflow.draw.input), steps: state.steps}, [...full, overflow]);
+    stayed: header(stayed.draw.input), steps: state.steps}, [...newCamp, ...full, stayed]);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -453,7 +491,7 @@ async function sales(state, id) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // Case 3: the contested left.wall.1 order and the shared work progress (D-12, D-15; the AC-07 corrected view, the
-// OrderInProgress denial is judged headlessly).
+// OrderInProgress denial is judged headlessly). Only the workers of the host, each with a hammer, build the wall.
 
 async function sites(state, id) {
   const start = state.input.records.length;
@@ -468,6 +506,7 @@ async function sites(state, id) {
     await openCamp(state, peer);
     await withdrawMoney(state, peer, 1);
   });
+  const workers = await turn(state, host, () => crew(state, host, crewSize(rules, state.peers)));
   const hints = {};
   for (const peer of [one, other]) await turn(state, peer, async () => {
     await walkTo(state, peer, wallX, 0, row => row.campWindow?.Reach?.includes(wall));
@@ -518,6 +557,12 @@ async function sites(state, id) {
   const done = await Promise.all(state.peers.map(peer => run.committed(peer, row => camp7.site(row, wall)?.State
     === 'Completed' && camp7.site(row, wall).Tier === 1 && camp7.site(row, wall).Health === tier.maximumHealth,
   peer.role + ' sees tier 1 at full health')));
+  for (const peer of state.peers) {
+    const builders = rows[peer.role]().flatMap(row => row.People.filter(entry => entry.Activity === 'Building')
+      .map(entry => entry.Id));
+    assert(builders.length > 0 && builders.every(builder => workers.includes(builder)),
+      peer.role + ' sees only the workers build');
+  }
   const completions = state.peers.map(peer => eventsSince(rows[peer.role](), first[state.peers.indexOf(peer)].input
     .frame, 'OrderCompleted', wall).length);
   assert(completions.every(count => count === 1), 'one OrderCompleted on each peer');
@@ -526,9 +571,115 @@ async function sites(state, id) {
   assert(woods.every(count => count === 1), 'one complete-wood entry on each peer');
   const finals = await Promise.all(state.peers.map(peer => shot(state, peer, 'sites-completed-' + peer.role, row =>
     camp7.site(row, wall)?.State === 'Completed')));
-  return run.finish(state, id, state.peers, start, {title, seen, guestHint, judged, orderEvents,
+  return run.finish(state, id, state.peers, start, {title, workers, seen, guestHint, judged, orderEvents,
     payments, denied, working: working.frame, during, work: work.map(draw => draw.drawFrame), completed: completed.frame,
     done: done.map(draw => draw.drawFrame), completions, woods, steps: state.steps}, [...opened, ...finals]);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Case 4: the camp buildings for two players (spec 17.9): the same rows, panels and job list on both windows, the last
+// master and the last place of the queue contested, and the bell of the guest. A stand-in lives near the camp in every
+// camp mode, so the alarm does not end here; its end is a part of camp.solo.night-inside.
+
+// Seven products in an order that differs from the order of the tiles; the eighth is contested.
+const queued = ['IT-26', 'IT-07', 'IT-25', 'IT-04', 'IT-02', 'IT-26', 'IT-07'];
+const contestedProduct = 'IT-02';
+
+async function buildings(state, id) {
+  const start = state.input.records.length;
+  state.steps = [];
+  const {host, guests, first, rows} = await startCamp(state, 'camp-jobs', views.fullCamp);
+  const rules = camp7.content(state.root);
+  const {sawmillId, workshopId} = views;
+  const [guest] = guests;
+  const [one, other] = guests.length > 1 ? [guests[0], guests[1]] : [host, guests[0]];
+  const both = [one, other];
+  const work = (peer, site) => camp7.workOf(run.last(peer).input, site);
+
+  // 1. Both read the same job list. Both want to take the job from the one master; the second click comes too late.
+  const minus = jobLine('workshop-master') + 'JobMinus_workshop-master';
+  const lists = [];
+  for (const peer of both) await turn(state, peer, async () => {
+    await openCamp(state, peer);
+    await selectTab(state, peer, 'People');
+    lists.push(await run.after(peer, draw => header(draw.input)?.Population === views.fullCamp(rules)
+      && header(draw.input).PopulationCap === views.fullCamp(rules) && jobsMatch(draw.input, draw, rules),
+    peer.role + ' reads the job list'));
+    await rowInView(state, peer, jobToggle('workshop-master'));
+  });
+  const jobClicks = await contested(state, both, minus, 'camp-role', 'camp.pending.job', draw =>
+    listed(draw.input, 'workshop-master').length === 0 && jobsMatch(draw.input, draw, rules));
+  const convergences = [await converge(state, 'the job of the master')];
+
+  // 2. Both read the label and the panel of the sawmill, then the bench without a master.
+  const inside = camp7.tierOf(rules, 'sawmill-1').workers;
+  const sawing = row => camp7.workOf(row, sawmillId).Inside === inside;
+  const panels = {};
+  for (const peer of both) await turn(state, peer, async () => {
+    const place = site => world(run.last(peer).input).Sites.find(entry => entry.Id === site).X;
+    await walkTo(state, peer, place(sawmillId));
+    const label = await run.after(peer, draw => sawing(draw.input) && views.labelsSay(draw),
+      peer.role + ' sees how many are inside');
+    await openSite(state, peer, sawmillId);
+    const mill = await readPanel(peer, rules, sawmillId, 'for the ' + peer.role, sawing);
+    await walkTo(state, peer, place(workshopId));
+    await openSite(state, peer, workshopId);
+    const bench = await readPanel(peer, rules, workshopId, 'for the ' + peer.role, row =>
+      camp7.workOf(row, workshopId).Workers === 0);
+    panels[peer.role] = {label: label.drawFrame, mill: mill.drawFrame, bench: bench.drawFrame};
+  });
+
+  // 3. One queue for both: four products of the first player, three of the other one, then the last place contested.
+  const carried = Object.fromEntries(state.peers.map(peer => [peer.role, money(run.last(peer).input)]));
+  for (const [peer, products] of [[one, queued.slice(0, 4)], [other, queued.slice(4)]]) await turn(state, peer,
+    async () => { for (const product of products) await orderProduct(state, peer, rules, product); });
+  for (const peer of both) await readPanel(peer, rules, workshopId, 'with the queue of both', row =>
+    camp7.workOf(row, workshopId).Queue.join() === queued.join());
+  const full = [...queued, contestedProduct];
+  assert.equal(full.length, rules.buildings.workshop.queueLimit, 'the contested product takes the last place');
+  const queueClicks = await contested(state, both, craftPath(contestedProduct), 'camp-craft', 'camp.pending.craft',
+    draw => camp7.workOf(draw.input, workshopId).Queue.join() === full.join()
+      && views.panelSays(draw, rules, workshopId)
+      && views.panelText(draw, 'BenchDetail') === run.copy('camp.workshop.queue-full'));
+  convergences.push(await converge(state, 'the full queue'));
+  const pictures = await Promise.all(both.map(peer => shot(state, peer, 'buildings-bench-' + peer.role, (row, draw) =>
+    views.panelSays(draw, rules, workshopId) && panelRules(draw))));
+  const queue = both.map(peer => work(peer, workshopId).Queue);
+  assert.deepEqual(queue, [full, full], 'one product took the last place');
+  const after = Object.fromEntries(state.peers.map(peer => [peer.role, money(run.last(peer).input)]));
+  assert.deepEqual(after, carried, 'the bench takes no money');
+
+  // 4. The guest rings at the main building. The sign shows for both, wherever their survivors stand.
+  const listener = guest === one ? other : one;
+  await turn(state, listener, () => escapeSite(state, listener, ['close site panel']));
+  await turn(state, guest, async () => {
+    await openCamp(state, guest);
+    await selectTab(state, guest, 'Main');
+    await run.after(guest, draw => content(draw, 'MainBell')?.disabled === false && views.signSays(draw)
+      && !views.alarmSign(draw), 'the guest can ring the bell');
+    await activate(state, guest, campContent + 'MainBell');
+  });
+  const alarm = [listener, guest];
+  const signs = await Promise.all(alarm.map(peer => run.after(peer, draw => views.alarmSign(draw)
+    && views.signSays(draw), peer.role + ' sees the sign of the alarm')));
+  assert.deepEqual(signs.map(draw => draw.input.campWindow?.Open === true), [false, true],
+    'one player reads the sign in the HUD and one in the camp window');
+  const [far, near] = signs.map(draw => actor(draw.input).X);
+  assert(far - near > 1000, 'the two survivors stand apart: ' + near + ' and ' + far);
+  await hostSteps(state, host, host, row => camp7.workOf(row, sawmillId).Inside === 0, 'the lumberjacks come out',
+    15_000);
+  convergences.push(await converge(state, 'the alarm'));
+  pictures.push(...await Promise.all(alarm.map(peer => shot(state, peer, 'buildings-alarm-' + peer.role,
+    (row, draw) => views.alarmSign(draw) && views.signSays(draw)))));
+  const rung = both.map(peer => {
+    const seen = rows[peer.role]();
+    camp7.judgeInside(seen);
+    return eventsSince(seen, first[state.peers.indexOf(peer)].input.frame, 'AlarmRung', 'main').length;
+  });
+  assert.deepEqual(rung, [1, 1], 'one AlarmRung for both');
+  return run.finish(state, id, both, start, {lists: lists.map(draw => draw.drawFrame),
+    jobClicks: jobClicks.map(clickRecord), panels, queue, queueClicks: queueClicks.map(clickRecord), carried,
+    signs: signs.map(draw => draw.drawFrame), stands: [far, near], rung, convergences, steps: state.steps}, pictures);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -543,9 +694,11 @@ const caseAllowanceMs = {
   'camp.lan.purchase': 360_000,
   'camp.lan.sales': 360_000,
   'camp.lan.sites': 360_000,
+  'camp.lan.buildings': 360_000,
   'camp.lan.purchase.four-player': 480_000,
   'camp.lan.sales.four-player': 480_000,
   'camp.lan.sites.four-player': 480_000,
+  'camp.lan.buildings.four-player': 480_000,
 };
 
 function budgetMs(ids) {
@@ -558,13 +711,13 @@ function budgetMs(ids) {
   return total;
 }
 
-const bodies = {purchase, sales, sites};
+const bodies = {purchase, sales, sites, buildings};
 
 module.exports = {open: context => run.open(context, rolesFor(context.selectedCases ?? [])), reset: run.reset,
   close: run.close, budgetMs, endFiles: run.endFiles, cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix =>
     Object.entries(bodies).map(([name, body]) => ['camp.lan.' + name + suffix, async state => {
       try { return await body(state, 'camp.lan.' + name + suffix); } finally { stopRecording(state); }
     }])))),
-  helpers: {rolesFor, startCamp, contest, contested, decision, inert, restingFor, quietSince, clickRecord,
-    QuietFrames, QuietMs, soldOut, guestSiteHint, purchase, atMax, selectMax, stockDisabled, campPrivacy, converge,
-    caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs}};
+  helpers: {rolesFor, formed, crewSize, publicRow, startCamp, contest, contested, decision, inert, restingFor, quietSince,
+    clickRecord, QuietFrames, QuietMs, soldOut, guestSiteHint, purchase, atMax, selectMax, stockDisabled, campPrivacy,
+    converge, caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs}};

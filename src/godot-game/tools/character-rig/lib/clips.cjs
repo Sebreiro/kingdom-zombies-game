@@ -5,7 +5,7 @@
 // once for all bodies; the solver fits it to the measurements and the posture of each body.
 
 const {AIM_LIMIT, BRACE, DRAW, STAGES, STEPS, bowPoses} = require('./bow.cjs');
-const {GATHER, PACK_SWITCH, SEARCH, WORK_CONTACT, actions} = require('./actions.cjs');
+const {DIGS, FORAGE, GATHER, PACK_SWITCH, SEARCH, WORK_CONTACT, actions} = require('./actions.cjs');
 const {ADDITIVE, death} = require('./falls.cjs');
 const {GAITS, gaits} = require('./gaits.cjs');
 const {GRIP, solver} = require('./solve.cjs');
@@ -29,7 +29,7 @@ const BOW = HANDS.flatMap(([, hand]) => STAGES.map(([stage]) => 'bow_' + stage +
 
 // Clips an upper-body action can use over moving legs, and clips that take the whole body.
 const UPPER = [...STRIKES, 'spit', 'hammer', 'chop', 'carry', 'reach', 'eat', ...BAG];
-const FULL = ['sit', 'gather', 'death', ...STRIKES, 'spit', 'hammer', 'chop', 'reach', 'eat', ...BAG];
+const FULL = ['sit', 'gather', 'forage', 'death', ...STRIKES, 'spit', 'hammer', 'chop', 'reach', 'eat', ...BAG];
 
 function library(spec, J, bones) {
   const solve = solver(spec, J, bones);
@@ -78,6 +78,7 @@ function library(spec, J, bones) {
   add('eat', 1, false, act.eat, {fps: 40});
   add('sit', 4, true, act.sit, {fps: 12});
   add('gather', GATHER, true, act.gather, {fps: 20});
+  add('forage', FORAGE, true, act.forage, {fps: 40, marks: DIGS});
   add('death', 1, false, death(spec, J, solve), {fps: 48, solved: true});
   for (const [name, pose] of Object.entries(ADDITIVE)) {
     add(name, 0.1, false, () => pose, {fps: 10, solved: true, additive: true});
@@ -97,13 +98,14 @@ function facts({gaits: gaitFacts, clips}) {
   for (const [style, at] of Object.entries(CONTACT)) rows['contact_' + style] = at;
   rows.contact_second = SECOND_CONTACT;
   for (const [work, at] of Object.entries(WORK_CONTACT)) rows['contact_' + work] = at;
+  rows.contact_forage = DIGS;
   rows.bag_front = PACK_SWITCH;
   for (const {name, length} of clips) rows['length_' + name] = length;
   return rows;
 }
 
 module.exports = {
-  AIM_LIMIT, BAG, BOW, BOW_POINTS: STAGES, BRACE, CONTACT, DRAW, FIDGETS, FULL, GAITS, GRIP, PACK_SWITCH,
+  AIM_LIMIT, BAG, BOW, BOW_POINTS: STAGES, BRACE, CONTACT, DIGS, DRAW, FIDGETS, FULL, GAITS, GRIP, PACK_SWITCH,
     SECOND_CONTACT, STRIKES,
   UPPER, WORK_CONTACT, facts, library,
 };

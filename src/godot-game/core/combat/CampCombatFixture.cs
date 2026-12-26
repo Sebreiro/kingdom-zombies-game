@@ -1,6 +1,5 @@
 #if DEBUG
 using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
@@ -20,11 +19,12 @@ namespace KingdomZombies.Core.Combat;
 /// places the threats on the left exterior with the right side clear; camp-breach places them inside the refuge;
 /// camp-portal destroys the first left portal, keeps the left side clear and mirrors the threats on the right.
 /// camp-works is the paid-works camp: every portal stays active, the threats stand at the camp-portal station beyond
-/// the right wall site and the stash holds extra money for purchases. camp-last-portal is camp with only the first
-/// right portal alive. These five keep every authored wall and tower site unbuilt: structures come from production
-/// construction or a test-added WorldDefense. camp-siege has no stand-in; it starts with walls, a tower, armed
-/// warriors and a full stash. fixture-structure-attack targets any living defense through a production hostile arrow,
-/// and fixture-portal-attack hits a living portal for the local survivor.
+/// the right wall site and the stash holds extra money for purchases. camp-jobs is the full camp of
+/// <see cref="CampJobsFixture"/> with the threats of camp. camp-last-portal is camp with only the first right portal
+/// alive. These six keep every authored wall and tower site unbuilt: structures come from production construction or
+/// a test-added WorldDefense. camp-siege has no stand-in; it starts with walls, a tower, armed warriors and a full
+/// stash. fixture-structure-attack targets any living defense through a production hostile arrow, and
+/// fixture-portal-attack hits a living portal for the local survivor.
 /// </summary>
 internal static class CampCombatFixture
 {
@@ -132,9 +132,8 @@ internal static class CampCombatFixture
                 destroyedPortals: DestroyedPortals(mode: mode, definitions: definitions));
         if (mode is "camp-siege")
         {
-            RunCombatFixture.Require(applied: session.TryEditInventory(edit: (inventory, _, _) => SiegeKit(
-                    inventory: inventory, definitions: definitions)));
-            RunCombatFixture.Require(applied: PublishSiege(session: session, root: session.Publication));
+            RunCombatFixture.Require(applied: session.UnderInventoryAuthority(action: root => root is not null
+                    && PublishSiege(session: session, root: root)));
             return session;
         }
 
@@ -151,6 +150,11 @@ internal static class CampCombatFixture
                     inventory: inventory, definitions: definitions)));
         }
 
+        if (mode is CampJobsFixture.Mode)
+        {
+            RunCombatFixture.Require(applied: CampJobsFixture.Fill(session: session));
+        }
+
         return session;
     }
 
@@ -163,6 +167,9 @@ internal static class CampCombatFixture
     // The extra weapons of each kind and the extra full arrow stacks in the stash of camp-siege.
     private const int SiegeStock = 10;
 
+    // The people of camp-siege. A usual start has fewer, so the next recruits fill the camp up.
+    private const int SiegePeople = 8;
+
     private const decimal HeaviestBlow = 10_000;
     private const string MeleeRole = "melee-warrior";
     private const string ArcherRole = "warrior-archer";
@@ -174,12 +181,12 @@ internal static class CampCombatFixture
     ];
 
     /// <summary>
-    /// Places the stand-in pair from packaged content. camp, camp-last-portal and camp-portal stand 1 u inside the
-    /// tier-1 guard range of the first tower on their side, beyond the 12 u danger reach of the first wall and tower
-    /// sites and inside the danger reach of the first clearing; camp-works uses the camp-portal station. camp-breach
-    /// stands half a refuge from the main building: already inside the refuge and within the 12 u danger reach of the
-    /// main building and stash, while the starting survivors stand 14 u away. A content change that pushes the pair
-    /// beyond the travel limit fails setup with FIXTURE_SETUP.
+    /// Places the stand-in pair from packaged content. camp, camp-jobs, camp-last-portal and camp-portal stand 1 u
+    /// inside the tier-1 guard range of the first tower on their side, beyond the 12 u danger reach of the first wall
+    /// and tower sites and inside the danger reach of the first clearing; camp-works uses the camp-portal station.
+    /// camp-breach stands half a refuge from the main building: already inside the refuge and within the 12 u danger
+    /// reach of the main building and stash, while the starting survivors stand 14 u away. A content change that
+    /// pushes the pair beyond the travel limit fails setup with FIXTURE_SETUP.
     /// </summary>
     private static (long x, int facing) CampThreat(string mode, RunDefinitions definitions)
     {
@@ -246,29 +253,31 @@ internal static class CampCombatFixture
 
     /// <summary>
     /// Publishes the first wall of both sides and the first left tower, completed at tier 1 with full health, together
-    /// with the roles of the warriors. The campaign gives each warrior its side in the same publication.
+    /// with the people, the roles of the warriors and the kit. The barracks stand on their last level, so the camp has
+    /// places for the warriors that a test buys. The campaign gives each warrior its side in the same publication.
     /// </summary>
     private static bool PublishSiege(FoundationSession session, RunPublication root)
     {
         RunDefinitions definitions = root.Definitions;
-        SiteMap map = definitions.Camp.Sites;
-        IEnumerable<(StructureSite site, SiteKind kind)> built = map.Walls.Where(predicate: site => site.Ordinal == 1)
-                .Select(selector: site => (site, SiteKind.Wall)).Append(element: (map.Towers.Single(
-                        predicate: site => site is { Side: MapSide.Left, Ordinal: 1 }), SiteKind.Tower));
-        CampSitesState sites = root.Camp.Sites;
-        RunWorld world = root.World;
-        foreach ((StructureSite site, SiteKind kind) in built)
+        if (CampJobsFixture.Join(root: root, count: SiegePeople) is not { } crew
+                || SiegeKit(inventory: crew.inventory, definitions: definitions) is not { } inventory)
         {
-            decimal health = RunCampSites.TierOf(definitions: definitions, kind: kind, tier: 1).MaximumHealth;
-            sites = RunCampSites.WithStructure(state: sites, structure: new CampStructure(id: site.Id, kind: kind,
-                    side: RunCampSites.SideOf(side: site.Side), x: site.XSubunits, completedTier: 1,
-                    lastCompletedTier: 1, order: null));
-            world = world.WithDefenses(defenses: world.Defenses.Add(item: new WorldDefense(id: site.Id,
-                    contact: new WorldPoint(x: site.XSubunits, y: world.Origin.Y + world.GroundContactSubunits),
-                    completed: true, living: true, isWall: kind == SiteKind.Wall, health: health, maximum: health)));
+            return false;
         }
 
-        RunPopulation population = root.Population;
+        SiteMap map = definitions.Camp.Sites;
+        string[] first = [.. map.Walls.Where(predicate: site => site.Ordinal == 1).Select(selector: site => site.Id),
+            map.Towers.Single(predicate: site => site is { Side: MapSide.Left, Ordinal: 1 }).Id];
+        (RunCamp camp, RunWorld world) = (root.Camp.WithPeople(people: crew.people), root.World);
+        foreach (CampStructure site in root.Camp.Sites.Structures.Where(predicate: site =>
+                site.Kind == SiteKind.Barracks || first.Contains(value: site.Id, comparer: StringComparer.Ordinal)))
+        {
+            (camp, world) = CampJobsFixture.Stand(camp: camp, world: world, definitions: definitions, site: site,
+                    tier: site.Kind == SiteKind.Barracks ? CampBuildingSites.HighestTier(definitions: definitions,
+                            kind: site.Kind) : 1);
+        }
+
+        RunPopulation population = crew.population;
         foreach ((int ordinal, string role) in _siegeWarriors)
         {
             string id = RunPopulation.SurvivorId(ordinal: ordinal);
@@ -277,8 +286,9 @@ internal static class CampCombatFixture
             population = population.Replace(previous: person, current: person with { Role = role });
         }
 
-        return session.Revisions.TryPublish(participants: root.Snapshot.Participants, world: world,
-                population: population, camp: root.Camp.WithSites(sites: sites));
+        return RunInventoryRules.IsValid(inventory: inventory, definitions: definitions, population: population)
+                && session.Revisions.TryPublish(participants: root.Snapshot.Participants, world: world,
+                        population: population, inventory: inventory, camp: camp);
     }
 
     private static RunInventory CampKit(RunInventory inventory, RunDefinitions definitions)

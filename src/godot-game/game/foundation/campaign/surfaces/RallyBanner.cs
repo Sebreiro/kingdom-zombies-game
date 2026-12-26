@@ -76,17 +76,19 @@ internal sealed class RallyBanner : IDisposable
     private Node2D? _layer;
 
     /// <summary>
-    /// Gets the layer, which is the first node of the world: of two things on one layer the later node is in front, so
-    /// the cloth never covers the archer of the tower beside the rally.
+    /// Gets the layer. It comes once the camp has its nodes, and stands after the buildings and before the archers: of
+    /// two things on one layer the later node is in front. So a workshop never hides the cloth, and the cloth never
+    /// covers the archer of the tower beside the rally.
     /// </summary>
     private Node2D? Layer()
     {
         _context.Gateway.RequireThread();
-        if (_layer is null && _context.World() is { } world)
+        if (_layer is null && _context.World() is { } world
+                && world.GetNodeOrNull<Node2D>(path: FoundationCampWorld.ArchersNode) is { } archers)
         {
             _layer = new Node2D { Name = "RallyBanners", ZIndex = RallyFlag.Layer };
             world.AddChild(node: _layer);
-            world.MoveChild(childNode: _layer, toIndex: 0);
+            world.MoveChild(childNode: _layer, toIndex: archers.GetIndex());
         }
 
         return _layer;

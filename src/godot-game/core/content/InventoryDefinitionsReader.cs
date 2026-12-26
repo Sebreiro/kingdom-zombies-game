@@ -75,7 +75,8 @@ internal static class InventoryDefinitionsReader
     private static readonly ImmutableArray<string?> _itemSlots = [null, "either-logical-hand",
         "either-logical-hand", "either-logical-hand", "either-logical-hand", "either-logical-hand",
         "either-logical-hand", null, null, null, "torso-clothing", "legs", "torso-clothing", "headwear", "face",
-        "gloves", "boots", "headwear", "body-armor", "body-armor", "belt", null, "backpack", "backpack"];
+        "gloves", "boots", "headwear", "body-armor", "body-armor", "belt", null, "backpack", "backpack",
+        "either-logical-hand", "either-logical-hand", null, null, null];
 
     private static ItemDefinition ReadItem(JsonElement row, string id, string? slot, GridSize stash)
     {
@@ -115,7 +116,8 @@ internal static class InventoryDefinitionsReader
     private static decimal? OptionalCondition(JsonElement row, string id)
     {
         JsonElement condition = Field(parent: row, field: "conditionMaximum");
-        if (id is "IT-03" or "IT-04" or "IT-05" or "IT-06" or "IT-07" or "IT-18" or "IT-19" or "IT-20")
+        if (id is "IT-03" or "IT-04" or "IT-05" or "IT-06" or "IT-07" or "IT-18" or "IT-19" or "IT-20"
+                or "IT-25" or "IT-26")
         {
             return Number(parent: row, field: "conditionMaximum", minimum: 1, maximum: 10000);
         }

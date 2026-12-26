@@ -5,6 +5,7 @@ using System.Linq;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Campaign.Army;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -17,8 +18,8 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// category rank, worked out when the first person asks for it. A board lives for one
 /// <see cref="RunCampPolicy.Decide"/> call. It follows the changes that the people decided before make: another
 /// inventory or other anchors drop every answer, and another reservation list drops the answers of the sources whose
-/// items were reserved or released. It also knows once for all warriors which side of the camp is attacked, because no
-/// decision moves or kills a zombie.
+/// items were reserved or released. It also knows once for all warriors which side of the camp is attacked, and once
+/// for everybody at the bell where the known hostiles stand, because no decision moves or kills a zombie.
 /// </summary>
 internal sealed class HaulBoard
 {
@@ -64,6 +65,29 @@ internal sealed class HaulBoard
     }
 
     /// <summary>
+    /// Gets the world x of the known hostile (<see cref="KnownHostiles"/>) that is nearest to the survivor, or null
+    /// without one. It chooses like <see cref="RunCampPolicy.NearestHostile"/>: by the squared contact distance, ties
+    /// by ordinal ID.
+    /// </summary>
+    internal decimal? NearestKnown(CampPolicyContext context, RunSurvivor survivor)
+    {
+        _hostiles ??= KnownHostiles.Of(campaign: context.Interval.Campaign, candidate: context.Candidate);
+        (decimal x, decimal y) origin = RunCombat.Contact(world: context.Candidate.World, survivor: survivor);
+        decimal? nearest = null;
+        decimal least = decimal.MaxValue;
+        foreach ((decimal x, decimal y) in _hostiles.Value)
+        {
+            decimal square = (x - origin.x) * (x - origin.x) + (y - origin.y) * (y - origin.y);
+            if (square < least)
+            {
+                (nearest, least) = (x, square);
+            }
+        }
+
+        return nearest;
+    }
+
+    /// <summary>
     /// Is true once in a decide pass. A guard tries on what the stash has for it, and that checks the whole inventory a
     /// few times. So only one guard does it in a step, and the next one does it in the next step.
     /// </summary>
@@ -80,6 +104,7 @@ internal sealed class HaulBoard
     private CampBundle? _seen;
     private (HashSet<long> reserved, HashSet<long> holding)? _claims;
     private (bool left, bool right)? _attacks;
+    private ImmutableArray<(decimal x, decimal y)>? _hostiles;
     private bool _tried;
 
     /// <summary>Counts the first steps for which the condition holds; it must fail for every step after one.</summary>

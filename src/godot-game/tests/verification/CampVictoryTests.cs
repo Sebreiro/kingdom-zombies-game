@@ -264,7 +264,7 @@ public sealed class CampVictoryTests
 
     /// <summary>
     /// Brings a portal to 5 health and lets a survivor without a player destroy it with one real blow. The present root
-    /// is the publication of this blow.
+    /// is the publication of this blow. At night such a survivor is inside the main building, so it comes out first.
     /// </summary>
     internal static void Destroy(FoundationSession session, string portal = Last, string id = Striker)
     {
@@ -311,6 +311,7 @@ public sealed class CampVictoryTests
         {
             CampSafetyTests.Move(root: root, id: id, x: place);
             CampSafetyTests.Survivor(root: root, id: id)["Facing"] = facing;
+            CampSafetyTests.Survivor(root: root, id: id)["InsideId"] = null;
         });
     }
 

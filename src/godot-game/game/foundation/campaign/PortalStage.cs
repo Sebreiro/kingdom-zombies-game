@@ -41,7 +41,7 @@ internal static class PortalStage
     /// destruction the campaign view draws them here while they fade.
     /// </summary>
     internal static ImmutableArray<(string part, int x, int y, int z)> Rocks { get; } =
-            [("portal-back", -22, -70, 1), ("portal-front", -24, -70, 5)];
+            [("portal-back", -22, -68, 1), ("portal-front", -24, -68, 5)];
 
     /// <summary>
     /// Gets the layer of the stones. At a portal that stands or breaks down they lie over its loop or its clip and

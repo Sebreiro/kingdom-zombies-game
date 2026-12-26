@@ -17,6 +17,9 @@ internal sealed class HudPaneCover
     /// <summary>The layer of the ordinary HUD.</summary>
     internal const int HudLayer = 15;
 
+    /// <summary>The layer above the full-screen layers (50) and below their notices (52).</summary>
+    internal const int CoverLayer = 51;
+
     internal HudPaneCover(HudRunScene owner, MainThreadGateway gateway, Control root)
     {
         _owner = owner;
@@ -26,6 +29,9 @@ internal sealed class HudPaneCover
 
     /// <summary>Gets whether a full-screen layer is open. The value of a meter then leaves out its name.</summary>
     internal bool Covered => _frames is not null;
+
+    /// <summary>Gets the place of the alarm sign while a full-screen layer is open, else null.</summary>
+    internal InventoryModelRect? AlarmPlace => _frames?.AlarmSign;
 
     /// <summary>
     /// Adds the parts that only this layout shows and notes where the shared ones lie. Call it once the other panes are
@@ -105,8 +111,6 @@ internal sealed class HudPaneCover
         Fit(meter: _load, fraction: (float)state.LoadFraction);
     }
 
-    /// <summary>The layer above the full-screen layers (50) and below their notices (52).</summary>
-    private const int CoverLayer = 51;
     private const float TextHeight = 22;
     /// <summary>The top of a bar inside its meter, and its height.</summary>
     private const float BarTop = 26;

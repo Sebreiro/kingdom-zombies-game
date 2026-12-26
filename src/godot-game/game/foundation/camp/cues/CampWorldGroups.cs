@@ -56,13 +56,14 @@ internal sealed class CampWorldGroups
         return group;
     }
 
-    /// <summary>Moves a named group, when it exists, to a position under the root.</summary>
-    internal void Place(string name, Vector2 position)
+    /// <summary>Moves a named group, when it exists, to a position and a layer under the root.</summary>
+    internal void Place(string name, Vector2 position, int layer = CampWorldLayer.Structures)
     {
         _gateway.RequireThread();
         if (_groups.TryGetValue(key: name, value: out Node2D? group))
         {
             group.Position = position;
+            group.ZIndex = layer;
         }
     }
 

@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Campaign.Outcome;
 using KingdomZombies.Core.Campaign.Portals;
 using KingdomZombies.Core.Campaign.Zombies;
@@ -187,8 +187,9 @@ public sealed class CampaignFixtureTests
     }
 
     /// <summary>
-    /// The siege camp has both first walls and the first left tower with full health, six armed warriors, all six
-    /// portals and no stand-in. The host controls the first survivor. That one and the last one have no job.
+    /// The siege camp has both first walls, the first left tower and the last barracks with full health, eight people
+    /// with six armed warriors on 36 places, all six portals and no stand-in. The host controls the first survivor.
+    /// That one and the last one have no job.
     /// </summary>
     [Fact]
     public void Siege_Start_HasWallsTowerAndWarriors()
@@ -198,18 +199,23 @@ public sealed class CampaignFixtureTests
         root.Camp.Sites.Structures.Where(predicate: row => row.CompletedTier > 0).Select(selector: row =>
                 (row.Id, row.X, row.CompletedTier, row.LastCompletedTier, row.Order is null)).ShouldBe(expected:
                 [
-                    ("left.tower.1", -21_000, 1, 1, true), ("left.wall.1", -25_000, 1, 1, true),
-                    ("main", 0, 1, 1, true), ("right.wall.1", 25_000, 1, 1, true),
+                    ("left.barracks.1", -6_700, 3, 3, true), ("left.tower.1", -21_000, 1, 1, true),
+                    ("left.wall.1", -25_000, 1, 1, true), ("main", 0, 1, 1, true),
+                    ("right.wall.1", 25_000, 1, 1, true),
                 ]);
-        foreach ((string id, StructureKind kind, bool wall) in new[] { ("left.wall.1", StructureKind.Wall, true),
-                ("right.wall.1", StructureKind.Wall, true), ("left.tower.1", StructureKind.Tower, false) })
+        foreach ((string id, SiteKind kind, int tier, bool wall) in new[]
         {
-            decimal full = root.Definitions.Camp.Structures.Tier(kind: kind, tier: 1).MaximumHealth;
+            ("left.wall.1", SiteKind.Wall, 1, true), ("right.wall.1", SiteKind.Wall, 1, true),
+            ("left.tower.1", SiteKind.Tower, 1, false), ("left.barracks.1", SiteKind.Barracks, 3, false),
+        })
+        {
+            decimal full = RunCampSites.TierOf(definitions: root.Definitions, kind: kind, tier: tier).MaximumHealth;
             WorldDefense body = CampOrderTests.Defense(session: session, id: id).ShouldNotBeNull();
             (body.Health, body.Maximum, body.Living, body.Completed, body.IsWall).ShouldBe(
                     expected: (full, full, true, true, wall), customMessage: id);
         }
 
+        CampBuildingSites.Places(root: root).ShouldBe(expected: 36);
         root.World.CampBorders.ShouldBe(expected: (-25_000, 25_000));
         root.Population.Survivors.Select(selector: row => (row.Id, row.Role, Hand(root: root, id: row.Id,
                 slot: "left-hand"), Hand(root: root, id: row.Id, slot: "right-hand"))).ShouldBe(expected:

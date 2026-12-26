@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using KingdomZombies.Core;
 using Shouldly;
 using Xunit;
@@ -136,7 +137,10 @@ public sealed class RandomContractTests
                 location: "src/godot-game/core/ProofKind.cs; src/godot-game/core/ExampleState.cs:ExampleState");
     }
 
-    /// <summary>Requires actual banned-API build diagnostics for all uncontrolled clock/global random forms.</summary>
+    /// <summary>
+    /// Requires actual banned-API build diagnostics for all uncontrolled clock/global random forms. One build holds
+    /// every form in a method of its own, so each one must be reported at its own line.
+    /// </summary>
     [Fact, Trait("Case", "state.uncontrolled")]
     public void Build_UncontrolledSources_ReportsBannedApi()
     {
@@ -148,16 +152,23 @@ public sealed class RandomContractTests
             "System.Environment.TickCount", "System.Environment.TickCount64",
             "System.Diagnostics.Stopwatch.GetTimestamp()", "System.Random.Shared.NextInt64()",
             "new System.Random().NextInt64()"];
+        const string Member = "    internal static int Read()\n    {\n        return 1;\n    }\n";
+        BuildFixture.CleanSource.ShouldContain(expected: Member, customMessage: "Unexpected clean source");
+        IEnumerable<string> members = expressions.Select(selector: (expression, index) =>
+                Member.Replace(oldValue: "int Read()", newValue: "long Read" + (char)('A' + index) + "()",
+                        comparisonType: StringComparison.Ordinal).Replace(oldValue: "return 1;",
+                                newValue: "return " + expression + ";", comparisonType: StringComparison.Ordinal));
+        fixture.Write(source: BuildFixture.CleanSource.Replace(oldValue: Member, newValue: string.Join(
+                separator: "\n", values: members), comparisonType: StringComparison.Ordinal));
+        (int Exit, string Output) result = fixture.Build();
         var evidence = new List<string>();
-        foreach (string expression in expressions)
+        foreach ((int index, string expression) in expressions.Index())
         {
-            fixture.Write(source: BuildFixture.CleanSource.Replace(oldValue: "int Read()", newValue: "long Read()",
-                    comparisonType: StringComparison.Ordinal).Replace(oldValue: "return 1;",
-                            newValue: "return " + expression + ";", comparisonType: StringComparison.Ordinal));
-            (int Exit, string Output) result = fixture.Build();
-            BuildFixture.HasDiagnostic(result: result, id: "RS0030", line: 8, column: 16)
-                    .ShouldBeTrue(customMessage: result.Output);
-            evidence.Add(item: expression + " => " + fixture.DirectoryPath + "/src/godot-game/core/Subject.cs(8,16)");
+            int line = 8 + (5 * index);
+            BuildFixture.HasDiagnostic(result: result, id: "RS0030", line: line, column: 16)
+                    .ShouldBeTrue(customMessage: expression + "\n" + result.Output);
+            evidence.Add(item: expression + " => " + fixture.DirectoryPath + "/src/godot-game/core/Subject.cs("
+                    + line.ToString(provider: CultureInfo.InvariantCulture) + ",16)");
         }
 
         ProofProtocol.Record(id: "state.uncontrolled", diagnostic: "RS0030",

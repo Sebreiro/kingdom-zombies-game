@@ -139,6 +139,7 @@ internal sealed class RigLibrary : IDisposable
             Second = Number(rig: rig, key: "contact_second"),
             PackFront = pack[0],
             PackBack = pack[1],
+            Digs = [.. rig.GetMeta(name: "contact_forage").AsFloat32Array()],
             Offset = 0,
             CollapseMilliseconds = 0,
         };

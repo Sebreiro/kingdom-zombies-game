@@ -8,10 +8,12 @@ const {RESOURCE_DIR, outputs} = require('./generate.cjs');
 const {BODIES: SPECS, joints} = require('./lib/bodies.cjs');
 const {AIM_LIMIT, RELEASE} = require('./lib/bow.cjs');
 const {FULL, STRIKES, UPPER, facts, library} = require('./lib/clips.cjs');
+const {Painter} = require('./lib/draw.cjs');
 const {sole} = require('./lib/pose.cjs');
 const {skeleton} = require('./lib/rig.cjs');
 const {GRIP} = require('./lib/solve.cjs');
 const {LOCO} = require('./lib/tree.cjs');
+const {heldArt} = require('./lib/wardrobe.cjs');
 
 const GAME = path.resolve(__dirname, '..', '..', 'game');
 const BODIES = ['ch01', 'ch02', 'ch03', 'ch04', 'ch05', 'ch06', 'ch07', 'ch08'];
@@ -20,12 +22,14 @@ const WORN = {
   headwear: ['IT-14', 'IT-18'], face: ['IT-15'], torso: ['IT-11', 'IT-13'], legs: ['IT-12'],
   armor: ['IT-19', 'IT-20'], gloves: ['IT-16'], boots: ['IT-17'], backpack: ['IT-23', 'IT-24'], belt: ['IT-21'],
 };
-const HELD = ['IT-02', 'IT-03', 'IT-04', 'IT-05', 'IT-06', 'IT-07', 'IT-08', 'IT-09', 'IT-10'];
+const HELD = [
+  'IT-02', 'IT-03', 'IT-04', 'IT-05', 'IT-06', 'IT-07', 'IT-08', 'IT-09', 'IT-10', 'IT-25', 'IT-26', 'IT-28',
+];
 const CLIPS = [
   'RESET', 'idle', 'idle_tired', 'idle_ready', 'fidget_a', 'fidget_b', 'fidget_c', 'walk', 'jog', 'run', 'back', 'turn',
   'skid', 'jump', 'land', 'bag_open', 'bag_search', 'bag_close', 'pocket_open', 'pocket_search', 'pocket_close',
     'hammer',
-  'chop', 'carry', 'reach', 'eat', 'spit', 'sit', 'gather', 'death', 'flinch', 'tired', 'lean',
+  'chop', 'carry', 'reach', 'eat', 'spit', 'sit', 'gather', 'forage', 'death', 'flinch', 'tired', 'lean',
   ...['front', 'back'].flatMap((hand) => ['hold', 'draw_1', 'draw_2', 'draw_3', 'drawn'].map((stage) =>
     'bow_' + stage + '_' + hand)),
   ...['right', 'left'].flatMap((hand) => ['punch', 'thrust', 'swing'].flatMap((style) => ['a', 'b'].map((turn) =>
@@ -38,6 +42,10 @@ const TREE_NODES = [
   'FullBowBack', 'FullMix', 'Lean', 'Tired', 'Flinch',
 ];
 const GAITS = ['walk', 'jog', 'run', 'back'];
+// The drawing of a body has 8 pixels for one of the world, and the world has 16 for one u.
+const RIG_PIXELS = 128;
+// The pack of the items whose only picture is their icon on the icon sheet.
+const ITEM_PACK = 'content/packs/items-25-29.json';
 
 const built = outputs(RESOURCE_DIR);
 // The motion of every body as solved joint angles.
@@ -60,6 +68,61 @@ function layers(scene) {
     });
   }
   return rows;
+}
+
+const multiply = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3],
+  m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+
+// The matrix of a transform attribute made of translate, rotate and scale steps.
+function matrix(text) {
+  let result = [1, 0, 0, 1, 0, 0];
+  for (const [, name, values] of text.matchAll(/(translate|rotate|scale)\(([^)]*)\)/g)) {
+    const v = values.trim().split(/[ ,]+/).map(Number);
+    const angle = v[0] * Math.PI / 180;
+    const step = name === 'translate' ? [1, 0, 0, 1, v[0], v[1] ?? 0]
+      : name === 'rotate' ? [Math.cos(angle), Math.sin(angle), -Math.sin(angle), Math.cos(angle), 0, 0]
+        : [v[0], 0, 0, v[1] ?? v[0], 0, 0];
+    result = multiply(result, step);
+  }
+  return result;
+}
+
+// What an SVG fragment draws: the smallest box round every path point and circle with the group transforms applied,
+// the number of drawing tags (marks) and the fill and stroke values. A circle without a finite centre or radius is
+// not drawn and is not measured.
+function drawn(fragment) {
+  const stack = [[1, 0, 0, 1, 0, 0]];
+  const box = {x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity, marks: 0, fills: new Set()};
+  const put = (m, x, y) => {
+    const [px, py] = [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+    [box.x1, box.y1, box.x2, box.y2] = [Math.min(box.x1, px), Math.min(box.y1, py), Math.max(box.x2, px),
+      Math.max(box.y2, py)];
+  };
+  for (const [tag] of fragment.matchAll(/<\/g>|<g\b[^>]*>|<path\b[^>]*>|<circle\b[^>]*>|<rect\b[^>]*>/g)) {
+    const top = stack.at(-1);
+    if (tag === '</g>') {
+      stack.pop();
+      continue;
+    }
+    if (tag.startsWith('<g')) {
+      stack.push(multiply(top, matrix(/transform="([^"]*)"/.exec(tag)?.[1] ?? '')));
+      continue;
+    }
+    box.marks++;
+    for (const key of ['fill', 'stroke']) {
+      const colour = new RegExp('\\b' + key + '="([^"]*)"').exec(tag)?.[1];
+      if (colour && colour !== 'none') box.fills.add(colour);
+    }
+    if (tag.startsWith('<path')) {
+      const numbers = [.../\bd="([^"]*)"/.exec(tag)[1].matchAll(/-?\d+(?:\.\d+)?/g)].map(([n]) => Number(n));
+      for (let index = 0; index + 1 < numbers.length; index += 2) put(top, numbers[index], numbers[index + 1]);
+    } else if (tag.startsWith('<circle')) {
+      const [cx, cy, r] = ['cx', 'cy', 'r'].map((key) => Number(new RegExp(' ' + key + '="([^"]*)"').exec(tag)?.[1]));
+      if (![cx, cy, r].every(Number.isFinite)) continue;
+      for (const [dx, dy] of [[-r, -r], [r, -r], [r, r], [-r, r]]) put(top, cx + dx, cy + dy);
+    }
+  }
+  return box;
 }
 
 test('the generator is deterministic and the game holds its current output', () => {
@@ -213,6 +276,23 @@ test('the two hands strike differently and a straight blow lands at the contact 
   assert.equal(new Set(STRIKES).size, 16);
 });
 
+test('the axe of every body meets a tree at the distance that the host counts with', () => {
+  const host = fs.readFileSync(path.join(GAME, '..', 'core', 'camp', 'duty', 'WorkGround.cs'), 'utf8');
+  const wanted = Number(/AxeReachSubunits = (\d+);/.exec(host)[1]) / 1000;
+  const at = facts(motion[0]).contact_chop;
+  for (const body of motion) {
+    const {axe} = heldArt(new Painter('axe'));
+    const {pose} = clipOf(body, 'chop').samples.find(({t}) => t >= at);
+    const world = body.solver.forward(pose);
+    const theta = (90 - axe.angle) * Math.PI / 180;
+    // The middle of the edge and the front of the head, from the grip along and across the haft.
+    const reach = Math.max(...[[56, 0], [63, 15]].map(([x, y]) => world.point('HandFront', [
+      GRIP[0] + x * Math.cos(theta) - y * Math.sin(theta), GRIP[1] + x * Math.sin(theta) + y * Math.cos(theta),
+    ].map((value) => value * body.spec.scale))[0])) / RIG_PIXELS;
+    assert.ok(reach >= wanted, body.id + ' reaches ' + reach.toFixed(2) + ' u');
+  }
+});
+
 test('the arrow line of a drawn bow runs through the point where the host lets the arrow go', () => {
   const [{clips, solver}] = motion;
   for (const [hand, name] of [['front', 'Front'], ['back', 'Back']]) {
@@ -292,4 +372,105 @@ test('every item has an icon of its footprint on the bound icon sheet', () => {
       assert.ok(x + w <= ox || ox + ow <= x || y + h <= oy || oy + oh <= y, id + ' overlaps ' + other.id);
     }
   });
+});
+
+test('every icon is a real picture that stays in its rectangle and fills it', () => {
+  const {icons} = JSON.parse(built.documents.get('content/animation/fits-a.json'));
+  const fresh = JSON.parse(built.documents.get(ITEM_PACK)).items.map((item) => item.id);
+  const lines = built.files.get('icons.svg').split('\n').slice(2, 2 + icons.items.length);
+  const pictures = [];
+  icons.items.forEach(({id, rect: [x, y, w, h]}, index) => {
+    const lead = '<g transform="translate(' + x + ' ' + y + ')">';
+    assert.ok(lines[index].startsWith(lead), id + ' is moved to its rectangle');
+    const box = drawn(lines[index]);
+    const over = Math.max(x - box.x1, y - box.y1, box.x2 - (x + w), box.y2 - (y + h));
+    assert.ok(over <= 0, id + ' leaves its rectangle by ' + over.toFixed(1));
+    assert.ok(box.marks >= 3, id + ' has ' + box.marks + ' marks');
+    assert.ok(box.fills.size >= 3, id + ' has ' + box.fills.size + ' colours');
+    const [wide, high] = [(box.x2 - box.x1) / w, (box.y2 - box.y1) / h];
+    assert.ok(wide >= 0.45, id + ' fills ' + wide.toFixed(2) + ' of its width');
+    assert.ok(high >= 0.55, id + ' fills ' + high.toFixed(2) + ' of its height');
+    if (fresh.includes(id)) pictures.push(lines[index].slice(lead.length));
+  });
+  assert.equal(pictures.length, 5);
+  assert.equal(new Set(pictures).size, pictures.length, 'the new icons differ from each other');
+  for (const [tag] of pictures.join('').matchAll(/<circle\b[^>]*>/g)) {
+    assert.match(tag, / r="[0-9.]+"/, 'a circle of a new icon has a radius');
+  }
+});
+
+test('the held hammer, axe and potatoes are real drawings that fill their hand cells', () => {
+  const held = heldArt(new Painter('g'));
+  for (const name of ['hammer', 'axe', 'IT-28']) {
+    const {svg, box: [x1, y1, x2, y2]} = held[name];
+    const box = drawn(svg);
+    const over = Math.max(x1 - box.x1, y1 - box.y1, box.x2 - x2, box.y2 - y2);
+    assert.ok(box.marks >= 3, name + ' has ' + box.marks + ' marks');
+    assert.ok(box.fills.size >= 3, name + ' has ' + box.fills.size + ' colours');
+    assert.ok(over <= 2, name + ' leaves its box by ' + over.toFixed(1));
+    assert.ok((box.x2 - box.x1) / (x2 - x1) >= 0.6, name + ' is too narrow for its box');
+    assert.ok((box.y2 - box.y1) / (y2 - y1) >= 0.6, name + ' is too low for its box');
+  }
+});
+
+test('the item pack names the icon sheet, its size and the icon of each of its items', () => {
+  const crypto = require('node:crypto');
+  const pack = JSON.parse(built.documents.get(ITEM_PACK));
+  const sheet = built.files.get('icons.svg');
+  const {icons} = JSON.parse(built.documents.get('content/animation/fits-a.json'));
+  const own = JSON.parse(fs.readFileSync(path.join(GAME, 'content/config/items.json'), 'utf8')).definitions
+    .filter((item) => item.appearance.pack === ITEM_PACK);
+  assert.deepEqual([pack.id, pack.schemaVersion, pack.version], [path.posix.basename(ITEM_PACK, '.json'), 1, 1]);
+  assert.equal(pack.atlas.path, RESOURCE_DIR + '/icons.svg');
+  assert.equal(pack.atlas.sha256, crypto.createHash('sha256').update(sheet).digest('hex'));
+  const [width, height] = /^<svg [^>]*width="(\d+)" height="(\d+)"/.exec(sheet).slice(1).map(Number);
+  assert.deepEqual([pack.atlas.width, pack.atlas.height], [width, height]);
+  for (const extent of [pack.atlas.width, pack.atlas.height]) {
+    assert.ok(Number.isSafeInteger(extent) && extent >= 1 && extent <= 16384, 'atlas extent ' + extent);
+  }
+  assert.equal(own.length, 5);
+  assert.deepEqual(pack.items, own.map((item) => ({
+    id: item.id, name: item.name, nameKey: item.nameKey, descriptionKey: item.descriptionKey,
+    inventoryFootprint: item.footprint, canonicalIcon: item.appearance.canonicalIcon,
+  })));
+  assert.deepEqual(pack.parts.map(({key, item}) => [key, item]),
+    own.map((item) => [item.appearance.canonicalIcon, item.id]));
+  for (const {item, atlasRect} of pack.parts) {
+    assert.ok(atlasRect.length === 4 && atlasRect.every(Number.isSafeInteger), item + ' whole numbers');
+    assert.deepEqual(atlasRect, icons.items.find((icon) => icon.id === item).rect, item + ' icon rectangle');
+    const [x, y, w, h] = atlasRect;
+    assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= width && y + h <= height, item + ' inside the atlas');
+  }
+});
+
+test('hammer and axe in a hand are the drawings of the work tools, and both strike with a swing', () => {
+  const crypto = require('node:crypto');
+  // One line of the node block of a layer: its mesh ('polygon') or its sheet cell ('uv').
+  const line = (scene, name, key) => {
+    const block = scene.split('\n\n').find((entry) => entry.startsWith('[node name="' + name + '" '));
+    assert.ok(block, 'layer ' + name);
+    return new RegExp('^' + key + ' = (.+)$', 'm').exec(block)[1];
+  };
+  for (const body of BODIES) {
+    const scene = built.files.get(body + '.tscn');
+    for (const [item, tool] of [['IT25', 'hammer'], ['IT26', 'axe']]) {
+      assert.equal(line(scene, 'HeldFront_' + item, 'polygon'), line(scene, 'Tool_' + tool, 'polygon'),
+        body + ' ' + item);
+      for (const side of ['Front', 'Back']) {
+        assert.equal(line(scene, 'Held' + side + '_' + item, 'uv'), line(scene, 'Tool_' + tool, 'uv'),
+          body + ' ' + side + ' ' + item);
+      }
+    }
+    const corners = line(scene, 'HeldFront_IT28', 'uv').match(/-?[0-9.]+/g).map(Number);
+    const [xs, ys] = [corners.filter((_, index) => index % 2 === 0), corners.filter((_, index) => index % 2 === 1)];
+    assert.ok(Math.max(...xs) - Math.min(...xs) >= 8 && Math.max(...ys) - Math.min(...ys) >= 8, body + ' potato cell');
+  }
+  const {strikeStyles, bindings} = JSON.parse(built.documents.get('content/animation/locomotion-melee.json'));
+  assert.deepEqual([strikeStyles['IT-25'], strikeStyles['IT-26']], ['swing', 'swing']);
+  for (const [index, name] of ['content/config/items.json', 'content/config/combat.json'].entries()) {
+    assert.deepEqual(bindings[index], {
+      path: 'src/godot-game/' + name,
+      sha256: crypto.createHash('sha256').update(fs.readFileSync(path.join(GAME, name))).digest('hex'),
+    });
+  }
 });

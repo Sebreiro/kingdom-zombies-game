@@ -118,24 +118,7 @@ internal sealed class FoundationInventoryGrid
     /// </summary>
     internal string Details(InventoryModelItem item)
     {
-        string result = _art.Name(item: item) + "\nWeight " + Exact(value: item.Weight * item.Quantity) + " kg";
-        if (item.MaxStack > 1)
-        {
-            result += "\nQuantity " + item.Quantity.ToString(provider: CultureInfo.InvariantCulture)
-                    + " / " + item.MaxStack.ToString(provider: CultureInfo.InvariantCulture);
-        }
-        if (item.Condition is { } condition && item.MaximumCondition is { } maximum)
-        {
-            result += "\nCondition " + Exact(value: condition) + " / " + Exact(value: maximum)
-                    + (condition == 0 ? "\nBroken" : "");
-        }
-        if (item.StorageWidth is { } width && item.StorageHeight is { } height)
-        {
-            result += "\nStorage " + width.ToString(provider: CultureInfo.InvariantCulture) + " × "
-                    + height.ToString(provider: CultureInfo.InvariantCulture);
-        }
-
-        return result;
+        return _art.Details(item: item);
     }
 
     /// <summary>
@@ -302,10 +285,5 @@ internal sealed class FoundationInventoryGrid
             board.DrawRect(rect: new Rect2(x: 0, y: Math.Min(val1: y * Pitch, val2: size.Y - 1), width: size.X,
                     height: 1), color: StylePalette.CellLine);
         }
-    }
-
-    private static string Exact(decimal value)
-    {
-        return value.ToString(format: "0.############################", provider: CultureInfo.InvariantCulture);
     }
 }

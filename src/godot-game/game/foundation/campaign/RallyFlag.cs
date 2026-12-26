@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Linq;
+using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Hud;
 
 namespace KingdomZombies.Foundation.Campaign;
@@ -11,10 +12,10 @@ internal sealed record RallyFlag
     internal const int Pictures = 6;
 
     /// <summary>
-    /// The layer of a banner: in front of every plant and every structure, behind the characters. The archers of the
-    /// camp share the layer, so a banner enters the world as its first node and is drawn before them.
+    /// The layer of a banner: in front of every plant and every structure, behind the characters. The buildings and
+    /// the archers of the camp share the layer, so the banners stand in the world between their two nodes.
     /// </summary>
-    internal const int Layer = 4;
+    internal const int Layer = CampWorldLayer.Ground;
 
     internal string Id { get; init; } = "";
 

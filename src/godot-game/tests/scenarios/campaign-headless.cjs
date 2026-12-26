@@ -26,17 +26,17 @@ const sessionAllowanceMs = 60_000;
 const resetAllowanceMs = 20_000;
 // 1.4 times the slowest measured pass, rounded up to 10 s, at least 60 s. The scenario page holds the measured seconds.
 const caseAllowanceMs = {
-  'campaign.headless.nights': 190_000,
+  'campaign.headless.nights': 200_000,
   'campaign.headless.sources': 130_000,
   'campaign.headless.defenders': 70_000,
   'campaign.headless.retaliation': 60_000,
   'campaign.headless.archetypes': 320_000,
-  'campaign.headless.belongings': 180_000,
-  'campaign.headless.retreat': 380_000,
-  'campaign.headless.barriers': 100_000,
+  'campaign.headless.belongings': 270_000,
+  'campaign.headless.retreat': 420_000,
+  'campaign.headless.barriers': 130_000,
   'campaign.headless.assault': 150_000,
-  'campaign.headless.returns': 60_000,
-  'campaign.headless.defeat': 70_000,
+  'campaign.headless.returns': 80_000,
+  'campaign.headless.defeat': 80_000,
   'campaign.headless.victory': 60_000,
   'campaign.headless.exploration': 60_000,
 };
@@ -1159,6 +1159,25 @@ function armed(view, id, content) {
     : role === meleeRole && held.some(item => blades.includes(item));
 }
 
+// Gives a job at the main fire. The request names the job that the player saw, so a change in between is refused. It is
+// read from the newest complete record, because in a large fight most records have no world.
+const assignJob = (state, peer, content, id, role) => campAction(state, peer, 'camp-role', {Survivor: id,
+  From: reading(peer).world.People.find(person => person.Id === id).Role, Role: role,
+  Price: rolePrice(content, role)}, 'Accepted');
+
+// Makes workers of the lowest unemployed survivors and waits until each holds a hammer. Nobody else builds, repairs or
+// clears. The player stands at the main fire and carries the wages.
+async function hireWorkers(state, peer, content, count = content.jobs.work.maximumWorkers) {
+  const ids = unassigned(reading(peer).row).slice(0, count).map(({Id}) => Id);
+  assert.equal(ids.length, count, 'enough unemployed survivors for the work');
+  for (const id of ids) await assignJob(state, peer, content, id, content.jobs.work.workerRole);
+  const hammer = camp.helpers.hammerOf(content);
+  const holds = (world, id) => world.Actors.find(actor => actor.Id === id)?.Equipment
+    ?.some(item => item.DefinitionId === hammer) ?? false;
+  await settle(state, peer, 'every worker holds a hammer', ({world}) => ids.every(id => holds(world, id)), 60_000, 500);
+  return ids;
+}
+
 // Buys recruits and warrior jobs at the main fire until the camp has `count` living warriors and each has its weapon.
 // Two of each role in turn: new warriors go to the two sides in turn, so one side would else get only archers. A row in
 // which zombies must reach the camp passes `roles` without archers, because a few of them kill a small wave outside.
@@ -1182,7 +1201,7 @@ async function moreDefenders(state, peer, count, roles = mixedRoles) {
     const waiting = unassigned(reading(peer).row).find(person => person.AtMainBuilding && person.Activity === 'Idle');
     const id = waiting?.Id ?? await recruitOne(state, peer, content);
     const role = roles[index % roles.length];
-    await campAction(state, peer, 'camp-role', {Survivor: id, Role: role, Price: rolePrice(content, role)}, 'Accepted');
+    await assignJob(state, peer, content, id, role);
   }
   for (;;) {
     const names = await warriors();
@@ -1792,8 +1811,7 @@ async function nights(state) {
   const camped = await moreDefenders(state, peer, 16, [meleeRole]);
   await withdraw(state, peer, 1);
   const gatherer = await recruitOne(state, peer, content);
-  await campAction(state, peer, 'camp-role', {Survivor: gatherer, Role: gathererRole,
-    Price: rolePrice(content, gathererRole)}, 'Accepted');
+  await assignJob(state, peer, content, gatherer, gathererRole);
 
   await fightTo(state, peer, Day + 1000, edges);
   const looks = [await shown(1, true, 0, 'night 1')];
@@ -2123,7 +2141,7 @@ Object.assign(judges, {
     {Elapsed: 1100, Heard: 1, Far: [{Id: 'zombie-000001', Way: 36_000}, {Id: 'zombie-000002', Way: 48_000}],
       Steps: ['zombie-000001']}]}},
   carcassLayer: {judge: carcassLayer, mayBeEmpty: ['rows.Drawn'], good: {rows: [{Elapsed: 1000,
-    Lying: ['carcass.left.wildlife.1.d1.deer.1'], Drawn: ['carcass.left.wildlife.1.d1.deer.1:deer:layer-1']}]}},
+    Lying: ['carcass.left.wildlife.1.d1.deer.1'], Drawn: ['carcass.left.wildlife.1.d1.deer.1:deer:layer-4']}]}},
 });
 
 // What the complete records tell about both, while the picture shows the time of the world.
@@ -2363,11 +2381,22 @@ function standing(rows, now, me) {
   return still.filter(zombie => shoots(zombie) && clearWay(others, me, bowPost(zombie), QuietSubunits + 3000));
 }
 
-// The player goes to that place and shoots once.
+// Whether a zombie that has moved since `from`, or a new one, is near the way between two places.
+function crossed(from, row, me, to) {
+  const places = new Map(from.Zombies.map(({Id, X}) => [Id, X]));
+  return !clearWay({Zombies: row.Zombies.filter(({Id, X}) => places.get(Id) !== X)}, me, to);
+}
+
+// The player goes to that place and shoots once. The walk can take 20 s, and a zombie that was far away at its start can
+// come near the way in that time. Then the player stops, and the result is null.
 async function finishOff(state, peer, target) {
   const post = bowPost(target);
-  if (Math.abs(reading(peer).brief.Survivor.X - post) > 1000) {
-    await walk(state, peer, post, 'bow post', null, {near: 300, watch: true});
+  const away = () => Math.abs(reading(peer).brief.Survivor.X - post) > 1000;
+  if (away()) {
+    const from = audit(peer);
+    await walk(state, peer, post, 'bow post', ({brief: {Survivor}}) => Survivor !== null
+      && crossed(from, audit(peer), Survivor.X, post), {near: 300, watch: true});
+    if (away()) return null;
   }
   const shot = await shootAt(state, peer, target.X);
   await pass(state, peer, NearStepMs, 'the arrow flies');
@@ -2383,6 +2412,7 @@ async function stronghold(state, peer, content, outpost) {
   await equip(state, peer, bow, 'left-hand');
   await equip(state, peer, arrows, 'right-hand');
   for (let index = 0; index < 6; index++) await recruitOne(state, peer, content);
+  await hireWorkers(state, peer, content, 6);
   const Until = 280_000;
   const works = [await orderMain(state, peer, content, 2)];
   const ready = () => waitWorks(state, peer, works, Until);
@@ -2476,7 +2506,8 @@ async function archetypes(state) {
     const [idle] = standing(auditRows(peer), now, me())
       .toSorted((a, b) => Math.abs(a.X - me()) - Math.abs(b.X - me()));
     if (idle) {
-      shots.push(await finishOff(state, peer, idle));
+      const shot = await finishOff(state, peer, idle);
+      if (shot) shots.push(shot);
       continue;
     }
     const post = postBetween(row);
@@ -2713,6 +2744,7 @@ async function longWalls(state, peer, content) {
   await withdraw(state, peer, 3);
   await equip(state, peer, bow, 'left-hand');
   await equip(state, peer, arrows, 'right-hand');
+  await hireWorkers(state, peer, content, unassigned(reading(peer).row).length);
   const Until = 590_000;
   const orders = [await orderMain(state, peer, content, 2)];
   const order = async (id, kind) => { orders.push(await orderSite(state, peer, content, id, kind)); };
@@ -2932,8 +2964,8 @@ async function axisRun(state) {
   const {world} = reading(peer);
   const places = list => Object.fromEntries(list.map(entry => [entry.Id ?? entry.id, entry.X
     ?? entry.x * SubunitsPerUnit]).toSorted());
-  assert.deepEqual(places(world.Sites.filter(site => site.Id !== 'main')), places([...walls, ...towers, ...clearings]),
-    'every site stands at its place');
+  assert.deepEqual(places(world.Sites.filter(site => site.Id !== 'main')), places([...walls, ...towers, ...clearings,
+    ...content.buildings.sites]), 'every site stands at its place');
   assert.deepEqual(places(world.Plants), places(plants), 'every plant');
   const row = await freshAudit(state, peer);
   assert.deepEqual(places(row.Portals), places(portals), 'every portal');
@@ -2979,6 +3011,7 @@ async function siteRun(state) {
   await moreDefenders(state, peer, 16);
   await withdraw(state, peer, 1);
   for (let index = 0; index < 2; index++) await recruitOne(state, peer, content);
+  await hireWorkers(state, peer, content, 2);
   const berries = reading(peer).world.Plants.map(plant => plant.Id);
   const positions = placesOf(state, peer, newest(peer));
   await walk(state, peer, -98_000, 'the barrier');
@@ -3728,40 +3761,56 @@ const settle = async (state, peer, label, done, limitMs, near = NearStepMs) => {
   }
 };
 
-// One arrow hurts one of the seven who wait at the fire. The others and nine recruits get their jobs and their
-// weapons, and the wounded one gets the job of an archer when no arrows are left.
-// The stash has 240 arrows and an archer takes 60. It has 20 melee weapons and a warrior takes two. So it arms four
-// archers and ten others. Each side gets seven of them, the 15th warrior goes left, and the wounded one goes right.
+// An arrow hurts one of the seventeen who wait at the fire. Three of them were workers and wear armor, which takes about
+// half of a hit. If the arrow hits one of these, a second one makes the wound as deep as one arrow makes it without
+// armor. Fifteen of the others get their jobs and their weapons, and the wounded one gets the job of an archer when no
+// arrows are left. The builder keeps the job of a worker, unless the arrow hurts the builder.
+// The stash has 240 arrows and an archer takes 60. It has 30 melee weapons with the axes and a warrior takes two. So it
+// arms four archers and the eleven others. The left side gets eight of them and the right side seven, and the wounded
+// one goes right.
 const ArmedArchers = 4;
-const ArmedWarriors = 14;
+const ArmedWarriors = 15;
 const HealedMs = 10_500;
 async function woundedSquad(state, peer, content, orders) {
   const free = () => ownPeople(reading(peer).world).filter(({Id}) => Id !== reading(peer).brief.Survivor.Id);
   const [lowest] = free().map(({Id}) => Id).sort();
-  await camp.helpers.shoot(state, peer, lowest);
-  const shotAt = reading(peer).now;
-  await pass(state, peer, NearStepMs, 'the arrow flies');
-  const healthOf = async () => (await freshAudit(state, peer)).People.filter(person => person.Health < 100);
-  let hurt = await healthOf();
-  while (!hurt.length) {
-    requireTime(reading(peer).now, shotAt, shotAt + 3000, 'the wound');
-    await pass(state, peer, 200, 'the arrow flies');
-    hurt = await healthOf();
+  const newestHit = () => reading(peer).world.Impacts.at(-1)?.Id ?? 0;
+  const hit = async () => {
+    const known = newestHit();
+    await camp.helpers.shoot(state, peer, lowest);
+    const shotAt = reading(peer).now;
+    await pass(state, peer, NearStepMs, 'the arrow flies');
+    while (newestHit() <= known) {
+      requireTime(reading(peer).now, shotAt, shotAt + 3000, 'the wound');
+      await pass(state, peer, 200, 'the arrow flies');
+    }
+    return (await freshAudit(state, peer)).People.filter(person => person.Health < 100);
+  };
+  const reduction = new Map(content.combat.armor.map(({itemRef, reductionFraction}) => [itemRef, reductionFraction]));
+  const damageTo = ({Items}) => camp.helpers.bowDamage(content) * Items.reduce((part, {Definition}) => part
+    * (1 - (reduction.get(Definition) ?? 0)), 1);
+  let hurt = await hit();
+  let taken = hurt.length === 1 ? damageTo(hurt[0]) : 0;
+  if (taken < camp.helpers.bowDamage(content)) {
+    await pass(state, peer, 500, 'the next arrow is on the bow');
+    hurt = await hit();
+    taken *= 2;
   }
   // He has rested for a long time, so he heals from the first moment on and is healthy again after 11 s.
   const [{Id: wounded, Health}] = hurt;
   const H = reading(peer).world.Impacts.findLast(impact => impact.TargetId === wounded).At;
   const wound = 100 - camp.helpers.bowDamage(content);
-  assert(hurt.length === 1 && Health >= wound && Health < wound + 5, 'one wound: ' + JSON.stringify(hurt));
-  const job = (id, role) => campAction(state, peer, 'camp-role', {Survivor: id, Role: role,
-    Price: rolePrice(content, role)}, 'Accepted');
-  const healthy = free().map(({Id}) => Id).filter(id => id !== wounded).sort();
-  for (const [index, id] of healthy.entries()) await job(id, index < ArmedArchers ? archerRole : meleeRole);
-  for (let index = 0; index < 9; index++) await job(await recruitOne(state, peer, content), meleeRole);
+  assert(hurt.length === 1 && Health >= 100 - taken && Health < wound + 5, 'one wound: ' + JSON.stringify(hurt));
+  const chosen = unassigned(reading(peer).row).map(({Id}) => Id).filter(id => id !== wounded).sort()
+    .slice(0, ArmedWarriors);
+  assert.equal(chosen.length, ArmedWarriors, 'enough healthy survivors without a job');
+  for (const [index, id] of chosen.entries()) {
+    await assignJob(state, peer, content, id, index < ArmedArchers ? archerRole : meleeRole);
+  }
   const fighters = () => reading(peer).world.People.filter(person => [meleeRole, archerRole].includes(person.Role));
-  await settle(state, peer, 'fourteen armed warriors', view => fighters().length === ArmedWarriors + 1
-    && fighters().filter(person => armed(view, person.Id, content)).length === ArmedWarriors, 8000, 300);
-  await job(wounded, archerRole);
+  await settle(state, peer, 'fifteen armed warriors', view => fighters().length === ArmedWarriors
+    && fighters().every(person => armed(view, person.Id, content)), 8000, 300);
+  await assignJob(state, peer, content, wounded, archerRole);
   await atRally(state, peer, rightRally);
   const before = await freshAudit(state, peer);
   const world = reading(peer).world;
@@ -3788,6 +3837,31 @@ async function woundedSquad(state, peer, content, orders) {
   return {wounded, H, sentAfter: sent.at - H, offer, makeup, outside, turned, homeAt: home.now};
 }
 
+// The squad needs 16 warriors, and a new camp has six places. So three workers raise the main building and build the
+// barracks while the player explores. Then two of them wait without a job like the others, and the recruits come.
+// An arrow from the west would hit the barracks before it comes down to somebody at the fire. So the stand-in shoots the
+// barracks down first. Nobody leaves the camp because of it.
+async function fullCamp(state, peer, content, explore) {
+  const {barracksId, tierOf, bowDamage, siteX, volley} = camp.helpers;
+  const {jobs: {work: {maximumWorkers}}} = content;
+  const [, ...others] = await hireWorkers(state, peer, content, maximumWorkers);
+  const works = [await orderMain(state, peer, content, 2),
+    await orderSite(state, peer, content, barracksId, 'camp-build')];
+  await explore();
+  await waitWorks(state, peer, works, works[0].at + 150_000);
+  for (const id of others) await assignJob(state, peer, content, id, 'unassigned');
+  // The player, the builder and the wounded one come on top of the armed warriors.
+  const Everybody = ArmedWarriors + 3;
+  while (reading(peer).world.People.length < Everybody) await recruitOne(state, peer, content);
+  const barracks = () => siteOf(reading(peer).world, barracksId);
+  const shots = await volley(state, peer, barracksId, Math.ceil(tierOf(content, 'barracks-1').maximumHealth
+    / bowDamage(content)) + 2, row => ownPeople(reading.of(row).world).every(({X}) => X > siteX(content, barracksId)
+      + 200), 'the barracks', () => barracks().State === 'Destroyed');
+  await settle(state, peer, 'the barracks falls', () => barracks().State === 'Destroyed', 3000, 250);
+  assert.equal(reading(peer).world.People.length, Everybody, 'nobody leaves with the barracks');
+  return {works, people: Everybody, shots: shots.length};
+}
+
 // The second run: fallback and rebuild of the outer wall, the ranges of the guards and a squad with a wounded fighter.
 async function fallbackRun(state) {
   const {peer} = await enterCampaign(state, 'solo', 'camp');
@@ -3796,10 +3870,12 @@ async function fallbackRun(state) {
   const orders = [];
   await toMain(state, peer);
   await withdraw(state, peer, 2);
-  await walk(state, peer, 76_500, 'the first right portal');
-  await walk(state, peer, 3000, 'the fire');
+  const full = await fullCamp(state, peer, content, async () => {
+    await walk(state, peer, 76_500, 'the first right portal');
+    await walk(state, peer, 3000, 'the fire');
+  });
   const free = () => reading(peer).world.People.filter(person => !person.ControllerSlot);
-  await settle(state, peer, 'all seven wait at the fire', () => free().every(person => person.AtMainBuilding), 120_000);
+  await settle(state, peer, 'everybody waits at the fire', () => free().every(person => person.AtMainBuilding), 120_000);
   const span = armySpan(state, peer, newest(peer), content);
   const squad = await woundedSquad(state, peer, content, orders);
   await toMain(state, peer);
@@ -3823,7 +3899,9 @@ async function fallbackRun(state) {
   });
 
   await toMain(state, peer);
-  for (let index = 0; index < 3; index++) await recruitOne(state, peer, content);
+  // The builder is an archer now if the arrow hurt the builder.
+  const {workerRole} = content.jobs.work;
+  if (!reading(peer).world.People.some(({Role}) => Role === workerRole)) await hireWorkers(state, peer, content, 1);
   const towerFrom = reading(peer).now;
   const raised = await orderSite(state, peer, content, tower, 'camp-build');
   await waitWorks(state, peer, [raised], raised.at + 60_000);
@@ -3860,7 +3938,7 @@ async function fallbackRun(state) {
   span.stop();
   const brief = row => ({Elapsed: row.Elapsed, Border: row.Border, Rally: row.Rally, Posts: row.Posts});
   const fell = fallback.findIndex(row => outerWall(row.Sites, 'Left') === null);
-  return {peer, squad, orders, hitAt, watchedFrom, answers, tower: {rows: towerRows.length, last: brief(
+  return {peer, full, squad, orders, hitAt, watchedFrom, answers, tower: {rows: towerRows.length, last: brief(
     towerRows.at(-1))}, wall: {shots: shots.length + 1, fallenAt: fallen.now, orderedAt, before: brief(
     fallback[fell - 1]), fall: brief(fallback[fell]), after: brief(fallback.at(-1)), rows: fallback.length},
   end: requireTime(reading(peer).now, 0, 400_000, 'the end of the second run')};
@@ -4118,9 +4196,11 @@ async function stillRecords(state, peer, from) {
 
 // Three requests that a player can give in a living run: a job, a recruit and a squad. `livingRun` proves that the game
 // takes each of them, so after a defeat only the end of the run refuses them.
-const lostOrders = state => {
+const lostOrders = (state, peer) => {
   const content = campaignContent(state.root);
-  return [['camp-role', {Survivor: 'survivor-08', Role: gathererRole, Price: rolePrice(content, gathererRole)}],
+  const {row, world} = reading(peer);
+  const [{Id: Survivor, Role: From}] = [...unassigned(row), ...world.People];
+  return [['camp-role', {Survivor, From, Role: gathererRole, Price: rolePrice(content, gathererRole)}],
     ['camp-recruit', {Price: recruitPrice(content)}], ['camp-assault', sendTerms(leftRally, 'left.portal.1')]];
 };
 
@@ -4134,7 +4214,7 @@ async function requireLost(state, peer, expected, more = []) {
   requireRule('frozen', frozen(still));
   const refused = {};
   // After the last death the player has no survivor who could give an order. He can only ask for a new one.
-  const [orders, answer] = reading(peer).brief.Survivor ? [lostOrders(state), 'AccessLost'] : [[['respawn', {}]],
+  const [orders, answer] = reading(peer).brief.Survivor ? [lostOrders(state, peer), 'AccessLost'] : [[['respawn', {}]],
     'Defeated'];
   for (const [kind, request] of orders) {
     const {runAction: {status}} = await campAction(state, peer, kind, request);
@@ -4260,8 +4340,8 @@ async function fallenMain(state) {
   }
   if (!ended) throw new Error('CAMPAIGN_ARROWS ' + siteOf(reading(peer).world, 'main').Health + ' left');
   const {Outcome, People} = await freshAudit(state, peer);
-  assert.deepEqual([Outcome.MainDestroyed, Outcome.NoSurvivors, Outcome.DefeatDay, People.length], [true, false, 1, 8],
-    'the main building fell and everybody lives');
+  assert.deepEqual([Outcome.MainDestroyed, Outcome.NoSurvivors, Outcome.DefeatDay, People.length], [true, false, 1,
+    content.run.startingSurvivors], 'the main building fell and everybody lives');
   const lost = await requireLost(state, peer, {Day: 1, Causes: ['MainDestroyed'], EarlierVictoryDay: null});
   const once = {rows: endRows(auditRows(peer)), cues: heard.read()};
   heard.stop();
@@ -4271,11 +4351,24 @@ async function fallenMain(state) {
     left: await leaveFrom(state, peer, 'screen')};
 }
 
+// Eight survivors, so that a dead player can take each way to Respawn once. A new camp has six people and no place for
+// more, so three of them build the barracks first.
+async function eightPeople(state, peer, content, count) {
+  await toMain(state, peer);
+  await withdraw(state, peer, 1);
+  await hireWorkers(state, peer, content);
+  const built = await orderSite(state, peer, content, camp.helpers.barracksId, 'camp-build');
+  await waitWorks(state, peer, [built], built.at + 60_000);
+  await toMain(state, peer);
+  while (reading(peer).world.People.length < count) await recruitOne(state, peer, content);
+}
+
 async function lastDeath(state) {
-  const {peer} = await enterCampaign(state, 'solo', 'camp-breach');
+  const {peer} = await enterCampaign(state, 'solo', 'camp');
   const content = campaignContent(state.root);
   const heard = outcomeCues(state, peer, newest(peer));
   const [Lives, Until] = [8, 280_000];
+  await eightPeople(state, peer, content, Lives);
   const club = content.combat.attacks.find(attack => attack.attackId === 'weapon.club');
   // Three buttons lie on the card. Once round leads back to Respawn and never to the card itself.
   const ways = [['Tab', [TabKey]], ['Down', [DownKey]], ['Up', [UpKey]], ['Left', [LeftKey]], ['Right', [RightKey]],
@@ -4289,7 +4382,8 @@ async function lastDeath(state) {
     }
     const {Id} = reading(peer).brief.Survivor;
     const enemy = reading(peer).world.Actors.find(actor => actor.Id === 'fixture.camp.melee');
-    await walk(state, peer, enemy.X - 900, 'the stand-in', () => (settledRead(() => audit(peer))?.Outcome.DefeatAt
+    // The stand-in looks east, to the camp.
+    await walk(state, peer, enemy.X + 900, 'the stand-in', () => (settledRead(() => audit(peer))?.Outcome.DefeatAt
       ?? null) !== null);
     let blows = 0;
     const alive = () => audit(peer).People.some(person => person.Id === Id);
@@ -4330,7 +4424,7 @@ async function lastDeath(state) {
 // The same three requests in a run that goes on, where the game takes every one.
 async function livingRun(state) {
   const {peer} = await enterCampaign(state, 'solo', 'camp-siege');
-  const [role, recruit, assault] = lostOrders(state);
+  const [role, recruit, assault] = lostOrders(state, peer);
   const taken = {};
   const send = async ([kind, request]) => {
     taken[kind] = (await campAction(state, peer, kind, request, 'Accepted')).runAction.status;
@@ -4574,8 +4668,7 @@ async function exploration(state) {
   await withdraw(state, peer, 1);
   const owner = reading(peer).brief.Survivor.Id;
   const hunter = ownPeople(reading(peer).world).map(({Id}) => Id).filter(id => id !== owner).sort()[0];
-  await campAction(state, peer, 'camp-role', {Survivor: hunter, Role: hunterRole,
-    Price: rolePrice(content, hunterRole)}, 'Accepted');
+  await assignJob(state, peer, content, hunter, hunterRole);
 
   // The hunter goes ahead alone.
   const placeOf = id => ownPeople(reading(peer).world).find(person => person.Id === id)?.X;
@@ -4723,16 +4816,16 @@ module.exports = {
   endFiles: native.endFiles,
   caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs,
   helpers: {newest, reading, stream, framesAfter, gather, quietRow, quietSpan, auditRows, audit, freshAudit, seen,
-    campaignContent, requireRunning, pass,
+    campaignContent, requireRunning, pass, assignJob, hireWorkers,
     passTo, watchTo, waitAudit, requireTime, clockEdges, campaignEdges, requireBodies, enterCampaign, surfaceOf, headlessIo,
     resetRun, closeCampaign, walk, portalHit, armed, moreDefenders, equip, orderSite, orderMain, waitWorks, shootAt,
-    portalOf, waveOf, wavesOf, spawnsOf, endsOf, wentHome, standing, finishOff, fallenSpan, chronicle, remains,
+    portalOf, waveOf, wavesOf, spawnsOf, endsOf, wentHome, standing, crossed, finishOff, fallenSpan, chronicle, remains,
     livesOf, combatSpan, mostAttackers, flownSpits, speedsAt, healedBy, acidSample, siegeFacts, boxOf, clearWay,
     postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, firstStage, nightOf, silence, calm, requireRule, lacks,
     campaignEvidence, reachWith, armySpan, marksOf, keptOf, threatRows, portalBox, nextRoles, readySide, purseOf,
     rallyCommand, readyPrompt, pressRally, depositMoney, atRally, strikeSite, fallbackRows, guardTrails, returnRows, settle,
     calledBy, lastWear, allSteps, setKeys, resetRow, leaveFrom, clickOn, leaveByCard, clearForMain, endRows, outcomeCues,
-    stepToEnd, requireLost, ownStateOf, respawnByKeys, menuCodes, MapKey,
+    stepToEnd, requireLost, ownStateOf, respawnByKeys, recruitOne, menuCodes, MapKey,
     continueRun, siteOf, rallyOf, sendTerms, ownPeople, textsOf, placeRow, placeSpan},
   rules, judges, plantsRefilled, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
   stashKept, contactLimits, warriorsHold, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, longestWait, farSteps, followSteps, carcassLayer, atDawn,

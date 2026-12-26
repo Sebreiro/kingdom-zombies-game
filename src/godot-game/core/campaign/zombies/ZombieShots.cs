@@ -144,13 +144,15 @@ internal static class ZombieShots
 
     /// <summary>
     /// Gets the middle of a living target that is at or within the range, or null. The distance to a person is that of
-    /// the two contacts, the distance to a structure the one on the ground to its near side.
+    /// the two contacts, the distance to a structure the one on the ground to its near side. A person inside a
+    /// building is no target.
     /// </summary>
     private static CombatAim? Aim(RunPublication frame, RunSurvivor body, string? targetId)
     {
         (decimal x, decimal y) from = RunCombat.Contact(world: frame.World, survivor: body);
         RunSurvivor? person = frame.Population.Survivors.FirstOrDefault(predicate: row => !row.Hostile
-                && row.Health > 0 && StringComparer.Ordinal.Equals(x: row.Id, y: targetId));
+                && row.Health > 0 && row.InsideId is null
+                && StringComparer.Ordinal.Equals(x: row.Id, y: targetId));
         if (person is not null)
         {
             (decimal x, decimal y) = RunCombat.Contact(world: frame.World, survivor: person);

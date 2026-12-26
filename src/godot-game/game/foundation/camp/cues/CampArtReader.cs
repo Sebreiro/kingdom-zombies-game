@@ -145,6 +145,23 @@ internal sealed class CampArtReader
     private void ReadDefenses(JsonElement root)
     {
         ReadRects(pack: Defenses, root: root, rows: "parts", identity: "key");
+        foreach (JsonElement part in ArtField(parent: root, name: "parts").EnumerateArray())
+        {
+            string key = ArtText(parent: part, name: "key");
+            if (key is "site-wall" or "site-tower")
+            {
+                (int x, int y) = ArtPair(value: ArtField(parent: part, name: "anchor"), detail: key);
+                Rect rect = Rects[(Defenses, key)];
+                Anchors[key] = x >= 0 && x <= rect.Width && y > 0 && y <= rect.Height ? (x, y)
+                        : throw Fail(code: ArtCode, detail: key);
+            }
+
+            if (part.TryGetProperty(propertyName: "emptyRows", value: out JsonElement rows))
+            {
+                AddFoot(key: key, rows: ArtInteger(value: rows, detail: key));
+            }
+        }
+
         foreach (JsonElement tier in ArtField(parent: root, name: "tiers").EnumerateArray())
         {
             JsonElement states = ArtField(parent: tier, name: "states");
@@ -172,6 +189,23 @@ internal sealed class CampArtReader
         _model.IntactAbove = ArtNumber(parent: visibility, name: "intactAbove");
         _model.LightAbove = ArtNumber(parent: visibility, name: "lightDamageAbove");
         _model.FrameDamagedBelow = ArtNumber(parent: visibility, name: "newFrameMaxHealthFraction");
+    }
+
+    /// <summary>
+    /// Adds the lowest row of wood of a picture with empty rows below it. The layout repeats this row down to the
+    /// ground. A marker has no such rows: its anchor already says where its picture meets the ground.
+    /// </summary>
+    private void AddFoot(string key, int rows)
+    {
+        Rect rect = Rects[(Defenses, key)];
+        if (rows <= 0 || rows >= rect.Height || Anchors.ContainsKey(key: key) || !Rects.TryAdd(
+                key: (Defenses, key + CampArtLayout.FootSuffix), value: new Rect(x: rect.X,
+                        y: rect.Y + rect.Height - rows - 1, width: rect.Width, height: 1)))
+        {
+            throw Fail(code: ArtCode, detail: key);
+        }
+
+        _model.EmptyRows[key] = rows;
     }
 
     private void ReadMain(JsonElement root)
@@ -222,16 +256,17 @@ internal sealed class CampArtReader
         foreach (JsonElement plant in ArtField(parent: root, name: "plants").EnumerateArray())
         {
             int capacity = ArtInteger(value: ArtField(parent: plant, name: "capacity"), detail: "capacity");
-            Plants[ArtText(parent: plant, name: "id")] = (ArtField(parent: plant, name: "stockLayers")
+            string id = ArtText(parent: plant, name: "id");
+            Plants[id] = (ArtField(parent: plant, name: "stockLayers")
                     .GetArrayLength(), capacity > 0 ? capacity : throw Fail(code: ArtCode, detail: "capacity"),
-                    (long)(ArtNumber(parent: plant, name: "interactionRadius") * 1000));
+                    ArtReach(parent: plant, name: "interactionRadius", owner: id));
         }
 
         foreach (JsonElement site in ArtField(parent: root, name: "walls").EnumerateArray()
                 .Concat(second: ArtField(parent: root, name: "towers").EnumerateArray()))
         {
-            StructureReaches[ArtText(parent: site, name: "id")] = (long)(ArtNumber(parent: site,
-                    name: "interactionRadius") * 1000);
+            string id = ArtText(parent: site, name: "id");
+            StructureReaches[id] = ArtReach(parent: site, name: "interactionRadius", owner: id);
         }
 
         foreach (JsonElement row in ArtField(parent: root, name: "clearings").EnumerateArray())
@@ -247,30 +282,29 @@ internal sealed class CampArtReader
         }
     }
 
-    /// <summary>Records a clearing's extent, trees (trunk, leaves, offset) and tallest node top.</summary>
+    /// <summary>Records a clearing's extent, trees (trunk, leaves, side of the fall) and tallest node top.</summary>
     private void AddClearing(JsonElement row)
     {
         string id = ArtText(parent: row, name: "id");
         ImmutableArray<CampArtTree>.Builder trees = ImmutableArray.CreateBuilder<CampArtTree>();
-        int index = 0;
+        double[] middles = [.. ArtField(parent: row, name: "trees").EnumerateArray()
+                .Select(selector: tree => ArtField(parent: tree, name: "offset"))
+                .Select(selector: offset => offset.ValueKind is JsonValueKind.Array && offset.GetArrayLength() == 2
+                        && offset[0].TryGetDouble(value: out double middle) ? middle
+                        : throw Fail(code: ArtCode, detail: id))];
         int top = 0;
-        foreach (JsonElement tree in ArtField(parent: row, name: "trees").EnumerateArray())
+        for (int index = 0; index < middles.Length; index++)
         {
             string suffix = "." + index.ToString(provider: CultureInfo.InvariantCulture);
             string trunk = id + ".trunk" + suffix;
             string leaves = id + ".leaves" + suffix;
-            JsonElement offset = ArtField(parent: tree, name: "offset");
-            trees.Add(item: new CampArtTree(trunk: trunk, leaves: leaves,
-                    offset: offset.ValueKind is JsonValueKind.Array && offset.GetArrayLength() == 2
-                            && offset[0].TryGetDouble(value: out double dx) ? dx
-                            : throw Fail(code: ArtCode, detail: trunk)));
+            trees.Add(item: new CampArtTree(trunk: trunk, leaves: leaves, fallsLeft: middles[index]
+                    < middles.Average()));
             foreach (string node in new[] { trunk, leaves })
             {
                 top = Nodes.TryGetValue(key: node, value: out CampMapNode? found) ? Math.Max(val1: top, val2: -found.Y)
                         : throw Fail(code: ArtCode, detail: node);
             }
-
-            index++;
         }
 
         Clearings[id] = new CampMapClearing(extent: (long)(ArtNumber(parent: row, name: "extent") * 1000),
@@ -388,11 +422,15 @@ internal sealed class CampArtReader
         _portalRuinClip = ArtText(parent: ArtField(parent: root, name: "clips"), name: "destroying");
     }
 
-    /// <summary>Reads the main building's work reach (inventory.json mainBuildingUnits) in subunits.</summary>
+    /// <summary>
+    /// Reads the main building's work reach (inventory.json mainBuildingUnits) and the local range (npcUnits), which
+    /// is the work reach of a structure that no document authors, both in subunits.
+    /// </summary>
     private void ReadInventory(JsonElement root)
     {
         JsonElement ranges = ArtField(parent: root, name: "ranges");
-        _model.MainReach = (long)(ArtNumber(parent: ranges, name: "mainBuildingUnits") * 1000);
+        _model.MainReach = ArtReach(parent: ranges, name: "mainBuildingUnits", owner: "ranges");
+        _model.LocalReach = ArtReach(parent: ranges, name: "npcUnits", owner: "ranges");
     }
 
     private void ReadPortalClips(JsonElement root)

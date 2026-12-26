@@ -38,6 +38,10 @@
       "hammer": 0.5,
       "chop": 0.45
     },
+    "forageDigSeconds": [
+      0.5,
+      1.2
+    ],
     "packFrontSeconds": {
       "bag_open": 0.2,
       "bag_close": 0.24
@@ -226,6 +230,10 @@
       "seconds": 2,
       "loop": true
     },
+    "forage": {
+      "seconds": 3,
+      "loop": true
+    },
     "death": {
       "seconds": 1,
       "loop": false
@@ -334,6 +342,7 @@
       "inputs": [
         "sit",
         "gather",
+        "forage",
         "death",
         "strike_right_punch_a",
         "strike_right_punch_b",
@@ -379,6 +388,8 @@
     "IT-04": "swing",
     "IT-05": "swing",
     "IT-06": "swing",
+    "IT-25": "swing",
+    "IT-26": "swing",
     "empty": "punch",
     "clip": "strike_<right|left>_<style>_<a|b>",
     "both": "strike_both_<right hand style>_<left hand style>",
@@ -399,23 +410,23 @@
   "bindings": [
     {
       "path": "src/godot-game/content/config/items.json",
-      "sha256": "883cdb30c50c9cccef46c698f03c51eaea0b7ccf7f7c1d6e8e861b1d3c87a745"
+      "sha256": "86ea8a451d880f50fce5171d215fce39fa3f99ec0583fd730f885be1fcff5d12"
     },
     {
       "path": "src/godot-game/content/config/combat.json",
-      "sha256": "ae34c60bd0917d853a4ea308484cccc167a9ebd5edec2c9f2f34a09bc03fed5a"
+      "sha256": "ca1f580c698218da0467125b5760bf68df26174476fa54c2ec7e7788b377acb6"
     },
     {
       "path": "src/godot-game/content/packs/bodies-a.json",
-      "sha256": "551d84ac374fd46d12bfc40f548ec1efd7aa74b29250cf156b98a9cab804ca47"
+      "sha256": "0c6a7cd189e1bb5067536726e5a1b8e62e37bee6136c1debff635438b4d36a80"
     },
     {
       "path": "src/godot-game/content/packs/bodies-b.json",
-      "sha256": "08aa2fd1c1e966a7533c357506677e5a9e1da1bbcfe4a73cafb7812ac7608dbb"
+      "sha256": "9bdcc758dd1110cff116195b1951fcb4b8894b464051b3e3e66f099999231b2a"
     },
     {
       "path": "src/godot-game/content/packs/bodies-c.json",
-      "sha256": "d63f2ddf483dc4ed4340972e36b3b7f902d13ccc375c8afea48b40f7f0110317"
+      "sha256": "492d50feb41061cfc4f1b80c89d06cd114d0d1304f6853c3379294ca77da4c74"
     }
   ],
   "acceptance": {

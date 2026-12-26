@@ -34,6 +34,7 @@ const NEEDED = {
   'pocket.close': 3, 'hand.grab': 3, 'equip.cloth': 3, 'equip.armor': 3, 'equip.weapon': 3, 'eat.bite': 3,
   'eat.chew': 3, 'eat.swallow': 3, 'zombie.step': 3, 'zombie.moan': 3, 'zombie.attack': 3, 'zombie.claw': 3,
   'zombie.hurt': 3, 'zombie.death': 3, 'zombie.burst': 3, 'spit.gather': 3, 'spit.release': 3, 'spit.hit': 3,
+  'camp.bell': 3, 'saw.stroke': 5, 'workshop.work': 3, 'forage.dig': 3,
 };
 
 const document = JSON.parse(fs.readFileSync(path.join(GAME, DOCUMENT), 'utf8'));
@@ -135,6 +136,146 @@ test('the variants of a cue differ', () => {
       const alike = same(sounds.get(list[index - 1].id), sounds.get(list[index].id));
       assert.ok(alike < 0.93, list[index].id + ' is like the one before: ' + alike.toFixed(3));
     }
+  }
+});
+
+// The sounds of the camp at work. Nobody hears them before the creator does, so each one is measured here for what
+// makes it the sound it is named after.
+const campSounds = (id) => document.cues.find((cue) => cue.id === id).samples.map((sample) => [sample.id, sounds.get(sample.id)]);
+
+// The level of a stretch of a sound in decibels.
+const stretch = (signal, from, seconds) => {
+  const start = Math.max(0, Math.round(from * 44100));
+  const end = Math.min(signal.length, Math.round((from + seconds) * 44100));
+  let sum = 0;
+  for (let index = start; index < end; index++) sum += signal[index] * signal[index];
+  return decibels(Math.sqrt(sum / Math.max(1, end - start)));
+};
+
+// The power between two frequencies in one window.
+const between = (signal, start, size, low, high) => {
+  const power = spectrum(signal, start, size);
+  let sum = 0;
+  for (let bin = Math.ceil(low * size / 44100); bin <= high * size / 44100 && bin < power.length; bin++) sum += power[bin];
+  return sum;
+};
+
+// The seconds at which something is struck: the power between two frequencies jumps by `jump` decibels from one
+// 23 ms window to the next but one, within `near` decibels of the loudest window, and nothing was struck in the 0.1 s
+// before.
+const struck = (signal, low, high, jump, near = 25) => {
+  const hop = 512;
+  const levels = [];
+  for (let start = 0; start + hop < signal.length; start += hop) {
+    levels.push(10 * Math.log10(between(signal, start, 1024, low, high) + 1e-12));
+  }
+  const top = Math.max(...levels);
+  const found = [];
+  levels.forEach((level, index) => {
+    const before = Math.max(-120, ...levels.slice(Math.max(0, index - 4), Math.max(0, index - 1)));
+    const fresh = found.length === 0 || index - found.at(-1) > 8;
+    if (fresh && level > top - near && level - before >= jump) found.push(index);
+  });
+  return found.map((index) => index * hop / 44100);
+};
+
+test('the alarm bell is one bell: three blows, the tones of a cast bell, and a long ring', () => {
+  const prime = 740;
+  for (const [id, signal] of campSounds('camp.bell')) {
+    const seconds = signal.length / 44100;
+    assert.ok(seconds > 3 && seconds < 3.9, id + ' lasts ' + seconds.toFixed(2));
+    const blows = struck(signal, 4500, 12000, 10);
+    assert.equal(blows.length, 3, id + ' has blows at ' + blows.map((at) => at.toFixed(2)).join(' '));
+    for (const gap of [blows[1] - blows[0], blows[2] - blows[1]]) assert.ok(gap > 0.25 && gap < 0.45, id + ' gap ' + gap.toFixed(2));
+    // The ring after the last blow: nearly all of it lies on the hum, the prime, the minor third, the fifth and the
+    // octave, and the minor third is there. That third is what tells a bell from a chime or a gong.
+    const start = Math.round((blows[2] + 0.6) * 44100);
+    const all = between(signal, start, 16384, 150, 8000);
+    const tones = [0.5, 1, 1.2, 1.5, 2].map((tone) => between(signal, start, 16384, prime * tone * 0.985, prime * tone * 1.02) / all);
+    assert.ok(tones.reduce((sum, share) => sum + share, 0) > 0.9, id + ' rings on ' + tones.map((share) => share.toFixed(3)).join(' '));
+    for (const index of [0, 1, 2, 4]) assert.ok(tones[index] > 0.04, id + ' lacks tone ' + index + ': ' + tones[index].toFixed(3));
+    // It rings long and dies away: a second after the last blow it is clearly there, and it keeps falling.
+    const first = stretch(signal, blows[2] + 0.02, 0.1);
+    const later = stretch(signal, blows[2] + 1, 0.1) - first;
+    const last = stretch(signal, blows[2] + 1.8, 0.1) - first;
+    assert.ok(later < -6 && later > -24, id + ' after 1 s: ' + later.toFixed(1));
+    assert.ok(last < later - 4 && last > -40, id + ' after 1.8 s: ' + last.toFixed(1));
+    const {centroid, low} = balance(signal, 44100);
+    assert.ok(centroid > 700 && centroid < 1500 && low < 0.02, id + ' centroid ' + centroid.toFixed(0) + ' low ' + low.toFixed(3));
+    // A blow is metal on metal: for a moment the high tones are there, and they do not rule, so the bell does not hurt.
+    const clang = between(signal, 0, 2048, 2000, 5000) / between(signal, 0, 2048, 150, 12000);
+    assert.ok(clang > 0.05 && clang < 0.16, id + ' share of the high tones in a blow: ' + clang.toFixed(3));
+  }
+});
+
+test('the saw goes there and back inside one saw cycle, with a turn between, and rasps', () => {
+  for (const [id, signal] of campSounds('saw.stroke')) {
+    const seconds = signal.length / 44100;
+    assert.ok(seconds > 0.6 && seconds < 0.77, id + ' lasts ' + seconds.toFixed(3));
+    const levels = [];
+    for (let at = 0; at + 0.02 <= seconds; at += 0.02) levels.push(stretch(signal, at, 0.02));
+    const part = (from, to) => levels.slice(Math.round(from * levels.length), Math.round(to * levels.length));
+    const there = Math.max(...part(0, 0.4));
+    const turn = Math.min(...part(0.38, 0.62));
+    const back = Math.max(...part(0.58, 1));
+    const levelsText = id + ' there ' + there.toFixed(1) + ' turn ' + turn.toFixed(1) + ' back ' + back.toFixed(1);
+    assert.ok(turn < there - 12 && turn < back - 12, levelsText);
+    // The way down cuts. The way back only drags the teeth through the cut, so it is lighter, and it is still heard.
+    assert.ok(there - back > 2 && there - back < 6, levelsText);
+    // The saw picture is deepest at the half of its cycle of 0.8 s, so the turn lies there.
+    const turned = (Math.round(0.38 * levels.length) + part(0.38, 0.62).indexOf(turn)) * 0.02 + 0.01;
+    assert.ok(turned > 0.36 && turned < 0.44, id + ' turns at ' + turned.toFixed(2));
+    // A stroke swells from nothing and ends in nothing, so one stroke after the other makes no click.
+    assert.ok(levels[0] < there - 18 && levels.at(-1) < there - 18, id + ' edges ' + levels[0].toFixed(1) + ' ' + levels.at(-1).toFixed(1));
+    const {centroid, low, high} = balance(signal, 44100);
+    assert.ok(centroid > 1200 && centroid < 2400, id + ' centroid ' + centroid.toFixed(0));
+    assert.ok(low < 0.25 && high < 0.15, id + ' low ' + low.toFixed(3) + ' high ' + high.toFixed(3));
+    const rasp = between(signal, 0, 32768, 800, 4000) / between(signal, 0, 32768, 20, 20000);
+    assert.ok(rasp > 0.4, id + ' rasp share ' + rasp.toFixed(3));
+  }
+});
+
+test('the workbench has two mallet taps and a rasp stroke, each time in another order', () => {
+  const orders = new Set();
+  for (const [id, signal] of campSounds('workshop.work')) {
+    const seconds = signal.length / 44100;
+    assert.ok(seconds > 0.6 && seconds < 1, id + ' lasts ' + seconds.toFixed(3));
+    const taps = struck(signal, 80, 320, 10, 12);
+    assert.equal(taps.length, 2, id + ' has taps at ' + taps.map((at) => at.toFixed(2)).join(' '));
+    // The stroke of the rasp is the longest stretch between or beside the taps; it is not silent.
+    const gaps = [[0.02, taps[0] - 0.02], [taps[0] + 0.12, taps[1] - 0.02], [taps[1] + 0.12, seconds - 0.05]];
+    const [from, to] = gaps.reduce((best, gap) => (gap[1] - gap[0] > best[1] - best[0] ? gap : best));
+    orders.add(gaps.findIndex((gap) => gap[0] === from));
+    assert.ok(to - from > 0.2, id + ' has no room for a stroke: ' + (to - from).toFixed(2));
+    const middle = stretch(signal, (from + to) / 2 - 0.05, 0.1) - stretch(signal, 0, seconds);
+    assert.ok(middle > -8, id + ' stroke level ' + middle.toFixed(1));
+    const levels = [];
+    for (let at = 0; at + 0.02 <= seconds; at += 0.02) levels.push(stretch(signal, at, 0.02));
+    const crest = Math.max(...levels) - stretch(signal, 0, seconds);
+    assert.ok(crest > 8, id + ' loudest moment over the whole: ' + crest.toFixed(1));
+    const {centroid} = balance(signal, 44100);
+    assert.ok(centroid > 900 && centroid < 2400, id + ' centroid ' + centroid.toFixed(0));
+  }
+  assert.equal(orders.size, 3, 'the three variants are three moments of the work');
+});
+
+test('the dig is soft: no knock, and crumbs fall after it', () => {
+  for (const [id, signal] of campSounds('forage.dig')) {
+    const seconds = signal.length / 44100;
+    assert.ok(seconds > 0.45 && seconds < 0.75, id + ' lasts ' + seconds.toFixed(3));
+    const levels = [];
+    for (let at = 0; at + 0.02 <= seconds; at += 0.02) levels.push(stretch(signal, at, 0.02));
+    // A knock puts its force into a moment; a hand in the soil spreads it.
+    const crest = Math.max(...levels) - stretch(signal, 0, seconds);
+    assert.ok(crest < 8, id + ' loudest moment over the whole: ' + crest.toFixed(1));
+    // The hand goes into the soil, it does not hit it: the sound swells.
+    assert.ok(levels[0] < Math.max(...levels) - 8, id + ' starts at ' + (levels[0] - Math.max(...levels)).toFixed(1));
+    assert.ok(decibels(peak([signal])) < -9, id + ' peak ' + decibels(peak([signal])).toFixed(1));
+    const tail = stretch(signal, seconds - 0.2, 0.15) - Math.max(...levels);
+    assert.ok(tail < -8 && tail > -45, id + ' tail ' + tail.toFixed(1));
+    const {centroid, low, high} = balance(signal, 44100);
+    assert.ok(centroid > 1200 && centroid < 2800, id + ' centroid ' + centroid.toFixed(0));
+    assert.ok(low > 0.04 && low < 0.45 && high < 0.1, id + ' low ' + low.toFixed(3) + ' high ' + high.toFixed(3));
   }
 });
 

@@ -843,8 +843,8 @@ public sealed partial class CampaignHudTests
     public void Tint_NamedNodes_KeepFullBrightness()
     {
         string[] bright = ["Player", "Actor_1f", "NearbySelection", "ArrowPreview", "CampaignEffects"];
-        string[] dark = ["Ground", "GroundLine", "Building", "CampWorld", "RunAppearance", "StuckArrows",
-            "PortalEffects"];
+        string[] dark = ["Ground", "GroundLine", "Building", "CampWorld", "RallyBanners", "CampArchers",
+            "RunAppearance", "StuckArrows", "PortalEffects"];
         bright.Concat(second: dark).Where(predicate: SkyCycle.Tinted).ShouldBe(expected: dark);
     }
 

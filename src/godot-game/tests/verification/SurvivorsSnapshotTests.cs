@@ -148,10 +148,28 @@ public sealed class SurvivorsSnapshotTests
         FoundationSession session = SurvivorsInventoryTests.Start();
         byte[] baseline = session.CaptureRunSnapshot();
         byte[] duplicate = Encoding.UTF8.GetBytes(s:
-                Encoding.UTF8.GetString(bytes: baseline).Insert(startIndex: 1, value: "\"Version\":1,"));
+                Encoding.UTF8.GetString(bytes: baseline).Insert(startIndex: 1, value: "\"Version\":2,"));
         AssertRejected(session: session, data: duplicate, baseline: baseline);
         CheckMalformedCandidates(session: session, baseline: baseline);
         CheckProjectileAndFoodReplay();
+    }
+
+    /// <summary>
+    /// A run is saved with version 2. A saved document of version 1, from before the camp buildings, is refused with
+    /// the version code and changes nothing.
+    /// </summary>
+    [Fact]
+    public void SavedRun_VersionOne_IsRefused()
+    {
+        FoundationSession session = SurvivorsInventoryTests.Start();
+        byte[] baseline = session.CaptureRunSnapshot();
+        JsonObject saved = JsonNode.Parse(utf8Json: baseline).ShouldNotBeNull().AsObject();
+        saved["Version"].ShouldNotBeNull().GetValue<int>().ShouldBe(expected: 2);
+        saved["Version"] = 1;
+        byte[] old = Encoding.UTF8.GetBytes(s: saved.ToJsonString());
+        AssertRejected(session: session, data: old, baseline: baseline);
+        session.TryRestoreRunSnapshot(data: old, error: out string? error).ShouldBeFalse();
+        error.ShouldNotBeNull().ShouldContain(expected: "RUN_SNAPSHOT_VERSION_OR_CLOCK");
     }
 
     /// <summary>Stored order keys, receipts and random progress continue across reordered records.</summary>
@@ -259,7 +277,7 @@ public sealed class SurvivorsSnapshotTests
 
     private static void CheckMalformedCandidates(FoundationSession session, byte[] baseline)
     {
-        RejectEdit(session: session, baseline: baseline, edit: root => root["Version"] = 2);
+        RejectEdit(session: session, baseline: baseline, edit: root => root["Version"] = 3);
         RejectEdit(session: session, baseline: baseline, edit: root => root["Elapsed"] = -1);
         RejectEdit(session: session, baseline: baseline, edit: root => root["Extra"] = 1);
         RejectEdit(session: session, baseline: baseline, edit: root => _ = root.Remove(propertyName: "Succession"));
@@ -275,6 +293,9 @@ public sealed class SurvivorsSnapshotTests
         RejectEdit(session: session, baseline: baseline, edit: root =>
                 Member(root: Member(root: root, key: "Population"), key: "Leases")[0]
                         .ShouldNotBeNull()["SurvivorId"] = "absent");
+        RejectEdit(session: session, baseline: baseline, edit: root =>
+                Member(root: Member(root: root, key: "Population"), key: "Survivors")[1]
+                        .ShouldNotBeNull()["InsideId"] = "main");
         RejectEdit(session: session, baseline: baseline, edit: root =>
                 Member(root: root, key: "Succession")["DrawPosition"] = 1_000_001L);
     }

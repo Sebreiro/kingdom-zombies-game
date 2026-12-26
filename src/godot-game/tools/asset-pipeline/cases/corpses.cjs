@@ -13,6 +13,7 @@ const OWN = ['src/godot-game/core/population/AppearanceState.cs', 'src/godot-gam
   'tools/phase4/cases/corpses.cjs', 'src/godot-game/inspection/CrowdPreview.cs',
   'src/godot-game/content/fixtures/crowds.json', 'src/godot-game/content/packs/player-identities.json',
   'src/godot-game/assets/characters/identity-wildlife.png', 'src/godot-game/content/packs/ui-identity.json',
+  'src/godot-game/content/packs/items-25-29.json', 'src/godot-game/assets/characters/rig/icons.svg',
   'src/godot-game/inspection/rig/RigFigure.cs', 'src/godot-game/inspection/rig/RigScenes.cs'];
 const FULL = {torso: 'IT-13', headwear: 'IT-18', backpack: 'IT-24', left: 'IT-03', right: 'IT-04'};
 
@@ -115,6 +116,13 @@ public sealed partial class AppearanceHarness : Node
   C(subject,"Restore","pile","pile",Equipment(),true,1);A(!CS(subject).GetProperty("selectable").GetBoolean()&&Loot(root).Length==0&&Rig(root) is null&&!root.HasNode("Visual/SelectedOutline"),"empty-pile");
   C(subject,"Restore","pile","pile",full,true,1);A(Loot(root).Length==5&&Rig(root) is null&&root.HasNode("Visual/SelectedMarker"),"nonempty-selected-actual-loot");using(var outline=root.GetNode<Sprite2D>("Visual/SelectedOutline").Texture.GetImage())A(!outline.IsInvisible(),"pile-nonempty-pixel-outline");
   C(subject,"Restore","pile","pile",Equipment(("backpack","IT-23")),true,1);A(Loot(root).Length==1&&Loot(root)[0].GetMeta("item").AsString()=="IT-23","repopulated-pile-authority");
+  // The tools and the potatoes of the camp lie in a pile with their icons, and a corpse holds them with their drawings.
+  foreach(var held in new[]{Equipment(("left","IT-25"),("right","IT-26")),Equipment(("left","IT-28"),("right","IT-26"))}){
+   string pair=held.GetProperty("left").GetString()+"-"+held.GetProperty("right").GetString();C(subject,"Restore","pile","pile",held,true,1);
+   A(Loot(root).Select(x=>x.GetMeta("item").AsString()).SequenceEqual(held.EnumerateObject().Select(x=>x.Value.GetString()!),StringComparer.Ordinal)&&Loot(root).All(Icon),"camp-item-icons-"+pair);
+   using(var outline=root.GetNode<Sprite2D>("Visual/SelectedOutline").Texture.GetImage())A(!outline.IsInvisible(),"camp-item-outline-"+pair);
+   C(subject,"Restore","CH-01","corpse",held,true,1);A(Loot(root).Length==0&&Shown(root).Length>=2,"camp-item-held-"+pair);GearSet(A,root,held,"camp-item-corpse-"+pair);
+  }
   C(subject,"Restore","guard","structural",Equipment(),true,1);C(subject,"TriggerDeath");C(subject,"Advance",1d);A(Rig(root) is null&&root.FindChildren("*","Sprite2D",true,false).Count==0&&!CS(subject).GetProperty("persistent").GetBoolean(),"structural-no-character-corpse-inventory-loot");
   for(int repeat=0;repeat<12;repeat++){C(subject,"Reset");C(subject,"Restore","CH-07","corpse",full,true,1);C(subject,"Restore","CH-07","corpse",full,true,1);C(subject,"Advance",6d);A(CS(subject).GetProperty("eventCount").GetInt64()==0&&CS(subject).GetProperty("currentLoops").GetInt32()==0&&!CS(subject).GetProperty("transientVisible").GetBoolean(),"H17-silent-"+repeat);A(root.GetChildCount()==1&&root.GetNode("Visual").GetChildren().Count(x=>x.Name.ToString().StartsWith("Rig",StringComparison.Ordinal))==1&&Rig(root)!.GetMeta("clip").AsString()=="death"&&root.FindChildren("*","AnimationMixer",true,false).Count==0&&root.FindChildren("*","Control",true,false).Count==0&&root.FindChildren("*","AudioStreamPlayer",true,false).Count==0,"H17-one-current-rig-no-replayed-players-"+repeat);await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);}
   bool workerRejected=await Task.Run(()=>{try{C(subject,"Advance",0d);return false;}catch(TargetInvocationException error){return error.InnerException is InvalidOperationException;}});A(workerRejected,"worker-clock-rejected-before-native-or-state");
@@ -125,6 +133,15 @@ public sealed partial class AppearanceHarness : Node
   C(subject,"Close");bool closed=false;try{C(subject,"Advance",1d);}catch(TargetInvocationException error){closed=error.InnerException is InvalidOperationException;}A(closed&&!root.HasNode("Visual"),"closed-late-clock-fence");C(other,"Close");root.QueueFree();neighbour.QueueFree();
  }
  private static bool VisibleSame(Image a,Image b){if(a.GetSize()!=b.GetSize())return false;for(int y=0;y<a.GetHeight();y++)for(int x=0;x<a.GetWidth();x++){var p=a.GetPixel(x,y);var q=b.GetPixel(x,y);if(p.A!=q.A||(p.A>0&&(p.R!=q.R||p.G!=q.G||p.B!=q.B)))return false;}return true;}
+ private static bool Icon(Sprite2D sprite){
+  string item=sprite.GetMeta("item").AsString();int number=int.Parse(item[3..],System.Globalization.CultureInfo.InvariantCulture);
+  var pack=Read("content/packs/items-"+(number<=10?"01-10":number<=24?"11-24":"25-29")+".json");string atlas=pack.GetProperty("atlas").GetProperty("path").GetString()!;
+  string key=pack.GetProperty("items").EnumerateArray().Single(x=>x.GetProperty("id").GetString()==item).GetProperty("canonicalIcon").GetString()!;
+  if(!atlas.EndsWith(".svg",StringComparison.Ordinal))return sprite.Scale==Vector2.One&&Pixels(sprite,pack,atlas,key);
+  // The engine rasterizes the vector sheet, so its icon is proven by the sheet, the cell and the size on screen.
+  var r=pack.GetProperty("parts").EnumerateArray().Single(p=>p.GetProperty("key").GetString()==key).GetProperty("atlasRect");
+  using var image=sprite.Texture.GetImage();return sprite.Texture is AtlasTexture part&&part.Atlas.ResourcePath=="res://"+atlas&&part.Region==new Rect2(r[0].GetInt32(),r[1].GetInt32(),r[2].GetInt32(),r[3].GetInt32())&&sprite.Scale==new Vector2(0.125f,0.125f)&&!image.IsInvisible();
+ }
  private static bool Pixels(Sprite2D sprite,JsonElement pack,string atlas,string key){
   var part=pack.GetProperty("parts").EnumerateArray().Single(p=>p.GetProperty("key").GetString()==key);var r=part.GetProperty("atlasRect");using var source=new Image();Check(source.LoadPngFromBuffer(FileAccess.GetFileAsBytes("res://"+atlas))==Error.Ok,"source-image");using var expected=source.GetRegion(new Rect2I(r[0].GetInt32(),r[1].GetInt32(),r[2].GetInt32(),r[3].GetInt32()));using var actual=sprite.Texture.GetImage();return VisibleSame(actual,expected);
  }
@@ -205,7 +222,7 @@ public sealed partial class AppearanceHarness : Node
    using var parsed=JsonDocument.Parse(actor.GetMeta("appearance").AsString());var s=parsed.RootElement;string id=actor.GetMeta("actor_id").AsString(),kind=s.GetProperty("kind").GetString()!,body=s.GetProperty("body").GetString()!;var loot=Loot(actor);
    if(kind is "pile"){
     piles++;Q(Rig(actor) is null&&loot.Length>=5&&loot.All(g=>g.Visible&&g.Texture is not null),id+"-actual-pile-icons");
-    foreach(var icon in loot){string item=icon.GetMeta("item").AsString();var pack=Read(int.Parse(item[3..],System.Globalization.CultureInfo.InvariantCulture)<=10?"content/packs/items-01-10.json":"content/packs/items-11-24.json");string key=pack.GetProperty("items").EnumerateArray().Single(x=>x.GetProperty("id").GetString()==item).GetProperty("canonicalIcon").GetString()!;Q(Pixels(icon,pack,pack.GetProperty("atlas").GetProperty("path").GetString()!,key),id+"-independent-actual-icon-source-"+item);}
+    foreach(var icon in loot){string item=icon.GetMeta("item").AsString();Q(Icon(icon),id+"-independent-actual-icon-source-"+item);}
     _crowdRows.Add(new{id,body,kind,clip="",layers="",bodyLayers=0,facing=0f,loot=loot.Select(g=>new{slot=g.GetMeta("slot").AsString(),item=g.GetMeta("item").AsString()}).ToArray()});continue;
    }
    Q(Rig(actor) is not null&&loot.Length==0&&Rig(actor)!.GetMeta("body").AsString()==body,id+"-one-rig-of-its-body");
@@ -350,7 +367,8 @@ runner.registerCase('appearance.corpses', {
   setup: 'Strict current build, the rig scenes with the fits document, the item and common sources and the owning '
     + 'Core and game assemblies',
   actions: ['Collapse all 8 rig bodies in both facings through the death clip to the persistent corpse',
-    'Remove and repopulate the current gear, the selected pile and the wildlife meat',
+    'Remove and repopulate the current gear, the selected pile and the wildlife meat, and hold the hammer, the axe '
+      + 'and potatoes in both',
     'Repeat silent resets and restores and enforce lifetime and resource isolation',
     'Refuse changed corpse bindings and missing or changed rig sources by name'],
   expected: 'Each corpse is one frozen rig of its body that shows exactly the fitted layers of its remaining gear '

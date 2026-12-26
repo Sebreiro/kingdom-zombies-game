@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Actions;
+using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Campaign.Army;
@@ -104,6 +105,37 @@ public sealed class RallyOrderTests
         activity.Cargo.ShouldBe(expected: [carried.Id]);
         people.Reservations.ShouldBeEmpty();
         CampSafetyTests.Intent(session: session, id: "survivor-02").ShouldBe(expected: 0);
+    }
+
+    /// <summary>
+    /// A member on the walk that only makes room leaves the list of that walk behind: it names own things and no goods,
+    /// so the member may use them at once. A member that brings goods to the stash keeps them on its list.
+    /// </summary>
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(RoomWalk.Stage, false)]
+    public void Send_MemberOnTheWayToTheStash_KeepsOnlyGoods(int stage, bool goods)
+    {
+        FoundationSession session = Muster(fighters: Mixed(first: 2, melee: 4, archers: 4, x: -9000));
+        InventoryItem carried = CampSaleTests.Carry(session: session, definitionId: "IT-08", quantity: 1,
+                owner: "survivor-02");
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            JsonNode walk = CampSafetyTests.ActivityRow(id: "survivor-02", kind: CampActivityKind.Hauling,
+                    target: RunWorld.StashId, cargo: [carried.Id]);
+            walk["Stage"] = stage;
+            CampSafetyTests.Activities(root: root).Add(item: walk);
+        });
+        _ = CampRecruitTests.Fund(session: session, amount: 25);
+        CampActivity before = Root(session: session).Camp.People.ActivityOf(survivorId: "survivor-02")
+                .ShouldNotBeNull();
+        (before.Stage, before.Cargo.Length, RoomWalk.Is(activity: before)).ShouldBe(expected: (stage, 1, !goods));
+        Send(session: session, sequence: 1).ShouldBe(expected: (CampActionStatus.Accepted, false));
+        CampActivity sent = Root(session: session).Camp.People.ActivityOf(survivorId: "survivor-02")
+                .ShouldNotBeNull();
+        (sent.Kind, sent.Stage).ShouldBe(expected: (CampActivityKind.Assaulting, 0));
+        long[] kept = goods ? [carried.Id] : [];
+        sent.Cargo.ToArray().ShouldBe(expected: kept);
     }
 
     /// <summary>
@@ -512,7 +544,8 @@ public sealed class RallyOrderTests
 
     /// <summary>
     /// A warrior with a player, in a fight or with an open job change is stationed but not ready, and one of the other
-    /// side counts for nothing here.
+    /// side counts for nothing here. The same is true for a survivor that answered the bell and then got a guard job:
+    /// it defends the camp until the alarm ends.
     /// </summary>
     [Fact]
     public void Offer_BusyWarrior_IsNotReady()
@@ -531,6 +564,11 @@ public sealed class RallyOrderTests
         });
         Counts(session: session).ShouldBe(expected: (8, 5));
         Offer(session: session).Squad.ShouldBe(expected: Ids(first: 5, count: 5));
+        CampOrderTests.Seed(session: session, edit: root => CampSafetyTests.Activities(root: root).Add(
+                item: CampSafetyTests.ActivityRow(id: "survivor-05", kind: CampActivityKind.Mustering, target: null,
+                        cargo: [])));
+        Counts(session: session).ShouldBe(expected: (8, 4));
+        Offer(session: session).Squad.ShouldBe(expected: Ids(first: 6, count: 4));
     }
 
     /// <summary>

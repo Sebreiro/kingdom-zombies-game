@@ -39,6 +39,30 @@ internal static class RunCampClock
     }
 
     /// <summary>
+    /// Is true in the evening: it is day and at most the DT-02 evening lead is left of the daylight. A phase without
+    /// a scheduled end has no evening. A fractional millisecond of the lead rounds up.
+    /// </summary>
+    internal static bool Evening(CampClockState state, RunDefinitions definitions, long now)
+    {
+        ArgumentNullException.ThrowIfNull(argument: state);
+        ArgumentNullException.ThrowIfNull(argument: definitions);
+        return !state.Night && state.PhaseEndsAt is { } end && end != long.MaxValue
+                && end - now <= checked((long)decimal.Ceiling(d: definitions.Camp.Time.EveningLeadMilliseconds));
+    }
+
+    /// <summary>
+    /// Gets the daylight time of the step in milliseconds; a part of the step that lies in the night does not count.
+    /// Like <see cref="Segments"/> it takes the clock as it is after the clock slot of the step.
+    /// </summary>
+    internal static decimal Daylight(CampClockState state, CampInterval interval)
+    {
+        ArgumentNullException.ThrowIfNull(argument: state);
+        ArgumentNullException.ThrowIfNull(argument: interval);
+        return Segments(state: state, interval: interval).Where(predicate: segment => !segment.Night)
+                .Sum(selector: segment => (decimal)(segment.To - segment.From));
+    }
+
+    /// <summary>
     /// Schedules an open phase, completes the current day's outstanding dawn events (the opening dawn on a run's
     /// first step, or the remainder after a partial restore), then turns the phase at every boundary inside
     /// (previous, now]. Restoring runs none of this; only a step does, so loading is never a dawn.

@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "id": "items-25-29",
+  "version": 1,
+  "kind": "vector-item-icons",
+  "generator": "src/godot-game/tools/character-rig/generate.cjs",
+  "style": "Code-drawn vector icons on the icon sheet of the rig generator. The two registered item packs are pixel atlases.",
+  "atlas": {
+    "path": "assets/characters/rig/icons.svg",
+    "width": 1024,
+    "height": 592,
+    "sha256": "c1b6e46a3f087dc3a48825ddc4296b54d72dfba0d8e64b06ce4d54306e62db7b"
+  },
+  "items": [
+    {
+      "id": "IT-25",
+      "name": "Hammer",
+      "nameKey": "item.IT-25.name",
+      "descriptionKey": "item.IT-25.description",
+      "inventoryFootprint": [
+        1,
+        2
+      ],
+      "canonicalIcon": "IT_25_master"
+    },
+    {
+      "id": "IT-26",
+      "name": "Axe",
+      "nameKey": "item.IT-26.name",
+      "descriptionKey": "item.IT-26.description",
+      "inventoryFootprint": [
+        1,
+        3
+      ],
+      "canonicalIcon": "IT_26_master"
+    },
+    {
+      "id": "IT-27",
+      "name": "Wood",
+      "nameKey": "item.IT-27.name",
+      "descriptionKey": "item.IT-27.description",
+      "inventoryFootprint": [
+        1,
+        2
+      ],
+      "canonicalIcon": "IT_27_master"
+    },
+    {
+      "id": "IT-28",
+      "name": "Potatoes",
+      "nameKey": "item.IT-28.name",
+      "descriptionKey": "item.IT-28.description",
+      "inventoryFootprint": [
+        1,
+        1
+      ],
+      "canonicalIcon": "IT_28_master"
+    },
+    {
+      "id": "IT-29",
+      "name": "Metal scraps",
+      "nameKey": "item.IT-29.name",
+      "descriptionKey": "item.IT-29.description",
+      "inventoryFootprint": [
+        1,
+        1
+      ],
+      "canonicalIcon": "IT_29_master"
+    }
+  ],
+  "parts": [
+    {
+      "key": "IT_25_master",
+      "item": "IT-25",
+      "atlasRect": [
+        944,
+        264,
+        64,
+        128
+      ]
+    },
+    {
+      "key": "IT_26_master",
+      "item": "IT-26",
+      "atlasRect": [
+        140,
+        264,
+        64,
+        192
+      ]
+    },
+    {
+      "key": "IT_27_master",
+      "item": "IT-27",
+      "atlasRect": [
+        4,
+        460,
+        64,
+        128
+      ]
+    },
+    {
+      "key": "IT_28_master",
+      "item": "IT-28",
+      "atlasRect": [
+        676,
+        460,
+        64,
+        64
+      ]
+    },
+    {
+      "key": "IT_29_master",
+      "item": "IT-29",
+      "atlasRect": [
+        744,
+        460,
+        64,
+        64
+      ]
+    }
+  ],
+  "acceptance": {
+    "visual": "pending",
+    "humanApproval": null,
+    "completedObligations": []
+  }
+}

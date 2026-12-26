@@ -130,8 +130,9 @@ internal static class CampProjections
     }
 
     /// <summary>
-    /// Builds the requester's private camp scope: main-building presence, direct stash money and food stock only
-    /// while the stash is in reach, the population counts, and the actor's eligibility rows without OutOfReach.
+    /// Builds the requester's private camp scope: main-building presence, the population counts, and the actor's
+    /// eligibility rows without OutOfReach. The direct stash money, the food stock and the stash stock of each
+    /// job's tool are published only at the main building.
     /// </summary>
     internal static (string scope, long generation, long token, JsonElement header, ImmutableArray<JsonElement> rows)
             CampView(RunPublication root, RunSurvivor actor, long generation)
@@ -144,14 +145,19 @@ internal static class CampProjections
                     DefinitionId = id,
                     Stock = RunStash.StashQuantity(inventory: root.Inventory, definitionId: id),
                 })) : null;
+        JsonElement? tools = atMain ? JsonSerializer.SerializeToElement(value: root.Definitions.Camp.Jobs.Roles
+                .Where(predicate: role => !role.RequiredItems.IsEmpty).Select(selector: role => new
+                {
+                    Role = role.Id,
+                    Stock = CampJobLimits.ToolStock(root: root, role: role),
+                })) : null;
         JsonElement header = JsonSerializer.SerializeToElement(value: new
         {
             AtMainBuilding = atMain,
             StashMoney = atMain ? RunStash.StashQuantity(inventory: root.Inventory,
                     definitionId: root.Definitions.Camp.Jobs.MoneyItemId) : (int?)null,
             Foods = foods,
-            Fireside = limits?.Fireside,
-            FiresideLimit = limits?.FiresideLimit,
+            Tools = tools,
             Population = limits?.Population,
             PopulationCap = limits?.PopulationCap,
         });

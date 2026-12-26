@@ -20,4 +20,10 @@ internal sealed class CampRosterContext
     internal JsonElement World { get; }
     internal CampWindowOutcome? Result { get; }
     internal CampWindowSubmission? InFlight { get; }
+
+    /// <summary>
+    /// Gets the last job change the host accepted, or null after its wait. It does not depend on the answer on the
+    /// screen.
+    /// </summary>
+    internal CampWindowOutcome? Changed { get; init; }
 }

@@ -91,6 +91,7 @@ internal sealed class RigMotion
         _fatigue.Advance(stamina: subject.Stamina, hostile: subject.Hostile, delta: _last is null ? 60 : delta);
         RigAct? act = _hands.Choose(subject: subject, elapsed: elapsed, aim: aim, work: work);
         _mix.Advance(act: act, stands: stands, delta: delta, snap: _last is null);
+        Dig(act: act, steady: steady);
         double flinch = Flinch(subject: subject, elapsed: elapsed);
         bool guard = Guards(subject: subject, elapsed: elapsed, bow: aim.Raised);
         Stand(stands: stands, guard: guard, delta: delta);
@@ -128,6 +129,30 @@ internal sealed class RigMotion
             Delta = delta,
             Beats = [.. _beats],
         };
+    }
+
+    /// <summary>
+    /// Adds a beat a moment before the hand of a forager goes into the ground, while the whole body shows the clip.
+    /// The sound of the beat needs that moment to its hit. After the end of the clip the position counts on from its
+    /// length.
+    /// </summary>
+    private void Dig(RigAct? act, bool steady)
+    {
+        if (!steady || act?.Clip is not RigNames.Forage || _mix.Full < 1 || _last?.Act is not RigNames.Forage)
+        {
+            return;
+        }
+
+        double before = _last.ActSeek;
+        double now = act.Seek < before ? act.Seek + RigNames.ForageSeconds : act.Seek;
+        foreach (double dig in _facts.Digs)
+        {
+            double at = dig - RigNames.DigLeadSeconds;
+            if ((before < at && at <= now) || at + RigNames.ForageSeconds <= now)
+            {
+                _beats.Add(item: new RigBeat(kind: RigBeatKind.Dig, strength: 1));
+            }
+        }
     }
 
     /// <summary>

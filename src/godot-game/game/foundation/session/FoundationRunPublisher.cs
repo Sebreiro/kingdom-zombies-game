@@ -22,6 +22,10 @@ internal sealed class FoundationRunPublisher
     /// </summary>
     internal int SharedParts => _shared?.payloads.Length ?? 0;
 
+    /// <summary>
+    /// Sends the public state to every guest. Without a guest it does nothing: the state of each guest starts with its
+    /// own baseline, so a guest that joins later misses nothing.
+    /// </summary>
     internal void BroadcastState()
     {
         if (Session is null || Link.Peers.Count == 0)

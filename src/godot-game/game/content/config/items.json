@@ -622,6 +622,131 @@
       },
       "handlingSound": "AU-18",
       "breakSound": null
+    },
+    {
+      "id": "IT-25",
+      "name": "Hammer",
+      "nameKey": "item.IT-25.name",
+      "descriptionKey": "item.IT-25.description",
+      "footprint": [
+        1,
+        2
+      ],
+      "maxStack": 1,
+      "weightKilograms": 0.8,
+      "rotatable": true,
+      "slot": "either-logical-hand",
+      "storage": null,
+      "conditionMaximum": 150,
+      "appearance": {
+        "pack": "content/packs/items-25-29.json",
+        "item": "IT-25",
+        "canonicalIcon": "IT_25_master",
+        "fitFile": "content/animation/fits-a.json",
+        "fitItem": "IT-25"
+      },
+      "handlingSound": "AU-18",
+      "breakSound": "AU-05"
+    },
+    {
+      "id": "IT-26",
+      "name": "Axe",
+      "nameKey": "item.IT-26.name",
+      "descriptionKey": "item.IT-26.description",
+      "footprint": [
+        1,
+        3
+      ],
+      "maxStack": 1,
+      "weightKilograms": 1.4,
+      "rotatable": true,
+      "slot": "either-logical-hand",
+      "storage": null,
+      "conditionMaximum": 180,
+      "appearance": {
+        "pack": "content/packs/items-25-29.json",
+        "item": "IT-26",
+        "canonicalIcon": "IT_26_master",
+        "fitFile": "content/animation/fits-a.json",
+        "fitItem": "IT-26"
+      },
+      "handlingSound": "AU-18",
+      "breakSound": "AU-05"
+    },
+    {
+      "id": "IT-27",
+      "name": "Wood",
+      "nameKey": "item.IT-27.name",
+      "descriptionKey": "item.IT-27.description",
+      "footprint": [
+        1,
+        2
+      ],
+      "maxStack": 10,
+      "weightKilograms": 1,
+      "rotatable": true,
+      "slot": null,
+      "storage": null,
+      "conditionMaximum": null,
+      "appearance": {
+        "pack": "content/packs/items-25-29.json",
+        "item": "IT-27",
+        "canonicalIcon": "IT_27_master",
+        "fitFile": null,
+        "fitItem": null
+      },
+      "handlingSound": "AU-18",
+      "breakSound": null
+    },
+    {
+      "id": "IT-28",
+      "name": "Potatoes",
+      "nameKey": "item.IT-28.name",
+      "descriptionKey": "item.IT-28.description",
+      "footprint": [
+        1,
+        1
+      ],
+      "maxStack": 10,
+      "weightKilograms": 0.15,
+      "rotatable": true,
+      "slot": null,
+      "storage": null,
+      "conditionMaximum": null,
+      "appearance": {
+        "pack": "content/packs/items-25-29.json",
+        "item": "IT-28",
+        "canonicalIcon": "IT_28_master",
+        "fitFile": "content/animation/fits-a.json",
+        "fitItem": "IT-28"
+      },
+      "handlingSound": "AU-18",
+      "breakSound": null
+    },
+    {
+      "id": "IT-29",
+      "name": "Metal scraps",
+      "nameKey": "item.IT-29.name",
+      "descriptionKey": "item.IT-29.description",
+      "footprint": [
+        1,
+        1
+      ],
+      "maxStack": 10,
+      "weightKilograms": 0.3,
+      "rotatable": true,
+      "slot": null,
+      "storage": null,
+      "conditionMaximum": null,
+      "appearance": {
+        "pack": "content/packs/items-25-29.json",
+        "item": "IT-29",
+        "canonicalIcon": "IT_29_master",
+        "fitFile": null,
+        "fitItem": null
+      },
+      "handlingSound": "AU-18",
+      "breakSound": null
     }
   ]
 }

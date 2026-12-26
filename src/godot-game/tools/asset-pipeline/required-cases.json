@@ -1019,7 +1019,7 @@
       "actions": [
         "Authenticate exact bounded bindings and independent source values",
         "Discover and run all actual compiled CampLayoutTests with zero skips",
-        "Project31 saved native states across four genuinely distinct compositions",
+        "Project40 saved native states across five genuinely distinct compositions",
         "Observe actual stash stock/proceeds, old completed capacity, fixed low/highHP repair quote and active paid progress",
         "Observe distinct rally target/active/readiness/cash/recall reasons",
         "Reject parent-rebound domain faults before native attachment; separate wrong hash/path and restored positive",
@@ -1621,11 +1621,11 @@
       "actions": [
         "Check the work document against its atlas pixels and the spit configuration",
         "Check the work clips, the tool layers and the work actions against the eight rig scenes, with negative controls",
-        "Open AN-10 to AN-16; swap the hammer for the axe; pose the nine work clips on every body",
+        "Open AN-10 to AN-16; swap the hammer for the axe; pose the ten work clips on every body",
         "Work over the walk cycle, sit and resume walking in the animation tree of every body",
         "Inject three faults in the owned copy and run the compiled work and death motion tests"
       ],
-      "expected": "Every body poses every work clip; hammering, chopping, carrying, reaching, eating and spitting leave the legs to locomotion while sitting, gathering and dying move the whole body; the tool is a prop outside the inventory; the spitter and the bloater pages use their own bodies; every fault is named on the page",
+      "expected": "Every body poses every work clip; work over the walk cycle leaves the legs to locomotion while sitting, gathering, foraging and dying move the whole body; the tool is a prop outside the inventory; the spitter and the bloater pages use their own bodies; every fault is named on the page",
       "reset": "Restore each injected fault in the owned copy and close the hub; no game window",
       "evidence": [
         "work-inputs.json",
@@ -1688,7 +1688,7 @@
       "setup": "Strict current build, the rig scenes with the fits document, the item and common sources and the owning Core and game assemblies",
       "actions": [
         "Collapse all 8 rig bodies in both facings through the death clip to the persistent corpse",
-        "Remove and repopulate the current gear, the selected pile and the wildlife meat",
+        "Remove and repopulate the current gear, the selected pile and the wildlife meat, and hold the hammer, the axe and potatoes in both",
         "Repeat silent resets and restores and enforce lifetime and resource isolation",
         "Refuse changed corpse bindings and missing or changed rig sources by name"
       ],
@@ -7538,23 +7538,23 @@
       "resources": [
         {
           "path": "src/godot-game/content/packs/bodies-a.json",
-          "bytes": 26017,
-          "sha256": "551d84ac374fd46d12bfc40f548ec1efd7aa74b29250cf156b98a9cab804ca47"
+          "bytes": 27979,
+          "sha256": "0c6a7cd189e1bb5067536726e5a1b8e62e37bee6136c1debff635438b4d36a80"
         },
         {
           "path": "src/godot-game/content/packs/bodies-b.json",
-          "bytes": 26025,
-          "sha256": "08aa2fd1c1e966a7533c357506677e5a9e1da1bbcfe4a73cafb7812ac7608dbb"
+          "bytes": 27987,
+          "sha256": "9bdcc758dd1110cff116195b1951fcb4b8894b464051b3e3e66f099999231b2a"
         },
         {
           "path": "src/godot-game/content/packs/bodies-c.json",
-          "bytes": 17499,
-          "sha256": "d63f2ddf483dc4ed4340972e36b3b7f902d13ccc375c8afea48b40f7f0110317"
+          "bytes": 18807,
+          "sha256": "492d50feb41061cfc4f1b80c89d06cd114d0d1304f6853c3379294ca77da4c74"
         },
         {
           "path": "src/godot-game/content/animation/fits-a.json",
-          "bytes": 8821,
-          "sha256": "f349279f3b4d4bce1996586c13ae872549d8a37fe10ea365fd8f2168775f819f"
+          "bytes": 9999,
+          "sha256": "1e61cfc185f76c71e649d66f8a220b2ab3dace0cb6a2198de293aa6ff6f97ada"
         }
       ],
       "sourceCases": [
@@ -7572,13 +7572,13 @@
       "resources": [
         {
           "path": "src/godot-game/content/animation/locomotion-melee.json",
-          "bytes": 8719,
-          "sha256": "9472177fa6a7b30f4c823ddc72543d2c55cc6929cb5038f2ba34d746a3343efa"
+          "bytes": 8897,
+          "sha256": "6486459e050068a9b2d05abfd834349cf30d3305cc9beea901f43931712a0f58"
         },
         {
           "path": "src/godot-game/content/animation/bow.json",
           "bytes": 2736,
-          "sha256": "f9a8127a74d242d5802c35f28c4a4248a3878894f283f5a891cadff0f642335d"
+          "sha256": "7ccc0e5b5e006ffde39f5c6f3e18c713d44a6914a74e2992218c1da8ca74e549"
         },
         {
           "path": "src/godot-game/content/animation/work-special.json",
@@ -7613,13 +7613,13 @@
       "resources": [
         {
           "path": "src/godot-game/content/packs/corpses-wildlife.json",
-          "bytes": 30202,
-          "sha256": "843eec7baf7082ae1a5253282ffe797e9261b4783204573e08324caf50e26783"
+          "bytes": 30581,
+          "sha256": "6ed6e2ce2047c3044d0d7f3281f686e510f6fe8dfc4ba300a9ec8f7bdb38e6c2"
         },
         {
           "path": "src/godot-game/content/fixtures/crowds.json",
           "bytes": 207148,
-          "sha256": "4d3124bcd6f753be6cdf935396c32b7626231872e82ee048d4e4de035250a8e1"
+          "sha256": "a1d82db2ecc13e60100a315dd5324353c4c5e4e2df31b8e2eb562cac82b65768"
         }
       ],
       "sourceCases": [
@@ -7672,13 +7672,13 @@
       "resources": [
         {
           "path": "src/godot-game/content/world/map.json",
-          "bytes": 122036,
-          "sha256": "358ea6dbda046037a464e40bb995c0749e48135beae144616c23ef33d9d6a94c"
+          "bytes": 122329,
+          "sha256": "9052be5e05f05e875204fbfec465058d539fba635cebc8e444cab60a344dea22"
         },
         {
           "path": "src/godot-game/content/world/portal-assemblies.json",
           "bytes": 14147,
-          "sha256": "ae09b1b1090d12836dfff1f1c7821d4404566b315a648b0a28f35d89c0bc67a7"
+          "sha256": "af19713a9fde96e80e7d5fda9a45ccefb3c62b5cd8d460e4384fe6d7599bcc67"
         },
         {
           "path": "src/godot-game/content/packs/effects-portals.json",
@@ -7717,8 +7717,8 @@
         },
         {
           "path": "src/godot-game/content/ui/camp-panels.json",
-          "bytes": 23150,
-          "sha256": "cd6c6da2908f6feb8987e35a325dc06ddf0db343b4f9780b36b2d625eed15230"
+          "bytes": 69029,
+          "sha256": "a941dc200a2b7da0d9a1798349a64ddabf81233dfda5b2c780ee41c2838244e4"
         },
         {
           "path": "src/godot-game/content/ui/map-spectator-warnings.json",
@@ -7793,7 +7793,7 @@
         {
           "path": "src/godot-game/content/fixtures/crowds.json",
           "bytes": 207148,
-          "sha256": "4d3124bcd6f753be6cdf935396c32b7626231872e82ee048d4e4de035250a8e1"
+          "sha256": "a1d82db2ecc13e60100a315dd5324353c4c5e4e2df31b8e2eb562cac82b65768"
         }
       ],
       "sourceCases": [

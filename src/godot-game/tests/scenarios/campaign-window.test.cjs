@@ -157,12 +157,20 @@ test('ReadyArrows_WithoutABow_StayReadable', () => {
   }
 });
 
-test('RallyBanner_InTheWorld_IsItsFirstNode', () => {
-  // It shares its layer with the archers of the towers, and of two nodes on one layer the later one is in front.
+test('RallyBanner_InTheWorld_StandsBetweenTheBuildingsAndTheArchers', () => {
+  // The buildings, the banner and the archers share one layer, and of two nodes on one layer the later one is in front.
+  // So the banner comes after the node of the ground with the buildings and right before the node of the archers.
   const banner = sourceFile('RallyBanner.cs').replace(/\s+/g, ' ');
-  assert.match(banner, /world\.AddChild\(node: _layer\); world\.MoveChild\(childNode: _layer, toIndex: 0\);/);
-  assert.match(sourceFile('CampArcher.cs'), /const int Layer = 4;/);
-  assert.match(sourceFile('RallyFlag.cs'), /const int Layer = 4;/);
+  assert.match(banner, /world\.GetNodeOrNull<Node2D>\(path: FoundationCampWorld\.ArchersNode\) is \{ \} archers/);
+  assert.match(banner,
+    /world\.AddChild\(node: _layer\); world\.MoveChild\(childNode: _layer, toIndex: archers\.GetIndex\(\)\);/);
+  const layers = sourceFile('CampWorldLayer.cs');
+  assert.match(layers, /const int Buildings = 4;/);
+  assert.match(layers, /const int Ground = Buildings;/);
+  assert.match(sourceFile('RallyFlag.cs'), /const int Layer = CampWorldLayer\.Ground;/);
+  const camp = sourceFile('FoundationCampWorld.cs');
+  assert.match(camp, /const string ArchersNode = "CampArchers";/);
+  assert.match(camp, /_posts = new Node2D \{ Name = ArchersNode, ZIndex = 0 \};/);
 });
 
 test('Uncovered_CoveredControl_IsAViolation', async t => {
@@ -1363,7 +1371,7 @@ function stuckGame(shows = {}) {
   const shot = async () => ({draw, image: {path: ''}});
   const helpers = only => ({...own, enter: async () => draw, shot, after: async () => draw, walk: async () => {},
     readyWarriors: async (state, peer, rally, count) => ({ready: count}), foodInSlot: async () => 1,
-    buyWorkers: async () => {}, orderWork: async () => ({}), openInventory: async () => {},
+    buyWorkers: async () => {}, buildBarracks: async () => ({}), orderWork: async () => ({}), openInventory: async () => {},
     closeInventory: async () => {}, depositMoney: async () => {}, campTab: async () => {}, settled: async () => {},
     takeItem: async () => 1, buyWarriors: async () => [], textFits: () => null, promptState: () => null,
     drawMark: () => 0, drawsSince: () => [], warriorsCounted: () => null,
@@ -1854,7 +1862,7 @@ test('FlashSeen_DarkLateOrOtherPortal_IsAViolation', () => {
   assert.match(flash, new RegExp('FlashMilliseconds = ' + window.FlashMs + ';'));
   assert.match(flash, /PauseMilliseconds = 500;/);
   assert.match(sourceFile('PortalView.cs'), /GlowAlpha = 0\.6f;/);
-  assert.match(sourceFile('PortalStage.cs'), /\("portal-front", -24, -70, 5\)/);
+  assert.match(sourceFile('PortalStage.cs'), /\("portal-front", -24, -68, 5\)/);
   assert.match(sourceFile('CampCueStyle.cs'), /GroundScreenY = 540;/);
 });
 

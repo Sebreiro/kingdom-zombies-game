@@ -122,10 +122,11 @@ internal sealed class FoundationAppearance : IDisposable
         try
         {
             CampArtCatalog art = _assets.CampArt();
+            var rows = new CampWorkRows(world: world);
             foreach (JsonElement actor in world.GetProperty(propertyName: "Actors").EnumerateArray())
             {
                 string id = actor.GetProperty(propertyName: "Id").GetString() ?? "";
-                if (FoundationCampCueState.WorkAction(world: world, survivorId: id, art: art) is { } action)
+                if (FoundationCampCueState.WorkAction(rows: rows, survivorId: id, art: art) is { } action)
                 {
                     _works[id] = action;
                 }

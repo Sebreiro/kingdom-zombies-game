@@ -46,16 +46,18 @@ internal static class CampEconomyActions
     }
 
     /// <summary>
-    /// Changes the job of a survivor who stands at the main building with the actor, charging the destination
-    /// role's price once; the current job is free and has no effect (AC-14, D-08, D-12). The accepted change also
-    /// marks the survivor's job change in the same commit, so that Roles deposits its cargo and obsolete role gear
-    /// before any new duty (AC-15).
+    /// Changes the job of a survivor wherever that survivor is (specification 17.9, Job change anywhere); only the
+    /// actor must stand at the main building. The price of the new job is charged once; the current job is free
+    /// and has no effect (AC-14, D-08, D-12). The accepted change marks the survivor's job change and ends the
+    /// running work of the old job through CampWorkStop in the same commit, so that Roles brings its cargo and
+    /// obsolete role gear to the stash before any new duty (AC-15). A refused or unpaid change changes nothing.
     /// </summary>
     internal static PreparedCampAction ChangeRole(RunPublication current,
             RunSurvivor actor, JsonElement request)
     {
         RoleData terms = Parse<RoleData>(request: request);
-        if (!RunCamp.ValidId(id: terms.Survivor) || !RunCamp.ValidId(id: terms.Role))
+        if (!RunCamp.ValidId(id: terms.Survivor) || !RunCamp.ValidId(id: terms.From)
+                || !RunCamp.ValidId(id: terms.Role))
         {
             return new PreparedCampAction(status: CampActionStatus.InvalidAction, candidate: null);
         }
@@ -69,7 +71,10 @@ internal static class CampEconomyActions
 
         RunSurvivor target = current.Population.Survivors.First(predicate: survivor =>
                 StringComparer.Ordinal.Equals(x: survivor.Id, y: terms.Survivor));
-        CampPeopleState people = RunCampPeople.WithJobChange(state: current.Camp.People, survivorId: target.Id);
+        CampPeopleState people = CampWorkStop.End(
+                state: RunCampPeople.WithJobChange(state: current.Camp.People, survivorId: target.Id),
+                survivorId: target.Id,
+                civilian: RunCampSafety.IsCivilian(definitions: current.Definitions, role: role.Id));
         RunCamp camp = current.Camp.WithPeople(people: people).WithEvent(kind: CampEventKind.JobAssigned,
                 at: current.ElapsedMilliseconds, subject: target.Id);
         RunPopulation population = current.Population.Replace(previous: target, current: target with
@@ -103,7 +108,9 @@ internal static class CampEconomyActions
         ];
     }
 
-    /// <summary>Checks reach, the visible price and both limits before any effect, so a block never charges.</summary>
+    /// <summary>
+    /// Checks reach, the visible price and the limit by places before any effect, so a block never charges.
+    /// </summary>
     private static CampActionStatus RecruitBlock(RunPublication current, RunSurvivor actor,
             int price)
     {
@@ -116,16 +123,15 @@ internal static class CampEconomyActions
                 ? CampActionStatus.StaleQuote : Admission(root: current);
     }
 
-    /// <summary>Applies the total cap first, because neither an upgrade nor a job change frees that place.</summary>
+    /// <summary>
+    /// Refuses a recruit when the people have reached the limit by places (specification 17.9). Nobody is removed
+    /// when the people are above the limit.
+    /// </summary>
     private static CampActionStatus Admission(RunPublication root)
     {
         CampPeopleLimits counts = RunCampPeople.Counts(root: root);
-        if (counts.Population >= counts.PopulationCap)
-        {
-            return CampActionStatus.PopulationLimit;
-        }
-
-        return counts.Fireside >= counts.FiresideLimit ? CampActionStatus.FiresideFull : CampActionStatus.Accepted;
+        return counts.Population >= counts.PopulationCap
+                ? CampActionStatus.PopulationLimit : CampActionStatus.Accepted;
     }
 
     /// <summary>
@@ -169,7 +175,7 @@ internal static class CampEconomyActions
                 health: definitions.MaximumHealth, stamina: definitions.MaximumStamina, role: definitions.InitialRole);
     }
 
-    /// <summary>Checks the job change in the handler's fixed order; the price is checked before the fireside.</summary>
+    /// <summary>Checks the job change in the handler's fixed order. The price is the last check.</summary>
     private static CampActionStatus RoleTerms(RunPublication current, RunSurvivor actor,
             RoleData terms)
     {
@@ -191,18 +197,26 @@ internal static class CampEconomyActions
         }
 
         CampActionStatus status = target.Hostile ? CampActionStatus.NotEligible
-                : TargetStatus(root: current, target: target, role: role);
+                : TargetStatus(root: current, target: target, from: terms.From, role: role);
         if (status != CampActionStatus.Accepted)
         {
             return status;
         }
 
-        return terms.Price != role.Price ? CampActionStatus.StaleQuote : Unassignment(definitions: current.Definitions,
-                role: role, counts: RunCampPeople.Counts(root: current));
+        return terms.Price != role.Price ? CampActionStatus.StaleQuote : CampActionStatus.Accepted;
     }
 
-    /// <summary>Reports Controlled, NotAtMainBuilding or the free current job for one ordinary target.</summary>
-    private static CampActionStatus TargetStatus(RunPublication root, RunSurvivor target,
+    /// <summary>
+    /// Reports Controlled, a job that changed since the actor saw it, the free current job or a full job for one
+    /// ordinary target, in this order. The place of the target does not matter (specification 17.9, Job change
+    /// anywhere). A job that belongs to a building is full by <see cref="CampJobLimits.Vacancy"/>.
+    /// </summary>
+    /// <param name="root">The run of now.</param>
+    /// <param name="target">The living, ordinary survivor whose job would change.</param>
+    /// <param name="from">The job the actor saw the survivor in. Another job by now refuses the change, so an old
+    /// picture of the camp never pays twice for one survivor.</param>
+    /// <param name="role">The new job.</param>
+    private static CampActionStatus TargetStatus(RunPublication root, RunSurvivor target, string from,
             JobRole role)
     {
         if (root.Population.Leased(survivorId: target.Id))
@@ -210,25 +224,13 @@ internal static class CampEconomyActions
             return CampActionStatus.Controlled;
         }
 
-        if (!AtMainBuilding(root: root, survivor: target))
+        if (!StringComparer.Ordinal.Equals(x: target.Role, y: from))
         {
-            return CampActionStatus.NotAtMainBuilding;
+            return CampActionStatus.JobChanged;
         }
 
         return StringComparer.Ordinal.Equals(x: target.Role, y: role.Id)
-                ? CampActionStatus.NotEligible : CampActionStatus.Accepted;
-    }
-
-    /// <summary>A voluntary unassignment needs a free fireside place; any other job change is allowed.</summary>
-    private static CampActionStatus Unassignment(RunDefinitions definitions, JobRole role,
-            CampPeopleLimits counts)
-    {
-        if (!StringComparer.Ordinal.Equals(x: role.Id, y: definitions.InitialRole))
-        {
-            return CampActionStatus.Accepted;
-        }
-
-        return counts.Fireside >= counts.FiresideLimit ? CampActionStatus.FiresideFull : CampActionStatus.Accepted;
+                ? CampActionStatus.NotEligible : CampJobLimits.Vacancy(root: root, role: role);
     }
 
     /// <summary>Checks submitted terms against current reach, configured price and stash stock (D-14).</summary>
@@ -283,8 +285,8 @@ internal static class CampEconomyActions
     }
 
     /// <summary>
-    /// Reports the recruit purchase in the handler's order: reach, population cap, fireside limit, then the actor's
-    /// carried money; it is the fixed People header's blocking reason (D-09).
+    /// Reports the recruit purchase in the handler's order: reach, the limit by places, then the actor's carried
+    /// money; it is the fixed People header's blocking reason (D-09).
     /// </summary>
     private static CampActionEligibility RecruitEligibility(RunPublication root,
             RunSurvivor actor)
@@ -303,7 +305,9 @@ internal static class CampEconomyActions
 
     /// <summary>
     /// Lists one camp-role row per ordinary survivor and configured role, in survivor ID then authored role order,
-    /// with the destination price (0 for the current role) and the status the handler returns (D-08).
+    /// with the price of the role and the status the handler returns (D-08). The row of the survivor's current
+    /// role carries the price of that role too, so a client knows the price of a job that every survivor holds.
+    /// Nothing is charged for it: the handler never accepts a change to the current role.
     /// </summary>
     private static ImmutableArray<CampActionEligibility> RoleEligibility(RunPublication root,
             RunSurvivor actor)
@@ -311,33 +315,26 @@ internal static class CampEconomyActions
         bool near = AtMainBuilding(root: root, survivor: actor);
         long money = RunCampPayment.CarriedMoney(inventory: root.Inventory, definitions: root.Definitions,
                 survivorId: actor.Id);
-        CampPeopleLimits counts = RunCampPeople.Counts(root: root);
         return
         [
             .. root.Population.Ordinary().SelectMany(selector: survivor => root.Definitions.Camp.Jobs.Roles
                     .Select(selector: role => RoleRow(root: root, target: survivor, role: role,
-                            terms: (near, money, counts)))),
+                            terms: (near, money)))),
         ];
     }
 
     private static CampActionEligibility RoleRow(RunPublication root, RunSurvivor target,
-            JobRole role, (bool near, long money, CampPeopleLimits counts) terms)
+            JobRole role, (bool near, long money) terms)
     {
-        int price = StringComparer.Ordinal.Equals(x: target.Role, y: role.Id) ? 0 : role.Price;
-        CampActionStatus status = terms.near ? TargetStatus(root: root, target: target, role: role)
-                : CampActionStatus.OutOfReach;
-        if (status == CampActionStatus.Accepted)
-        {
-            status = Unassignment(definitions: root.Definitions, role: role, counts: terms.counts);
-        }
-
-        if (status == CampActionStatus.Accepted && terms.money < price)
+        CampActionStatus status = terms.near ? TargetStatus(root: root, target: target, from: target.Role,
+                role: role) : CampActionStatus.OutOfReach;
+        if (status == CampActionStatus.Accepted && terms.money < role.Price)
         {
             status = CampActionStatus.InsufficientMoney;
         }
 
         return new CampActionEligibility(kind: "camp-role",
-                targetId: RoleTarget(survivorId: target.Id, roleId: role.Id), price: price, status: status);
+                targetId: RoleTarget(survivorId: target.Id, roleId: role.Id), price: role.Price, status: status);
     }
 
     /// <summary>Lists one camp-sell row per sale food in ordinal order; reach is checked before stock.</summary>
@@ -371,10 +368,14 @@ internal static class CampEconomyActions
         public required int Price { get; init; }
     }
 
-    /// <summary>The exact camp-role request: target survivor, destination role and the price the actor saw.</summary>
+    /// <summary>
+    /// The exact camp-role request: target survivor, the role the actor saw it in, destination role and the price the
+    /// actor saw.
+    /// </summary>
     private sealed class RoleData
     {
         public required string Survivor { get; init; }
+        public required string From { get; init; }
         public required string Role { get; init; }
         public required int Price { get; init; }
     }

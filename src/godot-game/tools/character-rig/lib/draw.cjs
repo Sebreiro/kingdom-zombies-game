@@ -173,6 +173,12 @@ class Painter {
     }) + '/>';
   }
 
+  // A circle at a placed point. A placing function gives x, y and the sharp flag of a path point; only x and y
+  // count here. (Spreading such a point into `circle` put the radius in the place of the fill, and nothing was drawn.)
+  dot(point, r, fill, options = {}) {
+    return this.circle(point[0], point[1], r, fill, options);
+  }
+
   circle(cx, cy, r, fill, options = {}) {
     return '<circle' + attributes({
       cx, cy, r, fill, stroke: options.stroke, 'stroke-width': options.width, opacity: options.opacity,

@@ -101,14 +101,16 @@ internal static class GuardErrand
     }
 
     /// <summary>
-    /// Is true for a warrior on a stash trip and for one that is back from it and not yet at its post. A guard that
-    /// stands somewhere else, because no way leads to the post, is not away.
+    /// Is true for a warrior on a stash trip, also on one that only makes room (<see cref="RoomWalk"/>), and for one
+    /// that is back from it and not yet at its post. A guard that stands somewhere else, because no way leads to the
+    /// post, is not away.
     /// </summary>
     private static bool Away(CampBundle bundle, RunSurvivor survivor, SiteSide side)
     {
-        CampActivityKind? kind = bundle.Camp.People.ActivityOf(survivorId: survivor.Id)?.Kind;
+        CampActivity? activity = bundle.Camp.People.ActivityOf(survivorId: survivor.Id);
+        CampActivityKind? kind = activity?.Kind;
         if (kind is CampActivityKind.CollectingEquipment or CampActivityKind.RestockingArrows
-                or CampActivityKind.RestockingFood)
+                or CampActivityKind.RestockingFood || RoomWalk.Is(activity: activity))
         {
             return true;
         }

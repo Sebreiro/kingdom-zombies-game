@@ -61,7 +61,7 @@ internal sealed class RunDefinitions
     internal static ImmutableArray<string> DocumentPaths { get; } =
     [
         InventoryPath, SurvivorsPath, ItemsPath, RunPath, CombatPath, FoodPath, TimePath, JobsPath, MapSitesPath,
-        StructuresPath, TowersPath, ZombiesPath, ZombieLootPath, ZombieProgressionPath, PortalsPath,
+        StructuresPath, TowersPath, BuildingsPath, ZombiesPath, ZombieLootPath, ZombieProgressionPath, PortalsPath,
     ];
     internal static RunDefinitions Default => _embedded.Value;
     internal int SurvivorCount { get; }
@@ -117,8 +117,11 @@ internal sealed class RunDefinitions
         GuardSettings guards = Read(path: TowersPath, id: "DT-11", read: read,
                 parse: root => MapIdReader.CheckArchers(guards: CampStructuresReader.ReadGuards(root: root,
                         structures: structures), sites: sites));
+        BuildingSettings buildings = Read(path: BuildingsPath, id: "buildings", read: read,
+                parse: root => CampBuildingsReader.ReadBuildings(root: root, items: items, combat: combat,
+                        sites: sites, structures: structures));
         var camp = new RunCampDefinitions(opening: opening, time: time, jobs: jobs, food: campFood,
-                wildlife: wildlife, sites: sites, structures: structures, guards: guards);
+                wildlife: wildlife, sites: sites, structures: structures, guards: guards, buildings: buildings);
         return new RunDefinitions(start: start, survivors: survivors, inventory: inventory, items: items,
                 food: food, combat: combat, camp: camp, campaign: ReadCampaign(read: read, items: items,
                         combat: combat, spit: spit, schedule: schedule, sites: sites, army: army,
@@ -136,6 +139,7 @@ internal sealed class RunDefinitions
     private const string MapSitesPath = "content/config/map-sites.json";
     private const string StructuresPath = "content/config/structures.json";
     private const string TowersPath = "content/config/towers.json";
+    private const string BuildingsPath = "content/config/buildings.json";
     private const string ZombiesPath = "content/config/zombies.json";
     private const string ZombieLootPath = "content/config/zombie-loot.json";
     private const string PortalsPath = "content/config/portals-assaults.json";
@@ -293,7 +297,7 @@ internal sealed class RunDefinitions
     {
         Dictionary<string, JsonElement> rows = IndexById(rows: JsonFields.Array(parent: root, field: "food"),
                 field: "itemRef");
-        Require(condition: rows.Count == 3, field: "food");
+        Require(condition: rows.Count == 4, field: "food");
         ImmutableDictionary<string, FoodNutrition>.Builder food =
                 ImmutableDictionary.CreateBuilder<string, FoodNutrition>(keyComparer: StringComparer.Ordinal);
         foreach ((string id, JsonElement row) in rows)
@@ -310,7 +314,7 @@ internal sealed class RunDefinitions
 
     private static StartSettings ReadStart(JsonElement root, ImmutableDictionary<string, ItemDefinition> items)
     {
-        int survivors = Integer(parent: root, field: "startingSurvivors", minimum: 8, maximum: 8);
+        int survivors = Integer(parent: root, field: "startingSurvivors", minimum: 6, maximum: 6);
         int players = Integer(parent: root, field: "playerLimit", minimum: 4, maximum: 4);
         string role = Text(parent: root, field: "initialUncontrolledRole");
         ImmutableArray<string> outfit = ReadOutfit(parent: root, field: "startingOutfit");

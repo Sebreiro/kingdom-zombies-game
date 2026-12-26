@@ -22,7 +22,7 @@ namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves structure health and tiers: the Defense row as the single health authority with its maximum, the main
-/// building as a real structure, three-tier progression from the completed main tier and the fireside limits.
+/// building as a real structure, the levels of every kind behind the completed main level, and the places it gives.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed class CampStructureTests
@@ -188,37 +188,43 @@ public sealed class CampStructureTests
         CampOrderTests.Borders(session: session).ShouldBe(expected: borders);
     }
 
-    /// <summary>Main tiers 2 and 3 completed by workers raise the fireside limit to 12 and 16 (B-15).</summary>
+    /// <summary>
+    /// Main levels 2 and 3 completed by workers raise the places to 8 and 10 (specification 17.9), and a full camp
+    /// refuses the next recruit.
+    /// </summary>
     [Fact]
-    public void MainCompletion_RealUpgrade_RaisesFiresideLimits()
+    public void MainCompletion_RealUpgrade_RaisesPlaces()
     {
         FoundationSession session = MainSession(tier: 1, target: 2, done: 0, workers: 3);
         Work(session: session, steps: 29);
-        Limit(session: session).ShouldBe(expected: 8);
+        Limit(session: session).ShouldBe(expected: 6);
         long revision = session.Snapshot.Revision;
         session.Step(elapsedMilliseconds: 1000);
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
-        Limit(session: session).ShouldBe(expected: 12);
+        Limit(session: session).ShouldBe(expected: 8);
         CampOrderTests.Structure(session: session, id: RunCampSites.MainId).CompletedTier.ShouldBe(expected: 2);
-        CampRecruitTests.Grow(session: session, count: 4, role: session.Definitions.InitialRole);
-        Counts(session: session).Fireside.ShouldBe(expected: 11);
+        CampRecruitTests.Grow(session: session, count: 1, role: session.Definitions.InitialRole);
+        Counts(session: session).Population.ShouldBe(expected: 7);
         _ = CampRecruitTests.Fund(session: session, amount: 24);
         CampRecruitTests.Recruit(session: session, sequence: 1).ShouldBe(expected: (CampActionStatus.Accepted,
                 false));
         CampRecruitTests.Recruit(session: session, sequence: 2).ShouldBe(
-                expected: (CampActionStatus.FiresideFull, false));
+                expected: (CampActionStatus.PopulationLimit, false));
         CampOrderTests.Seed(session: session, edit: root => MainRow(root: root)["Order"] = JsonNode.Parse(
                 json: CampOrderTests.OrderJson(kind: SiteOrderKind.Upgrade, tier: 3, paid: 500,
                         total: 150, done: 0)));
         Work(session: session, steps: 49);
-        Limit(session: session).ShouldBe(expected: 12);
+        Limit(session: session).ShouldBe(expected: 8);
         session.Step(elapsedMilliseconds: 1000);
-        Limit(session: session).ShouldBe(expected: 16);
+        Limit(session: session).ShouldBe(expected: 10);
         CampOrderTests.Defense(session: session, id: RunCampSites.MainId).ShouldNotBeNull().Health
                 .ShouldBe(expected: 3200);
     }
 
-    /// <summary>E110: completions follow the configured tier values and tiers follow the completed main tier.</summary>
+    /// <summary>
+    /// E110: completions follow the configured level values of all six kinds and levels follow the completed main
+    /// level; the workshop has one level, every other kind has three.
+    /// </summary>
     [Fact]
     public void Phase07_E110_TiersFollowConfiguredValues()
     {
@@ -231,20 +237,34 @@ public sealed class CampStructureTests
         Completes(kind: Tower, target: 2, health: 300, expected: 800);
         Completes(kind: Tower, target: 3, health: 800, expected: 1600);
         Completes(kind: Wall, target: 2, health: 225, expected: 900, rebuild: true);
+        Completes(kind: Barracks, target: 1, health: 75, expected: 300);
+        Completes(kind: Barracks, target: 2, health: 300, expected: 450);
+        Completes(kind: Barracks, target: 3, health: 450, expected: 600);
+        Completes(kind: Sawmill, target: 1, health: 62.5m, expected: 250);
+        Completes(kind: Sawmill, target: 2, health: 250, expected: 375);
+        Completes(kind: Sawmill, target: 3, health: 375, expected: 500);
+        Completes(kind: Workshop, target: 1, health: 75, expected: 300);
+        Completes(kind: Barracks, target: 2, health: 112.5m, expected: 450, rebuild: true);
         foreach (int tier in new[] { 1, 2, 3 })
         {
             FoundationSession session = CampOrderTests.Plain();
             CampRecruitTests.MainTier(session: session, tier: tier);
             Requirements(session: session, tier: tier).ShouldBe(expected: (Accepted, Accepted, Accepted));
+            Requirement(session: session, kind: Barracks, tier: tier).ShouldBe(expected: Accepted);
+            Requirement(session: session, kind: Sawmill, tier: tier).ShouldBe(expected: Accepted);
+            Requirement(session: session, kind: Workshop, tier: tier).ShouldBe(expected: tier == 1 ? Accepted
+                    : CampActionStatus.HighestTier);
             CampRecruitTests.MainTier(session: session, tier: tier - 1);
             Requirements(session: session, tier: tier).ShouldBe(expected: (Required, Required, Accepted));
+            Requirement(session: session, kind: Barracks, tier: tier).ShouldBe(expected: Required);
+            Requirement(session: session, kind: Sawmill, tier: tier).ShouldBe(expected: Required);
             if (tier >= 2)
             {
                 CampRecruitTests.MainTier(session: session, tier: tier - 2);
                 Requirement(session: session, kind: Main, tier: tier).ShouldBe(expected: Required);
             }
 
-            foreach (SiteKind kind in new[] { Main, Wall, Tower })
+            foreach (SiteKind kind in new[] { Main, Wall, Tower, Barracks, Sawmill, Workshop })
             {
                 Requirement(session: session, kind: kind, tier: 4).ShouldBe(expected: CampActionStatus.HighestTier);
                 Requirement(session: session, kind: kind, tier: 0).ShouldBe(expected: CampActionStatus.NotEligible);
@@ -259,7 +279,7 @@ public sealed class CampStructureTests
         FoundationSession pending = CampOrderTests.Plain();
         CampRecruitTests.MainTier(session: pending, tier: 1, upgradeTo: 2);
         Requirements(session: pending, tier: 2).ShouldBe(expected: (Required, Required, Accepted));
-        Limit(session: pending).ShouldBe(expected: 8);
+        Limit(session: pending).ShouldBe(expected: 6);
         FoundationSession high = CampOrderTests.Plain();
         CampOrderTests.Seed(session: high, edit: root =>
         {
@@ -270,7 +290,7 @@ public sealed class CampStructureTests
             CampOrderTests.Body(root: root, id: "left.tower.1", x: -21_000, completed: true, wall: false,
                     health: 1600, maximum: 1600);
         });
-        Limit(session: high).ShouldBe(expected: 8);
+        Limit(session: high).ShouldBe(expected: 6);
         Requirements(session: high, tier: 2).ShouldBe(expected: (Required, Required, Accepted));
         FoundationSession mixed = CampOrderTests.Plain(contactX: -25_000);
         CampOrderTests.Seed(session: mixed, edit: root =>
@@ -319,7 +339,7 @@ public sealed class CampStructureTests
                 .ShouldBe(expected: (0, "Unbuilt"));
         CampOrderTests.Defense(session: authored, id: CampOrderTests.Wall).ShouldBeNull();
         CampOrderTests.Borders(session: authored).ShouldBe(expected: (-12_000L, 12_000L));
-        Limit(session: authored).ShouldBe(expected: 8);
+        Limit(session: authored).ShouldBe(expected: 6);
         _ = CampRecruitTests.Fund(session: authored, amount: 20);
         RunPublication before = CampOrderTests.Root(session: authored);
         CampOrderTests.Build(session: authored, sequence: 1, site: RunCampSites.MainId, price: 20)
@@ -388,7 +408,10 @@ public sealed class CampStructureTests
         CampOrderTests.Root(session: pair).ShouldBeSameAs(expected: before);
     }
 
-    /// <summary>E114: worker-seconds accrue exactly, exterior work stops at nightfall, work never overshoots.</summary>
+    /// <summary>
+    /// E114: worker-seconds accrue exactly, all paid work stops at nightfall, inside the borders too (specification
+    /// 17.9), and work never overshoots.
+    /// </summary>
     [Fact]
     public void Phase07_E114_WorkerSecondsAccrueExactly()
     {
@@ -408,7 +431,7 @@ public sealed class CampStructureTests
         });
         night.Step(elapsedMilliseconds: 1000);
         Done(session: night, id: CampOrderTests.Wall).ShouldBe(expected: 0.5m);
-        Done(session: night, id: RunCampSites.MainId).ShouldBe(expected: 1m);
+        Done(session: night, id: RunCampSites.MainId).ShouldBe(expected: 0.5m);
         FoundationSession cap = CampOrderTests.Plain(contactX: -25_000);
         CampOrderTests.Seed(session: cap, edit: root =>
         {
@@ -470,14 +493,16 @@ public sealed class CampStructureTests
         CampOrderTests.Structure(session: restored, id: CampOrderTests.Wall).CompletedTier.ShouldBe(expected: 1);
     }
 
-    /// <summary>E116: a recruit racing the completing Step of the main upgrade commits in one host order.</summary>
+    /// <summary>
+    /// E116: a recruit for a full camp that races the completing Step of the main upgrade commits in one host order:
+    /// it is hired when the new places came first, and refused without a charge otherwise.
+    /// </summary>
     [Fact]
     public async Task Phase07_E116_RecruitRaceFollowsMainCompletion()
     {
         FoundationSession session = MainSession(tier: 1, target: 2, done: 89.5m, workers: 1);
-        CampRecruitTests.Grow(session: session, count: 1, role: session.Definitions.InitialRole);
         _ = CampRecruitTests.Fund(session: session, amount: 12);
-        (Limit(session: session), Counts(session: session).Fireside).ShouldBe(expected: (8, 8));
+        (Counts(session: session).Population, Limit(session: session)).ShouldBe(expected: (6, 6));
         RunPublication before = CampOrderTests.Root(session: session);
         Task<(CampActionStatus, bool)> recruit = Task.Run(function: () => CampRecruitTests.Recruit(
                 session: session, sequence: 1), cancellationToken: TestContext.Current.CancellationToken);
@@ -496,17 +521,17 @@ public sealed class CampStructureTests
         {
             paid.ShouldBeGreaterThan(expected: completed);
             CampPaymentTests.Carried(session: session).ShouldBe(expected: 0);
-            Counts(session: session).Fireside.ShouldBe(expected: 9);
+            Counts(session: session).Population.ShouldBe(expected: 7);
         }
         else
         {
-            (status, replayed).ShouldBe(expected: (CampActionStatus.FiresideFull, false));
+            (status, replayed).ShouldBe(expected: (CampActionStatus.PopulationLimit, false));
             paid.ShouldBe(expected: -1);
             CampPaymentTests.Carried(session: session).ShouldBe(expected: 12);
-            Counts(session: session).Fireside.ShouldBe(expected: 8);
+            Counts(session: session).Population.ShouldBe(expected: 6);
         }
 
-        Limit(session: session).ShouldBe(expected: 12);
+        Limit(session: session).ShouldBe(expected: 8);
         CampOrderTests.Row(session: session, id: RunCampSites.MainId).GetProperty(propertyName: "Tier").GetInt32()
                 .ShouldBe(expected: 2);
     }
@@ -524,6 +549,12 @@ public sealed class CampStructureTests
     private const SiteKind Wall = SiteKind.Wall;
 
     private const SiteKind Tower = SiteKind.Tower;
+
+    private const SiteKind Barracks = SiteKind.Barracks;
+
+    private const SiteKind Sawmill = SiteKind.Sawmill;
+
+    private const SiteKind Workshop = SiteKind.Workshop;
 
     private const CampActionStatus Accepted = CampActionStatus.Accepted;
 
@@ -558,7 +589,8 @@ public sealed class CampStructureTests
         {
             Main => (RunCampSites.MainId, 0L),
             Wall => (CampOrderTests.Wall, -25_000L),
-            _ => ("left.tower.1", -21_000L),
+            Tower => ("left.tower.1", -21_000L),
+            _ => Site(kind: kind),
         };
         RunDefinitions definitions = RunDefinitions.Default;
         StructureTier tier = RunCampSites.TierOf(definitions: definitions, kind: kind, tier: target);
@@ -592,6 +624,14 @@ public sealed class CampStructureTests
                 (decimal?)expected), customMessage: id);
     }
 
+    /// <summary>Gets the id and the place of the site of a building kind.</summary>
+    private static (string id, long x) Site(SiteKind kind)
+    {
+        StructureSite site = CampBuildingSites.Seeds(buildings: RunDefinitions.Default.Camp.Buildings)
+                .First(predicate: row => row.kind == kind).site;
+        return (site.Id, site.XSubunits);
+    }
+
     private static (CampActionStatus wall, CampActionStatus tower, CampActionStatus main) Requirements(
             FoundationSession session, int tier)
     {
@@ -612,7 +652,7 @@ public sealed class CampStructureTests
 
     private static int Limit(FoundationSession session)
     {
-        return Counts(session: session).FiresideLimit;
+        return Counts(session: session).PopulationCap;
     }
 
     private static decimal Done(FoundationSession session, string id)

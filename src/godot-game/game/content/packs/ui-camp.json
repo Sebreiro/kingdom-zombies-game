@@ -15,11 +15,11 @@
   "bindings": [
     {
       "path": "content/ui/camp-panels.json",
-      "sha256": "cd6c6da2908f6feb8987e35a325dc06ddf0db343b4f9780b36b2d625eed15230"
+      "sha256": "a941dc200a2b7da0d9a1798349a64ddabf81233dfda5b2c780ee41c2838244e4"
     },
     {
       "path": "content/config/items.json",
-      "sha256": "883cdb30c50c9cccef46c698f03c51eaea0b7ccf7f7c1d6e8e861b1d3c87a745"
+      "sha256": "86ea8a451d880f50fce5171d215fce39fa3f99ec0583fd730f885be1fcff5d12"
     },
     {
       "path": "content/world/main-assemblies.json",
@@ -31,7 +31,7 @@
     },
     {
       "path": "content/world/map.json",
-      "sha256": "358ea6dbda046037a464e40bb995c0749e48135beae144616c23ef33d9d6a94c"
+      "sha256": "9052be5e05f05e875204fbfec465058d539fba635cebc8e444cab60a344dea22"
     },
     {
       "path": "content/packs/ui-identity.json",

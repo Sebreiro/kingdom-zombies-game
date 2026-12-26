@@ -224,7 +224,8 @@ public sealed class CampSaleTests
         Sell(session: session, sequence: ++sequence, food: "it-08", quantity: 1, unitPrice: 1)
                 .ShouldBe(expected: (CampActionStatus.NotEligible, false));
         session.Inventory.ShouldBeSameAs(expected: inventory);
-        foreach ((string food, int quantity, int price) in new[] { ("IT-08", 7, 1), ("IT-09", 3, 2), ("IT-10", 2, 4) })
+        foreach ((string food, int quantity, int price) in new[] { ("IT-08", 7, 1), ("IT-09", 3, 2), ("IT-10", 2, 4),
+            ("IT-28", 2, 1) })
         {
             int money = StashMoney(session: session);
             Sell(session: session, sequence: ++sequence, food: food, quantity: quantity, unitPrice: price)
@@ -259,17 +260,18 @@ public sealed class CampSaleTests
         SaleRows(session: session).ShouldBe(expected:
         [
             ("IT-08", 1, CampActionStatus.Accepted), ("IT-09", 2, CampActionStatus.Accepted),
-            ("IT-10", 4, CampActionStatus.Accepted),
+            ("IT-10", 4, CampActionStatus.Accepted), ("IT-28", 1, CampActionStatus.Accepted),
         ]);
         Sell(session: session, sequence: 1, food: "IT-08", quantity: 20, unitPrice: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         SaleRows(session: session).Select(selector: row => row.status).ShouldBe(expected:
-                [CampActionStatus.NotEligible, CampActionStatus.Accepted, CampActionStatus.Accepted]);
+                [CampActionStatus.NotEligible, CampActionStatus.Accepted, CampActionStatus.Accepted,
+                    CampActionStatus.Accepted]);
         Away(session: session);
         SaleRows(session: session).ShouldBe(expected:
         [
             ("IT-08", 1, CampActionStatus.OutOfReach), ("IT-09", 2, CampActionStatus.OutOfReach),
-            ("IT-10", 4, CampActionStatus.OutOfReach),
+            ("IT-10", 4, CampActionStatus.OutOfReach), ("IT-28", 1, CampActionStatus.OutOfReach),
         ]);
     }
 

@@ -140,7 +140,9 @@ public sealed class CampaignConvergenceTests
         string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
                 path2: "src/godot-game/core/combat/RunCombatFixture.cs"));
         int start = source.IndexOf(value: "bool IsCamp(", comparisonType: StringComparison.Ordinal);
-        string rule = source[start..source.IndexOf(value: ';', startIndex: start)];
+        string rule = source[start..source.IndexOf(value: ';', startIndex: start)].Replace(
+                oldValue: "CampJobsFixture.Mode", newValue: '"' + CampJobsFixture.Mode + '"',
+                comparisonType: StringComparison.Ordinal);
         rule.Split(separator: '"').Where(predicate: (_, index) => index % 2 == 1).ShouldBe(expected: _modes);
         var runs = new Dictionary<string, string>(comparer: StringComparer.Ordinal);
         List<string> secrets = [];
@@ -414,7 +416,10 @@ public sealed class CampaignConvergenceTests
 
     /// <summary>The start modes of the camp. Each one needs a place here.</summary>
     private static readonly string[] _modes =
-            ["camp", "camp-breach", "camp-portal", "camp-works", "camp-last-portal", "camp-siege"];
+    [
+        "camp", "camp-breach", "camp-portal", "camp-works", "camp-last-portal", "camp-siege",
+        CampJobsFixture.Mode,
+    ];
 
     private static readonly JsonElement _strike = JsonSerializer.SerializeToElement(value: new
     {

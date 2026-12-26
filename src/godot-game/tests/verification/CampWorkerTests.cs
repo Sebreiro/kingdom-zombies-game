@@ -21,17 +21,19 @@ using Xunit;
 namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
-/// Proves unassigned worker dispatch for paid work (R14, NPC-07): DT-07 ranks, nearest then ordinal ID, at most three
-/// claims per task, overrides first, replacement on the same order, the fireside return and the site waiting reason.
+/// Proves the dispatch of the worker job for paid work (R14, NPC-07): DT-07 ranks, nearest then ordinal ID, at most
+/// three claims per task, overrides first, replacement on the same order, the fireside return and the site waiting
+/// reason. The hammer has its own tests in <see cref="CampHammerTests"/>.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed class CampWorkerTests
 {
-    /// <summary>A paid wall frame is staffed, built, completed and left by exactly three unassigned NPCs.</summary>
+    /// <summary>A paid wall frame is staffed, built, completed and left by exactly three workers.</summary>
     [Fact]
-    public void WorkerTracer_PaidFrame_IsBuiltByThreeUnassigned()
+    public void WorkerTracer_PaidFrame_IsBuiltByThreeWorkers()
     {
         FoundationSession session = CampSafetyTests.Camp();
+        CampCrew.Workers(session: session);
         CampSafetyTests.AtFire(session: session, keep: [.. Crew]);
         Buy(session: session, site: Wall, x: -25_000).ShouldBe(expected: CampActionStatus.Accepted);
         RunPublication bought = CampSafetyTests.Root(session: session);
@@ -77,9 +79,11 @@ public sealed class CampWorkerTests
         WalkHome(session: session);
     }
 
-    /// <summary>Gatherers, warriors and the leased player never take a claim; three unassigned NPCs do.</summary>
+    /// <summary>
+    /// A gatherer, a warrior, an unemployed survivor and the leased player never take a claim; the two workers do.
+    /// </summary>
     [Fact]
-    public void WorkerTracer_AssignedAndLeased_NeverWork()
+    public void WorkerTracer_OnlyWorkers_TakePaidWork()
     {
         FoundationSession session = CampSafetyTests.Camp();
         CampSafetyTests.Seed(session: session, edit: root =>
@@ -87,18 +91,21 @@ public sealed class CampWorkerTests
             CampSafetyTests.Survivor(root: root, id: "survivor-02")["Role"] = "gatherer";
             CampSafetyTests.Survivor(root: root, id: "survivor-03")["Role"] = "melee-warrior";
         });
+        string[] workers = ["survivor-05", "survivor-06"];
+        CampCrew.Workers(session: session, ids: workers);
         Buy(session: session, site: Wall, x: -25_000).ShouldBe(expected: CampActionStatus.Accepted);
-        for (int step = 0; step < 12; step++)
+        for (int step = 0; step < 15; step++)
         {
             Advance(session: session);
-            foreach (string id in (string[])[CampSafetyTests.Owner, "survivor-02", "survivor-03"])
+            foreach (string id in (string[])[CampSafetyTests.Owner, .. Crew])
             {
                 Same(left: Record(session: session, id: id).activity, right: "Building").ShouldBeFalse();
             }
 
-            foreach (string id in (string[])["survivor-04", "survivor-05", "survivor-06"])
+            foreach (string id in workers)
             {
-                Record(session: session, id: id).target.ShouldBe(expected: step < 11 ? Wall : null);
+                Record(session: session, id: id).target.ShouldBe(expected: step < 14 ? Wall : null,
+                        customMessage: "six walking Steps, then 2 worker-seconds per Step to 20");
             }
         }
     }
@@ -108,6 +115,7 @@ public sealed class CampWorkerTests
     public void WorkerTracer_PlainSession_DispatchesNothing()
     {
         FoundationSession session = CampOrderTests.Plain(contactX: -25_000);
+        CampCrew.Workers(session: session);
         CampSafetyTests.Seed(session: session, edit: root => CampOrderTests.Frame(root: root, id: Wall,
                 x: -25_000, health: 62.5m, maximum: 250, done: 0));
         string before = People(session: session);
@@ -121,7 +129,7 @@ public sealed class CampWorkerTests
         Site(session: session, id: Wall).ShouldBe(expected: ("Construction", 0, "Worker"));
     }
 
-    /// <summary>Without a paid order no NPC moves, decides work or shows a waiting reason.</summary>
+    /// <summary>Without a paid order nobody at the fire, worker or not, moves, works or shows a reason.</summary>
     [Fact]
     public void WorkerTracer_NoOrder_LeavesEveryoneAlone()
     {
@@ -176,7 +184,7 @@ public sealed class CampWorkerTests
     {
         FoundationSession session = CampSafetyTests.Camp();
         (long cargo, _) = CampSafetyTests.SeedWorker(session: session, x: -8_000,
-                kind: CampActivityKind.Hauling);
+                kind: CampActivityKind.Hauling, role: "worker");
         CampSafetyTests.Seed(session: session, edit: root =>
         {
             CampReservesTests.DropWalk(root: root, survivorId: "survivor-03");
@@ -227,7 +235,10 @@ public sealed class CampWorkerTests
         Site(session: crowded, id: RightWall).ShouldBe(expected: ("Construction", 3, null));
     }
 
-    /// <summary>Structure rows explain why paid work waits; clearing rows keep 07-21's value.</summary>
+    /// <summary>
+    /// Structure rows explain why paid work waits; clearing rows keep 07-21's value. At night every order waits for the
+    /// day, inside the camp too, because the workers sleep.
+    /// </summary>
     [Fact]
     public void Waiting_BlockedOrders_ReportRouteNightDanger()
     {
@@ -251,6 +262,7 @@ public sealed class CampWorkerTests
             SeedFrame(root: root, id: RightWall);
             SeedRepair(root: root, id: RunCampSites.MainId, health: 300);
         });
+        CampCrew.Workers(session: night);
         Site(session: night, id: RightWall).waiting.ShouldBe(expected: "Worker");
         night.Step(elapsedMilliseconds: 1000);
         CampSafetyTests.Root(session: night).Camp.Clock.Night.ShouldBeTrue();
@@ -260,11 +272,15 @@ public sealed class CampWorkerTests
             night.Step(elapsedMilliseconds: 1000);
         }
 
-        Site(session: night, id: RunCampSites.MainId).ShouldBe(expected: ("Repair", 3, null));
+        Site(session: night, id: RunCampSites.MainId).ShouldBe(expected: ("Repair", 0, "Night"));
         Site(session: night, id: RightWall).ShouldBe(expected: ("Construction", 0, "Night"));
+        foreach (string id in Crew)
+        {
+            Decision(session: night, id: id).ShouldBe(expected: (CampActivityKind.Sheltering, RunCampSites.MainId));
+        }
     }
 
-    /// <summary>A job change frees the worker's claim for the next idle unassigned NPC on the same order.</summary>
+    /// <summary>A job change frees the worker's claim for the next idle worker on the same order.</summary>
     [Fact]
     public void Reassignment_JobChange_FreesTheSlot()
     {
@@ -276,12 +292,13 @@ public sealed class CampWorkerTests
     public void Phase07_E089_ZeroToThreeClaimsAndInclusiveReach()
     {
         FoundationSession session = CampSafetyTests.Camp();
+        CampSafetyTests.AtFire(session: session, keep: [.. Crew]);
+        CampCrew.Workers(session: session, ids: [.. Crew, "survivor-05"]);
         CampSafetyTests.Seed(session: session, edit: root =>
         {
-            Assign(root: root, role: "gatherer", ids: ["survivor-06", "survivor-07", "survivor-08"]);
+            Assign(root: root, role: "gatherer", ids: ["survivor-06"]);
             SeedFrame(root: root, id: Wall);
         });
-        CampSafetyTests.AtFire(session: session, keep: [.. Crew]);
         session.Step(elapsedMilliseconds: 1000);
         foreach (string id in Crew)
         {
@@ -323,7 +340,7 @@ public sealed class CampWorkerTests
         Site(session: none, id: Wall).ShouldBe(expected: ("Construction", 0, "Worker"));
     }
 
-    /// <summary>E090: neighbouring ranks split regardless of distance and only unassigned survivors work.</summary>
+    /// <summary>E090: neighbouring ranks split regardless of distance and only workers work.</summary>
     [Fact]
     public void Phase07_E090_AdjacentRanksAndRolesSplit()
     {
@@ -346,16 +363,21 @@ public sealed class CampWorkerTests
         CampSafetyTests.Seed(session: roles, edit: root =>
         {
             SeedFrame(root: root, id: RightWall);
-            Assign(root: root, role: "gatherer", ids: ["survivor-03", .. Idlers]);
+            CampCrew.Hire(root: root, ids: Worker);
+            Assign(root: root, role: "gatherer", ids: ["survivor-03", "survivor-06"]);
             Assign(root: root, role: "melee-warrior", ids: ["survivor-04"]);
-            Move(root: root, ids: Crew, x: 25_000);
+            Move(root: root, ids: [.. Crew, "survivor-05"], x: 25_000);
         });
         for (int step = 0; step < 3; step++)
         {
             roles.Step(elapsedMilliseconds: 1000);
             Decision(session: roles, id: Worker).ShouldBe(expected: (CampActivityKind.Building, RightWall));
-            Decision(session: roles, id: "survivor-03").kind.ShouldNotBe(expected: CampActivityKind.Building);
-            Decision(session: roles, id: "survivor-04").kind.ShouldNotBe(expected: CampActivityKind.Building);
+            foreach (string other in (string[])["survivor-03", "survivor-04", .. Idlers])
+            {
+                Decision(session: roles, id: other).kind.ShouldNotBe(expected: CampActivityKind.Building,
+                        customMessage: other);
+            }
+
             Order(session: roles, id: RightWall).Contributors.ShouldBe(expected: step == 0 ? [] : [Worker]);
         }
 
@@ -363,6 +385,7 @@ public sealed class CampWorkerTests
         CampSafetyTests.Seed(session: leased, edit: root =>
         {
             SeedFrame(root: root, id: RightWall);
+            CampCrew.Hire(root: root, ids: [.. Crew]);
             CampOrderTests.Work(root: root, survivor: CampSafetyTests.Owner, position: 25_000,
                     target: RightWall);
         });
@@ -392,6 +415,7 @@ public sealed class CampWorkerTests
                 CampOrderTests.Work(root: root, survivor: id, position: -25_000, target: Wall);
             }
         });
+        CampRolesTests.NoUpgrades(session: session);
         CampSafetyTests.AtFire(session: session, keep: [.. Crew]);
         RunPublication before = CampSafetyTests.Root(session: session);
         session.Step(elapsedMilliseconds: 1000);
@@ -425,6 +449,7 @@ public sealed class CampWorkerTests
         CampRecruitTests.NewEvents(before: before, after: CampSafetyTests.Root(session: session))
                 .ShouldBe(expected: [(CampEventKind.OrderCompleted, Wall)]);
         FoundationSession plain = CampOrderTests.Plain(contactX: -25_000);
+        CampCrew.Workers(session: plain);
         CampSafetyTests.Seed(session: plain, edit: root => CampOrderTests.Frame(root: root, id: Wall,
                 x: -25_000, health: 62.5m, maximum: 250, done: 0));
         string still = People(session: plain);
@@ -482,6 +507,7 @@ public sealed class CampWorkerTests
         CampSafetyTests.Seed(session: session, edit: root =>
         {
             SeedFrame(root: root, id: Wall);
+            CampCrew.Hire(root: root, ids: [.. Crew]);
             CampOrderTests.Work(root: root, survivor: Worker, position: -25_000, target: Wall);
             Assign(root: root, role: "gatherer", ids: Idlers);
         });
@@ -570,11 +596,8 @@ public sealed class CampWorkerTests
     public async Task Phase07_E095_ClaimsDeathAndLeasesConverge()
     {
         FoundationSession race = CampSafetyTests.Camp();
-        CampSafetyTests.Seed(session: race, edit: root =>
-        {
-            Assign(root: root, role: "gatherer", ids: ["survivor-06", "survivor-07", "survivor-08"]);
-            SeedFrame(root: root, id: Wall);
-        });
+        CampCrew.Workers(session: race, ids: [.. Crew, .. Idlers]);
+        CampSafetyTests.Seed(session: race, edit: root => SeedFrame(root: root, id: Wall));
         race.Step(elapsedMilliseconds: 1000);
         Order(session: race).Contributors.ShouldBeEmpty();
         CampSafetyTests.Root(session: race).Camp.People.Activities.Count(predicate: activity =>
@@ -631,7 +654,7 @@ public sealed class CampWorkerTests
     }
 
     /// <summary>
-    /// D-26: the seven opening unassigned survivors walk to the fire and wait there for 30 s without any stash upkeep:
+    /// D-26: the five opening unassigned survivors walk to the fire and wait there for 30 s without any stash upkeep:
     /// every item (stash gear, stash food, carried outfit) stays exactly where it was.
     /// </summary>
     [Fact]
@@ -738,12 +761,11 @@ public sealed class CampWorkerTests
     /// <summary>The farther distance probe: a DT-09 tower ID ordinally smaller than <see cref="NearProbe"/>.</summary>
     internal const string FarProbe = "left.tower.1";
 
-    /// <summary>Gets the three lowest unassigned NPCs, the first claimants of any task.</summary>
+    /// <summary>Gets the three lowest NPCs. As workers they are the first claimants of any task.</summary>
     internal static ImmutableArray<string> Crew { get; } = ["survivor-02", "survivor-03", "survivor-04"];
 
-    /// <summary>Gets the four unassigned NPCs beyond the claim cap.</summary>
-    internal static ImmutableArray<string> Idlers { get; } =
-            ["survivor-05", "survivor-06", "survivor-07", "survivor-08"];
+    /// <summary>Gets the two other NPCs of the opening camp of six people.</summary>
+    internal static ImmutableArray<string> Idlers { get; } = ["survivor-05", "survivor-06"];
 
     /// <summary>Places and funds the local player at the world x and buys the site with one camp-build.</summary>
     internal static CampActionStatus Buy(FoundationSession session, string site, long x)
@@ -815,6 +837,68 @@ public sealed class CampWorkerTests
         return StringComparer.Ordinal.Equals(x: left, y: right);
     }
 
+    /// <summary>Finds one structure record in a captured snapshot.</summary>
+    internal static JsonObject Structure(JsonObject root, string id)
+    {
+        return CampSeamTests.Rows(root: root, section: "Sites", name: "Structures")
+                .Select(selector: row => row.ShouldNotBeNull().AsObject())
+                .Single(predicate: row => Same(left: row["Id"].ShouldNotBeNull().GetValue<string>(), right: id));
+    }
+
+    /// <summary>Seeds a paid tier-1 Construction frame at a quarter of the maximum on an authored site.</summary>
+    internal static void SeedFrame(JsonObject root, string id, decimal done = 0)
+    {
+        JsonObject row = Structure(root: root, id: id);
+        bool wall = row["Kind"].ShouldNotBeNull().GetValue<int>() == (int)SiteKind.Wall;
+        decimal maximum = wall ? 250 : 300;
+        row["Order"] = JsonNode.Parse(json: CampOrderTests.OrderJson(kind: SiteOrderKind.Construction,
+                tier: 1, paid: wall ? 20 : 40, total: wall ? 20 : 30, done: done));
+        Body(root: root, id: id, x: row["X"].ShouldNotBeNull().GetValue<long>(), completed: false, wall: wall,
+                health: maximum / 4, maximum: maximum);
+    }
+
+    /// <summary>
+    /// Seeds a completed tier-1 structure with a Completed, Living Defense at the health below its tier-1 maximum and
+    /// a paid Repair order with the DT-10 fee, TargetTier 1 and no WorkTotal.
+    /// </summary>
+    internal static void SeedRepair(JsonObject root, string id, decimal health)
+    {
+        JsonObject row = Structure(root: root, id: id);
+        var kind = (SiteKind)row["Kind"].ShouldNotBeNull().GetValue<int>();
+        (decimal maximum, int fee) = kind switch
+        {
+            SiteKind.Main => (600m, 50),
+            SiteKind.Wall => (250m, 10),
+            _ => (300m, 20),
+        };
+        row["CompletedTier"] = 1;
+        row["LastCompletedTier"] = 1;
+        row["Order"] = JsonNode.Parse(json: CampOrderTests.OrderJson(kind: SiteOrderKind.Repair, tier: 1,
+                paid: fee, total: null, done: 0));
+        Body(root: root, id: id, x: row["X"].ShouldNotBeNull().GetValue<long>(), completed: true,
+                wall: kind == SiteKind.Wall, health: health, maximum: maximum);
+    }
+
+    /// <summary>Builds a DT-10 Clearing order for the clearing ordinal, as 07-21's E103 states it.</summary>
+    internal static JsonNode? ClearingOrder(int ordinal)
+    {
+        (int paid, decimal total) = ordinal switch
+        {
+            1 => (15, 30m),
+            2 => (25, 45m),
+            _ => (35, 60m),
+        };
+        return JsonNode.Parse(json: CampOrderTests.OrderJson(kind: SiteOrderKind.Clearing, tier: ordinal,
+                paid: paid, total: total, done: 0));
+    }
+
+    /// <summary>Seeds the paid main Upgrade to tier 2 (200 paid, 90 worker-seconds).</summary>
+    internal static void Upgrade(JsonObject root)
+    {
+        Structure(root: root, id: RunCampSites.MainId)["Order"] = JsonNode.Parse(json: CampOrderTests.OrderJson(
+                kind: SiteOrderKind.Upgrade, tier: 2, paid: 200, total: 90, done: 0));
+    }
+
     /// <summary>Steps 1 000 ms and checks that the Step raised the revision by exactly one.</summary>
     private static void Advance(FoundationSession session)
     {
@@ -825,7 +909,7 @@ public sealed class CampWorkerTests
     }
 
     /// <summary>
-    /// Checks that every NPC beyond the claim cap still waits Idle at the fire, where the test seated it
+    /// Checks that every NPC without the worker job still waits Idle at the fire, where the test seated it
     /// (<see cref="CampSafetyTests.AtFire"/>, D-25), with no camp intent.
     /// </summary>
     private static void Untouched(FoundationSession session)
@@ -988,7 +1072,7 @@ public sealed class CampWorkerTests
     }
 
     /// <summary>
-    /// Seeds the DT-07 rank fixture: every NPC but survivor-02 a gatherer, survivor-02 beside left.tower.1, a main
+    /// Seeds the DT-07 rank fixture: every NPC but the worker survivor-02 a gatherer, it beside left.tower.1, a main
     /// repair at 300 of 600, damaged completed left.wall.2 (the border wall), left.wall.1 and left.tower.1 with repair
     /// orders, a right.wall.1 frame and a right.clearing.1 Clearing order.
     /// </summary>
@@ -997,12 +1081,8 @@ public sealed class CampWorkerTests
         FoundationSession session = CampSafetyTests.Camp();
         CampSafetyTests.Seed(session: session, edit: root =>
         {
-            foreach (int ordinal in Enumerable.Range(start: 3, count: 6))
-            {
-                CampSafetyTests.Survivor(root: root, id: RunPopulation.SurvivorId(ordinal: ordinal))["Role"] =
-                        "gatherer";
-            }
-
+            Assign(root: root, role: "gatherer", ids: ["survivor-03", "survivor-04", .. Idlers]);
+            CampCrew.Hire(root: root, ids: Worker);
             CampSafetyTests.Move(root: root, id: Worker, x: -21_000);
             SeedRepair(root: root, id: RunCampSites.MainId, health: 300);
             SeedRepair(root: root, id: OuterWall, health: 10);
@@ -1011,13 +1091,18 @@ public sealed class CampWorkerTests
             SeedFrame(root: root, id: RightWall);
             CampSafetyTests.Clearing(root: root, id: RightClearing)["Order"] = ClearingOrder(ordinal: 1);
         });
+        CampRolesTests.NoUpgrades(session: session);
         return session;
     }
 
-    /// <summary>Starts an authored camp with a staffed paid main Upgrade (tier 2, 200 paid, 90 seconds).</summary>
+    /// <summary>
+    /// Starts an authored camp with four workers and a paid main Upgrade (tier 2, 200 paid, 90 seconds) that three of
+    /// them work on.
+    /// </summary>
     private static FoundationSession Upgrading()
     {
         FoundationSession session = CampSafetyTests.Camp();
+        CampCrew.Workers(session: session, ids: [.. Crew, "survivor-05"]);
         CampSafetyTests.Seed(session: session, edit: root => Structure(root: root, id: RunCampSites.MainId)
                 ["Order"] = JsonNode.Parse(json: CampOrderTests.OrderJson(kind: SiteOrderKind.Upgrade,
                         tier: 2, paid: 200, total: 90, done: 0)));
@@ -1037,6 +1122,7 @@ public sealed class CampWorkerTests
     private static (string? before, string? after) Danger(long threat)
     {
         FoundationSession session = CampSafetyTests.Camp();
+        CampCrew.Workers(session: session);
         CampSafetyTests.Seed(session: session, edit: root => SeedFrame(root: root, id: RightWall));
         CampSafetyTests.Threat(session: session, id: "hostile-1", x: threat);
         string? before = Site(session: session, id: RightWall).waiting;
@@ -1046,54 +1132,12 @@ public sealed class CampWorkerTests
         return (before, Site(session: session, id: RightWall).waiting);
     }
 
-    /// <summary>Finds one structure record in a captured snapshot.</summary>
-    private static JsonObject Structure(JsonObject root, string id)
-    {
-        return CampSeamTests.Rows(root: root, section: "Sites", name: "Structures")
-                .Select(selector: row => row.ShouldNotBeNull().AsObject())
-                .Single(predicate: row => Same(left: row["Id"].ShouldNotBeNull().GetValue<string>(), right: id));
-    }
-
     /// <summary>Finds one world Defense row in a captured snapshot.</summary>
     private static JsonObject Defense(JsonObject root, string id)
     {
         return root["World"].ShouldNotBeNull()["Defenses"].ShouldNotBeNull().AsArray()
                 .Select(selector: row => row.ShouldNotBeNull().AsObject())
                 .Single(predicate: row => Same(left: row["Id"].ShouldNotBeNull().GetValue<string>(), right: id));
-    }
-
-    /// <summary>Seeds a paid tier-1 Construction frame at a quarter of the maximum on an authored site.</summary>
-    private static void SeedFrame(JsonObject root, string id, decimal done = 0)
-    {
-        JsonObject row = Structure(root: root, id: id);
-        bool wall = row["Kind"].ShouldNotBeNull().GetValue<int>() == (int)SiteKind.Wall;
-        decimal maximum = wall ? 250 : 300;
-        row["Order"] = JsonNode.Parse(json: CampOrderTests.OrderJson(kind: SiteOrderKind.Construction,
-                tier: 1, paid: wall ? 20 : 40, total: wall ? 20 : 30, done: done));
-        Body(root: root, id: id, x: row["X"].ShouldNotBeNull().GetValue<long>(), completed: false, wall: wall,
-                health: maximum / 4, maximum: maximum);
-    }
-
-    /// <summary>
-    /// Seeds a completed tier-1 structure with a Completed, Living Defense at the health below its tier-1 maximum and
-    /// a paid Repair order with the DT-10 fee, TargetTier 1 and no WorkTotal.
-    /// </summary>
-    private static void SeedRepair(JsonObject root, string id, decimal health)
-    {
-        JsonObject row = Structure(root: root, id: id);
-        var kind = (SiteKind)row["Kind"].ShouldNotBeNull().GetValue<int>();
-        (decimal maximum, int fee) = kind switch
-        {
-            SiteKind.Main => (600m, 50),
-            SiteKind.Wall => (250m, 10),
-            _ => (300m, 20),
-        };
-        row["CompletedTier"] = 1;
-        row["LastCompletedTier"] = 1;
-        row["Order"] = JsonNode.Parse(json: CampOrderTests.OrderJson(kind: SiteOrderKind.Repair, tier: 1,
-                paid: fee, total: null, done: 0));
-        Body(root: root, id: id, x: row["X"].ShouldNotBeNull().GetValue<long>(), completed: true,
-                wall: kind == SiteKind.Wall, health: health, maximum: maximum);
     }
 
     /// <summary>Replaces any Defense row of the ID with one living row.</summary>
@@ -1112,26 +1156,14 @@ public sealed class CampWorkerTests
                 maximum: maximum);
     }
 
-    /// <summary>Builds a DT-10 Clearing order for the clearing ordinal, as 07-21's E103 states it.</summary>
-    private static JsonNode? ClearingOrder(int ordinal)
-    {
-        (int paid, decimal total) = ordinal switch
-        {
-            1 => (15, 30m),
-            2 => (25, 45m),
-            _ => (35, 60m),
-        };
-        return JsonNode.Parse(json: CampOrderTests.OrderJson(kind: SiteOrderKind.Clearing, tier: ordinal,
-                paid: paid, total: total, done: 0));
-    }
-
     /// <summary>
-    /// Steps a camp without any paid order, its idle NPCs already waiting at the fire (D-25), and checks that nobody
-    /// moves and no structure row waits.
+    /// Steps a camp without any paid order, its three workers and its unemployed survivors already waiting at the fire
+    /// (D-25), and checks that nobody moves and no structure row waits.
     /// </summary>
     private static void Quiet(int steps)
     {
         FoundationSession session = CampSafetyTests.Seated();
+        CampCrew.Workers(session: session);
         string before = People(session: session);
         for (int step = 0; step < steps; step++)
         {
@@ -1150,6 +1182,7 @@ public sealed class CampWorkerTests
     private static void Towers()
     {
         FoundationSession towers = CampSafetyTests.Camp();
+        CampCrew.Workers(session: towers, ids: [.. Crew, "survivor-05"]);
         CampSafetyTests.Seed(session: towers, edit: root => CampSafetyTests.Move(root: root, id: Worker, x: 0));
         towers.Step(elapsedMilliseconds: 1000);
         CampSafetyTests.Seed(session: towers, edit: root =>
@@ -1182,6 +1215,7 @@ public sealed class CampWorkerTests
     private static (CampActivityKind kind, string? target) Probed(long x)
     {
         FoundationSession probes = CampSafetyTests.Camp();
+        CampCrew.Workers(session: probes);
         probes.Step(elapsedMilliseconds: 1000);
         CampSafetyTests.Seed(session: probes, edit: root =>
         {
@@ -1196,8 +1230,8 @@ public sealed class CampWorkerTests
     }
 
     /// <summary>
-    /// Three incumbents keep a frame against the lower newcomer survivor-02, which takes no claim and walks to the fire
-    /// instead (D-25).
+    /// Three incumbents keep a frame against the lower newcomer survivor-02, a worker too, which takes no claim and
+    /// walks to the fire instead (D-25).
     /// </summary>
     private static void Held()
     {
@@ -1205,13 +1239,14 @@ public sealed class CampWorkerTests
         CampSafetyTests.Seed(session: held, edit: root =>
         {
             SeedFrame(root: root, id: RightWall);
-            foreach (string id in (string[])["survivor-05", "survivor-06", "survivor-07"])
+            CampCrew.Hire(root: root, ids: Worker);
+            foreach (string id in (string[])["survivor-04", "survivor-05", "survivor-06"])
             {
                 CampOrderTests.Work(root: root, survivor: id, position: 25_000, target: RightWall);
             }
         });
         held.Step(elapsedMilliseconds: 1000);
-        foreach (string id in (string[])["survivor-05", "survivor-06", "survivor-07"])
+        foreach (string id in (string[])["survivor-04", "survivor-05", "survivor-06"])
         {
             Decision(session: held, id: id).ShouldBe(expected: (CampActivityKind.Building, RightWall));
         }
@@ -1238,21 +1273,15 @@ public sealed class CampWorkerTests
         }
     }
 
-    /// <summary>Seeds the paid main Upgrade to tier 2 (200 paid, 90 worker-seconds).</summary>
-    private static void Upgrade(JsonObject root)
-    {
-        Structure(root: root, id: RunCampSites.MainId)["Order"] = JsonNode.Parse(json: CampOrderTests.OrderJson(
-                kind: SiteOrderKind.Upgrade, tier: 2, paid: 200, total: 90, done: 0));
-    }
-
     /// <summary>
-    /// Places survivor-02 at x, Steps once without an order (closing 07-15's stash equipment gate), seeds the order
-    /// with that Step's D-25 walk to the fire dropped (<see cref="CampReservesTests.DropWalk"/>) and Steps once
-    /// more; returns the decided Stage and camp intent.
+    /// Places the worker survivor-02 at x, Steps once without an order, seeds the order with that Step's D-25 walk to
+    /// the fire dropped (<see cref="CampReservesTests.DropWalk"/>) and Steps once more; returns the decided Stage and
+    /// camp intent.
     /// </summary>
     private static (int stage, int intent) Arrive(Action<JsonObject> order, long x)
     {
         FoundationSession session = CampSafetyTests.Camp();
+        CampCrew.Workers(session: session, ids: Worker);
         CampSafetyTests.Seed(session: session, edit: root => CampSafetyTests.Move(root: root, id: Worker, x: x));
         session.Step(elapsedMilliseconds: 1000);
         CampSafetyTests.Seed(session: session, edit: root =>
@@ -1266,7 +1295,7 @@ public sealed class CampWorkerTests
                 id: Worker));
     }
 
-    /// <summary>A camp whose eligible workers are all gatherers or leased keeps its order untouched.</summary>
+    /// <summary>A camp whose people are all gatherers or leased has no worker and keeps its order untouched.</summary>
     private static void Stalled(FoundationSession session, IEnumerable<string> gatherers)
     {
         CampSafetyTests.Seed(session: session, edit: root =>
@@ -1307,21 +1336,22 @@ public sealed class CampWorkerTests
     }
 
     /// <summary>
-    /// Exterior right.wall.1 builders retreat at nightfall while interior main builders keep Building; after one long
-    /// Step to 899 000 and 1 000 ms Steps across the 900 000 dawn the frame is staffed again with its work unchanged.
+    /// Exterior right.wall.1 builders retreat at nightfall and interior main builders go inside, so neither order gets
+    /// work at night. After one long Step to 899 000 and 1 000 ms Steps across the 900 000 dawn everybody comes out,
+    /// and one Step later both orders are staffed again with their work unchanged: the three lowest IDs take the main
+    /// building beside them, the other two the wall.
     /// </summary>
     private static void Nightfall()
     {
         FoundationSession session = CampSafetyTests.Camp();
         session.Step(elapsedMilliseconds: 595_000);
-        ImmutableArray<string> main = ["survivor-05", "survivor-06", "survivor-07"];
+        CampRolesTests.NoUpgrades(session: session);
         CampSafetyTests.Seed(session: session, edit: root =>
         {
             SeedFrame(root: root, id: RightWall);
             Upgrade(root: root);
-            Assign(root: root, role: "gatherer", ids: ["survivor-08"]);
             foreach ((string id, long x, string target) in Crew.Select(selector: id => (id, 25_000L, RightWall))
-                    .Concat(second: main.Select(selector: id => (id, -2_000L, RunCampSites.MainId))))
+                    .Concat(second: Idlers.Select(selector: id => (id, -2_000L, RunCampSites.MainId))))
             {
                 CampOrderTests.Work(root: root, survivor: id, position: x, target: target);
             }
@@ -1333,13 +1363,14 @@ public sealed class CampWorkerTests
 
         CampSafetyTests.ExpectInterruptions(session: session, kind: "InterruptedNightfall", at: 600_000,
                 subjects: Crew);
-        foreach (string id in main)
+        foreach (string id in Idlers)
         {
-            Decision(session: session, id: id).ShouldBe(expected: (CampActivityKind.Building,
+            Decision(session: session, id: id).ShouldBe(expected: (CampActivityKind.Sheltering,
                     RunCampSites.MainId));
         }
 
         decimal exterior = Order(session: session, id: RightWall).WorkDone;
+        decimal interior = Order(session: session, id: RunCampSites.MainId).WorkDone;
         int steps = 0;
         while (!CampSafetyTests.Root(session: session).Camp.People.Intents.IsEmpty)
         {
@@ -1353,23 +1384,32 @@ public sealed class CampWorkerTests
             session.Step(elapsedMilliseconds: 1000);
         }
 
+        foreach (string id in (string[])[.. Crew, .. Idlers])
+        {
+            Decision(session: session, id: id).ShouldBe(expected: (CampActivityKind.Idle, null));
+        }
+
+        session.Step(elapsedMilliseconds: 1000);
         foreach (string id in Crew)
+        {
+            Decision(session: session, id: id).ShouldBe(expected: (CampActivityKind.Building, RunCampSites.MainId));
+        }
+
+        foreach (string id in Idlers)
         {
             Decision(session: session, id: id).ShouldBe(expected: (CampActivityKind.Building, RightWall));
         }
 
         Order(session: session, id: RightWall).WorkDone.ShouldBe(expected: exterior);
+        Order(session: session, id: RunCampSites.MainId).WorkDone.ShouldBe(expected: interior);
     }
 
     /// <summary>Starts a bought-frame camp with its crew three Steps into the walk to left.wall.1.</summary>
     private static FoundationSession Walking()
     {
         FoundationSession session = CampSafetyTests.Camp();
-        CampSafetyTests.Seed(session: session, edit: root =>
-        {
-            SeedFrame(root: root, id: Wall);
-            Assign(root: root, role: "gatherer", ids: Idlers);
-        });
+        CampCrew.Workers(session: session);
+        CampSafetyTests.Seed(session: session, edit: root => SeedFrame(root: root, id: Wall));
         for (int step = 0; step < 3; step++)
         {
             session.Step(elapsedMilliseconds: 1000);
@@ -1379,8 +1419,9 @@ public sealed class CampWorkerTests
     }
 
     /// <summary>
-    /// A job change at the main building frees survivor-03's claim on a staffed main Upgrade: survivor-05 takes it in
-    /// the next decision, survivor-03 turns Idle and then gathers, and the order keeps its terms with no new order.
+    /// A job change at the main building frees survivor-03's claim on a staffed main Upgrade in the same commit:
+    /// survivor-05 takes it in the next decision. Survivor-03 puts its hammer into the stash and then gathers, and the
+    /// order keeps its terms with no new order.
     /// </summary>
     private static void Reassign()
     {
@@ -1392,7 +1433,12 @@ public sealed class CampWorkerTests
         CampRoleChangeTests.Role(session: session, sequence: 1, survivor: "survivor-03", role: "gatherer",
                 price: 8, controller: CampSafetyTests.Control())
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
+        Decision(session: session, id: "survivor-03").ShouldBe(expected: (CampActivityKind.Idle, null),
+                customMessage: "the claim is free in the commit of the change");
+        string hammer = CampCrew.Hammer(definitions: session.Definitions);
+        int hammers = RunStash.StashQuantity(inventory: session.Inventory, definitionId: hammer);
         session.Step(elapsedMilliseconds: 1000);
+        RunStash.StashQuantity(inventory: session.Inventory, definitionId: hammer).ShouldBe(expected: hammers + 1);
         Decision(session: session, id: "survivor-05").ShouldBe(expected: (CampActivityKind.Building,
                 RunCampSites.MainId));
         Record(session: session, id: "survivor-03").ShouldBe(expected: ("Idle", null, 0,
@@ -1415,7 +1461,7 @@ public sealed class CampWorkerTests
 
     /// <summary>
     /// A clearing worker killed between Steps by a hostile archer 13 u away loses its record and claim; the order
-    /// keeps its terms and work, and the idle fourth NPC takes the slot and resumes it with no new order or payment.
+    /// keeps its terms and work, and the idle fourth worker takes the slot and resumes it with no new order or payment.
     /// </summary>
     private static void Shot()
     {
@@ -1431,8 +1477,9 @@ public sealed class CampWorkerTests
                         kind: CampActivityKind.Clearing);
             }
 
+            CampCrew.Hire(root: root, ids: "survivor-05");
             Move(root: root, ids: ["survivor-05"], x: 30_000);
-            Assign(root: root, role: "gatherer", ids: ["survivor-06", "survivor-07", "survivor-08"]);
+            Assign(root: root, role: "gatherer", ids: ["survivor-06"]);
         });
         session.Step(elapsedMilliseconds: 1000);
         SiteOrder order = Cleared(session: session);
@@ -1470,12 +1517,14 @@ public sealed class CampWorkerTests
 
     /// <summary>
     /// Races a Respawn request that leases a main-upgrade builder against a Step, in the given task start order: the
-    /// leased survivor never counts after its lease, the next idle unassigned NPC takes its slot, and the order keeps
-    /// one acceptance, no new payment and a work total that never decreases.
+    /// leased survivor never counts after its lease, the next idle worker takes its slot, and the order keeps
+    /// one acceptance, no new payment and a work total that never decreases. The stash has no better clothes, for
+    /// which the next worker would stop first.
     /// </summary>
     private static async Task Lease(bool stepFirst)
     {
         FoundationSession session = CampSafetyTests.Camp();
+        CampRolesTests.NoUpgrades(session: session);
         CampRecruitTests.Place(session: session, id: CampSafetyTests.Owner, position: -60_000);
         CampRecruitTests.Kill(session: session);
         session.Step(elapsedMilliseconds: 1000);
@@ -1488,6 +1537,7 @@ public sealed class CampWorkerTests
         CampSafetyTests.Seed(session: session, edit: root =>
         {
             Upgrade(root: root);
+            CampCrew.Hire(root: root, ids: next);
             foreach (string id in builders)
             {
                 CampOrderTests.Work(root: root, survivor: id, position: -2_000, target: RunCampSites.MainId);

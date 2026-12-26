@@ -3,14 +3,18 @@ using KingdomZombies.Core.Content;
 
 namespace KingdomZombies.Core.Camp;
 
+/// <summary>One step of the camp: its time, the definitions, the campaign and the memory of the trials.</summary>
 internal sealed record CampInterval
 {
-    internal CampInterval(long previous, long now, RunDefinitions definitions, RunCampaign? campaign = null)
+    /// <summary>Creates a step. Without a memory it gets an empty one, so every trial of the step runs.</summary>
+    internal CampInterval(long previous, long now, RunDefinitions definitions, RunCampaign? campaign = null,
+            CampTrials? trials = null)
     {
         Previous = previous;
         Now = now;
         Definitions = definitions;
         Campaign = campaign;
+        Trials = trials ?? new CampTrials();
     }
 
     internal long Previous { get; }
@@ -22,4 +26,7 @@ internal sealed record CampInterval
     /// interval of a session has one.
     /// </summary>
     internal RunCampaign? Campaign { get; }
+
+    /// <summary>Gets the memory of the trials, which changes no decision.</summary>
+    internal CampTrials Trials { get; }
 }

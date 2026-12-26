@@ -52,7 +52,7 @@ public sealed class CampFixtureTests
         Held(root: root, owner: RunCombatFixture.CampRanged, slot: "right-hand")
                 .ShouldBe(expected: ("IT-02", root.Definitions.Items["IT-02"].MaxStack));
         Held(root: root, owner: RunCombatFixture.CampMelee, slot: "left-hand").ShouldBe(expected: ("IT-04", 1));
-        root.Population.Survivors.Count(predicate: row => !row.Hostile).ShouldBe(expected: 8);
+        root.Population.Survivors.Count(predicate: row => !row.Hostile).ShouldBe(expected: 6);
         root.Population.FindLease(bindingId: "local").ShouldNotBeNull().SurvivorId
                 .ShouldBe(expected: SurvivorsMeleeTests.Owner);
         var ordinary = FoundationSession.CreateFromResources(sessionId: "camp", playerId: "host",
@@ -231,7 +231,7 @@ public sealed class CampFixtureTests
         ids.ShouldNotBeEmpty();
         ids.ShouldNotContain(elementPredicate: id => FixtureId(id: id));
         int ordinary = root.Population.Survivors.Count(predicate: row => !row.Hostile);
-        ordinary.ShouldBe(expected: 8);
+        ordinary.ShouldBe(expected: 6);
         RunCampPeople.Counts(root: root).Population.ShouldBe(expected: ordinary);
         session.ReadRunPublic().ShouldNotBeNull();
     }

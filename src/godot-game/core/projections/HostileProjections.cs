@@ -93,7 +93,7 @@ internal static class HostileProjections
     // The client shows a flinch for this time, so an older one needs no row.
     private const long FlinchMilliseconds = 300;
     private const decimal Step = 10;
-    private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcde";
+    private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijk";
 
     private static readonly string[] _held =
             ["IT-02", "IT-03", "IT-04", "IT-05", "IT-06", "IT-07", "IT-08", "IT-09", "IT-10"];
@@ -105,7 +105,12 @@ internal static class HostileProjections
         ("backpack", ["IT-23", "IT-24"]), ("belt", ["IT-21"]), ("left-hand", _held), ("right-hand", _held),
     ];
 
+    // No zombie comes with a tool or potatoes, but a player can put them into the hands of its corpse.
+    private static readonly (string slot, string[] items)[] _placed =
+            [("left-hand", ["IT-25", "IT-26", "IT-28"]), ("right-hand", ["IT-25", "IT-26", "IT-28"])];
+
     private static readonly ImmutableArray<(string slot, string item, char letter)> _letters = [.. _slots
+            .Concat(second: _placed)
             .SelectMany(selector: place => place.items.Select(selector: item => (place.slot, item)))
             .Select(selector: (pair, index) => (pair.slot, pair.item, Alphabet[index: index]))];
 

@@ -3,7 +3,7 @@
 // Everything a character does with its hands besides fighting: searching the backpack or the pockets, eating, reaching,
 // carrying, working and gathering, and the clips of sitting, spitting and dying.
 
-const {blank} = require('./pose.cjs');
+const {RAD, ankleOf, blank, rotate} = require('./pose.cjs');
 const {timeline} = require('./keys.cjs');
 const {STAND} = require('./stances.cjs');
 
@@ -20,9 +20,12 @@ const PACK_SWITCH = [0.2, 0.24];
 
 const SEARCH = 2;
 const GATHER = 2;
+const FORAGE = 3;
 
 // When the blow of a work clip lands, in seconds.
 const WORK_CONTACT = {hammer: 0.5, chop: 0.45};
+// When the fingers of the near hand go into the ground in `forage`, in seconds: the hand is lowest then.
+const DIGS = [0.5, 1.2];
 
 function actions(spec, J) {
   const over = (keys, options) => {
@@ -192,6 +195,37 @@ function actions(spec, J) {
     };
   };
 
+  // Lowers the pelvis of a body that kneels on its near knee until that knee rests on the ground: the shin lies from
+  // the ankle to the knee, and the pelvis stands over the knee on the thigh.
+  const kneel = (pose) => {
+    const long = (from, to) => Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const leg = spec.scale * spec.legs;
+    const ankle = ankleOf(J, spec.scale, pose.Fx * leg, pose.Fy * leg, pose.Ft);
+    const height = -9 * spec.scale * spec.limb;
+    const knee = ankle[0] + Math.sqrt(long(J.knee, J.ankle) ** 2 - (height - ankle[1]) ** 2);
+    const socket = rotate([J.hip[0] - J.hips[0], J.hip[1] - J.hips[1]], pose.hips * RAD);
+    const ahead = knee - J.hips[0] - pose.hipsX * spec.scale - socket[0];
+    const top = height - Math.sqrt(long(J.hip, J.knee) ** 2 - ahead ** 2) - socket[1];
+    return {...pose, hipsY: (top - J.hips[1]) / spec.scale};
+  };
+
+  // Searching the ground: down on the near knee with the back bent low, the far hand on the raised knee. The near hand
+  // goes into the soil ahead twice and drags it to the body, then it brings up what it holds and the head looks at it.
+  // So far down a body loses a part of its own hunch (`limp`), or the head of a zombie would hang on its knee.
+  const ready = {hipsX: -10, hips: 28, spine: 36, chest: 26, look: 54, twist: 7, whF: 44};
+  const reaching = {hipsX: -6, hips: 34, spine: 43, chest: 31, look: 60, twist: 11, soilFy: -3, whF: 14};
+  const dragged = {hipsX: -14, hips: 32, spine: 40, chest: 28, look: 64, twist: -3, soilFy: -0.8, whF: -24};
+  const seen = {hipsX: -13, hips: 13, spine: 20, chest: 11, look: 34, twist: 1, soilFx: 60, soilFy: 88, whF: 108};
+  const searching = over([
+    [0, {...blank(), Fx: -64, Fy: 2.4, Ft: -74, Bx: 24, 'B@knee': 1, wrB: 20, 'F@soil': 1, limp: 0.6, ...ready,
+      hips: 22, spine: 29, chest: 19, look: 48, twist: 3, soilFx: 66, soilFy: 44, whF: 52}],
+    [0.34, {...ready, soilFx: 86, soilFy: 22}], [DIGS[0], {...reaching, soilFx: 80}],
+    [0.82, {...dragged, soilFx: 46}], [1.04, {...ready, soilFx: 76, soilFy: 20}], [DIGS[1], {...reaching, soilFx: 74}],
+    [1.54, {...dragged, soilFx: 40}], [2, seen], [2.25, {...seen, whF: 126, soilFy: 90, look: 32}],
+    [2.5, {...seen, whF: 104, look: 35}],
+  ], {period: FORAGE});
+  const forage = (t) => kneel(searching(t));
+
   // Resting on something low: elbows on the knees, the head sinking and rising with the breath.
   const sit = (t) => {
     const breath = loop(t / 4, 1);
@@ -210,7 +244,7 @@ function actions(spec, J) {
     return {...pose, packX: pose.packX * way};
   };
   return {bagOpen: round(bagOpen), bagSearch: round(bagSearch), bagClose: round(bagClose), pocketOpen, pocketSearch,
-    pocketClose, eat, reach, carry, spit, hammer, chop, gather, sit};
+    pocketClose, eat, reach, carry, spit, hammer, chop, gather, forage, sit};
 }
 
-module.exports = {GATHER, PACK_SWITCH, SEARCH, WORK_CONTACT, actions};
+module.exports = {DIGS, FORAGE, GATHER, PACK_SWITCH, SEARCH, WORK_CONTACT, actions};

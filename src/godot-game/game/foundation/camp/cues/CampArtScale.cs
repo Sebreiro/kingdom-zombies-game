@@ -32,8 +32,9 @@ internal static class CampArtScale
     /// <summary>
     /// Gets the factor of a drawn part: the hall facades, their tier 2 and 3 compositions and the main construction
     /// frames take <see cref="Hall"/>; the tier 1 compositions, crates, fire and chest take <see cref="Prop"/>;
-    /// stumps and berry layers take their own factor; walls, towers, markers, the scaffold, trees, the fruit
-    /// tree, the portal and common sprites keep 1.
+    /// stumps and berry layers take their own factor; the pictures of the barracks, the sawmill and the workshop
+    /// (pack camp-buildings, 16 sheet pixels per world unit) take <see cref="Hall"/>; walls, towers, markers, the
+    /// scaffold, trees, the fruit tree, the portal and common sprites keep 1.
     /// </summary>
     internal static double Of(string pack, string key)
     {
@@ -43,6 +44,7 @@ internal static class CampArtScale
             CampArtCatalog.Defenses => Starts(key: key, prefix: "main-") ? Hall : 1,
             CampArtCatalog.Environment => key is "stump" or "stump-birch" ? Stump
                     : Starts(key: key, prefix: "berry-") ? Bush : 1,
+            CampBuildingArt.Pack => Hall,
             _ => 1,
         };
     }

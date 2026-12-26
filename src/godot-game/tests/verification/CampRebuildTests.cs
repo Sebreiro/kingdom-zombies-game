@@ -74,7 +74,7 @@ public sealed class CampRebuildTests
         CampRepairTests.Malformed(session: malformed, kind: Kind, price: 20);
     }
 
-    /// <summary>One camp-rebuild row per destroyed wall or tower mirrors the handler status and price.</summary>
+    /// <summary>One camp-rebuild row per ruin of a wall, tower or building mirrors the handler.</summary>
     [Fact]
     public void RebuildEligibility_DestroyedStructures_MirrorHandlerStatus()
     {
@@ -82,6 +82,7 @@ public sealed class CampRebuildTests
         CampRecruitTests.MainTier(session: session, tier: 2);
         CampRepairTests.Destroyed(session: session, id: CampRepairTests.Wall, lastTier: 1);
         CampRepairTests.Destroyed(session: session, id: "left.tower.1", lastTier: 2);
+        CampRepairTests.Destroyed(session: session, id: "left.barracks.1", lastTier: 1);
         CampRepairTests.Destroyed(session: session, id: RightWall, lastTier: 1);
         CampRepairTests.Completed(session: session, id: "right.tower.1", tier: 1, health: 100);
         CampRepairTests.Seat(session: session, id: Outer, tier: 0, last: 0, order: null, body: null);
@@ -89,7 +90,8 @@ public sealed class CampRebuildTests
         CampActionEligibility[] rows = CampRepairTests.Rows(session: session, kind: Kind);
         rows.Select(selector: row => (row.TargetId, row.Price, row.Status)).ShouldBe(expected:
         [
-            ("left.tower.1", (int?)130, CampActionStatus.InsufficientMoney),
+            ("left.barracks.1", (int?)60, CampActionStatus.OutOfReach),
+            ("left.tower.1", 130, CampActionStatus.InsufficientMoney),
             (CampRepairTests.Wall, 20, CampActionStatus.Accepted), (RightWall, 20, CampActionStatus.OutOfReach),
         ]);
         CampRepairTests.Mirror(session: session, kind: Kind, rows: rows);
@@ -101,7 +103,7 @@ public sealed class CampRebuildTests
         all.Where(predicate: row => CampOrderTests.Same(left: row.TargetId, right: CampRepairTests.Wall))
                 .Select(selector: row => row.Kind).ShouldBeEmpty();
         CampRepairTests.Rows(session: session, kind: Kind).Select(selector: row => row.TargetId)
-                .ShouldBe(expected: ["left.tower.1", RightWall]);
+                .ShouldBe(expected: ["left.barracks.1", "left.tower.1", RightWall]);
         CampRepairTests.Rows(session: MainRuin(), kind: Kind).ShouldBeEmpty();
     }
 
@@ -199,8 +201,8 @@ public sealed class CampRebuildTests
     }
 
     /// <summary>
-    /// E134: rebuild targets only destroyed walls and towers; unbuilt sites, living structures, the destroyed main,
-    /// clearings, unknown sites and malformed requests are refused, and a workless rebuild keeps its frame and pay.
+    /// E134: rebuild targets only destroyed walls, towers and buildings; unbuilt sites, living structures, the
+    /// destroyed main, clearings, unknown sites and malformed requests are refused, and a workless rebuild waits.
     /// </summary>
     [Fact]
     public void Phase07_E134_RebuildRejectsWithoutTargets()
@@ -414,12 +416,15 @@ public sealed class CampRebuildTests
 
     private const string Outer = "left.wall.2";
 
-    /// <summary>Gets each wall and tower rebuild tier with its price, work (worker-seconds) and maximum.</summary>
+    /// <summary>Gets each rebuild level with its price, work (worker-seconds) and maximum.</summary>
     private static (string id, int tier, int price, decimal work, decimal maximum)[] Cases { get; } =
     [
         (RightWall, 1, 20, 20m, 250m), (RightWall, 2, 80, 35m, 900m), (RightWall, 3, 220, 50m, 2200m),
         ("right.tower.1", 1, 40, 30m, 300m), ("right.tower.1", 2, 130, 45m, 800m),
-        ("right.tower.1", 3, 310, 60m, 1600m),
+        ("right.tower.1", 3, 310, 60m, 1600m), ("left.barracks.1", 1, 60, 40m, 300m),
+        ("left.barracks.1", 2, 120, 60m, 450m), ("left.barracks.1", 3, 200, 80m, 600m),
+        ("right.sawmill.1", 1, 50, 40m, 250m), ("right.sawmill.1", 2, 100, 60m, 375m),
+        ("right.sawmill.1", 3, 160, 80m, 500m), ("right.workshop.1", 1, 80, 50m, 300m),
     ];
 
     /// <summary>Starts a plain session 2.5 u left of a destroyed structure with the completed main at a tier.</summary>

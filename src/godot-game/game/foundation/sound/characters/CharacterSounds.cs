@@ -7,9 +7,9 @@ namespace KingdomZombies.Foundation.Sound.Characters;
 
 /// <summary>
 /// Turns the drawn frames into sounds: the beats of the motion give the steps, and what changed in the public state of
-/// a character since the last frame gives everything else. It only compares, so a first frame, a joined run, a resync
-/// or a jump in time stays silent instead of playing what already happened. The same frames, clock and seed always
-/// give the same sounds.
+/// a character or of the camp since the last frame gives everything else. It only compares, so a first frame, a joined
+/// run, a resync or a jump in time stays silent instead of playing what already happened. The same frames, clock and
+/// seed always give the same sounds.
 /// </summary>
 internal sealed class CharacterSounds
 {
@@ -55,6 +55,7 @@ internal sealed class CharacterSounds
         }
 
         _walls.Hear(sheet: _sheet, before: _before, primed: primed);
+        _camp.Hear(sheet: _sheet, primed: primed);
         _bows.Fly(sheet: _sheet, primed: primed);
         Fall(frame: frame, primed: primed);
         if (running)
@@ -74,6 +75,7 @@ internal sealed class CharacterSounds
         _corpses.Clear();
         _bows.Clear();
         _walls.Clear();
+        _camp.Clear();
         _belongings.Clear();
         _breaths.Clear();
         _moans.Clear();
@@ -89,6 +91,7 @@ internal sealed class CharacterSounds
     private readonly SoundSheet _sheet;
     private readonly SoundBows _bows = new();
     private readonly SoundWalls _walls = new();
+    private readonly SoundCamp _camp = new();
     private readonly SoundBelongings _belongings = new();
     private readonly SoundBreaths _breaths = new();
     private readonly SoundMoans _moans = new();

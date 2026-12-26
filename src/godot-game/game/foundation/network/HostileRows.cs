@@ -21,7 +21,7 @@ internal static class HostileRows
     internal static ImmutableArray<string> Archetypes { get; } =
             ["shambler", "runner", "brute", "armored", "spitter", "archer", "bloater"];
 
-    /// <summary>The pairs of drawn slot and item in the order of their letters, A to Z and then a to e.</summary>
+    /// <summary>The pairs of drawn slot and item in the order of their letters, A to Z and then a to k.</summary>
     internal static ImmutableArray<(string slot, string item)> Letters { get; } =
     [
         ("headwear", "IT-14"), ("headwear", "IT-18"), ("face", "IT-15"), ("torso", "IT-11"), ("torso", "IT-13"),
@@ -31,6 +31,8 @@ internal static class HostileRows
         ("left", "IT-07"), ("left", "IT-08"), ("left", "IT-09"), ("left", "IT-10"),
         ("right", "IT-02"), ("right", "IT-03"), ("right", "IT-04"), ("right", "IT-05"), ("right", "IT-06"),
         ("right", "IT-07"), ("right", "IT-08"), ("right", "IT-09"), ("right", "IT-10"),
+        ("left", "IT-25"), ("left", "IT-26"), ("left", "IT-28"),
+        ("right", "IT-25"), ("right", "IT-26"), ("right", "IT-28"),
     ];
 
     internal static bool IsCollection(string name)
@@ -306,7 +308,7 @@ internal static class HostileRows
 
     private static int Letter(char letter)
     {
-        return letter is >= 'A' and <= 'Z' ? letter - 'A' : letter is >= 'a' and <= 'e' ? 26 + letter - 'a' : -1;
+        return letter is >= 'A' and <= 'Z' ? letter - 'A' : letter is >= 'a' and <= 'k' ? 26 + letter - 'a' : -1;
     }
 
     private static ImmutableArray<EquipmentProjectionLayer> Layers(string look)

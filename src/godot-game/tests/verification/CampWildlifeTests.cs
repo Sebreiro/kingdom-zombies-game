@@ -592,6 +592,7 @@ public sealed class CampWildlifeTests
         [
             (CampClockTests.TimePath, "\"daylightSeconds\": 600", "\"daylightSeconds\": 2"),
             (CampClockTests.TimePath, "\"nightSeconds\": 300", "\"nightSeconds\": 1"),
+            (CampClockTests.TimePath, "\"eveningLeadSeconds\": 45", "\"eveningLeadSeconds\": 1"),
         ]));
         FoundationCoordinator guest = room.Join(sender: 2);
         FoundationSession host = SurvivorsPublicationTests.Session(coordinator: room.Host);

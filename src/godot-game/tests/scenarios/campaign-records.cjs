@@ -36,6 +36,8 @@ const publicMembers = {
     People: [leaves('Id Ordinal Role Activity Reason TargetId AtMainBuilding ControllerSlot')],
     Guards: [leaves('Id StructureId TargetId')],
     CampEvents: [leaves('Id Kind Subject At')],
+    Works: [{...leaves('Id Inside Places Alarm Workers WorkerLimit Working Wood WoodLimit QueueMoves Progress StashWood '
+      + 'Waiting'), Queue: [true], Products: [leaves('DefinitionId Quantity')]}],
   },
   Brief: {...leaves('Elapsed Day Night People Zombies Bodies Spits Impacts'), Survivor: leaves('Id X')},
   campaign: {
@@ -106,7 +108,7 @@ const judgedPlaces = {
 };
 // The other members of the world, with the reason why no place of them is judged.
 const openPlaces = {
-  Defenses: 'the own buildings', Sites: 'every player knows the building places', Rallies: 'the own rally points',
+  Defenses: 'the own buildings', Works: 'the work in the own buildings', Sites: 'every player knows the building places', Rallies: 'the own rally points',
   Plants: 'every player knows the plants', Wildlife: 'animals are public everywhere', Explored: 'the known ground itself',
   ...Object.fromEntries('Elapsed OriginX Ground CampLeft CampRight Clock Outcome People Guards CampEvents'.split(' ')
     .map(name => [name, 'has no place'])),
@@ -225,7 +227,7 @@ const everChanging = [
   ['people come to the main building and leave it, and there they can change their role',
     /^World\.People\[[^\]]*\]\.AtMainBuilding$|^Views\.camp\.Rows\[\]\.Status=(?:Accepted|NotAtMainBuilding)$/],
   ['a warrior fetches better gear or arrows from the stash, puts them on and goes back to his post',
-    /^World\.People\[[^\]]*\]\.(?:Activity=(?:CollectingEquipment|RestockingArrows|Guarding|Idle)|TargetId=foundation\.stash)$|^World\.Actors\[survivor-\d+\]\.Equipment\b/],
+    /^World\.People\[[^\]]*\]\.(?:Activity=(?:CollectingEquipment|RestockingArrows|Guarding|Idle)|TargetId=foundation\.stash)$|^World\.Actors\[survivor-\d+\]\.Equipment\b|^Views\.camp\.Header\.Tools\[\]\.Stock$/],
   ['animals walk about', /^World\.Wildlife\[[^\]]*\]\.(?:X|Facing)$|^campArt\[\]=(?:left|right)\.wildlife\./],
   ['the sky moves and the drawing counts its work', /^campaign\.(?:Sky\.[XY]|Crowd|Wire)\b/],
   ['a survivor uncovers ground, and the mark of a player walks with him',

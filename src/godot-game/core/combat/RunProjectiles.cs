@@ -292,7 +292,7 @@ internal static class RunProjectiles
 
         foreach (RunSurvivor target in population.Survivors)
         {
-            if (target.Health > 0 && target.Hostile != arrow.Hostile
+            if (target.Health > 0 && target.InsideId is null && target.Hostile != arrow.Hostile
                     && survivor(arg: target) is { } at)
             {
                 yield return new ProjectileContact(arrow: arrow, targetId: target.Id, kind: ProjectileKind.Survivor,

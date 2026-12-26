@@ -8,14 +8,17 @@ using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 using Cue = KingdomZombies.Foundation.Camp.Cues.CampCue;
 using CueKind = KingdomZombies.Foundation.Camp.Cues.CampCueKind;
+using Inside = KingdomZombies.Foundation.Camp.Cues.CampInsideLabel;
+using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
 
 namespace KingdomZombies.Foundation.Camp.Cues;
 
 /// <summary>
 /// Draws the world cues on a screen-space overlay (UIC-11): work bars, waiting markers and interruption cues from the
-/// engine-free <see cref="FoundationCampCueState"/>, on a layer above world art and below the HUD (z 10, under the
-/// HUD's 15) and every panel (z 50). Cues take no input; every label is TXT-01 copy through the root's single
-/// camp copy instance (D-23).
+/// engine-free <see cref="FoundationCampCueState"/>, and the number of people inside each building from
+/// <see cref="CampInsideLabel"/>, on a layer above world art and below the HUD (z 10, under the HUD's 15) and
+/// every panel (z 50). Cues take no input; every label is TXT-01 copy through the root's single camp copy instance
+/// (D-23).
 /// </summary>
 internal sealed class FoundationCampCues : IDisposable
 {
@@ -35,15 +38,19 @@ internal sealed class FoundationCampCues : IDisposable
         _copy = copy;
     }
 
-    /// <summary>Gets the visible cues as <c>{Kind}:{Subject}</c> (frames.ndjson evidence).</summary>
+    /// <summary>
+    /// Gets the visible cues as <c>{Kind}:{Subject}</c> (frames.ndjson evidence), also of a person for whom the label
+    /// of another one speaks. The labels of the people inside are no cues and are not in it.
+    /// </summary>
     internal IReadOnlyList<string> Visible => _visible.AsReadOnly();
 
     /// <summary>Gets the started one-shot cues (<c>{EventId}:{Kind}:{Subject}</c>).</summary>
     internal IReadOnlyList<string> Shown => _state.Shown;
 
     /// <summary>
-    /// Builds the cues of the readback with the world node's screen offset and reconciles one Cue_ control per cue.
-    /// Without a world, art or a valid public world the overlay hides.
+    /// Builds the cues of the readback with the world node's screen offset and reconciles one Cue_ control per cue
+    /// that is not shared and one Inside_ control per building with people inside. Without a world, art or a valid
+    /// public world the overlay hides.
     /// </summary>
     internal void Observe(FoundationRunReadback? readback, Node2D? world, string? local,
             CampArtCatalog? art, double viewportWidth)
@@ -56,10 +63,15 @@ internal sealed class FoundationCampCues : IDisposable
         }
 
         ImmutableArray<Cue> cues;
+        ImmutableArray<Inside> labels;
         try
         {
+            ImmutableArray<Rect> names = Names(world: world);
             cues = _state.Build(copy: _copy, world: data, local: local, worldOffsetX: world.Position.X,
-                    viewportWidth: viewportWidth, sessionId: readback.Roster.SessionId, art: art);
+                    viewportWidth: viewportWidth, sessionId: readback.Roster.SessionId, art: art, names: names);
+            labels = Inside.Build(copy: _copy, world: data, worldOffsetX: world.Position.X,
+                    viewportWidth: viewportWidth, art: art, taken: cues.Select(selector: cue => cue.Frame)
+                            .Concat(second: names));
         }
         catch (InvalidDataException)
         {
@@ -73,9 +85,20 @@ internal sealed class FoundationCampCues : IDisposable
         var present = new HashSet<string>(comparer: StringComparer.Ordinal);
         foreach (Cue cue in cues)
         {
-            _ = present.Add(item: cue.Key);
             _visible.Add(item: cue.Key);
+            if (cue.Shared)
+            {
+                continue;
+            }
+
+            _ = present.Add(item: cue.Key);
             Apply(entry: Controls(layer: layer, cue: cue), cue: cue);
+        }
+
+        foreach (Inside label in labels)
+        {
+            _ = present.Add(item: label.Key);
+            Apply(layer: layer, label: label);
         }
 
         foreach (string key in _entries.Keys.Where(predicate: key => !present.Contains(item: key)).ToArray())
@@ -121,7 +144,7 @@ internal sealed class FoundationCampCues : IDisposable
 
     private static string NodeName(string key)
     {
-        return "Cue_" + key.Replace(oldChar: ':', newChar: '_').Replace(oldChar: '.', newChar: '_');
+        return key.Replace(oldChar: ':', newChar: '_').Replace(oldChar: '.', newChar: '_');
     }
 
     /// <summary>Gets the full-rect CampCues layer (z 10, no input), created on first use.</summary>
@@ -154,7 +177,7 @@ internal sealed class FoundationCampCues : IDisposable
         Remove(key: cue.Key);
         var panel = new ColorRect
         {
-            Name = NodeName(key: cue.Key),
+            Name = "Cue_" + NodeName(key: cue.Key),
             Color = Color.FromHtml(rgba: CampCueStyle.Backplate),
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
@@ -198,6 +221,48 @@ internal sealed class FoundationCampCues : IDisposable
             fill.Size = new Vector2(x: (float)(width * Math.Clamp(value: cue.Fraction ?? 0, min: 0, max: 1)),
                     y: height);
         }
+    }
+
+    /// <summary>
+    /// Shows the people inside one building: the backplate and the 16 px text of a cue, without a glyph or a bar.
+    /// </summary>
+    private void Apply(Control layer, Inside label)
+    {
+        _gateway.RequireThread();
+        if (!_entries.TryGetValue(key: label.Key, value: out Entry? entry))
+        {
+            ColorRect panel = Fill(parent: layer, name: NodeName(key: label.Key), color: CampCueStyle.Backplate);
+            entry = new Entry(panel: panel, label: Text(parent: panel, name: "Label"), glyph: null, track: null,
+                    fill: null, work: false);
+            entry.Label.Modulate = Color.FromHtml(rgba: CampCueStyle.Cream);
+            _entries.Add(key: label.Key, value: entry);
+        }
+
+        entry.Panel.Position = new Vector2(x: label.Frame.X, y: label.Frame.Y);
+        entry.Panel.Size = new Vector2(x: label.Frame.Width, y: label.Frame.Height);
+        entry.Label.Text = label.Text;
+        Place(control: entry.Label, x: 8, y: (label.Frame.Height - LabelHeight) / 2, width: label.Frame.Width - 16);
+    }
+
+    /// <summary>
+    /// Gets the screen frames of the names over the players, which the world draws below this layer: neither a cue nor
+    /// a label of the people inside may hide one.
+    /// </summary>
+    private ImmutableArray<Rect> Names(Node2D world)
+    {
+        _gateway.RequireThread();
+        ImmutableArray<Rect>.Builder names = ImmutableArray.CreateBuilder<Rect>();
+        foreach (Node child in world.GetChildren())
+        {
+            if (child is Node2D { Visible: true } && child.GetNodeOrNull<Label>(path: "Marker") is { } marker)
+            {
+                Rect2 frame = marker.GetGlobalRect();
+                (Vector2 from, Vector2 size) = (frame.Position.Floor(), frame.Size.Ceil());
+                names.Add(item: new Rect(x: (int)from.X, y: (int)from.Y, width: (int)size.X, height: (int)size.Y));
+            }
+        }
+
+        return names.ToImmutable();
     }
 
     private Label Text(Control parent, string name)

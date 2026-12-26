@@ -252,9 +252,12 @@ test('changed native character sources select only their real active appearance 
   // The rig generator, the scenes and sheets it writes and the hub code that shows a rig reach the same rows.
   for (const file of ['tools/character-rig/generate.cjs', 'tools/character-rig/lib/clips.cjs',
     'game/assets/characters/rig/ch01.tscn', 'game/assets/characters/rig/ch08.svg', 'game/inspection/rig/RigFigure.cs',
-    'game/content/packs/bodies-b.json', 'game/content/animation/fits-a.json']) {
+    'game/content/packs/bodies-b.json']) {
     assert.deepEqual(ids(from('src/godot-game/' + file)).sort(), consumers, file);
   }
+  // The camp samples of the hub draw item icons by the fits document, so both layout cases read it too.
+  assert.deepEqual(ids(from('src/godot-game/game/content/animation/fits-a.json')).sort(),
+    [...consumers, 'asset-pipeline.layouts.camp', 'asset-pipeline.layouts.map-warnings']);
   assert.deepEqual(ids(from('src/godot-game/game/inspection/CorpsePreview.cs')).sort(),
     ['asset-pipeline.appearance.corpses', 'asset-pipeline.appearance.crowds']);
   assert.deepEqual(ids(from('src/godot-game/game/content/animation/bow.json')).sort(),
@@ -561,7 +564,8 @@ const campDrivers = {
   'camp.headless.lan': 'src/godot-game/tests/scenarios/camp-headless-lan.cjs'
 };
 const campRows = ['clock', 'sales', 'roles', 'gathering', 'hunting', 'safety', 'hauling', 'walls', 'repairs',
-  'main-tiers', 'guards', 'clearing', 'lan.races', 'lan.orders', 'lan.spectator']
+  'main-tiers', 'guards', 'clearing', 'places', 'night-inside', 'bell', 'sawmill', 'workshop', 'workers',
+  'foraging', 'jobs', 'lan.races', 'lan.orders', 'lan.spectator']
   .map(suffix => 'camp.headless.' + suffix);
 const camp = catalog => catalog.cases.filter(row => row.tags.includes('camp'));
 
@@ -637,7 +641,9 @@ test('CampCatalog_Impact_SelectsOnlyCampRows', () => {
     'src/godot-game/game/assets/ui/camp/', 'src/godot-game/tools/interface-art/',
     'src/godot-game/game/content/config/', 'src/godot-game/game/content/text/',
     'src/godot-game/game/content/packs/text-data.json', 'src/godot-game/tests/scenarios/',
-    'src/godot-game/tools/lan-checks/', campProcedure]);
+    'src/godot-game/tools/lan-checks/', campProcedure, 'src/godot-game/tools/building-art/',
+    'src/godot-game/game/assets/buildings/camp-buildings.svg',
+    'src/godot-game/game/content/packs/camp-buildings.json']);
 });
 
 // Every run screen draws the generated rust and blood sheet, so the sheet and its generator reach the inventory, the
@@ -649,6 +655,34 @@ test('InterfaceArt_Change_SelectsTheRunScreens', () => {
     for (const id of ['survivors.solo.inventory', 'camp.solo.window', 'gameplay-checks.rendered.world']) {
       assert(chosen.includes(id), file + ' ' + id);
     }
+  }
+});
+
+// The data cases compare the configuration with the specification and the field tables, so each of these files alone
+// runs them. The packs and world documents run the cases that follow a reference into them.
+test('DataCases_FilesTheyCompare_SelectThem', () => {
+  const catalog = loadCatalog(root);
+  const chosen = file => ids(select(catalog, {mode: 'phase-end', value: 7, changes: [file]}).selected)
+    .filter(id => id.startsWith('asset-pipeline.data.')).sort();
+  const all = ['economy', 'foundation', 'items-combat', 'remaining', 'world', 'zombies']
+    .map(id => 'asset-pipeline.data.' + id);
+  const content = 'src/godot-game/game/content/';
+  for (const file of ['specs/0.1/initial-spec.md', content + 'schema/fields-world.json',
+    content + 'config/map-sites.json']) {
+    assert.deepEqual(chosen(file), all, file);
+  }
+  assert(chosen(content + 'world/map.json').includes('asset-pipeline.data.world'));
+  assert(chosen(content + 'packs/defenses.json').includes('asset-pipeline.data.world'));
+  assert.deepEqual(chosen('src/godot-game/game/foundation/hud/HudRunScene.cs'), []);
+});
+
+// The camp world draws the generated building sheet, so the sheet, its pack and its generator reach the camp cases.
+test('BuildingArt_Change_SelectsTheCampCases', () => {
+  const catalog = loadCatalog(root);
+  for (const file of ['game/assets/buildings/camp-buildings.svg', 'game/content/packs/camp-buildings.json',
+    'tools/building-art/generate.cjs']) {
+    const chosen = ids(select(catalog, {mode: 'phase-end', value: 8, changes: ['src/godot-game/' + file]}).selected);
+    assert(chosen.includes('camp.solo.window'), file + ' camp.solo.window');
   }
 });
 
@@ -697,13 +731,13 @@ test('CampCatalog_Groups_DeclareRenderedGroups', () => {
     'camp.lan.four-player']) {
     assert(declared.runGroups.includes(group), group);
   }
-  // 07-28: eight solo rows, three required LAN rows and their three planned four-player variants.
+  // 07-28: ten solo rows, four required LAN rows and their four planned four-player variants.
   const catalog = loadCatalog(root);
   const inRun = (group, status) => catalog.cases.filter(row => row.runGroup === group && row.status === status);
-  assert.equal(inRun('camp.solo', 'required').length, 8);
-  assert.equal(inRun('camp.lan', 'required').length, 3);
-  assert.equal(inRun('camp.lan.four-player', 'planned').length, 3);
-  assert.equal(catalog.cases.filter(row => row.runGroup === 'camp.lan.four-player').length, 3);
+  assert.equal(inRun('camp.solo', 'required').length, 10);
+  assert.equal(inRun('camp.lan', 'required').length, 4);
+  assert.equal(inRun('camp.lan.four-player', 'planned').length, 4);
+  assert.equal(catalog.cases.filter(row => row.runGroup === 'camp.lan.four-player').length, 4);
 });
 
 // The headless rows of the campaign have the tag campaign. The tag camp belongs to the rows of the camp economy.
@@ -896,7 +930,9 @@ test('CampaignCatalog_Impact_SelectsCampaignRows', () => {
     'src/godot-game/game/content/text/en.json', 'src/godot-game/game/content/world/map.json',
     'src/godot-game/game/content/packs/text-data.json', 'src/godot-game/tests/scenarios/campaign-headless.cjs',
     'src/godot-game/tools/lan-checks/network.cjs', 'src/godot-game/game/assets/ui/camp/last-camp.svg',
-    'src/godot-game/tools/interface-art/generate.cjs']) {
+    'src/godot-game/tools/interface-art/generate.cjs', 'src/godot-game/tools/building-art/generate.cjs',
+    'src/godot-game/game/assets/buildings/camp-buildings.svg',
+    'src/godot-game/game/content/packs/camp-buildings.json']) {
     const chosen = select(catalog, {mode: 'phase-end', value: 9, changes: [file]}).selected
       .filter(row => row.tags.includes('campaign'));
     assert.deepEqual(ids(chosen), stored, file);
@@ -950,8 +986,8 @@ test('CampCatalog_RenderedRows_MatchDriversAndContract', () => {
   const soloIds = ids(select(catalog, {mode: 'group', value: 'camp.solo'}).selected);
   const lanIds = ids(select(catalog, {mode: 'group', value: 'camp.lan'}).selected);
   assert.deepEqual(soloIds, Object.keys(solo.cases));
-  assert.deepEqual(lanIds, Object.keys(lan.cases).slice(0, 3));
-  assert.deepEqual(Object.keys(lan.cases).slice(3), lanIds.map(id => id + '.four-player'));
+  assert.deepEqual(lanIds, Object.keys(lan.cases).slice(0, 4));
+  assert.deepEqual(Object.keys(lan.cases).slice(4), lanIds.map(id => id + '.four-player'));
   const required = campRendered(catalog).filter(row => row.status === 'required');
   assert.deepEqual(ids(required), [...soloIds, ...lanIds]);
   for (const row of required) {
@@ -971,7 +1007,7 @@ test('CampCatalog_RenderedRows_MatchDriversAndContract', () => {
   }
   assert.equal(groupLimit(solo, soloIds), solo.budgetMs(soloIds) + 5 * 60_000);
   assert.equal(groupLimit(lan, lanIds), lan.budgetMs(lanIds) + 5 * 60_000);
-  assert(solo.budgetMs(soloIds) <= 55 * 60_000, 'the eight solo rows fit 55 minutes');
+  assert(solo.budgetMs(soloIds) <= 55 * 60_000, 'the ten solo rows fit 55 minutes');
 });
 
 test('CampCatalog_RenderedLan_HostAndOneGuestOnly', () => {
@@ -979,7 +1015,7 @@ test('CampCatalog_RenderedLan_HostAndOneGuestOnly', () => {
   const lan = catalog.cases.filter(row => row.group === 'camp.lan');
   const required = lan.filter(row => row.status === 'required');
   const variants = lan.filter(row => row.status === 'planned');
-  assert.equal(required.length, 3);
+  assert.equal(required.length, 4);
   for (const row of required) {
     assert.deepEqual(row.roles, ['host', 'guest-1'], row.id);
     assert(!row.runGroup.endsWith('.four-player') && row.variantOf === undefined && !row.id.endsWith('.four-player'),
@@ -1003,7 +1039,7 @@ test('CampCatalog_RenderedLan_HostAndOneGuestOnly', () => {
 test('CampCatalog_RenderedSelection_OwnerAndImpact', () => {
   const catalog = loadCatalog(root);
   const required = ids(campRendered(catalog).filter(row => row.status === 'required'));
-  assert.equal(required.length, 11);
+  assert.equal(required.length, 14);
   const pick = (phase, changes) => select(catalog, {mode: 'phase-end', value: phase, changes}).selected
     .filter(row => required.includes(row.id));
   const due = pick(7, []);

@@ -437,6 +437,7 @@ public sealed class PortalBarrierTests
     public void Phase08_E011_NoPortalNoBarrier()
     {
         FoundationSession session = CampSafetyTests.Camp();
+        CampRecruitTests.Grow(session: session, count: 1, role: session.Definitions.InitialRole);
         foreach ((int index, string id) in _all.Index())
         {
             Fell(session: session, portalId: id, id: "survivor-0" + (index + 2));

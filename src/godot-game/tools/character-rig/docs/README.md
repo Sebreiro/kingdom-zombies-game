@@ -10,7 +10,7 @@ Run from the checkout root.
 node src/godot-game/tools/character-rig/generate.cjs --write
 node src/godot-game/tools/character-rig/generate.cjs --check
 node src/godot-game/tools/character-rig/generate.cjs --out <folder>
-node --test src/godot-game/tools/character-rig/generate.test.cjs
+node --test src/godot-game/tools/character-rig/generate.test.cjs src/godot-game/tools/character-rig/forage.test.cjs
 ```
 
 - `--write` writes every generated file into the game.
@@ -31,6 +31,7 @@ The output is deterministic: the same tool gives the same bytes. After `--write`
 | `game/content/packs/bodies-a.json`, `bodies-b.json`, `bodies-c.json` | The bodies: scene and sheet with hashes, height, strides, step phases, bones, layers |
 | `game/content/animation/fits-a.json` | Which rig layers show each item; the icon sheet and each item's place on it |
 | `game/content/animation/locomotion-melee.json`, `bow.json` | Clip list, tree inputs, strike styles, contact times, bow timing |
+| `game/content/packs/items-25-29.json` | The item pack of the items 25 to 29: their names, text keys and footprints, and the place of each icon on the icon sheet. It is bound by the hash of the sheet |
 
 ## Tool layout
 
@@ -58,6 +59,8 @@ The output is deterministic: the same tool gives the same bytes. After `--write`
 
 `fits-a.json` lists every item of `items.json` under `icons` with its icon key (`appearance.canonicalIcon`) and its rectangle on the sheet. The rectangle has the shape of the item's inventory footprint. The inventory, the quick slots and the camp food page read it. The older pixel atlases in `assets/equipment` stay for the inspection hub.
 
+The items 25 to 29 have no pixel atlas. Their pack `items-25-29.json` names the icon sheet as its atlas, with the width and height of the sheet, because a vector sheet has no pixel size of its own.
+
 ## Rig contract
 
 The game ([RigActor](../../../game/foundation/rig/RigActor.cs), [RigMotion](../../../game/foundation/rig/RigMotion.cs)) depends on these names. A hand-made rig that keeps them works without a code change.
@@ -74,7 +77,7 @@ Rig (Node2D)             origin at the feet, facing right; the game mirrors it f
 
 - **Size.** 128 rig pixels per world unit; the game scales the rig down. The root carries the numbers of the [metadata table](#metadata).
 - **Hands.** The logical right hand is the near arm (`Front`), the left hand the far arm (`Back`), on either facing.
-- **Equipment layers.** A layer with metadata `slot` and `item` starts hidden. The game shows the layers of what the actor wears or holds. Slots: `headwear`, `face`, `torso`, `legs`, `armor`, `gloves`, `boots`, `backpack`, `backpack-front`, `belt`, `left`, `right`, `left-arrow`, `right-arrow` (the nocked arrow), `tool` (`hammer`, `axe`), `crown` and `expression` (`blink`, `strain`, `pain`). The crown layer is named `Crown`.
+- **Equipment layers.** A layer with metadata `slot` and `item` starts hidden. The game shows the layers of what the actor wears or holds. Slots: `headwear`, `face`, `torso`, `legs`, `armor`, `gloves`, `boots`, `backpack`, `backpack-front`, `belt`, `left`, `right`, `left-arrow`, `right-arrow` (the nocked arrow), `tool` (`hammer`, `axe`), `crown` and `expression` (`blink`, `strain`, `pain`). The crown layer is named `Crown`. The hammer (IT-25) and the axe (IT-26) are also held items: in the slots `left` and `right` they use the drawings of the work tools.
 - **Pack in front.** `backpack-front` draws the pack in front of the body, with its mouth behind the near arm and its flap before it. The game shows it instead of `backpack` from `bag_front[0]` seconds of `bag_open`, through `bag_search`, until `bag_front[1]` seconds of `bag_close`. At both moments the pack passes the near side of the body.
 - **Expressions.** An `expression` layer covers the drawn face: `strain` (open mouth) for exhaustion, `pain` for a hit, `blink` for a tenth of a second now and then. Show at most one.
 - **Seeks.** The game positions every clip that shows by a seek value from the game clock. One case plays by time: the locomotion state that fades out plays on for the 0.1 seconds of its cross-fade. A body that has fallen and lies still is not animated any more.
@@ -98,7 +101,8 @@ Every body has every clip. The length is in seconds; "loop" means the last pose 
 | `bag_open`, `bag_search`, `bag_close` | 0.55, 2 loop, 0.4 | The inventory of someone with a backpack |
 | `pocket_open`, `pocket_search`, `pocket_close` | 0.55, 2 loop, 0.4 | The inventory of someone without one |
 | `hammer`, `chop` | 1, loop | One blow |
-| `carry`, `sit`, `gather` | 0.8, 4 and 2, loop | Carrying a load, sitting, picking on the ground |
+| `carry`, `sit`, `gather` | 0.8, 4 and 2, loop | Carrying a load, sitting, picking in a plant on one knee |
+| `forage` | 3, loop | Searching the ground on one knee: the near hand digs twice and drags the soil to the body, then it comes up and the head looks at what it holds |
 | `bow_<hold\|draw_1\|draw_2\|draw_3\|drawn>_<front\|back>` | 1 | Aiming from straight down to straight up. The tree blends the five stages of the draw. The arrow line runs through the host's release point, 1.6 u above the feet |
 | `flinch`, `tired`, `lean` | 0.1 | Additive poses |
 
@@ -111,6 +115,7 @@ Every body has every clip. The length is in seconds; "loop" means the last pose 
 | `steps_<gait>` | Phases of [near foot down, near foot up, far foot down, far foot up]; the footstep sounds use the first and the third |
 | `contact_punch`, `contact_thrust`, `contact_swing`, `contact_second` | The moment a blow lands, as a fraction of the strike clip |
 | `contact_hammer`, `contact_chop` | The moment a work blow lands, in seconds |
+| `contact_forage` | The two seconds of `forage` in which the near hand is lowest, in the ground. The dig sound meets them |
 | `bag_front` | [seconds of `bag_open`, seconds of `bag_close`] when the pack changes between back and front |
 | `length_<clip>` | Length of the clip in seconds |
 
@@ -124,7 +129,7 @@ Every body has every clip. The length is in seconds; "loop" means the last pose 
 | `Gait/blend_position` | 0 walk, 1 jog, 2 run |
 | `Fidget/transition_request` | `fidget_a`, `fidget_b`, `fidget_c` |
 | `Act/transition_request`, `ActSeek/seek_request`, `UpperMix/blend_amount` | Upper-body action over the legs: any strike, bag, pocket or work clip, `carry`, `reach`, `eat`, `spit`, `bow_front`, `bow_back` |
-| `Full/transition_request`, `FullSeek/seek_request`, `FullMix/blend_amount` | Whole-body action: the same clips except `carry`, and `sit`, `gather`, `death` |
+| `Full/transition_request`, `FullSeek/seek_request`, `FullMix/blend_amount` | Whole-body action: the same clips except `carry`, and `sit`, `gather`, `forage`, `death` |
 | `BowFront`, `BowBack`, `FullBowFront`, `FullBowBack` `/blend_position` | How far the bow is drawn, 0 to 1 |
 | `Lean/add_amount` | -1 braking to 1 speeding up |
 | `Tired/add_amount`, `Flinch/add_amount` | 0 to 1 |

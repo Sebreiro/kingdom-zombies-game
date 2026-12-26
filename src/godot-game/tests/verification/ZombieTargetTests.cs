@@ -1133,6 +1133,57 @@ public sealed class ZombieTargetTests
         }
     }
 
+    /// <summary>
+    /// Zombies walk past the barracks, the sawmill and the workshop, finished or not, because the rule that sends them
+    /// there is not in the game yet (specification 17.9, Zombies). An attacking zombie within reach of such a building
+    /// chooses the main building and gets no contact. A tower at the same place gives one.
+    /// </summary>
+    [Theory]
+    [InlineData("left.barracks.1", -6_700)]
+    [InlineData("right.workshop.1", 6_600)]
+    [InlineData("right.sawmill.1", 13_100)]
+    public void Contact_BarracksSawmillAndWorkshop_AreLeftAlone(string id, int at)
+    {
+        int side = Math.Sign(value: at);
+        foreach (bool completed in new[] { true, false })
+        {
+            FoundationSession session = Field(person: -30_000 * side);
+            Zombie(session: session, at: at + (500 * side));
+            Build(session: session, defenses: [new WorldDefense(id: id, contact: new WorldPoint(x: at, y: 0),
+                    completed: completed, living: true, isWall: false, health: 250, maximum: 250)]);
+            Choice(session: session).ShouldBe(expected: (RunCampSites.MainId, -side, 1350 * side));
+            Record(session: session).Mode.ShouldBe(expected: ZombieMode.Attack);
+            RunPublication root = CampSafetyTests.Root(session: session);
+            Granted(root: root).ShouldBeEmpty();
+            Granted(root: root, world: root.World.WithDefenses(defenses: [Defense(id: Tower, at: at, wall: false)]))
+                    .ShouldBe(expected: [(First, Tower)]);
+            for (int step = 0; step < 10; step++)
+            {
+                session.Step(elapsedMilliseconds: 100);
+            }
+
+            Strikes(session: session, ids: [First]).ShouldBe(expected: [0]);
+            Health(session: session, id: id).ShouldBe(expected: 250);
+        }
+    }
+
+    /// <summary>
+    /// A person inside a building is no target and takes no blow (specification 17.9, Inside a building). The same
+    /// person outside, at the same place, is both.
+    /// </summary>
+    [Fact]
+    public void Threat_PersonInsideABuilding_IsNoTarget()
+    {
+        FoundationSession session = Seen(zombie: 28_100, person: 27_000);
+        RunPublication root = CampSafetyTests.Root(session: session);
+        RunPopulation inside = Edited(root: root, id: Person, edit: row => row with { InsideId = RunCampSites.MainId });
+        Granted(root: root).ShouldBe(expected: [(First, Person)]);
+        Chosen(root: root).Campaign.Zombies.ShouldHaveSingleItem().TargetId.ShouldBe(expected: Person);
+        Granted(root: root, population: inside).ShouldBeEmpty();
+        Chosen(root: root, population: inside).Campaign.Zombies.ShouldHaveSingleItem().TargetId.ShouldBe(
+                expected: RunCampSites.MainId);
+    }
+
     /// <summary>Both limits come from the combat table. A value that is no whole number from 1 on is refused.</summary>
     [Fact]
     public void ContactLimits_Table_IsRead()

@@ -141,7 +141,9 @@ public sealed class CampOrderTests
         }
     }
 
-    /// <summary>One camp-build row per unbuilt wall or tower mirrors the handler status and price.</summary>
+    /// <summary>
+    /// One camp-build row per unbuilt wall, tower, barracks, sawmill and workshop mirrors the handler status and price.
+    /// </summary>
     [Fact]
     public void BuildEligibility_SiteRows_MirrorHandlerStatus()
     {
@@ -322,7 +324,10 @@ public sealed class CampOrderTests
         Defense(session: friendly, id: RightWall).ShouldNotBeNull().Health.ShouldBe(expected: 62.5m);
     }
 
-    /// <summary>E119: an order without a counted worker keeps its payment, order and progress.</summary>
+    /// <summary>
+    /// E119: an order without a counted worker keeps its payment, order and progress. Another job, no job, a broken
+    /// hammer, a player, danger and one subunit too far each keep a survivor from counting.
+    /// </summary>
     [Fact]
     public void Phase07_E119_WorklessOrdersKeepTheirPayment()
     {
@@ -333,6 +338,16 @@ public sealed class CampOrderTests
         {
             Work(root: root, survivor: "survivor-02", position: Relative(session: session, x: -25_000), target: Wall);
             CampSafetyTests.Survivor(root: root, id: "survivor-02")["Role"] = "gatherer";
+        }).ShouldBe(expected: 4m);
+        Idle(seed: (session, root) =>
+        {
+            Work(root: root, survivor: "survivor-02", position: Relative(session: session, x: -25_000), target: Wall);
+            CampSafetyTests.Survivor(root: root, id: "survivor-02")["Role"] = "unassigned";
+        }).ShouldBe(expected: 4m);
+        Idle(seed: (session, root) =>
+        {
+            Work(root: root, survivor: "survivor-02", position: Relative(session: session, x: -25_000), target: Wall);
+            CampCrew.Break(root: root, id: "survivor-02");
         }).ShouldBe(expected: 4m);
         Idle(seed: (session, root) => Work(root: root, survivor: SurvivorsMeleeTests.Owner,
                 position: Relative(session: session, x: -25_000), target: Wall)).ShouldBe(expected: 4m);
@@ -454,7 +469,7 @@ public sealed class CampOrderTests
 
     internal const string RightWall = "right.wall.1";
 
-    /// <summary>Gets the three unassigned NPCs that the tick tests seed as workers.</summary>
+    /// <summary>Gets the three survivors that the tick tests make workers.</summary>
     internal static ImmutableArray<string> Crew { get; } = ["survivor-02", "survivor-03", "survivor-04"];
 
     /// <summary>Edits the captured run snapshot and restores it into the same session.</summary>
@@ -532,11 +547,15 @@ public sealed class CampOrderTests
                 maximum: maximum);
     }
 
-    /// <summary>Moves a survivor and gives it one activity record of the kind on the target.</summary>
+    /// <summary>
+    /// Makes the survivor a worker with a hammer (<see cref="CampCrew.Hire"/>), because nobody else is counted for paid
+    /// work, moves it and gives it one activity record of the kind on the target.
+    /// </summary>
     internal static void Work(JsonObject root, string survivor, long position, string target,
             CampInterruption? reason = null,
             CampActivityKind kind = CampActivityKind.Building)
     {
+        CampCrew.Hire(root: root, ids: survivor);
         CampSafetyTests.Move(root: root, id: survivor, x: position);
         JsonArray activities = CampSafetyTests.Activities(root: root);
         JsonNode? previous = activities.FirstOrDefault(predicate: row => Same(
@@ -740,8 +759,15 @@ public sealed class CampOrderTests
             return null;
         }
 
-        return RunCampSites.Find(state: Root(session: session).Camp.Sites, id: id)?.Kind == SiteKind.Wall
-                ? 20 : 40;
+        return RunCampSites.Find(state: Root(session: session).Camp.Sites, id: id)?.Kind switch
+        {
+            SiteKind.Wall => 20,
+            SiteKind.Tower => 40,
+            SiteKind.Barracks => 60,
+            SiteKind.Sawmill => 50,
+            SiteKind.Workshop => 80,
+            _ => null,
+        };
     }
 
     private static CampActionStatus Expected(long contact)
