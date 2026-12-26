@@ -4,7 +4,7 @@ This page holds the runs at the end of phase 8 on the Windows development PC. Ev
 
 ## Current status
 
-**Declared, not run yet (2026-12-26).** No row of the selection has a result on this page. No game window of this phase has been opened. The first part of the checks without a window comes next, then the rows with a window, then the rest.
+**The checks before the windows are not complete yet (2026-12-26, 05:25).** 64 of the 75 rows have a pass. Four rows failed only by a time limit while another session loaded the PC; they still have to run once more alone. Seven rows wait for the lock of the desktop. One row of the campaign failed by a fault of its script; it is repaired, passes, and the repair waits for a fresh reviewer. No game window of this phase has been opened.
 
 ## Declaration
 
@@ -132,11 +132,60 @@ These rows were unsteady once. They have no excuse; the list only helps to find 
 
 ## Runs
 
-None yet.
+### Checks before the windows, first pass
+
+All on Windows, 2026-12-26, times of the PC. Commit `55d53b29a24d596110e43294fcecb0c4e39d3983`. Since the reviewed commit `115872090f98d36a011a00ff1d1e56d2da4ebf83` only `.planning/` had changed. Every run had a clean tree and no change during the run.
+
+Another session worked on the same PC the whole time: its own checks at first, and from about 04:21 its tests with game windows. From then on all runs here had a priority below normal, so that they do not disturb those windows.
+
+| Order | Run | Rows | Result | Seconds | End |
+| --- | --- | --- | --- | --- | --- |
+| A1 `--pr` | `23097b7d-cc36-4dee-a656-513bb6f87aac` | 4 | pass, 4 of 4 | 272 | 04:14 |
+| Edge checks 06, 07, 08 after the build | no run folder | — | 132, 168 and 164 | 8 | 04:14 |
+| `ArchitectureRuleTests`, `NamespaceRuleTests` | no run folder | — | pass, 18 of 18 tests | 371 | 04:21 |
+| A2 `campaign.headless` | `69ca23ec-8536-4219-8bd6-498a6996cb92` | 18 | **fail, 16 of 18** | 1,406 | 04:44 |
+| A3 `camp.headless` | `7d1d4824-3733-4e81-9cc6-ae25d61bb1e7` | 15 | **fail, 12 of 15** | 648 | 04:55 |
+| A4 `survivors.headless`, without `survivors.packaged` | `35956adb-4fa5-40f2-8388-534a34413a22` | 7 | pass, 7 of 7 | 137 | 04:57 |
+| A5 `verification.docs`, `.pins`, `.runner`, `.state`, `.engine` | `82486bf9-9f7f-4e5b-968f-727cb06091f2` | 5 | pass, 5 of 5 | 712 | 05:09 |
+| A6 `gameplay-checks` | `96629e74-4926-4c4a-9552-9612e3d444b6` | 6 | pass, 6 of 6 | 76 | 05:10 |
+| A7 `lan-checks` without the six rows that need the lock of the desktop | `814b74a1-1f45-421b-9f3e-556b9da73ec7` | 13 | pass, 13 of 13 | 120 | 05:12 |
+
+Before these runs, on `ed67abea`: `asset-bindings.cjs --check` with 180 bindings, 890 self-tests of the drivers and 280 self-tests of the tools, all passed.
+
+**Not run in this pass:** `survivors.packaged`, the five `lan-checks.network` rows and `lan-checks.runner.tracer`. They run when the other session has given the desktop free.
+
+### Failures of the first pass
+
+| Row | Message | Cause | Kind |
+| --- | --- | --- | --- |
+| `campaign.headless.retaliation` | `CAMPAIGN_RULE farSteps: no zombie without a figure was heard` | An arrow killed the runner `zombie-000004` at 43,842 ms, about 35 u from the player. It had come within 36 u at 43,427 ms, and its first step had not ended yet. The row then watched only 3 s, and the next zombie was still at 44 to 49 u | Script. Repaired, see below |
+| `campaign.headless.lan.start` | `SUBJECT_TIMEOUT input ack host fixture-step` | The host stood still for 7.5 s. The three guests, idle in the menu, stood still at the same moments: 2.5 s, then 5.3 s, then about 2 s | Load of the PC |
+| `camp.headless.walls` | `SUBJECT_TIMEOUT stand east of left.wall.1` | The game stood still again and again while the player walked, up to 2.6 s each time. One frame moves the game at most about 150 ms, so the walk needed far more real time than its limit allows | Load of the PC |
+| `camp.headless.guards` | `SUBJECT_TIMEOUT stand east of left.tower.1` | The same, with pauses of up to 5.3 s | Load of the PC |
+| `camp.headless.lan.races` | `SUBJECT_TIMEOUT guest-1 ordinary profile and menu` | The guest stood still for 8.7 s right after its start, the host for up to 3.3 s in the same span | Load of the PC |
+
+The pauses come from the times in the records of each process (`nowMilliseconds` in `frames.ndjson`). All processes of a group paused together, also those that had nothing to do. So the cause is the PC and not the game. The low priority of these runs made it worse. No limit changes. The four rows still have to run once more alone.
+
+### Checks after the repair
+
+Commit `9fc5802a`, below normal priority, beside the same session.
+
+| Rows | Run | Result | Seconds |
+| --- | --- | --- | --- |
+| `--pr` | `d4cb03c4-9a74-4bb5-961d-920cab7d01f3` | pass, 4 of 4 | 265 |
+| `campaign.headless.retaliation` | `8ad30b04-298e-498d-857c-15332b63acdc` | pass, 35.8 s for the row | 108 |
+| `campaign.headless.retaliation`, a second time, because its fault came by chance | `1569122d-a9ef-41fb-90f8-a76375b255ec` | pass, 35.6 s for the row | 114 |
+| Self-tests of the drivers | no run folder | pass, 893 of 893 | 17 |
+| `asset-bindings.cjs --check`; edge checks 06, 07, 08 | no run folder | 180; 132, 168 and 164 | 10 |
 
 ## Repairs
 
-None yet.
+| Commit | Change | Test | Review |
+| --- | --- | --- | --- |
+| `d9beeb79` | `campaign.headless.retaliation` follows the next zombie when an archer kills one before its first step ended. A zombie that comes into view without a step still fails the row. The judge `farSteps` and all limits are unchanged | Three `FollowSteps_...` self-tests in `campaign-drivers.test.cjs` | open |
+| `9fc5802a` | The summary of one test in `MenuKeyTests.cs` names the present rule of the focus. Round 7 had suggested it for the next change of code | none, only a comment | open |
+
+The repair changes one function of `campaign-headless.cjs` that only this row uses. So the 16 rows that passed in run `69ca23ec` keep their pass.
 
 ## Final run
 

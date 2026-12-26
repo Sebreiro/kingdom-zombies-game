@@ -1425,7 +1425,7 @@ Plan 08-41 asks for this check. Round 4 did it on commit `bc97a946`, with fresh 
 | Bindings (L01) | `asset-bindings.cjs --check` passed with 180 bindings |
 | Protocol | Number 5, the refused older number 4 and the discovery text `KZ5?` are unchanged. #49 brought no new message |
 
-After `bc97a946` packages 12, 13 and 14 changed code. Rounds 5, 6 and 7 read each of these repairs with every caller. Nothing outside `.planning/` changed after `115872090f98d36a011a00ff1d1e56d2da4ebf83`.
+After `bc97a946` packages 12, 13 and 14 changed code. Rounds 5, 6 and 7 read each of these repairs with every caller. The first pass of the checks in 08-42 found a fault in the script of one row. Its repair and one corrected comment (`d9beeb79` and `9fc5802a`) came after `115872090f98d36a011a00ff1d1e56d2da4ebf83`; nobody has reviewed them yet.
 
 The scope of the review grew from 457 files in round 1 to 561 files at the reviewed commit. This is the number of files outside `.planning/` that differ from the merge base.
 
@@ -1433,7 +1433,7 @@ The scope of the review grew from 457 files in round 1 to 561 files at the revie
 
 Round 7 is clean on `115872090f98d36a011a00ff1d1e56d2da4ebf83`, and every finding of rounds 1 to 6 has a result that a later round accepted. Together with B-01 that are 130 findings: 5 P1, 33 P2 and 92 P3.
 
-The review is not closed yet, so the front matter still says `in_progress`. Plan 08-40 closes it only after the checks without a window passed on the final commit. [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) declares and records these runs.
+The review is not closed yet, so the front matter still says `in_progress`. Plan 08-40 closes it only after the checks without a window passed on the final commit, and after a fresh reviewer has read the repair that these checks asked for. [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) declares and records these runs.
 
 What this review does not prove:
 
