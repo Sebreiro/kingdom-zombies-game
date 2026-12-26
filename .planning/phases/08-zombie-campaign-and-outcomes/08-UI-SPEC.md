@@ -396,7 +396,7 @@ All of it is drawn as children of the `Sky` control, behind the world, in this o
 - Sun: a 64 px disc with a 2 px rim, drawn in code because no sun picture exists. Moon: the 42 px picture at ×2.
 - Sun and moon do not move with the camera. Clouds do not drift. Hills, middle forest and near forest move with the authored factors 0.12, 0.35 and 0.7 and reach past both map ends without a gap.
 - Colour: the place in the cycle is `p × 2/3` by day and `2/3 + p × 1/3` by night. Colours blend between the five authored light keys.
-- The tint applies to the world and the backdrop. HUD, prompt, maps and cards keep full brightness. Name labels, target markers and work cues in the world also keep it.
+- The tint applies to the world and the backdrop. HUD, prompt, maps and cards keep full brightness. Name labels, target markers, work cues and the acid of spitters and bloaters in the world also keep it (U-109).
 - Without clock data the day look shows.
 - No text, bar or number belongs to the sky.
 
@@ -609,7 +609,7 @@ There is no caption system in this phase. Every sound has something visible, so 
 | Sound | Visible counterpart |
 | --- | --- |
 | Spit release and hit | Projectile and splash at the contact point |
-| Bloater burst | Burst and stain at the corpse. It is only a picture, so it shows no hazard sign |
+| Bloater burst | Burst from the middle of the body to the sides and up, never below the ground, and a stain that ends on the ground line (U-109). It is only a picture, so it shows no hazard sign |
 | Portal destruction, in hearing range only | The destruction clip. No text (U-12) |
 | Victory | Victory card |
 | Defeat | Defeat screen |

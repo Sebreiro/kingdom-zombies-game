@@ -84,11 +84,11 @@ internal static class SkyCycle
 
     /// <summary>
     /// Whether the light of the day falls on a direct child of the world. The names of the players, the marker of the
-    /// target and the flight preview of the bow stay readable at night.
+    /// target, the flight preview of the bow and the acid stay readable at night.
     /// </summary>
     internal static bool Tinted(string node)
     {
-        return node is not ("Player" or "NearbySelection" or "ArrowPreview")
+        return node is not ("Player" or "NearbySelection" or "ArrowPreview" or "CampaignEffects")
                 && !node.StartsWith(value: "Actor_", comparisonType: StringComparison.Ordinal);
     }
 

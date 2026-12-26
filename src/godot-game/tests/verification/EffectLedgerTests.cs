@@ -199,20 +199,83 @@ public sealed class EffectLedgerTests
         Show(frame: Frame(elapsed: 1239, impacts: [Impact(id: 4, time: 1000)])).ShouldHaveSingleItem();
     }
 
-    /// <summary>A burst starts at the body on the ground, grows for 600 ms to the radius and gets thinner.</summary>
+    /// <summary>
+    /// A burst belongs to the place of the body on the ground and grows for 600 ms to the radius. It keeps its opacity
+    /// for 400 ms and is gone 200 ms later.
+    /// </summary>
     [Fact]
     public void Burst_AgeSteps_ShowsFor600Milliseconds()
     {
-        EffectPicture?[] steps = [.. new[] { 4999L, 5000, 5300, 5599, 5600 }.Select(selector: elapsed =>
+        EffectPicture?[] steps = [.. new[] { 4999L, 5000, 5300, 5599, 5600, 5400, 5500 }.Select(selector: elapsed =>
                 Of(kind: EffectKind.Burst, frame: Frame(elapsed: elapsed, corpses: [Body()])))];
         steps[0].ShouldBeNull();
         (steps[1]?.Progress, steps[1]?.Alpha, steps[1]?.Frame).ShouldBe(expected: (0, 0.8, 0));
-        (steps[2]?.Progress, steps[2]?.Alpha, steps[2]?.Frame).ShouldBe(expected: (0.5, 0.4, 4));
+        (steps[2]?.Progress, steps[2]?.Alpha, steps[2]?.Frame).ShouldBe(expected: (0.5, 0.8, 4));
         steps[3].ShouldNotBeNull().Progress.ShouldBe(expected: 599 / 600.0, tolerance: 1e-9);
         steps[4].ShouldBeNull();
+        steps[5].ShouldNotBeNull().Alpha.ShouldBe(expected: 0.8, tolerance: 1e-9);
+        steps[6].ShouldNotBeNull().Alpha.ShouldBe(expected: 0.4, tolerance: 1e-9);
         EffectPicture picture = Of(kind: EffectKind.Burst, frame: Frame(elapsed: 5000, corpses: [Body()]))
                 .ShouldNotBeNull();
         (picture.Id, picture.X, picture.Y, picture.Radius).ShouldBe(expected: ("corpse-1", 40_000, 100, 48));
+    }
+
+    /// <summary>
+    /// The pieces start together in the middle of the body and fly to the sides and up. The whole picture of each one
+    /// stays above the ground, also with another radius.
+    /// </summary>
+    [Fact]
+    public void Burst_Pieces_StayAboveTheGround()
+    {
+        int[] all = [.. Enumerable.Range(start: 0, count: EffectLedger.BurstPieces)];
+        all.Select(selector: index => EffectLedger.Piece(index: index, progress: 0, radius: 48)).Distinct().Count()
+                .ShouldBe(expected: 1);
+        EffectLedger.Piece(index: 0, progress: 0, radius: 48).y.ShouldBeInRange(from: 15, to: 25);
+        foreach (double radius in new[] { 0, 16, 48, 200.0 })
+        {
+            for (int step = 0; step <= 20; step++)
+            {
+                (double x, double y)[] places = [.. all.Select(selector: index => EffectLedger.Piece(index: index,
+                        progress: step / 20.0, radius: radius))];
+                places.Min(selector: place => place.y - (EffectLedger.SplashSize / 2.0)).ShouldBeGreaterThanOrEqualTo(
+                        expected: 0);
+                places.Max(selector: place => Math.Abs(value: place.x)).ShouldBe(expected: radius * step / 20,
+                        tolerance: 1e-9);
+                places.Sum(selector: place => place.x).ShouldBe(expected: 0, tolerance: 1e-9);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The visible part of a stain ends on the ground. The number follows the packed picture, whose last rows are
+    /// empty, and every splash is as large as the rule of the pieces says.
+    /// </summary>
+    [Fact]
+    public void Stain_VisiblePart_EndsOnTheGround()
+    {
+        using var pack = JsonDocument.Parse(utf8Json: Content(path: "content/packs/effects-portals.json"));
+        JsonElement root = pack.RootElement;
+        int[] Rect(string? key)
+        {
+            JsonElement part = root.GetProperty(propertyName: "parts").EnumerateArray().Single(predicate: row =>
+                    row.GetProperty(propertyName: "key").ValueEquals(text: key));
+            return [.. part.GetProperty(propertyName: "atlasRect").EnumerateArray().Select(selector: number =>
+                    number.GetInt32())];
+        }
+
+        foreach (JsonElement key in root.GetProperty(propertyName: "splashFrames").EnumerateArray())
+        {
+            Rect(key: key.GetString())[2..].ShouldBe(expected: [EffectLedger.SplashSize, EffectLedger.SplashSize]);
+        }
+
+        int[] stain = Rect(key: root.GetProperty(propertyName: "effects").EnumerateArray().Single(predicate: row =>
+                row.GetProperty(propertyName: "id").ValueEquals(text: "bloater.stain")).GetProperty(
+                        propertyName: "part").GetString());
+        (int width, byte[] rows) = PlantArtTests.Atlas(path: "effects/effects.png");
+        int last = Enumerable.Range(start: 0, count: stain[3]).Last(predicate: y => Enumerable.Range(start: 0,
+                count: stain[2]).Any(predicate: x => rows[((((stain[1] + y) * width) + stain[0] + x) * 4) + 3] > 0));
+        double below = EffectLedger.StainHeight * (((last + 1) / (double)stain[3]) - 0.5);
+        below.ShouldBe(expected: EffectLedger.StainRise, tolerance: 1e-9);
     }
 
     /// <summary>A stain is half transparent for 17 s and then fades evenly until it is gone at 20 s.</summary>

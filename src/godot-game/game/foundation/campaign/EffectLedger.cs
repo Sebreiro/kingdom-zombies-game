@@ -29,8 +29,23 @@ internal static class EffectLedger
     /// <summary>How long a stain fades at the end of its lifetime.</summary>
     internal const double FadeMilliseconds = 3000;
 
-    /// <summary>How opaque a burst is when it starts.</summary>
+    /// <summary>How opaque a burst is until its last third, in which it fades.</summary>
     internal const double BurstAlpha = 0.8;
+
+    /// <summary>How many splashes fly out of a dead bloater.</summary>
+    internal const int BurstPieces = 6;
+
+    /// <summary>The width and the height of one picture of a splash, in pixels of the world.</summary>
+    internal const int SplashSize = 20;
+
+    /// <summary>The height of a stain in pixels of the world.</summary>
+    internal const double StainHeight = 12;
+
+    /// <summary>
+    /// How far the middle of a stain is above the ground in pixels of the world. The lowest fifth of its picture is
+    /// empty, so its visible part ends exactly on the ground.
+    /// </summary>
+    internal const double StainRise = StainHeight * 0.3;
 
     /// <summary>How opaque a stain is until it fades.</summary>
     internal const double StainAlpha = 0.5;
@@ -56,6 +71,19 @@ internal static class EffectLedger
         JsonElement bloater = zombies.GetProperty(propertyName: "bloater");
         return (Positive(section: bloater, field: "lifetimeSeconds") * 1000,
                 Positive(section: bloater, field: "radiusUnits"));
+    }
+
+    /// <summary>
+    /// Gets how far the middle of a piece of a burst is from the feet of the body, to the right and up, in pixels of
+    /// the world. The pieces leave the middle of the body in a half circle, the first to the right and the last to the
+    /// left, so no picture reaches below the ground.
+    /// </summary>
+    internal static (double x, double y) Piece(int index, double progress, double radius)
+    {
+        double angle = Math.PI * index / (BurstPieces - 1);
+        double way = radius * progress;
+        return (Math.Cos(d: angle) * way, Math.Max(val1: SplashSize / 2.0, val2: BodyMiddle + (Math.Sin(a: angle)
+                * way)));
     }
 
     /// <summary>Gets what can have a picture in the drawn state. A row with a broken number is left out.</summary>
@@ -91,6 +119,9 @@ internal static class EffectLedger
                 .ThenBy(keySelector: source => source.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: source => Draw(source: source, elapsed: elapsed, stain: stain))];
     }
+
+    /// <summary>The height of the middle of a standing bloater in pixels of the world.</summary>
+    private const double BodyMiddle = 20;
 
     /// <summary>
     /// Keeps the decoration within its limits. Of two at the same distance the younger one stays, and of two that
@@ -199,7 +230,7 @@ internal static class EffectLedger
             },
             EffectKind.Burst => picture with
             {
-                Alpha = BurstAlpha * (1 - picture.Progress),
+                Alpha = BurstAlpha * Math.Min(val1: 1, val2: 3 * (1 - picture.Progress)),
                 Radius = stain.radius * FoundationSpectator.PixelsPerUnit,
             },
             EffectKind.Stain => picture with

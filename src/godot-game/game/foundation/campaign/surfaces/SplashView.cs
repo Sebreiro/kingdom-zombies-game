@@ -103,10 +103,6 @@ internal sealed class SplashView : IDisposable
     /// <summary>How far the head of the drop lies below the middle of its picture, in pixels.</summary>
     private const float DropHead = 5;
 
-    /// <summary>How many splashes fly out of a dead bloater, evenly around it.</summary>
-    private const int BurstPieces = 6;
-    private const float StainHeight = 12;
-
     /// <summary>
     /// Gives the picture its packed colour. The picture of the spit is purple, so multiplying it by the green colour
     /// would show a nearly black drop.
@@ -198,7 +194,7 @@ internal sealed class SplashView : IDisposable
         if (kind is EffectKind.Burst)
         {
             var burst = new Node2D { ZIndex = AirZ };
-            for (int index = 0; index < BurstPieces; index++)
+            for (int index = 0; index < EffectLedger.BurstPieces; index++)
             {
                 burst.AddChild(node: Sprite(part: _splashParts[index: 0]));
             }
@@ -239,8 +235,9 @@ internal sealed class SplashView : IDisposable
             foreach (Sprite2D piece in node.GetChildren().OfType<Sprite2D>())
             {
                 piece.Texture = _splashParts[index: picture.Frame];
-                piece.Position = Vector2.Right.Rotated(angle: MathF.Tau * piece.GetIndex() / BurstPieces)
-                        * (float)(picture.Radius * picture.Progress);
+                (double x, double y) = EffectLedger.Piece(index: piece.GetIndex(), progress: picture.Progress,
+                        radius: picture.Radius);
+                piece.Position = new Vector2(x: (float)x, y: (float)-y);
             }
         }
         else if (node is Sprite2D sprite)
@@ -253,7 +250,9 @@ internal sealed class SplashView : IDisposable
                     break;
                 case EffectKind.Stain:
                     sprite.Modulate = new Color(c: _stainColor, a: alpha);
-                    sprite.Scale = new Vector2(x: (float)picture.Radius * 2, y: StainHeight) / _stainPart.GetSize();
+                    sprite.Position += Vector2.Up * (float)EffectLedger.StainRise;
+                    sprite.Scale = new Vector2(x: (float)picture.Radius * 2, y: (float)EffectLedger.StainHeight)
+                            / _stainPart.GetSize();
                     break;
                 default:
                     sprite.Modulate = new Color(c: _splashColor, a: alpha);
