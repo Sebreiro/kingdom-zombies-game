@@ -17,25 +17,66 @@ namespace KingdomZombies.Verification.Tests;
 [Trait("Tier", "1")]
 public sealed class SurvivorsInventoryClickTests
 {
-    /// <summary>A plain click opens any container and consumes only own food, nothing else.</summary>
+    /// <summary>A plain double click opens any container and consumes only own food, nothing else.</summary>
     [Fact]
-    public void Click_PlainPress_OpensContainersAndConsumesOwnFood()
+    public void Click_PlainDoubleClick_OpensContainersAndConsumesOwnFood()
     {
         const InventoryModelItemPressBranch Plain = InventoryModelItemPressBranch.Drag;
         InventoryModelItem bag = Item(storage: 4);
-        InventoryInputRules.Click(item: bag, external: false, branch: Plain)
+        InventoryInputRules.Click(item: bag, external: false, branch: Plain, doubled: true)
                 .ShouldBe(expected: InventoryModelItemClickAction.Open);
-        InventoryInputRules.Click(item: bag, external: true, branch: Plain)
+        InventoryInputRules.Click(item: bag, external: true, branch: Plain, doubled: true)
                 .ShouldBe(expected: InventoryModelItemClickAction.Open);
-        InventoryInputRules.Click(item: Item(food: true), external: false, branch: Plain)
+        InventoryInputRules.Click(item: Item(food: true), external: false, branch: Plain, doubled: true)
                 .ShouldBe(expected: InventoryModelItemClickAction.Consume);
-        InventoryInputRules.Click(item: Item(food: true), external: true, branch: Plain)
+        InventoryInputRules.Click(item: Item(food: true), external: true, branch: Plain, doubled: true)
                 .ShouldBe(expected: InventoryModelItemClickAction.None);
-        InventoryInputRules.Click(item: Item(), external: false, branch: Plain)
+        InventoryInputRules.Click(item: Item(), external: false, branch: Plain, doubled: true)
                 .ShouldBe(expected: InventoryModelItemClickAction.None);
     }
 
-    /// <summary>No other press opens or consumes; only a Ctrl press that moved nothing reports its reason.</summary>
+    /// <summary>A single plain click does nothing, on a container and on food alike.</summary>
+    [Fact]
+    public void Click_PlainSingleClick_DoesNothing()
+    {
+        foreach (InventoryModelItem item in (InventoryModelItem[])[Item(storage: 4), Item(food: true), Item()])
+        {
+            foreach (bool external in (bool[])[false, true])
+            {
+                InventoryInputRules.Click(item: item, external: external, branch: InventoryModelItemPressBranch.Drag,
+                        doubled: false).ShouldBe(expected: InventoryModelItemClickAction.None);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The second press completes a double click only when the system reports one and the press just before it was a
+    /// plain click on the same item: no drag, no Ctrl or Shift press and no click on another item.
+    /// </summary>
+    [Fact]
+    public void Doubled_PressBefore_MustBePlainClickOnSameItem()
+    {
+        InventoryModelItemPress first = Press();
+        first.Branch.ShouldBe(expected: InventoryModelItemPressBranch.Drag);
+        InventoryModelItemClick click = Clicked(sequence: first.Sequence);
+        InventoryInputRules.Doubled(flagged: true, item: 25, previous: first, click: click).ShouldBeTrue();
+        InventoryInputRules.Doubled(flagged: false, item: 25, previous: first, click: click).ShouldBeFalse();
+        InventoryInputRules.Doubled(flagged: true, item: 26, previous: first, click: click).ShouldBeFalse();
+        InventoryInputRules.Doubled(flagged: true, item: 25, previous: null, click: null).ShouldBeFalse();
+        InventoryInputRules.Doubled(flagged: true, item: 25, previous: first, click: null).ShouldBeFalse();
+        InventoryInputRules.Doubled(flagged: true, item: 25, previous: first,
+                click: Clicked(sequence: first.Sequence - 1)).ShouldBeFalse();
+        foreach (InventoryModelItemPress other in (InventoryModelItemPress[])[first with { CtrlHeld = true },
+            first with { ShiftHeld = true }, first with { Right = true }, first with { Pending = 7 }])
+        {
+            InventoryInputRules.Doubled(flagged: true, item: 25, previous: other, click: click).ShouldBeFalse();
+        }
+    }
+
+    /// <summary>
+    /// No other press opens or consumes, not even a double click; a Ctrl press that moved nothing reports its reason at
+    /// every click.
+    /// </summary>
     [Fact]
     public void Click_ModifiedPress_NeverOpensOrConsumes()
     {
@@ -44,10 +85,13 @@ public sealed class SurvivorsInventoryClickTests
         {
             InventoryModelItemClickAction expected = branch is InventoryModelItemPressBranch.NoMove
                     ? InventoryModelItemClickAction.NoMove : InventoryModelItemClickAction.None;
-            InventoryInputRules.Click(item: Item(storage: 4), external: false, branch: branch)
-                    .ShouldBe(expected: expected);
-            InventoryInputRules.Click(item: Item(food: true), external: false, branch: branch)
-                    .ShouldBe(expected: expected);
+            foreach (bool doubled in (bool[])[false, true])
+            {
+                InventoryInputRules.Click(item: Item(storage: 4), external: false, branch: branch, doubled: doubled)
+                        .ShouldBe(expected: expected);
+                InventoryInputRules.Click(item: Item(food: true), external: false, branch: branch, doubled: doubled)
+                        .ShouldBe(expected: expected);
+            }
         }
     }
 
@@ -135,6 +179,18 @@ public sealed class SurvivorsInventoryClickTests
                 maxStack: 5, weight: 1, condition: null, maximumCondition: null, width: 1, height: 1,
                 storageWidth: storage, storageHeight: storage, equipmentSlot: slot, food: food, rotatable: false,
                 location: new InventoryModelLocation(kind: "container", gridId: 7, x: 0, y: 0));
+    }
+
+    private static InventoryModelItemPress Press()
+    {
+        return new InventoryModelItemPress(sequence: 6, item: 25, external: false, right: false, ctrlFlag: false,
+                ctrlHeld: false, shiftFlag: false, shiftHeld: false, drawnToken: 0, externalToken: null, pending: null,
+                externalPending: false, externalKind: null, freeSlot: null, equipped: false, doubled: false);
+    }
+
+    private static InventoryModelItemClick Clicked(long sequence)
+    {
+        return new InventoryModelItemClick(sequence: sequence, item: 25, action: InventoryModelItemClickAction.None);
     }
 
     private static string Submit(FoundationSession session, long sequence, InventoryModelCommand command)

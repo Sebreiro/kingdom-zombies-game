@@ -195,10 +195,11 @@ public sealed class ControlBindingsTests
         World(bindings: one).ShouldBe(expected: "Move right: D. Esc: Menu.");
         World(bindings: one.Clear(action: ControlAction.MoveRight, field: ControlField.Primary)).ShouldBe(
                 expected: "Esc: Menu.");
-        ControlCopy.Inventory(quickMove: "Ctrl", split: "Shift", rotate: "R").ShouldBe(expected: [("Click", "Use"),
-            ("Ctrl + click", "Move"), ("Right click", "Menu"), ("Shift + drag", "Split"), ("R", "Rotate")]);
-        ControlCopy.Inventory(quickMove: null, split: null, rotate: null).ShouldBe(expected: [("Click", "Use"),
-            ("Right click", "Menu")]);
+        ControlCopy.Inventory(quickMove: "Ctrl", split: "Shift", rotate: "R").ShouldBe(expected: [
+            ("Double click", "Use"), ("Ctrl+click", "Move"), ("Right click", "Menu"), ("Shift+drag", "Split"),
+            ("R", "Rotate")]);
+        ControlCopy.Inventory(quickMove: null, split: null, rotate: null).ShouldBe(expected: [
+            ("Double click", "Use"), ("Right click", "Menu")]);
         ControlCopy.OpenInventory(button: "I").ShouldBe(expected: "Open inventory (I)");
         ControlCopy.OpenInventory(button: null).ShouldBe(expected: "Open inventory");
     }
