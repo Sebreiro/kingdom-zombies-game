@@ -161,7 +161,7 @@ Every string below is a row in [en.json](../../../src/godot-game/game/content/te
 | `camp.clock.night` | Day {day} · Night · Stage {stage} | Changed |
 | `campaign.clock.night-close` | Day {day} · Night is close · Stage {stage} | New, last 30 s of daylight |
 | `campaign.hud.close-map-first` | Close the map first (M). | Tooltip and description of the disabled **Open inventory** |
-| in code | Move: A / D or arrows. M: Map. Esc: Menu. | One line for every role. Replaces the delivered line (UA-7) |
+| in code | Move: A / D or arrows. M: Map. Esc: Menu. | One line for every role. Replaces the delivered line (UA-7). A no-break space stands inside each of "M: Map." and "Esc: Menu.", so the text never breaks between a key and its action |
 
 ### Map
 

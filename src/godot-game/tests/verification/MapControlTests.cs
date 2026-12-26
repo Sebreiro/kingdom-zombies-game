@@ -97,13 +97,25 @@ public sealed class MapControlTests
         const string Move = "Move: A / D. ";
         ControlBindings shorter = ControlBindings.Defaults.Clear(action: ControlAction.MoveLeft,
                 field: ControlField.Secondary).Clear(action: ControlAction.MoveRight, field: ControlField.Secondary);
-        Hint(bindings: shorter).ShouldBe(expected: Move + "M: Map. Esc: Menu.");
+        Hint(bindings: shorter).ShouldBe(expected: Move + "M:\u00A0Map. Esc:\u00A0Menu.");
         Hint(bindings: shorter.Assign(action: ControlAction.Map, field: ControlField.Primary, code: 75).bindings)
-                .ShouldBe(expected: Move + "K: Map. Esc: Menu.");
+                .ShouldBe(expected: Move + "K:\u00A0Map. Esc:\u00A0Menu.");
         ControlBindings none = shorter.Clear(action: ControlAction.Map, field: ControlField.Primary);
-        Hint(bindings: none).ShouldBe(expected: Move + "Esc: Menu.");
+        Hint(bindings: none).ShouldBe(expected: Move + "Esc:\u00A0Menu.");
         Hint(bindings: none.Assign(action: ControlAction.Map, field: ControlField.Secondary, code: 75).bindings)
-                .ShouldBe(expected: Move + "K: Map. Esc: Menu.");
+                .ShouldBe(expected: Move + "K:\u00A0Map. Esc:\u00A0Menu.");
+    }
+
+    /// <summary>
+    /// The label breaks its text at plain spaces, so a button and what it does have none between them, also when the
+    /// name of the button has several words. Between two pairs the line may break.
+    /// </summary>
+    [Fact]
+    public void Hint_ButtonWithWords_StaysBesideItsAction()
+    {
+        string hint = ControlCopy.World(bindings: ControlBindings.Defaults, name: code => code == 'M' ? "Middle mouse"
+                : "Key " + code);
+        hint.Split(separator: ' ')[^2..].ShouldBe(expected: ["Middle\u00A0mouse:\u00A0Map.", "Esc:\u00A0Menu."]);
     }
 
     /// <summary>

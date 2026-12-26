@@ -80,12 +80,13 @@ internal static class ControlCopy
 
     /// <summary>
     /// Gets the hint of the world. Buttons in the same field of both directions are named as a pair; when a field has a
-    /// button for only one direction, each direction has its own list. The map follows with its first button.
+    /// button for only one direction, each direction has its own list. The map follows with its first button. A line
+    /// never breaks between a button and what it does.
     /// </summary>
     internal static string World(ControlBindings bindings, Func<int, string> name)
     {
-        string end = (bindings.Of(action: ControlAction.Map).First is { } map ? name(arg: map) + ": Map. " : "")
-                + "Esc: Menu.";
+        string end = (bindings.Of(action: ControlAction.Map).First is { } map ? Pair(button: name(arg: map),
+                text: "Map.") + " " : "") + Pair(button: "Esc", text: "Menu.");
         ControlBinding left = bindings.Of(action: ControlAction.MoveLeft);
         ControlBinding right = bindings.Of(action: ControlAction.MoveRight);
         if (left.Primary.HasValue != right.Primary.HasValue || left.Secondary.HasValue != right.Secondary.HasValue)
@@ -149,6 +150,15 @@ internal static class ControlCopy
         }
 
         return text;
+    }
+
+    /// <summary>Keeps two words on one line. A label breaks its text at every plain space.</summary>
+    private const char NoBreak = '\u00A0';
+
+    /// <summary>Gets a button and what it does as one piece, also when the name of the button has spaces.</summary>
+    private static string Pair(string button, string text)
+    {
+        return (button + ": " + text).Replace(oldChar: ' ', newChar: NoBreak);
     }
 
     private static string Brackets(string? button)
