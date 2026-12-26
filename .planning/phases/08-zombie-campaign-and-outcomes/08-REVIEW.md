@@ -1,17 +1,17 @@
 ---
 phase: 08-zombie-campaign-and-outcomes
-status: open
+status: clean
 depth: deep
-revision: a78d3d1e57095fe8613f6a1681e3a7fcdc2174c7
+revision: bc631855b4e9fb8fbe8254bc50c3c64ff57706c0
 base_revision: cf1eecf0060a292945feb90b9fd57b90cee6e2ad
 reviewer: fresh gsd-code-reviewer agents, one per lane
-rounds: 11
-files_reviewed: 561
+rounds: 13
+files_reviewed: 574
 ---
 
 # Phase 8: code review
 
-Eleven rounds are done; round 11 left two findings, and package 19 repairs them. Round 7 found nothing in the game on `115872090f98d36a011a00ff1d1e56d2da4ebf83`. Rounds 8 and 9 read what came after it, only a test script and one comment, and round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all window rows ran once, and package 16 repaired what they and their pictures showed. Round 4 is also the check of the merge and the bindings that plan 08-41 asks for (U-103). The review is open again; see the [verdict](#verdict).
+Thirteen rounds are done, and round 13 is clean on the commit in `revision`. Round 7 found nothing in the game on `115872090f98d36a011a00ff1d1e56d2da4ebf83`. Rounds 8 and 9 read what came after it, only a test script and one comment, and round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all window rows ran once, and package 16 repaired what they and their pictures showed. Round 4 is also the check of the merge and the bindings that plan 08-41 asks for (U-103). The review is closed; see the [verdict](#verdict).
 
 ## Baseline
 
@@ -1453,8 +1453,22 @@ The complete answers stand in [08-REVIEW-ROUND-11](08-REVIEW-ROUND-11.md). **Res
 | --- | --- | --- | --- | --- |
 | R11-L01-01 | P2 | The only picture of a damaged portal at night was taken while the portal still flashes from the hit | 18 | Fixed, `44ad53c9`: 600 to 1,900 ms after the hit, and a judge refuses other times. Lane L02 accepted it |
 | R11-L01-02 | P3 | A slow judge ran between two timed pictures of the destruction | 18 | Fixed, `ec49a851`. Lane L02 accepted it |
-| R11-L02-01 | P2 | The new judge wants the sum of one side to stay the same, but the game moves free warriors between the sides every 20 s, so a correct game can fail | 19 | open |
-| R11-L02-02 | P3 | A guest whose connection stalls after his recall can read the old message above the next squad of another player | 19 | open |
+| R11-L02-01 | P2 | The new judge wants the sum of one side to stay the same, but the game moves free warriors between the sides every 20 s, so a correct game can fail | 19 | Fixed, `dc547de7` and `5d952ab5`: the judge compares stationed, out and on the way of both sides with the living warriors of the same world. Round 12 accepted it after a replay over all recorded worlds |
+| R11-L02-02 | P3 | A guest whose connection stalls after his recall can read the old message above the next squad of another player | 19 | Fixed, `f0749172`: no message about a recall when the newest order is another one. Round 12 accepted it |
+
+### Round 12
+
+Commit `da09c90a`. Scope: package 19 (`dc547de7` to `da09c90a`): both findings of round 11, a race in the script of `survivors.lan.conflicts` that the session of pull request #44 saw, and the stones on the portal page of the inspection hub. One fresh reviewer, by U-105.
+
+The complete answer stands in [08-REVIEW-ROUND-12](08-REVIEW-ROUND-12.md). **Results of round 11:** accepted. The repairs of the race and of the hub are right. **New findings:** 1, P3, older than the package and only in the developer view.
+
+| Finding | Severity | Subject | Package | Result |
+| --- | --- | --- | --- | --- |
+| R12-L01-01 | P3 | On the portal page of the inspection hub the breaking portal hangs in the air beside its place | 20 | Fixed, `bc631855`: the page asks the same rule as the game. Round 13 accepted it |
+
+### Round 13
+
+Commit `bc631855`. Scope: package 20 (`bc631855`) with everything it touches. One fresh reviewer, by U-105. **Clean.** The complete answer stands in [08-REVIEW-ROUND-13](08-REVIEW-ROUND-13.md). **New findings:** 0.
 
 ## Check of the merge and the bindings
 
@@ -1472,13 +1486,13 @@ Plan 08-41 asks for this check. Round 4 did it on commit `bc97a946`, with fresh 
 
 After `bc97a946` packages 12, 13 and 14 changed code. Rounds 5, 6 and 7 read each of these repairs with every caller. The first pass of the checks in 08-42 found a fault in the script of one row. Its repair and one corrected comment (`d9beeb79` and `9fc5802a`) came after `115872090f98d36a011a00ff1d1e56d2da4ebf83`; round 8 read them and found R8-L01-01. Round 9 read its repair, package 15 (`180e1891` and `676c4def`), and is clean.
 
-The scope of the review grew from 457 files in round 1 to 561 files at the reviewed commit. This is the number of files outside `.planning/` that differ from the merge base.
+The scope of the review grew from 457 files in round 1 to 574 files at the reviewed commit. This is the number of files outside `.planning/` that differ from the merge base.
 
 ## Verdict
 
 Round 7 is clean on `115872090f98d36a011a00ff1d1e56d2da4ebf83`, and every finding of rounds 1 to 6 has a result that a later round accepted. Round 8 found one more fault, in a test script. Package 15 repairs it, and round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Together with B-01 that are 131 findings: 5 P1, 34 P2 and 92 P3.
 
-**The review was closed on 2026-12-26 at round 9 and is open again since round 10**, because the window rows led to changes of code. Until then no finding was open. Every check without a window that belongs before the window rows has a pass on the reviewed code; [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) records each run, also the failed ones, and says which commit it used. The content cases and the complete `verification.rules` run once more after the window rows. If one of them or a window row asks for a change of code, a fresh reviewer reads that change.
+**The review was closed on 2026-12-26 at round 9. The window rows led to changes of code, so rounds 10 to 13 followed, and it is closed again: clean.** They brought 12 more findings, 2 P2 and 10 P3, so the sum is 143: 5 P1, 36 P2 and 102 P3. No finding is open. Every check without a window that belongs before the window rows has a pass on the reviewed code; [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) records each run, also the failed ones, and says which commit it used. The content cases and the complete `verification.rules` run once more after the window rows. If one of them or a window row asks for a change of code, a fresh reviewer reads that change.
 
 What this review does not prove:
 

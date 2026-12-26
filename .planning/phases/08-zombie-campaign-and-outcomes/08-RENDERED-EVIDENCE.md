@@ -4,7 +4,7 @@ This page holds the runs at the end of phase 8 on the Windows development PC. Ev
 
 ## Current status
 
-**The checks before the windows are complete (2026-12-26): each of the 75 rows has a pass on the reviewed code.** Five of them failed first. One had a fault in its script; it is repaired and reviewed. Four failed by a time limit while another session loaded the PC, and passed alone later. The review is closed: round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. The 85 rows with a window and the 17 rows after them have not run yet. No game window of this phase has been opened.
+**The checks before the windows are complete (2026-12-26): each of the 75 rows has a pass on the reviewed code.** Five of them failed first. One had a fault in its script; it is repaired and reviewed. Four failed by a time limit while another session loaded the PC, and passed alone later. The review is closed: round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all 85 rows with a window ran once: 83 passed at once, one passed when it was repeated alone, and one had a fault in its script. The pictures showed faults that no judge caught. Packages 16 to 20 repaired all of this, and rounds 10 to 13 reviewed it; round 13 is clean on `bc631855`. Because game code changed, the complete selection runs again on the commit with that record.
 
 ## Declaration
 
@@ -212,6 +212,40 @@ git diff --name-only 55d53b29..HEAD -- . ':(exclude).planning'
 git diff --name-only 9e3b815b..HEAD -- . ':(exclude).planning'
 ```
 
+### Rows with a window, first pass
+
+All on `420ea24852c0046c314188d4970851150d8e807a` (reviewed revision `9e3b815b`), on 2026-12-26 from 06:38 to 08:37. The other session that shares the desktop had agreed beforehand.
+
+| Run | Rows | ID | Result | Time |
+| --- | --- | --- | --- | --- |
+| 1 | `campaign.solo.map` | `f08be75d` | 1 of 1 | 91 s |
+| 2 | `campaign.inspection` | `ee529da2` | 11 of 11. A first start (`5d344f33`) was refused before a window opened: `EVIDENCE_SOURCE_DRIFT`, one driver file had other line ends on disk than in the commit | 14.5 min |
+| 3 | `campaign.solo` | `5e347262` | 6 of 6 | 445 s |
+| 4 | `campaign.lan` | `10790e6e` | 3 of 3 | 410 s |
+| 5 | `camp.solo` | `8a3e9e14` | **7 of 8**, red: `camp.solo.repairs` | 314 s |
+| 6 | `camp.lan`, `survivors.solo`, `survivors.lan` | `1a1f52a4` | 12 of 12 | 260 s |
+| 7 | `camp.inspection` | `db1b4a14` | 6 of 6 | 584 s |
+| 8 | `gameplay-checks.rendered`, `lan-checks.rendered`, hub | `cbbe57c1` | **19 of 20**, red: `asset-pipeline.rendered.hub-navigation` | 786 s |
+| 8, repeat | hub alone | `ea708824` | 1 of 1, 15 of 15 stations | 227 s |
+| 9 | `survivors.inspection` in three calls | `697ccf1a`, `c2e93e49`, `449cffaa` | 4 of 4, 6 of 6, 8 of 8 | 1,186, 461 and 687 s |
+| Measurement | `campaign.solo.night` with fast frames, no credit | `7238167b` | 1 of 1 | 190 s |
+
+- `camp.solo.repairs`, `CAMP_WAIT arrow impact on right.wall.1`: fault of the script, older than this phase. It asked for the next arrow after 1,084 ms; the bow needs 1,200 ms; it did not read the refusal.
+- `hub-navigation`, `RENDERED_HELPER_DEADLINE`: the 180 s of the row also held the copy, the import and the build (96 s), and other programs worked beside it. The repeat needed 168.5 s, so the limit was too narrow in any case.
+
+**What the pictures showed, although the rows passed.** Two agents looked at them, the second one at full size: the hint and the player list lay behind portals and trees; a portal broke with a jump, and its stones lay in the earth; the burst of a bloater flew into the earth; the banner of the rally stood behind a tree; the prompt counted the warriors of a returning squad wrongly and said "1 archers"; sun and moon stood in front of the clouds; the hint broke between a key and its action; a name label shone through the open map; a label stood without a body for a moment after joining; messages of the hub covered its title. Older faults that `dev` has too are filed as #52 and #53 (U-112).
+
+### Second pass, declared before it starts
+
+| Point | Value |
+| --- | --- |
+| Reviewed revision | `bc631855`, clean in round 13 |
+| Tested commit | The commit that adds this section |
+| Rows | The complete selection again, because packages 16 to 20 changed game code that nearly every row draws. It has 183 rows now, 98 without a window and the same 85 with one. New since the first declaration, by changed inputs of the inspection hub: `asset-pipeline.layouts.camp`, `.layouts.map-warnings`, `.world.map`, `.world.effects`, `.world.inspector` and `.world.replacement`. `.content.census` runs too, as plan 08-41 asks |
+| Order | `basic.strict-build`, `basic.headless` and the rows of `campaign.headless` about rally, return and defeat; then all 85 rows with a window, the campaign first; then every other row without a window, `verification.rules` last |
+| New pictures | The controls page, the pointer at the victory card, the flash of a hit, a portal of the left side from the first hit to the ruin, a damaged portal at night, the refusal in the notice slot |
+| Rule for a repeat | As before: once, alone, only for a proved cause in the environment. Both results stay here |
+
 ## Repairs
 
 | Commit | Change | Test | Review |
@@ -220,8 +254,13 @@ git diff --name-only 9e3b815b..HEAD -- . ':(exclude).planning'
 | `9fc5802a` | The summary of one test in `MenuKeyTests.cs` names the present rule of the focus. Round 7 had suggested it for the next change of code | none, only a comment | round 8: accepted |
 | `180e1891` | R8-L01-01: the wait of the same row ends also with a step or with the time, begins at 38 u and counts both sides. `farSteps` names a zombie that comes near without a step | `FollowSteps_...` and `FarSteps_...` self-tests in `campaign-drivers.test.cjs` | round 9: clean |
 | `676c4def` | R8-L01-01: `farSteps` allows that several people who come into view at once wait some frames for their figures | `FarSteps_SeveralInViewAtOnce_WaitForTheirFigures` | round 9: clean |
+| `13e8bb4d` to `9497f3f4` (package 16) | What the first window pass and its pictures showed: the pace of the arrows, layers of hint and player list, destruction of a portal (U-107), rally prompt (U-108, U-111), burst and acid at night (U-109), banner, clouds (U-110), open map, figures of players first, hub messages, limits | Each with its own tests; the commits name them | round 10: seven small findings |
+| `2425a055` to `647331ac` (package 17) | New pictures in the window drivers | Self-tests with good and bad samples | round 11: two findings |
+| `2af9bb85` to `a78d3d1e` (package 18) | The findings of round 10 and of lane L01 of round 11 (U-113) | Five new or changed tests failed on the old code | round 11: two findings |
+| `dc547de7` to `da09c90a` (package 19) | The findings of round 11; the race in `survivors.lan.conflicts`; the stones on the hub page | Self-tests, `Message_NextSquadWithTheAnswer_NeverStarts` | round 12: one finding |
+| `bc631855` (package 20) | The clip and the ruin on the hub page | `Clips_OnThePageOfTheHub_HaveThePlaceOfTheGame`; `asset-pipeline.world.effects` red once with the old number of pictures (`69157fab`), then passed (`8e157730`) | round 13: clean |
 
-The repairs change functions of `campaign-headless.cjs` that only this row uses. So the 16 rows that passed in run `69ca23ec` keep their pass.
+The first four repairs change functions of `campaign-headless.cjs` that only this row uses. So the 16 rows that passed in run `69ca23ec` keep their pass.
 
 ## Final run
 

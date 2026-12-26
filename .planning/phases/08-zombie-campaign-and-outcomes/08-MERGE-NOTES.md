@@ -724,3 +724,12 @@ The runs used the commit `0d65cccf`. The self-tests and the edge check ran there
 The world hint keeps its two lines at the shipped buttons. That was measured with the default font of the engine and a width of 290 px. With long button names in every place it has three lines instead of two.
 
 Not checked: every row with a game window. Nobody has looked at the controls page with 15 rows, at the new hint or at the rally prompt with a long button name.
+
+## For the merge with pull request #44
+
+#44 moves the authored rocks of the six portals two rows down (`y` from -70 to -68 in `map.json` and `Top` in `WorldPortalScene.cs`). Whoever merges second does this too:
+
+- `PortalStage.Rocks`: -70 becomes -68 in both rows. `Flash_Copies_LieOnTheAuthoredRocks` is red until then. Loop, clip, ruin and stones follow by themselves.
+- `asset-pipeline/cases/world.cjs`, check `portal-clip-place`: -69.97 becomes -67.97, and the bottom of the loop 0 becomes 2.
+- Both branches give the tower archer the same layer (4). Keep one constant (`CampArcherArt`, `CampArcher`).
+- Animals and carcasses come to layer 4 there. The stones of a living, damaged portal then lie behind them too.
