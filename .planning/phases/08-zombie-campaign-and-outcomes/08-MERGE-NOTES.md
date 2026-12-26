@@ -7,7 +7,7 @@ This page tells what the merge of `origin/dev` (`ef7ca704`) into the phase branc
 | `b467f4b4` | Merge commit, parents `20dca37d` and `ef7ca704` |
 | `62758ee9` | New hashes of the bound sources, last step of the hash chain |
 
-The later merge of pull request #38 has its own section, [number 10](#10-merge-of-dev-with-pull-request-38). It also corrects what is out of date above it. The merge of pull request #40 is [number 11](#11-merge-of-dev-with-pull-request-40). The merge of pull request #49 is [number 13](#13-merge-of-dev-with-pull-request-49-2026-12-26).
+The later merge of pull request #38 has its own section, [number 10](#10-merge-of-dev-with-pull-request-38). It also corrects what is out of date above it. The merge of pull request #40 is [number 11](#11-merge-of-dev-with-pull-request-40). The merge of pull request #49 is [number 13](#13-merge-of-dev-with-pull-request-49-2026-12-26). The merge of pull request #54 is [number 14](#14-merge-of-dev-with-pull-request-54-2026-12-26).
 
 Short names of paths: `core/` is `src/godot-game/core/`, `F/` is `src/godot-game/game/foundation/`, `V/` is `src/godot-game/tests/verification/`, `S/` is `src/godot-game/tests/scenarios/`, `T/` is `src/godot-game/tools/`.
 
@@ -724,6 +724,68 @@ The runs used the commit `0d65cccf`. The self-tests and the edge check ran there
 The world hint keeps its two lines at the shipped buttons. That was measured with the default font of the engine and a width of 290 px. With long button names in every place it has three lines instead of two.
 
 Not checked: every row with a game window. Nobody has looked at the controls page with 15 rows, at the new hint or at the rally prompt with a long button name.
+
+## 14. Merge of `dev` with pull request #54 (2026-12-26)
+
+The merge of `origin/dev` (`31d43a0a`) brought the double click: it opens a container and eats carried food, and a single left click on an item does nothing. The merge base is `cf1eecf0`. The rule is in the specification, section 17.10. No save, no network data and no controls file changed.
+
+| Commit | Content |
+| --- | --- |
+| `09eff3db` | Merge commit, parents `1817e42b` and `31d43a0a` |
+| `02b4f955` | New hashes of the bound sources, last step of the hash chain |
+
+### 14.1 Conflicts
+
+| File | Solution |
+| --- | --- |
+| `F/automation/FoundationAutomation.cs` | Our shared method `Mouse` for `click-world` and `click-control` stays. It takes the mark of the second press, which `click-world` reads from the optional field `double` |
+| `F/inventory/InventoryPanePointer.cs` | Our `Here` and `Route` for the victory card and `StartClick` of `dev`, one after the other |
+| `T/verification/ControlBindingsTests.cs` | The hint of the world with the map (ours) and the new hints of the inventory (`dev`) |
+| `schema/fields-foundation.json`, `schema/fields-items-combat.json` | `sourceSha256` is the hash of the merged specification |
+| `packs/text-data.json`, `packs/compatibility.json`, `packs/delivery.json` | Our version, then the new hashes carried through. `text-data.cjs --author` changed nothing more |
+| `pack-index.json` | Our version, then written by `asset-bindings.cjs --write` |
+
+Six more files were changed by both sides and merged without a conflict. All were read. The specification keeps 17.7 (ours) and 17.10 (`dev`), and no number occurs twice.
+
+The double click and the victory card fit together. The card counts as outside the inventory at the release, so a click that ends on the card is no first half. A new single press on the card or under the open map also forgets the first half.
+
+### 14.2 Search for single clicks in the drivers
+
+No driver opened a bag or ate food with one left click. No driver had to change after the merge.
+
+| Place | What it does |
+| --- | --- |
+| `survivors-rendered.cjs`, `bagWindow`, the shared helper of the window rows | Right click, then "Open" in the menu |
+| `survivors-solo.cjs`, `inventory` | Backpack and pouch with `bagWindow`. Food with the key 1 |
+| `camp-solo.cjs`, `windowCase` | Backpack with `bagWindow`, twice. Food with the key 1 |
+| `campaign-solo.cjs`, `cardOverPanels` | Right click on the backpack, then Enter on "Open" |
+| `campaign-solo.cjs`, `mapCase` and `rallyCase`; `campaign-window.cjs`, `foodInSlot` | Food with the item menu or with the key 1 |
+| `survivors-headless.cjs`, `openByDoubleClick` | New from #54: one click does nothing, the double click opens the backpack |
+
+Every other left click on an item in a window row is a Ctrl + click (`quickWithdraw` and `depositMoney` of the camp and campaign rows, `stash` of `survivors-solo.cjs`, `withdraw` of `survivors-lan.cjs`) or a drag (`dragItem`, `drag`). Both keep their meaning. The LAN rows of the camp and the campaign, `gameplay-checks`, `lan-checks`, `hub-smoke.cjs` and the inspection recipes click only buttons, lists, scroll bars or the world. `survivors-packaged.cjs` makes no click.
+
+No row and no picture recipe expects a text of the hint row. The recorded draws in `campaign-window/draws.json` hold hints that are older than #49. They are samples for the judges, which do not read these texts.
+
+### 14.3 The hint row
+
+It has the same three keys as on `dev`: quick move, split and rotate. The map is not in it. The font, the text size and the width of 632 px are the same as on `dev`, so the 11 px that the author of #54 calculated are still free. The row was not measured again.
+
+### 14.4 Checks of this merge
+
+| Check | Result |
+| --- | --- |
+| `basic.strict-build`, `basic.repository` | 2 of 2 passed, run `3d1631f8` |
+| `asset-bindings.cjs --check` | Passed, 180 bindings |
+| Self-tests of the drivers, the catalog, the runner, the LAN checks, the asset pipeline and the bindings | 1,076 passed |
+| Nine test classes of the controls, the inventory pointer, the map key and the victory card | 68 passed |
+| `basic.headless`, `survivors.headless.inventory`, `survivors.headless.combat`, `survivors.headless.bow-draw`, `campaign.headless.defeat`, `camp.headless.clock` | 6 of 6 passed, run `d97d572a` |
+| `asset-pipeline.data.foundation`, `.data.items-combat`, `.text.catalog`, `.text.compatibility` | 4 of 4 passed, run `49b7ae34` |
+| `edge-check.cjs` 06, 07 and 08 | 132, 168 and 164 |
+| `ArchitectureRuleTests` and `NamespaceRuleTests` alone | 18 passed |
+
+The runs used the commit `02b4f955`.
+
+Not checked: every row with a game window, and `basic.pure` as a whole. No window row makes a double click with the real mouse. `survivors.headless.inventory` sends the mark of the second press itself, so that Godot sets this mark for two real presses is not proven by a test. Eating with a double click and opening a container in the other inventory have unit tests of the rule only.
 
 ## For the merge with pull request #44
 
