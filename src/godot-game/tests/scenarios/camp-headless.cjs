@@ -1444,8 +1444,10 @@ const eventsOf = (rows, kind, subject) => [...ledger(rows).values()].filter(entr
 async function standAt(state, peer, lo, hi, label) {
   const inside = row => xOf(row) >= lo && xOf(row) <= hi;
   for (let attempt = 0; attempt < 4; attempt++) {
-    const x = xOf(current(peer));
-    if (!inside(current(peer))) await move(state, peer, x < lo ? key.right : key.left, inside, label);
+    // A paused process can step over the whole place. Then the walk ends behind it, and the next attempt comes back.
+    const right = xOf(current(peer)) < lo;
+    const reached = row => right ? xOf(row) >= lo : xOf(row) <= hi;
+    if (!inside(current(peer))) await move(state, peer, right ? key.right : key.left, reached, label);
     const still = await sample(state, peer, row => actor(row)?.Movement === 'idle', label + ' settled');
     if (inside(still)) return still;
   }
