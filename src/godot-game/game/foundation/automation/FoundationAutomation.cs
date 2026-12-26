@@ -236,9 +236,9 @@ internal static class FoundationAutomation
 #endif
 
     /// <summary>
-    /// Moves the pointer to a point of the view and, for a click, presses or releases its left button there. The
-    /// events enter where the events of a real mouse enter, so a game without a window also keeps the pointer at that
-    /// point between requests.
+    /// Moves the pointer to a point of the view and, for a click, presses or releases its left button there. A request
+    /// marks the second press of a double click itself, as the system does for a real mouse. The events enter where the
+    /// events of a real mouse enter, so a game without a window also keeps the pointer at that point between requests.
     /// </summary>
     private static void PointWorld(Control root, JsonElement request, MainThreadGateway gateway, bool click)
     {
@@ -258,7 +258,9 @@ internal static class FoundationAutomation
             Position = point,
             GlobalPosition = point,
             ButtonIndex = MouseButton.Left,
-            Pressed = request.GetProperty(propertyName: "pressed").GetBoolean()
+            Pressed = request.GetProperty(propertyName: "pressed").GetBoolean(),
+            DoubleClick = request.TryGetProperty(propertyName: "double", value: out JsonElement second)
+                    && second.GetBoolean()
         };
         Input.ParseInputEvent(@event: button);
     }
