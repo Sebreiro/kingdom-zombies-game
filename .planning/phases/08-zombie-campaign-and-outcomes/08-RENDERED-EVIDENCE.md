@@ -4,7 +4,7 @@ This page holds the runs at the end of phase 8 on the Windows development PC. Ev
 
 ## Current status
 
-**The checks before the windows are complete (2026-12-26): each of the 75 rows has a pass on the reviewed code.** Five of them failed first. One had a fault in its script; it is repaired and reviewed. Four failed by a time limit while another session loaded the PC, and passed alone later. The review is closed: round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all 85 rows with a window ran once: 83 passed at once, one passed when it was repeated alone, and one had a fault in its script. The pictures showed faults that no judge caught. Packages 16 to 20 repaired all of this, and rounds 10 to 16 reviewed it; round 16 is clean on `c2d1ae82`. Because game code changed, the complete selection runs again on the commit with that record.
+**The checks before the windows are complete (2026-12-26): each of the 75 rows has a pass on the reviewed code.** Five of them failed first. One had a fault in its script; it is repaired and reviewed. Four failed by a time limit while another session loaded the PC, and passed alone later. The review is closed: round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Then all 85 rows with a window ran once: 83 passed at once, one passed when it was repeated alone, and one had a fault in its script. The pictures showed faults that no judge caught. Packages 16 to 20 repaired all of this, and rounds 10 to 17 reviewed it; round 17 is clean on `b4dc72b2`. Because game code changed, the complete selection runs again on the commit with that record.
 
 ## Declaration
 
@@ -262,6 +262,22 @@ All on `420ea24852c0046c314188d4970851150d8e807a` (reviewed revision `9e3b815b`)
 
 The cause was the script, not the game. It wanted every member of the squad more than 3 u inside the border, but read the places while the squad already walks 3 u/s. Builds of another session ran beside it (gaps between two records up to 275 ms instead of 21 ms), and one member was 0.017 u past that line, 3 u inside the real border.
 
+### Second pass, first start
+
+On `2c02a516` (reviewed revision `c2d1ae82`), 2026-12-26 from 13:03 to 13:20. The other sessions had stopped their work beforehand.
+
+| Run | Rows | ID | Result | Time |
+| --- | --- | --- | --- | --- |
+| 1 | `campaign.solo.map` | `14cbfdcd` | 1 of 1 | 82 s |
+| 3 | `campaign.solo` | `0205b48a` | **5 of 6**, red: `campaign.solo.rally` | 419 s |
+| 4 | `campaign.lan` | `fae2e528` | **2 of 3**, red: `campaign.lan.rally` | 382 s |
+
+Both rows ended with `RENDERED_DEADLINE ... rally-returning (its state)`. The cause is the script. Since U-108 the prompt hides the target and the squad while a squad comes back, but both rows still wanted these two texts to fit. The game was right in every recorded draw of that state (72 in solo, 56 and 64 in LAN). The queue stopped before run 5, because the repair changes scripts that all campaign rows use. `b4dc72b2` repairs it: one rule names the lines and their words, and a self-test runs it over real draws of every state. After the repair the rule accepts all these draws.
+
+### Second pass, complete
+
+On the commit that adds this section, with the reviewed revision `b4dc72b2`. All 85 rows run again.
+
 ## Repairs
 
 | Commit | Change | Test | Review |
@@ -276,6 +292,7 @@ The cause was the script, not the game. It wanted every member of the squad more
 | `dc547de7` to `da09c90a` (package 19) | The findings of round 11; the race in `survivors.lan.conflicts`; the stones on the hub page | Self-tests, `Message_NextSquadWithTheAnswer_NeverStarts` | round 12: one finding |
 | `bc631855` (package 20) | The clip and the ruin on the hub page | `Clips_OnThePageOfTheHub_HaveThePlaceOfTheGame`; `asset-pipeline.world.effects` red once with the old number of pictures (`69157fab`), then passed (`8e157730`) | round 13: clean |
 | `9c027374`, `6bfaa347` | `campaign.headless.returns`: a judge over all records replaces the comparison with one place. The two rally rows with a window call the squad back 3 u outside instead of 0.5 u | `EndedInside_MemberOutsideOrOpenOrder_Violates` | round 14: one finding; round 15: clean |
+| `b4dc72b2` | Both rally rows with a window want only the lines of the prompt that show in its state | `PromptFits_EachState_WantsTheLinesThatShow` | round 17: clean |
 
 The first four repairs change functions of `campaign-headless.cjs` that only this row uses. So the 16 rows that passed in run `69ca23ec` keep their pass.
 
