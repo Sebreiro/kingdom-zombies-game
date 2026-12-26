@@ -56,7 +56,8 @@ function validate(pack,map){
  const node=id=>map.native.nodes.find(n=>n.id===id);
  for(let i=0;i<40;i++)exact([node('ground_'+i)?.part,node('ground_'+i)?.position],['ground',[-2560+i*128,-4]],'WORLD_NATIVE_GROUND');
  for(const p of map.plants){const [w,h]=parts.get(p.base).size;exact([node(p.id+'.base')?.part,node(p.id+'.base')?.position],[p.base,[p.x*8-Math.floor(w/2),-h]],'WORLD_NATIVE_PLANT');for(let i=0;i<p.stockLayers.length;i++)need(node(p.id+'.stock.'+i)?.part===p.stockLayers[i],'WORLD_NATIVE_STOCK');}
- for(const p of map.portals)for(let i=0;i<2;i++){const [w,h]=parts.get(p.art[i]).size;exact([node(p.id+'.'+i)?.part,node(p.id+'.'+i)?.position],[p.art[i],[p.x*8-Math.floor(w/2),-h]],'WORLD_NATIVE_PORTAL');}
+ // Both pictures of a portal have two empty rows below the rock, so they are placed two rows lower: the rock is on the ground.
+ for(const p of map.portals)for(let i=0;i<2;i++){const [w,h]=parts.get(p.art[i]).size;exact([node(p.id+'.'+i)?.part,node(p.id+'.'+i)?.position],[p.art[i],[p.x*8-Math.floor(w/2),2-h]],'WORLD_NATIVE_PORTAL');}
  for(const c of map.clearings)for(let i=0;i<2;i++){const t=c.trees[i],h=parts.get('trunk-'+t.species).size[1];exact([node(c.id+'.trunk.'+i)?.part,node(c.id+'.trunk.'+i)?.position],['trunk-'+t.species,[c.x*8+t.offset[0]*8-TRUNK_MIDDLE[t.species],-h]],'WORLD_NATIVE_CLEARING');exact(node(c.id+'.leaves.'+i)?.position,[c.x*8+t.offset[0]*8-TRUNK_MIDDLE[t.species]-18,-h-28],'WORLD_NATIVE_CLEARING');}
  exact(pack.acceptance,{visual:'pending',owner:'04-32/04-33',completedObligations:[]},'WORLD_FALSE_ACCEPTANCE');return {parts:parts.size,nodes:map.native.nodes.length,portals:6,walls:8,towers:8,plants:6,clearings:6,wildlifeZones:6};
 }
