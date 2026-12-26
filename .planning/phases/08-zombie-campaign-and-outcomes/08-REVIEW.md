@@ -1409,6 +1409,8 @@ His complete answer stands in [08-REVIEW-ROUND-6](08-REVIEW-ROUND-6.md). **Resul
 
 Commit `11587209`. Scope: package 14 (`76aaa8c5` to `11587209`) with the whole life of the focus on the spectator card. One fresh reviewer, by U-105.
 
+**Clean.** His complete answer stands in [08-REVIEW-ROUND-7](08-REVIEW-ROUND-7.md). **Result of round 6:** accepted. The results of rounds 4 and 5 about the same card are kept. **New findings:** 0. Two suggestions: the summary of one test in `MenuKeyTests.cs` still states the old focus rule, and no live step loses a row behind the open map. The first one goes with the next change of code, because a change of a comment alone would ask for one more round.
+
 ## Verdict
 
-Open. Round 7 reads package 14 (U-105).
+Round 7 is clean. The checks without a window on the reviewed commit close the review.
