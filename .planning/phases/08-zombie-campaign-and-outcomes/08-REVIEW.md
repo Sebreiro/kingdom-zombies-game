@@ -2,16 +2,16 @@
 phase: 08-zombie-campaign-and-outcomes
 status: in_progress
 depth: deep
-revision: 115872090f98d36a011a00ff1d1e56d2da4ebf83
+revision: 9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d
 base_revision: cf1eecf0060a292945feb90b9fd57b90cee6e2ad
 reviewer: fresh gsd-code-reviewer agents, one per lane
-rounds: 8
+rounds: 9
 files_reviewed: 561
 ---
 
 # Phase 8: code review
 
-Eight rounds are done. Round 7 found nothing on the commit in `revision`. Round 8 read the two small commits after it and found one fault in a test script. Package 15 repairs it and waits for its reading. Round 4 is also the check of the merge and the bindings that plan 08-41 asks for (U-103). The [verdict](#verdict) says what is still missing.
+Nine rounds are done. Round 7 found nothing in the game on `115872090f98d36a011a00ff1d1e56d2da4ebf83`. Rounds 8 and 9 read what came after it, only a test script and one comment, and round 9 is clean on the commit in `revision`. Round 4 is also the check of the merge and the bindings that plan 08-41 asks for (U-103). The [verdict](#verdict) says what is still missing.
 
 ## Baseline
 
@@ -1439,11 +1439,17 @@ After `bc97a946` packages 12, 13 and 14 changed code. Rounds 5, 6 and 7 read eac
 
 The scope of the review grew from 457 files in round 1 to 561 files at the reviewed commit. This is the number of files outside `.planning/` that differ from the merge base.
 
+### Round 9
+
+Commit `9e3b815b`. Scope: package 15 (`180e1891` to `9e3b815b`) together with `d9beeb79`: the script and the judges of `campaign.headless.retaliation`. One fresh reviewer, by U-105.
+
+**Clean.** The complete answer stands in [08-REVIEW-ROUND-9](08-REVIEW-ROUND-9.md). **Result of round 8:** accepted, after 240 replays for each case over the records of six passes. **New findings:** 0. Two suggestions, not taken now: the rule for a silent zombie could begin at 40 u, and its comment could say that it needs a player who stands still. **Limit:** no live run has met the case that archers kill the first zombie before its first step; only the replay proves it.
+
 ## Verdict
 
-Round 7 is clean on `115872090f98d36a011a00ff1d1e56d2da4ebf83`, and every finding of rounds 1 to 6 has a result that a later round accepted. Round 8 found one more fault, in a test script. Package 15 repairs it, and a fresh reviewer still has to read that repair. Together with B-01 that are 131 findings: 5 P1, 34 P2 and 92 P3.
+Round 7 is clean on `115872090f98d36a011a00ff1d1e56d2da4ebf83`, and every finding of rounds 1 to 6 has a result that a later round accepted. Round 8 found one more fault, in a test script. Package 15 repairs it, and round 9 is clean on `9e3b815b9962fc7d8a1fc2d72abd250ba6a17c1d`. Together with B-01 that are 131 findings: 5 P1, 34 P2 and 92 P3.
 
-The review is not closed yet, so the front matter still says `in_progress`. Plan 08-40 closes it only after the checks without a window passed on the final commit, and after a fresh reviewer has read package 15. [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) declares and records these runs.
+The review is not closed yet, so the front matter still says `in_progress`. Plan 08-40 closes it only after the checks without a window passed on the final commit. [08-RENDERED-EVIDENCE](08-RENDERED-EVIDENCE.md) declares and records these runs.
 
 What this review does not prove:
 
