@@ -169,8 +169,8 @@ internal sealed class InventoryPaneScreen
     }
 
     private const float NoteGap = 12;
-    private const float KeyGap = 6;
-    private const float HintGap = 12;
+    private const float KeyGap = 5;
+    private const float HintGap = 11;
 
     private readonly FoundationInventoryWorkspace _owner;
     private readonly MainThreadGateway _gateway;
