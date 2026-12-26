@@ -95,6 +95,7 @@ internal sealed class HudPaneVitals
         _clockBackplate.Visible = clock is not null;
         _owner.SetText(label: _clock, value: clock?.Text ?? "");
         _clockWarning.Visible = clock?.Warning == true;
+        _owner.Emphasize(label: _clockWarning, active: clock?.Warning == true);
         _owner.Emphasize(label: _clock, active: clock?.Warning == true);
         (int height, int hintTop) = HudState.ClockPlate(lines: _clock.GetLineCount());
         _clockBackplate.Size = new Vector2(x: _clockBackplate.Size.X, y: height);

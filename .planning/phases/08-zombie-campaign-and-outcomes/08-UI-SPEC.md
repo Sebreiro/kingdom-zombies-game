@@ -100,7 +100,7 @@ The palette is that of the screens inside a run (U-49). Code uses the names of `
 | --- | --- | --- | --- |
 | Text and essential markers | `Text` | `#E6DCC8` | All text, camp border, walls, towers, position ticks, own-token outline. "Cream" below means this colour |
 | Disabled fill | `EmptySlot` | `#110F0D` | Action line when E does nothing |
-| Warning emphasis | `WarningTint` | `#FFB39E` | Clock in the last 30 s of daylight, reason in the rally prompt |
+| Warning emphasis | `WarningTint` | `#FFB39E` | Clock text and its "!" in the last 30 s of daylight, reason in the rally prompt |
 | Cover of the defeat screen | `BackdropCentre`, `BackdropEdge` | `#100D0B` at 85 %, `#0A0807` at 97 % | `StyleDecor.AddBackdrop` |
 
 | Colour outside the palette | Value | Usage |

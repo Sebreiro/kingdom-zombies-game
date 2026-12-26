@@ -127,6 +127,18 @@ test('MapPictures_OnTheTerrain_HaveTheContrastOfAGraphic', () => {
   }
 });
 
+test('ClockWarning_Sign_HasTheColourOfItsText', () => {
+  // Both labels take the warning colour, and both on the same condition. A draw record has no colours.
+  const vitals = sourceFile('HudPaneVitals.cs').replace(/\s+/g, ' ');
+  const conditions = ['_clock', '_clockWarning'].map(label =>
+    vitals.match(new RegExp('_owner\\.Emphasize\\(label: ' + label + ', active: ([^;]+)\\);'))?.[1]);
+  assert.deepEqual(conditions, Array(2).fill('clock?.Warning == true'));
+  assert.match(sourceFile('HudRunScene.cs'), /AddThemeColorOverride\(name: FontColor, color: StylePalette\.WarningTint\)/);
+  const [warning, text, panel] = ['WarningTint', 'Text', 'Panel'].map(name => colourIn('StylePalette.cs', name));
+  assert(contrast(warning, panel) >= 4.5);
+  assert.notDeepEqual(warning, text);
+});
+
 test('RallyBanner_InTheWorld_IsItsFirstNode', () => {
   // It shares its layer with the archers of the towers, and of two nodes on one layer the later one is in front.
   const banner = sourceFile('RallyBanner.cs').replace(/\s+/g, ' ');
