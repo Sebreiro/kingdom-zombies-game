@@ -1164,11 +1164,57 @@ test('PressSince_StalePressAfterReopen_ReportsNoneSinceClick', async t => {
   assert.doesNotMatch(solo + lan, /run\.itemPress\(/, 'no saved press reads only the latest draw');
 });
 
-test('Conflicts_StaleCell_DecidedFromTheRestingDraw', () => {
+test('Conflicts_LosingClick_EndsWithADenialOrAnEmptyCell', async t => {
+  const {losingEnd} = require('./survivors-lan.cjs').helpers;
+  const {within} = run;
+  const {draws} = require('../../tools/lan-checks/rendered.cjs');
+  const [Item, Mark] = [25, 3];
+  // One losing click: the draws after it, each with the cell shown or not and the last item press, and the receipts.
+  const ending = async (t, rows, receipts = []) => {
+    const peer = fakePeer(scratch(t), 'guest-1', 4102);
+    const press = Branch => ({Sequence: Branch ? Mark + 1 : Mark, Item, External: true, Branch: Branch ?? 'quick'});
+    const draw = ([shown, branch]) => writeDraw(peer, {survivors: {World: {}, ItemPress: press(branch),
+      Views: {external: {Rows: shown ? [{Id: Item}] : []}}}},
+    shown ? [control('Run/NearbyStorage/Item_' + Item)] : []);
+    draw([true]);
+    fs.writeFileSync(path.join(peer.directory, 'frames.ndjson'), receipts.map(([kind, status], index) =>
+      JSON.stringify({frame: index + 2, pid: peer.pid, nonce, provenance: 'read-only-state-observation',
+        survivors: {World: {}}, runAction: {sequence: index + 6, kind, status, replayed: false}}) + '\n').join(''));
+    const before = {frame: 1, runAction: {sequence: 5}};
+    const later = native.contiguous(() => draws(peer), 'drawFrame', peer.frame + 1);
+    rows.forEach(draw);
+    return run.explainPress(peer, Mark, losingEnd({nonce, peers: [peer]}, peer, {before,
+      frames: native.framesAfter(peer, before), mark: Mark, later, cell: within('/NearbyStorage/', 'Item_' + Item),
+      item: Item}, 'contested withdrawal denial'));
+  };
+  const [Shown, Gone] = [true, false];
+  await t.test('a sent request is denied', async t => {
+    const row = await ending(t, [[Shown, 'quick'], [Gone, 'quick']], [['workspace', 'Ready'], ['quick', 'StaleItem']]);
+    assert.deepEqual([row.runAction.sequence, row.runAction.status], [7, 'StaleItem']);
+  });
+  await t.test('an applied request is returned, and the case refuses it', async t => {
+    assert.equal((await ending(t, [[Gone, 'quick']], [['quick', 'Applied']])).runAction.status, 'Applied');
+  });
+  await t.test('the cell was gone before the click', async t => assert.equal(await ending(t, [[Gone], [Gone]]), null));
+  await t.test('the press met a cell of an older view', async t => {
+    assert.equal(await ending(t, [[Shown, 'token'], [Gone, 'token']]), null);
+  });
+  const lost = {
+    'a sent request without an answer': [[[Shown, 'quick'], [Gone, 'quick']], /"Branch":"quick"/],
+    'a sent request with the answer to another one': [[[Gone, 'quick']], /"Branch":"quick"/, [['workspace', 'Ready']]],
+    'a click on a cell that still shows, without a press': [[[Shown], [Gone]], /itemPress=none-since-click/],
+    'a press without Ctrl': [[[Shown, 'drag'], [Gone, 'drag']], /"Branch":"drag"/],
+    'a cell that stays': [[[Shown, 'token'], [Shown, 'token']], /"Branch":"token"/],
+  };
+  for (const [name, [rows, message, receipts]] of Object.entries(lost)) {
+    await t.test(name, async t => assert.rejects(ending(t, rows, receipts), error =>
+      /contested withdrawal denial/.test(error.message) && message.test(error.message)));
+  }
   const source = fs.readFileSync(lanFile, 'utf8');
-  assert.match(source, /async function withdraw\([^)]*\) \{[^]*?return resting;/, 'withdraw returns the resting draw');
-  assert.match(source, /const resting = await withdraw\(state, second, [^;]*;[^]*?const staleCell = resting\.controls/);
-  assert.doesNotMatch(source, /staleCell = before\./, 'a draw sampled before the pointer moved cannot decide it');
+  assert.match(source, /await withdraw\(state, second, [^;]*;[^]*?const later = [^;]*;[^]*?losingEnd\(state, second,/,
+    'only draws after the released Ctrl count');
+  assert.match(source, /assert\(!laterReceipts\.some\(entry => entry\.status === 'Applied'\)/);
+  assert.match(source, /assert\(observedStale \|\| sentNothing\(loserPress\)/);
 });
 
 test('OthersUnchanged_LoserTotalChangedAfterConflict_IsRejected', () => {
