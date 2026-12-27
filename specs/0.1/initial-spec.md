@@ -1263,7 +1263,7 @@ Requested by the creator. It changes how the player gives commands, and one item
 - **Saving.** The controls are saved at once on this computer in their own file, separate from saves and from the host. A missing or damaged file gives the defaults.
 - **Hints.** The texts on the screen that name a key show the current one.
 
-### 17.11 Falling bodies and dropped items (2026-12-27, quick 261227-r4g)
+### 17.12 Falling bodies and dropped items (2026-12-27, quick 261227-r4g)
 
 Requested by the creator. It changes how death and dropped items look, and how the own inventory opens beside loot. It changes no combat rule and no save. The network data get one new field.
 

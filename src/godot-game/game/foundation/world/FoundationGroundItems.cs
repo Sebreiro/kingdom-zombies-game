@@ -64,7 +64,9 @@ internal sealed class FoundationGroundItems : IDisposable
 
         double seconds = Math.Clamp(value: (frame.Elapsed - _elapsed) / 1000.0, min: 0, max: LongestStep);
         _elapsed = frame.Elapsed;
-        foreach (Shown item in _shown.Values)
+        bool moved = _corner != (frame.Origin, frame.Ground);
+        _corner = (frame.Origin, frame.Ground);
+        foreach (Shown item in _shown.Values.Where(predicate: item => moved || !item.Fall.Stopped))
         {
             item.Fall.Advance(seconds: seconds);
             Place(item: item, frame: frame);
@@ -109,6 +111,9 @@ internal sealed class FoundationGroundItems : IDisposable
     private long _elapsed;
     private long _now;
     private double _camera;
+
+    /// <summary>The place in the world where the picture begins; lying items move only together with it.</summary>
+    private (long origin, long ground) _corner;
     private bool _complete = true;
 
     /// <summary>
