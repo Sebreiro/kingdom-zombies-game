@@ -6,8 +6,9 @@ namespace KingdomZombies.Foundation.Physics;
 /// <summary>
 /// One bone of a ragdoll: its name in the rig, the index of the bone it hangs on, its share of the weight, how far it
 /// bends in degrees, how strongly the muscles hold it at first and how strongly it straightens later, whether it only
-/// follows, and how well its flesh grips the ground. The bends have the signs of the rig, which looks to the right: a
-/// trunk that leans forward turns clockwise, and an arm or a leg that swings forward turns the other way.
+/// follows, whether it straightens only in a body on its face, and how well its flesh grips the ground; arms and legs
+/// grip less and slide away later. The bends have the signs of the rig, which looks to the right: a trunk that leans
+/// forward turns clockwise, and an arm or a leg that swings forward turns the other way.
 /// </summary>
 internal sealed record RagdollBone
 {
@@ -27,13 +28,13 @@ internal sealed record RagdollBone
             Grip = 0.4 },
         new() { Name = "ArmBackLower", Parent = 8, Weight = 3, Least = -140, Most = -8, Hold = 4, Grip = 0.4 },
         new() { Name = "HandBack", Parent = 9, Weight = 1.5, Least = -45, Most = 45, Hold = 8, Grip = 0.4 },
-        new() { Name = "LegFrontUpper", Parent = 0, Weight = 9, Least = -115, Most = 22, Hold = 25, Stretch = 2.4e6,
-            Grip = 0.3 },
+        new() { Name = "LegFrontUpper", Parent = 0, Weight = 9, Least = -140, Most = 22, Hold = 25, Stretch = 2.4e6,
+            Prone = true, Grip = 0.3 },
         new() { Name = "LegFrontLower", Parent = 11, Weight = 5, Least = 2, Most = 130, Hold = 25, Stretch = 1e6,
             Grip = 0.3 },
         new() { Name = "FootFront", Parent = 12, Weight = 2, Least = -20, Most = 55, Hold = 15, Grip = 0.3 },
-        new() { Name = "LegBackUpper", Parent = 0, Weight = 9, Least = -115, Most = 22, Hold = 25, Stretch = 2.4e6,
-            Grip = 0.3 },
+        new() { Name = "LegBackUpper", Parent = 0, Weight = 9, Least = -140, Most = 22, Hold = 25, Stretch = 2.4e6,
+            Prone = true, Grip = 0.3 },
         new() { Name = "LegBackLower", Parent = 14, Weight = 5, Least = 2, Most = 130, Hold = 25, Stretch = 1e6,
             Grip = 0.3 },
         new() { Name = "FootBack", Parent = 15, Weight = 2, Least = -20, Most = 55, Hold = 15, Grip = 0.3 },
@@ -47,6 +48,7 @@ internal sealed record RagdollBone
     internal required double Hold { get; init; }
     internal double Stretch { get; init; }
     internal bool Follows { get; init; }
+    internal bool Prone { get; init; }
     internal double Grip { get; init; } = 1;
 
     /// <summary>Gets the least bend in radians.</summary>

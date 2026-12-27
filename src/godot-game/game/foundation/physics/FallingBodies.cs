@@ -90,6 +90,10 @@ internal sealed class FallingBodies
     /// <summary>The seconds on the ground after which the last movement is taken out more and more.</summary>
     private const double CalmAfter = 2;
 
+    /// <summary>The second from which some spots lose their grip, and the time until it is gone.</summary>
+    private const double SlipFrom = 0.4;
+    private const double SlipOver = 0.5;
+
     /// <summary>No fall is longer; it only guards against a start without end.</summary>
     private const double LongestFall = 20;
 
@@ -170,7 +174,8 @@ internal sealed class FallingBodies
         double up = depth / (body.Lightness + (armX * armX * body.Ease));
         body.Push(x: 0, y: -up, armX: armX, armY: armY);
         _pressed[index] = up;
-        double most = _rules.Grip * contact.Grip * up;
+        double slip = contact.Slips ? Math.Clamp(value: (Seconds - SlipFrom) / SlipOver, min: 0, max: 1) : 0;
+        double most = _rules.Grip * contact.Grip * (1 - slip) * up;
         double hold = Math.Clamp(value: body.Slid(x: contact.X, y: contact.Y)
                 / (body.Lightness + (armY * armY * body.Ease)), min: -most, max: most);
         body.Push(x: -hold, y: 0, armX: armX, armY: armY);

@@ -20,4 +20,10 @@ internal readonly record struct GroundContact
     internal double Y { get; init; }
     internal double Radius { get; }
     internal double Grip { get; init; } = 1;
+
+    /// <summary>
+    /// Gets whether the spot loses its grip soon after the start, so that a foot which stands under a body slides away
+    /// and does not hold it up.
+    /// </summary>
+    internal bool Slips { get; init; }
 }

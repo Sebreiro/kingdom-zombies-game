@@ -51,6 +51,7 @@ internal sealed class Ragdoll
                     Most = bone.To,
                     Hold = bone.Hold,
                     Stretch = bone.Stretch,
+                    Prone = bone.Prone,
                     Follows = bone.Follows,
                 });
             }
@@ -62,6 +63,7 @@ internal sealed class Ragdoll
                     X = spot.X - shape.Centres[spot.Body].x,
                     Y = spot.Y - shape.Centres[spot.Body].y,
                     Grip = RagdollBone.All[spot.Body].Grip,
+                    Slips = RagdollBone.All[spot.Body].Grip < 1,
                 })], rules: FallRules.Flesh, ground: ground);
     }
 

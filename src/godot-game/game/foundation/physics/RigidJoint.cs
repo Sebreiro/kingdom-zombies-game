@@ -18,4 +18,7 @@ internal sealed record RigidJoint
     internal required double Hold { get; init; }
     internal required double Stretch { get; init; }
     internal required bool Follows { get; init; }
+
+    /// <summary>Gets whether the joint straightens only while the body lies on its face.</summary>
+    internal required bool Prone { get; init; }
 }

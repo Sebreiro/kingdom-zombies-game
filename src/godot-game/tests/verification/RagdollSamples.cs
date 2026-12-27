@@ -27,18 +27,31 @@ internal static partial class RagdollSamples
                 })]);
     }
 
-    /// <summary>Gets a death that belongs to a number: any pose that the joints allow, and any push.</summary>
+    /// <summary>
+    /// Gets a death that belongs to a number: a pose between standing and running, and a push as a blow, an arrow or
+    /// weakness gives it.
+    /// </summary>
     internal static Ragdoll Death(RagdollShape shape, int seed, double ground = 0)
     {
         var random = new Random(Seed: seed);
-        double[] turns = [.. RagdollBone.All.Select(selector: bone => bone.Parent < 0
-                ? (random.NextDouble() - 0.5) * 0.4 : bone.From + (random.NextDouble() * (bone.To - bone.From) * 0.6))];
+        double step = (random.NextDouble() - 0.5) * 2;
+        double[] turns = [.. RagdollBone.All.Select(selector: bone => bone.Name switch
+        {
+            "LegFrontUpper" => (-0.6 * step) - 0.1,
+            "LegBackUpper" => (0.6 * step) - 0.1,
+            "LegFrontLower" or "LegBackLower" => 0.2 + (random.NextDouble() * 0.7),
+            "ArmFrontUpper" => (0.6 * step) - (random.NextDouble() * 1.5),
+            "ArmBackUpper" => (-0.6 * step) - (random.NextDouble() * 1.5),
+            "ArmFrontLower" or "ArmBackLower" => -0.3 - (random.NextDouble() * 1.4),
+            "Hips" or "Spine" or "Chest" => random.NextDouble() * 0.15,
+            _ => 0,
+        })];
         return new Ragdoll(shape: shape, start: new RagdollPose(x: 0, y: shape.Joints[0].y, turns: [.. turns]),
                 push: new FallPush
                 {
                     Forward = (random.NextDouble() - 0.5) * 680,
                     Down = (random.NextDouble() - 0.5) * 300,
-                    Tip = (random.NextDouble() - 0.5) * 5,
+                    Tip = (1 + (random.NextDouble() * 1.5)) * (random.Next(maxValue: 2) == 0 ? -1 : 1),
                 }, ground: ground);
     }
 

@@ -45,19 +45,24 @@ internal sealed class JointSolver
     }
 
     /// <summary>
-    /// Takes a share out of the speed of the bend, as flesh does, and straightens the joint later on.
+    /// Takes a share out of the speed of the bend, as flesh does. Later on it takes more, and it straightens the knees
+    /// and the hips: a real leg would tip over to the side, which a view from the side cannot show. The hips straighten
+    /// only while the body lies on its face, because on its back they would rise instead.
     /// </summary>
     internal void Slow(double seconds, double step)
     {
-        double spin = (_child.Spin - _parent.Spin) * Math.Min(val1: 1, val2: Stiffness * step)
-                / (_parentEase + _child.Ease);
         double late = Math.Clamp(value: (seconds - StretchFrom) / StretchOver, min: 0, max: 1);
-        spin += (_child.Angle - _parent.Angle) * _joint.Stretch * late * step;
+        double spin = (_child.Spin - _parent.Spin)
+                * Math.Min(val1: 1, val2: Stiffness * (1 + (Weariness * late)) * step) / (_parentEase + _child.Ease);
+        double prone = _joint.Prone ? Math.Clamp(value: 2 * Math.Sin(a: _parent.Angle), min: 0, max: 1) : 1;
+        spin += (_child.Angle - _parent.Angle) * _joint.Stretch * prone * late * step;
         _parent.Twist(spin: spin * _parentEase);
         _child.Twist(spin: -spin * _child.Ease);
     }
 
+    /// <summary>The share of the speed of a bend that is lost in a second, and how much more of it later.</summary>
     private const double Stiffness = 9;
+    private const double Weariness = 3;
 
     /// <summary>
     /// The second from which the joints straighten, and the time until they do it with all their force.
