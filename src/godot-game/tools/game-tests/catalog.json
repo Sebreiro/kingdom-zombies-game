@@ -121,7 +121,7 @@
       "actions": [
         "Open equipment and bags, assign a berry stack, split it, rotate arrows into an empty cell and use slot 1."
       ],
-      "expected": "Eleven slots, current nested identities, exact quantities, committed rotation and a visible cooldown. Every picture with the inventory open shows the current health and stamina in the top row and keeps every control in its panel or row.",
+      "expected": "Twelve slots, current nested identities, exact quantities, committed rotation and a visible cooldown. Every picture with the inventory open shows the current health and stamina in the top row and keeps every control in its panel or row.",
       "reset": "Leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
