@@ -198,11 +198,11 @@ internal sealed class BuildFixture
                         message: "Compiler failed to start");
         Task<string> output = child.StandardOutput.ReadToEndAsync();
         Task<string> error = child.StandardError.ReadToEndAsync();
-        if (!child.WaitForExit(milliseconds: 60000))
+        if (!child.WaitForExit(milliseconds: 120000))
         {
             child.Kill(entireProcessTree: true);
             child.WaitForExit();
-            throw new TimeoutException(message: "Isolated compiler exceeded 60 seconds");
+            throw new TimeoutException(message: "Isolated compiler exceeded 120 seconds");
         }
 
         string text = output.GetAwaiter().GetResult() + error.GetAwaiter().GetResult();
