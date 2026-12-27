@@ -48,6 +48,21 @@ public sealed class CampPeopleSampleTests
                 expected: Open(jobs: open), ignoreOrder: true);
     }
 
+    /// <summary>
+    /// The camp of a night sample knows that it is night, so its lumberjacks shelter for the night. Without the clock
+    /// the game reads the same record as people who stay inside because of danger.
+    /// </summary>
+    [Fact]
+    public void PeopleSample_Night_LumberjacksShelterForTheNight()
+    {
+        using var wire = JsonDocument.Parse(json: Samples.Wire(document: Samples.Document(), id: "people.destroyed"));
+        var roster = new Roster();
+        roster.SelectRow(id: "lumberjack");
+        View(wire: wire.RootElement, roster: roster).Board.People.Select(selector: person => person.Activity)
+                .Distinct(comparer: StringComparer.Ordinal).ShouldBe(expected:
+                        [Fixture.Line(id: "camp.activity.sleeping")]);
+    }
+
     /// <summary>The document has no other People sample, so the test above sees every one.</summary>
     [Fact]
     public void PeopleSamples_Document_HoldsNineStates()
@@ -117,9 +132,9 @@ public sealed class CampPeopleSampleTests
 
     /// <summary>Builds the People view of the game from the rows, as the camp window does for the acting player.
     /// </summary>
-    private static CampRosterView View(JsonElement wire)
+    private static CampRosterView View(JsonElement wire, Roster? roster = null)
     {
-        return new Roster().Build(copy: Fixture.English, readback: Samples.Readback(wire: wire),
+        return (roster ?? new Roster()).Build(copy: Fixture.English, readback: Samples.Readback(wire: wire),
                 epoch: Samples.Epoch(wire: wire), survivor: Reader.Text(row: wire, name: "Survivor"), result: null,
                 inFlight: null, now: 0);
     }

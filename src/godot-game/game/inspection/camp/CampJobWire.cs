@@ -150,6 +150,13 @@ internal static class CampJobWire
     {
         return JsonSerializer.SerializeToElement(value: new
         {
+            Clock = new
+            {
+                Day = 1,
+                Night = Same(left: camp.Time, right: CampJobSample.Night),
+                PhaseStartedAt = 0,
+                PhaseEndsAt = (long?)null,
+            },
             People = camp.People.OrderBy(keySelector: person => person.Id, comparer: StringComparer.Ordinal)
                     .Select(selector: PersonRow),
             Sites = camp.Buildings.Select(selector: building => SideSite(camp: camp, building: building)).Append(
