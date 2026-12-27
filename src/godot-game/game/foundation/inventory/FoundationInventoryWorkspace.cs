@@ -35,8 +35,9 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
             return Escape();
         }
 
-        _model.Show(external: command is InputWorkspaceCommand.Interact);
-        if (command is InputWorkspaceCommand.Interact)
+        bool nearby = InventoryInputRules.ShowsNearby(command: command, nearby: PaneExternal.Nearby);
+        _model.Show(external: nearby);
+        if (nearby)
         {
             PaneExternal.OpenNearby();
         }

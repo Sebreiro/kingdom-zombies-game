@@ -12,6 +12,16 @@ namespace KingdomZombies.Foundation.Inventory;
 internal static class InventoryInputRules
 {
     /// <summary>
+    /// Gets whether the window opens together with a nearby inventory. Interact always asks for one. The own inventory
+    /// has it while loot is in reach, so what lies on the ground can be taken up there.
+    /// </summary>
+    internal static bool ShowsNearby(InputWorkspaceCommand command, IEnumerable<(string kind, string id)> nearby)
+    {
+        return command is InputWorkspaceCommand.Interact || command is InputWorkspaceCommand.Inventory
+                && nearby.Any(predicate: target => target.kind is "Pile" or "Corpse");
+    }
+
+    /// <summary>
     /// Gets whether an item press is modified. A held button counts even when the platform click carries no modifier
     /// flag, so a physical Ctrl or Shift held across the click still selects a quick move or a split.
     /// </summary>

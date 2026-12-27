@@ -6,6 +6,7 @@ using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
+using KingdomZombies.Foundation;
 using KingdomZombies.Foundation.Inventory;
 using Shouldly;
 using Xunit;
@@ -200,6 +201,24 @@ public sealed class SurvivorsInventoryClickTests
         workspace.CheckGround().ShouldBeNull();
         workspace.Amount(text: "1").ShouldBeTrue();
         workspace.CheckGround().ShouldBeNull();
+    }
+
+    /// <summary>
+    /// The own inventory shows a nearby one while loot is in reach. The stash or a survivor beside the player does not
+    /// open with it, only with Interact.
+    /// </summary>
+    [Fact]
+    public void Nearby_LootInReach_OpensWithTheOwnInventory()
+    {
+        (string kind, string id)[] others = [("Stash", "stash"), ("Npc", "survivor-02")];
+        InventoryInputRules.ShowsNearby(command: InputWorkspaceCommand.Interact, nearby: []).ShouldBeTrue();
+        InventoryInputRules.ShowsNearby(command: InputWorkspaceCommand.Inventory, nearby: []).ShouldBeFalse();
+        InventoryInputRules.ShowsNearby(command: InputWorkspaceCommand.Inventory, nearby: others).ShouldBeFalse();
+        foreach (string kind in new[] { "Pile", "Corpse" })
+        {
+            InventoryInputRules.ShowsNearby(command: InputWorkspaceCommand.Inventory, nearby: [.. others, (kind, "x")])
+                    .ShouldBeTrue();
+        }
     }
 
     private static InventoryModelItem Item(int? storage = null, bool food = false, string slot = "")
