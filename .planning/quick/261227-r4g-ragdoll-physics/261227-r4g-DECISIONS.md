@@ -39,3 +39,49 @@ docs/workflow/unattended-decisions.md
 - **Chosen:** The kinds of the items, without their condition, number or contents. An item that lies on the ground is
   visible to everybody who stands there. The network protocol gets a new version.
 - **Follow-up:** none
+
+## U-05: Legs lose their grip after a moment
+- **Step:** build
+- **Kind:** design
+- **Question or problem:** Many bodies ended on their knees with the hips up, because the feet were planted under them
+- **Options:** softer joints; weaker joints; limbs that slip; do nothing
+- **Chosen:** Arms and legs lose their grip on the ground from 0.4 seconds on, and the hips straighten while the body
+  lies on its face. A real leg would tip over to the side, which a view from the side cannot show. Of 150 measured
+  falls of each body, no more than 3 of 100 now end with raised hips, and 9 of 100 with a backpack.
+- **Follow-up:** none
+
+## U-06: A body that nobody saw falling lies at once
+- **Step:** build
+- **Kind:** design
+- **Question or problem:** What a player sees who joins later or walks to an old corpse
+- **Options:** the body falls when it comes into view; it lies there
+- **Chosen:** It lies there, in one of twelve poses that its number chooses.
+- **Follow-up:** none
+
+## U-07: A field to drop things while dragging
+- **Step:** build
+- **Kind:** design
+- **Question or problem:** Dropping was only in the right-click menu, where it is easy to miss
+- **Options:** keep the menu only; drop on every release outside the grids; a field that takes the item
+- **Chosen:** A field "Drop on the ground" that is there only during a drag. Specification 13.2 asks for a confirmed
+  target and forbids the second option. The menu entry stays.
+- **Follow-up:** none
+
+## U-08: The own inventory shows loot in reach
+- **Step:** build
+- **Kind:** design
+- **Question or problem:** The creator wants to pick items up "by opening inventory". The key of the own inventory
+  showed only the own things; loot opened with Interact
+- **Options:** keep it; show loot in reach in the own inventory too
+- **Chosen:** The own inventory shows the third panel when a corpse or a loot pile is in reach. The stash and other
+  survivors still open only with Interact.
+- **Follow-up:** none
+
+## U-09: Animals keep their way of dying
+- **Step:** build
+- **Kind:** design
+- **Question or problem:** Whether deer and rabbits also fall as ragdolls
+- **Options:** ragdolls for them too; keep the drawn motion
+- **Chosen:** Keep it. The creator named characters, zombies and NPCs. Animals are pixel pictures without bones, so
+  there is nothing that could bend.
+- **Follow-up:** none

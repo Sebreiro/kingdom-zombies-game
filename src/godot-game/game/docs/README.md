@@ -35,6 +35,21 @@ The listener is the middle of the view. A sound fades with the distance and is s
 
 The diagnostics of a test run have a `sounds` record: the last 32 character sounds as `cue:actor`, how many started and how many play, the wanted and the sounding pieces of music with their gains, and the sounding outdoor beds. It works in a headless run too.
 
+## Falling bodies and dropped items
+
+`foundation/physics/` holds a small solver in plain C# ([FallingBodies](../foundation/physics/FallingBodies.cs)). It moves on in fixed steps of the game clock, so it stands still in a pause and gives the same fall on every computer. Bodies and items meet only the ground. When everything is slow, or at the latest four seconds after the first touch, the fall stops for good.
+
+| What falls | Physics | Drawing |
+| --- | --- | --- |
+| A dead character | [Ragdoll](../foundation/physics/Ragdoll.cs) from the bones and joint limits in [RagdollBone](../foundation/physics/RagdollBone.cs) | [RigRagdoll](../foundation/rig/RigRagdoll.cs) turns the bones of the rig |
+| What it held | [FallingThing](../foundation/physics/FallingThing.cs) | [RigDrops](../foundation/rig/RigDrops.cs) |
+| An item that lies in a loot pile | [FallingThing](../foundation/physics/FallingThing.cs) | [FoundationGroundItems](../foundation/world/FoundationGroundItems.cs) |
+
+- [DeathBlow](../foundation/world/DeathBlow.cs) finds the push of a death: the arrow that hit, the nearest attacker, or weakness.
+- The shape of a body and the outline of an item come from the drawn pictures ([RagdollShape](../foundation/physics/RagdollShape.cs), [RigOutlines](../foundation/rig/RigOutlines.cs)), so a new picture needs no new numbers.
+- A character that was dead before it was first drawn lies at once in one of twelve poses of its body ([RestingPoses](../foundation/physics/RestingPoses.cs)). A body that leaves the view and comes back lies as before.
+- The host publishes the kinds of the items in a pile in the `Items` of a `Loot` row ([LootProjections](../../core/projections/LootProjections.cs)). [LyingItems](../foundation/world/LyingItems.cs) compares two states: an item that is new has just been dropped and falls. In the first state of a run everything lies still.
+
 ## Zombie campaign on the screen
 
 [RootCampaign](../foundation/RootCampaign.cs) creates every view of the campaign and shows it the state of each frame. A view is a function of the public world and the time. It keeps no history that a guest who joins late would miss.
