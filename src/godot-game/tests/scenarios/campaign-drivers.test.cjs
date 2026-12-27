@@ -1427,20 +1427,29 @@ test('FlownSpits_SpitterThatWalksOn_SpatWhereItWasFirstSeen', t => {
 // The numbers are those of a real run: a zombie struck a survivor dead and was killed itself between two records.
 test('CombatSpan_StrikerThatDiedInTheGap_CanHaveStruckOnceMore', t => {
   const content = headless.helpers.campaignContent(repository);
-  const unseen = (Died, alive = false) => {
+  const unseen = (Died, {alive = false, strikes = [[0, 491_142, 491_892, null]], fell = -4207, later = []} = {}) => {
     const peer = gamePeer(t);
     peer.record(auditRow({Zombies: [{Id: 'zombie-23', TargetId: 'survivor-24', Items: []}]}));
     peer.write(spanRecord(491_800));
     const span = headless.helpers.combatSpan({nonce: 'n'}, peer, {frame: 1}, content);
-    const Hostiles = [{Ids: ['zombie-23'], X: [-4207], Bits: [2 << 3], Strikes: [[0, 491_142, 491_892, null]]}];
-    peer.write(spanRecord(491_849, {Hostiles, Actors: [{Id: 'survivor-24', X: -41_031, Hostile: false},
-      {Id: 'survivor-20', X: -30_000, Hostile: false}]}), spanRecord(492_253, alive ? {Hostiles} : {
-      Bodies: [{Ids: ['zombie-23'], X: [-4207], Bits: [2 << 3], Died: [Died]}]}));
+    const Hostiles = [{Ids: ['zombie-23'], X: [-4207], Bits: [2 << 3], Strikes: strikes}];
+    const person = ([Id, X]) => ({Id, X, Hostile: false});
+    peer.write(spanRecord(491_849, {Hostiles, Actors: [['survivor-24', -41_031], ['survivor-20', -39_000],
+      ['survivor-16', -30_000]].map(person)}), spanRecord(492_253, {Actors: later.map(person), ...alive ? {Hostiles}
+      : {Bodies: Died === null ? [] : [{Ids: ['zombie-23'], X: [fell], Bits: [2 << 3], Died: [Died]}]}}));
     return span.read().unseen;
   };
   assert.deepEqual(unseen(492_209), [{Id: 'zombie-23', From: 491_892, Until: 492_209, Targets: ['survivor-24']}]);
   assert.deepEqual(unseen(491_880), [], 'it could not strike again so early');
-  assert.deepEqual(unseen(0, true), [], 'the next record of a living zombie shows its strike');
+  assert.deepEqual(unseen(0, {alive: true}), [], 'the next record of a living zombie shows its strike');
+  const [idle] = unseen(492_209, {strikes: []});
+  assert.equal(idle.From, 491_849, 'without a strike it could begin one at once');
+  const [gone] = unseen(null);
+  assert.deepEqual([gone.Until, gone.Targets], [492_253, ['survivor-24']], 'a zombie without a body');
+  const [walker] = unseen(492_209, {fell: -4000});
+  assert.deepEqual(walker.Targets.toSorted(), ['survivor-20', 'survivor-24'], 'it walked on before it died');
+  const [met] = unseen(492_209, {later: [['survivor-16', -41_500]]});
+  assert.deepEqual(met.Targets.toSorted(), ['survivor-16', 'survivor-24'], 'somebody came to it');
 });
 
 test('NoJump_Teleport_Violates', () => {

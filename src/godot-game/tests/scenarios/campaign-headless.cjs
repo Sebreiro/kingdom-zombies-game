@@ -1507,7 +1507,9 @@ function combatSpan(state, peer, before, content) {
       {fell: X[index] * 10, Until: Died[index]}])));
     for (const {Id, X, From, reached} of fighters.filter(fighter => !alive.has(fighter.Id))) {
       const {fell, Until} = fallen.get(Id) ?? {fell: X, Until: now};
-      if (From < Until) told.unseen.push({Id, From, Until, Targets: [...new Set([X, fell].flatMap(reached))]});
+      // Its victims can have come to it in the gap as well, so the places of both records count.
+      const met = [X, fell].flatMap(x => [...reached(x), ...inReach(x, reachOf(Id) + ReachSlack)]);
+      if (From < Until) told.unseen.push({Id, From, Until, Targets: [...new Set(met)]});
     }
     fighters = world.Hostiles.flatMap(({Ids, X, Strikes}) => Ids.map((Id, index) => ({Id, X: X[index] * 10,
       From: Math.max(now, ...Strikes.filter(([own]) => own === index).map(([, , until]) => until)),
