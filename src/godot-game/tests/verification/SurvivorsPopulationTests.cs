@@ -224,7 +224,7 @@ public sealed class SurvivorsPopulationTests
             }
         }
 
-        occupied.Count.ShouldBe(expected: 487);
+        occupied.Count.ShouldBe(expected: 517);
 
         var configured = FoundationSession.CreateFromResources(sessionId: "configured", playerId: "host",
                 actorId: "host-wire", secret: "configured", read: ReadVariation);

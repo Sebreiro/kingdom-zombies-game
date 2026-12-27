@@ -9,6 +9,7 @@ using Xunit;
 namespace KingdomZombies.Verification.Tests;
 
 /// <summary>The cloth simulation of the cloak, the flags and the washing.</summary>
+[Trait("Tier", "1")]
 public sealed class ClothSheetTests
 {
     /// <summary>

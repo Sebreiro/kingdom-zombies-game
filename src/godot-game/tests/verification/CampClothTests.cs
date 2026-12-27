@@ -10,6 +10,7 @@ using Xunit;
 namespace KingdomZombies.Verification.Tests;
 
 /// <summary>What hangs in the camp, the wind over it, its wear, and the arrows that go through it.</summary>
+[Trait("Tier", "1")]
 public sealed class CampClothTests
 {
     /// <summary>Two flags fly on a standing main building, each held along its pole, beside four pieces of washing.
