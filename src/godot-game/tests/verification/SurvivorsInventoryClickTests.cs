@@ -173,6 +173,35 @@ public sealed class SurvivorsInventoryClickTests
                 .PileId.ShouldBe(expected: PileId);
     }
 
+    /// <summary>
+    /// A dragged item that the survivor carries can be released over the ground, and then it is dropped there. A part
+    /// of a stack and an item of the nearby pane cannot.
+    /// </summary>
+    [Fact]
+    public void Ground_DraggedOwnItem_IsDropped()
+    {
+        FoundationSession session = SurvivorsMeleeTests.Start();
+        (InventoryItem bag, InventoryItem knife) = Carried(session: session, id: "IT-03");
+        InventoryModelItem item = Read(session: session, id: knife.Id, grid: bag.Id);
+        var workspace = new Model();
+        workspace.Show(external: false);
+        workspace.CheckGround().ShouldBeNull();
+        workspace.Begin(item: item, external: false, token: 0, split: false).ShouldBeTrue();
+        InventoryModelCommand drop = workspace.Release(placement: workspace.CheckGround().ShouldNotBeNull())
+                .ShouldNotBeNull();
+        workspace.Drag.ShouldBeNull();
+        Submit(session: session, sequence: 1, command: drop).ShouldBe(expected: "Applied");
+        session.Inventory.Find(itemId: knife.Id).ShouldNotBeNull().Location.ShouldBeOfType<Ground>();
+
+        workspace.Begin(item: item, external: true, token: 3, split: false).ShouldBeTrue();
+        workspace.CheckGround().ShouldBeNull();
+        workspace.Cancel();
+        workspace.Begin(item: Item(), external: false, token: 0, split: true).ShouldBeTrue();
+        workspace.CheckGround().ShouldBeNull();
+        workspace.Amount(text: "1").ShouldBeTrue();
+        workspace.CheckGround().ShouldBeNull();
+    }
+
     private static InventoryModelItem Item(int? storage = null, bool food = false, string slot = "")
     {
         return new InventoryModelItem(id: 25, stamp: "stamp", definition: "IT", name: "Item", icon: "", quantity: 2,

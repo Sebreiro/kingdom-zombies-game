@@ -291,12 +291,12 @@ public sealed class HostileRowsTests
     [Fact]
     public void Version_PreviousNumber_IsRefused()
     {
-        FoundationProtocol.Version.ShouldBe(expected: 6);
+        FoundationProtocol.Version.ShouldBe(expected: 7);
         JsonNode hello = JsonNode.Parse(utf8Json: FoundationProtocol.Encode(envelope: new FoundationEnvelope(
                 kind: "hello", playerId: "peer", label: "Guest"))).ShouldNotBeNull();
         FoundationProtocol.Decode(bytes: JsonSerializer.SerializeToUtf8Bytes(value: hello)).Kind.ShouldBe(
                 expected: "hello");
-        hello["ProtocolVersion"] = 5;
+        hello["ProtocolVersion"] = 6;
         Should.Throw<InvalidDataException>(actual: () => FoundationProtocol.Decode(
                 bytes: JsonSerializer.SerializeToUtf8Bytes(value: hello)));
     }

@@ -141,6 +141,18 @@ internal sealed class RigLibrary : IDisposable
         return rig;
     }
 
+    /// <summary>Makes a copy of a sheet that is drawn smaller than it is; none when it needs no copy.</summary>
+    internal static ImageTexture? Smooth(Texture2D sheet)
+    {
+        using Image image = sheet.GetImage();
+        if (image.HasMipmaps() || image.IsCompressed() || image.GenerateMipmaps() is not Error.Ok)
+        {
+            return null;
+        }
+
+        return ImageTexture.CreateFromImage(image: image);
+    }
+
     private readonly MainThreadGateway _gateway;
     private readonly Dictionary<string, PackedScene> _scenes = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<string, ImageTexture?> _sheets = new(comparer: StringComparer.Ordinal);
@@ -205,16 +217,5 @@ internal sealed class RigLibrary : IDisposable
     private static double Number(Node2D rig, string key)
     {
         return rig.GetMeta(name: key).AsDouble();
-    }
-
-    private static ImageTexture? Smooth(Texture2D sheet)
-    {
-        using Image image = sheet.GetImage();
-        if (image.HasMipmaps() || image.IsCompressed() || image.GenerateMipmaps() is not Error.Ok)
-        {
-            return null;
-        }
-
-        return ImageTexture.CreateFromImage(image: image);
     }
 }

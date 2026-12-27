@@ -19,11 +19,14 @@ internal static class FoundationProtocol
     internal const string Content =
             "foundation.fixture.v1|foundation.ground.v1|foundation.building.v1|foundation.player.v1";
     internal const int MaximumBytes = 32768;
-    internal const int Version = 6;
+    internal const int Version = 7;
     internal const int NativeHeaderBytes = 8;
     internal const int MaximumWindowSelectors = 16;
     internal const int MaximumViewRows = 4096;
     internal const int MaximumViewParts = 256;
+
+    /// <summary>The most items of one pile that the host names; the rest shows only in the inventory.</summary>
+    internal const int MaximumLyingItems = 24;
 
     internal static byte[] Encode(FoundationEnvelope envelope)
     {
@@ -211,7 +214,7 @@ internal static class FoundationProtocol
                 "EatAt", "ReachAt", "Fatigue", "FlinchAt", "ArrowReady"],
             "Corpses" => ["Id", "SurvivorId", "X", "Y", "Facing", "Hostile", "At", "Equipment"],
             "Defenses" => ["Id", "X", "Y", "Living", "Completed", "IsWall"],
-            "Loot" => ["Id", "X", "Y", "Kind"],
+            "Loot" => ["Id", "X", "Y", "Kind", "Items"],
             "Arrows" or "Spits" => ["Id", "X", "Y", "VelocityX", "VelocityY"],
             "Impacts" => ["Id", "X", "Y", "VelocityX", "VelocityY", "Kind", "TargetId", "At", "Type"],
             _ => throw new InvalidDataException(message: "WIRE_PUBLIC_COLLECTION"),
@@ -220,6 +223,10 @@ internal static class FoundationProtocol
         if (collection is "Actors" or "Corpses")
         {
             ValidateRows(body: row, member: "Equipment", fields: ["Slot", "DefinitionId", "Broken"]);
+        }
+        else if (collection is "Loot")
+        {
+            ValidateKinds(kinds: row.GetProperty(propertyName: "Items"));
         }
     }
 
@@ -230,6 +237,9 @@ internal static class FoundationProtocol
             Shape(value: row, names: fields);
         }
     }
+
+    /// <summary>The longest ID of an item definition on the wire.</summary>
+    private const int MostKindLetters = 32;
 
     private static readonly string[] _contentFields = ["FixtureId", "GroundId", "BuildingId", "PlayerContentId"];
     private static readonly string[] _publicCollections =
@@ -243,6 +253,17 @@ internal static class FoundationProtocol
         RespectNullableAnnotations = true,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     };
+
+    /// <summary>Checks the kinds of the items that lie openly in a pile.</summary>
+    private static void ValidateKinds(JsonElement kinds)
+    {
+        if (kinds.ValueKind is not JsonValueKind.Array || kinds.GetArrayLength() > MaximumLyingItems
+                || kinds.EnumerateArray().Any(predicate: kind => kind.ValueKind is not JsonValueKind.String
+                        || kind.GetString() is not { Length: > 0 and <= MostKindLetters }))
+        {
+            throw new InvalidDataException(message: "WIRE_LOOT_ITEMS");
+        }
+    }
 
     private static void Partition(ImmutableArray<JsonElement> rows, int maximumParts, int available,
             ImmutableArray<ImmutableArray<JsonElement>>.Builder chunks)

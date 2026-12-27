@@ -118,6 +118,14 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
         };
     }
 
+    /// <summary>Gets the place in the state that is in the middle of the view.</summary>
+    internal double Camera(EquipmentProjectionFrame frame)
+    {
+        _gateway.RequireThread();
+        return (WorldCamera.At(worldOffsetX: _root.GetGlobalTransformWithCanvas().Origin.X,
+                viewportWidth: _root.GetViewportRect().Size.X) * 1000 / 16) + frame.Origin;
+    }
+
     /// <summary>Gets a place of the state in pixels of the world layer.</summary>
     internal static Vector2 Point(EquipmentProjectionFrame frame, (double x, double y) position,
             MainThreadGateway gateway)
@@ -180,14 +188,6 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
         _cast.Follow(frame: frame, order: CrowdBudget.Order(subjects: missing, own: own, camera: camera),
                 may: made => CrowdBudget.Builds(built: made, microseconds: Time.GetTicksUsec() - start),
                 stays: subject => CrowdBudget.Keeps(x: subject.At.x, camera: camera));
-    }
-
-    /// <summary>Gets the place in the state that is in the middle of the view.</summary>
-    private double Camera(EquipmentProjectionFrame frame)
-    {
-        _gateway.RequireThread();
-        return (WorldCamera.At(worldOffsetX: _root.GetGlobalTransformWithCanvas().Origin.X,
-                viewportWidth: _root.GetViewportRect().Size.X) * 1000 / 16) + frame.Origin;
     }
 
     private FoundationActorArt Create(EquipmentProjectionSubject subject)
