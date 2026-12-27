@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Physics;
 using KingdomZombies.Foundation.Rig;
 using KingdomZombies.Proofs;
@@ -37,9 +38,8 @@ internal sealed class FoundationGroundItemArt : IDisposable
         _copy = RigLibrary.Smooth(sheet: loaded);
         _icons = _copy ?? loaded;
         _pixels = RigPicture.Of(texture: _icons, gateway: gateway);
-        using var document = JsonDocument.Parse(json: Godot.FileAccess.GetFileAsString(path: IconDocument));
-        foreach (JsonElement row in document.RootElement.GetProperty(propertyName: "icons")
-                .GetProperty(propertyName: "items").EnumerateArray())
+        foreach (JsonElement row in InventoryDocuments.Icons(gateway: gateway).GetProperty(propertyName: "items")
+                .EnumerateArray())
         {
             JsonElement rect = row.GetProperty(propertyName: "rect");
             _regions.Add(key: row.GetProperty(propertyName: "id").GetString() ?? "", value: new Rect2(
@@ -64,7 +64,6 @@ internal sealed class FoundationGroundItemArt : IDisposable
     /// <summary>The body whose hand gives the pictures; every body has the same ones.</summary>
     private const string Holder = "CH-01";
     private const string IconSheet = "res://assets/characters/rig/icons.svg";
-    private const string IconDocument = "res://content/animation/fits-a.json";
 
     /// <summary>
     /// How large one pixel of an icon is in pixels of the rig. A cell of the inventory then is a quarter of a unit.
