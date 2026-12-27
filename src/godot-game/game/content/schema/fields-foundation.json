@@ -988,8 +988,8 @@
             }
           ],
           "allowed": {
-            "minItems": 29,
-            "maxItems": 29
+            "minItems": 30,
+            "maxItems": 30
           },
           "dependencies": [
             "Source section 2.1"

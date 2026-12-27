@@ -22,7 +22,7 @@ Four tools write game content from code. Each has a `--check` mode that fails wh
 
 | Tool | Writes |
 | --- | --- |
-| [character-rig](../../src/godot-game/tools/character-rig/docs/README.md) | The rigs and clips of the eight bodies and the icons of all 29 items; the pack `items-25-30` holds hammer, axe, wood, potatoes and metal scraps |
+| [character-rig](../../src/godot-game/tools/character-rig/docs/README.md) | The rigs and clips of the eight bodies and the icons of all 30 items; the pack `items-25-30` holds hammer, axe, wood, potatoes, metal scraps and the cloak |
 | [character-audio](../../src/godot-game/tools/character-audio/docs/README.md) | The character sounds, the music, the outdoor beds and the camp sounds `camp.bell`, `saw.stroke`, `workshop.work` and `forage.dig` |
 | [interface-art](../../src/godot-game/tools/interface-art/docs/README.md) | The sheet with the rust and blood shapes of the interface |
 | [building-art](../../src/godot-game/tools/building-art/docs/README.md) | The sheet `camp-buildings.svg` and the pack `camp-buildings` with the barracks, the sawmill and the workshop |
