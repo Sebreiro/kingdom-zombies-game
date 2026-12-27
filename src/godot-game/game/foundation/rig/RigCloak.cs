@@ -98,6 +98,7 @@ internal sealed class RigCloak
             _still = 0;
             Pin(sheet: sheet, to: held, share: 1);
             sheet.Hang();
+            sheet.Step(step: Step(frame: frame, seconds: First, time: elapsed / 1000.0, rush: 0));
         }
         else
         {
@@ -113,6 +114,9 @@ internal sealed class RigCloak
 
     /// <summary>A longer way in one frame is a new place, in units.</summary>
     private const float Leap = 3;
+
+    /// <summary>The first step of a cloth that hangs anew, which lifts it to the ground, in seconds.</summary>
+    private const float First = 1 / 120f;
 
     /// <summary>How long the cloak of a body that lies still goes on to settle.</summary>
     private const double StillSeconds = 3;
@@ -162,22 +166,11 @@ internal sealed class RigCloak
             System.Numerics.Vector2 way, double time)
     {
         (int count, float each) = ClothStep.Divide(seconds: frame.Delta);
-        bool falls = frame.Act is RigNames.Death;
         for (int index = 0; index < count; index++)
         {
             sheet.Carry(by: way / count);
             Pin(sheet: sheet, to: held, share: 1f / (count - index));
-            sheet.Step(step: new ClothStep
-            {
-                Seconds = each,
-                Time = time,
-                Origin = new System.Numerics.Vector2(x: _at?.X ?? 0, y: _at?.Y ?? 0)
-                        / FoundationSpectator.PixelsPerUnit,
-                Facing = frame.Facing,
-                Rush = way.Length() / (each * count),
-                Floor = 0,
-                Front = falls ? float.PositiveInfinity : Front,
-            });
+            sheet.Step(step: Step(frame: frame, seconds: each, time: time, rush: way.Length() / (each * count)));
         }
 
         if (count == 0)
@@ -185,6 +178,22 @@ internal sealed class RigCloak
             sheet.Carry(by: way);
             Pin(sheet: sheet, to: held, share: 1);
         }
+    }
+
+    /// <summary>Gets one step of the air round the wearer. Only the cloak of somebody who falls swings to the front.
+    /// </summary>
+    private ClothStep Step(RigFrame frame, float seconds, double time, float rush)
+    {
+        return new ClothStep
+        {
+            Seconds = seconds,
+            Time = time,
+            Origin = new System.Numerics.Vector2(x: _at?.X ?? 0, y: _at?.Y ?? 0) / FoundationSpectator.PixelsPerUnit,
+            Facing = frame.Facing,
+            Rush = rush,
+            Floor = 0,
+            Front = frame.Act is RigNames.Death ? float.PositiveInfinity : Front,
+        };
     }
 
     /// <summary>Tears a hole when a new pain starts, in the lower part and at another place each time.</summary>

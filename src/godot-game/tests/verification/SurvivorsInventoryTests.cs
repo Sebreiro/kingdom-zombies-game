@@ -78,7 +78,7 @@ public sealed class SurvivorsInventoryTests
         (committed == first || committed == second).ShouldBeTrue();
     }
 
-    /// <summary>The eleven slots exist even when the eight unoccupied slots own no items.</summary>
+    /// <summary>The twelve slots exist even when the nine unoccupied slots own no items.</summary>
     [Fact]
     public void Phase06_E032_EmptySlotsHaveNoInventoryItems()
     {

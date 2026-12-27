@@ -338,7 +338,7 @@ async function verifyInventory(peer, subject, deadline, awaitRow) {
   const inventoryKey = 73;
   await key(peer, subject, deadline, inventoryKey, true);
   const open = await awaitRow(row => row.inventoryOpen && row.inventorySlots === 12,
-    'ordinary I opens eleven native equipment slots');
+    'ordinary I opens twelve native equipment slots');
   assert.ok(open.hud?.Health > 0 && open.hud.Stamina > 0 && open.hud.slots === 4,
     'COMMITTED_LIVE_HUD_REMOVES_NO_OWNED_PANEL');
   await key(peer, subject, deadline, inventoryKey, false);

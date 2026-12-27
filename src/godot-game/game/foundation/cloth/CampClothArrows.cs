@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -56,13 +57,27 @@ internal sealed class CampClothArrows
 
     private readonly HashSet<(long Arrow, string Cloth)> _done = [];
 
-    /// <summary>Gets whether the way touches the box round the cloth, before a look at every cell.</summary>
+    /// <summary>
+    /// Gets whether the way touches the box round the cells that are there, before a look at every cell. Points without
+    /// a cell do not count: the wind carries them far away.
+    /// </summary>
     private static bool Near(ClothSheet sheet, Vector2 from, Vector2 to)
     {
-        (Vector2 least, Vector2 most) = (sheet.Points[0], sheet.Points[0]);
-        foreach (Vector2 point in sheet.Points)
+        var least = new Vector2(value: float.PositiveInfinity);
+        var most = new Vector2(value: float.NegativeInfinity);
+        for (int cell = 0; cell < sheet.Shape.Cells.Length; cell++)
         {
-            (least, most) = (Vector2.Min(value1: least, value2: point), Vector2.Max(value1: most, value2: point));
+            if (!sheet.Shows(cell: cell))
+            {
+                continue;
+            }
+
+            (int first, int second, int third, int fourth) = sheet.Shape.Corners(cell: cell);
+            foreach (int point in (ReadOnlySpan<int>)[first, second, third, fourth])
+            {
+                least = Vector2.Min(value1: least, value2: sheet.Points[point]);
+                most = Vector2.Max(value1: most, value2: sheet.Points[point]);
+            }
         }
 
         var box = Vector2.Max(value1: Vector2.Min(value1: from, value2: to), value2: least);
