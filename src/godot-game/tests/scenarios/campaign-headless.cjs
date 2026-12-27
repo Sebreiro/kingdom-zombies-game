@@ -533,7 +533,8 @@ const spawnLoot = judge({zombie: {Id: 'text', Archetype: 'text', Items: [itemSha
 
 // No zombie takes anything from the stash: its items never have an ID of the stash and never become more, and what is
 // new in the stash was on a zombie or a person before. What left the stash is with a person of the camp. Only a stack
-// can be gone: a person who takes food or arrows adds them to a stack of its own, and then the stack of the stash ends.
+// can be gone: a person adds the last food or arrows of it to a stack of their own, or eats the last piece between two
+// audit rows, and then its ID ends.
 const stashKept = judge({before: ['number'], stacks: ['number'], after: ['number'], people: ['number'],
   zombies: [{Id: 'text', first: [itemShape()], last: maybeEmpty(itemShape())}]}, ({before, stacks, after, people, zombies}) => {
   const worn = new Set(zombies.flatMap(zombie => zombie.first.map(item => item.Id)));
