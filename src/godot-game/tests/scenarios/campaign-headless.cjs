@@ -532,9 +532,10 @@ const spawnLoot = judge({zombie: {Id: 'text', Archetype: 'text', Items: [itemSha
 });
 
 // No zombie takes anything from the stash: its items never have an ID of the stash and never become more, and what is
-// new in the stash was on a zombie or a person before. What left the stash is with a person of the camp.
-const stashKept = judge({before: ['number'], after: ['number'], people: ['number'],
-  zombies: [{Id: 'text', first: [itemShape()], last: maybeEmpty(itemShape())}]}, ({before, after, people, zombies}) => {
+// new in the stash was on a zombie or a person before. What left the stash is with a person of the camp. Only a stack
+// can be gone: a person who takes food or arrows adds them to a stack of its own, and then the stack of the stash ends.
+const stashKept = judge({before: ['number'], stacks: ['number'], after: ['number'], people: ['number'],
+  zombies: [{Id: 'text', first: [itemShape()], last: maybeEmpty(itemShape())}]}, ({before, stacks, after, people, zombies}) => {
   const worn = new Set(zombies.flatMap(zombie => zombie.first.map(item => item.Id)));
   const held = new Set(people);
   return first(zombies, zombie => first(zombie.last, item => {
@@ -544,7 +545,8 @@ const stashKept = judge({before: ['number'], after: ['number'], people: ['number
   })) ?? first([...worn], id => before.includes(id) ? 'item ' + id + ' of the stash came with a zombie' : null)
     ?? first(after, id => before.includes(id) || worn.has(id) || held.has(id) ? null
       : 'item ' + id + ' came into the stash from nowhere')
-    ?? first(before, id => after.includes(id) || held.has(id) ? null : 'item ' + id + ' left the stash to nobody');
+    ?? first(before, id => after.includes(id) || held.has(id) || stacks.includes(id) ? null
+      : 'item ' + id + ' left the stash to nobody');
 });
 
 // One wave: as many spawns as it promised, each at its place in the window, and no other wave of that source meanwhile.
@@ -920,7 +922,7 @@ Object.assign(judges, {
     loot: {generation: {moneyItemRef: 'IT-01', clothingItemRef: 'IT-12', minimumMoney: 1}, guarantees: {
       archer: {weaponItemRef: bow, arrowsItemRef: arrows, arrows: [24, 48]}, armored: {armorItemRefs: ['IT-19']}}}}},
   stashKept: {judge: stashKept, mayBeEmpty: ['zombies.last'],
-    good: {before: [1, 2], after: [1, 11], people: [2, 11], zombies: [{Id: 'zombie-1', first: [itemSample(11)],
+    good: {before: [1, 2, 3], stacks: [3], after: [1, 11], people: [2, 11], zombies: [{Id: 'zombie-1', first: [itemSample(11)],
       last: [itemSample(11, {Quantity: 1})]}, {Id: 'zombie-2', first: [itemSample(12)], last: []}]}},
 });
 
@@ -2545,7 +2547,10 @@ async function belongings(state) {
   const [Needed, LastCall, Calls, End] = [3, 330_000, 6, 590_000];
   const camped = await moreDefenders(state, peer, 16);
   await toMain(state, peer);
-  const before = (await camp.helpers.stashIds(state, peer)).map(item => item.Id);
+  const stored = await camp.helpers.stashIds(state, peer);
+  const before = stored.map(item => item.Id);
+  const stacks = stored.filter(item => content.items.definitions.find(({id}) => id === item.DefinitionId).maxStack > 1)
+    .map(item => item.Id);
   const told = remains(state, peer, newest(peer));
   await portalHit(state, peer, one, 1);
   let called = (await portalHit(state, peer, three, 1)).at;
@@ -2634,8 +2639,8 @@ async function belongings(state) {
     assert(archer.rows.every(row => row.Arrows === archer.start), archer.Id + ' lost arrows without a shot');
   }
   const people = [...new Set(rows.flatMap(row => row.People.flatMap(person => person.Items.map(item => item.Id))))];
-  requireRule('stashKept', stashKept({before, after, people, zombies: lives.map(({first: born, last}) => ({Id: born.Id,
-    first: born.Items, last: last.Items}))}));
+  requireRule('stashKept', stashKept({before, stacks, after, people, zombies: lives.map(({first: born, last}) =>
+    ({Id: born.Id, first: born.Items, last: last.Items}))}));
   const end = requireTime(reading(peer).now, 0, End, 'the end');
   return campaignEvidence(state, 'campaign.headless.belongings', peer, {first: opening.frame, camped, calls, judged,
     skipped: [...skipped], archers: shooters.map(({Id, start, shots: fired}) => ({Id, start, shots: fired})),
