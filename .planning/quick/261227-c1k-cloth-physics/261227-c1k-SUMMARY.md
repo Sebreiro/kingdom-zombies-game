@@ -61,7 +61,7 @@ The whole selection ran once: 225 cases. After a repair only the failed cases ra
 
 | Failed case | Cause | Passed in |
 | --- | --- | --- |
-| `campaign.headless.nights`, `campaign.headless.retaliation` | The PC was at full load; nothing changed | `cbe026dc` |
+| `campaign.headless.nights`, `campaign.headless.retaliation` | Probably load: the PC was at 100 %, and both passed again without a change | `cbe026dc` |
 | `campaign.headless.belongings` | Test, also on `dev` (U-11) | `faf7baba` |
 | `asset-pipeline.layouts.camp` | Inspection hub, also on `dev` (U-12) | `0e41deb3` |
 | `camp.headless.foraging` | Test, by chance (U-13) | `af5f936d` |
