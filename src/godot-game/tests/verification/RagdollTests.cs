@@ -29,6 +29,7 @@ public sealed class RagdollTests
     public void Fall_AnyDeath_LiesOnTheGround(string body)
     {
         RagdollShape shape = Shape(body: body);
+        double thick = shape.Spots.Where(predicate: spot => spot.Body is 1 or 2).Max(selector: spot => spot.Radius);
         var heights = new List<double>();
         for (int seed = 0; seed < 40; seed++)
         {
@@ -38,12 +39,13 @@ public sealed class RagdollTests
             fall.Seconds.ShouldBeInRange(from: 0.5, to: 6, customMessage: "seed " + seed);
             Gap(shape: shape, pose: pose, ground: 0).ShouldBe(expected: 0, tolerance: 0.01,
                     customMessage: "seed " + seed);
-            heights.Add(item: -Bones(shape: shape, pose: pose)[2].y);
+            heights.Add(item: -Bones(shape: shape, pose: pose)[2].y - thick);
         }
 
         heights.Sort();
-        heights[36].ShouldBeLessThan(expected: 60, customMessage: "the chest of a body that lies is near the ground");
-        heights[^1].ShouldBeLessThan(expected: 110, customMessage: "nobody stands");
+        heights[20].ShouldBeLessThan(expected: 15, customMessage: "most bodies lie flat on the trunk");
+        heights[35].ShouldBeLessThan(expected: 45, customMessage: "few bodies stay slumped");
+        heights[^1].ShouldBeLessThan(expected: 80, customMessage: "nobody stands or kneels upright");
     }
 
     /// <summary>At rest no joint is bent farther than it can be; the limits give a little under the weight.</summary>
