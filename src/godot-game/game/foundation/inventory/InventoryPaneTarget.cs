@@ -167,7 +167,7 @@ internal sealed class InventoryPaneTarget
             return;
         }
 
-        bool siblings = _external.NearbyCount > 0;
+        bool siblings = _external.OfferedCount > 0;
         bool disappeared = target.kind is "Corpse" or "Pile" && _owner.Readback?.World is { } world
                 && WorldTarget(world: world, target: target) is null;
         string title = TargetLabel(target: target);
@@ -179,7 +179,7 @@ internal sealed class InventoryPaneTarget
         _external.ExternalToken = 0;
         _external.Deposit = null;
         _external.NearbyFeedback(text: text);
-        if (!siblings)
+        if (!siblings && !disappeared)
         {
             _owner.PanePopup.ShowNotice(text: "Move closer to a reachable inventory.");
         }

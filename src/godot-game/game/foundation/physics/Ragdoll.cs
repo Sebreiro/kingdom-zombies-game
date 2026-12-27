@@ -36,7 +36,7 @@ internal sealed class Ragdoll
             var body = new RigidBody(mass: bone.Weight, inertia: shape.Inertia(index: index),
                     x: hang.x + (centre.x * cos) - (centre.y * sin), y: hang.y + (centre.x * sin) + (centre.y * cos),
                     angle: angle);
-            (double x, double y) speed = push.At(x: body.X - start.X, y: body.Y - ground);
+            (double x, double y) speed = push.At(x: body.X - start.X, y: body.Y);
             body.Launch(speedX: speed.x, speedY: speed.y, spin: push.Tip);
             bodies.Add(item: body);
             if (parent is not null)

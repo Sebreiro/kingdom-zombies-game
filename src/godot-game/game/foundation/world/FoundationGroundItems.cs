@@ -52,8 +52,7 @@ internal sealed class FoundationGroundItems : IDisposable
         {
             _revision = revision;
             _now = current.GetProperty(propertyName: "Elapsed").GetInt64();
-            _items.Follow(world: current, elapsed: _now);
-            _complete = false;
+            _complete &= !_items.Follow(world: current, elapsed: _now);
         }
 
         if (!_complete || Math.Abs(value: camera - _camera) > LongestView)
@@ -85,9 +84,6 @@ internal sealed class FoundationGroundItems : IDisposable
     /// <summary>An item that was dropped longer ago than this in milliseconds is drawn at rest.</summary>
     private const long SeenMilliseconds = 500;
 
-    /// <summary>The scale of the rigs, and with it of everything they hold and drop.</summary>
-    private const float RigWorldScale = 0.125f;
-
     /// <summary>How high above the ground a hand lets go, in pixels of the rig.</summary>
     private const double Hand = 100;
 
@@ -98,9 +94,6 @@ internal sealed class FoundationGroundItems : IDisposable
     private const double Aside = 260;
     private const double Up = 90;
     private const double Spin = 10;
-
-    /// <summary>How far a lying thing sinks into the line of the ground, in pixels of the rig.</summary>
-    private const double Sink = 2;
 
     private readonly MainThreadGateway _gateway;
     private readonly FoundationGroundItemArt _art;
@@ -152,7 +145,7 @@ internal sealed class FoundationGroundItems : IDisposable
     private void Add(LyingItem item, EquipmentProjectionFrame frame)
     {
         _gateway.RequireThread();
-        var node = new Node2D { Scale = new Vector2(x: RigWorldScale, y: RigWorldScale) };
+        var node = new Node2D { Scale = new Vector2(x: RigNames.WorldScale, y: RigNames.WorldScale) };
         FallingThing fall = Fall(item: item, picture: _art.Of(definition: item.Definition), node: node);
         if (item.DroppedAt is not { } dropped || _now - dropped > SeenMilliseconds)
         {
@@ -188,7 +181,7 @@ internal sealed class FoundationGroundItems : IDisposable
                 RigChance.Of(moment: moment, offset: offset, kind: 17) - 0.5)];
         return new FallingThing(outline: picture?.Outline ?? [(-4, -4), (4, -4), (4, 4), (-4, 4)],
                 x: chances[0] * Apart, y: -Hand, angle: chances[1] * Math.PI,
-                speed: (chances[2] * Aside, -Up), spin: chances[3] * Spin, ground: Sink);
+                speed: (chances[2] * Aside, -Up), spin: chances[3] * Spin, ground: RigNames.Sink);
     }
 
     private void Place(Shown item, EquipmentProjectionFrame frame)
@@ -196,7 +189,7 @@ internal sealed class FoundationGroundItems : IDisposable
         _gateway.RequireThread();
         Vector2 pile = FoundationAppearanceCrowd.Point(frame: frame, position: item.At, gateway: _gateway);
         item.Node.Position = pile + (new Vector2(x: (float)item.Fall.Place.x, y: (float)item.Fall.Place.y)
-                * RigWorldScale);
+                * RigNames.WorldScale);
         item.Node.Rotation = (float)item.Fall.Angle;
     }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 
@@ -18,7 +19,17 @@ internal static class InventoryInputRules
     internal static bool ShowsNearby(InputWorkspaceCommand command, IEnumerable<(string kind, string id)> nearby)
     {
         return command is InputWorkspaceCommand.Interact || command is InputWorkspaceCommand.Inventory
-                && nearby.Any(predicate: target => target.kind is "Pile" or "Corpse");
+                && !Offered(loot: true, nearby: nearby).IsEmpty;
+    }
+
+    /// <summary>
+    /// Gets the nearby inventories to choose from: all in reach, or only the loot when the window was opened as the own
+    /// inventory.
+    /// </summary>
+    internal static ImmutableArray<(string kind, string id)> Offered(bool loot,
+            IEnumerable<(string kind, string id)> nearby)
+    {
+        return [.. nearby.Where(predicate: target => !loot || target.kind is "Pile" or "Corpse")];
     }
 
     /// <summary>

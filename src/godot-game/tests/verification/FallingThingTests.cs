@@ -13,13 +13,13 @@ public sealed class FallingThingTests
 {
     /// <summary>
     /// Every thing comes to rest on the ground after a short time and lies flat: its lowest corners touch the ground,
-    /// and none is in it.
+    /// and none is in it. Only one in a thousand would stop on a corner if nothing prevented it, so there are many.
     /// </summary>
     [Fact]
     public void Fall_AnyThing_LiesFlatOnTheGround()
     {
         var random = new Random(Seed: 11);
-        for (int count = 0; count < 200; count++)
+        for (int count = 0; count < 6000; count++)
         {
             ImmutableArray<(double x, double y)> box = Box(width: 6 + (random.NextDouble() * 120),
                     height: 6 + (random.NextDouble() * 30));

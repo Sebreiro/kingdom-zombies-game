@@ -92,15 +92,21 @@ internal sealed class RigActor : IDisposable
     internal void Fall(RigFall fall)
     {
         _gateway.RequireThread();
-        _fall = fall;
+        _fall = fall with { Pack = _layers.Pack };
         _ragdoll = new RigRagdoll(rig: _rig, gateway: _gateway, shape: _library.Shape(body: Body));
         if (fall.Rest is { } rest)
         {
             _ragdoll.Lie(pose: rest.Pose);
+            if (!StringComparer.Ordinal.Equals(x: rest.Pack, y: _fall.Pack))
+            {
+                _ragdoll.Fall(push: default, ground: fall.Ground, worn: Pack());
+                _ragdoll.Settle();
+            }
         }
         else if (fall.Late)
         {
-            RagdollPose pose = _library.Resting(body: Body, offset: fall.Offset);
+            RagdollPose pose = _library.Resting(body: Body, offset: fall.Offset, pack: _fall.Pack,
+                    worn: Pack());
             _ragdoll.Lie(pose: pose with { Y = pose.Y + fall.Ground });
         }
         else
@@ -152,7 +158,7 @@ internal sealed class RigActor : IDisposable
         _layers.Show(frame: frame);
     }
 
-    private const float WorldScale = 0.125f;
+    private const float WorldScale = RigNames.WorldScale;
     private const float ViewMargin = 240;
 
     /// <summary>The index of the chest in <see cref="RagdollBone.All"/>.</summary>
@@ -210,28 +216,36 @@ internal sealed class RigActor : IDisposable
 
     /// <summary>
     /// Moves a body on and lets its things fall, in view or not: it costs little and is soon over. What somebody puts
-    /// into the hands of a body that lies still only falls down, without the push of the death.
+    /// into the hands of a body that lies still only falls down, without the push of the death. A body whose pack is
+    /// taken sinks to the ground, because it may have lain on it.
     /// </summary>
     private void Lie(RigRagdoll ragdoll, RigFrame frame)
     {
         _gateway.RequireThread();
         Look(side: 1);
         _layers.Show(frame: frame);
+        if (!StringComparer.Ordinal.Equals(x: _layers.Pack, y: _fall.Pack))
+        {
+            _fall = _fall with { Pack = _layers.Pack };
+            ragdoll.Fall(push: default, ground: _fall.Ground, worn: Pack());
+        }
+
         ragdoll.Advance(seconds: frame.Delta);
         _layers.Drop(fall: _fall, seconds: frame.Delta);
-        if (ragdoll.Stopped && _layers.Stopped)
+        if (!ragdoll.Stopped || !_layers.Stopped)
+        {
+            Rest = null;
+        }
+        else if (Rest is null || (Rest.Left, Rest.Right) != _layers.Places)
         {
             _fall = _fall with { Push = default };
             Rest = new RigRest
             {
                 Pose = ragdoll.Pose,
+                Pack = _fall.Pack,
                 Left = _layers.Places.left,
                 Right = _layers.Places.right,
             };
-        }
-        else
-        {
-            Rest = null;
         }
     }
 
@@ -249,8 +263,8 @@ internal sealed class RigActor : IDisposable
     {
         ImmutableArray<(double x, double y)> joints = _library.Shape(body: Body).Joints;
         (double x, double y) chest = (joints[0].x + joints[1].x + joints[2].x, joints[0].y + joints[1].y + joints[2].y);
-        return [.. _layers.Pack().Select(selector: corner => new GroundContact(body: Chest, x: corner.x - chest.x,
-                y: corner.y - chest.y, radius: 0))];
+        return [.. _layers.PackCorners().Select(selector: corner => new GroundContact(body: Chest,
+                x: corner.x - chest.x, y: corner.y - chest.y, radius: 0))];
     }
 
     /// <summary>

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Foundation.Network;
 
 namespace KingdomZombies.Foundation.World;
 
@@ -13,15 +14,18 @@ namespace KingdomZombies.Foundation.World;
 internal sealed class LyingItems
 {
     /// <summary>Gets everything that lies on the ground now.</summary>
-    internal IReadOnlyCollection<LyingItem> Current => _items.Values;
+    internal IEnumerable<LyingItem> Current => _piles.Values.SelectMany(selector: pile => pile.Items);
 
-    /// <summary>Takes a state of the world. A clock that goes back belongs to another run.</summary>
-    internal void Follow(JsonElement world, long elapsed)
+    /// <summary>
+    /// Takes a state of the world and gets whether something is new or gone. A clock that goes back belongs to another
+    /// run.
+    /// </summary>
+    internal bool Follow(JsonElement world, long elapsed)
     {
-        if (elapsed < _elapsed)
+        bool changed = !_started || elapsed < _elapsed;
+        if (changed)
         {
-            _items.Clear();
-            _carcasses.Clear();
+            _piles.Clear();
             _started = false;
         }
 
@@ -30,60 +34,94 @@ internal sealed class LyingItems
         foreach (JsonElement row in world.GetProperty(propertyName: "Loot").EnumerateArray().Where(predicate: row =>
                 row.GetProperty(propertyName: "Items").GetArrayLength() > 0))
         {
-            Pile(row: row, there: there);
+            string id = row.GetProperty(propertyName: "Id").GetString() ?? "";
+            _ = there.Add(item: id);
+            Pile? before = _piles.GetValueOrDefault(key: id);
+            if (before is null || !Same(row: row, pile: before))
+            {
+                _piles[id] = Renew(id: id, row: row, before: before);
+                changed = true;
+            }
         }
 
-        foreach (string key in _items.Keys.Where(predicate: key => !there.Contains(item: key)).ToArray())
+        foreach (string id in _piles.Keys.Where(predicate: id => !there.Contains(item: id)).ToArray())
         {
-            _ = _items.Remove(key: key);
+            _ = _piles.Remove(key: id);
+            changed = true;
         }
 
         _started = true;
+        return changed;
     }
 
-    private const string CarcassPrefix = "carcass.";
-
-    private readonly Dictionary<string, LyingItem> _items = new(comparer: StringComparer.Ordinal);
-
-    /// <summary>
-    /// What each dead animal had in its pile when it was first seen. The drawing of the animal stands for it, so it
-    /// does not lie there a second time.
-    /// </summary>
-    private readonly Dictionary<string, HashSet<string>> _carcasses = new(comparer: StringComparer.Ordinal);
+    private readonly Dictionary<string, Pile> _piles = new(comparer: StringComparer.Ordinal);
     private bool _started;
     private long _elapsed;
 
-    /// <summary>Adds the new items of a pile and notes the keys of all that lie in it.</summary>
-    private void Pile(JsonElement row, HashSet<string> there)
+    private static (double x, double y) At(JsonElement row)
     {
-        string pile = row.GetProperty(propertyName: "Id").GetString() ?? "";
-        (double x, double y) at = (row.GetProperty(propertyName: "X").GetDouble(),
-                row.GetProperty(propertyName: "Y").GetDouble());
-        LyingItem[] lying = [.. row.GetProperty(propertyName: "Items").EnumerateArray()
-                .Select(selector: kind => kind.GetString() ?? "").GroupBy(keySelector: kind => kind,
-                        comparer: StringComparer.Ordinal).SelectMany(selector: kinds => kinds.Select(
-                                selector: (kind, ordinal) => new LyingItem
-                                {
-                                    Key = FormattableString.Invariant(formattable: $"{pile}/{kind}/{ordinal}"),
-                                    Definition = kind,
-                                    At = at,
-                                    DroppedAt = _started ? _elapsed : null,
-                                }))];
-        if (pile.StartsWith(value: CarcassPrefix, comparisonType: StringComparison.Ordinal))
+        return (row.GetProperty(propertyName: "X").GetDouble(), row.GetProperty(propertyName: "Y").GetDouble());
+    }
+
+    /// <summary>
+    /// Gets whether a pile is as it was. The host sends its state often, and most piles never change.
+    /// </summary>
+    private static bool Same(JsonElement row, Pile pile)
+    {
+        JsonElement items = row.GetProperty(propertyName: "Items");
+        if (items.GetArrayLength() != pile.Items.Length || At(row: row) != pile.Items[0].At)
         {
-            if (!_carcasses.TryGetValue(key: pile, value: out HashSet<string>? inside))
+            return false;
+        }
+
+        int index = 0;
+        foreach (JsonElement kind in items.EnumerateArray())
+        {
+            if (!kind.ValueEquals(text: pile.Items[index++].Definition))
             {
-                inside = lying.Select(selector: item => item.Key).ToHashSet(comparer: StringComparer.Ordinal);
-                _carcasses.Add(key: pile, value: inside);
+                return false;
             }
-
-            lying = [.. lying.Where(predicate: item => !inside.Contains(item: item.Key))];
         }
 
-        foreach (LyingItem item in lying)
+        return true;
+    }
+
+    /// <summary>
+    /// Gets the items of a pile that has changed. Those that were there stay the same. The state names only the first
+    /// items of a large pile, so when it was full before, a new name can be of an item that has long been there, and
+    /// it does not fall.
+    /// </summary>
+    private Pile Renew(string id, JsonElement row, Pile? before)
+    {
+        (double x, double y) at = At(row: row);
+        long? dropped = !_started || before?.Items.Length >= FoundationProtocol.MaximumLyingItems ? null : _elapsed;
+        Dictionary<string, LyingItem>? known = before?.Items.ToDictionary(keySelector: item => item.Key,
+                comparer: StringComparer.Ordinal);
+        var counts = new Dictionary<string, int>(comparer: StringComparer.Ordinal);
+        return new Pile(items: [.. row.GetProperty(propertyName: "Items").EnumerateArray().Select(selector: name =>
         {
-            _ = there.Add(item: item.Key);
-            _ = _items.TryAdd(key: item.Key, value: item);
+            string kind = name.GetString() ?? "";
+            int ordinal = counts.GetValueOrDefault(key: kind);
+            counts[kind] = ordinal + 1;
+            string key = FormattableString.Invariant(formattable: $"{id}/{kind}/{ordinal}");
+            return known?.GetValueOrDefault(key: key) is { } old && old.At == at ? old : new LyingItem
+            {
+                Key = key,
+                Definition = kind,
+                At = at,
+                DroppedAt = dropped,
+            };
+        })]);
+    }
+
+    /// <summary>The items of one pile in the order in which the state names them; there is at least one.</summary>
+    private sealed class Pile
+    {
+        internal Pile(LyingItem[] items)
+        {
+            Items = items;
         }
+
+        internal LyingItem[] Items { get; }
     }
 }

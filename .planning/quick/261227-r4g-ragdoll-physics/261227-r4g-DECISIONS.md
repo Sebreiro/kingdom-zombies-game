@@ -85,3 +85,23 @@ docs/workflow/unattended-decisions.md
 - **Chosen:** Keep it. The creator named characters, zombies and NPCs. Animals are pixel pictures without bones, so
   there is nothing that could bend.
 - **Follow-up:** none
+
+## U-10: A body sinks when its backpack is taken
+- **Step:** code review
+- **Kind:** bug
+- **Question or problem:** A body that had fallen on its backpack stayed in the air when somebody took the backpack
+- **Options:** leave it; let a body fall through its pack from the start; let it fall once more
+- **Chosen:** It falls once more from the pose in which it lies, without a push. This is the one movement after the
+  end of a fall.
+- **Follow-up:** none
+
+## U-11: The own inventory offers only loot
+- **Step:** code review
+- **Kind:** design
+- **Question or problem:** Beside the main building the list of the third panel also named the stash and the people
+  near it, so a dropped item needed one more choice
+- **Options:** name everything in reach; name only corpses and loot piles
+- **Chosen:** Only corpses and loot piles. With one of them in reach it opens at once. The panel is decided when the
+  window opens; an open window does not change its layout while the player drags. The list comes from the first 32
+  places in reach; with more of them Interact shows every page.
+- **Follow-up:** none

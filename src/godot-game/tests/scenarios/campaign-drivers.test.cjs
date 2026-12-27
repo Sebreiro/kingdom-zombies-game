@@ -2133,7 +2133,7 @@ const placedRecord = change => {
     .filter(([, known]) => Array.isArray(known)).map(([name]) => [name, []])),
     Explored: [{Id: 'ground', Spans: [-32_000, 101_000]}], Hostiles: [{Id: 'live', Ids: ['zombie-1'], X: [9000]}],
     Bodies: [{Id: 'dead', Ids: ['zombie-2'], Targets: ['run.corpse.2'], X: [9000]}],
-    Corpses: [{Id: 'run.corpse.1', X: 500}], Loot: [{Id: 'run.pile.1', X: 500}]};
+    Corpses: [{Id: 'run.corpse.1', X: 500}], Loot: [{Id: 'run.pile.1', X: 500, Items: ['IT-01']}]};
   const row = {snapshot: {Revision: 1}, survivors: {Brief: {Elapsed: 5}, World}, campaign: {Map: {Explored: [-32_000, 101_000], Markers: []}},
     sounds: {Played: ['zombie.step:zombie-1'], Started: 1}};
   change?.(row, World);

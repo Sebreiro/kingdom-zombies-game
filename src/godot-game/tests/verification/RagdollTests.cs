@@ -124,6 +124,25 @@ public sealed class RagdollTests
         Gap(shape: shape, pose: fall.Pose(), ground: 260).ShouldBe(expected: 0, tolerance: 0.01);
     }
 
+    /// <summary>
+    /// The blow throws someone in a jump as fast as someone who stands: how high the feet are gives it no more force.
+    /// </summary>
+    [Fact]
+    public void Fall_StruckInAJump_IsThrownAsFastAsFromTheGround()
+    {
+        RagdollShape shape = Shape(body: "ch01");
+        double[] ways = [.. new double[] { 0, 192 }.Select(selector: ground =>
+        {
+            var fall = new Ragdoll(shape: shape, start: new RagdollPose(x: 0, y: shape.Joints[0].y,
+                    turns: [.. RagdollBone.All.Select(selector: _ => 0.0)]),
+                    push: new FallPush { Forward = 0, Down = 0, Tip = 2.2 }, ground: ground);
+            fall.Advance(seconds: 0.05);
+            return fall.Pose().X;
+        })];
+        ways[0].ShouldBeGreaterThan(expected: 5);
+        ways[1].ShouldBe(expected: ways[0], tolerance: 4);
+    }
+
     /// <summary>The push decides the side to which a body falls.</summary>
     [Theory]
     [InlineData(1)]
@@ -156,6 +175,34 @@ public sealed class RagdollTests
         pack.Max(selector: spot => y + (spot.X * Math.Sin(a: angle)) + (spot.Y * Math.Cos(d: angle)))
                 .ShouldBeLessThan(expected: 0.01);
         double.IsFinite(d: x).ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// A body whose pack somebody takes was lying on it and sinks to the ground. The poses of bodies that nobody saw
+    /// fall leave room for the pack.
+    /// </summary>
+    [Fact]
+    public void Fall_WhenThePackIsTaken_SinksToTheGround()
+    {
+        RagdollShape shape = Shape(body: "ch01");
+        ImmutableArray<GroundContact> pack =
+        [
+            new(body: 2, x: -44, y: -40, radius: 0), new(body: 2, x: -44, y: 30, radius: 0),
+        ];
+        var worn = new RagdollShape(joints: shape.Joints, spots: [.. shape.Spots, .. pack]);
+        var poses = new RestingPoses();
+        for (int kind = 0; kind < 100; kind++)
+        {
+            RagdollPose on = poses.Of(body: "CH-01", shape: shape, offset: kind / 100.0, pack: "IT-24", worn: pack);
+            Gap(shape: worn, pose: on, ground: 0).ShouldBe(expected: 0, tolerance: 0.01);
+            var fall = new Ragdoll(shape: shape, start: on, push: default, ground: 0);
+            fall.Settle();
+            Gap(shape: shape, pose: fall.Pose(), ground: 0).ShouldBe(expected: 0, tolerance: 0.01);
+            fall.Seconds.ShouldBeLessThan(expected: 5);
+        }
+
+        poses.Of(body: "CH-01", shape: shape, offset: 0.37).ShouldNotBeSameAs(expected: poses.Of(body: "CH-01",
+                shape: shape, offset: 0.37, pack: "IT-24", worn: pack));
     }
 
     /// <summary>

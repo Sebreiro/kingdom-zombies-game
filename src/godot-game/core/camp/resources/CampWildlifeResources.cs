@@ -47,7 +47,13 @@ internal static class CampWildlifeResources
     /// <summary>Builds the ground pile identity that receives a dead animal's own items.</summary>
     internal static string CarcassId(string animalId)
     {
-        return "carcass." + animalId;
+        return CarcassPrefix + animalId;
+    }
+
+    /// <summary>Gets whether a pile is where an animal died.</summary>
+    internal static bool IsCarcass(string pileId)
+    {
+        return pileId.StartsWith(value: CarcassPrefix, comparisonType: StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -127,6 +133,8 @@ internal static class CampWildlifeResources
                 : candidate;
         return MoveWildlife(candidate: result, interval: interval);
     }
+
+    private const string CarcassPrefix = "carcass.";
 
     /// <summary>
     /// Lowers each struck animal's health by its impacts in (At, ArrowId) order; an animal at 0 leaves the

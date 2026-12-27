@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Camp.Resources;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Projections;
 using KingdomZombies.Core.Session;
@@ -48,6 +49,22 @@ public sealed class LootProjectionTests
                 destination: new Equipment(survivorId: SurvivorsMeleeTests.Owner, slot: "torso-clothing"))).Status
                 .ShouldBe(expected: ItemActionStatus.Applied);
         Kinds(row: Piles(session: session).ShouldHaveSingleItem()).ShouldBe(expected: [pants.DefinitionId]);
+    }
+
+    /// <summary>
+    /// The meat of a dead animal is what its drawing shows, also for somebody who joins later. What a player drops
+    /// there has a name of its own.
+    /// </summary>
+    [Fact]
+    public void Loot_ACarcass_NamesEverythingButTheMeat()
+    {
+        FoundationSession session = CampSafetyTests.Plain();
+        string meat = session.Definitions.Camp.Wildlife.MeatItemId;
+        CampHaulTests.Pile(session: session, pileId: CampWildlifeResources.CarcassId(animalId: "a.d1.deer.1"),
+                x: -9000, items: [(meat, 3), ("IT-01", 5)]);
+        CampHaulTests.Pile(session: session, pileId: "pile.meat", x: -8000, items: [(meat, 3)]);
+        Piles(session: session).Select(selector: row => string.Join(separator: ",", values: Kinds(row: row)))
+                .ShouldBe(expected: ["IT-01", meat], ignoreOrder: true);
     }
 
     /// <summary>A pile names no more items than a row may hold, and every other place of loot names none.</summary>

@@ -54,6 +54,14 @@ internal static class RigNames
     internal const double RigPixelsPerUnit = 128;
 
     /// <summary>
+    /// The size of a pixel of the rig in the world, for the rigs and for everything they hold and drop.
+    /// </summary>
+    internal const float WorldScale = 0.125f;
+
+    /// <summary>How far a lying thing sinks into the line of the ground, in pixels of the rig.</summary>
+    internal const double Sink = 2;
+
+    /// <summary>
     /// The height above the feet where an arrow leaves, in world subunits: 1.6 u, the shoulder of the standard body.
     /// The game core owns this rule (the release height of a character shot). The game may not read core internals,
     /// so this copy exists for the bow pose and a test fails when the two values differ.

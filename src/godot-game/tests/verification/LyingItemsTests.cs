@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.World;
 using Shouldly;
 using Xunit;
@@ -43,17 +44,36 @@ public sealed class LyingItemsTests
     }
 
     /// <summary>
-    /// The meat of a dead animal is what its drawing shows. Something that a player drops there lies beside it.
+    /// The state names only the first items of a large pile. When one of them is taken, the next one was there all the
+    /// time and does not fall.
     /// </summary>
     [Fact]
-    public void Follow_ACarcass_ShowsOnlyWhatIsAdded()
+    public void Follow_AFullPile_ShowsTheNextItemAtRest()
     {
+        string[] full = [.. Enumerable.Repeat(element: "IT-01", count: FoundationProtocol.MaximumLyingItems)];
         var items = new LyingItems();
         items.Follow(world: World(), elapsed: 100);
-        items.Follow(world: World(("carcass.a.d1.deer.1", ["IT-08"])), elapsed: 200);
-        items.Current.ShouldBeEmpty();
-        items.Follow(world: World(("carcass.a.d1.deer.1", ["IT-08", "IT-04"])), elapsed: 300);
-        items.Current.ShouldHaveSingleItem().Definition.ShouldBe(expected: "IT-04");
+        items.Follow(world: World(("run.pile.1", full)), elapsed: 200);
+        items.Follow(world: World(("run.pile.1", [.. full.Skip(count: 1), "IT-04"])), elapsed: 300);
+        items.Current.Single(predicate: item => item.Definition is "IT-04").DroppedAt.ShouldBeNull();
+        items.Follow(world: World(("run.pile.1", ["IT-04"])), elapsed: 400);
+        items.Follow(world: World(("run.pile.1", ["IT-04", "IT-03"])), elapsed: 500);
+        items.Current.Select(selector: item => (item.Definition, item.DroppedAt)).ShouldBe(
+                expected: [("IT-04", null), ("IT-03", 500)]);
+    }
+
+    /// <summary>Only a state in which something is new, gone or moved asks for a new picture.</summary>
+    [Fact]
+    public void Follow_TheSameState_ChangesNothing()
+    {
+        var items = new LyingItems();
+        items.Follow(world: World(("run.pile.1", ["IT-03"])), elapsed: 100).ShouldBeTrue();
+        LyingItem before = items.Current.ShouldHaveSingleItem();
+        items.Follow(world: World(("run.pile.1", ["IT-03"])), elapsed: 200).ShouldBeFalse();
+        items.Current.ShouldHaveSingleItem().ShouldBeSameAs(expected: before);
+        items.Follow(world: World(("run.pile.1", ["IT-04"])), elapsed: 300).ShouldBeTrue();
+        items.Follow(world: World(), elapsed: 400).ShouldBeTrue();
+        items.Follow(world: World(), elapsed: 500).ShouldBeFalse();
     }
 
     /// <summary>Another run begins with everything at rest.</summary>

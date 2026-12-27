@@ -24,8 +24,6 @@ internal sealed class RigRagdoll
         _bones = [.. RagdollBone.All.Select(selector: bone => all.First(predicate: node =>
                 StringComparer.Ordinal.Equals(x: node.Name.ToString(), y: bone.Name)))];
         _others = [.. all.Except(second: _bones)];
-        _from = [.. _bones.Select(selector: bone => bone.Position)];
-        _turned = [.. _others.Select(selector: bone => (bone.Position, bone.Rotation))];
     }
 
     /// <summary>Gets whether the body lies still for good.</summary>
@@ -34,10 +32,14 @@ internal sealed class RigRagdoll
     /// <summary>Gets how the body lies.</summary>
     internal RagdollPose Pose { get; private set; } = new(x: 0, y: 0, turns: []);
 
-    /// <summary>Lets the body fall out of its pose. The worn spots are those of a pack on its back.</summary>
+    /// <summary>
+    /// Lets the body fall out of its pose, which can also be one in which it lay. The worn spots are those of a pack
+    /// on its back.
+    /// </summary>
     internal void Fall(FallPush push, double ground, ImmutableArray<GroundContact> worn)
     {
         _gateway.RequireThread();
+        Keep();
         _body = new Ragdoll(shape: _shape, start: new RagdollPose(x: _bones[0].Position.X, y: _bones[0].Position.Y,
                 turns: [.. _bones.Select(selector: bone => (double)bone.Rotation)]), push: push, ground: ground,
                 worn: worn);
@@ -48,9 +50,22 @@ internal sealed class RigRagdoll
     internal void Lie(RagdollPose pose)
     {
         _gateway.RequireThread();
+        Keep();
         _body = null;
         Pose = pose;
         Show(back: 1);
+    }
+
+    /// <summary>Lets a fall that nobody sees end at once.</summary>
+    internal void Settle()
+    {
+        _gateway.RequireThread();
+        if (_body is not null)
+        {
+            _body.Settle();
+            Pose = _body.Pose();
+            Show(back: 1);
+        }
     }
 
     internal void Advance(double seconds)
@@ -73,14 +88,22 @@ internal sealed class RigRagdoll
     private readonly RagdollShape _shape;
     private readonly Bone2D[] _bones;
     private readonly Bone2D[] _others;
-    private readonly Vector2[] _from;
-    private readonly (Vector2 Position, float Rotation)[] _turned;
+    private Vector2[] _from = [];
+    private (Vector2 Position, float Rotation)[] _turned = [];
     private Ragdoll? _body;
 
     private static IEnumerable<Bone2D> Bones(Node node)
     {
         return node.GetChildren().OfType<Bone2D>().SelectMany(selector: bone => Bones(node: bone).Prepend(
                 element: bone));
+    }
+
+    /// <summary>Remembers where the joints are now, from where they go back to their places.</summary>
+    private void Keep()
+    {
+        _gateway.RequireThread();
+        _from = [.. _bones.Select(selector: bone => bone.Position)];
+        _turned = [.. _others.Select(selector: bone => (bone.Position, bone.Rotation))];
     }
 
     /// <summary>Gives the pose to the bones. The share says how far the joints are back in their places.</summary>

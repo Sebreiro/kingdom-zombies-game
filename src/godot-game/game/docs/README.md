@@ -37,7 +37,7 @@ The diagnostics of a test run have a `sounds` record: the last 32 character soun
 
 ## Falling bodies and dropped items
 
-`foundation/physics/` holds a small solver in plain C# ([FallingBodies](../foundation/physics/FallingBodies.cs)). It moves on in fixed steps of the game clock, so it stands still in a pause and gives the same fall on every computer. Bodies and items meet only the ground. When everything is slow, or at the latest four seconds after the first touch, the fall stops for good.
+`foundation/physics/` holds a small solver in plain C# ([FallingBodies](../foundation/physics/FallingBodies.cs)). It moves on in fixed steps of the game clock, so it stands still in a pause, and the same start gives the same fall. A dropped item starts in the same way on every computer. A body starts from the pose in which each player saw it last, so its fall can differ a little between players. Bodies and items meet only the ground. When everything is slow, or at the latest four seconds after the first touch, the fall stops for good.
 
 | What falls | Physics | Drawing |
 | --- | --- | --- |
@@ -47,8 +47,8 @@ The diagnostics of a test run have a `sounds` record: the last 32 character soun
 
 - [DeathBlow](../foundation/world/DeathBlow.cs) finds the push of a death: the arrow that hit, the nearest attacker, or weakness.
 - The shape of a body and the outline of an item come from the drawn pictures ([RagdollShape](../foundation/physics/RagdollShape.cs), [RigOutlines](../foundation/rig/RigOutlines.cs)), so a new picture needs no new numbers.
-- A character that was dead before it was first drawn lies at once in one of twelve poses of its body ([RestingPoses](../foundation/physics/RestingPoses.cs)). A body that leaves the view and comes back lies as before.
-- The host publishes the kinds of the items in a pile in the `Items` of a `Loot` row ([LootProjections](../../core/projections/LootProjections.cs)). [LyingItems](../foundation/world/LyingItems.cs) compares two states: an item that is new has just been dropped and falls. In the first state of a run everything lies still.
+- A character that was dead before it was first drawn lies at once in one of twelve poses of its body and its pack ([RestingPoses](../foundation/physics/RestingPoses.cs)). A body that leaves the view and comes back lies as before. When somebody takes the pack on which a body lies, the body falls once more, without a push.
+- The host publishes the kinds of the items in a pile in the `Items` of a `Loot` row ([LootProjections](../../core/projections/LootProjections.cs)), at most 24 and without the meat of a dead animal. [LyingItems](../foundation/world/LyingItems.cs) compares two states: an item that is new has just been dropped and falls. In the first state of a run everything lies still, and so does an item that moves up in the list of a full pile.
 
 ## Zombie campaign on the screen
 

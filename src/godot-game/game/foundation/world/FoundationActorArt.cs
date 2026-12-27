@@ -107,13 +107,13 @@ internal sealed class FoundationActorArt : IDisposable
 
         RigFrame frame = _motion.Advance(subject: subject, elapsed: elapsed, cursor: cursor,
                 work: subject.DiedAt.HasValue ? null : work, target: target);
-        if (subject.DiedAt.HasValue && !_falls)
+        if (frame.Dead && !_falls)
         {
             _falls = true;
             _rig.Fall(fall: new RigFall
             {
                 Push = _push ?? default,
-                Ground = (GroundY - at.Y) / RigWorldScale,
+                Ground = (GroundY - at.Y) / RigNames.WorldScale,
                 Offset = _offset,
                 Late = _push is null,
                 Rest = rest,
@@ -121,9 +121,9 @@ internal sealed class FoundationActorArt : IDisposable
         }
 
         Move(subject: subject, elapsed: elapsed);
-        (Beats, TurnedAt, Fallen) = (frame.Beats, elapsed, subject.DiedAt.HasValue);
+        (Beats, TurnedAt, Fallen) = (frame.Beats, elapsed, frame.Dead);
         _rig.Show(frame: frame);
-        if (!subject.DiedAt.HasValue)
+        if (!frame.Dead)
         {
             _root.SetMeta(name: "bow_stage", value: frame.BowStage);
         }
@@ -132,9 +132,8 @@ internal sealed class FoundationActorArt : IDisposable
     /// <summary>A body that is first drawn this long after the death was not seen falling, and lies there.</summary>
     private const double SeenMilliseconds = 700;
 
-    /// <summary>The line of the ground in the pixels of the world, and how much larger the rig is drawn.</summary>
+    /// <summary>The line of the ground in the pixels of the world.</summary>
     private const float GroundY = 540;
-    private const float RigWorldScale = 0.125f;
 
     private readonly Node2D _root;
     private readonly MainThreadGateway _gateway;

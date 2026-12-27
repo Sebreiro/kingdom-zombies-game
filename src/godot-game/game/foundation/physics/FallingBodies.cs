@@ -87,6 +87,9 @@ internal sealed class FallingBodies
     private const double StillPixels = 2;
     private const double StillSeconds = 0.25;
 
+    /// <summary>How near the ground a corner counts as lying on it, in pixels.</summary>
+    private const double Near = 1;
+
     /// <summary>The seconds on the ground after which the last movement is taken out more and more.</summary>
     private const double CalmAfter = 2;
 
@@ -242,6 +245,11 @@ internal sealed class FallingBodies
             }
         }
 
+        if (_still > 0 && Balances())
+        {
+            _still = 0;
+        }
+
         if (_still == 0)
         {
             foreach (RigidBody body in Bodies)
@@ -249,6 +257,15 @@ internal sealed class FallingBodies
                 body.Mark();
             }
         }
+    }
+
+    /// <summary>
+    /// Gets whether a single thing stands on one corner. At the tipping point it hardly moves for a moment, but it is
+    /// about to fall to one side.
+    /// </summary>
+    private bool Balances()
+    {
+        return Bodies.Length == 1 && _contacts.Count(predicate: contact => Depth(contact: contact) > -Near) < 2;
     }
 
     private void Stop()

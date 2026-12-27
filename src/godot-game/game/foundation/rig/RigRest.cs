@@ -9,6 +9,9 @@ namespace KingdomZombies.Foundation.Rig;
 internal sealed record RigRest
 {
     internal required RagdollPose Pose { get; init; }
+
+    /// <summary>Gets the pack on which the body may lie, if it has one.</summary>
+    internal required string? Pack { get; init; }
     internal required RigPlace? Left { get; init; }
     internal required RigPlace? Right { get; init; }
 }

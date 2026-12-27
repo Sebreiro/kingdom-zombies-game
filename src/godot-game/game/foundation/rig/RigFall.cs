@@ -17,6 +17,9 @@ internal sealed record RigFall
     /// <summary>Gets whether the body lies there at once, because nobody saw it fall.</summary>
     internal bool Late { get; init; }
 
+    /// <summary>Gets the pack on the back with which the body falls, if it has one.</summary>
+    internal string? Pack { get; init; }
+
     /// <summary>Gets how the body and its things lay when a figure last showed them, if one did.</summary>
     internal RigRest? Rest { get; init; }
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Camp.Resources;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
@@ -23,7 +24,7 @@ internal static class LootProjections
     /// Gets the stash, the piles and the corpses of survivors; the bodies are the corpses of zombies, which have rows
     /// of their own. A pile on unexplored ground has no row: it shows where a zombie died that nobody can know. A pile
     /// names the kinds of the items that lie openly in it, because everybody sees them, but not their number, their
-    /// condition or what is inside a bag.
+    /// condition or what is inside a bag. The meat of a dead animal is left out, because the animal lies there.
     /// </summary>
     internal static ImmutableArray<JsonElement> Loot(RunPublication root, HashSet<string> bodies)
     {
@@ -39,8 +40,15 @@ internal static class LootProjections
                     anchor.Contact.X,
                     anchor.Contact.Y,
                     Kind = anchor.Kind.ToString(),
-                    Items = anchor.Kind == WorldAccess.Pile ? Kinds(items: lying[key: anchor.Id]) : [],
+                    Items = anchor.Kind == WorldAccess.Pile ? Kinds(items: Open(root: root,
+                            pile: anchor.Id, items: lying[key: anchor.Id])) : [],
                 }))];
+    }
+
+    private static IEnumerable<InventoryItem> Open(RunPublication root, string pile, IEnumerable<InventoryItem> items)
+    {
+        return !CampWildlifeResources.IsCarcass(pileId: pile) ? items : items.Where(predicate: item =>
+                !StringComparer.Ordinal.Equals(x: item.DefinitionId, y: root.Definitions.Camp.Wildlife.MeatItemId));
     }
 
     private static ImmutableArray<string> Kinds(IEnumerable<InventoryItem> items)

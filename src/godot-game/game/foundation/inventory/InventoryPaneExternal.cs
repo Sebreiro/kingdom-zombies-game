@@ -59,7 +59,17 @@ internal sealed class InventoryPaneExternal
             InventoryReadback.Nearby(rows: _owner.View(scope: "nearby")?.Rows ?? []);
     internal int NearbyCount => _owner.View(scope: "nearby")?.Header.GetProperty(propertyName: "Count").GetInt32() ?? 0;
     internal int NearbyPage => _owner.View(scope: "nearby")?.Header.GetProperty(propertyName: "Page").GetInt32() ?? 1;
-    internal int NearbyPages => NearbyCount == 0 ? 1 : 1 + (NearbyCount - 1) / FoundationSession.NearbyPageSize;
+
+    /// <summary>Gets the pages of the list to choose from. The list of the loot alone has one.</summary>
+    internal int NearbyPages => _loot || NearbyCount == 0 ? 1
+            : 1 + (NearbyCount - 1) / FoundationSession.NearbyPageSize;
+
+    /// <summary>Gets the nearby targets to choose from in this window.</summary>
+    internal ImmutableArray<(string kind, string id)> Offered => InventoryInputRules.Offered(loot: _loot,
+            nearby: Nearby);
+
+    /// <summary>Gets how many nearby targets there are to choose from in this window, on all pages.</summary>
+    internal int OfferedCount => _loot ? Offered.Length : NearbyCount;
 
     internal FoundationRunView? AuthorizedExternal()
     {
@@ -74,14 +84,18 @@ internal sealed class InventoryPaneExternal
         return view.Token == selected && (_selecting is null || _selecting == target) ? view : null;
     }
 
-    internal void OpenNearby()
+    /// <summary>
+    /// Opens the only nearby inventory, or lets the player choose. The own inventory offers only the loot in reach.
+    /// </summary>
+    internal void OpenNearby(bool loot)
     {
-        ImmutableArray<(string kind, string id)> targets = Nearby;
-        if (_owner.External is null && NearbyCount == 1 && targets.Length == 1)
+        _loot = loot;
+        ImmutableArray<(string kind, string id)> targets = Offered;
+        if (_owner.External is null && OfferedCount == 1 && targets.Length == 1)
         {
             SelectNearby(target: targets[0]);
         }
-        else if (NearbyCount > 1)
+        else if (OfferedCount > 1)
         {
             _showNearbyChoices = true;
         }
@@ -157,6 +171,7 @@ internal sealed class InventoryPaneExternal
         _deposit = null;
         _highlight = null;
         _externalPending = false;
+        _loot = false;
         _owner.PanePointer.ExternalDestination = false;
         _showNearbyChoices = false;
     }
@@ -190,6 +205,9 @@ internal sealed class InventoryPaneExternal
     private (ImmutableArray<(int x, int y)> cells, int more)? _highlight;
     private bool _externalPending;
     private bool _showNearbyChoices;
+
+    /// <summary>Whether the window was opened as the own inventory, so that it offers only loot.</summary>
+    private bool _loot;
     private string _externalFeedback = "";
     private Label? _nearbyMessage;
     private Button? _nearbyFocus;

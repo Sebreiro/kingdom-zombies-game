@@ -218,6 +218,10 @@ public sealed class SurvivorsInventoryClickTests
         {
             InventoryInputRules.ShowsNearby(command: InputWorkspaceCommand.Inventory, nearby: [.. others, (kind, "x")])
                     .ShouldBeTrue();
+            InventoryInputRules.Offered(loot: true, nearby: [.. others, (kind, "x")]).ShouldBe(
+                    expected: [(kind, "x")]);
+            InventoryInputRules.Offered(loot: false, nearby: [.. others, (kind, "x")]).ShouldBe(
+                    expected: [.. others, (kind, "x")]);
         }
     }
 

@@ -23,7 +23,7 @@ const publicMembers = {
     Bodies: [{Id: true, ...Object.fromEntries('Ids Targets X Heights Looks Bits Died'.split(' ')
       .map(name => [name, [true]]))}],
     Defenses: [leaves('Id X Y Living Completed IsWall')],
-    Loot: [leaves('Id X Y Kind')],
+    Loot: [{...leaves('Id X Y Kind'), Items: [true]}],
     Arrows: [leaves('Id X Y VelocityX VelocityY')],
     Spits: [leaves('Id X Y VelocityX VelocityY')],
     Impacts: [leaves('Id Type Kind TargetId At X Y VelocityX VelocityY')],

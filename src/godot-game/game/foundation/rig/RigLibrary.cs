@@ -104,10 +104,13 @@ internal sealed class RigLibrary : IDisposable
         return _outlines[body];
     }
 
-    /// <summary>Gets a pose in which a body lies whose fall nobody saw. The offset chooses it.</summary>
-    internal RagdollPose Resting(string body, double offset)
+    /// <summary>
+    /// Gets a pose in which a body lies whose fall nobody saw. The offset chooses it; the worn spots are those of the
+    /// pack on its back.
+    /// </summary>
+    internal RagdollPose Resting(string body, double offset, string? pack, ImmutableArray<GroundContact> worn)
     {
-        return _resting.Of(body: body, shape: Shape(body: body), offset: offset);
+        return _resting.Of(body: body, shape: Shape(body: body), offset: offset, pack: pack, worn: worn);
     }
 
     internal Node2D Instantiate(string body)

@@ -78,9 +78,6 @@ internal sealed class RigDrops
         }
     }
 
-    /// <summary>How far a lying thing sinks into the line of the ground, in pixels of the rig.</summary>
-    private const double Sink = 2;
-
     /// <summary>How much of the speed of the hand the thing keeps, and what the opening hand adds to it.</summary>
     private const double Kept = 0.6;
     private const double Aside = 220;
@@ -112,13 +109,13 @@ internal sealed class RigDrops
         }
 
         Vector2 hand = _skeleton.GlobalTransform.AffineInverse() * _hand.GlobalPosition;
-        (double x, double y) speed = fall.Push.At(x: hand.X, y: hand.Y - fall.Ground);
+        (double x, double y) speed = fall.Push.At(x: hand.X, y: hand.Y);
         int kind = _left ? 11 : 13;
         double aside = RigChance.Of(moment: 1, offset: fall.Offset, kind: kind) - 0.5;
         double spin = RigChance.Of(moment: 2, offset: fall.Offset, kind: kind) - 0.5;
         return new FallingThing(outline: Outline.Around(points: outline), x: from.Origin.X, y: from.Origin.Y,
                 angle: from.Rotation, speed: ((speed.x * Kept) + (aside * Aside), (speed.y * Kept) - Up),
-                spin: spin * Spin, ground: fall.Ground + Sink);
+                spin: spin * Spin, ground: fall.Ground + RigNames.Sink);
     }
 
     private RigPlace Lying(FallingThing thing)
