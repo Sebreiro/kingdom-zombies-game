@@ -1442,8 +1442,8 @@ function combatSpan(state, peer, before, content) {
   const kinds = content.zombies.archetypes.map(entry => entry.archetypeId);
   const blades = content.combat.attacks.filter(attack => attack.itemRef && attack.projectile === null);
   const fists = content.zombies.common.unarmedReachUnits;
-  const told = {strikes: new Map(), contacts: [], spits: new Set(), fired: new Map(), lost: [], impacts: new Map(),
-    effects: [], bursts: [], places: [], trips: [], count: 0};
+  const told = {strikes: new Map(), unseen: [], contacts: [], spits: new Set(), fired: new Map(), lost: [],
+    impacts: new Map(), effects: [], bursts: [], places: [], trips: [], count: 0};
   const known = new Map();
   const dead = new Set();
   let read = 0;
@@ -1457,6 +1457,8 @@ function combatSpan(state, peer, before, content) {
   let stood = [];
   // The place of each spitter in the last record and the first moment at which it could spit again.
   let ready = new Map();
+  // The same for everybody and a strike with fists or a blade, with what it could reach from a place.
+  let fighters = [];
   const pull = stream(state, peer, before, row => {
     learn();
     const {world, now} = reading.of(row);
@@ -1500,6 +1502,16 @@ function combatSpan(state, peer, before, content) {
     }
     for (const [id, last] of ready) if (!spitters.has(id) && last.From < now) told.lost.push({...last, Until: now});
     ready = spitters;
+    const alive = new Set(world.Hostiles.flatMap(({Ids}) => Ids));
+    const fallen = new Map(world.Bodies.flatMap(({Ids, X, Died}) => Ids.map((id, index) => [id,
+      {fell: X[index] * 10, Until: Died[index]}])));
+    for (const {Id, X, From, reached} of fighters.filter(fighter => !alive.has(fighter.Id))) {
+      const {fell, Until} = fallen.get(Id) ?? {fell: X, Until: now};
+      if (From < Until) told.unseen.push({Id, From, Until, Targets: [...new Set([X, fell].flatMap(reached))]});
+    }
+    fighters = world.Hostiles.flatMap(({Ids, X, Strikes}) => Ids.map((Id, index) => ({Id, X: X[index] * 10,
+      From: Math.max(now, ...Strikes.filter(([own]) => own === index).map(([, , until]) => until)),
+      reached: x => inReach(x, reachOf(Id) + ReachSlack)})));
     // Everybody who strikes, and everybody whose fists or blade reach somebody: he could strike him, whether a place is
     // free or not. A zombie stops as soon as it has the reach, and its row gives that place rounded, so half a step is
     // allowed. A zombie that shoots or spits comes no nearer to strike.
@@ -1567,7 +1579,8 @@ function flownSpits({spits, fired, lost = [], impacts}, content) {
 }
 
 // The most that strikes and impacts can have taken from a target in a span of host time. A strike hits with the
-// weapons that the zombie carries, or with its fists. An arrow that hits a survivor comes from a zombie.
+// weapons that the zombie carries, or with its fists. An arrow that hits a survivor comes from a zombie. A zombie that
+// died between two records can have struck once more in that gap, and no record shows it.
 function hitsOn(content, told, zombies, id, from, to) {
   const {attacks} = content.combat;
   const kindOf = zombie => content.zombies.archetypes.find(entry => entry.archetypeId === zombie.Archetype);
@@ -1576,8 +1589,9 @@ function hitsOn(content, told, zombies, id, from, to) {
   const shots = [...told.impacts.values()].filter(entry => entry.TargetId === id && entry.At > from && entry.At <= to)
     .reduce((sum, entry) => sum + (entry.Type === 'Spit' ? attacks.find(attack => attack.projectile === 'spit').damage
       : damageOf(bow)) * strongest, 0);
-  return shots + [...told.strikes.values()].filter(entry => entry.Since > from && entry.Since <= to
-    && entry.Targets.includes(id)).reduce((sum, entry) => {
+  const blows = [...[...told.strikes.values()].filter(({Since}) => Since > from && Since <= to),
+    ...(told.unseen ?? []).filter(({From, Until}) => Until > from && From < to)];
+  return shots + blows.filter(({Targets}) => Targets.includes(id)).reduce((sum, entry) => {
     const zombie = zombies.get(entry.Id);
     return sum + zombie.Items.reduce((all, item) => all + damageOf(item.Definition), kindOf(zombie).unarmedDamage)
       * strongest;
@@ -2408,7 +2422,8 @@ async function finishOff(state, peer, target) {
     if (away()) return null;
   }
   const shot = await shootAt(state, peer, target.X);
-  await pass(state, peer, NearStepMs, 'the arrow flies');
+  // Others fight in this time, as in `fightTo`.
+  await watchTo(state, peer, reading(peer).now + NearStepMs, {near: 300});
   return {...shot, Id: target.Id};
 }
 
@@ -2523,7 +2538,10 @@ async function archetypes(state) {
     if (Math.abs(me() - post) > 2000) {
       await walk(state, peer, post, 'behind the warriors', null, near);
     } else {
-      await fightTo(state, peer, Math.min(End, now + 1000), [], {near: 1000, close: 300});
+      // The game shows the end of an arrow for a second, and a knife strikes twice in a second. So a record must come
+      // sooner while the losses beside a stain are counted.
+      const stain = fresh && now < fresh.At + effectLife.Stains;
+      await fightTo(state, peer, Math.min(End, now + 800), [], {near: stain ? 300 : 800, close: 300});
     }
   }
 

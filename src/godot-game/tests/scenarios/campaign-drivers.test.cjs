@@ -1155,6 +1155,13 @@ test('AcidSample_LossInTheStain_IsExplainedByHitsOnly', () => {
   for (const row of told.places) if (row.people[0].StrikeAt) row.people[0].StrikeAt = 800;
   told.strikes.clear();
   assert.match(rules.acidEffect(acidSample(content, rows, told, burst)), /survivor-01 lost 8 health, explained 0/);
+  // A zombie that died between two records can have struck once more, but only in its own gap and at its own victims.
+  told.unseen = [{Id: 'zombie-1', From: 700, Until: 950, Targets: ['survivor-01']}];
+  assert.equal(rules.acidEffect(acidSample(content, rows, told, burst)), null);
+  for (const change of [{Targets: ['survivor-02']}, {From: 1000, Until: 1200}]) {
+    told.unseen = [{Id: 'zombie-1', From: 700, Until: 950, Targets: ['survivor-01'], ...change}];
+    assert.match(rules.acidEffect(acidSample(content, rows, told, burst)), /survivor-01 lost 8 health, explained 0/);
+  }
 });
 
 const itemOf = (Id, Definition, Durability) => ({Id, Definition, Quantity: 1, Durability});
@@ -1415,6 +1422,25 @@ test('FlownSpits_SpitterThatWalksOn_SpatWhereItWasFirstSeen', t => {
   const told = span.read();
   assert.equal(headless.oneHitPerSpit({spits: headless.helpers.flownSpits(told, content),
     impacts: [...told.impacts.values()]}), null);
+});
+
+// The numbers are those of a real run: a zombie struck a survivor dead and was killed itself between two records.
+test('CombatSpan_StrikerThatDiedInTheGap_CanHaveStruckOnceMore', t => {
+  const content = headless.helpers.campaignContent(repository);
+  const unseen = (Died, alive = false) => {
+    const peer = gamePeer(t);
+    peer.record(auditRow({Zombies: [{Id: 'zombie-23', TargetId: 'survivor-24', Items: []}]}));
+    peer.write(spanRecord(491_800));
+    const span = headless.helpers.combatSpan({nonce: 'n'}, peer, {frame: 1}, content);
+    const Hostiles = [{Ids: ['zombie-23'], X: [-4207], Bits: [2 << 3], Strikes: [[0, 491_142, 491_892, null]]}];
+    peer.write(spanRecord(491_849, {Hostiles, Actors: [{Id: 'survivor-24', X: -41_031, Hostile: false},
+      {Id: 'survivor-20', X: -30_000, Hostile: false}]}), spanRecord(492_253, alive ? {Hostiles} : {
+      Bodies: [{Ids: ['zombie-23'], X: [-4207], Bits: [2 << 3], Died: [Died]}]}));
+    return span.read().unseen;
+  };
+  assert.deepEqual(unseen(492_209), [{Id: 'zombie-23', From: 491_892, Until: 492_209, Targets: ['survivor-24']}]);
+  assert.deepEqual(unseen(491_880), [], 'it could not strike again so early');
+  assert.deepEqual(unseen(0, true), [], 'the next record of a living zombie shows its strike');
 });
 
 test('NoJump_Teleport_Violates', () => {
