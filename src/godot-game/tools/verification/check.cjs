@@ -21,7 +21,8 @@ const CONTROL = 'control';
 // The fewest cases each group may hold. Lower a number only in the change that removes cases; raise it when cases are
 // added. The keys are also the only group names the runner accepts.
 const FLOORS = Object.freeze({ rules: 365, engine: 13, runner: 32, pins: 25, docs: 40, state: 44, [CONTROL]: 4 });
-const CASE_ARGUMENT = '90s', CASE_OUTER_MS = 92_000;
+// A case that compiles a whole project twice needs about 90 seconds on an idle computer.
+const CASE_ARGUMENT = '150s', CASE_OUTER_MS = 152_000;
 const digest = data => crypto.createHash('sha256').update(data).digest('hex');
 const fileHash = file => digest(fs.readFileSync(file));
 function reject(diagnostic, message) { throw Object.assign(new Error(message), { diagnostic }); }
