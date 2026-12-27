@@ -175,7 +175,7 @@ function strap(painter, rows, s, tones) {
 // drawing. The game lets a cloth simulation move these points, so the grid has nearly square cells and the drawing
 // stays inside it. The mantle over the shoulders with the hood on the neck follows the trunk, and the caps lie on the
 // upper arms.
-const CLOAK_CELLS = [6, 12];
+const CLOAK_CELLS = [8, 16];
 
 function cloakArt(painter, spec, J) {
   const s = spec.scale;

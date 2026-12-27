@@ -95,10 +95,10 @@ internal sealed class RigCloak
 
     /// <summary>How far the cloth swings before its wearer.</summary>
     private const float Front = 0.1f;
-    private const float HoleRadius = 0.1f;
+    private const float HoleRadius = 0.055f;
 
-    /// <summary>The part of the cloak that blows can tear away.</summary>
-    private const float MostTorn = 0.35f;
+    /// <summary>Blows tear no more holes when this part of the cloak is gone.</summary>
+    private const float MostTorn = 0.2f;
 
     private static readonly ClothSettings _settings = new()
     {
@@ -107,7 +107,7 @@ internal sealed class RigCloak
         Rounds = 6,
         Crush = 0.35f,
         Break = float.PositiveInfinity,
-        WeakBreak = 1.45f,
+        WeakBreak = 2.4f,
     };
 
     private readonly MainThreadGateway _gateway;
