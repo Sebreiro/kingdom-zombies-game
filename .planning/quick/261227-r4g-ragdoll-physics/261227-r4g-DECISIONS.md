@@ -106,3 +106,36 @@ docs/workflow/unattended-decisions.md
   places in reach, and a new window begins with them. Corpses are the last in that order, so a dropped item is not
   behind the many dead of an attack.
 - **Follow-up:** none
+
+## U-12: The defeat scenario checks where the survivor stands
+- **Step:** full test run
+- **Kind:** test repair
+- **Question or problem:** `campaign.headless.defeat` failed once with "survivor-06 stands after 13 blows". On the busy
+  computer the key went up 0.3 seconds late, the survivor stopped 0.04 units behind the attacker, and every blow went
+  the other way.
+- **Options:** run it again; stop further away; check the place and walk again
+- **Chosen:** The script walks again until the survivor stands before the attacker and in its reach, at most six
+  times. It never repeats a blow, so a blow that wrongly misses still fails the scenario. A run with a forced overrun
+  passed.
+- **Follow-up:** none
+
+## U-13: The repair of a fault of `dev` is taken over from pull request 58
+- **Step:** full test run
+- **Kind:** bug repair
+- **Question or problem:** `asset-pipeline.layouts.camp` failed in seven texts of the People page, on `dev` too. The
+  night sample of the inspection hub had no clock, so it said "Staying inside: danger nearby" where "Sheltering for the
+  night" belongs. The session of pull request 58 found and repaired the same fault.
+- **Options:** leave the case red until pull request 58 is merged; write a repair of its own; take over that repair
+- **Chosen:** Take it over, with the same lines in the same three files. So this pull request is green on its own, and
+  the two do not collide there.
+- **Follow-up:** none
+
+## U-14: A verification case may take 150 seconds instead of 90
+- **Step:** full test run
+- **Kind:** test repair
+- **Question or problem:** `R-47.positive` compiles the whole test project twice. On `dev` that takes 86 of the allowed
+  90 seconds on an idle computer. With the new code and tests of this task it takes just over 90, so it always failed.
+- **Options:** repeat it until it passes; compile less; allow more time
+- **Chosen:** 150 seconds, with an outer limit of 152. The project grows, so the old limit would have stopped the next
+  task too. The 60 seconds for a single build inside a case are raised in pull request 58, as agreed with its session.
+- **Follow-up:** none
