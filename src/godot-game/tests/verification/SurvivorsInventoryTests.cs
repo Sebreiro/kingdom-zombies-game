@@ -34,7 +34,7 @@ public sealed class SurvivorsInventoryTests
         session.Inventory.StashGrid.ShouldBe(expected: new GridSize(width: 10, height: 10));
     }
 
-    /// <summary>All 29 authored configurations resolve and contradictory or oversized rows reject.</summary>
+    /// <summary>All 30 authored configurations resolve and contradictory or oversized rows reject.</summary>
     [Fact]
     public void Phase06_E030_AllAuthoredDefinitionsRejectInvalidExtrema()
     {

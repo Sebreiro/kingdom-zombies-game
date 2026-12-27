@@ -43,7 +43,7 @@ Requirement IDs such as `CH-01`, `IT-01`, and `UI-01` identify output obligation
 | Camp buildings | Barracks and sawmill with three levels each, workshop with one; the sawmill has a moving saw ([specification 17.9](initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l)) |
 | Defenses | Three wall tiers and three standalone tower tiers; standalone towers show 1 / 2 / 3 archers |
 | Authored sites | Baseline: eight wall sites, eight standalone tower sites, six tree-clearing groups, six food plants, six wildlife zones, and two moving rally positions |
-| Items | All 29 definitions in specification §5.3; one icon each, plus worn/held representations where applicable |
+| Items | All 30 definitions in specification §5.3; one icon each, plus worn/held representations where applicable |
 | Equipment interface | Twelve slots: head, face, torso, legs, body armor, gloves, boots, backpack, belt, cloak, left hand, right hand; four food quick-slot references |
 | Multiplayer identification | Four player markers distinguishable by number/name as well as color |
 | Presentation | Windows/Linux; keyboard/mouse; English catalog; readable at 1280×720 and 1920×1080 and the specified UI scales |
@@ -197,7 +197,7 @@ Corpse poses use the same remaining-equipment state. Looting a visible weapon, h
 
 ### 4.3 Code-generated and shared outputs
 
-Generate rectangles, grid lines, clipping masks, progress/health/stamina bars, text labels, stack counts, durability overlays, selection outlines, player numbers, map masks, and basic particles from definitions. Generate item thumbnails from the same master item artwork where legible. Reuse one generic ground-loot container and its interaction UI rather than demanding a separate drop animation for each of the 29 items.
+Generate rectangles, grid lines, clipping masks, progress/health/stamina bars, text labels, stack counts, durability overlays, selection outlines, player numbers, map masks, and basic particles from definitions. Generate item thumbnails from the same master item artwork where legible. Reuse one generic ground-loot container and its interaction UI rather than demanding a separate drop animation for each of the 30 items.
 
 Record generation recipes, source selections, palettes, seeds where applicable, and composition parameters with each published asset as its origin. The published game assets in the repository are the source of truth. The original source bundles remain only in Git history, and no test replays them (amended 2026-12-18, quick task 261218-h68). Generated source images/audio are ordinary production outputs, not hidden hardcoded balance settings. Game-relevant measurements remain in the documented configuration.
 
@@ -267,7 +267,7 @@ The zombie idle image and base tier-3 image were visually reviewed during this a
 
 ## 6. Complete item art and equipment register
 
-Every row requires a legible inventory icon, a localized name/description, definition data, and a reference in the appearance catalog. The 29 icons are separate item identities even where they share donor art. Stack numbers, condition, rotation, weight, and selection are UI overlays, not separately painted icon variants.
+Every row requires a legible inventory icon, a localized name/description, definition data, and a reference in the appearance catalog. The 30 icons are separate item identities even where they share donor art. Stack numbers, condition, rotation, weight, and selection are UI overlays, not separately painted icon variants.
 
 Ground drops may use the shared loot-pile presentation; the contents panel must show the correct item icons. Worn/held versions are required only for applicable equipment. A small pouch is a stored container, not an extra equipment slot.
 

@@ -74,3 +74,27 @@ docs/workflow/unattended-decisions.md.
 - **Options:** rebuild the samples; leave them.
 - **Chosen:** Left as they are. The rig panel of the library does show the cloak.
 - **Follow-up:** none.
+
+## U-10: The network version goes from 6 to 7
+- **Step:** implementation
+- **Kind:** design
+- **Question or problem:** A player with the older game has no twelfth slot and no cloak, so his PC refuses the rows of the host.
+- **Options:** keep the version; raise it.
+- **Chosen:** Version 7. The two games then do not see each other in the LAN list, and nobody joins a run that he cannot read.
+- **Follow-up:** the ragdoll task of the same day takes version 8 when it is merged second.
+
+## U-11: The row `campaign.headless.belongings` counts a joined food stack as a loss
+- **Step:** full test run
+- **Kind:** test repair
+- **Question or problem:** The row failed three times with `item 56 left the stash to nobody`, two times on this branch and once on `dev` without the cloth. A person of the camp took the last meat of a stack and joined it with a stack that he carried, so the ID of the stash stack ended. No zombie touched it.
+- **Options:** leave the row red; forgive every missing item; forgive only items that can be stacked.
+- **Chosen:** Only a stackable item of the stash may be gone. Tools, clothes, weapons and bags must still be in the stash or with a person, and a zombie that holds any item of the stash still fails the row. Two self-tests hold that.
+- **Follow-up:** none.
+
+## U-12: The night picture of the People page did not know that it is night
+- **Step:** full test run
+- **Kind:** bug repair
+- **Question or problem:** `layouts.camp` failed here and on `dev`. The game says "Sheltering for the night" at night and "Staying inside: danger nearby" by day. The inspection hub gave the clock to its building samples only, so the night sample of the People page showed the text of the day. The game itself was right.
+- **Options:** change the expected text; give the People samples their clock.
+- **Chosen:** Every camp sample gets its clock from its own time of day. A fast unit test holds it, because only the slow row had seen the fault.
+- **Follow-up:** none.
