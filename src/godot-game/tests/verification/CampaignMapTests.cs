@@ -223,7 +223,7 @@ public sealed class CampaignMapTests
         byte[] first = session.CaptureRunSnapshot();
         Packaged().CaptureRunSnapshot().ShouldBe(expected: first);
         ExpectOneKit(session: session);
-        session.Inventory.Items.Count(predicate: item => item.Location is StashCell).ShouldBe(expected: 136);
+        session.Inventory.Items.Count(predicate: item => item.Location is StashCell).ShouldBe(expected: 141);
         session.Step(elapsedMilliseconds: 1000);
         ExpectOneKit(session: session);
         Join(session: session, labels: ["guest"]);
@@ -403,7 +403,7 @@ public sealed class CampaignMapTests
     /// </summary>
     private static void ExpectOneKit(FoundationSession session)
     {
-        const long LastOpeningItem = 154;
+        const long LastOpeningItem = 159;
         session.Inventory.Items.Where(predicate: item => item.Id <= LastOpeningItem
                 || !CampSafetyTests.Same(left: item.DefinitionId, right: "IT-10"))
                 .GroupBy(keySelector: item => item.DefinitionId, comparer: StringComparer.Ordinal)

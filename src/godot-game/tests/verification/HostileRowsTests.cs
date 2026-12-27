@@ -189,6 +189,21 @@ public sealed class HostileRowsTests
                 expected: HostileRows.Archetypes.Order(comparer: StringComparer.Ordinal));
     }
 
+    /// <summary>A guest reads every letter that the host can write as the layer of its slot and item.</summary>
+    [Fact]
+    public void HostileRows_EveryLetter_IsReadAsItsLayer()
+    {
+        for (int at = 0; at < HostileProjections.Letters.Length; at++)
+        {
+            JsonElement row = Changed(collection: "Bodies", path: "Looks/0",
+                    value: $"\"{HostileProjections.Letters[at].letter}\"");
+            HostileRows.Validate(collection: "Bodies", row: row);
+            HostileRows.Read(collection: "Bodies", row: row, ground: 0)[0].Layers.Select(selector: layer =>
+                    (layer.Slot, layer.Item, layer.Broken)).ShouldBe(expected: [(HostileRows.Letters[at].slot,
+                            HostileRows.Letters[at].item, false)]);
+        }
+    }
+
     /// <summary>Two reads of one publication give the same document; a step gives a new one.</summary>
     [Fact]
     public void PublicWorld_SameRevision_BuildsOnce()
@@ -291,7 +306,7 @@ public sealed class HostileRowsTests
     [Fact]
     public void Version_PreviousNumber_IsRefused()
     {
-        FoundationProtocol.Version.ShouldBe(expected: 6);
+        FoundationProtocol.Version.ShouldBe(expected: 7);
         JsonNode hello = JsonNode.Parse(utf8Json: FoundationProtocol.Encode(envelope: new FoundationEnvelope(
                 kind: "hello", playerId: "peer", label: "Guest"))).ShouldNotBeNull();
         FoundationProtocol.Decode(bytes: JsonSerializer.SerializeToUtf8Bytes(value: hello)).Kind.ShouldBe(
@@ -332,7 +347,7 @@ public sealed class HostileRowsTests
     [InlineData("Hostiles", "Bits/0", "119", "128")]
     [InlineData("Bodies", "Bits/0", "55", "56")]
     [InlineData("Hostiles", "Looks/0", "\"A!C!D!F!G!I!J!K!M!N!W!\"", "\"A!C!D!F!G!I!J!K!M!N!W!!\"")]
-    [InlineData("Hostiles", "Looks/0", "\"Ve\"", "\"Vl\"")]
+    [InlineData("Hostiles", "Looks/0", "\"Ve\"", "\"Vm\"")]
     [InlineData("Bodies", "Looks/0", "\"f!k\"", "\"Vf\"")]
     [InlineData("Hostiles", "Looks/0", "\"AC\"", "\"AB\"")]
     [InlineData("Bodies", "Looks/0", "\"A!\"", "\"!A\"")]

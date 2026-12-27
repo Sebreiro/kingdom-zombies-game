@@ -18,7 +18,7 @@ internal sealed class CampClothArrows
     internal bool Fly(long arrow, string cloth, ClothSheet sheet, Vector2 from, Vector2 to, Vector2 velocity)
     {
         float speed = velocity.Length();
-        if (speed < 1 || _done.Contains(item: (arrow, cloth)))
+        if (speed < 1 || !Near(sheet: sheet, from: from, to: to) || _done.Contains(item: (arrow, cloth)))
         {
             return false;
         }
@@ -55,4 +55,18 @@ internal sealed class CampClothArrows
     private const float Share = 0.18f;
 
     private readonly HashSet<(long Arrow, string Cloth)> _done = [];
+
+    /// <summary>Gets whether the way touches the box round the cloth, before a look at every cell.</summary>
+    private static bool Near(ClothSheet sheet, Vector2 from, Vector2 to)
+    {
+        (Vector2 least, Vector2 most) = (sheet.Points[0], sheet.Points[0]);
+        foreach (Vector2 point in sheet.Points)
+        {
+            (least, most) = (Vector2.Min(value1: least, value2: point), Vector2.Max(value1: most, value2: point));
+        }
+
+        var box = Vector2.Max(value1: Vector2.Min(value1: from, value2: to), value2: least);
+        var end = Vector2.Min(value1: Vector2.Max(value1: from, value2: to), value2: most);
+        return box.X <= end.X && box.Y <= end.Y;
+    }
 }

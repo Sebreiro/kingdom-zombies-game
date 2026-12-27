@@ -608,4 +608,6 @@ function place(item, spec, J, shift) {
   };
 }
 
-module.exports = {CLOTH, armArt, cloakArt, headArt, heldArt, legArt, packArt, packFront, place, slingArt, stuckArt, torsoArt};
+module.exports = {
+  CLOTH, armArt, cloakArt, headArt, heldArt, legArt, packArt, packFront, place, slingArt, stuckArt, torsoArt
+};

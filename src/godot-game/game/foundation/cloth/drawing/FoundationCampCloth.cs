@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
@@ -41,17 +42,20 @@ internal sealed class FoundationCampCloth : IDisposable
         _stands = new CampClothStands(roof: _roof, yard: _yard, gateway: gateway);
     }
 
-    /// <summary>Gets every cloth with the number of its lost cells, for the frame record and the tests.</summary>
-    internal IReadOnlyList<string> Drawn => [.. _hung.Values.Select(selector: hung => FormattableString.Invariant(
-            formattable: $"{hung.Piece.Id}:torn-{hung.Sheet.Torn}"))];
-
-    /// <summary>Shows the cloths of one public world and the characters and arrows of the drawn state.</summary>
-    internal void Project(JsonElement world, CampArtCatalog art, EquipmentProjectionFrame frame)
+    /// <summary>
+    /// Shows the cloths of one public world and the characters and arrows of the drawn state. A camp that can not be
+    /// read hides them, like the rest of the camp.
+    /// </summary>
+    internal void Project(JsonElement world, Func<CampArtCatalog> art, EquipmentProjectionFrame frame)
     {
         _gateway.RequireThread();
-        ImmutableArray<CampCueSite> sites = FoundationCampCueState.Sites(world: world);
-        ImmutableArray<System.Numerics.Vector2> poles = CampClothPlan.Poles(sites: sites, top: site =>
-                art.TopPixels(site: site) / (float)FoundationSpectator.PixelsPerUnit);
+        _roof.Visible = _yard.Visible = Places(world: world, art: art, sites: out ImmutableArray<CampCueSite> sites,
+                poles: out ImmutableArray<System.Numerics.Vector2> poles);
+        if (!_roof.Visible)
+        {
+            return;
+        }
+
         Hang(pieces: CampClothPlan.Pieces(sites: sites, poles: poles), day: Day(world: world));
         double seconds = _elapsed is { } before && frame.Elapsed > before ? (frame.Elapsed - before) / 1000.0 : 0;
         _elapsed = frame.Elapsed;
@@ -103,6 +107,25 @@ internal sealed class FoundationCampCloth : IDisposable
     private long? _elapsed;
     private int? _day;
 
+    private static bool Places(JsonElement world, Func<CampArtCatalog> art, out ImmutableArray<CampCueSite> sites,
+            out ImmutableArray<System.Numerics.Vector2> poles)
+    {
+        (sites, poles) = ([], []);
+        try
+        {
+            CampArtCatalog pictures = art();
+            sites = FoundationCampCueState.Sites(world: world);
+            poles = CampClothPlan.Poles(sites: sites, top: site =>
+                    pictures.TopPixels(site: site) / (float)FoundationSpectator.PixelsPerUnit);
+            return true;
+        }
+        catch (Exception error) when (error is InvalidDataException or KeyNotFoundException
+                or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Hangs the cloths that are missing, takes away those without a place, and follows a new day.</summary>
     private void Hang(ImmutableArray<CampClothPiece> pieces, int? day)
     {
@@ -133,7 +156,7 @@ internal sealed class FoundationCampCloth : IDisposable
     private void Tear(CampClothHung hung, EquipmentProjectionFrame frame,
             Dictionary<long, System.Numerics.Vector2> arrows)
     {
-        foreach (EquipmentProjectionArrow arrow in frame.Arrows)
+        foreach (EquipmentProjectionArrow arrow in frame.Arrows.Where(predicate: arrow => arrow.Type is not "Spit"))
         {
             System.Numerics.Vector2 at = arrows[arrow.Id] - hung.Piece.At;
             var velocity = new System.Numerics.Vector2(x: (float)(arrow.Velocity.x / 1000),

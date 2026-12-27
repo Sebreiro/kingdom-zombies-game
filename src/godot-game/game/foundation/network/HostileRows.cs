@@ -311,7 +311,8 @@ internal static class HostileRows
 
     private static int Letter(char letter)
     {
-        return letter is >= 'A' and <= 'Z' ? letter - 'A' : letter is >= 'a' and <= 'k' ? 26 + letter - 'a' : -1;
+        int at = letter is >= 'A' and <= 'Z' ? letter - 'A' : letter is >= 'a' and <= 'z' ? 26 + letter - 'a' : -1;
+        return at < _layers.Length ? at : -1;
     }
 
     private static ImmutableArray<EquipmentProjectionLayer> Layers(string look)

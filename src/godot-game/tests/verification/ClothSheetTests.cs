@@ -85,6 +85,12 @@ public sealed class ClothSheetTests
         }
 
         sheet.Points[^1].X.ShouldBeLessThan(expected: before - 0.2f);
+        for (int step = 60; step < 1260; step++)
+        {
+            sheet.Step(step: Air(step: step));
+        }
+
+        sheet.Points[^1].X.ShouldBeGreaterThan(expected: before - 0.2f);
     }
 
     /// <summary>
@@ -109,6 +115,12 @@ public sealed class ClothSheetTests
 
         sheet.Torn.ShouldBe(expected: 0);
         sheet.Find(at: middle).ShouldNotBeNull();
+        for (int step = 0; step < 240; step++)
+        {
+            sheet.Step(step: Air(step: step));
+        }
+
+        sheet.Torn.ShouldBe(expected: 0);
     }
 
     /// <summary>What passes beside a cloth tears nothing.</summary>

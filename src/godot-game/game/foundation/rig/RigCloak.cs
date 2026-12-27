@@ -30,7 +30,7 @@ internal sealed class RigCloak
             if (child is Polygon2D layer && layer.HasMeta(name: "cloth"))
             {
                 _layers.Add(item: (layer, layer.Polygon[0]));
-                _cut ??= Cut(layer: layer, columns: layer.GetMeta(name: "cloth").AsInt32());
+                _cut = Cut(layer: layer, columns: layer.GetMeta(name: "cloth").AsInt32());
             }
             else if (child is Polygon2D pack && pack.GetMeta(name: "slot", @default: "").AsString() is "backpack")
             {
@@ -69,7 +69,7 @@ internal sealed class RigCloak
                     !before.Shows(cell: cell))]);
         }
 
-        (_sheet, _room, _at, _drawn) = (sheet, room, null, -1);
+        (_sheet, _room, _at, _drawn, _still) = (sheet, room, null, -1, 0);
         foreach ((Polygon2D layer, _) in _layers)
         {
             layer.Skeleton = new NodePath(path: "");
@@ -225,7 +225,7 @@ internal sealed class RigCloak
         {
             Vector2 behind = first - _layers[^1].First;
             layer.Polygon = [.. points.Select(selector: point => point + behind)];
-            layer.VertexColors = shades;
+            layer.VertexColors = [.. shades.Select(selector: shade => shade * layer.Color)];
             if (_drawn != sheet.Version)
             {
                 layer.Polygons = Triangles(sheet: sheet);

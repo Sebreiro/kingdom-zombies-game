@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -32,7 +33,8 @@ public sealed class CampClothTests
         pieces.ShouldAllBe(elementPredicate: piece => piece.Colours.Length == piece.Shape.Cells.Length
                 && piece.Shape.Pins.Length > 0 && piece.Wear < 0.001);
         ClothShape cut = pieces[0].Shape;
-        cut.Pins.ShouldAllBe(elementPredicate: pin => cut.Points[pin].X < 0.001f);
+        cut.Pins.ShouldAllBe(elementPredicate: pin => cut.Points[pin].X > -0.001f);
+        cut.Points.Min(selector: point => point.X).ShouldBeLessThan(expected: -0.5f);
     }
 
     /// <summary>Without a standing main building only the washing hangs there.</summary>
@@ -69,16 +71,20 @@ public sealed class CampClothTests
         before.Length.ShouldBeInRange(from: flag.Shape.Cells.Length / 3, to: flag.Shape.Cells.Length * 9 / 10);
     }
 
-    /// <summary>The wind is never still, never a storm, and the same on every computer.</summary>
+    /// <summary>
+    /// The wind always blows to the left, swells to gusts and falls to a breeze within every minute, and never jumps.
+    /// </summary>
     [Fact]
-    public void Wind_TenMinutes_StaysBetweenABreezeAndAGust()
+    public void Wind_TenMinutes_SwellsAndFallsToTheLeft()
     {
-        for (double seconds = 0; seconds < 600; seconds += 0.5)
+        for (int minute = 0; minute < 10; minute++)
         {
-            ClothWind.Strength(seconds: seconds).ShouldBeInRange(from: 0.35, to: 4);
-            Vector2 wind = ClothWind.At(place: Vector2.Zero, seconds: seconds, flutter: 0);
-            ClothWind.At(place: Vector2.Zero, seconds: seconds, flutter: 0).ShouldBe(expected: wind);
-            wind.X.ShouldBeLessThan(expected: 0);
+            float[] blows = [.. Enumerable.Range(start: 0, count: 1200).Select(selector: index => ClothWind.At(
+                    place: Vector2.Zero, seconds: (minute * 60) + (index / 20.0), flutter: 0).X)];
+            blows.Max().ShouldBeInRange(from: -1, to: -0.3f);
+            blows.Min().ShouldBeInRange(from: -4, to: -2.6f);
+            blows.Zip(second: blows.Skip(count: 1), resultSelector: (one, next) => Math.Abs(value: next - one)).Max()
+                    .ShouldBeLessThan(expected: 0.15f);
         }
     }
 

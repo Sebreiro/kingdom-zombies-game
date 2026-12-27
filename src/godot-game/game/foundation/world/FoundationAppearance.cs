@@ -99,7 +99,7 @@ internal sealed class FoundationAppearance : IDisposable
         _stuck.Project(frame: frame, world: readback.World);
         if (_campSeen && readback.World is { } camp)
         {
-            _cloth.Project(world: camp, art: _assets.CampArt(), frame: frame);
+            _cloth.Project(world: camp, art: _assets.CampArt, frame: frame);
         }
     }
 

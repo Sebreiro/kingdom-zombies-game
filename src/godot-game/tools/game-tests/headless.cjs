@@ -337,7 +337,7 @@ async function verifyActionInput(peer, subject, deadline, awaitRow) {
 async function verifyInventory(peer, subject, deadline, awaitRow) {
   const inventoryKey = 73;
   await key(peer, subject, deadline, inventoryKey, true);
-  const open = await awaitRow(row => row.inventoryOpen && row.inventorySlots === 11,
+  const open = await awaitRow(row => row.inventoryOpen && row.inventorySlots === 12,
     'ordinary I opens eleven native equipment slots');
   assert.ok(open.hud?.Health > 0 && open.hud.Stamina > 0 && open.hud.slots === 4,
     'COMMITTED_LIVE_HUD_REMOVES_NO_OWNED_PANEL');
@@ -504,7 +504,7 @@ async function verifyNearby(peer, subject, deadline, awaitRow) {
     await key(peer, subject, deadline, code, false);
   };
   await tap(interact);
-  const open = await awaitRow(row => row.ready && row.inventoryOpen && row.inventorySlots === 11,
+  const open = await awaitRow(row => row.ready && row.inventoryOpen && row.inventorySlots === 12,
     'ordinary E opens reachable inventories without replacing carried equipment');
   if (open.nearby?.kind !== 'Stash') {
     await activate(peer, subject, deadline, panelPath + 'NearbyChoices/Rows/NearbyChoice_Stash');

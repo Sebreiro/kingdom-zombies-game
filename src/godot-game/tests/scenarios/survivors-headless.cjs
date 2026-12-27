@@ -483,7 +483,7 @@ async function start(state) {
 async function inventory(state) {
   const {peer, first} = await enter(state, 'solo', 'field');
   await tap(state, peer, key.inventory);
-  const shown = await observe(state, peer, row => row.inventoryOpen && row.inventorySlots === 11, 'native equip view');
+  const shown = await observe(state, peer, row => row.inventoryOpen && row.inventorySlots === 12, 'native equip view');
   const survivor = first.survivors.control;
   await hear(state, peer, first, survivor, [/^bag\.open$/], 'the worn bag sounds when it opens');
   const browsing = await jumpWhileBrowsing(state, peer);

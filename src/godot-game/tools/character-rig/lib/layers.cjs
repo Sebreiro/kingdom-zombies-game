@@ -7,7 +7,9 @@ const {BRACE} = require('./clips.cjs');
 const {tones} = require('./bodies.cjs');
 const {drawArm, drawExpressions, drawHead, drawLeg, drawTorso, partBoxes} = require('./figure.cjs');
 const {mesh, weights} = require('./rig.cjs');
-const {armArt, cloakArt, headArt, heldArt, legArt, packArt, packFront, place, slingArt, torsoArt} = require('./wardrobe.cjs');
+const {
+  armArt, cloakArt, headArt, heldArt, legArt, packArt, packFront, place, slingArt, torsoArt
+} = require('./wardrobe.cjs');
 
 const FAR = 0.78;
 const HELD = [
@@ -116,6 +118,14 @@ function layersOf(painter, spec, J) {
     x2: Math.max(...cloak.points.map(([x]) => x)), y2: cloak.points.at(-1)[1]}, 1);
   cell('IT30_Cloak', drapeBox, cloak.sheet);
   cell('IT30_Mantle', cloak.mantleBox, cloak.mantle);
+  // Every layer has a whole-pixel place on the sheet, so the outermost points go to the next whole pixel.
+  const whole = (values, from) => {
+    const [least, most] = [Math.min(...values), Math.max(...values)];
+    const [start, end] = [Math.floor(least - from), Math.ceil(most - from)];
+    return value => start + (value - least) * (end - start) / (most - least);
+  };
+  const across = whole(cloak.points.map(([x]) => x), drapeBox.x1);
+  const down = whole(cloak.points.map(([, y]) => y), drapeBox.y1);
   const drape = (name, shift, far) => {
     const {columns, points} = cloak;
     const quads = points.map((_, index) => index).filter((index) => index % columns < columns - 1
@@ -123,7 +133,7 @@ function layersOf(painter, spec, J) {
     layers.push({
       name, cell: 'IT30_Cloak', quads, bones: new Map([['Chest', points.map(() => 1)]]),
       vertices: points.map(([x, y]) => [x + shift[0], y + shift[1]]),
-      uvs: points.map(([x, y]) => [x - drapeBox.x1, y - drapeBox.y1]),
+      uvs: points.map(([x, y]) => [across(x), down(y)]),
       color: far ? FAR * 0.75 : 1, hidden: true, slot: 'cloak', item: 'IT-30', cloth: columns,
     });
   };

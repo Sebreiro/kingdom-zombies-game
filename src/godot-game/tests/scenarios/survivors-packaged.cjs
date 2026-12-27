@@ -474,7 +474,7 @@ async function launchScenario(state, role, directory, diagnostic) {
       const player = started.profile.PlayerId, position = network.actor(started, player).PositionSubunits;
       moved = await wait(peer, row => row.ready && network.actor(row, player)?.PositionSubunits > position + 300,
         'actual packaged movement');
-      inventory = await wait(peer, row => row.inventoryOpen && row.inventorySlots === 11,
+      inventory = await wait(peer, row => row.inventoryOpen && row.inventorySlots === 12,
         'authored theme and actual starting outfit icons');
       menu = await wait(peer, row => row.frame > inventory.frame && inMenu(row), 'ordinary menu return');
       assert.equal(menu.profile.PlayerId, player, 'the menu shows another profile after the run');
