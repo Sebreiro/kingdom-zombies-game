@@ -21,6 +21,7 @@ const NODE_TYPES = new Set(['Node2D', 'Skeleton2D', 'Bone2D', 'Polygon2D', 'Anim
 const WORN = {
   headwear: ['IT-14', 'IT-18'], face: ['IT-15'], torso: ['IT-11', 'IT-13'], legs: ['IT-12'],
   armor: ['IT-19', 'IT-20'], gloves: ['IT-16'], boots: ['IT-17'], backpack: ['IT-23', 'IT-24'], belt: ['IT-21'],
+  cloak: ['IT-30'],
 };
 const HELD = [
   'IT-02', 'IT-03', 'IT-04', 'IT-05', 'IT-06', 'IT-07', 'IT-08', 'IT-09', 'IT-10', 'IT-25', 'IT-26', 'IT-28',
@@ -45,7 +46,7 @@ const GAITS = ['walk', 'jog', 'run', 'back'];
 // The drawing of a body has 8 pixels for one of the world, and the world has 16 for one u.
 const RIG_PIXELS = 128;
 // The pack of the items whose only picture is their icon on the icon sheet.
-const ITEM_PACK = 'content/packs/items-25-29.json';
+const ITEM_PACK = 'content/packs/items-25-30.json';
 
 const built = outputs(RESOURCE_DIR);
 // The motion of every body as solved joint angles.
@@ -410,7 +411,7 @@ test('every icon is a real picture that stays in its rectangle and fills it', ()
     assert.ok(high >= 0.55, id + ' fills ' + high.toFixed(2) + ' of its height');
     if (fresh.includes(id)) pictures.push(lines[index].slice(lead.length));
   });
-  assert.equal(pictures.length, 5);
+  assert.equal(pictures.length, 6);
   assert.equal(new Set(pictures).size, pictures.length, 'the new icons differ from each other');
   for (const [tag] of pictures.join('').matchAll(/<circle\b[^>]*>/g)) {
     assert.match(tag, / r="[0-9.]+"/, 'a circle of a new icon has a radius');
@@ -446,7 +447,7 @@ test('the item pack names the icon sheet, its size and the icon of each of its i
   for (const extent of [pack.atlas.width, pack.atlas.height]) {
     assert.ok(Number.isSafeInteger(extent) && extent >= 1 && extent <= 16384, 'atlas extent ' + extent);
   }
-  assert.equal(own.length, 5);
+  assert.equal(own.length, 6);
   assert.deepEqual(pack.items, own.map((item) => ({
     id: item.id, name: item.name, nameKey: item.nameKey, descriptionKey: item.descriptionKey,
     inventoryFootprint: item.footprint, canonicalIcon: item.appearance.canonicalIcon,

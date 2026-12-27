@@ -7,7 +7,9 @@ const {BRACE} = require('./clips.cjs');
 const {tones} = require('./bodies.cjs');
 const {drawArm, drawExpressions, drawHead, drawLeg, drawTorso, partBoxes} = require('./figure.cjs');
 const {mesh, weights} = require('./rig.cjs');
-const {armArt, headArt, heldArt, legArt, packArt, packFront, place, slingArt, torsoArt} = require('./wardrobe.cjs');
+const {
+  armArt, cloakArt, headArt, heldArt, legArt, packArt, packFront, place, slingArt, torsoArt
+} = require('./wardrobe.cjs');
 
 const FAR = 0.78;
 const HELD = [
@@ -73,12 +75,15 @@ function layersOf(painter, spec, J) {
   const torso = torsoArt(painter, spec, J);
   const head = headArt(painter, spec, J);
   const held = heldArt(painter);
+  // Drawn after everything else, so the art before it keeps its place on the sheet.
+  const cloak = cloakArt(painter, spec, J);
   cell('Body_Arm', boxes.Arm, drawArm(painter, spec, J, palette, false));
   cell('Body_Leg', boxes.Leg, drawLeg(painter, spec, J, palette, false));
   cell('Body_Torso', boxes.Torso, drawTorso(painter, spec, J, palette));
   cell('Body_Head', boxes.Head, drawHead(painter, spec, J, palette));
   const armPieces = [['IT-11', 'torso', arms.shirt], ['IT-13', 'torso', arms.coat],
-    ['IT-19', 'armor', arms.improvised], ['IT-20', 'armor', arms.plated], ['IT-16', 'gloves', arms.gloves]];
+    ['IT-19', 'armor', arms.improvised], ['IT-20', 'armor', arms.plated], ['IT-16', 'gloves', arms.gloves],
+    ['IT-30', 'cloak', cloak.cap]];
   const legPieces = [['IT-12', 'legs', legs.trousers], ['IT-17', 'boots', legs.boots]];
   const torsoPieces = [['IT-12', 'legs', torso.trousers], ['IT-11', 'torso', torso.shirt],
     ['IT-13', 'torso', torso.coat], ['IT-19', 'armor', torso.improvised], ['IT-20', 'armor', torso.plated],
@@ -106,6 +111,32 @@ function layersOf(painter, spec, J) {
     const [x1, y1, x2, y2] = item.box;
     cell('Held_' + tag(name), {x1, y1, x2, y2}, item.svg);
   }
+
+  // The hanging part of the cloak as one grid that the game moves as a cloth. Without the game it hangs still from the
+  // chest. The far side is the same cloth, a little behind and darker.
+  const drapeBox = grow({x1: Math.min(...cloak.points.map(([x]) => x)), y1: cloak.points[0][1],
+    x2: Math.max(...cloak.points.map(([x]) => x)), y2: cloak.points.at(-1)[1]}, 1);
+  cell('IT30_Cloak', drapeBox, cloak.sheet);
+  cell('IT30_Mantle', cloak.mantleBox, cloak.mantle);
+  // Every layer has a whole-pixel place on the sheet, so the outermost points go to the next whole pixel.
+  const whole = (values, from) => {
+    const [least, most] = [Math.min(...values), Math.max(...values)];
+    const [start, end] = [Math.floor(least - from), Math.ceil(most - from)];
+    return value => start + (value - least) * (end - start) / (most - least);
+  };
+  const across = whole(cloak.points.map(([x]) => x), drapeBox.x1);
+  const down = whole(cloak.points.map(([, y]) => y), drapeBox.y1);
+  const drape = (name, shift, far) => {
+    const {columns, points} = cloak;
+    const quads = points.map((_, index) => index).filter((index) => index % columns < columns - 1
+      && index + columns < points.length).map((index) => [index, index + 1, index + columns + 1, index + columns]);
+    layers.push({
+      name, cell: 'IT30_Cloak', quads, bones: new Map([['Chest', points.map(() => 1)]]),
+      vertices: points.map(([x, y]) => [x + shift[0], y + shift[1]]),
+      uvs: points.map(([x, y]) => [across(x), down(y)]),
+      color: far ? FAR * 0.75 : 1, hidden: true, slot: 'cloak', item: 'IT-30', cloth: columns,
+    });
+  };
 
   const hand = (side, shift, far, slot) => {
     const bone = 'Hand' + side;
@@ -179,6 +210,7 @@ function layersOf(painter, spec, J) {
     }
   };
 
+  drape('IT30_Lining', [J.back[0] * 0.5, J.back[1]], true);
   hand('Back', J.back, true, 'left');
   bowExtras('Back', J.back, true, 'left');
   arm('Back', J.back, true);
@@ -202,6 +234,8 @@ function layersOf(painter, spec, J) {
   }
   rigid('Crown', 'Crown', boxes.Head, 'Head', {hidden: true, slot: 'crown', item: 'crown'});
   leg('Front', [0, 0], false);
+  drape('IT30_Cloak', [0, 0], false);
+  grid('IT30_Mantle', 'IT30_Mantle', cloak.mantleBox, weightOf.Torso, {hidden: true, slot: 'cloak', item: 'IT-30'});
   hand('Front', [0, 0], false, 'right');
   for (const [item, front] of fronts) {
     sling(item, front);

@@ -532,9 +532,13 @@ const spawnLoot = judge({zombie: {Id: 'text', Archetype: 'text', Items: [itemSha
 });
 
 // No zombie takes anything from the stash: its items never have an ID of the stash and never become more, and what is
-// new in the stash was on a zombie or a person before. What left the stash is with a person of the camp.
-const stashKept = judge({before: ['number'], after: ['number'], people: ['number'],
-  zombies: [{Id: 'text', first: [itemShape()], last: maybeEmpty(itemShape())}]}, ({before, after, people, zombies}) => {
+// new in the stash was on a zombie or a person before. What left the stash is with a person of the camp. Only
+// food and arrows can be used up: a person adds the last of a stack to a stack of their own, or eats the last piece
+// between two audit rows, and then its ID ends. So `ever`, the items that any zombie had in any row, holds none of
+// the stash either.
+const stashKept = judge({before: ['number'], supplies: ['number'], after: ['number'], people: ['number'],
+  ever: ['number'], zombies: [{Id: 'text', first: [itemShape()], last: maybeEmpty(itemShape())}]},
+({before, supplies, after, people, ever, zombies}) => {
   const worn = new Set(zombies.flatMap(zombie => zombie.first.map(item => item.Id)));
   const held = new Set(people);
   return first(zombies, zombie => first(zombie.last, item => {
@@ -542,9 +546,11 @@ const stashKept = judge({before: ['number'], after: ['number'], people: ['number
     if (before.includes(item.Id)) return zombie.Id + ' holds item ' + item.Id + ' of the stash';
     return old && item.Quantity <= old.Quantity ? null : zombie.Id + ' got item ' + item.Id;
   })) ?? first([...worn], id => before.includes(id) ? 'item ' + id + ' of the stash came with a zombie' : null)
+    ?? first(ever, id => before.includes(id) ? 'a zombie held item ' + id + ' of the stash' : null)
     ?? first(after, id => before.includes(id) || worn.has(id) || held.has(id) ? null
       : 'item ' + id + ' came into the stash from nowhere')
-    ?? first(before, id => after.includes(id) || held.has(id) ? null : 'item ' + id + ' left the stash to nobody');
+    ?? first(before, id => after.includes(id) || held.has(id) || supplies.includes(id) ? null
+      : 'item ' + id + ' left the stash to nobody');
 });
 
 // One wave: as many spawns as it promised, each at its place in the window, and no other wave of that source meanwhile.
@@ -920,8 +926,9 @@ Object.assign(judges, {
     loot: {generation: {moneyItemRef: 'IT-01', clothingItemRef: 'IT-12', minimumMoney: 1}, guarantees: {
       archer: {weaponItemRef: bow, arrowsItemRef: arrows, arrows: [24, 48]}, armored: {armorItemRefs: ['IT-19']}}}}},
   stashKept: {judge: stashKept, mayBeEmpty: ['zombies.last'],
-    good: {before: [1, 2], after: [1, 11], people: [2, 11], zombies: [{Id: 'zombie-1', first: [itemSample(11)],
-      last: [itemSample(11, {Quantity: 1})]}, {Id: 'zombie-2', first: [itemSample(12)], last: []}]}},
+    good: {before: [1, 2, 3], supplies: [3], after: [1, 11], people: [2, 11], ever: [11, 12],
+      zombies: [{Id: 'zombie-1', first: [itemSample(11)], last: [itemSample(11, {Quantity: 1})]},
+        {Id: 'zombie-2', first: [itemSample(12)], last: []}]}},
 });
 
 // Fails a row with the violation of its judge.
@@ -1435,8 +1442,8 @@ function combatSpan(state, peer, before, content) {
   const kinds = content.zombies.archetypes.map(entry => entry.archetypeId);
   const blades = content.combat.attacks.filter(attack => attack.itemRef && attack.projectile === null);
   const fists = content.zombies.common.unarmedReachUnits;
-  const told = {strikes: new Map(), contacts: [], spits: new Set(), fired: new Map(), lost: [], impacts: new Map(),
-    effects: [], bursts: [], places: [], trips: [], count: 0};
+  const told = {strikes: new Map(), unseen: [], contacts: [], spits: new Set(), fired: new Map(), lost: [],
+    impacts: new Map(), effects: [], bursts: [], places: [], trips: [], count: 0};
   const known = new Map();
   const dead = new Set();
   let read = 0;
@@ -1450,6 +1457,8 @@ function combatSpan(state, peer, before, content) {
   let stood = [];
   // The place of each spitter in the last record and the first moment at which it could spit again.
   let ready = new Map();
+  // The same for everybody and a strike with fists or a blade, with what it could reach from a place.
+  let fighters = [];
   const pull = stream(state, peer, before, row => {
     learn();
     const {world, now} = reading.of(row);
@@ -1476,7 +1485,9 @@ function combatSpan(state, peer, before, content) {
         const Id = Ids[index];
         const key = Id + ' ' + since;
         if (aim !== null) {
-          if (kinds[Bits[index] >> 3 & 7] === 'spitter') told.fired.set(key, {Since: since, X: X[index] * 10});
+          // It can walk on while the strike still runs, so only the first record tells from where it spat.
+          if (kinds[Bits[index] >> 3 & 7] === 'spitter' && !told.fired.has(key)) told.fired.set(key,
+            {Since: since, X: X[index] * 10});
           continue;
         }
         if (!told.strikes.has(key)) {
@@ -1491,6 +1502,18 @@ function combatSpan(state, peer, before, content) {
     }
     for (const [id, last] of ready) if (!spitters.has(id) && last.From < now) told.lost.push({...last, Until: now});
     ready = spitters;
+    const alive = new Set(world.Hostiles.flatMap(({Ids}) => Ids));
+    const fallen = new Map(world.Bodies.flatMap(({Ids, X, Died}) => Ids.map((id, index) => [id,
+      {fell: X[index] * 10, Until: Died[index]}])));
+    for (const {Id, X, From, reached} of fighters.filter(fighter => !alive.has(fighter.Id))) {
+      const {fell, Until} = fallen.get(Id) ?? {fell: X, Until: now};
+      // Its victims can have come to it in the gap as well, so the places of both records count.
+      const met = [X, fell].flatMap(x => [...reached(x), ...inReach(x, reachOf(Id) + ReachSlack)]);
+      if (From < Until) told.unseen.push({Id, From, Until, Targets: [...new Set(met)]});
+    }
+    fighters = world.Hostiles.flatMap(({Ids, X, Strikes}) => Ids.map((Id, index) => ({Id, X: X[index] * 10,
+      From: Math.max(now, ...Strikes.filter(([own]) => own === index).map(([, , until]) => until)),
+      reached: x => inReach(x, reachOf(Id) + ReachSlack)})));
     // Everybody who strikes, and everybody whose fists or blade reach somebody: he could strike him, whether a place is
     // free or not. A zombie stops as soon as it has the reach, and its row gives that place rounded, so half a step is
     // allowed. A zombie that shoots or spits comes no nearer to strike.
@@ -1558,7 +1581,8 @@ function flownSpits({spits, fired, lost = [], impacts}, content) {
 }
 
 // The most that strikes and impacts can have taken from a target in a span of host time. A strike hits with the
-// weapons that the zombie carries, or with its fists. An arrow that hits a survivor comes from a zombie.
+// weapons that the zombie carries, or with its fists. An arrow that hits a survivor comes from a zombie. A zombie that
+// died between two records can have struck once more in that gap, and no record shows it.
 function hitsOn(content, told, zombies, id, from, to) {
   const {attacks} = content.combat;
   const kindOf = zombie => content.zombies.archetypes.find(entry => entry.archetypeId === zombie.Archetype);
@@ -1567,8 +1591,9 @@ function hitsOn(content, told, zombies, id, from, to) {
   const shots = [...told.impacts.values()].filter(entry => entry.TargetId === id && entry.At > from && entry.At <= to)
     .reduce((sum, entry) => sum + (entry.Type === 'Spit' ? attacks.find(attack => attack.projectile === 'spit').damage
       : damageOf(bow)) * strongest, 0);
-  return shots + [...told.strikes.values()].filter(entry => entry.Since > from && entry.Since <= to
-    && entry.Targets.includes(id)).reduce((sum, entry) => {
+  const blows = [...[...told.strikes.values()].filter(({Since}) => Since > from && Since <= to),
+    ...(told.unseen ?? []).filter(({From, Until}) => Until > from && From < to)];
+  return shots + blows.filter(({Targets}) => Targets.includes(id)).reduce((sum, entry) => {
     const zombie = zombies.get(entry.Id);
     return sum + zombie.Items.reduce((all, item) => all + damageOf(item.Definition), kindOf(zombie).unarmedDamage)
       * strongest;
@@ -2399,7 +2424,8 @@ async function finishOff(state, peer, target) {
     if (away()) return null;
   }
   const shot = await shootAt(state, peer, target.X);
-  await pass(state, peer, NearStepMs, 'the arrow flies');
+  // Others fight in this time, as in `fightTo`.
+  await watchTo(state, peer, reading(peer).now + NearStepMs, {near: 300});
   return {...shot, Id: target.Id};
 }
 
@@ -2514,7 +2540,10 @@ async function archetypes(state) {
     if (Math.abs(me() - post) > 2000) {
       await walk(state, peer, post, 'behind the warriors', null, near);
     } else {
-      await fightTo(state, peer, Math.min(End, now + 1000), [], {near: 1000, close: 300});
+      // The game shows the end of an arrow for a second, and a knife strikes twice in a second. So a record must come
+      // sooner while the losses beside a stain are counted.
+      const stain = fresh && now < fresh.At + effectLife.Stains;
+      await fightTo(state, peer, Math.min(End, now + 800), [], {near: stain ? 300 : 800, close: 300});
     }
   }
 
@@ -2545,7 +2574,10 @@ async function belongings(state) {
   const [Needed, LastCall, Calls, End] = [3, 330_000, 6, 590_000];
   const camped = await moreDefenders(state, peer, 16);
   await toMain(state, peer);
-  const before = (await camp.helpers.stashIds(state, peer)).map(item => item.Id);
+  const stored = await camp.helpers.stashIds(state, peer);
+  const before = stored.map(item => item.Id);
+  const used = [content.loot.guarantees.archer.arrowsItemRef, ...content.food.food.map(({itemRef}) => itemRef)];
+  const supplies = stored.filter(item => used.includes(item.DefinitionId)).map(item => item.Id);
   const told = remains(state, peer, newest(peer));
   await portalHit(state, peer, one, 1);
   let called = (await portalHit(state, peer, three, 1)).at;
@@ -2634,8 +2666,9 @@ async function belongings(state) {
     assert(archer.rows.every(row => row.Arrows === archer.start), archer.Id + ' lost arrows without a shot');
   }
   const people = [...new Set(rows.flatMap(row => row.People.flatMap(person => person.Items.map(item => item.Id))))];
-  requireRule('stashKept', stashKept({before, after, people, zombies: lives.map(({first: born, last}) => ({Id: born.Id,
-    first: born.Items, last: last.Items}))}));
+  const ever = [...new Set(rows.flatMap(row => row.Zombies.flatMap(zombie => zombie.Items.map(item => item.Id))))];
+  requireRule('stashKept', stashKept({before, supplies, after, people, ever, zombies: lives.map(({first: born, last}) =>
+    ({Id: born.Id, first: born.Items, last: last.Items}))}));
   const end = requireTime(reading(peer).now, 0, End, 'the end');
   return campaignEvidence(state, 'campaign.headless.belongings', peer, {first: opening.frame, camped, calls, judged,
     skipped: [...skipped], archers: shooters.map(({Id, start, shots: fired}) => ({Id, start, shots: fired})),

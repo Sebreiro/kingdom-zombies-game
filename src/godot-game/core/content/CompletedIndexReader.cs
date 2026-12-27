@@ -399,7 +399,7 @@ internal static class CompletedIndexReader
             "content/packs/guards.json" => "guards",
             "content/packs/items-01-10.json" => "items-01-10",
             "content/packs/items-11-24.json" => "items-11-24",
-            "content/packs/items-25-29.json" => "items-25-29",
+            "content/packs/items-25-30.json" => "items-25-30",
             "content/packs/main-buildings.json" => "main-buildings",
             "content/packs/player-identities.json" => "player-identities",
             "content/packs/scale-pilot.json" => "scale-pilot",

@@ -135,6 +135,7 @@ function build(spec, options) {
     });
     if (layer.slot) properties['metadata/slot'] = layer.slot;
     if (layer.item) properties['metadata/item'] = layer.item;
+    if (layer.cloth) properties['metadata/cloth'] = layer.cloth;
     scene.node(layer.name, 'Polygon2D', 'Art', properties);
   }
   scene.node('Clips', 'AnimationPlayer', '.', {libraries: {'&""': libraryResource}});

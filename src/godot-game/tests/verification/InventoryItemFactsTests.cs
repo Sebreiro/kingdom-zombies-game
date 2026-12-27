@@ -18,7 +18,7 @@ namespace KingdomZombies.Verification.Tests;
 public sealed class InventoryItemFactsTests
 {
     /// <summary>
-    /// Every weapon shows the damage of the host and every armor piece its share of the host. No other of the 29 items
+    /// Every weapon shows the damage of the host and every armor piece its share of the host. No other of the 30 items
     /// shows one of the two.
     /// </summary>
     [Fact]
@@ -41,8 +41,8 @@ public sealed class InventoryItemFactsTests
             facts.Lines(definition: id).ToArray().ShouldBe(expected: expected, customMessage: id);
         }
 
-        host.Items.Count.ShouldBe(expected: 29);
-        host.Items.Keys.Count(predicate: id => facts.Lines(definition: id).IsEmpty).ShouldBe(expected: 19);
+        host.Items.Count.ShouldBe(expected: 30);
+        host.Items.Keys.Count(predicate: id => facts.Lines(definition: id).IsEmpty).ShouldBe(expected: 20);
     }
 
     /// <summary>The numbers of the approved balance: seven weapons and three armor pieces.</summary>

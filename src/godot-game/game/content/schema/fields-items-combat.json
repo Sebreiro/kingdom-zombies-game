@@ -1,7 +1,7 @@
 {
   "id": "fields-items-combat",
   "schemaVersion": 1,
-  "sourceSha256": "301517162a6585772ae9b5e1155e9ce2b63260e95923ec367306e840ab0fba2f",
+  "sourceSha256": "55f4b5978ccc1603a1fe5b8fb591d46770e3fd58211efbcddfe929ec464a520a",
   "sourceStatus": "Proposed balance, not playtested; confirmed defaults retain their source status",
   "files": [
     {
@@ -655,7 +655,7 @@
                 "storage": null,
                 "conditionMaximum": 150,
                 "appearance": {
-                  "pack": "content/packs/items-25-29.json",
+                  "pack": "content/packs/items-25-30.json",
                   "item": "IT-25",
                   "canonicalIcon": "IT_25_master",
                   "fitFile": "content/animation/fits-a.json",
@@ -680,7 +680,7 @@
                 "storage": null,
                 "conditionMaximum": 180,
                 "appearance": {
-                  "pack": "content/packs/items-25-29.json",
+                  "pack": "content/packs/items-25-30.json",
                   "item": "IT-26",
                   "canonicalIcon": "IT_26_master",
                   "fitFile": "content/animation/fits-a.json",
@@ -705,7 +705,7 @@
                 "storage": null,
                 "conditionMaximum": null,
                 "appearance": {
-                  "pack": "content/packs/items-25-29.json",
+                  "pack": "content/packs/items-25-30.json",
                   "item": "IT-27",
                   "canonicalIcon": "IT_27_master",
                   "fitFile": null,
@@ -730,7 +730,7 @@
                 "storage": null,
                 "conditionMaximum": null,
                 "appearance": {
-                  "pack": "content/packs/items-25-29.json",
+                  "pack": "content/packs/items-25-30.json",
                   "item": "IT-28",
                   "canonicalIcon": "IT_28_master",
                   "fitFile": "content/animation/fits-a.json",
@@ -755,11 +755,36 @@
                 "storage": null,
                 "conditionMaximum": null,
                 "appearance": {
-                  "pack": "content/packs/items-25-29.json",
+                  "pack": "content/packs/items-25-30.json",
                   "item": "IT-29",
                   "canonicalIcon": "IT_29_master",
                   "fitFile": null,
                   "fitItem": null
+                },
+                "handlingSound": "AU-18",
+                "breakSound": null
+              },
+              {
+                "id": "IT-30",
+                "name": "Cloak",
+                "nameKey": "item.IT-30.name",
+                "descriptionKey": "item.IT-30.description",
+                "footprint": [
+                  2,
+                  3
+                ],
+                "maxStack": 1,
+                "weightKilograms": 1.2,
+                "rotatable": true,
+                "slot": "cloak",
+                "storage": null,
+                "conditionMaximum": null,
+                "appearance": {
+                  "pack": "content/packs/items-25-30.json",
+                  "item": "IT-30",
+                  "canonicalIcon": "IT_30_master",
+                  "fitFile": "content/animation/fits-a.json",
+                  "fitItem": "IT-30"
                 },
                 "handlingSound": "AU-18",
                 "breakSound": null
@@ -1467,7 +1492,7 @@
               "storage": null,
               "conditionMaximum": 150,
               "appearance": {
-                "pack": "content/packs/items-25-29.json",
+                "pack": "content/packs/items-25-30.json",
                 "item": "IT-25",
                 "canonicalIcon": "IT_25_master",
                 "fitFile": "content/animation/fits-a.json",
@@ -1492,7 +1517,7 @@
               "storage": null,
               "conditionMaximum": 180,
               "appearance": {
-                "pack": "content/packs/items-25-29.json",
+                "pack": "content/packs/items-25-30.json",
                 "item": "IT-26",
                 "canonicalIcon": "IT_26_master",
                 "fitFile": "content/animation/fits-a.json",
@@ -1517,7 +1542,7 @@
               "storage": null,
               "conditionMaximum": null,
               "appearance": {
-                "pack": "content/packs/items-25-29.json",
+                "pack": "content/packs/items-25-30.json",
                 "item": "IT-27",
                 "canonicalIcon": "IT_27_master",
                 "fitFile": null,
@@ -1542,7 +1567,7 @@
               "storage": null,
               "conditionMaximum": null,
               "appearance": {
-                "pack": "content/packs/items-25-29.json",
+                "pack": "content/packs/items-25-30.json",
                 "item": "IT-28",
                 "canonicalIcon": "IT_28_master",
                 "fitFile": "content/animation/fits-a.json",
@@ -1567,7 +1592,7 @@
               "storage": null,
               "conditionMaximum": null,
               "appearance": {
-                "pack": "content/packs/items-25-29.json",
+                "pack": "content/packs/items-25-30.json",
                 "item": "IT-29",
                 "canonicalIcon": "IT_29_master",
                 "fitFile": null,
@@ -1575,11 +1600,36 @@
               },
               "handlingSound": "AU-18",
               "breakSound": null
+            },
+            {
+              "id": "IT-30",
+              "name": "Cloak",
+              "nameKey": "item.IT-30.name",
+              "descriptionKey": "item.IT-30.description",
+              "footprint": [
+                2,
+                3
+              ],
+              "maxStack": 1,
+              "weightKilograms": 1.2,
+              "rotatable": true,
+              "slot": "cloak",
+              "storage": null,
+              "conditionMaximum": null,
+              "appearance": {
+                "pack": "content/packs/items-25-30.json",
+                "item": "IT-30",
+                "canonicalIcon": "IT_30_master",
+                "fitFile": "content/animation/fits-a.json",
+                "fitItem": "IT-30"
+              },
+              "handlingSound": "AU-18",
+              "breakSound": null
             }
           ],
           "allowed": {
-            "minItems": 29,
-            "maxItems": 29
+            "minItems": 30,
+            "maxItems": 30
           },
           "dependencies": [
             "Source section 5.3"
@@ -13202,7 +13252,7 @@
             "storage": null,
             "conditionMaximum": 150,
             "appearance": {
-              "pack": "content/packs/items-25-29.json",
+              "pack": "content/packs/items-25-30.json",
               "item": "IT-25",
               "canonicalIcon": "IT_25_master",
               "fitFile": "content/animation/fits-a.json",
@@ -13235,7 +13285,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-29.json"
+            "packs/items-25-30.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -13505,7 +13555,7 @@
           "meaning": "Production survivor/body and outfit bindings",
           "unit": "reference-group",
           "default": {
-            "pack": "content/packs/items-25-29.json",
+            "pack": "content/packs/items-25-30.json",
             "item": "IT-25",
             "canonicalIcon": "IT_25_master",
             "fitFile": "content/animation/fits-a.json",
@@ -13530,7 +13580,7 @@
           "type": "string",
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
-          "default": "content/packs/items-25-29.json",
+          "default": "content/packs/items-25-30.json",
           "allowed": {},
           "dependencies": [
             "Source section 5.3"
@@ -13553,7 +13603,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-29.json"
+            "packs/items-25-30.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -13609,7 +13659,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-29.json"
+            "packs/items-25-30.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -13676,7 +13726,7 @@
             "storage": null,
             "conditionMaximum": 180,
             "appearance": {
-              "pack": "content/packs/items-25-29.json",
+              "pack": "content/packs/items-25-30.json",
               "item": "IT-26",
               "canonicalIcon": "IT_26_master",
               "fitFile": "content/animation/fits-a.json",
@@ -13709,7 +13759,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-29.json"
+            "packs/items-25-30.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -13979,7 +14029,7 @@
           "meaning": "Production survivor/body and outfit bindings",
           "unit": "reference-group",
           "default": {
-            "pack": "content/packs/items-25-29.json",
+            "pack": "content/packs/items-25-30.json",
             "item": "IT-26",
             "canonicalIcon": "IT_26_master",
             "fitFile": "content/animation/fits-a.json",
@@ -14004,7 +14054,7 @@
           "type": "string",
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
-          "default": "content/packs/items-25-29.json",
+          "default": "content/packs/items-25-30.json",
           "allowed": {},
           "dependencies": [
             "Source section 5.3"
@@ -14027,7 +14077,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-29.json"
+            "packs/items-25-30.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -14083,7 +14133,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-29.json"
+            "packs/items-25-30.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -14150,7 +14200,7 @@
             "storage": null,
             "conditionMaximum": null,
             "appearance": {
-              "pack": "content/packs/items-25-29.json",
+              "pack": "content/packs/items-25-30.json",
               "item": "IT-27",
               "canonicalIcon": "IT_27_master",
               "fitFile": null,
@@ -14183,7 +14233,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-29.json"
+            "packs/items-25-30.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -14445,7 +14495,7 @@
           "meaning": "Production survivor/body and outfit bindings",
           "unit": "reference-group",
           "default": {
-            "pack": "content/packs/items-25-29.json",
+            "pack": "content/packs/items-25-30.json",
             "item": "IT-27",
             "canonicalIcon": "IT_27_master",
             "fitFile": null,
@@ -14470,7 +14520,7 @@
           "type": "string",
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
-          "default": "content/packs/items-25-29.json",
+          "default": "content/packs/items-25-30.json",
           "allowed": {},
           "dependencies": [
             "Source section 5.3"
@@ -14493,7 +14543,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-29.json"
+            "packs/items-25-30.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -14614,7 +14664,7 @@
             "storage": null,
             "conditionMaximum": null,
             "appearance": {
-              "pack": "content/packs/items-25-29.json",
+              "pack": "content/packs/items-25-30.json",
               "item": "IT-28",
               "canonicalIcon": "IT_28_master",
               "fitFile": "content/animation/fits-a.json",
@@ -14647,7 +14697,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-29.json"
+            "packs/items-25-30.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -14909,7 +14959,7 @@
           "meaning": "Production survivor/body and outfit bindings",
           "unit": "reference-group",
           "default": {
-            "pack": "content/packs/items-25-29.json",
+            "pack": "content/packs/items-25-30.json",
             "item": "IT-28",
             "canonicalIcon": "IT_28_master",
             "fitFile": "content/animation/fits-a.json",
@@ -14934,7 +14984,7 @@
           "type": "string",
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
-          "default": "content/packs/items-25-29.json",
+          "default": "content/packs/items-25-30.json",
           "allowed": {},
           "dependencies": [
             "Source section 5.3"
@@ -14957,7 +15007,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-29.json"
+            "packs/items-25-30.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15013,7 +15063,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-29.json"
+            "packs/items-25-30.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15080,7 +15130,7 @@
             "storage": null,
             "conditionMaximum": null,
             "appearance": {
-              "pack": "content/packs/items-25-29.json",
+              "pack": "content/packs/items-25-30.json",
               "item": "IT-29",
               "canonicalIcon": "IT_29_master",
               "fitFile": null,
@@ -15113,7 +15163,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-29.json"
+            "packs/items-25-30.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15375,7 +15425,7 @@
           "meaning": "Production survivor/body and outfit bindings",
           "unit": "reference-group",
           "default": {
-            "pack": "content/packs/items-25-29.json",
+            "pack": "content/packs/items-25-30.json",
             "item": "IT-29",
             "canonicalIcon": "IT_29_master",
             "fitFile": null,
@@ -15400,7 +15450,7 @@
           "type": "string",
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
-          "default": "content/packs/items-25-29.json",
+          "default": "content/packs/items-25-30.json",
           "allowed": {},
           "dependencies": [
             "Source section 5.3"
@@ -15423,7 +15473,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-29.json"
+            "packs/items-25-30.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15519,6 +15569,476 @@
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
             "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.29",
+          "path": "/definitions/29",
+          "type": "object",
+          "meaning": "Complete canonical item definitions in source-table ordinal order (ordinal entry 29)",
+          "unit": "item-list",
+          "default": {
+            "id": "IT-30",
+            "name": "Cloak",
+            "nameKey": "item.IT-30.name",
+            "descriptionKey": "item.IT-30.description",
+            "footprint": [
+              2,
+              3
+            ],
+            "maxStack": 1,
+            "weightKilograms": 1.2,
+            "rotatable": true,
+            "slot": "cloak",
+            "storage": null,
+            "conditionMaximum": null,
+            "appearance": {
+              "pack": "content/packs/items-25-30.json",
+              "item": "IT-30",
+              "canonicalIcon": "IT_30_master",
+              "fitFile": "content/animation/fits-a.json",
+              "fitItem": "IT-30"
+            },
+            "handlingSound": "AU-18",
+            "breakSound": null
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.29.id",
+          "path": "/definitions/29/id",
+          "type": "string",
+          "meaning": "Stable data-domain or item identity",
+          "unit": "identity",
+          "default": "IT-30",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-30.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "items.definitions.29.name",
+          "path": "/definitions/29/name",
+          "type": "string",
+          "meaning": "Human-readable English baseline label",
+          "unit": "text",
+          "default": "Cloak",
+          "allowed": {
+            "choices": [
+              "Cloak"
+            ]
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.29.nameKey",
+          "path": "/definitions/29/nameKey",
+          "type": "string",
+          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
+          "unit": "text-key",
+          "default": "item.IT-30.name",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "text"
+        },
+        {
+          "id": "items.definitions.29.descriptionKey",
+          "path": "/definitions/29/descriptionKey",
+          "type": "string",
+          "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
+          "unit": "text-key",
+          "default": "item.IT-30.description",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "text"
+        },
+        {
+          "id": "items.definitions.29.footprint",
+          "path": "/definitions/29/footprint",
+          "type": "array",
+          "meaning": "Outer grid rectangle in width then height order",
+          "unit": "cells",
+          "default": [
+            2,
+            3
+          ],
+          "allowed": {
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.29.footprint.0",
+          "path": "/definitions/29/footprint/0",
+          "type": "number",
+          "meaning": "Outer grid rectangle in width then height order (ordinal entry 0)",
+          "unit": "cells",
+          "default": 2,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.29.footprint.1",
+          "path": "/definitions/29/footprint/1",
+          "type": "number",
+          "meaning": "Outer grid rectangle in width then height order (ordinal entry 1)",
+          "unit": "cells",
+          "default": 3,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.29.maxStack",
+          "path": "/definitions/29/maxStack",
+          "type": "number",
+          "meaning": "Maximum individuals in a compatible same-state stack",
+          "unit": "items/stack",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.29.weightKilograms",
+          "path": "/definitions/29/weightKilograms",
+          "type": "number",
+          "meaning": "Weight per individual item without rounding",
+          "unit": "kg/item",
+          "default": 1.2,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.29.rotatable",
+          "path": "/definitions/29/rotatable",
+          "type": "boolean",
+          "meaning": "Outer footprint permits a quarter-turn rotation",
+          "unit": "boolean",
+          "default": true,
+          "allowed": {
+            "choices": [
+              true
+            ]
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.29.slot",
+          "path": "/definitions/29/slot",
+          "type": "string",
+          "meaning": "Compatible worn slot or either logical hand; null means stored only",
+          "unit": "slot",
+          "default": "cloak",
+          "allowed": {
+            "choices": [
+              "cloak"
+            ]
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.29.storage",
+          "path": "/definitions/29/storage",
+          "type": "null",
+          "meaning": "Internal grid width then height; null means no internal storage",
+          "unit": "cells",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.29.conditionMaximum",
+          "path": "/definitions/29/conditionMaximum",
+          "type": "null",
+          "meaning": "Maximum durability; null means item never wears out",
+          "unit": "durability",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "Protection combines multiplicatively, capped at 60% total reduction. Armor wear is calculated from the same raw hit, without increasing the damage dealt. Zero-durability weapons cannot make weapon attacks; zero-durability armor provides no protection. Broken items remain real items. Ordinary clothes, bags, and belts do not wear out in this baseline, so losing durability cannot delete a storage grid. Equipment cannot be repaired."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.29.appearance",
+          "path": "/definitions/29/appearance",
+          "type": "object",
+          "meaning": "Production survivor/body and outfit bindings",
+          "unit": "reference-group",
+          "default": {
+            "pack": "content/packs/items-25-30.json",
+            "item": "IT-30",
+            "canonicalIcon": "IT_30_master",
+            "fitFile": "content/animation/fits-a.json",
+            "fitItem": "IT-30"
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.29.appearance.pack",
+          "path": "/definitions/29/appearance/pack",
+          "type": "string",
+          "meaning": "Existing body production pack relative to Godot project",
+          "unit": "resource-path",
+          "default": "content/packs/items-25-30.json",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "resource"
+        },
+        {
+          "id": "items.definitions.29.appearance.item",
+          "path": "/definitions/29/appearance/item",
+          "type": "string",
+          "meaning": "Exact item definition reference",
+          "unit": "item-reference",
+          "default": "IT-30",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-30.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "items.definitions.29.appearance.canonicalIcon",
+          "path": "/definitions/29/appearance/canonicalIcon",
+          "type": "string",
+          "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
+          "unit": "image-part",
+          "default": "IT_30_master",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "image"
+        },
+        {
+          "id": "items.definitions.29.appearance.fitFile",
+          "path": "/definitions/29/appearance/fitFile",
+          "type": "string",
+          "meaning": "Existing fitting metadata resource or null for stored-only items",
+          "unit": "resource-path",
+          "default": "content/animation/fits-a.json",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "resource"
+        },
+        {
+          "id": "items.definitions.29.appearance.fitItem",
+          "path": "/definitions/29/appearance/fitItem",
+          "type": "string",
+          "meaning": "Actual fitting item identity within fitFile",
+          "unit": "item-reference",
+          "default": "IT-30",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-30.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "items.definitions.29.handlingSound",
+          "path": "/definitions/29/handlingSound",
+          "type": "string",
+          "meaning": "Required handling event obligation; not a produced audio claim",
+          "unit": "sound-obligation",
+          "default": "AU-18",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
+          },
+          "referenceKind": "sound-obligation"
+        },
+        {
+          "id": "items.definitions.29.breakSound",
+          "path": "/definitions/29/breakSound",
+          "type": "null",
+          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
+          "unit": "sound-obligation",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
           },
           "referenceKind": "none"
         }
@@ -17438,7 +17958,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-29.json"
+            "packs/items-25-30.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -17648,7 +18168,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-29.json"
+            "packs/items-25-30.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",

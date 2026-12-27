@@ -43,8 +43,8 @@ Requirement IDs such as `CH-01`, `IT-01`, and `UI-01` identify output obligation
 | Camp buildings | Barracks and sawmill with three levels each, workshop with one; the sawmill has a moving saw ([specification 17.9](initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l)) |
 | Defenses | Three wall tiers and three standalone tower tiers; standalone towers show 1 / 2 / 3 archers |
 | Authored sites | Baseline: eight wall sites, eight standalone tower sites, six tree-clearing groups, six food plants, six wildlife zones, and two moving rally positions |
-| Items | All 29 definitions in specification §5.3; one icon each, plus worn/held representations where applicable |
-| Equipment interface | Eleven slots: head, face, torso, legs, body armor, gloves, boots, backpack, belt, left hand, right hand; four food quick-slot references |
+| Items | All 30 definitions in specification §5.3; one icon each, plus worn/held representations where applicable |
+| Equipment interface | Twelve slots: head, face, torso, legs, body armor, gloves, boots, backpack, belt, cloak, left hand, right hand; four food quick-slot references |
 | Multiplayer identification | Four player markers distinguishable by number/name as well as color |
 | Presentation | Windows/Linux; keyboard/mouse; English catalog; readable at 1280×720 and 1920×1080 and the specified UI scales |
 
@@ -197,7 +197,7 @@ Corpse poses use the same remaining-equipment state. Looting a visible weapon, h
 
 ### 4.3 Code-generated and shared outputs
 
-Generate rectangles, grid lines, clipping masks, progress/health/stamina bars, text labels, stack counts, durability overlays, selection outlines, player numbers, map masks, and basic particles from definitions. Generate item thumbnails from the same master item artwork where legible. Reuse one generic ground-loot container and its interaction UI rather than demanding a separate drop animation for each of the 29 items.
+Generate rectangles, grid lines, clipping masks, progress/health/stamina bars, text labels, stack counts, durability overlays, selection outlines, player numbers, map masks, and basic particles from definitions. Generate item thumbnails from the same master item artwork where legible. Reuse one generic ground-loot container and its interaction UI rather than demanding a separate drop animation for each of the 30 items.
 
 Record generation recipes, source selections, palettes, seeds where applicable, and composition parameters with each published asset as its origin. The published game assets in the repository are the source of truth. The original source bundles remain only in Git history, and no test replays them (amended 2026-12-18, quick task 261218-h68). Generated source images/audio are ordinary production outputs, not hidden hardcoded balance settings. Game-relevant measurements remain in the documented configuration.
 
@@ -267,7 +267,7 @@ The zombie idle image and base tier-3 image were visually reviewed during this a
 
 ## 6. Complete item art and equipment register
 
-Every row requires a legible inventory icon, a localized name/description, definition data, and a reference in the appearance catalog. The 29 icons are separate item identities even where they share donor art. Stack numbers, condition, rotation, weight, and selection are UI overlays, not separately painted icon variants.
+Every row requires a legible inventory icon, a localized name/description, definition data, and a reference in the appearance catalog. The 30 icons are separate item identities even where they share donor art. Stack numbers, condition, rotation, weight, and selection are UI overlays, not separately painted icon variants.
 
 Ground drops may use the shared loot-pile presentation; the contents panel must show the correct item icons. Worn/held versions are required only for applicable equipment. A small pouch is a stored container, not an extra equipment slot.
 
@@ -298,7 +298,7 @@ Ground drops may use the shared loot-pile presentation; the contents panel must 
 | IT-23 | Small backpack, 2×3 | Worn bag across poses/directions/corpse; 4×4 internal grid | Generate; front/rear ordering and straps fit every supported humanoid |
 | IT-24 | Field backpack, 3×4 | Distinct larger worn bag; 5×6 internal grid | Adapt IT-23 design with larger silhouette; no change to shared container UI behavior |
 
-**Amended 2026-12-24 (quick 261223-m4l, [specification 17.9](initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l)):** five items join the roster of section 5.3. Their icons are vector drawings from the [character rig generator](../../src/godot-game/tools/character-rig/docs/README.md), like all item icons. They stand on the common sheet `icons.svg` and have the pack `items-25-29`. They add no entry to the register of 180 requirements.
+**Amended 2026-12-24 (quick 261223-m4l, [specification 17.9](initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l)):** five items join the roster of section 5.3. Their icons are vector drawings from the [character rig generator](../../src/godot-game/tools/character-rig/docs/README.md), like all item icons. They stand on the common sheet `icons.svg` and have the pack `items-25-30`. They add no entry to the register of 180 requirements.
 
 | Item | Inventory footprint | Pictures |
 | --- | --- | --- |
@@ -307,6 +307,14 @@ Ground drops may use the shared loot-pile presentation; the contents panel must 
 | IT-27 Wood | 1×2 | Icon; no held picture |
 | IT-28 Potatoes | 1×1 | Icon; held picture for eating, like the other foods |
 | IT-29 Metal scraps | 1×1 | Icon; no held picture |
+
+**Amended 2026-12-27 (quick 261227-c1k, [specification 17.11](initial-spec.md#1711-cloth-that-moves-a-cloak-flags-and-washing-2026-12-27-quick-261227-c1k)):** one more item joins the roster, from the same generator, on the same icon sheet and in the same pack. It adds no entry to the register of 180 requirements.
+
+| Item | Inventory footprint | Pictures |
+| --- | --- | --- |
+| IT-30 Cloak | 2×3 | Icon; worn on all eight bodies as a mantle, two shoulder caps, and a hanging part with its lining that the cloth simulation moves |
+
+The sample screens of the inspection library keep the eleven slots and the 24 items that they were made with. The flags and the washing in the camp have no picture files. The game draws them from letter patterns in its code, one cell of cloth for each art pixel.
 
 All icons must remain identifiable at their grid footprint and in the compact HUD/tooltip. Rotating an item rotates its footprint and image consistently. A generated red cross/broken badge may communicate unusable condition without destroying the item's identity. Container art must not obscure quantity, nesting, or the fact that a filled bag contains actual items.
 
@@ -392,7 +400,7 @@ Store effect lifetimes, visibility thresholds, sound bindings, and crowd limits 
 | UI-02 | Fonts, typography sizes, color/contrast palette | Reuse K27, generate style data. Screens inside a run take their colors from [StylePalette](../../src/godot-game/game/foundation/style/StylePalette.cs) and their text styles from [StyleTheme](../../src/godot-game/game/foundation/style/StyleTheme.cs) ([specification 17.6](initial-spec.md#176-in-game-screens-in-the-last-camp-style-2026-12-22-quick-261222-i0x)) | Readable body/numerals/item counts; headings; missing-glyph fallback; expanded translation text; no gameplay text baked only into art |
 | UI-03 | Cursor, aim reticle, interaction cursor, keyboard/mouse prompts | Reuse/adapt K26; generate missing glyphs | Current remapped binding names, mouse buttons, modifier combinations, unbound/conflict/reset feedback; no controller art required |
 | UI-04 | Status icon set | Generate, reuse K20/K21/K25 shapes where suitable | Health, stamina, weight, money, ammo, condition/broken, locked, warning, error, waiting, success, busy, food, role/activity, save and connection |
-| UI-05 | Item-grid/equipment kit | Generate; use IT-01–IT-29 icons. The game draws the cells, tiles and slots in code, over panels with the rust and blood of last-camp.svg ([specification 17.6](initial-spec.md#176-in-game-screens-in-the-last-camp-style-2026-12-22-quick-261222-i0x)) | Empty/occupied cells, eleven slot placeholders, item drag ghost, rotated preview, valid/invalid fit, stack/split dialog, container breadcrumb/depth, durability, weight, quick-slot assignment, tooltips. The tooltip of an item shows its damage and its armor in percent when it has them ([specification 17.9](initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l)) |
+| UI-05 | Item-grid/equipment kit | Generate; use IT-01–IT-30 icons. The game draws the cells, tiles and slots in code, over panels with the rust and blood of last-camp.svg ([specification 17.6](initial-spec.md#176-in-game-screens-in-the-last-camp-style-2026-12-22-quick-261222-i0x)) | Empty/occupied cells, twelve slot placeholders, item drag ghost, rotated preview, valid/invalid fit, stack/split dialog, container breadcrumb/depth, durability, weight, quick-slot assignment, tooltips. The tooltip of an item shows its damage and its armor in percent when it has them ([specification 17.9](initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l)) |
 | UI-06 | Legacy inventory treatment | Generate using UI-01/UI-05 | Old saved footprint/bounds, incompatible slot/stack/depth badge, removal guidance, current destination preview, extraction failure explanation; contents remain readable and removable |
 | UI-07 | Player and multiplayer identity kit | Adapt CH-12/K25 and generate labels | Four colors plus number/name, host/guest/controller/spectator/offline state, teammate map markers; no platform logos/accounts |
 | UI-08 | Game identity and launch icon | Generate using the game's name/crown/camp motifs | Title text/art and application icon for the two supported desktop deliveries; no Kingdom Two Crowns or publisher logo reuse |
@@ -407,7 +415,7 @@ These are distinct layouts/content definitions composed from the shared kit, not
 | UI-10 | Host/lobby and LAN browser | Session name, host/address, participant capacity, in-progress and compatibility state, refresh/join/start/resume; empty list, discovery in progress, full/incompatible/unreachable session |
 | UI-11 | Join/loading/reconnect flow | Address validation, progress/waiting, timeout, mismatch detail, host loss, guest return; existing world continues for other players |
 | UI-12 | In-run HUD | Health/stamina, carried cash, load band, both hands/held equipment, hand-arrow count, four quick slots, day, daylight or night, stage, warnings and teammate indicators; sun and moon in the background show the progress, without a countdown; the steady sign "Alarm is on" while the bell of the camp calls ([specification 17.9](initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l)) |
-| UI-13 | Own character inventory | Eleven slots and actual pocket/bag grids, item details/condition/weight, rotation/split/transfer, nested-container views, explicit world-drop target, quick-slot references |
+| UI-13 | Own character inventory | Twelve slots and actual pocket/bag grids, item details/condition/weight, rotation/split/transfer, nested-container views, explicit world-drop target, quick-slot references |
 | UI-14 | Shared stash | Character and unlimited paged stash, page/filter controls, name/type filter, quick transfer, actual current contents, empty/result-empty states, losing shared-operation feedback |
 | UI-15 | NPC/corpse/ground-loot panel | Target identity and gear, permitted transfers/equipping, actual immediate contents, overlapping-body selector, emptied body/pile, out-of-range/dead target/access closed feedback |
 | UI-16 | People/recruitment/job menu | A job list ([specification 17.9](initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l)): recruit button, people and places, unemployed, carried money; one row for each job with its count and limit, price and needed tool, and a minus and a plus; the people of the selected row with their activity; the reason of every button that is off. The inspection hub shows nine sample states, each with its own title and the rule it shows |
@@ -425,7 +433,7 @@ These are distinct layouts/content definitions composed from the shared kit, not
 
 ### 9.3 English text and translation catalog
 
-Create `TXT-01`, a complete English message catalog for UI-01–UI-27, all 29 item names/descriptions, all seven zombie names, survivor roles, structure/site tiers and actions, food/source names, quick-slot prompts, map symbols, session/save states, outcomes, and error reasons. Include plural/quantity forms and formatted placeholders for day, count, player, item, cost, target, and file/field values.
+Create `TXT-01`, a complete English message catalog for UI-01–UI-27, all 30 item names/descriptions, all seven zombie names, survivor roles, structure/site tiers and actions, food/source names, quick-slot prompts, map symbols, session/save states, outcomes, and error reasons. Include plural/quantity forms and formatted placeholders for day, count, player, item, cost, target, and file/field values.
 
 Create `TXT-02`, the default control labels/help reference and expanded-text test substitutions. They use the current bindings, not hardcoded keys inside images. No tutorial scripts, narrated instructions, or second shipped locale are required.
 
@@ -575,7 +583,7 @@ Choose one stable naming convention and map it to the IDs in this document. Do n
 | A-10–A-13 | Fireside seats (8 / 12 / 16 are seats in the picture of the fire and no limit), recruitment/job/places/waiting labels, all seven job action sets, visible equipment upgrades and preserved container views |
 | A-14–A-16 | Empty/broken weapon state, fallback fists/gear, restock/carry poses, civilian fleeing, nighttime retreat/work and squad movement |
 | A-17–A-21 | Tree mark/chop/fall, every structure tier, frames/damage/repair/ruins, old walls, correct standalone 1/2/3 guards and main 1+1 guards, no separate guard loot |
-| A-22–A-25 | All 29 icons, eleven slots/two hands, grid/rotation/split/nested views, four quick slots, weight/condition feedback, immediate open panels, unlimited stash pages |
+| A-22–A-25 | All 30 icons, twelve slots/two hands, grid/rotation/split/nested views, four quick slots, weight/condition feedback, immediate open panels, unlimited stash pages |
 | A-26–A-27 | Equipped bodies and carried cargo on corpse inventories, updated appearance after looting, nonempty persistence, empty-body/pile cleanup presentation |
 | A-28–A-30 | Shared-operation failure/update feedback, people/build/sale panels, physical money/food icons, harvest/depleted/refilled plants, prey/carcass states, dawn/save indicators |
 | A-31–A-32 | Friendly/enemy/tower arrows, impact materials, visible ammo/equipment, all seven zombies, spit impact, cosmetic-only bloater splash, ordinary persistent loot |
@@ -590,7 +598,7 @@ Choose one stable naming convention and map it to the IDs in this document. Do n
 
 - [ ] Every CH, AN, IT, BL, EN, FX, UI, AU, TXT, and DT requirement maps to an actual output or explicit shared output. No untracked missing icon, sound binding, state, or reference remains.
 - [ ] All selected recovered donors have correct file/type/ID/name, required streams, complete decoded output, origin record, and verified dimensions/alpha. Duplicate names are resolved explicitly.
-- [ ] All 29 items are identifiable in inventory and tooltips. Every worn/held item works on CH-01–CH-08 in required states; both hand orientations, mixed dual weapons, bows/arrows, clothing pockets, armor, and both backpacks are checked.
+- [ ] All 30 items are identifiable in inventory and tooltips. Every worn/held item works on CH-01–CH-08 in required states; both hand orientations, mixed dual weapons, bows/arrows, clothing pockets, armor, and both backpacks are checked.
 - [ ] All seven zombie silhouettes are recognizable in a crowd; gear reflects actual equipped inventory and wear. No fantasy Greed stand-in remains as a misleading final zombie.
 - [ ] All nine main/wall/tower tier appearances, construction/damage/repair/destruction/rebuild states, and portal states exist. Three standalone tiers show 1/2/3 independent guards; main tier 3 shows exactly two single-guard attachments. The seven levels of the barracks, the sawmill and the workshop have the same states.
 - [ ] All corpses and ground-loot piles remain selectable while nonempty, including after particles/stains fade; looting updates visible gear; tower guards never generate bodies or items.
@@ -607,7 +615,7 @@ Choose one stable naming convention and map it to the IDs in this document. Do n
 1. **Export and normalize the common donor kit.** Prioritize K01–K13, K20–K27, and the AU recording candidates. Preserve native pixels, extract font bytes and sound data, resolve animation bindings, recover palettes, and create the source/output manifest. This prevents redrawing vegetation, wildlife, wood structures, common UI pieces, projectiles, crowns, and effects that already exist.
 2. **Prove one complete equipped survivor and zombie.** Use K14–K18 and the local zombie references for motion/style. Finish neutral bodies, independent equipment layers, both hands, bow aim, and equipped corpse behavior before multiplying appearances across all archetypes.
 3. **Generate the actual gaps.** Seven final zombie bodies and missing actions/fits; all modern apocalypse weapons/clothing/armor/bags not covered by donors; main tier 2/3 silhouettes; metal wall/tower parts and ruins; 1/2/3 guard layouts; omitted food/item icons. Reuse donor ingredients within these outputs.
-4. **Assemble the map, effects, and UI.** Combine the donor kit with generated geometry/text and this game's authored layouts. Complete the eleven-slot inventory, nested/legacy views, jobs/sales/rally screens, LAN/save/outcome flows, minimap, and English messages.
+4. **Assemble the map, effects, and UI.** Combine the donor kit with generated geometry/text and this game's authored layouts. Complete the twelve-slot inventory, nested/legacy views, jobs/sales/rally screens, LAN/save/outcome flows, minimap, and English messages.
 5. **Audition and bind audio, then validate the complete pack.** Reuse suitable effects/ambience, synthesize remaining gaps, document configuration, and run the content/combination/crowd checks. Retire placeholders only after the integrated appearance and behavior satisfy the specification.
 
 The largest unavoidable creation area is the **modular humanoid/equipment system and the new apocalypse building silhouettes**. The largest verified reuse opportunity is **environment art, wildlife, wooden components, portal framing, common symbols/fonts, and the recovered sound library**. This document deliberately does not invent a reuse percentage: only the sampled sprites and metadata have been inspected in detail, and final suitability depends on complete export and integration.

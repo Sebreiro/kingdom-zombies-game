@@ -26,6 +26,7 @@ const CLOTH = {
   darkWood: palette('#5e4630'),
   steel: palette('#aab1b8'),
   gold: palette('#d9b13b'),
+  cloak: palette('#7d2f2c'),
   potato: palette('#b8935a'),
 };
 // The small dark eyes of a potato.
@@ -168,6 +169,61 @@ function strap(painter, rows, s, tones) {
   return painter.line([[mid(first) - 3 * s, first[0]], [mid(third) - 1 * s, third[0]]], tones.base, {width: 3 * s})
     + painter.line([[rows.at(-2)[1], rows.at(-2)[0]], [rows.at(-2)[2], rows.at(-2)[0]]], tones.base,
       {width: 2.4 * s});
+}
+
+// The hanging part of a cloak: a grid of points from the shoulders to the calves, wider toward the hem, and its
+// drawing. The game lets a cloth simulation move these points, so the grid has nearly square cells and the drawing
+// stays inside it. The mantle over the shoulders with the hood on the neck follows the trunk, and the caps lie on the
+// upper arms.
+const CLOAK_CELLS = [8, 16];
+
+function cloakArt(painter, spec, J) {
+  const s = spec.scale;
+  const tones = CLOTH.cloak;
+  const depth = s * spec.depth;
+  const [columns, rows] = CLOAK_CELLS;
+  const [top, hem] = [J.neck[1] + 4 * s, lerp(J.knee[1], J.ankle[1], 0.6)];
+  const at = (u, t) => [J.chest[0] + lerp(lerp(-18, -36, t ** 0.85), lerp(9, 13, t), u) * depth, lerp(top, hem, t)];
+  const points = [];
+  for (let row = 0; row <= rows; row++) {
+    for (let column = 0; column <= columns; column++) points.push(at(column / columns, row / rows));
+  }
+  const edge = [0.02, 0.2, 0.4, 0.6, 0.8, 0.95];
+  const ragged = [0.985, 0.955, 0.98, 0.95, 0.985, 0.96, 0.98];
+  const border = [...edge.map((t) => at(0.975, t)), ...ragged.map((t, index) => at(0.975 - index * 0.158, t)),
+    ...[...edge].reverse().map((t) => at(0.027, t))];
+  let sheet = painter.shape(border, tones, {tension: 0.3, width: 1.4});
+  for (const [u, from, wide] of [[0.2, 0.12, 0.09], [0.45, 0.22, 0.08], [0.7, 0.14, 0.09]]) {
+    sheet += painter.patch([at(u, from), at(u + wide, 0.6), at(u + wide * 1.1, 0.94), at(u - wide * 0.4, 0.94),
+      at(u - wide * 0.2, 0.55)], tones.dark, {opacity: 0.5, tension: 0.3});
+    sheet += painter.line([at(u + wide * 1.5, from + 0.12), at(u + wide * 1.8, 0.6), at(u + wide * 1.9, 0.92)],
+      tones.light, {width: 1.6, opacity: 0.45});
+  }
+  sheet += painter.line(ragged.map((t, index) => at(0.955 - index * 0.152, t - 0.035)), CLOTH.gold.dark,
+    {width: 2, opacity: 0.8});
+
+  const shape = profile(spec, J);
+  const drape = trunkPiece(shape, s, 5.2, 0.02, 0.27);
+  const nape = [J.neck[0] - 8 * depth, J.neck[1] - 1 * s];
+  let mantle = painter.shape([[-13, 6], [-15, -3], [-9, -9], [0, -9], [7, -4], [9, 4], [2, 9], [-7, 10]].map(([x, y]) =>
+    [nape[0] + x * depth, nape[1] + y * s]), palette(shade(tones.base, -0.14)), {tension: 0.5});
+  mantle += painter.shape(outline(drape, 2 * s, 4 * s), tones, {tension: 0.4, width: 1.2});
+  mantle += painter.line([[drape.at(-1)[1] + 2 * s, drape.at(-1)[0] - 1 * s], [mid(drape.at(-1)), drape.at(-1)[0] + 2 * s],
+    [drape.at(-1)[2] - 2 * s, drape.at(-1)[0] - 1 * s]], CLOTH.gold.dark, {width: 1.8, opacity: 0.8});
+  mantle += painter.dot([drape[1][2] - 5 * s, drape[1][0] + 4 * s], 3 * s, CLOTH.gold.base,
+    {stroke: CLOTH.gold.line, width: 1});
+  const corners = bounds([...drape.flatMap((row) => [[row[1], row[0]], [row[2], row[0]]]), [nape[0] - 15 * depth,
+    nape[1] - 10 * s]]);
+
+  const upper = slice(inflate(shape.arm([0, 0]), 4.4 * s), shape.arm([0, 0])[0][0], lerp(J.shoulder[1], J.elbow[1], 0.48));
+  let cap = painter.shape(outline(upper, 4.8 * s, 2 * s), tones, {tension: 0.4, width: 1.2});
+  cap += painter.line([[upper.at(-1)[1] + 1 * s, upper.at(-1)[0] - 1.6 * s], [upper.at(-1)[2] - 1 * s,
+    upper.at(-1)[0] - 1.6 * s]], CLOTH.gold.dark, {width: 1.8, opacity: 0.8});
+  return {
+    columns: columns + 1, points, sheet, mantle, cap,
+    mantleBox: {x1: Math.floor(corners.x1 - 4), y1: Math.floor(corners.y1 - 6), x2: Math.ceil(corners.x2 + 4),
+      y2: Math.ceil(corners.y2 + 8)},
+  };
 }
 
 // Backpacks hang behind the back; the box is the pack's own.
@@ -552,4 +608,6 @@ function place(item, spec, J, shift) {
   };
 }
 
-module.exports = {CLOTH, armArt, headArt, heldArt, legArt, packArt, packFront, place, slingArt, stuckArt, torsoArt};
+module.exports = {
+  CLOTH, armArt, cloakArt, headArt, heldArt, legArt, packArt, packFront, place, slingArt, stuckArt, torsoArt
+};

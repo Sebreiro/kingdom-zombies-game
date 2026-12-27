@@ -29,7 +29,7 @@ internal sealed class FoundationInventoryInteraction
     internal static ImmutableArray<string> Slots { get; } =
     [
         "headwear", "face", "torso-clothing", "legs", "body-armor", "gloves", "boots", "backpack", "belt",
-        "left-hand", "right-hand",
+        "cloak", "left-hand", "right-hand",
     ];
 
     internal void Show(bool external)

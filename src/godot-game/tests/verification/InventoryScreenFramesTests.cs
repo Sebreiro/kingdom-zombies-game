@@ -70,6 +70,7 @@ public sealed class InventoryScreenFramesTests
             ["body-armor"] = At(x: 288, y: 114, width: 96, height: 96),
             ["backpack"] = At(x: 288, y: 216, width: 96, height: 96),
             ["belt"] = At(x: 288, y: 318, width: 96, height: 64),
+            ["cloak"] = At(x: 288, y: 388, width: 96, height: 62),
             ["boots"] = At(x: 288, y: 456, width: 96, height: 74),
             ["left-hand"] = At(x: 36, y: 538, width: 170, height: 94),
             ["right-hand"] = At(x: 214, y: 538, width: 170, height: 94),

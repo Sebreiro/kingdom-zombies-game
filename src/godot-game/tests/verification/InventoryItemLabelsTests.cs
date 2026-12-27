@@ -21,10 +21,10 @@ public sealed class InventoryItemLabelsTests
     public void Table_PackagedItems_HasExactlyTheirIds()
     {
         string[] packaged = [.. Footprints().Keys.Order(comparer: StringComparer.Ordinal)];
-        packaged.Length.ShouldBe(expected: 29);
+        packaged.Length.ShouldBe(expected: 30);
         Labels.Definitions.Order(comparer: StringComparer.Ordinal).ShouldBe(expected: packaged);
         packaged.Select(selector: Labels.Short).Distinct(comparer: StringComparer.Ordinal).Count()
-                .ShouldBe(expected: 29);
+                .ShouldBe(expected: 30);
         packaged.Select(selector: Labels.Short).Intersect(second: packaged, comparer: StringComparer.Ordinal)
                 .ShouldBeEmpty();
     }

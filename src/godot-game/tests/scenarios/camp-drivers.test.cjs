@@ -842,11 +842,11 @@ test('ForagingJudge_OnlyOutsideWithNothingToPick_ElseRefused', () => {
   assert.throws(judge(list => { for (const entry of list.slice(2, 5)) entry.Actors[0].X = 5000; }), /no whole search/);
   const standing = X => judge(list => { for (const entry of list.slice(2, 5)) entry.Actors[0].X = X; });
   assert.throws(standing(40_000), /34000 outside the border/);
-  // The band is 4 to 14 units, and the last step of the walk can end 3 units before the spot.
-  assert.equal(standing(20_000)().searched[0].beyond, 14_000);
-  assert.throws(standing(20_001), /14001 outside the border/);
-  assert.equal(standing(7000)().searched[0].beyond, 1000);
-  assert.throws(standing(6999), /999 outside the border/);
+  // The band is 4 to 14 units, and a search counts up to 2 units before the spot or past it.
+  assert.equal(standing(22_000)().searched[0].beyond, 16_000);
+  assert.throws(standing(22_001), /16001 outside the border/);
+  assert.equal(standing(8000)().searched[0].beyond, 2000);
+  assert.throws(standing(7999), /1999 outside the border/);
 });
 
 test('JobJudges_LimitsPickAndGuardWeapons_ElseRefused', () => {

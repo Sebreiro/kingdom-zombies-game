@@ -243,7 +243,7 @@ function content(root) {
     'utf8'));
   return {time: read('time.json'), map: read('map-sites.json'), food: read('food-wildlife.json'), run: read('run.json'),
     survivors: read('survivors.json'), structures: read('structures.json'), buildings: read('buildings.json'),
-    jobs: read('jobs.json'),
+    jobs: read('jobs.json'), inventory: read('inventory.json'),
     combat: read('combat.json'), towers: read('towers.json')};
 }
 
@@ -2971,12 +2971,14 @@ async function workers(state) {
 }
 
 // The trips of one gatherer: a trip starts only by day and when no plant that it may reach has food, the search lies
-// outside the camp at the given distance and takes its time, and there is none at night. The gatherer never walks past
-// its spot. It stops up to one step before it, so in steps of NearStepMs the place can be that much nearer. The pure
-// foraging tests compare the drawn distance itself.
+// outside the camp at the given distance and takes its time, and there is none at night. The host
+// clock of a case moves in long steps, so the walk can end before the spot or past it. The search counts only within
+// the reach of the spot, one unit less than the reach of a person (ForageSearch.Reach). The pure foraging tests compare
+// the drawn distance itself.
 function judgeForaging(rows, id, config) {
   const {searchSeconds, minimumUnits, maximumUnits} = config.buildings.foraging;
-  const nearest = (minimumUnits - config.survivors.walkSpeedUnitsPerSecond * NearStepMs / 1000) * SubunitsPerUnit;
+  const reach = config.inventory.ranges.npcUnits - 1;
+  const [nearest, farthest] = [minimumUnits - reach, maximumUnits + reach].map(units => units * SubunitsPerUnit);
   const danger = config.survivors.safeEnemyDistanceUnits * SubunitsPerUnit;
   const plants = new Map(config.map.plants.map(plant => [plant.id, plant.x * SubunitsPerUnit]));
   const reachable = row => row.Plants.filter(plant => plant.Stock > 0 && !row.Actors.some(entry => entry.Hostile
@@ -3003,7 +3005,7 @@ function judgeForaging(rows, id, config) {
   const searched = trips.filter(entry => entry.stand >= (searchSeconds - 1) * 1000);
   assert(searched.length > 0, 'CAMP_FORAGE no whole search');
   for (const entry of searched) {
-    assert(entry.beyond >= nearest && entry.beyond <= maximumUnits * SubunitsPerUnit,
+    assert(entry.beyond >= nearest && entry.beyond <= farthest,
       'CAMP_FORAGE a search ' + entry.beyond + ' outside the border');
   }
   return {trips: trips.length, searched};

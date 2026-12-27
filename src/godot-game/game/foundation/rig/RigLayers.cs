@@ -13,6 +13,9 @@ namespace KingdomZombies.Foundation.Rig;
 /// </summary>
 internal sealed class RigLayers
 {
+    /// <summary>The slot of the cloak.</summary>
+    internal const string Cloak = "cloak";
+
     /// <summary>The colour that darkens a worn layer whose item is broken.</summary>
     internal static readonly Color BrokenTint = new(r: 0.55f, g: 0.5f, b: 0.5f);
 
@@ -22,6 +25,7 @@ internal sealed class RigLayers
         gateway.RequireThread();
         _gateway = gateway;
         _outlines = outlines;
+        Cloth = new RigCloak(rig: rig, gateway: gateway);
         foreach (Node child in rig.GetNode<Node2D>(path: "Art").GetChildren())
         {
             if (child is Polygon2D layer && layer.HasMeta(name: "slot"))
@@ -47,6 +51,9 @@ internal sealed class RigLayers
         _left = new RigDrops(rig: rig, gateway: gateway, side: "Back", outlines: outlines);
         _right = new RigDrops(rig: rig, gateway: gateway, side: "Front", outlines: outlines);
     }
+
+    /// <summary>Gets the hanging part of a cloak.</summary>
+    internal RigCloak Cloth { get; }
 
     /// <summary>Gets whether nothing falls any more out of the hands of the dead.</summary>
     internal bool Stopped => _left.Stopped && _right.Stopped;
@@ -84,6 +91,7 @@ internal sealed class RigLayers
         }
 
         Put(slot: "crown", item: crowned ? "crown" : null);
+        Cloth.Wear(layers: layers);
     }
 
     /// <summary>Shows what the hands and the face do in this frame.</summary>

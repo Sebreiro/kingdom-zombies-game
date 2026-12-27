@@ -292,7 +292,7 @@ const equipped = [{Id: 1, DefinitionId: 'IT-11', StorageWidth: 2}, {Id: 2, Defin
 const grid = (id, rows) => ({Header: {ContainerId: id}, Rows: rows.map(Id => ({Id}))});
 
 function pendingDraw() {
-  return {drawFrame: 914, input: {inventoryOpen: true, inventorySlots: 11, survivors: {Views: {own: {Rows: equipped},
+  return {drawFrame: 914, input: {inventoryOpen: true, inventorySlots: 12, survivors: {Views: {own: {Rows: equipped},
     'own.2': grid(2, []), 'own.1': grid(1, []), 'own.3': grid(58, [63, 65, 66])}}},
   controls: [...hud(), control(carried('@Label@56'), 'Basic shirt'), control(carried('@Label@57'), 'Opening inventory…'),
     control(carried('@Label@58'), 'Trousers'), control(carried('@Label@59'), 'Opening inventory…'),
@@ -300,7 +300,7 @@ function pendingDraw() {
 }
 
 function installedDraw() {
-  return {drawFrame: 927, input: {inventoryOpen: true, inventorySlots: 11, survivors: {Views: {own: {Rows: equipped},
+  return {drawFrame: 927, input: {inventoryOpen: true, inventorySlots: 12, survivors: {Views: {own: {Rows: equipped},
     'own.2': grid(63, [64]), 'own.1': grid(58, [63, 65, 66]), 'own.4': grid(2, []), 'own.3': grid(1, [])}}},
   controls: [...hud(), control(carried('@Label@101'), 'Basic shirt'), control(carried('ItemCells')),
     control(carried('@Label@102'), 'Trousers'), control(carried('@Label@104'), 'Small backpack'),

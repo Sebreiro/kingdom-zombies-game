@@ -634,6 +634,7 @@ public sealed class CharacterSoundTests
     [InlineData("headwear", "IT-18", "equip.armor")]
     [InlineData("headwear", "IT-14", "equip.cloth")]
     [InlineData("hands", "IT-16", "equip.cloth")]
+    [InlineData("cloak", "IT-30", "equip.cloth")]
     public void Equip_OfWornGear_SoundsAsTheDocumentSays(string slot, string item, string cue)
     {
         SoundWear.Equip(slot: slot, item: item).ShouldBe(expected: cue);

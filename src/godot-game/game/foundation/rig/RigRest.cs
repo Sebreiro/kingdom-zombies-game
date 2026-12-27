@@ -1,3 +1,4 @@
+using KingdomZombies.Foundation.Cloth;
 using KingdomZombies.Foundation.Physics;
 
 namespace KingdomZombies.Foundation.Rig;
@@ -12,6 +13,9 @@ internal sealed record RigRest
 
     /// <summary>Gets the pack on which the body may lie, if it has one.</summary>
     internal required string? Pack { get; init; }
+
+    /// <summary>Gets the cloth of the cloak on the body, if it has one. It may still settle.</summary>
+    internal required ClothSheet? Cloak { get; init; }
     internal required RigPlace? Left { get; init; }
     internal required RigPlace? Right { get; init; }
 }

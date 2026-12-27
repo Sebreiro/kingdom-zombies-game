@@ -97,11 +97,14 @@ internal sealed class RigActor : IDisposable
         if (fall.Rest is { } rest)
         {
             _ragdoll.Lie(pose: rest.Pose);
-            if (!StringComparer.Ordinal.Equals(x: rest.Pack, y: _fall.Pack))
+            bool moved = !StringComparer.Ordinal.Equals(x: rest.Pack, y: _fall.Pack);
+            if (moved)
             {
                 _ragdoll.Fall(push: default, ground: fall.Ground, worn: Pack());
                 _ragdoll.Settle();
             }
+
+            _layers.Cloth.Resume(cloth: rest.Cloak, moved: moved);
         }
         else if (fall.Late)
         {
@@ -115,7 +118,11 @@ internal sealed class RigActor : IDisposable
         }
     }
 
-    internal void Show(RigFrame frame)
+    /// <summary>
+    /// Shows a frame. The place of the feet in pixels of the world layer and the time of the world in milliseconds move
+    /// the cloth of a cloak.
+    /// </summary>
+    internal void Show(RigFrame frame, Vector2 at, long elapsed)
     {
         _gateway.RequireThread();
         float side = frame.Facing * (float)frame.Width * WorldScale;
@@ -128,6 +135,7 @@ internal sealed class RigActor : IDisposable
         if (_ragdoll is not null)
         {
             Lie(ragdoll: _ragdoll, frame: frame);
+            _layers.Cloth.Show(frame: frame, at: at, elapsed: elapsed, ground: _fall.Ground, lies: _ragdoll.Stopped);
             return;
         }
 
@@ -156,6 +164,7 @@ internal sealed class RigActor : IDisposable
         _tree.Advance(delta: frame.Delta);
         Look(side: (float)frame.Head);
         _layers.Show(frame: frame);
+        _layers.Cloth.Show(frame: frame, at: at, elapsed: elapsed);
     }
 
     private const float WorldScale = RigNames.WorldScale;
@@ -236,13 +245,15 @@ internal sealed class RigActor : IDisposable
         {
             Rest = null;
         }
-        else if (Rest is null || (Rest.Left, Rest.Right) != _layers.Places)
+        else if (Rest is null || (Rest.Left, Rest.Right) != _layers.Places
+                || !ReferenceEquals(objA: Rest.Cloak, objB: _layers.Cloth.Sheet))
         {
             _fall = _fall with { Push = default };
             Rest = new RigRest
             {
                 Pose = ragdoll.Pose,
                 Pack = _fall.Pack,
+                Cloak = _layers.Cloth.Sheet,
                 Left = _layers.Places.left,
                 Right = _layers.Places.right,
             };

@@ -147,7 +147,7 @@ async function inventory(state) {
   await run.enter(state, peer, 'field');
   await run.tap(state, peer, key.inventory);
   const equipped = await shot(state, peer, 'inventory-equipped', row => row.inventoryOpen
-    && row.inventorySlots === 11 && !!item(row, 'own', 'IT-23'));
+    && row.inventorySlots === 12 && !!item(row, 'own', 'IT-23'));
   const bag = item(equipped.draw.input, 'own', 'IT-23');
   await run.bagWindow(state, peer, named('equipment_backpack'), bag.Id, 'own');
   const open = await run.committed(peer, row => contents(row, bag.Id).some(entry => entry.DefinitionId === 'IT-22'),

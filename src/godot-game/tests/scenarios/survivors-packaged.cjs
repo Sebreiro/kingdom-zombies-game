@@ -38,7 +38,7 @@ const rigPaths = [...Array.from({length: 8}, (_, index) => rigFolder + 'ch0' + (
 ...['arrow.svg', 'arrow-stuck.svg', 'icons.svg'].flatMap(sheet =>
     [rigFolder + sheet, rigFolder + sheet + '.import'])];
 const assetPaths = [...clipPaths, fitsPath, ...bodyPacks, 'content/packs/corpses-wildlife.json',
-  'content/packs/items-01-10.json', 'content/packs/items-11-24.json', 'content/packs/items-25-29.json',
+  'content/packs/items-01-10.json', 'content/packs/items-11-24.json', 'content/packs/items-25-30.json',
   'content/packs/camp-buildings.json', 'content/packs/common.json',
   ...rigPaths, 'assets/buildings/camp-buildings.svg', 'assets/buildings/camp-buildings.svg.import',
   'assets/common/donor-kit.png.import',
@@ -264,7 +264,7 @@ function verifyResources(state, files) {
     receipts.push({path: name, sha256: member.sha256, bytes: member.bytes});
   }
   const configs = json(files, 'content/config/items.json').definitions;
-  assert.deepEqual(configs.map(row => row.id), Array.from({length: 29}, (_, index) =>
+  assert.deepEqual(configs.map(row => row.id), Array.from({length: 30}, (_, index) =>
     'IT-' + String(index + 1).padStart(2, '0')));
   // The body documents deliver the rigs: each of the eight bodies names its packaged scene and sheet by their bytes,
   // carries the crown layer, and the fits document covers every body.
@@ -474,7 +474,7 @@ async function launchScenario(state, role, directory, diagnostic) {
       const player = started.profile.PlayerId, position = network.actor(started, player).PositionSubunits;
       moved = await wait(peer, row => row.ready && network.actor(row, player)?.PositionSubunits > position + 300,
         'actual packaged movement');
-      inventory = await wait(peer, row => row.inventoryOpen && row.inventorySlots === 11,
+      inventory = await wait(peer, row => row.inventoryOpen && row.inventorySlots === 12,
         'authored theme and actual starting outfit icons');
       menu = await wait(peer, row => row.frame > inventory.frame && inMenu(row), 'ordinary menu return');
       assert.equal(menu.profile.PlayerId, player, 'the menu shows another profile after the run');

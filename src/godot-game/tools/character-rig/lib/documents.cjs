@@ -20,10 +20,11 @@ const PACKS = {
   'bodies-c': ['CH-06', 'CH-07'],
 };
 // The pack of the items whose only picture is their icon on the icon sheet.
-const ITEM_PACK = 'items-25-29';
+const ITEM_PACK = 'items-25-30';
 const ITEMS = [
   'IT-02', 'IT-03', 'IT-04', 'IT-05', 'IT-06', 'IT-07', 'IT-08', 'IT-09', 'IT-10', 'IT-11', 'IT-12', 'IT-13',
   'IT-14', 'IT-15', 'IT-16', 'IT-17', 'IT-18', 'IT-19', 'IT-20', 'IT-21', 'IT-23', 'IT-24', 'IT-25', 'IT-26', 'IT-28',
+  'IT-30',
 ];
 
 const sha = (text) => crypto.createHash('sha256').update(text).digest('hex');
@@ -103,7 +104,8 @@ function fits(built, bodyFiles, sheet, resourceDir) {
     rule: 'Every body carries the same layers. A worn or held item shows the layers whose slot and item name it;'
       + ' a hand item shows on the hand that holds it, and a broken item is drawn darker.',
     bodies: built.map(({spec}) => spec.id),
-    slots: ['headwear', 'face', 'torso', 'legs', 'armor', 'gloves', 'boots', 'backpack', 'belt', 'left', 'right'],
+    slots: ['headwear', 'face', 'torso', 'legs', 'armor', 'gloves', 'boots', 'backpack', 'belt', 'cloak', 'left',
+      'right'],
     items,
     props: {
       tool: ['hammer', 'axe'], crown: ['crown'], nockedArrow: 'IT-02', expression: ['blink', 'strain', 'pain'],

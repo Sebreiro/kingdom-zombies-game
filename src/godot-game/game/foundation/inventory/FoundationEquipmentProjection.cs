@@ -111,7 +111,10 @@ internal static class FoundationEquipmentProjection
     }
 
     private static readonly string[] _fittedOrder =
-            ["headwear", "face", "torso", "legs", "armor", "gloves", "boots", "backpack", "belt", "left", "right"];
+    [
+        "headwear", "face", "torso", "legs", "armor", "gloves", "boots", "backpack", "belt", "cloak", "left",
+        "right",
+    ];
 
     private static EquipmentProjectionSubject Live(JsonElement data)
     {
@@ -226,6 +229,7 @@ internal static class FoundationEquipmentProjection
             "boots" => item is "IT-17",
             "backpack" => item is "IT-23" or "IT-24",
             "belt" => item is "IT-21",
+            "cloak" => item is "IT-30",
             "left" or "right" => item is "IT-02" or "IT-03" or "IT-04" or "IT-05" or "IT-06"
                     or "IT-07" or "IT-08" or "IT-09" or "IT-10" or "IT-25" or "IT-26" or "IT-28",
             _ => false,

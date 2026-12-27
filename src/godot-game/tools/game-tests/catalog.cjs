@@ -24,7 +24,7 @@ const caseModule = name => tools + 'asset-pipeline/cases/' + name + '.cjs';
 // references into the packs and the world documents. A body or a fit reaches them through the
 // configuration that names it.
 const dataInputs = [specificationPath, gameContent + 'schema/', gameContent + 'config/'];
-const itemPacks = ['01-10', '11-24', '25-29'].map(range => gameContent + 'packs/items-' + range + '.json');
+const itemPacks = ['01-10', '11-24', '25-30'].map(range => gameContent + 'packs/items-' + range + '.json');
 const liveAssetInputs = {
   'data-foundation.cjs': [...dataInputs, ...itemPacks],
   'data-camp.cjs': [...dataInputs, ...itemPacks, caseModule('data-foundation'), gameContent + 'world/',
@@ -50,7 +50,7 @@ const liveAssetInputs = {
     'src/godot-game/game/inspection/CorpsePreview.cs', 'src/godot-game/game/inspection/CrowdPreview.cs',
     'src/godot-game/game/inspection/crowd/',
     gameContent + 'packs/corpses-wildlife.json', gameContent + 'packs/player-identities.json',
-    gameContent + 'packs/items-25-29.json',
+    gameContent + 'packs/items-25-30.json',
     gameContent + 'fixtures/crowds.json'],
   'text-data.cjs': [gameContent + 'packs/text-data.json', gameContent + 'packs/compatibility.json',
     gameContent + 'packs/delivery.json', 'docs/content/fields.md']

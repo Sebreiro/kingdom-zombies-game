@@ -114,6 +114,27 @@ function coat(painter) {
   return group(svg, 64, 0);
 }
 
+// The cloak from the front: the hood lies on the shoulders, a clasp closes it, and the sides fall open below.
+function cloak(painter) {
+  const tones = CLOTH.cloak;
+  const inside = palette(shade(tones.base, -0.38));
+  let svg = painter.shape(both([[0, 34], [22, 30], [36, 70], [40, 168, 1], [0, 172]]), inside, {width: LINE, tension: 0.3});
+  for (const side of [1, -1]) {
+    const half = [[2, 38], [20, 24], [38, 34], [47, 74], [54, 130], [58, 176, 1], [44, 182], [30, 176], [17, 182, 1],
+      [15, 120], [9, 70]];
+    svg += painter.shape(side > 0 ? half : flip(half), tones, {width: LINE, tension: 0.35});
+    svg += painter.patch([[side * 30, 60], [side * 40, 120], [side * 43, 172], [side * 33, 172], [side * 31, 116]],
+      tones.dark, {opacity: 0.55, tension: 0.3});
+    svg += painter.line([[side * 48, 104], [side * 52, 168]], tones.light, {width: 2.6, opacity: 0.5});
+    svg += painter.line([[side * 19, 170], [side * 30, 165], [side * 44, 171], [side * 56, 166]], CLOTH.gold.dark,
+      {width: 3});
+  }
+  svg += painter.shape(both([[0, 8], [20, 12], [31, 28], [22, 46], [0, 54]]), tones, {width: LINE, tension: 0.5});
+  svg += painter.patch(both([[0, 18], [13, 21], [18, 31], [11, 40], [0, 43]]), inside.dark, {tension: 0.5});
+  svg += painter.dot([0, 52], 5.4, CLOTH.gold.base, {stroke: CLOTH.gold.line, width: 1.8});
+  return group(svg, 64, 0);
+}
+
 function trousers(painter) {
   const tones = CLOTH.trousers;
   const leg = [[2, 34], [30, 10], [36, 40], [38, 80], [37, 120, 1], [13, 122, 1], [9, 84], [3, 50]];
@@ -417,6 +438,7 @@ const DRAWINGS = {
   'IT-27': ({painter}) => wood(painter),
   'IT-28': held('IT-28', 0, [-4.9, -10.1, 15, 9.8]),
   'IT-29': ({painter}) => scraps(painter),
+  'IT-30': ({painter}) => cloak(painter),
 };
 
 // The icon sheet of the item definitions (content/config/items.json), its width and height, and each item's icon

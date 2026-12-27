@@ -16,11 +16,11 @@
     },
     {
       "path": "content/packs/text-data.json",
-      "sha256": "9613400aa4edc0acd3e0169bea38cfe671ca7e99debb115226d21b3b6d9c08a7"
+      "sha256": "c86d7fb3263284609043627fad72c9b8b0894ac1fc5e2e330789f4fc93ae43e7"
     },
     {
       "path": "content/packs/corpses-wildlife.json",
-      "sha256": "6ed6e2ce2047c3044d0d7f3281f686e510f6fe8dfc4ba300a9ec8f7bdb38e6c2"
+      "sha256": "d316f79bef7611a1d84b01f4d182bf8ba8bfcb0a45edd43e0b082d66fabfb71c"
     },
     {
       "path": "content/ui/legacy-stash-targets.json",

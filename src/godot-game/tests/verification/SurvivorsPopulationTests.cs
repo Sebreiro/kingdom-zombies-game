@@ -41,7 +41,7 @@ public sealed class SurvivorsPopulationTests
         }
 
         session.Inventory.Items.Select(selector: item => item.Id)
-                .ShouldBe(expected: Enumerable.Range(start: 1, count: 154).Select(selector: id => (long)id));
+                .ShouldBe(expected: Enumerable.Range(start: 1, count: 159).Select(selector: id => (long)id));
     }
 
     /// <summary>Each supported controller count has the same six survivors and one exact kit.</summary>
@@ -130,7 +130,7 @@ public sealed class SurvivorsPopulationTests
         FoundationSession session = Start();
         RunDefinitions.EquipmentSlots.AsEnumerable().ShouldBe(expected:
                 ["headwear", "face", "torso-clothing", "legs", "body-armor", "gloves", "boots", "backpack", "belt",
-                    "left-hand", "right-hand"]);
+                    "cloak", "left-hand", "right-hand"]);
         foreach (RunSurvivor survivor in session.Population.Survivors)
         {
             InventoryItem[] items = Outfit(session: session, survivorId: survivor.Id);
@@ -197,13 +197,13 @@ public sealed class SurvivorsPopulationTests
     {
         FoundationSession session = Start();
         CheckKit(session: session);
-        session.Definitions.Items.Count.ShouldBe(expected: 29);
+        session.Definitions.Items.Count.ShouldBe(expected: 30);
         session.Definitions.Items["IT-01"].WeightKilograms.ShouldBe(expected: 0.001m);
         session.Definitions.Items["IT-02"].WeightKilograms.ShouldBe(expected: 0.03m);
         session.Definitions.Items["IT-21"].Storage.ShouldBe(expected: new GridSize(width: 4, height: 2));
         session.Definitions.Items["IT-23"].Storage.ShouldBe(expected: new GridSize(width: 4, height: 4));
-        session.Inventory.StashPageCount.ShouldBe(expected: 5);
-        session.Inventory.NextItemId.ShouldBe(expected: 155);
+        session.Inventory.StashPageCount.ShouldBe(expected: 6);
+        session.Inventory.NextItemId.ShouldBe(expected: 160);
         var occupied = new HashSet<(int page, int x, int y)>();
         foreach (InventoryItem item in session.Inventory.Items.Where(predicate: item =>
                 item.Location is StashCell))
@@ -212,7 +212,7 @@ public sealed class SurvivorsPopulationTests
             GridSize footprint = session.Definitions.Items[item.DefinitionId].Footprint;
             cell.Footprint.ShouldBe(expected: cell.Rotated
                     ? new GridSize(width: footprint.Height, height: footprint.Width) : footprint);
-            cell.Page.ShouldBeInRange(from: 0, to: 4);
+            cell.Page.ShouldBeInRange(from: 0, to: 5);
             for (int y = cell.Y; y < cell.Y + cell.Footprint.Height; y++)
             {
                 for (int x = cell.X; x < cell.X + cell.Footprint.Width; x++)
@@ -224,7 +224,7 @@ public sealed class SurvivorsPopulationTests
             }
         }
 
-        occupied.Count.ShouldBe(expected: 487);
+        occupied.Count.ShouldBe(expected: 517);
 
         var configured = FoundationSession.CreateFromResources(sessionId: "configured", playerId: "host",
                 actorId: "host-wire", secret: "configured", read: ReadVariation);
@@ -345,7 +345,7 @@ public sealed class SurvivorsPopulationTests
             ("IT-15", 1, 5, null), ("IT-16", 1, 5, null), ("IT-17", 1, 5, null), ("IT-18", 1, 5, 100m),
             ("IT-19", 1, 5, 100m), ("IT-20", 1, 5, 200m), ("IT-22", 1, 5, null), ("IT-24", 1, 5, null),
             ("IT-25", 1, 10, 150m), ("IT-26", 1, 10, 180m), ("IT-27", 5, 1, null), ("IT-28", 5, 1, null),
-            ("IT-29", 5, 1, null),
+            ("IT-29", 5, 1, null), ("IT-30", 1, 5, null),
         ];
         stash.GroupBy(keySelector: item => (item.DefinitionId, item.Quantity, item.Condition))
                 .Select(selector: group => (group.Key.DefinitionId, group.Key.Quantity, group.Count(),
