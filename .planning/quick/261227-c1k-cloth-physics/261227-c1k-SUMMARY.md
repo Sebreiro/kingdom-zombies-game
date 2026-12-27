@@ -47,7 +47,7 @@ An independent reviewer read the branch six times, each time only what was new:
 | Fifth, up to `8d3100a0` | 1 minor finding: the limit of a search was one unit too wide; repaired |
 | Sixth, up to `ce3eec46` | Clean |
 
-After `ce3eec46` only the time limit of a test build (U-14) and these records changed.
+After `ce3eec46` only two time limits of the code-rule checks (U-14) and these records changed. No reviewer read these two numbers.
 
 ## Checks
 
@@ -66,7 +66,7 @@ The whole selection ran once: 225 cases. After a repair only the failed cases ra
 | `asset-pipeline.layouts.camp` | Inspection hub, also on `dev` (U-12) | `0e41deb3` |
 | `camp.headless.foraging` | Test, by chance (U-13) | `af5f936d` |
 | `survivors.packaged` | This task: the test still expected 29 items | `faf7baba` |
-| `verification.rules`, 4 of its 365 checks | Tight time limit (U-14) | `dee5bfc1` |
+| `verification.rules`, 4 of its 365 checks | Tight time limits (U-14) | `dee5bfc1` |
 | `camp.lan.buildings` | The PC was at full load: the host computed 3 updates per second instead of 27 | `02cc93d0` |
 
 `asset-pipeline.rendered.hub-navigation` always asks for a look at its pictures. All 15 show the right page.

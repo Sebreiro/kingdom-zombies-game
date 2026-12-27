@@ -107,10 +107,10 @@ docs/workflow/unattended-decisions.md.
 - **Chosen:** 2 units on both sides, because the game counts a search only within that reach of the spot. So the row is stricter than before at the near end. The pure tests of the game compare the drawn distance itself. In a real game a step is one frame, so nobody visibly walks past a spot.
 - **Follow-up:** none.
 
-## U-14: One build of a code-rule check may take 120 seconds
+## U-14: More time for the code-rule checks
 - **Step:** full test run
 - **Kind:** test repair
-- **Question or problem:** Four of the 365 checks of `verification.rules` (R-46 and R-47) stopped at the limit of 60 seconds for one build while window tests ran beside them. Alone they passed. A whole check needs 76 seconds on an idle PC, and 86 seconds on `dev`, so the cloth is not the cause.
-- **Options:** leave the limit; raise it.
-- **Chosen:** 120 seconds for one build. The result of a check does not depend on its time.
-- **Follow-up:** pull request #57 raises the limit of a whole check from 90 to 150 seconds.
+- **Question or problem:** Four of the 365 checks of `verification.rules` (R-46 and R-47) stopped at the limit of 60 seconds for one build while other tests ran beside them. Alone, one of them needs 76 seconds of the 90 that a whole check may take, and R-47.positive needs 86 seconds on `dev`. So the cloth is not the cause.
+- **Options:** leave the limits; raise only the limit of a build; raise both.
+- **Chosen:** Both: 120 seconds for one build, 150 seconds for a whole check. With only the first, R-46.negative stopped at 90 seconds beside window tests; with both it passed in 89. The result of a check does not depend on its time.
+- **Follow-up:** pull request #57 has the same change of the 150 seconds, line for line, so the two do not collide there.
