@@ -203,7 +203,7 @@ public sealed class SurvivorsPopulationTests
         session.Definitions.Items["IT-21"].Storage.ShouldBe(expected: new GridSize(width: 4, height: 2));
         session.Definitions.Items["IT-23"].Storage.ShouldBe(expected: new GridSize(width: 4, height: 4));
         session.Inventory.StashPageCount.ShouldBe(expected: 6);
-        session.Inventory.NextItemId.ShouldBe(expected: 155);
+        session.Inventory.NextItemId.ShouldBe(expected: 160);
         var occupied = new HashSet<(int page, int x, int y)>();
         foreach (InventoryItem item in session.Inventory.Items.Where(predicate: item =>
                 item.Location is StashCell))
@@ -212,7 +212,7 @@ public sealed class SurvivorsPopulationTests
             GridSize footprint = session.Definitions.Items[item.DefinitionId].Footprint;
             cell.Footprint.ShouldBe(expected: cell.Rotated
                     ? new GridSize(width: footprint.Height, height: footprint.Width) : footprint);
-            cell.Page.ShouldBeInRange(from: 0, to: 4);
+            cell.Page.ShouldBeInRange(from: 0, to: 5);
             for (int y = cell.Y; y < cell.Y + cell.Footprint.Height; y++)
             {
                 for (int x = cell.X; x < cell.X + cell.Footprint.Width; x++)

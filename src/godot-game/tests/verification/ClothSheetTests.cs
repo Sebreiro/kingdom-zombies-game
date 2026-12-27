@@ -190,6 +190,48 @@ public sealed class ClothSheetTests
     }
 
     /// <summary>
+    /// A cloth that is thrown forward stops in front of the wearer and keeps its width: every column has a limit of
+    /// its own under its place in the uppermost row.
+    /// </summary>
+    [Fact]
+    public void Step_Front_StopsEveryColumnUnderItsOwnPlace()
+    {
+        ClothSheet sheet = Hung();
+        for (int step = 0; step < 120; step++)
+        {
+            sheet.Carry(by: new Vector2(x: -8 / 120f, y: 0));
+            sheet.Step(step: Air(step: step) with { Front = 0.05f });
+        }
+
+        for (int point = 0; point < sheet.Points.Length; point++)
+        {
+            sheet.Points[point].X.ShouldBeLessThanOrEqualTo(expected: sheet.Points[point % sheet.Shape.Columns].X
+                    + 0.0501f);
+        }
+
+        (sheet.Points[^1].X - sheet.Points[^sheet.Shape.Columns].X).ShouldBeGreaterThan(expected: 0.3f);
+    }
+
+    /// <summary>A cloth that hangs anew at another place is still there and keeps its holes.</summary>
+    [Fact]
+    public void Hang_AnotherPlace_KeepsTheHoles()
+    {
+        ClothSheet sheet = Hung();
+        sheet.Pierce(at: new Vector2(x: 0.35f, y: 0.55f), radius: 0.06f, velocity: Vector2.Zero).ShouldBeTrue();
+        int torn = sheet.Torn;
+        foreach (int pin in sheet.Shape.Pins)
+        {
+            sheet.Pin(point: pin, at: sheet.Shape.Points[pin] + new Vector2(x: 3, y: -1));
+        }
+
+        sheet.Hang();
+
+        sheet.Torn.ShouldBe(expected: torn);
+        Vector2.Distance(value1: sheet.Points[^1], value2: sheet.Shape.Points[^1] + new Vector2(x: 3, y: -1))
+                .ShouldBeLessThan(expected: 0.001f);
+    }
+
+    /// <summary>
     /// A frame is cut into steps of at most 1/120 second. A long stop counts as a tenth of a second, and no time gives
     /// no step.
     /// </summary>

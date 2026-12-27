@@ -59,7 +59,7 @@ internal sealed class RigActor : IDisposable
         root.AddChild(node: _rig);
         _rig.Visible = true;
         _layers.Wear(layers: [], crowned: false);
-        _cloak.Wear(worn: false);
+        _cloak.Wear(layers: []);
         _layers.Show(frame: new RigFrame());
         _head.Scale = Vector2.One;
         _headSide = 1;
@@ -80,7 +80,7 @@ internal sealed class RigActor : IDisposable
     {
         _gateway.RequireThread();
         _layers.Wear(layers: layers, crowned: crowned);
-        _cloak.Wear(worn: layers.Any(predicate: layer => layer.Slot is RigLayers.Cloak));
+        _cloak.Wear(layers: layers);
     }
 
     /// <summary>

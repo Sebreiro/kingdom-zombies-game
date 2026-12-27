@@ -77,8 +77,8 @@ internal sealed class ClothSheet
         }
     }
 
-    /// <summary>Hangs the whole cloth at rest below its held points, without a hole and without motion.</summary>
-    internal void Reset()
+    /// <summary>Hangs the cloth at rest below its held points, without motion. Its holes stay.</summary>
+    internal void Hang()
     {
         Vector2 shift = Vector2.Zero;
         foreach (int pin in Shape.Pins)
@@ -94,8 +94,6 @@ internal sealed class ClothSheet
                 _last[point] = _at[point];
             }
         }
-
-        Mend();
     }
 
     /// <summary>Closes every hole; the cloth goes on moving.</summary>
@@ -332,9 +330,10 @@ internal sealed class ClothSheet
             }
 
             Vector2 at = _at[point];
-            if (at.X > step.Front)
+            float front = _at[point % Shape.Columns].X + step.Front;
+            if (at.X > front)
             {
-                at.X = step.Front;
+                at.X = front;
                 _last[point].X = at.X;
             }
 

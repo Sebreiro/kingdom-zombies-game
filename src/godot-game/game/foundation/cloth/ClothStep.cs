@@ -28,7 +28,7 @@ internal sealed record ClothStep
     /// <summary>Gets the lowest place a point can fall to.</summary>
     internal float Floor { get; init; } = float.PositiveInfinity;
 
-    /// <summary>Gets how far to the front the cloth can swing.</summary>
+    /// <summary>Gets how far to the front of its place in the uppermost row a point can swing.</summary>
     internal float Front { get; init; } = float.PositiveInfinity;
 
     /// <summary>

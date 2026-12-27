@@ -5,6 +5,7 @@ using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Cloth;
 using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Rig;
@@ -29,27 +30,50 @@ internal sealed class RigCloak
             if (child is Polygon2D layer && layer.HasMeta(name: "cloth"))
             {
                 _layers.Add(item: (layer, layer.Polygon[0]));
-                _sheet ??= Sheet(layer: layer, columns: layer.GetMeta(name: "cloth").AsInt32());
+                _cut ??= Cut(layer: layer, columns: layer.GetMeta(name: "cloth").AsInt32());
+            }
+            else if (child is Polygon2D pack && pack.GetMeta(name: "slot", @default: "").AsString() is "backpack")
+            {
+                string item = pack.GetMeta(name: "item").AsString();
+                _packs[item] = Math.Min(val1: _packs.GetValueOrDefault(key: item),
+                        val2: pack.Polygon.Min(selector: point => point.X) / RigPixels);
             }
         }
     }
 
     /// <summary>
-    /// Puts the cloak on or takes it off. One that is put on is whole; a cloak that is worn already keeps its holes.
+    /// Follows what the character wears. A cloak that is put on is whole; one that is worn already keeps its holes.
+    /// Over a backpack it is wider, so it hangs down behind the pack.
     /// </summary>
-    internal void Wear(bool worn)
+    internal void Wear(ImmutableArray<EquipmentProjectionLayer> layers)
     {
         _gateway.RequireThread();
-        if (worn && !_worn)
+        if (_cut is null || !layers.Any(predicate: layer => layer.Slot is RigLayers.Cloak))
         {
-            _at = null;
-            foreach ((Polygon2D layer, _) in _layers)
-            {
-                layer.Skeleton = new NodePath(path: "");
-            }
+            _sheet = null;
+            return;
         }
 
-        _worn = worn;
+        float back = layers.Where(predicate: layer => layer.Slot is "backpack").Sum(selector: layer =>
+                _packs.GetValueOrDefault(key: layer.Item));
+        float room = Math.Max(val1: 0, val2: _cut.Points[0].X - back);
+        if (_sheet is not null && Math.Abs(value: room - _room) < 0.001f)
+        {
+            return;
+        }
+
+        var sheet = new ClothSheet(shape: Widened(cut: _cut, room: room), settings: _settings);
+        if (_sheet is { } before)
+        {
+            sheet.Lose(cells: [.. Enumerable.Range(start: 0, count: _cut.Cells.Length).Where(predicate: cell =>
+                    !before.Shows(cell: cell))]);
+        }
+
+        (_sheet, _room, _at, _drawn) = (sheet, room, null, -1);
+        foreach ((Polygon2D layer, _) in _layers)
+        {
+            layer.Skeleton = new NodePath(path: "");
+        }
     }
 
     /// <summary>
@@ -59,7 +83,7 @@ internal sealed class RigCloak
     internal void Show(RigFrame frame, Vector2 at, long elapsed)
     {
         _gateway.RequireThread();
-        if (!_worn || _sheet is not { } sheet || (frame.Rests && _still > StillSeconds))
+        if (_sheet is not { } sheet || (frame.Rests && _still > StillSeconds))
         {
             return;
         }
@@ -71,9 +95,9 @@ internal sealed class RigCloak
         _at = at;
         if (anew)
         {
-            (_still, _flinches) = (0, 0);
+            _still = 0;
             Pin(sheet: sheet, to: held, share: 1);
-            sheet.Reset();
+            sheet.Hang();
         }
         else
         {
@@ -93,8 +117,11 @@ internal sealed class RigCloak
     /// <summary>How long the cloak of a body that lies still goes on to settle.</summary>
     private const double StillSeconds = 3;
 
-    /// <summary>How far the cloth swings before its wearer.</summary>
-    private const float Front = 0.1f;
+    /// <summary>How far every part of the cloth swings before the place where the shoulders hold it.</summary>
+    private const float Front = 0.06f;
+
+    /// <summary>How far the upper edge falls toward the back over a backpack, for each unit it is wider.</summary>
+    private const float Slope = 0.35f;
     private const float HoleRadius = 0.055f;
 
     /// <summary>Blows tear no more holes when this part of the cloak is gone.</summary>
@@ -105,7 +132,7 @@ internal sealed class RigCloak
         Drag = 3.4f,
         Flutter = 0.55f,
         Rounds = 6,
-        Crush = 0.35f,
+        Crush = 0.6f,
         Break = float.PositiveInfinity,
         WeakBreak = 2.4f,
     };
@@ -119,8 +146,12 @@ internal sealed class RigCloak
     /// The layers with the first point of each at rest: the lining is the same cloth a little behind.
     /// </summary>
     private readonly List<(Polygon2D Layer, Vector2 First)> _layers = [];
-    private readonly ClothSheet? _sheet;
-    private bool _worn;
+
+    /// <summary>How far each backpack reaches to the back, in units.</summary>
+    private readonly Dictionary<string, float> _packs = new(comparer: StringComparer.Ordinal);
+    private readonly ClothShape? _cut;
+    private ClothSheet? _sheet;
+    private float _room;
     private bool _flinching;
     private int _flinches;
     private int _drawn = -1;
@@ -145,7 +176,7 @@ internal sealed class RigCloak
                 Facing = frame.Facing,
                 Rush = way.Length() / (each * count),
                 Floor = 0,
-                Front = falls ? float.PositiveInfinity : held.Max(selector: point => point.X) + Front,
+                Front = falls ? float.PositiveInfinity : Front,
             });
         }
 
@@ -246,10 +277,20 @@ internal sealed class RigCloak
         }
     }
 
-    private static ClothSheet Sheet(Polygon2D layer, int columns)
+    /// <summary>Gets the cloth with room for a pack: the more a point is at the back, the farther it moves.</summary>
+    private static ClothShape Widened(ClothShape cut, float room)
+    {
+        return cut with
+        {
+            Points = [.. cut.Points.Select(selector: (point, index) => point + (new System.Numerics.Vector2(x: -room,
+                    y: room * Slope) * (1 - (index % cut.Columns / (cut.Columns - 1f)))))],
+        };
+    }
+
+    private static ClothShape Cut(Polygon2D layer, int columns)
     {
         Vector2[] points = layer.Polygon;
-        return new ClothSheet(shape: new ClothShape
+        return new ClothShape
         {
             Columns = columns,
             Rows = points.Length / columns,
@@ -257,6 +298,6 @@ internal sealed class RigCloak
                     / RigPixels)],
             Cells = [.. Enumerable.Repeat(element: true, count: (columns - 1) * ((points.Length / columns) - 1))],
             Pins = [.. Enumerable.Range(start: 0, count: columns)],
-        }, settings: _settings);
+        };
     }
 }

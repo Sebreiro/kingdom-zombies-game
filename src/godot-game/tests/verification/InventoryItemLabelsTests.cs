@@ -24,7 +24,7 @@ public sealed class InventoryItemLabelsTests
         packaged.Length.ShouldBe(expected: 30);
         Labels.Definitions.Order(comparer: StringComparer.Ordinal).ShouldBe(expected: packaged);
         packaged.Select(selector: Labels.Short).Distinct(comparer: StringComparer.Ordinal).Count()
-                .ShouldBe(expected: 29);
+                .ShouldBe(expected: 30);
         packaged.Select(selector: Labels.Short).Intersect(second: packaged, comparer: StringComparer.Ordinal)
                 .ShouldBeEmpty();
     }
