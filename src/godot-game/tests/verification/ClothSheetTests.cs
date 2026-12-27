@@ -245,6 +245,63 @@ public sealed class ClothSheetTests
     }
 
     /// <summary>
+    /// The cloth of a body that lies is laid along the body: in the pose of its wearer and not below the held points.
+    /// </summary>
+    [Fact]
+    public void Hang_PoseOfAWearer_LiesInThatPose()
+    {
+        ClothSheet sheet = Hung();
+        Matrix3x2 lying = Matrix3x2.CreateRotation(radians: MathF.PI / 2)
+                * Matrix3x2.CreateTranslation(position: new Vector2(x: 2, y: -0.1f));
+
+        sheet.Hang(pose: lying);
+
+        int last = sheet.Points.Length - 1;
+        Vector2.Distance(value1: sheet.Points[last], value2: Vector2.Transform(position: sheet.Shape.Points[last],
+                matrix: lying)).ShouldBeLessThan(expected: 0.001f);
+    }
+
+    /// <summary>
+    /// A cloak that gets room for a backpack, or loses it, goes on as the old cut hung, with its holes and its motion.
+    /// It has its new width at once and is not folded.
+    /// </summary>
+    [Theory]
+    [InlineData(1.6f)]
+    [InlineData(0.5f)]
+    public void Replace_OtherWidth_GoesOnWithoutAFold(float share)
+    {
+        ClothSheet before = Hung();
+        for (int step = 0; step < 240; step++)
+        {
+            before.Step(step: Air(step: step));
+        }
+
+        before.Pierce(at: (before.Points[^1] + before.Points[^(before.Shape.Columns + 2)]) / 2, radius: 0.06f,
+                velocity: Vector2.Zero).ShouldBeTrue();
+        var after = new ClothSheet(shape: before.Shape with
+        {
+            Points = [.. before.Shape.Points.Select(selector: point => point with { X = point.X * share })],
+        }, settings: new ClothSettings());
+
+        after.Replace(other: before);
+
+        after.Torn.ShouldBe(expected: before.Torn);
+        after.Points[^1].ShouldBe(expected: before.Points[^1]);
+        for (int row = 0; row < after.Shape.Rows; row++)
+        {
+            int first = row * after.Shape.Columns;
+            int last = first + after.Shape.Columns - 1;
+            Vector2.Distance(value1: after.Points[first], value2: after.Points[last]).ShouldBe(
+                    expected: share * Vector2.Distance(value1: before.Points[first], value2: before.Points[last]),
+                    tolerance: 0.001);
+        }
+
+        Vector2 corner = after.Points[^after.Shape.Columns];
+        after.Step(step: Air(step: 240));
+        Vector2.Distance(value1: after.Points[^after.Shape.Columns], value2: corner).ShouldBeLessThan(expected: 0.1f);
+    }
+
+    /// <summary>
     /// A frame is cut into steps of at most 1/120 second. A long stop counts as a tenth of a second, and no time gives
     /// no step.
     /// </summary>

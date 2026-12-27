@@ -45,6 +45,7 @@ The output is deterministic: the same tool gives the same bytes. After `--write`
 | [lib/icons.cjs](../lib/icons.cjs) | The inventory icons: held things from the wardrobe drawing, worn pieces seen from the front in the wardrobe's colors |
 | [lib/sheet.cjs](../lib/sheet.cjs), [lib/layers.cjs](../lib/layers.cjs) | Packing the parts into the sheet; the layer list and its draw order |
 | [lib/rig.cjs](../lib/rig.cjs) | Bones, meshes and bone weights |
+| [lib/flesh.cjs](../lib/flesh.cjs) | How thick each body is around its bones, for the fall of a dead body |
 | [lib/pose.cjs](../lib/pose.cjs), [lib/keys.cjs](../lib/keys.cjs) | The joint channels of a pose; key curves and easing |
 | [lib/solve.cjs](../lib/solve.cjs) | Turns an authored pose into joint angles of one body: feet on the ground, hands on a spot, head on the target |
 | [lib/gaits.cjs](../lib/gaits.cjs), [lib/stances.cjs](../lib/stances.cjs) | Walk, jog, run and walking backward; idles, fidgets, turn, skid, jump, landing |
@@ -119,6 +120,7 @@ Every body has every clip. The length is in seconds; "loop" means the last pose 
 | `contact_forage` | The two seconds of `forage` in which the near hand is lowest, in the ground. The dig sound meets them |
 | `bag_front` | [seconds of `bag_open`, seconds of `bag_close`] when the pack changes between back and front |
 | `length_<clip>` | Length of the clip in seconds |
+| `flesh_<bone>` | How thick the body is around a bone: triples of x, y and radius in rig pixels, from the joint of the bone. A dead body falls and lies on these spots, see [Ragdoll](../../../game/foundation/physics/Ragdoll.cs) |
 
 ### Tree parameters
 

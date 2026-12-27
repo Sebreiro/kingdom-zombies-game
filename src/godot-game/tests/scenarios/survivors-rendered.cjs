@@ -161,7 +161,7 @@ const screenMargin = band(24, 24, 1232, 672);
 const workspacePanels = 'InventoryWorkspace/InventoryPanels/';
 const layerName = name => name.replace(/^(?:InventoryWorkspace\/InventoryPanels|CampWindow\/CampPanels)\//, '');
 const inTopRow = name => /^(?:CampTab_[^/]+|CloseCamp|CloseInventory|ScreenTitle)$/.test(layerName(name));
-const inBottomRow = name => /^(?:QuickLabel|Quick_[1-4]|KeyHints)(?:\/|$)/.test(layerName(name));
+const inBottomRow = name => /^(?:QuickLabel|Quick_[1-4]|KeyHints|GroundField)(?:\/|$)/.test(layerName(name));
 const inThirdPanel = name => name.startsWith(workspacePanels)
   && /^(?:Nearby\w*|nearby_[^/]+|(?:Previous|Next|GoTo)\w*Page|StashPage\w*)(?:\/|$)/.test(layerName(name));
 

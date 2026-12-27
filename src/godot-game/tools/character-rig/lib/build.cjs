@@ -8,6 +8,7 @@ const {joints} = require('./bodies.cjs');
 const {layersOf} = require('./layers.cjs');
 const {heldArt, stuckArt} = require('./wardrobe.cjs');
 const {skeleton} = require('./rig.cjs');
+const {flesh} = require('./flesh.cjs');
 const {pack} = require('./sheet.cjs');
 const {GRIP, facts, library} = require('./clips.cjs');
 const {RAD, SIGNS, offsets} = require('./pose.cjs');
@@ -98,6 +99,8 @@ function build(spec, options) {
     'metadata/height': -J.top,
     ...Object.fromEntries(Object.entries(facts({gaits, clips})).map(([key, value]) => ['metadata/' + key,
       Array.isArray(value) ? floats(value) : value])),
+    ...Object.fromEntries(Object.entries(flesh(spec, J)).map(([bone, spots]) => ['metadata/flesh_' + bone,
+      floats(spots)])),
   });
   scene.node('Skeleton', 'Skeleton2D', '.', {});
   for (const bone of bones) {

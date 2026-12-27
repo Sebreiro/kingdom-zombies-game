@@ -13,8 +13,8 @@ namespace KingdomZombies.Foundation.Rig;
 /// <summary>
 /// The hanging part of a cloak. The rig has it as two skinned layers, the near side and the lining of the far side.
 /// While somebody wears it, the layers leave the skeleton and follow one <see cref="ClothSheet"/>, whose upper edge
-/// the shoulders hold. The cloth hangs, trails behind a runner, waves in the wind, and tears when its wearer is hurt.
-/// It is measured in units from the feet, forward and down. Main thread only.
+/// the shoulders hold. The cloth hangs, trails behind a runner, waves in the wind, tears when its wearer is hurt, and
+/// falls with the body of a dead one. It is measured in units from the feet, forward and down. Main thread only.
 /// </summary>
 internal sealed class RigCloak
 {
@@ -41,6 +41,9 @@ internal sealed class RigCloak
         }
     }
 
+    /// <summary>Gets the cloth that somebody wears; none without a cloak.</summary>
+    internal ClothSheet? Sheet => _sheet;
+
     /// <summary>
     /// Follows what the character wears. A cloak that is put on is whole; one that is worn already keeps its holes.
     /// Over a backpack it is wider, so it hangs down behind the pack.
@@ -65,40 +68,69 @@ internal sealed class RigCloak
         var sheet = new ClothSheet(shape: Widened(cut: _cut, room: room), settings: _settings);
         if (_sheet is { } before)
         {
-            sheet.Lose(cells: [.. Enumerable.Range(start: 0, count: _cut.Cells.Length).Where(predicate: cell =>
-                    !before.Shows(cell: cell))]);
+            sheet.Replace(other: before);
+        }
+        else
+        {
+            _at = null;
         }
 
-        (_sheet, _room, _at, _drawn, _still) = (sheet, room, null, -1, 0);
+        (_sheet, _room, _drawn, _still) = (sheet, room, -1, 0);
         foreach ((Polygon2D layer, _) in _layers)
         {
             layer.Skeleton = new NodePath(path: "");
         }
     }
 
-    /// <summary>
-    /// Moves the cloth on after the skeleton took its pose. The place is the one of the feet in pixels of the world
-    /// layer, and the time is that of the world in milliseconds.
-    /// </summary>
-    internal void Show(RigFrame frame, Vector2 at, long elapsed)
+    /// <summary>Goes on with the cloth that lay on a body when a figure last showed it.</summary>
+    internal void Resume(ClothSheet? cloth)
     {
         _gateway.RequireThread();
-        if (_sheet is not { } sheet || (frame.Rests && _still > StillSeconds))
+        if (_sheet is not null && cloth is not null)
+        {
+            (_sheet, _drawn, _still) = (cloth, -1, double.PositiveInfinity);
+            Draw(sheet: cloth);
+        }
+    }
+
+    /// <summary>
+    /// Moves the cloth on after the skeleton took its pose. The place is the one of the feet in pixels of the world
+    /// layer, and the time is that of the world in milliseconds. The ground is so many pixels of the rig below the
+    /// feet. On a body that lies still, the cloth settles for a moment and then lies still too.
+    /// </summary>
+    internal void Show(RigFrame frame, Vector2 at, long elapsed, double ground = 0, bool lies = false)
+    {
+        _gateway.RequireThread();
+        if (_sheet is not { } sheet)
         {
             return;
         }
 
-        _still = frame.Rests ? _still + frame.Delta : 0;
+        if (lies && _still > StillSeconds)
+        {
+            _at = at;
+            return;
+        }
+
+        _still = lies ? _still + frame.Delta : 0;
+        _floor = (float)ground / RigPixels;
         Vector2 way = ((at - _at) ?? Vector2.Zero) / FoundationSpectator.PixelsPerUnit;
-        ImmutableArray<System.Numerics.Vector2> held = Held(shape: sheet.Shape);
+        System.Numerics.Matrix3x2 pose = Pose();
+        ImmutableArray<System.Numerics.Vector2> held = [.. sheet.Shape.Pins.Select(selector: pin =>
+                System.Numerics.Vector2.Transform(position: sheet.Shape.Points[pin], matrix: pose))];
         bool anew = _at is null || way.Length() > Leap;
         _at = at;
         if (anew)
         {
-            _still = 0;
             Pin(sheet: sheet, to: held, share: 1);
-            sheet.Hang();
-            sheet.Step(step: Step(frame: frame, seconds: First, time: elapsed / 1000.0, rush: 0));
+            sheet.Hang(pose: frame.Dead ? pose : null);
+            for (int step = 0; step < (lies ? LateSteps : 1); step++)
+            {
+                sheet.Step(step: Step(frame: frame, seconds: First, time: (elapsed / 1000.0) + (step * First),
+                        rush: 0));
+            }
+
+            _still = lies ? double.PositiveInfinity : 0;
         }
         else
         {
@@ -117,6 +149,9 @@ internal sealed class RigCloak
 
     /// <summary>The first step of a cloth that hangs anew, which lifts it to the ground, in seconds.</summary>
     private const float First = 1 / 120f;
+
+    /// <summary>In so many first steps the cloak of a body settles that lay there before anybody saw it.</summary>
+    private const int LateSteps = 180;
 
     /// <summary>How long the cloak of a body that lies still goes on to settle.</summary>
     private const double StillSeconds = 3;
@@ -159,6 +194,7 @@ internal sealed class RigCloak
     private bool _flinching;
     private int _flinches;
     private int _drawn = -1;
+    private float _floor;
     private double _still;
     private Vector2? _at;
 
@@ -191,8 +227,8 @@ internal sealed class RigCloak
             Origin = new System.Numerics.Vector2(x: _at?.X ?? 0, y: _at?.Y ?? 0) / FoundationSpectator.PixelsPerUnit,
             Facing = frame.Facing,
             Rush = rush,
-            Floor = 0,
-            Front = frame.Act is RigNames.Death ? float.PositiveInfinity : Front,
+            Floor = _floor,
+            Front = frame.Dead ? float.PositiveInfinity : Front,
         };
     }
 
@@ -263,16 +299,13 @@ internal sealed class RigCloak
         return triangles;
     }
 
-    /// <summary>Gets where the chest holds the upper edge now.</summary>
-    private ImmutableArray<System.Numerics.Vector2> Held(ClothShape shape)
+    /// <summary>Gets how the chest, which holds the upper edge, has turned and moved from its place at rest.</summary>
+    private System.Numerics.Matrix3x2 Pose()
     {
         _gateway.RequireThread();
         Transform2D pose = _chest.GetRelativeTransformToParent(parent: _skeleton) * _rest;
-        return [.. shape.Pins.Select(selector: pin =>
-        {
-            Vector2 at = pose * (new Vector2(x: shape.Points[pin].X, y: shape.Points[pin].Y) * RigPixels) / RigPixels;
-            return new System.Numerics.Vector2(x: at.X, y: at.Y);
-        })];
+        return new System.Numerics.Matrix3x2(m11: pose.X.X, m12: pose.X.Y, m21: pose.Y.X, m22: pose.Y.Y,
+                m31: pose.Origin.X / RigPixels, m32: pose.Origin.Y / RigPixels);
     }
 
     /// <summary>Moves the held points a share of the way to their new places.</summary>

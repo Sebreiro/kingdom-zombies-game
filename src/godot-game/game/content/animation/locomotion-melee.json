@@ -418,15 +418,15 @@
     },
     {
       "path": "src/godot-game/content/packs/bodies-a.json",
-      "sha256": "cf36c5eef3dc7dcba2cc8cb3c1f24c3f588b073b21a29dbbf569aa218d2b7c7f"
+      "sha256": "c0dbf1a8a1d4b03852606fc9bea071d496b0032cd069e973f8ae2d23e7a4f5e7"
     },
     {
       "path": "src/godot-game/content/packs/bodies-b.json",
-      "sha256": "047c9e200a91b45c8900629aa453bca83debfa78d16b515a29b19e99542e4553"
+      "sha256": "88936dae926891951c32edcfc434ebaf01e2de440d812bed74e34cb442bd6b70"
     },
     {
       "path": "src/godot-game/content/packs/bodies-c.json",
-      "sha256": "e21d7c658e5c6422fe00ae2e67656832e1f639c948b30e828b0587283e5090b5"
+      "sha256": "a846f55ce376b28befdf6ac1ae07b52aaba4d9754b7de25d063d8d70c6d3cb24"
     }
   ],
   "acceptance": {

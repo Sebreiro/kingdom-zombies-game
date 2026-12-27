@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.Linq;
 using System.Numerics;
 
 namespace KingdomZombies.Foundation.Cloth;
@@ -77,8 +78,11 @@ internal sealed class ClothSheet
         }
     }
 
-    /// <summary>Hangs the cloth at rest below its held points, without motion. Its holes stay.</summary>
-    internal void Hang()
+    /// <summary>
+    /// Hangs the cloth at rest below its held points, or lays it down in the pose of who wears it, without motion. Its
+    /// holes stay.
+    /// </summary>
+    internal void Hang(Matrix3x2? pose = null)
     {
         Vector2 shift = Vector2.Zero;
         foreach (int pin in Shape.Pins)
@@ -86,14 +90,35 @@ internal sealed class ClothSheet
             shift += (_at[pin] - Shape.Points[pin]) / Shape.Pins.Length;
         }
 
+        Matrix3x2 place = pose ?? Matrix3x2.CreateTranslation(position: shift);
         for (int point = 0; point < _at.Length; point++)
         {
             if (!_held[point])
             {
-                _at[point] = Shape.Points[point] + shift;
+                _at[point] = Vector2.Transform(position: Shape.Points[point], matrix: place);
                 _last[point] = _at[point];
             }
         }
+    }
+
+    /// <summary>
+    /// Goes on in place of another cloth with as many points: it hangs or lies as the other one does, moves like it and
+    /// has its holes. Every row keeps its last point and has its own width at once, so a narrower cloth does not fold.
+    /// </summary>
+    internal void Replace(ClothSheet other)
+    {
+        for (int point = 0; point < _at.Length; point++)
+        {
+            int end = point + Shape.Columns - 1 - (point % Shape.Columns);
+            float share = point == end ? 1 : Vector2.Distance(value1: Shape.Points[point], value2: Shape.Points[end])
+                    / Vector2.Distance(value1: other.Shape.Points[point], value2: other.Shape.Points[end]);
+            _at[point] = Vector2.Lerp(value1: other._at[end], value2: other._at[point], amount: share);
+            _last[point] = Vector2.Lerp(value1: other._last[end], value2: other._last[point], amount: share);
+        }
+
+        _seconds = other._seconds;
+        Lose(cells: [.. Enumerable.Range(start: 0, count: _cells.Length).Where(predicate: cell =>
+                !other._cells[cell])]);
     }
 
     /// <summary>Closes every hole; the cloth goes on moving.</summary>

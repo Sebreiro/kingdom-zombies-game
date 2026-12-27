@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 
@@ -11,6 +12,26 @@ namespace KingdomZombies.Foundation.Inventory;
 /// </summary>
 internal static class InventoryInputRules
 {
+    /// <summary>
+    /// Gets whether the window opens together with a nearby inventory. Interact always asks for one. The own inventory
+    /// has it while loot is in reach, so what lies on the ground can be taken up there.
+    /// </summary>
+    internal static bool ShowsNearby(InputWorkspaceCommand command, IEnumerable<(string kind, string id)> nearby)
+    {
+        return command is InputWorkspaceCommand.Interact || command is InputWorkspaceCommand.Inventory
+                && !Offered(loot: true, nearby: nearby).IsEmpty;
+    }
+
+    /// <summary>
+    /// Gets the nearby inventories to choose from: all in reach, or only the loot when the window was opened as the own
+    /// inventory.
+    /// </summary>
+    internal static ImmutableArray<(string kind, string id)> Offered(bool loot,
+            IEnumerable<(string kind, string id)> nearby)
+    {
+        return [.. nearby.Where(predicate: target => !loot || target.kind is "Pile" or "Corpse")];
+    }
+
     /// <summary>
     /// Gets whether an item press is modified. A held button counts even when the platform click carries no modifier
     /// flag, so a physical Ctrl or Shift held across the click still selects a quick move or a split.

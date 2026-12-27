@@ -2136,7 +2136,7 @@ const placedRecord = change => {
     .filter(([, known]) => Array.isArray(known)).map(([name]) => [name, []])),
     Explored: [{Id: 'ground', Spans: [-32_000, 101_000]}], Hostiles: [{Id: 'live', Ids: ['zombie-1'], X: [9000]}],
     Bodies: [{Id: 'dead', Ids: ['zombie-2'], Targets: ['run.corpse.2'], X: [9000]}],
-    Corpses: [{Id: 'run.corpse.1', X: 500}], Loot: [{Id: 'run.pile.1', X: 500}]};
+    Corpses: [{Id: 'run.corpse.1', X: 500}], Loot: [{Id: 'run.pile.1', X: 500, Items: ['IT-01']}]};
   const row = {snapshot: {Revision: 1}, survivors: {Brief: {Elapsed: 5}, World}, campaign: {Map: {Explored: [-32_000, 101_000], Markers: []}},
     sounds: {Played: ['zombie.step:zombie-1'], Started: 1}};
   change?.(row, World);
@@ -2284,6 +2284,12 @@ test('LanRecords_LongFile_ReadsEachLineOnceFromTheMark', t => {
   peer.write(...Array.from({length: 400}, (_, index) => frameAt(10 + index, true, {text: '\u00e4\u6800'.repeat(9000)})));
   const times = [...lan.helpers.recordsFrom(peer, mark)].map(row => row.survivors.Brief.Elapsed);
   assert.deepEqual(times, Array.from({length: 400}, (_, index) => 10 + index));
+});
+
+test('StruckAt_StandIn_HitsOnlyWhoStandsBeforeIt', () => {
+  const {struckAt} = headless.helpers;
+  for (const gap of [1, 900, 1400]) assert.equal(struckAt(gap, 1400), true, gap + ' is hit');
+  for (const gap of [-40, 0, 1401]) assert.equal(struckAt(gap, 1400), false, gap + ' is missed');
 });
 
 test('CampaignDrivers_Waits_AreBoundedByState', () => {

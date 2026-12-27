@@ -4374,6 +4374,23 @@ async function eightPeople(state, peer, content, count) {
   while (reading(peer).world.People.length < count) await recruitOne(state, peer, content);
 }
 
+// The stand-in looks east, to the camp, and strikes only what stands there within its reach.
+const struckAt = (gap, reach) => gap > 0 && gap <= reach;
+
+// On a busy computer the key goes up late, and the survivor walks past its place. It walks again until it stands right.
+async function standBefore(state, peer, enemy, reach) {
+  const ended = () => (settledRead(() => audit(peer))?.Outcome.DefeatAt ?? null) !== null;
+  let gap = null;
+  for (let tries = 0; tries < 6; tries++) {
+    const {X} = reading(peer).world.Actors.find(actor => actor.Id === enemy);
+    const {brief} = await walk(state, peer, X + 900, 'the stand-in', ended);
+    if (ended()) return;
+    gap = brief.Survivor.X - X;
+    if (struckAt(gap, reach)) return;
+  }
+  throw new Error('CAMPAIGN_STAND_IN the survivor stands ' + gap + ' from ' + enemy);
+}
+
 async function lastDeath(state) {
   const {peer} = await enterCampaign(state, 'solo', 'camp');
   const content = campaignContent(state.root);
@@ -4392,10 +4409,7 @@ async function lastDeath(state) {
       throw new Error('CAMPAIGN_DEFEAT_LIVES ' + living + ' left');
     }
     const {Id} = reading(peer).brief.Survivor;
-    const enemy = reading(peer).world.Actors.find(actor => actor.Id === 'fixture.camp.melee');
-    // The stand-in looks east, to the camp.
-    await walk(state, peer, enemy.X + 900, 'the stand-in', () => (settledRead(() => audit(peer))?.Outcome.DefeatAt
-      ?? null) !== null);
+    await standBefore(state, peer, 'fixture.camp.melee', club.reachUnits * SubunitsPerUnit);
     let blows = 0;
     const alive = () => audit(peer).People.some(person => person.Id === Id);
     while (alive()) {
@@ -4836,7 +4850,7 @@ module.exports = {
     campaignEvidence, reachWith, armySpan, marksOf, keptOf, threatRows, portalBox, nextRoles, readySide, purseOf,
     rallyCommand, readyPrompt, pressRally, depositMoney, atRally, strikeSite, fallbackRows, guardTrails, returnRows, settle,
     calledBy, lastWear, allSteps, setKeys, resetRow, leaveFrom, clickOn, leaveByCard, clearForMain, endRows, outcomeCues,
-    stepToEnd, requireLost, ownStateOf, respawnByKeys, recruitOne, menuCodes, MapKey,
+    struckAt, stepToEnd, requireLost, ownStateOf, respawnByKeys, recruitOne, menuCodes, MapKey,
     continueRun, siteOf, rallyOf, sendTerms, ownPeople, textsOf, placeRow, placeSpan},
   rules, judges, plantsRefilled, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
   stashKept, contactLimits, warriorsHold, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, longestWait, farSteps, followSteps, carcassLayer, atDawn,

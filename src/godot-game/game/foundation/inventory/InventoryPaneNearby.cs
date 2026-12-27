@@ -97,7 +97,7 @@ internal sealed class InventoryPaneNearby
         _gateway.RequireThread();
         if (ShowingTargetList())
         {
-            DrawNearbyChoices(parent: parent, targets: _external.Nearby);
+            DrawNearbyChoices(parent: parent, targets: _external.Offered);
             return;
         }
 
@@ -110,13 +110,13 @@ internal sealed class InventoryPaneNearby
             string label = _owner.PaneTarget.TargetLabel(target: target);
             Button current = DrawTarget(parent: parent, label: label, heading: heading,
                     limit: Math.Min(val1: limit - heading.X, val2: TargetLimit));
-            current.Disabled = _external.NearbyCount <= 1 || _external.ExternalPending;
+            current.Disabled = _external.OfferedCount <= 1 || _external.ExternalPending;
             current.TooltipText = current.Disabled ? label : label + ". Choose another inventory.";
             _external.NearbyFocus = current;
             return;
         }
 
-        string empty = _owner.Own is null ? "Opening inventories…" : _external.NearbyCount == 0
+        string empty = _owner.Own is null ? "Opening inventories…" : _external.OfferedCount == 0
                 ? "No nearby inventories.\nMove closer to a reachable stash, survivor or loot."
                 : "Opening inventory…";
         _layout.Message(parent: parent, text: empty,
@@ -189,7 +189,7 @@ internal sealed class InventoryPaneNearby
 
     private bool ShowingTargetList()
     {
-        return !_external.ExternalPending && !_external.Selecting.HasValue && !_external.Nearby.IsEmpty
+        return !_external.ExternalPending && !_external.Selecting.HasValue && !_external.Offered.IsEmpty
                 && (_external.ShowNearbyChoices || _owner.External is null);
     }
 

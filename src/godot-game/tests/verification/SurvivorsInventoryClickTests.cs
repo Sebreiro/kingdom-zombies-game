@@ -6,6 +6,7 @@ using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
+using KingdomZombies.Foundation;
 using KingdomZombies.Foundation.Inventory;
 using Shouldly;
 using Xunit;
@@ -171,6 +172,57 @@ public sealed class SurvivorsInventoryClickTests
         Submit(session: session, sequence: 2, command: drop).ShouldBe(expected: "Applied");
         session.Inventory.Find(itemId: knife.Id).ShouldNotBeNull().Location.ShouldBeOfType<Ground>()
                 .PileId.ShouldBe(expected: PileId);
+    }
+
+    /// <summary>
+    /// A dragged item that the survivor carries can be released over the ground, and then it is dropped there. A part
+    /// of a stack and an item of the nearby pane cannot.
+    /// </summary>
+    [Fact]
+    public void Ground_DraggedOwnItem_IsDropped()
+    {
+        FoundationSession session = SurvivorsMeleeTests.Start();
+        (InventoryItem bag, InventoryItem knife) = Carried(session: session, id: "IT-03");
+        InventoryModelItem item = Read(session: session, id: knife.Id, grid: bag.Id);
+        var workspace = new Model();
+        workspace.Show(external: false);
+        workspace.CheckGround().ShouldBeNull();
+        workspace.Begin(item: item, external: false, token: 0, split: false).ShouldBeTrue();
+        InventoryModelCommand drop = workspace.Release(placement: workspace.CheckGround().ShouldNotBeNull())
+                .ShouldNotBeNull();
+        workspace.Drag.ShouldBeNull();
+        Submit(session: session, sequence: 1, command: drop).ShouldBe(expected: "Applied");
+        session.Inventory.Find(itemId: knife.Id).ShouldNotBeNull().Location.ShouldBeOfType<Ground>();
+
+        workspace.Begin(item: item, external: true, token: 3, split: false).ShouldBeTrue();
+        workspace.CheckGround().ShouldBeNull();
+        workspace.Cancel();
+        workspace.Begin(item: Item(), external: false, token: 0, split: true).ShouldBeTrue();
+        workspace.CheckGround().ShouldBeNull();
+        workspace.Amount(text: "1").ShouldBeTrue();
+        workspace.CheckGround().ShouldBeNull();
+    }
+
+    /// <summary>
+    /// The own inventory shows a nearby one while loot is in reach. The stash or a survivor beside the player does not
+    /// open with it, only with Interact.
+    /// </summary>
+    [Fact]
+    public void Nearby_LootInReach_OpensWithTheOwnInventory()
+    {
+        (string kind, string id)[] others = [("Stash", "stash"), ("Npc", "survivor-02")];
+        InventoryInputRules.ShowsNearby(command: InputWorkspaceCommand.Interact, nearby: []).ShouldBeTrue();
+        InventoryInputRules.ShowsNearby(command: InputWorkspaceCommand.Inventory, nearby: []).ShouldBeFalse();
+        InventoryInputRules.ShowsNearby(command: InputWorkspaceCommand.Inventory, nearby: others).ShouldBeFalse();
+        foreach (string kind in new[] { "Pile", "Corpse" })
+        {
+            InventoryInputRules.ShowsNearby(command: InputWorkspaceCommand.Inventory, nearby: [.. others, (kind, "x")])
+                    .ShouldBeTrue();
+            InventoryInputRules.Offered(loot: true, nearby: [.. others, (kind, "x")]).ShouldBe(
+                    expected: [(kind, "x")]);
+            InventoryInputRules.Offered(loot: false, nearby: [.. others, (kind, "x")]).ShouldBe(
+                    expected: [.. others, (kind, "x")]);
+        }
     }
 
     private static InventoryModelItem Item(int? storage = null, bool food = false, string slot = "")
