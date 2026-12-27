@@ -122,9 +122,9 @@ public sealed class CampWireTests
                 .ShouldBe(expected: "InvalidAction");
         string hello = Encoding.UTF8.GetString(bytes: FoundationProtocol.Encode(envelope: new FoundationEnvelope(
                 kind: "hello", playerId: "peer", label: "Guest")));
-        hello.ShouldContain(expected: "\"ProtocolVersion\":6");
-        byte[] old = Encoding.UTF8.GetBytes(s: hello.Replace(oldValue: "\"ProtocolVersion\":6",
-                newValue: "\"ProtocolVersion\":5", comparisonType: StringComparison.Ordinal));
+        hello.ShouldContain(expected: "\"ProtocolVersion\":7");
+        byte[] old = Encoding.UTF8.GetBytes(s: hello.Replace(oldValue: "\"ProtocolVersion\":7",
+                newValue: "\"ProtocolVersion\":6", comparisonType: StringComparison.Ordinal));
         Should.Throw<InvalidDataException>(actual: () => FoundationProtocol.Decode(bytes: old)).Message
                 .ShouldBe(expected: "WIRE_INCOMPATIBLE");
     }

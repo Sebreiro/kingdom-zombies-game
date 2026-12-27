@@ -14,7 +14,6 @@ internal static class RigNames
     internal const string Skid = "skid";
     internal const string Turn = "turn";
     internal const string Fidget = "fidget";
-    internal const string Death = "death";
     internal const string Gather = "gather";
     internal const string Forage = "forage";
     internal const string Carry = "carry";
@@ -53,6 +52,14 @@ internal static class RigNames
     internal const double CloseSeconds = 0.4;
     internal const double AimLimitDegrees = 90;
     internal const double RigPixelsPerUnit = 128;
+
+    /// <summary>
+    /// The size of a pixel of the rig in the world, for the rigs and for everything they hold and drop.
+    /// </summary>
+    internal const float WorldScale = 0.125f;
+
+    /// <summary>How far a lying thing sinks into the line of the ground, in pixels of the rig.</summary>
+    internal const double Sink = 2;
 
     /// <summary>
     /// The height above the feet where an arrow leaves, in world subunits: 1.6 u, the shoulder of the standard body.

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
@@ -19,7 +18,8 @@ namespace KingdomZombies.Core.Projections;
 /// Builds detached public and private values at the current host authority boundary and hands living-control
 /// actions to <see cref="RunActionDispatch"/>. The camp values come from <see cref="CampProjections"/>, the actor
 /// and corpse rows and the private windows from <see cref="ViewProjections"/>, the item rows from
-/// <see cref="ItemProjections"/> and the living HUD from <see cref="HudProjections"/>.
+/// <see cref="ItemProjections"/>, the places of loot from <see cref="LootProjections"/> and the living HUD from
+/// <see cref="HudProjections"/>.
 /// </summary>
 internal static class RunProjections
 {
@@ -81,7 +81,7 @@ internal static class RunProjections
                 defense.Completed,
                 defense.IsWall,
             }),
-            Loot = Loot(root: root, bodies: bodies),
+            Loot = LootProjections.Loot(root: root, bodies: bodies),
             Arrows = Shots(root: root, type: ProjectileType.Arrow),
             Spits = Shots(root: root, type: ProjectileType.Spit),
             Impacts = root.Combat.Marks.Where(predicate: mark => CampaignProjections.Seen(root: root, mark: mark))
@@ -152,25 +152,6 @@ internal static class RunProjections
     {
         return RunActionDispatch.Dispatch(session: session, root: root, controller: controller, sequence: sequence,
                 kind: kind, request: request);
-    }
-
-    /// <summary>
-    /// Gets the stash, the piles and the corpses of survivors. A pile on unexplored ground has no row: it shows where
-    /// a zombie died that nobody can know.
-    /// </summary>
-    private static ImmutableArray<JsonElement> Loot(RunPublication root, HashSet<string> bodies)
-    {
-        return [.. root.World.Anchors.Where(predicate: anchor => anchor.Kind == WorldAccess.Stash
-                || root.Loot.Targets.TryGetValue(key: anchor.Id, value: out LootTarget? target)
-                        && target.Anchor == anchor && !bodies.Contains(item: anchor.Id)
-                        && !CampaignProjections.HiddenLoot(root: root, id: anchor.Id))
-                .Select(selector: anchor => JsonSerializer.SerializeToElement(value: new
-                {
-                    anchor.Id,
-                    anchor.Contact.X,
-                    anchor.Contact.Y,
-                    Kind = anchor.Kind.ToString(),
-                }))];
     }
 
     /// <summary>Gets the flying arrows, or the flying spits, that everybody may see.</summary>

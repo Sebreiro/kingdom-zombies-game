@@ -20,6 +20,10 @@ internal static class RunExternalAccess
                 && StringComparer.Ordinal.Equals(x: participant.Actor.PlayerId, y: lease.PlayerId));
     }
 
+    /// <summary>
+    /// Gets what is in reach. The corpses are the last ones: after an attack there can be more of them than a page
+    /// holds, and what somebody has just dropped must not lie behind them.
+    /// </summary>
     internal static ImmutableArray<ExternalAccessTarget> Nearby(RunPublication current,
             FoundationParticipantState participant)
     {
@@ -31,7 +35,8 @@ internal static class RunExternalAccess
                 ReachRecruit(current: current, actor: actor, id: survivor.Id)).Select(selector: survivor =>
                         new ExternalAccessTarget(kind: WorldAccess.Npc, id: survivor.Id));
         return [.. anchored.Concat(second: recruits)
-                .OrderBy(keySelector: target => target.Kind)
+                .OrderBy(keySelector: target => target.Kind == WorldAccess.Corpse)
+                .ThenBy(keySelector: target => target.Kind)
                 .ThenBy(keySelector: target => target.Id, comparer: StringComparer.Ordinal)];
     }
 

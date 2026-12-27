@@ -14,7 +14,6 @@ internal static class RigSamples
     internal const double RunStride = 3.4;
     internal const double BackStride = 1.4;
     internal const double Release = RigNames.ReleaseHeightSubunits;
-    internal const double Collapse = 700;
 
     internal static readonly EquipmentProjectionLayer Bow = Layer(slot: "left", item: "IT-07");
     internal static readonly EquipmentProjectionLayer Arrows = Layer(slot: "right", item: "IT-02");
@@ -35,7 +34,6 @@ internal static class RigSamples
             PackBack = 0.24,
             Digs = [0.5, 1.2],
             Offset = offset,
-            CollapseMilliseconds = Collapse,
         };
     }
 

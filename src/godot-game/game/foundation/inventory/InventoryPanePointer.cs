@@ -28,6 +28,7 @@ internal sealed class InventoryPanePointer
         _layout = layout;
         _send = send;
         _bags = bags;
+        _ground = new InventoryPaneGround(owner: owner, gateway: gateway, model: model, layout: layout);
     }
 
     /// <summary>Gets the last left or right item press and the branch it took, for read-only observation.</summary>
@@ -136,6 +137,7 @@ internal sealed class InventoryPanePointer
         }
 
         _preview.QueueRedraw();
+        _ground.Show(point: point);
         MarkSlots(point: point);
     }
 
@@ -147,6 +149,7 @@ internal sealed class InventoryPanePointer
         _press = null;
         _externalDestination = false;
         PaintSlots(item: null);
+        _ground.Hide();
         _layout.Retire(node: _preview);
         _preview = null;
         _previewGlyph = null;
@@ -231,6 +234,7 @@ internal sealed class InventoryPanePointer
             _send.ReportAction(text: InventoryPaneSend.Copy(reason: placement.Reason), nearby: _externalDestination);
         }
 
+        _ground.Hide();
         _layout.Retire(node: _preview);
         _preview = null;
         _previewGlyph = null;
@@ -279,6 +283,7 @@ internal sealed class InventoryPanePointer
     private readonly InventoryPaneLayout _layout;
     private readonly InventoryPaneSend _send;
     private readonly InventoryPaneBags _bags;
+    private readonly InventoryPaneGround _ground;
     private readonly List<InventoryPaneTargetRegion> _targets = [];
     private ColorRect? _preview;
     private Label? _previewGlyph;
@@ -411,6 +416,12 @@ internal sealed class InventoryPanePointer
     private (InventoryModelPlacement placement, Vector2 origin) PlacementAt(Vector2 point)
     {
         _gateway.RequireThread();
+        if (_ground.Placement(point: point) is { } ground)
+        {
+            _externalDestination = false;
+            return (ground, point);
+        }
+
         InventoryPaneTargetRegion? target = _targets.LastOrDefault(
                 predicate: region => Hits(region: region, point: point));
         _externalDestination = target?.Token > 0;

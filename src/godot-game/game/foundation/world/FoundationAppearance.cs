@@ -26,6 +26,7 @@ internal sealed class FoundationAppearance : IDisposable
         _root.GetParent().RemoveChild(node: _root);
         _root.QueueFree();
         _stuck.Dispose();
+        _ground.Dispose();
         _camp.Dispose();
         _assets.Dispose();
     }
@@ -37,6 +38,7 @@ internal sealed class FoundationAppearance : IDisposable
         _assets = new FoundationAppearanceAssets(gateway: gateway);
         _assets.Rigs.LoadAll();
         _stuck = new FoundationStuckArrows(world: world, gateway: gateway);
+        _ground = new FoundationGroundItems(world: world, gateway: gateway, rigs: _assets.Rigs);
         _root = new Node2D { Name = "RunAppearance", ZIndex = ActorsZ };
         world.AddChild(node: _root);
         _crowd = new FoundationAppearanceCrowd(root: _root, gateway: gateway, assets: _assets, beats: Beats);
@@ -94,6 +96,8 @@ internal sealed class FoundationAppearance : IDisposable
         _crowd.Project(frame: frame, own: local, aim: aim, works: _works, prey: _prey);
         ProjectArrows(frame: frame);
         _stuck.Project(frame: frame, world: readback.World);
+        _ground.Project(frame: frame, world: readback.World, revision: readback.Roster.Revision,
+                camera: _crowd.Camera(frame: frame));
     }
 
     /// <summary>The layer of the characters in <c>content/world/map.json</c>.</summary>
@@ -112,6 +116,7 @@ internal sealed class FoundationAppearance : IDisposable
     private readonly FoundationCampWorld _camp;
     private readonly AppearanceTimeline _timeline = new();
     private readonly FoundationStuckArrows _stuck;
+    private readonly FoundationGroundItems _ground;
     private ImmutableDictionary<string, (double x, double y)> _prey = [];
     private bool _campSeen;
     private readonly AppearanceAuthority _authority = new();

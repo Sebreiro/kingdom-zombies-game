@@ -1262,3 +1262,14 @@ Requested by the creator. It changes how the player gives commands, and one item
 - **Safety.** A field can be cleared. The page names every action without a button, and "Reset to defaults" restores all of them. The menu always opens with Escape, so the page can always be reached. This is how section 13.2's "Rebinding cannot make an essential action permanently inaccessible" is met.
 - **Saving.** The controls are saved at once on this computer in their own file, separate from saves and from the host. A missing or damaged file gives the defaults.
 - **Hints.** The texts on the screen that name a key show the current one.
+
+### 17.12 Falling bodies and dropped items (2026-12-27, quick 261227-r4g)
+
+Requested by the creator. It changes how death and dropped items look, and how the own inventory opens beside loot. It changes no combat rule and no save. The network data get one new field.
+
+- **Falling bodies.** Every character that dies falls as a body without strength: players, survivors with any job and zombies of every kind. The joints bend only as far as a body can. The blow or the arrow pushes it, its last movement carries it on, and someone who dies of weakness sinks down. Animals keep their own way of dying.
+- **Held items.** What the dead character held in its hands falls out of them on its own and lies beside the body. It stays part of what the corpse holds (section 5.4) and disappears from the ground when somebody takes it from the corpse.
+- **Dropped items.** An item that a survivor drops falls from the height of a hand and lies on the ground. Everybody sees the items that lie openly in a loot pile, up to 24 of one pile, but not their number, their condition or what is inside a bag. The meat of a dead animal has no picture of its own, because the animal lies there.
+- **Coming to rest.** Bodies and items meet only the ground, never each other or a character. After a few seconds, at most about four after the first touch of the ground, they stop for good. Nothing moves them after that, with one exception: when somebody takes its backpack or puts one on it, the body falls once more from where it lies, without a push. Nothing rests above the ground. Somebody who comes later sees them already lying there.
+- **Dropping.** The right-click menu keeps "Drop". While the player drags a whole carried item, the inventory also shows the field "Drop on the ground" in its bottom row. This is the confirmed world-drop target of section 13.2: a release anywhere else outside the grids still changes nothing.
+- **Picking up.** A loot pile opens like a corpse, with Interact. When the own inventory opens while a corpse or a loot pile is in reach, it now also shows the third panel, so what lies on the ground can be taken there too. The panel then offers only corpses and loot piles. The stash and other survivors still open only with Interact.

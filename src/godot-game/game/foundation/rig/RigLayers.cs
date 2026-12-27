@@ -16,10 +16,12 @@ internal sealed class RigLayers
     /// <summary>The colour that darkens a worn layer whose item is broken.</summary>
     internal static readonly Color BrokenTint = new(r: 0.55f, g: 0.5f, b: 0.5f);
 
-    internal RigLayers(Node2D rig, MainThreadGateway gateway)
+    internal RigLayers(Node2D rig, MainThreadGateway gateway,
+            IReadOnlyDictionary<string, ImmutableArray<(double x, double y)>> outlines)
     {
         gateway.RequireThread();
         _gateway = gateway;
+        _outlines = outlines;
         foreach (Node child in rig.GetNode<Node2D>(path: "Art").GetChildren())
         {
             if (child is Polygon2D layer && layer.HasMeta(name: "slot"))
@@ -42,8 +44,18 @@ internal sealed class RigLayers
             }
         }
 
-        _drops = new RigDrops(rig: rig, gateway: gateway);
+        _left = new RigDrops(rig: rig, gateway: gateway, side: "Back", outlines: outlines);
+        _right = new RigDrops(rig: rig, gateway: gateway, side: "Front", outlines: outlines);
     }
+
+    /// <summary>Gets whether nothing falls any more out of the hands of the dead.</summary>
+    internal bool Stopped => _left.Stopped && _right.Stopped;
+
+    /// <summary>Gets where the things of the left and of the right hand lie.</summary>
+    internal (RigPlace? left, RigPlace? right) Places => (_left.Place, _right.Place);
+
+    /// <summary>Gets the pack that hangs on the back, or null without one.</summary>
+    internal string? Pack => Held(slot: BackSlot) is null ? null : _worn[BackSlot];
 
     /// <summary>Puts on what the actor wears; a broken piece is darker. What the hands hold can be put away.</summary>
     internal void Wear(ImmutableArray<EquipmentProjectionLayer> layers, bool crowned)
@@ -78,8 +90,8 @@ internal sealed class RigLayers
     internal void Show(RigFrame frame)
     {
         _gateway.RequireThread();
-        string? pack = _worn.GetValueOrDefault(key: "backpack");
-        Put(slot: "backpack", item: frame.PackFront ? null : pack);
+        string? pack = _worn.GetValueOrDefault(key: BackSlot);
+        Put(slot: BackSlot, item: frame.PackFront ? null : pack);
         Put(slot: PackFront, item: frame.PackFront ? pack : null);
         Put(slot: "left", item: frame.HideLeft ? null : _worn.GetValueOrDefault(key: "left"));
         Put(slot: "right", item: frame.HideRight ? frame.Food : _worn.GetValueOrDefault(key: "right"));
@@ -87,23 +99,45 @@ internal sealed class RigLayers
         Put(slot: "left-arrow", item: frame.LeftArrow ? Arrow : null);
         Put(slot: "right-arrow", item: frame.RightArrow ? Arrow : null);
         Put(slot: Expression, item: frame.Expression);
-        if (frame.Drop > 0)
-        {
-            _drops.Fall(held: Held(slot: "left"), left: true, progress: frame.Drop);
-            _drops.Fall(held: Held(slot: "right"), left: false, progress: frame.Drop);
-        }
+    }
+
+    /// <summary>Lets go what the hands of a dead body hold, and moves what already falls on by some seconds.</summary>
+    internal void Drop(RigFall fall, double seconds)
+    {
+        _gateway.RequireThread();
+        Drop(drops: _left, slot: "left", fall: fall, seconds: seconds);
+        Drop(drops: _right, slot: "right", fall: fall, seconds: seconds);
+    }
+
+    /// <summary>Gets the corners of the pack on the back, in the space of the rig; none without a pack.</summary>
+    internal ImmutableArray<(double x, double y)> PackCorners()
+    {
+        _gateway.RequireThread();
+        return Held(slot: BackSlot) is [{ } layer, ..]
+                ? _outlines.GetValueOrDefault(key: layer.Name.ToString(), defaultValue: []) : [];
     }
 
     private const string Arrow = "IT-02";
     private const string Expression = "expression";
+    private const string BackSlot = "backpack";
     private const string PackFront = "backpack-front";
 
     private readonly MainThreadGateway _gateway;
-    private readonly RigDrops _drops;
+    private readonly IReadOnlyDictionary<string, ImmutableArray<(double x, double y)>> _outlines;
+    private readonly RigDrops _left;
+    private readonly RigDrops _right;
     private readonly Dictionary<string, Dictionary<string, List<Polygon2D>>> _slots =
             new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<string, string> _worn = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<string, string> _shown = new(comparer: StringComparer.Ordinal);
+
+    private void Drop(RigDrops drops, string slot, RigFall fall, double seconds)
+    {
+        _gateway.RequireThread();
+        drops.Advance(seconds: seconds);
+        List<Polygon2D>? held = Held(slot: slot);
+        drops.Follow(item: held is null ? null : _worn[slot], layers: held, fall: fall);
+    }
 
     private List<Polygon2D>? Held(string slot)
     {

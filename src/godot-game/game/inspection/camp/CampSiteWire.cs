@@ -11,25 +11,18 @@ using static KingdomZombies.Inspection.Camp.CampJson;
 namespace KingdomZombies.Inspection.Camp;
 
 /// <summary>
-/// Gives the camp rows of a building sample what the host sends for its buildings: the clock, the real health and work
-/// of every building, the store and the bench of the shown one, and the offers for a player at that building. The
+/// Gives the camp rows of a building sample what the host sends for its buildings: the real health and work of every
+/// building, the store and the bench of the shown one, and the offers for a player at that building. The
 /// statuses follow the order of the checks of the host, with the money as the last check. <see cref="CampJobWire"/>
 /// makes the camp first and checks the finished rows as a guest does.
 /// </summary>
 internal static class CampSiteWire
 {
-    /// <summary>Puts the clock and the numbers of the buildings into the world of the camp.</summary>
+    /// <summary>Puts the numbers of the buildings into the world of the camp.</summary>
     internal static JsonElement World(CampSiteSample sample, JsonElement world)
     {
         JsonNode root = JsonSerializer.SerializeToNode(value: world)
                 ?? throw new InvalidDataException(message: "World");
-        root["Clock"] = JsonSerializer.SerializeToNode(value: new
-        {
-            Day = 1,
-            Night = Same(left: sample.Camp.Time, right: CampJobSample.Night),
-            PhaseStartedAt = 0,
-            PhaseEndsAt = (long?)null,
-        });
         foreach (JsonObject row in Rows(root: root, key: "Sites"))
         {
             WriteSite(sample: sample, row: row);

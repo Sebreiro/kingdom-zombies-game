@@ -160,6 +160,16 @@ internal sealed class FoundationInventoryInteraction
                 destination: location, container: null, token: token));
     }
 
+    /// <summary>
+    /// Gets what a release over the ground does. Only a whole item that the survivor carries can be dropped there; for
+    /// anything else there is no ground to release it on.
+    /// </summary>
+    internal InventoryModelPlacement? CheckGround()
+    {
+        return Drag is { ChoosingAmount: false, External: false, Amount: null } drag
+                ? new InventoryModelPlacement(reason: "Ready", action: InventoryRequests.Drop(item: drag.Item)) : null;
+    }
+
     internal InventoryModelCommand? Release(InventoryModelPlacement placement)
     {
         if (Drag?.ChoosingAmount == true)

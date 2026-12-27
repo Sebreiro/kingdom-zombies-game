@@ -10283,6 +10283,22 @@ metadata/length_death = 1
 metadata/length_flinch = 0.1
 metadata/length_tired = 0.1
 metadata/length_lean = 0.1
+metadata/flesh_Hips = PackedFloat32Array(-1.38, 3, 15.18)
+metadata/flesh_Spine = PackedFloat32Array(0.46, 0, 13.34)
+metadata/flesh_Chest = PackedFloat32Array(0, -2, 17.02, 0, -20, 13.34)
+metadata/flesh_Head = PackedFloat32Array(-4, -15, 16.5)
+metadata/flesh_ArmFrontUpper = PackedFloat32Array(0, 0, 8.1)
+metadata/flesh_ArmFrontLower = PackedFloat32Array(0, 0, 5.85)
+metadata/flesh_HandFront = PackedFloat32Array(0, 0, 3.6, 0.9487, 9.4868, 7.5895, 0.9487, 18.025, 3.3204)
+metadata/flesh_LegFrontUpper = PackedFloat32Array(-0.9, 4, 12.6)
+metadata/flesh_LegFrontLower = PackedFloat32Array(0, 0, 8.1, -1.8, 18, 8.1)
+metadata/flesh_FootFront = PackedFloat32Array(0, 0, 4.5, -7, 10, 0, 24.6658, 10, 0, 24.6658, 5, 0)
+metadata/flesh_ArmBackUpper = PackedFloat32Array(0, 0, 8.1)
+metadata/flesh_ArmBackLower = PackedFloat32Array(0, 0, 5.85)
+metadata/flesh_HandBack = PackedFloat32Array(0, 0, 3.6, 0.9487, 9.4868, 7.5895, 0.9487, 18.025, 3.3204)
+metadata/flesh_LegBackUpper = PackedFloat32Array(-0.9, 4, 12.6)
+metadata/flesh_LegBackLower = PackedFloat32Array(0, 0, 8.1, -1.8, 18, 8.1)
+metadata/flesh_FootBack = PackedFloat32Array(0, 0, 4.5, -7, 10, 0, 24.6658, 10, 0, 24.6658, 5, 0)
 
 [node name="Skeleton" type="Skeleton2D" parent="."]
 

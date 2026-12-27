@@ -199,6 +199,24 @@ test('each body has the clips and the animation tree inputs the game drives', ()
   }
 });
 
+test('each body tells how thick it is around its bones, and its feet stand on the ground', () => {
+  for (const {id, J} of motion) {
+    const scene = built.files.get(id + '.tscn');
+    const spots = Object.fromEntries([...scene.matchAll(
+      /^metadata\/flesh_(\w+) = PackedFloat32Array\(([-0-9., ]+)\)$/gm)]
+      .map(([, bone, values]) => [bone, values.split(', ').map(Number)]));
+    assert.deepEqual(Object.keys(spots).sort(), ['ArmBackLower', 'ArmBackUpper', 'ArmFrontLower', 'ArmFrontUpper',
+      'Chest', 'FootBack', 'FootFront', 'HandBack', 'HandFront', 'Head', 'Hips', 'LegBackLower', 'LegBackUpper',
+      'LegFrontLower', 'LegFrontUpper', 'Spine'], id);
+    for (const [bone, values] of Object.entries(spots)) {
+      assert.ok(values.length % 3 === 0 && values.every((value, index) => index % 3 < 2 || value >= 0),
+        id + ' ' + bone);
+    }
+    const lowest = Math.max(...spots.FootFront.filter((_, index) => index % 3 === 1));
+    assert.ok(Math.abs(lowest + J.ankle[1]) < 0.01, 'the sole is on the ground ' + id);
+  }
+});
+
 test('a planted foot stays where it is and no foot goes into the ground', () => {
   for (const {id, J, solver, clips, gaits} of motion) {
     const [heel, toe] = sole(J, solver.scale);

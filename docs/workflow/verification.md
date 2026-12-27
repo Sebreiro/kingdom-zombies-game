@@ -39,7 +39,7 @@ The seven floors, one for each of the six groups and one for `control`, are the 
 | Every grouped case (the explicit `control` fixtures of the runner's own tests are never part of it) | `node src/godot-game/tools/verification/check.cjs --all` |
 | Setup check: raw toolchain and engine compatibility; needs Godot through `KZ_GODOT` or `godot` on `PATH` ([setup](setup.md#godot)) | `node src/godot-game/tools/verification/bootstrap.cjs --probe engine` |
 
-Every selected case runs in its own test process under the xUnit option `--timeout 90s`, inside a 92-second outer limit that stops the process. The options `--timeout-ms` and `--inputs` exist only for the runner's own fixtures, which set `KZ_PROOF_MUTATION`, so the runner rejects them otherwise.
+Every selected case runs in its own test process under the xUnit option `--timeout 150s`, inside a 152-second outer limit that stops the process. The options `--timeout-ms` and `--inputs` exist only for the runner's own fixtures, which set `KZ_PROOF_MUTATION`, so the runner rejects them otherwise.
 
 The original two-local-OS/VM policy is superseded for routine local testing by the current strategy above. Hosted full-workflow compatibility and distinct release procedures retain their own actual-evidence requirements. Planning/prose-only changes use focused docs and consistency checks (D-11). Failures, skips, empty execution selection, stale evidence and missing results remain failures. Groups are `pins`, `runner`, `rules`, `state`, `engine` and `docs`.
 

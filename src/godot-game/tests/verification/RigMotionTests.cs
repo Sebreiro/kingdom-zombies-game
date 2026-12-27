@@ -96,26 +96,17 @@ public sealed class RigMotionTests
         rest[^1].IdleBlend.ShouldBe(expected: 0);
     }
 
-    /// <summary>
-    /// An exhausted runner that stops and starts again rises and sinks smoothly, and one that dies does not straighten
-    /// up before it falls.
-    /// </summary>
+    /// <summary>An exhausted runner that stops and starts again rises and sinks smoothly.</summary>
     [Fact]
     public void Fatigue_NeverJerksUpright()
     {
-        RigMotion motion = Motion();
-        List<RigFrame> frames = Play(motion: motion, from: 0, until: 4400, step: 10, actor: time =>
+        List<RigFrame> frames = Play(motion: Motion(), from: 0, until: 4400, step: 10, actor: time =>
                 Actor(movement: time % 3000 < 1500 ? "faster" : "idle", stamina: 0,
                         x: 4 * ((time / 3000 * 1500) + Math.Min(val1: time % 3000, val2: 1500))));
         frames.Zip(second: frames.Skip(count: 1)).ShouldAllBe(elementPredicate: pair =>
                 Math.Abs(value: pair.Second.Tired - pair.First.Tired) < 0.11);
         frames[290].Tired.ShouldBe(expected: 0, customMessage: "a rested pose of its own while it stands");
         frames[^1].Tired.ShouldBeGreaterThan(expected: 0.95);
-        List<RigFrame> fall = Play(motion: motion, from: 4410, until: 4700, step: 10,
-                actor: _ => Actor(x: 11_600, diedAt: 4405));
-        fall.Prepend(element: frames[^1]).Zip(second: fall).ShouldAllBe(elementPredicate: pair =>
-                Math.Abs(value: pair.Second.Tired - pair.First.Tired) < 0.25);
-        fall[^1].Tired.ShouldBe(expected: 0);
     }
 
     /// <summary>
@@ -286,35 +277,31 @@ public sealed class RigMotionTests
     }
 
     /// <summary>
-    /// A dying actor goes down from whatever it did, over the collapse time; what it held falls to the ground, and it
-    /// makes no sound of its own.
+    /// From the moment of death no clip moves the actor any more: the physics takes the body. The face shows the pain
+    /// before the eyes close, and the body makes no sound of its own.
     /// </summary>
     [Fact]
-    public void Death_FallsFromTheLastPose()
+    public void Death_LeavesTheBodyToThePhysics()
     {
         RigMotion motion = Motion();
-        _ = Play(motion: motion, from: 0, until: 990, step: 10, actor: time => Actor(movement: "walk", x: 3.0 * time));
+        List<RigFrame> alive = Play(motion: motion, from: 0, until: 990, step: 10,
+                actor: time => Actor(movement: "walk", x: 3.0 * time));
         List<RigFrame> fall = Play(motion: motion, from: 1000, until: 2000, step: 10,
                 actor: _ => Actor(x: 2970, diedAt: 995));
-        fall[0].FullMix.ShouldBeInRange(from: 0.05, to: 0.3);
-        fall[15].FullMix.ShouldBe(expected: 1);
-        fall[35].ActSeek.ShouldBe(expected: 355 / Collapse, tolerance: 0.001);
-        (fall[20].Drop, fall[^1].Drop, fall[^1].ActSeek).ShouldBe(expected: (0, 1, 1));
-        fall.ShouldAllBe(elementPredicate: frame => frame.Act == RigNames.Death && frame.Beats.IsEmpty);
+        alive.ShouldAllBe(elementPredicate: frame => !frame.Dead);
+        fall.ShouldAllBe(elementPredicate: frame => frame.Dead && frame.Beats.IsEmpty);
+        fall.Sum(selector: frame => frame.Delta).ShouldBe(expected: 1.01, tolerance: 0.001);
+        fall[0].Expression.ShouldBe(expected: RigNames.Pain);
         fall[^1].Expression.ShouldBe(expected: RigNames.Blink);
-        fall.FindIndex(match: frame => frame.Rests).ShouldBe(expected: 70, customMessage: "nothing moves any more");
-        fall[69].Drop.ShouldBe(expected: 1);
     }
 
-    /// <summary>A body that was dead before it was first seen lies there at once.</summary>
+    /// <summary>A body that was dead before it was first seen has its eyes closed at once and works no more.</summary>
     [Fact]
-    public void Death_SeenLate_LiesThere()
+    public void Death_SeenLate_HasClosedEyes()
     {
         RigFrame frame = Motion().Advance(subject: Actor(diedAt: 1000), elapsed: 9000, cursor: null, work: "Build");
-        (frame.Act, frame.ActSeek, frame.FullMix, frame.Drop).ShouldBe(expected: (RigNames.Death, 1, 1, 1));
+        (frame.Dead, frame.Expression).ShouldBe(expected: (true, RigNames.Blink));
         frame.Tool.ShouldBeNull();
-        frame.Rests.ShouldBeTrue();
-        Motion().Advance(subject: Actor(), elapsed: 9000, cursor: null, work: null).Rests.ShouldBeFalse();
     }
 
     /// <summary>The same snapshots always give the same poses.</summary>

@@ -41,7 +41,8 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
         _assets = assets;
         _beats = beats;
         _cast = new AppearanceCast<FoundationActorArt>(create: Create, fall: (art, corpse) =>
-                art.Rename(name: FoundationActorNode.Name(actorId: corpse.Id)), retire: Retire);
+                art.Die(name: FoundationActorNode.Name(actorId: corpse.Id), corpse: corpse, frame: _frame),
+                retire: Retire);
         _steps = new CrowdSteps(facts: subject => assets.Facts(body: subject.Body,
                 node: FoundationActorNode.Name(actorId: subject.Id)));
     }
@@ -57,6 +58,7 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
             IReadOnlyDictionary<string, string> works, IReadOnlyDictionary<string, (double x, double y)> prey)
     {
         _gateway.RequireThread();
+        _frame = frame;
         double camera = Camera(frame: frame);
         Build(frame: frame, own: own, camera: camera);
         var settled = new List<(EquipmentProjectionSubject Subject, FoundationActorArt Art)>();
@@ -65,7 +67,7 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
         {
             if (_cast.Find(subject: subject) is { } art)
             {
-                (art.Rests ? settled : moving).Add(item: (subject, art));
+                (art.Rest is not null ? settled : moving).Add(item: (subject, art));
             }
         }
 
@@ -88,13 +90,20 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
             art.Apply(subject: subject, elapsed: frame.Elapsed, at: at,
                     cursor: StringComparer.Ordinal.Equals(x: subject.Id, y: own) ? aim : null,
                     work: works.GetValueOrDefault(key: subject.Id),
-                    target: ArcherSight.For(archer: subject, frame: frame, prey: prey), layer: layer);
+                    target: ArcherSight.For(archer: subject, frame: frame, prey: prey), layer: layer,
+                    rest: _rests.GetValueOrDefault(key: subject.Id));
+            if (art.Rest is { } rest)
+            {
+                _rests[subject.Id] = rest;
+            }
+
             foreach (RigBeat beat in art.Beats)
             {
                 _beats.Add(actor: subject, beat: beat);
             }
         }
 
+        Forget(corpses: frame.Corpses);
         _steps.Advance(frame: frame, camera: camera, drawn: subject => _cast.Find(subject: subject) is not null,
                 beats: _beats);
         Report = new CrowdReport
@@ -107,6 +116,14 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
             Bodies = _assets.Rigs.Loaded,
             Elapsed = frame.Elapsed,
         };
+    }
+
+    /// <summary>Gets the place in the state that is in the middle of the view.</summary>
+    internal double Camera(EquipmentProjectionFrame frame)
+    {
+        _gateway.RequireThread();
+        return (WorldCamera.At(worldOffsetX: _root.GetGlobalTransformWithCanvas().Origin.X,
+                viewportWidth: _root.GetViewportRect().Size.X) * 1000 / 16) + frame.Origin;
     }
 
     /// <summary>Gets a place of the state in pixels of the world layer.</summary>
@@ -134,6 +151,28 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
     /// <summary>The rigs that wait for reuse, by body. They are outside the scene tree.</summary>
     private readonly Dictionary<string, Stack<RigActor>> _pool = new(comparer: StringComparer.Ordinal);
     private long _elapsed;
+    private EquipmentProjectionFrame _frame = new(revision: 0, elapsed: 0, origin: 0, ground: 0, actors: [],
+            corpses: [], arrows: []);
+
+    /// <summary>
+    /// How each body lies, for as long as it is in the world. Its figure goes when the player walks away, and the next
+    /// one lies in the same way.
+    /// </summary>
+    private readonly Dictionary<string, RigRest> _rests = new(comparer: StringComparer.Ordinal);
+
+    private void Forget(ImmutableArray<EquipmentProjectionSubject> corpses)
+    {
+        if (_rests.Count == 0)
+        {
+            return;
+        }
+
+        var there = corpses.Select(selector: corpse => corpse.Id).ToHashSet(comparer: StringComparer.Ordinal);
+        foreach (string id in _rests.Keys.Where(predicate: id => !there.Contains(item: id)).ToArray())
+        {
+            _ = _rests.Remove(key: id);
+        }
+    }
 
     /// <summary>
     /// Hands the figures of the dead to their bodies, gives back those that are gone or far from the camera, and builds
@@ -149,14 +188,6 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
         _cast.Follow(frame: frame, order: CrowdBudget.Order(subjects: missing, own: own, camera: camera),
                 may: made => CrowdBudget.Builds(built: made, microseconds: Time.GetTicksUsec() - start),
                 stays: subject => CrowdBudget.Keeps(x: subject.At.x, camera: camera));
-    }
-
-    /// <summary>Gets the place in the state that is in the middle of the view.</summary>
-    private double Camera(EquipmentProjectionFrame frame)
-    {
-        _gateway.RequireThread();
-        return (WorldCamera.At(worldOffsetX: _root.GetGlobalTransformWithCanvas().Origin.X,
-                viewportWidth: _root.GetViewportRect().Size.X) * 1000 / 16) + frame.Origin;
     }
 
     private FoundationActorArt Create(EquipmentProjectionSubject subject)

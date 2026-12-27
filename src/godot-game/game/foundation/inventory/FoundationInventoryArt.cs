@@ -49,7 +49,8 @@ internal sealed class FoundationInventoryArt : IDisposable
                 ?? throw new InvalidDataException(message: "INVENTORY_INTERFACE_SHEET");
         Theme = StyleTheme.Build(gateway: gateway, font: packaged.DefaultFont, sheet: sheet);
         Figure = new InventoryPaneFigure(gateway: gateway);
-        JsonElement definitions = Read(path: ItemsDocument).GetProperty(propertyName: "definitions");
+        JsonElement definitions = InventoryDocuments.Read(gateway: gateway, path: InventoryDocuments.Items)
+                .GetProperty(propertyName: "definitions");
         _names = definitions.EnumerateArray().ToDictionary(keySelector: item =>
                 item.GetProperty(propertyName: "id").GetString() ?? "", elementSelector: item =>
                         item.GetProperty(propertyName: "name").GetString() ?? "", comparer: StringComparer.Ordinal);
@@ -69,7 +70,8 @@ internal sealed class FoundationInventoryArt : IDisposable
     /// created: the HUD, the camp window and the spectator panel create the art too, and they must start without that
     /// document.
     /// </summary>
-    internal InventoryItemFacts Facts => _facts ??= InventoryItemFacts.Read(combat: Read(path: CombatDocument));
+    internal InventoryItemFacts Facts => _facts ??= InventoryItemFacts.Read(combat: InventoryDocuments.Read(
+            gateway: _gateway, path: InventoryDocuments.Combat));
 
     internal string Name(InventoryModelItem item)
     {
@@ -142,8 +144,6 @@ internal sealed class FoundationInventoryArt : IDisposable
     }
 
     private const string IconSheet = "res://assets/characters/rig/icons.svg";
-    private const string ItemsDocument = "content/config/items.json";
-    private const string CombatDocument = "content/config/combat.json";
 
     private readonly MainThreadGateway _gateway;
     private readonly Dictionary<string, string> _names;
@@ -151,8 +151,7 @@ internal sealed class FoundationInventoryArt : IDisposable
     private JsonElement? _iconTable;
     private InventoryItemFacts? _facts;
 
-    private JsonElement IconTable => _iconTable ??= Read(path: "content/animation/fits-a.json")
-            .GetProperty(propertyName: "icons");
+    private JsonElement IconTable => _iconTable ??= InventoryDocuments.Icons(gateway: _gateway);
 
     /// <summary>Gets the row of an item in the icon table, or null for an item without a picture.</summary>
     private JsonElement? Row(string definition)
@@ -182,27 +181,5 @@ internal sealed class FoundationInventoryArt : IDisposable
         }
 
         return new AtlasTexture { Atlas = texture, Region = rectangle, FilterClip = true };
-    }
-
-    private JsonElement Read(string path)
-    {
-        _gateway.RequireThread();
-        using var file = Godot.FileAccess.Open(path: "res://" + path,
-                flags: Godot.FileAccess.ModeFlags.Read);
-        ulong length = file?.GetLength() ?? 0;
-        if (file is null || length is 0 or > 1048576)
-        {
-            throw new InvalidDataException(message: "INVENTORY_METADATA " + path);
-        }
-
-        byte[] bytes = file.GetBuffer(length: checked((long)length));
-        if ((ulong)bytes.Length != length)
-        {
-            throw new InvalidDataException(message: "INVENTORY_METADATA_READ " + path);
-        }
-
-        return path is ItemsDocument or CombatDocument ? JsonSerializer.Deserialize<JsonElement>(utf8Json: bytes)
-                : DefinitionReader.Read(bytes: bytes, expectedId: Path.GetFileNameWithoutExtension(
-                        path: path));
     }
 }
