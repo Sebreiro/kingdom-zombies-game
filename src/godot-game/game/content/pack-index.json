@@ -778,8 +778,8 @@
     {
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
-      "bytes": 94872,
-      "sha256": "99e5378bd2add7a67a84554a0f0043da243ace9bb3dcb05c08b65155f420f74c",
+      "bytes": 94868,
+      "sha256": "b71b090e2983eef5a63ada28dd704cfe2ae791c91a4eb1fdf12678d9235b3386",
       "version": 1,
       "role": "runtime"
     },
@@ -1131,7 +1131,7 @@
       "id": "file.8ad5f271f27a8b5b02f4",
       "path": "tools/phase4/required-cases.json",
       "bytes": 582582,
-      "sha256": "fb52999604050ee04f51bf9b9c60da127305598699bc505195dc6c23e5fae48b",
+      "sha256": "0e8a5c75ccdb4a797a176e7de73b05bc4a87e5ba4d3811650d85b8dd9f865077",
       "version": 1,
       "role": "source-support"
     }
