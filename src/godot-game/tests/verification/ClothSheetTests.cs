@@ -313,7 +313,7 @@ public sealed class ClothSheetTests
         ClothSheet before = Hung();
         before.Pierce(at: (before.Points[^1] + before.Points[^(before.Shape.Columns + 2)]) / 2, radius: 0.06f,
                 velocity: Vector2.Zero).ShouldBeTrue();
-        for (int step = 0; step < 240; step++)
+        for (int step = 0; step < 540; step++)
         {
             before.Carry(by: new Vector2(x: 0.03f, y: 0));
             before.Step(step: Air(step: step));
@@ -328,8 +328,9 @@ public sealed class ClothSheetTests
         after.Replace(other: before);
 
         after.Points[^1].ShouldBe(expected: before.Points[^1]);
-        after.Presence(point: after.Points.Length - 1).ShouldBe(expected: before.Presence(
-                point: before.Points.Length - 1));
+        float fading = before.Presence(point: before.Points.Length - 1);
+        fading.ShouldBeInRange(from: 0.1f, to: 0.9f);
+        after.Presence(point: after.Points.Length - 1).ShouldBe(expected: fading);
         for (int column = 3; column <= before.Shape.Columns; column++)
         {
             Vector2.Distance(value1: after.Points[^column], value2: before.Points[^column]).ShouldBeLessThan(
