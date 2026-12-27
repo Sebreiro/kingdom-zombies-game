@@ -27,7 +27,7 @@ The game has cloth that hangs, waves in the wind and tears. A survivor can wear 
 | Flags | Wave to the left like the painted banners. An arrow that passes tears a hole. They fray while the main building loses health, and are new at dawn |
 | Washing line | Four pieces that people and zombies push aside, and that arrows tear |
 
-The cloth is a picture on each computer. It is not in a save or a network message, and it changes no rule. The cloak itself is an item like every other: it is saved, moved, buried and sent to guests, so the network version is 7.
+The cloth is a picture on each computer. It is not in a save or a network message, and it changes no rule. The cloak itself is an item like every other: it is saved, moved, buried and sent to guests, so the network version is 8 (`dev` has 7 since the ragdolls).
 
 ## Repaired on the way
 
@@ -49,7 +49,29 @@ An independent reviewer read the branch six times, each time only what was new:
 
 After `ce3eec46` only two time limits of the code-rule checks (U-14) and these records changed. No reviewer read these two numbers.
 
-## Checks
+These six reviews were before the join with the ragdolls.
+
+## Join with the ragdolls
+
+The creator had pull request #57 merged first, so this branch took in `dev` at `6fda4d97`:
+
+- The cloak falls with the body, settles and then lies still. It looks the same when the player comes back, and it stays on when somebody takes the backpack (U-15).
+- A dropped cloak lies on the ground with its own picture.
+- The network version is 8.
+
+An independent reviewer read the join (1 fault, 2 risks, 2 wordings; all repaired), then the repairs (1 finding in a test; repaired), then the later repairs of tests (2 small risks in one of them; repaired). The last review, of `97fd404e`, is clean. After it only these records changed.
+
+Only the cases that the join could change ran again: 125 of them.
+
+| Part | Cases | First run | After repairs |
+| --- | --- | --- | --- |
+| Without a window | 76 | 75 passed (`e4dd43f3`, `75fb02c1`, `562cb1f3`) | 76 |
+| Windows: survivors, nights, camp, LAN | 34 | 34 passed (`35293e39`, `96cba1c9`, `724077c9`, `2096a1c4`) | 34 |
+| Windows: characters and items in the inspection hub | 15 | 15 passed (`9f879d6d`, `88f835fc`) | 15 |
+
+The one failed case was `campaign.headless.archetypes`. The test was wrong at three points, not the game (U-16, U-17). It failed in `75fb02c1`, `050fe787` and `9e4cbb1a`, and passed three times in a row after the repairs (`69c81a2c`, `3ea90be2`, `562cb1f3`). The runs without a window used `3f02942c`, except `562cb1f3` with `97fd404e`; the window runs used `dc307f5e`. Between them the cloth, the cloak and the LAN text changed in the repairs of the review. So the LAN cases, the packaged game, the corpses and the crowds ran again after them (`050fe787`).
+
+## Checks before the join
 
 The whole selection ran once: 225 cases. After a repair only the failed cases ran again, as the creator asked. The runs without a window used `192a85d5`, the window runs `ce3eec46`. Between them the game code changed only in the inspection hub.
 

@@ -130,3 +130,11 @@ docs/workflow/unattended-decisions.md.
 - **Options:** a wider tolerance; the place of the first record of the strike.
 - **Chosen:** The place of the first record. The tolerance stays, so the row is as strict as before. A fast test has the numbers of the recording and failed before the repair.
 - **Follow-up:** none. The fault is older than this task and shows only when a spit both flies unseen and kills.
+
+## U-17: The row `campaign.headless.archetypes` missed an arrow and a last blow
+- **Step:** join with the ragdolls, test run
+- **Kind:** test repair
+- **Question or problem:** The row counts what a wall or a survivor lost beside an acid stain, and compares it with the arrows and blows in the records. It failed twice, each time by chance. First, `right.wall.1 lost 66 health, explained 44`: the game shows the end of an arrow for 1000 ms, and the wait after a shot of the player was one step of 1000 ms, so one arrow was in no record. Then, `survivor-24 lost 100 health, explained 81.1`: a runner struck the survivor dead at 491909 ms and died itself at 492209 ms, between two records that are 404 ms apart, so its last blow was in no record.
+- **Options:** accept a loss without a cause; shorter steps; shorter steps and the possible last blow of a zombie that died.
+- **Chosen:** The last one. A step takes at most 800 ms, and 300 ms while a stain is there. A zombie that died between two records can have struck once more, if its last strike had ended before its death, and only at what it could reach from its place in one of the two records or from where it fell. Every other loss without a cause still fails the row. The reviewer took 5 health from a survivor at 1706 moments of the recordings, and the row saw it in all but 35. Fast tests have the numbers of the second recording and each limit.
+- **Follow-up:** none. The faults are older than this task.
