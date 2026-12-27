@@ -7614,12 +7614,12 @@
         {
           "path": "src/godot-game/content/packs/corpses-wildlife.json",
           "bytes": 30581,
-          "sha256": "1b4f2f5a073a884c2916082b756b9692dbed83319e9b993c1f0cb99d5194b555"
+          "sha256": "d316f79bef7611a1d84b01f4d182bf8ba8bfcb0a45edd43e0b082d66fabfb71c"
         },
         {
           "path": "src/godot-game/content/fixtures/crowds.json",
           "bytes": 207148,
-          "sha256": "a1d82db2ecc13e60100a315dd5324353c4c5e4e2df31b8e2eb562cac82b65768"
+          "sha256": "bc62ee322bd42a26658c2e8a8777a2d139900ea3cd0fa9793ac377c02e7e29cd"
         }
       ],
       "sourceCases": [
@@ -7793,7 +7793,7 @@
         {
           "path": "src/godot-game/content/fixtures/crowds.json",
           "bytes": 207148,
-          "sha256": "a1d82db2ecc13e60100a315dd5324353c4c5e4e2df31b8e2eb562cac82b65768"
+          "sha256": "bc62ee322bd42a26658c2e8a8777a2d139900ea3cd0fa9793ac377c02e7e29cd"
         }
       ],
       "sourceCases": [

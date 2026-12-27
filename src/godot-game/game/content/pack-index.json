@@ -675,7 +675,7 @@
       "id": "file.1de392368b796634707d",
       "path": "src/godot-game/content/fixtures/crowds.json",
       "bytes": 207148,
-      "sha256": "a1d82db2ecc13e60100a315dd5324353c4c5e4e2df31b8e2eb562cac82b65768",
+      "sha256": "bc62ee322bd42a26658c2e8a8777a2d139900ea3cd0fa9793ac377c02e7e29cd",
       "version": 1,
       "role": "runtime"
     },
@@ -755,7 +755,7 @@
       "id": "file.b06c3bcbf43bbc4a501b",
       "path": "src/godot-game/content/packs/compatibility.json",
       "bytes": 1123,
-      "sha256": "6b93efb26cd02310f8897986f5d007f47064975a3aeb5f239803123797b572a8",
+      "sha256": "1bf4687a39ed6e0b09c919ba188bc8ef546c83d1519c0b13f8eb289335a891f8",
       "version": 1,
       "role": "runtime"
     },
@@ -763,7 +763,7 @@
       "id": "file.57673fff3376dd37185b",
       "path": "src/godot-game/content/packs/corpses-wildlife.json",
       "bytes": 30581,
-      "sha256": "1b4f2f5a073a884c2916082b756b9692dbed83319e9b993c1f0cb99d5194b555",
+      "sha256": "d316f79bef7611a1d84b01f4d182bf8ba8bfcb0a45edd43e0b082d66fabfb71c",
       "version": 1,
       "role": "runtime"
     },
@@ -779,7 +779,7 @@
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
       "bytes": 94872,
-      "sha256": "035a1804f19c82dcaee4ccd949dd98f54efbc0584c00a12b1611cba517e890eb",
+      "sha256": "99e5378bd2add7a67a84554a0f0043da243ace9bb3dcb05c08b65155f420f74c",
       "version": 1,
       "role": "runtime"
     },
