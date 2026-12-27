@@ -2283,6 +2283,12 @@ test('LanRecords_LongFile_ReadsEachLineOnceFromTheMark', t => {
   assert.deepEqual(times, Array.from({length: 400}, (_, index) => 10 + index));
 });
 
+test('StruckAt_StandIn_HitsOnlyWhoStandsBeforeIt', () => {
+  const {struckAt} = headless.helpers;
+  for (const gap of [1, 900, 1400]) assert.equal(struckAt(gap, 1400), true, gap + ' is hit');
+  for (const gap of [-40, 0, 1401]) assert.equal(struckAt(gap, 1400), false, gap + ' is missed');
+});
+
 test('CampaignDrivers_Waits_AreBoundedByState', () => {
   const timers = code => /require\([^)]*timers/.test(code)
     || /\b(?:setTimeout|setInterval|setImmediate|sleep|delay)\s*\(|\bAtomics\s*\.\s*wait/
