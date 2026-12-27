@@ -1,0 +1,262 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
+using Godot;
+using KingdomZombies.Foundation.Cloth;
+using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Proofs;
+
+namespace KingdomZombies.Foundation.Rig;
+
+/// <summary>
+/// The hanging part of a cloak. The rig has it as two skinned layers, the near side and the lining of the far side.
+/// While somebody wears it, the layers leave the skeleton and follow one <see cref="ClothSheet"/>, whose upper edge
+/// the shoulders hold. The cloth hangs, trails behind a runner, waves in the wind, and tears when its wearer is hurt.
+/// It is measured in units from the feet, forward and down. Main thread only.
+/// </summary>
+internal sealed class RigCloak
+{
+    internal RigCloak(Node2D rig, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        _gateway = gateway;
+        _skeleton = rig.GetNode<Node2D>(path: "Skeleton");
+        _chest = rig.GetNode<Bone2D>(path: "Skeleton/Hips/Spine/Chest");
+        _rest = _chest.GetSkeletonRest().AffineInverse();
+        foreach (Node child in rig.GetNode<Node2D>(path: "Art").GetChildren())
+        {
+            if (child is Polygon2D layer && layer.HasMeta(name: "cloth"))
+            {
+                _layers.Add(item: (layer, layer.Polygon[0]));
+                _sheet ??= Sheet(layer: layer, columns: layer.GetMeta(name: "cloth").AsInt32());
+            }
+        }
+    }
+
+    /// <summary>
+    /// Puts the cloak on or takes it off. One that is put on is whole; a cloak that is worn already keeps its holes.
+    /// </summary>
+    internal void Wear(bool worn)
+    {
+        _gateway.RequireThread();
+        if (worn && !_worn)
+        {
+            _at = null;
+            foreach ((Polygon2D layer, _) in _layers)
+            {
+                layer.Skeleton = new NodePath(path: "");
+            }
+        }
+
+        _worn = worn;
+    }
+
+    /// <summary>
+    /// Moves the cloth on after the skeleton took its pose. The place is the one of the feet in pixels of the world
+    /// layer, and the time is that of the world in milliseconds.
+    /// </summary>
+    internal void Show(RigFrame frame, Vector2 at, long elapsed)
+    {
+        _gateway.RequireThread();
+        if (!_worn || _sheet is not { } sheet || (frame.Rests && _still > StillSeconds))
+        {
+            return;
+        }
+
+        _still = frame.Rests ? _still + frame.Delta : 0;
+        Vector2 way = ((at - _at) ?? Vector2.Zero) / FoundationSpectator.PixelsPerUnit;
+        ImmutableArray<System.Numerics.Vector2> held = Held(shape: sheet.Shape);
+        bool anew = _at is null || way.Length() > Leap;
+        _at = at;
+        if (anew)
+        {
+            (_still, _flinches) = (0, 0);
+            Pin(sheet: sheet, to: held, share: 1);
+            sheet.Reset();
+        }
+        else
+        {
+            Move(sheet: sheet, frame: frame, held: held, way: new System.Numerics.Vector2(x: way.X * frame.Facing,
+                    y: way.Y), time: elapsed / 1000.0);
+        }
+
+        Hurt(sheet: sheet, flinch: frame.Flinch);
+        Draw(sheet: sheet);
+    }
+
+    private const float RigPixels = 128;
+
+    /// <summary>A longer way in one frame is a new place, in units.</summary>
+    private const float Leap = 3;
+
+    /// <summary>How long the cloak of a body that lies still goes on to settle.</summary>
+    private const double StillSeconds = 3;
+
+    /// <summary>How far the cloth swings before its wearer.</summary>
+    private const float Front = 0.1f;
+    private const float HoleRadius = 0.1f;
+
+    /// <summary>The part of the cloak that blows can tear away.</summary>
+    private const float MostTorn = 0.35f;
+
+    private static readonly ClothSettings _settings = new()
+    {
+        Drag = 3.4f,
+        Flutter = 0.55f,
+        Rounds = 6,
+        Crush = 0.35f,
+        Break = float.PositiveInfinity,
+        WeakBreak = 1.45f,
+    };
+
+    private readonly MainThreadGateway _gateway;
+    private readonly Node2D _skeleton;
+    private readonly Bone2D _chest;
+    private readonly Transform2D _rest;
+
+    /// <summary>
+    /// The layers with the first point of each at rest: the lining is the same cloth a little behind.
+    /// </summary>
+    private readonly List<(Polygon2D Layer, Vector2 First)> _layers = [];
+    private readonly ClothSheet? _sheet;
+    private bool _worn;
+    private bool _flinching;
+    private int _flinches;
+    private int _drawn = -1;
+    private double _still;
+    private Vector2? _at;
+
+    private void Move(ClothSheet sheet, RigFrame frame, ImmutableArray<System.Numerics.Vector2> held,
+            System.Numerics.Vector2 way, double time)
+    {
+        (int count, float each) = ClothStep.Divide(seconds: frame.Delta);
+        bool falls = frame.Act is RigNames.Death;
+        for (int index = 0; index < count; index++)
+        {
+            sheet.Carry(by: way / count);
+            Pin(sheet: sheet, to: held, share: 1f / (count - index));
+            sheet.Step(step: new ClothStep
+            {
+                Seconds = each,
+                Time = time,
+                Origin = new System.Numerics.Vector2(x: _at?.X ?? 0, y: _at?.Y ?? 0)
+                        / FoundationSpectator.PixelsPerUnit,
+                Facing = frame.Facing,
+                Rush = way.Length() / (each * count),
+                Floor = 0,
+                Front = falls ? float.PositiveInfinity : held.Max(selector: point => point.X) + Front,
+            });
+        }
+
+        if (count == 0)
+        {
+            sheet.Carry(by: way);
+            Pin(sheet: sheet, to: held, share: 1);
+        }
+    }
+
+    /// <summary>Tears a hole when a new pain starts, in the lower part and at another place each time.</summary>
+    private void Hurt(ClothSheet sheet, double flinch)
+    {
+        bool starts = flinch > 0 && !_flinching;
+        _flinching = flinch > 0;
+        if (!starts || sheet.Torn > sheet.Shape.Cells.Length * MostTorn)
+        {
+            return;
+        }
+
+        _flinches++;
+        int columns = sheet.Shape.Columns - 1;
+        int rows = sheet.Shape.Rows - 1;
+        int row = (rows / 3) + (_flinches * 5 % (rows - (rows / 3)));
+        (int first, _, int third, _) = sheet.Shape.Corners(cell: (row * columns) + (_flinches * 3 % columns));
+        _ = sheet.Pierce(at: (sheet.Points[first] + sheet.Points[third]) / 2, radius: HoleRadius,
+                velocity: new System.Numerics.Vector2(x: -3, y: -1));
+    }
+
+    private void Draw(ClothSheet sheet)
+    {
+        _gateway.RequireThread();
+        var points = new Vector2[sheet.Points.Length];
+        var shades = new Color[points.Length];
+        (int columns, int rows) = (sheet.Shape.Columns, sheet.Shape.Rows);
+        for (int point = 0; point < points.Length; point++)
+        {
+            points[point] = new Vector2(x: sheet.Points[point].X, y: sheet.Points[point].Y) * RigPixels;
+            int cell = (Math.Min(val1: point / columns, val2: rows - 2) * (columns - 1))
+                    + Math.Min(val1: point % columns, val2: columns - 2);
+            float light = ClothShade.Of(sheet: sheet, cell: cell);
+            shades[point] = new Color(r: light, g: light, b: light, a: sheet.Presence(point: point));
+        }
+
+        foreach ((Polygon2D layer, Vector2 first) in _layers)
+        {
+            Vector2 behind = first - _layers[^1].First;
+            layer.Polygon = [.. points.Select(selector: point => point + behind)];
+            layer.VertexColors = shades;
+            if (_drawn != sheet.Version)
+            {
+                layer.Polygons = Triangles(sheet: sheet);
+            }
+        }
+
+        _drawn = sheet.Version;
+    }
+
+    /// <summary>
+    /// Gets two triangles for every cell that is there. A triangle can turn over without a gap, a square cannot.
+    /// </summary>
+    private static Godot.Collections.Array Triangles(ClothSheet sheet)
+    {
+        var triangles = new Godot.Collections.Array();
+        for (int cell = 0; cell < sheet.Shape.Cells.Length; cell++)
+        {
+            if (sheet.Shows(cell: cell))
+            {
+                (int first, int second, int third, int fourth) = sheet.Shape.Corners(cell: cell);
+                triangles.Add(item: new[] { first, second, third });
+                triangles.Add(item: new[] { first, third, fourth });
+            }
+        }
+
+        return triangles;
+    }
+
+    /// <summary>Gets where the chest holds the upper edge now.</summary>
+    private ImmutableArray<System.Numerics.Vector2> Held(ClothShape shape)
+    {
+        _gateway.RequireThread();
+        Transform2D pose = _chest.GetRelativeTransformToParent(parent: _skeleton) * _rest;
+        return [.. shape.Pins.Select(selector: pin =>
+        {
+            Vector2 at = pose * (new Vector2(x: shape.Points[pin].X, y: shape.Points[pin].Y) * RigPixels) / RigPixels;
+            return new System.Numerics.Vector2(x: at.X, y: at.Y);
+        })];
+    }
+
+    /// <summary>Moves the held points a share of the way to their new places.</summary>
+    private static void Pin(ClothSheet sheet, ImmutableArray<System.Numerics.Vector2> to, float share)
+    {
+        for (int index = 0; index < to.Length; index++)
+        {
+            int point = sheet.Shape.Pins[index];
+            sheet.Pin(point: point, at: System.Numerics.Vector2.Lerp(value1: sheet.Points[point], value2: to[index],
+                    amount: share));
+        }
+    }
+
+    private static ClothSheet Sheet(Polygon2D layer, int columns)
+    {
+        Vector2[] points = layer.Polygon;
+        return new ClothSheet(shape: new ClothShape
+        {
+            Columns = columns,
+            Rows = points.Length / columns,
+            Points = [.. points.Select(selector: point => new System.Numerics.Vector2(x: point.X, y: point.Y)
+                    / RigPixels)],
+            Cells = [.. Enumerable.Repeat(element: true, count: (columns - 1) * ((points.Length / columns) - 1))],
+            Pins = [.. Enumerable.Range(start: 0, count: columns)],
+        }, settings: _settings);
+    }
+}

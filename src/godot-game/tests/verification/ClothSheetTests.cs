@@ -1,0 +1,222 @@
+using System;
+using System.Collections.Immutable;
+using System.Linq;
+using System.Numerics;
+using KingdomZombies.Foundation.Cloth;
+using Shouldly;
+using Xunit;
+
+namespace KingdomZombies.Verification.Tests;
+
+/// <summary>The cloth simulation of the cloak, the flags and the washing.</summary>
+public sealed class ClothSheetTests
+{
+    /// <summary>
+    /// A cloth in the wind never leaves its held points, never stretches much, and never gets a place that is no
+    /// number, over one minute with gusts.
+    /// </summary>
+    [Fact]
+    public void Step_OneMinuteOfWind_StaysHungAndKeepsItsSize()
+    {
+        ClothSheet sheet = Hung();
+        ImmutableArray<Vector2> held = [.. sheet.Shape.Pins.Select(selector: pin => sheet.Points[pin])];
+        ImmutableArray<ClothLink> links = sheet.Shape.Links();
+        float longest = 0;
+        for (int step = 0; step < 60 * 120; step++)
+        {
+            sheet.Step(step: Air(step: step));
+            longest = MathF.Max(x: longest, y: links.Max(selector: link => Vector2.Distance(
+                    value1: sheet.Points[link.From], value2: sheet.Points[link.To]) / link.Rest));
+        }
+
+        sheet.Shape.Pins.Select(selector: pin => sheet.Points[pin]).ShouldBe(expected: held);
+        sheet.Points.ToArray().ShouldAllBe(elementPredicate: point => float.IsFinite(f: point.X)
+                && float.IsFinite(f: point.Y));
+        longest.ShouldBeLessThan(expected: 1.6f);
+        sheet.Torn.ShouldBe(expected: 0);
+    }
+
+    /// <summary>The wind keeps a cloth moving, so it never hangs like a board.</summary>
+    [Fact]
+    public void Step_Wind_KeepsTheLowerEdgeMoving()
+    {
+        ClothSheet sheet = Hung();
+        var places = new Vector2[20];
+        for (int look = 0; look < places.Length; look++)
+        {
+            for (int step = 0; step < 60; step++)
+            {
+                sheet.Step(step: Air(step: (look * 60) + step));
+            }
+
+            places[look] = sheet.Points[^1];
+        }
+
+        (places.Max(selector: place => place.X) - places.Min(selector: place => place.X)).ShouldBeGreaterThan(
+                expected: 0.1f);
+    }
+
+    /// <summary>The same steps give the same cloth to the last bit.</summary>
+    [Fact]
+    public void Step_SameInput_GivesTheSameCloth()
+    {
+        ClothSheet first = Hung();
+        ClothSheet second = Hung();
+        for (int step = 0; step < 600; step++)
+        {
+            first.Step(step: Air(step: step));
+            second.Step(step: Air(step: step));
+        }
+
+        second.Points.ToArray().ShouldBe(expected: first.Points.ToArray());
+    }
+
+    /// <summary>Free cloth trails behind a holder that moves on, and hangs below it again later.</summary>
+    [Fact]
+    public void Carry_MovingHolder_LeavesTheClothBehind()
+    {
+        ClothSheet sheet = Hung(settings: _still);
+        float before = sheet.Points[^1].X;
+        for (int step = 0; step < 60; step++)
+        {
+            sheet.Carry(by: new Vector2(x: 6 / 120f, y: 0));
+            sheet.Step(step: Air(step: step));
+        }
+
+        sheet.Points[^1].X.ShouldBeLessThan(expected: before - 0.2f);
+    }
+
+    /// <summary>
+    /// A hole takes cloth away and makes the threads round it weak; mending brings all of it back.
+    /// </summary>
+    [Fact]
+    public void Pierce_Hit_TearsAHoleUntilItIsMended()
+    {
+        ClothSheet sheet = Hung();
+        int version = sheet.Version;
+        Vector2 middle = (sheet.Points[0] + sheet.Points[^1]) / 2;
+        int struck = sheet.Find(at: middle).ShouldNotBeNull();
+
+        sheet.Pierce(at: middle, radius: 0.1f, velocity: new Vector2(x: 5, y: 0)).ShouldBeTrue();
+
+        sheet.Shows(cell: struck).ShouldBeFalse();
+        sheet.Find(at: middle).ShouldBeNull();
+        sheet.Torn.ShouldBeGreaterThan(expected: 0);
+        sheet.Version.ShouldBeGreaterThan(expected: version);
+
+        sheet.Mend();
+
+        sheet.Torn.ShouldBe(expected: 0);
+        sheet.Find(at: middle).ShouldNotBeNull();
+    }
+
+    /// <summary>What passes beside a cloth tears nothing.</summary>
+    [Fact]
+    public void Pierce_BesideTheCloth_ChangesNothing()
+    {
+        ClothSheet sheet = Hung();
+
+        sheet.Pierce(at: new Vector2(x: 5, y: 5), radius: 0.1f, velocity: Vector2.One).ShouldBeFalse();
+
+        sheet.Torn.ShouldBe(expected: 0);
+    }
+
+    /// <summary>
+    /// Cloth that hangs on nothing any more falls, fades and is gone after its time, and the rest stays.
+    /// </summary>
+    [Fact]
+    public void Step_ScrapWithoutAHold_FallsAndIsGone()
+    {
+        ClothSheet sheet = Hung();
+        int across = sheet.Shape.Columns - 1;
+        sheet.Lose(cells: [.. Enumerable.Range(start: across * 3, count: across)]);
+        sheet.Torn.ShouldBe(expected: across);
+        float before = sheet.Points[^1].Y;
+
+        for (int step = 0; step < 120; step++)
+        {
+            sheet.Step(step: Air(step: step));
+        }
+
+        sheet.Points[^1].Y.ShouldBeGreaterThan(expected: before + 0.5f);
+        sheet.Presence(point: sheet.Points.Length - 1).ShouldBe(expected: 1);
+        for (int step = 120; step < 6 * 120; step++)
+        {
+            sheet.Step(step: Air(step: step));
+        }
+
+        sheet.Presence(point: sheet.Points.Length - 1).ShouldBe(expected: 0);
+        Enumerable.Range(start: 0, count: across * 3).ShouldAllBe(elementPredicate: cell => sheet.Shows(cell: cell));
+        Enumerable.Range(start: across * 3, count: sheet.Shape.Cells.Length - (across * 3)).ShouldAllBe(
+                elementPredicate: cell => !sheet.Shows(cell: cell));
+    }
+
+    /// <summary>Whoever walks through a cloth takes it along.</summary>
+    [Fact]
+    public void Step_BodyWalksThrough_TakesTheClothAlong()
+    {
+        ClothSheet calm = Hung(settings: _still);
+        ClothSheet pushed = Hung(settings: _still);
+        for (int step = 0; step < 30; step++)
+        {
+            calm.Step(step: Air(step: step));
+            pushed.Step(step: Air(step: step) with
+            {
+                Bodies =
+                [
+                    new ClothBody
+                    {
+                        At = new Vector2(x: 0.3f + (step * 2 / 120f), y: 0.6f), Radius = 0.5f,
+                        Velocity = new Vector2(x: 2, y: 0),
+                    },
+                ],
+            });
+        }
+
+        pushed.Points[^1].X.ShouldBeGreaterThan(expected: calm.Points[^1].X + 0.1f);
+    }
+
+    /// <summary>Cloth that nobody holds up lies on the ground and does not go through it.</summary>
+    [Fact]
+    public void Step_Floor_StopsTheCloth()
+    {
+        ClothSheet sheet = Hung();
+        for (int step = 0; step < 240; step++)
+        {
+            sheet.Step(step: Air(step: step) with { Floor = 0.4f });
+        }
+
+        sheet.Points.ToArray().Max(selector: point => point.Y).ShouldBeLessThanOrEqualTo(expected: 0.4f);
+    }
+
+    /// <summary>
+    /// A frame is cut into steps of at most 1/120 second. A long stop counts as a tenth of a second, and no time gives
+    /// no step.
+    /// </summary>
+    [Theory]
+    [InlineData(1 / 60.0, 2, 1 / 120.0)]
+    [InlineData(1 / 144.0, 1, 1 / 144.0)]
+    [InlineData(0, 0, 0)]
+    [InlineData(-1, 0, 0)]
+    [InlineData(5, 12, 1 / 120.0)]
+    public void Divide_FrameTime_GivesShortSteps(double seconds, int count, double each)
+    {
+        (int actual, float length) = ClothStep.Divide(seconds: seconds);
+
+        actual.ShouldBe(expected: count);
+        ((double)length).ShouldBe(expected: each, tolerance: 1e-6);
+    }
+
+    private static readonly ClothSettings _still = new() { Drag = 1, Flutter = 0 };
+
+    private static ClothSheet Hung(ClothSettings? settings = null)
+    {
+        return new ClothSheet(shape: ClothShape.Of(picture: [.. Enumerable.Repeat(element: "######", count: 10)],
+                cell: 0.1f, pins: [0, 1, 2, 3, 4, 5, 6]), settings: settings ?? new ClothSettings());
+    }
+
+    private static ClothStep Air(int step)
+    {
+        return new ClothStep { Seconds = 1 / 120f, Time = step / 120.0 };
+    }
+}

@@ -102,7 +102,7 @@ internal sealed class FoundationActorArt : IDisposable
         RigFrame frame = _motion.Advance(subject: subject, elapsed: elapsed, cursor: cursor,
                 work: subject.DiedAt.HasValue ? null : work, target: target);
         (Beats, Rests, TurnedAt, Fallen) = (frame.Beats, frame.Rests, elapsed, subject.DiedAt.HasValue);
-        _rig.Show(frame: frame);
+        _rig.Show(frame: frame, at: at, elapsed: elapsed);
         if (!subject.DiedAt.HasValue)
         {
             _root.SetMeta(name: "bow_stage", value: frame.BowStage);

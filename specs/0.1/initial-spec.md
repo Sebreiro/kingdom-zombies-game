@@ -105,6 +105,7 @@ A new run starts at dawn on day 1 with the tier-1 main building, an empty constr
 | Wood | 5 | One stack of 5. |
 | Potatoes | 5 | One stack of 5. |
 | Metal scraps | 5 | One stack of 5. |
+| Cloak | 5 | Clothing without durability. |
 
 Starting survivors and purchased recruits wear a basic shirt, trousers, and boots. The shirt and trousers supply small pockets. They carry no personal money, food, weapon, ammunition, armor, or backpack unless equipped from the stash. Purchased recruits do not replenish the initial stash.
 
@@ -295,6 +296,7 @@ Players, ordinary recruited NPCs, and zombies use the same item, grid, equipment
 | Gloves / boots | One pair in each slot |
 | Backpack | One backpack, retaining its contents |
 | Belt | One belt with pouch storage |
+| Cloak | One cloak over all other clothing |
 | Left / right hand | One compatible held item each; bow permits only arrows opposite it |
 | Quick slots | Four references to food stacks in carried storage; no duplicate storage or independent supply |
 | Stash page | 10×10 cells; unlimited pages created as needed |
@@ -341,8 +343,9 @@ Dimensions are width×height in cells; weights are per individual item. Clothing
 | Wood | 1×2 | 10 | 1 kg | Material |
 | Potatoes | 1×1 | 10 | 0.15 kg | Food |
 | Metal scraps | 1×1 | 10 | 0.3 kg | Material |
+| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |
 
-This is a 29-definition initial item set, plus unarmed attacks. Names, footprints, capacities, weights, appearance assignments, compatibility, and stats belong in configuration. No equipment-selling service is included; the sale menu accepts food only.
+This is a 30-definition initial item set, plus unarmed attacks. Names, footprints, capacities, weights, appearance assignments, compatibility, and stats belong in configuration. No equipment-selling service is included; the sale menu accepts food only.
 
 ### 5.4 Shared stash and access
 
@@ -1262,3 +1265,14 @@ Requested by the creator. It changes how the player gives commands, and one item
 - **Safety.** A field can be cleared. The page names every action without a button, and "Reset to defaults" restores all of them. The menu always opens with Escape, so the page can always be reached. This is how section 13.2's "Rebinding cannot make an essential action permanently inaccessible" is met.
 - **Saving.** The controls are saved at once on this computer in their own file, separate from saves and from the host. A missing or damaged file gives the defaults.
 - **Hints.** The texts on the screen that name a key show the current one.
+
+### 17.11 Cloth that moves: a cloak, flags and washing (2026-12-27, quick 261227-c1k)
+
+Requested by the creator. It adds one item, one equipment slot and moving cloth in the camp. The method follows the MIT-licensed [Godot 2D Cloth and Verlet Physics Simulator](https://github.com/coffe789/Godot-2D-Cloth-and-Verlet-Physics-Simulator); the code is the game's own.
+
+- **Cloak.** IT-30 Cloak is the thirtieth item definition. The tables in sections 2.1 and 5.3 have its rows. It has its own slot, "cloak", so a survivor wears it over a shirt or coat, armor and a backpack at the same time. It has no pocket, gives no protection and never wears out. Camp survivors do not put it on by themselves, as with caps and masks.
+- **Cloth.** The hanging part of a worn cloak is a simulated cloth. It hangs from the shoulders, trails behind a runner, swings after a turn or a jump and waves in the wind. The cloak of a dead survivor settles on the ground.
+- **Flags.** Two flags fly on the roof of the main building. An arrow that hits a flag makes a hole in it, and a strong gust can tear a damaged flag further. New flags hang there each dawn.
+- **Washing line.** A line with washing hangs in the camp. It waves in the wind and swings when somebody walks through it. This is the extra that the creator left open.
+- **Only a picture.** Cloth is drawn by each computer for itself. It changes no rule, blocks nothing and hides no information that the player needs. It is not saved and not sent to the other players. The wind follows the clock of the world, so all players see the same wind; small folds and holes can differ.
+- **Tears of a cloak.** A blow can tear a hole in the lower part of a worn cloak. The hole is only a picture too: the item stays whole, and the cloak is whole again when it is put on anew.

@@ -31,7 +31,7 @@ The output is deterministic: the same tool gives the same bytes. After `--write`
 | `game/content/packs/bodies-a.json`, `bodies-b.json`, `bodies-c.json` | The bodies: scene and sheet with hashes, height, strides, step phases, bones, layers |
 | `game/content/animation/fits-a.json` | Which rig layers show each item; the icon sheet and each item's place on it |
 | `game/content/animation/locomotion-melee.json`, `bow.json` | Clip list, tree inputs, strike styles, contact times, bow timing |
-| `game/content/packs/items-25-29.json` | The item pack of the items 25 to 29: their names, text keys and footprints, and the place of each icon on the icon sheet. It is bound by the hash of the sheet |
+| `game/content/packs/items-25-30.json` | The item pack of the items 25 to 29: their names, text keys and footprints, and the place of each icon on the icon sheet. It is bound by the hash of the sheet |
 
 ## Tool layout
 
@@ -59,7 +59,7 @@ The output is deterministic: the same tool gives the same bytes. After `--write`
 
 `fits-a.json` lists every item of `items.json` under `icons` with its icon key (`appearance.canonicalIcon`) and its rectangle on the sheet. The rectangle has the shape of the item's inventory footprint. The inventory, the quick slots and the camp food page read it. The older pixel atlases in `assets/equipment` stay for the inspection hub.
 
-The items 25 to 29 have no pixel atlas. Their pack `items-25-29.json` names the icon sheet as its atlas, with the width and height of the sheet, because a vector sheet has no pixel size of its own.
+The items 25 to 29 have no pixel atlas. Their pack `items-25-30.json` names the icon sheet as its atlas, with the width and height of the sheet, because a vector sheet has no pixel size of its own.
 
 ## Rig contract
 

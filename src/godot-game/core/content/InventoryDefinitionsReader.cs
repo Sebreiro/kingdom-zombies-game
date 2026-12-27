@@ -76,7 +76,7 @@ internal static class InventoryDefinitionsReader
         "either-logical-hand", "either-logical-hand", "either-logical-hand", "either-logical-hand",
         "either-logical-hand", null, null, null, "torso-clothing", "legs", "torso-clothing", "headwear", "face",
         "gloves", "boots", "headwear", "body-armor", "body-armor", "belt", null, "backpack", "backpack",
-        "either-logical-hand", "either-logical-hand", null, null, null];
+        "either-logical-hand", "either-logical-hand", null, null, null, "cloak"];
 
     private static ItemDefinition ReadItem(JsonElement row, string id, string? slot, GridSize stash)
     {

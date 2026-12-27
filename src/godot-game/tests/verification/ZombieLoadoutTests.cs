@@ -403,8 +403,8 @@ public sealed class ZombieLoadoutTests
             }
         }
 
-        string[] camp = ["IT-25", "IT-26", "IT-27", "IT-28", "IT-29"];
-        Packaged.Items.Keys.Intersect(second: camp, comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 5);
+        string[] camp = ["IT-25", "IT-26", "IT-27", "IT-28", "IT-29", "IT-30"];
+        Packaged.Items.Keys.Intersect(second: camp, comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 6);
         seen.Order(comparer: StringComparer.Ordinal).ShouldBe(expected: Packaged.Items.Keys.Except(second: camp,
                 comparer: StringComparer.Ordinal).Order(comparer: StringComparer.Ordinal));
     }

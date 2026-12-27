@@ -7,7 +7,8 @@ const {ROOT, bytes, hash, write, need} = require('../content.cjs');
 const rig = require('./animation.cjs');
 
 const {BODIES, CONTENT, ICONS} = rig;
-const SLOTS = ['headwear', 'face', 'torso', 'legs', 'armor', 'gloves', 'boots', 'backpack', 'belt', 'left', 'right'];
+const SLOTS = ['headwear', 'face', 'torso', 'legs', 'armor', 'gloves', 'boots', 'backpack', 'belt', 'cloak', 'left',
+  'right'];
 const WORN_SLOTS = SLOTS.filter(slot => slot !== 'left' && slot !== 'right');
 // Items that are never worn or held: money, the pouch that only lives inside other storage, wood and metal scraps.
 const UNFITTED = ['IT-01', 'IT-22', 'IT-27', 'IT-29'];

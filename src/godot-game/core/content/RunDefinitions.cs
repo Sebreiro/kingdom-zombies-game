@@ -56,7 +56,7 @@ internal sealed class RunDefinitions
     internal static ImmutableArray<string> EquipmentSlots { get; } =
     [
         "headwear", "face", "torso-clothing", "legs", "body-armor", "gloves", "boots", "backpack", "belt",
-        "left-hand", "right-hand",
+        "cloak", "left-hand", "right-hand",
     ];
     internal static ImmutableArray<string> DocumentPaths { get; } =
     [

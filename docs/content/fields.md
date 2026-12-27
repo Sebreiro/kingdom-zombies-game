@@ -637,7 +637,7 @@ Scope: host balance / shared authored definitions
 
 | JSON pointer | Type | Meaning | Unit | Shipped default | Allowed | Dependencies | Source |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `` | object | Complete run authored configuration | document | children below; exact container SHA256 7e30ce6a1befd91ecb50e2c8706d6cd1237c8e71bfd852b42c1f323615855cd1 | {"additionalFields":false} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
+| `` | object | Complete run authored configuration | document | children below; exact container SHA256 045ff5c82eea2fe7240bff184f561716ba112e4031c892410402c78c60ad1fe6 | {"additionalFields":false} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/id` | string | Stable data-domain or item identity | identity | "DT-01" | {"choices":["DT-01"]} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/version` | number | Authored format revision | revision | 1 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/startingSurvivors` | number | Total starting recruited survivors independent of player count | survivors | 6 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
@@ -658,7 +658,7 @@ Scope: host balance / shared authored definitions
 | `/startingPersonalSupplies` | string | No personal supplies beyond the basic outfit | policy | "outfit-only" | {"choices":["outfit-only"]} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/stashPerRunNotPerPlayer` | boolean | Initial stash is shared once and never multiplied by participants | boolean | true | {"choices":[true]} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/recruitsReplenishStash` | boolean | Purchasing a recruit never replenishes initial supplies | boolean | false | {"choices":[false]} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
-| `/initialStash` | array | Initial shared supplies in legal stacks | stack-list | children below; exact container SHA256 fe08c7e6bddb0ac6f7121c48e4cc1aceeaf173e756efb9bf0c45c48988a5b94b | {"minItems":29,"maxItems":29} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
+| `/initialStash` | array | Initial shared supplies in legal stacks | stack-list | children below; exact container SHA256 ca0d4e9c610fb73d5c24b501306c88feb6119e8be89e0b00b12f9c9fc6c1c90d | {"minItems":29,"maxItems":29} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/0` | object | Initial shared supplies in legal stacks (ordinal entry 0) | stack-list | children below; exact container SHA256 fd2deafcba5f27f552db06937e4ad7e657ac9ef52837d5fac3d575414d734021 | {"additionalFields":false} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/0/item` | string | Exact item definition reference | item-reference | "IT-01" | {} | ["packs/items-01-10.json","packs/items-11-24.json"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/0/quantity` | number | Total individual units of this supply | items | 2000 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
@@ -828,40 +828,47 @@ Scope: host balance / shared authored definitions
 | `/initialStash/23/condition` | string | Initial condition policy; only durable items may be full | condition | "not-applicable" | {"choices":["not-applicable"]} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/23/contents` | string | Initial containers contain no cargo | state | "empty" | {"choices":["empty"]} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/24` | object | Initial shared supplies in legal stacks (ordinal entry 24) | stack-list | children below; exact container SHA256 36c2bb595e07fe5d7d2c3bd385884bd2d918bb9d7642bb19e32f252ea78d23d1 | {"additionalFields":false} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
-| `/initialStash/24/item` | string | Exact item definition reference | item-reference | "IT-25" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
+| `/initialStash/24/item` | string | Exact item definition reference | item-reference | "IT-25" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/24/quantity` | number | Total individual units of this supply | items | 10 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/24/stackQuantity` | number | Individual units in each initial stack | items/stack | 1 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/24/stacks` | number | Number of identical initial stacks | stacks | 10 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/24/condition` | string | Initial condition policy; only durable items may be full | condition | "full" | {"choices":["full"]} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/24/contents` | string | Initial containers contain no cargo | state | "empty" | {"choices":["empty"]} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/25` | object | Initial shared supplies in legal stacks (ordinal entry 25) | stack-list | children below; exact container SHA256 b724c413faa5ca21840a9d6a66122e272ef5d096c568319c19d9dfe7a00aee71 | {"additionalFields":false} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
-| `/initialStash/25/item` | string | Exact item definition reference | item-reference | "IT-26" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
+| `/initialStash/25/item` | string | Exact item definition reference | item-reference | "IT-26" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/25/quantity` | number | Total individual units of this supply | items | 10 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/25/stackQuantity` | number | Individual units in each initial stack | items/stack | 1 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/25/stacks` | number | Number of identical initial stacks | stacks | 10 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/25/condition` | string | Initial condition policy; only durable items may be full | condition | "full" | {"choices":["full"]} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/25/contents` | string | Initial containers contain no cargo | state | "empty" | {"choices":["empty"]} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/26` | object | Initial shared supplies in legal stacks (ordinal entry 26) | stack-list | children below; exact container SHA256 7177a523ce6209237e593df80939dc4a18b44c9d585cd9e056514ea81ebaca40 | {"additionalFields":false} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
-| `/initialStash/26/item` | string | Exact item definition reference | item-reference | "IT-27" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
+| `/initialStash/26/item` | string | Exact item definition reference | item-reference | "IT-27" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/26/quantity` | number | Total individual units of this supply | items | 5 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/26/stackQuantity` | number | Individual units in each initial stack | items/stack | 5 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/26/stacks` | number | Number of identical initial stacks | stacks | 1 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/26/condition` | string | Initial condition policy; only durable items may be full | condition | "not-applicable" | {"choices":["not-applicable"]} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/26/contents` | string | Initial containers contain no cargo | state | "empty" | {"choices":["empty"]} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/27` | object | Initial shared supplies in legal stacks (ordinal entry 27) | stack-list | children below; exact container SHA256 fa5198d7853632c09eb7e4e0fee53cf68e1f83aa088ec6749ae02c7e69069bc7 | {"additionalFields":false} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
-| `/initialStash/27/item` | string | Exact item definition reference | item-reference | "IT-28" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
+| `/initialStash/27/item` | string | Exact item definition reference | item-reference | "IT-28" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/27/quantity` | number | Total individual units of this supply | items | 5 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/27/stackQuantity` | number | Individual units in each initial stack | items/stack | 5 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/27/stacks` | number | Number of identical initial stacks | stacks | 1 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/27/condition` | string | Initial condition policy; only durable items may be full | condition | "not-applicable" | {"choices":["not-applicable"]} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/27/contents` | string | Initial containers contain no cargo | state | "empty" | {"choices":["empty"]} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/28` | object | Initial shared supplies in legal stacks (ordinal entry 28) | stack-list | children below; exact container SHA256 cafbad0675e0556b35a75796ca04eac911bf4084865e475bb7f17e5a0aa5bc2c | {"additionalFields":false} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
-| `/initialStash/28/item` | string | Exact item definition reference | item-reference | "IT-29" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
+| `/initialStash/28/item` | string | Exact item definition reference | item-reference | "IT-29" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/28/quantity` | number | Total individual units of this supply | items | 5 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/28/stackQuantity` | number | Individual units in each initial stack | items/stack | 5 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/28/stacks` | number | Number of identical initial stacks | stacks | 1 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/28/condition` | string | Initial condition policy; only durable items may be full | condition | "not-applicable" | {"choices":["not-applicable"]} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/initialStash/28/contents` | string | Initial containers contain no cargo | state | "empty" | {"choices":["empty"]} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
+| `/initialStash/29` | object | Initial shared supplies in legal stacks (ordinal entry 29) | stack-list | children below; exact container SHA256 fa824d8f86550e48d8f06c86f2eaea51a3c0b3c255e2f7c245883301f6074d2b | {"additionalFields":false} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
+| `/initialStash/29/item` | string | Exact item definition reference | item-reference | "IT-30" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
+| `/initialStash/29/quantity` | number | Total individual units of this supply | items | 5 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
+| `/initialStash/29/stackQuantity` | number | Individual units in each initial stack | items/stack | 1 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
+| `/initialStash/29/stacks` | number | Number of identical initial stacks | stacks | 5 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
+| `/initialStash/29/condition` | string | Initial condition policy; only durable items may be full | condition | "not-applicable" | {"choices":["not-applicable"]} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
+| `/initialStash/29/contents` | string | Initial containers contain no cargo | state | "empty" | {"choices":["empty"]} | ["Source section 2.1"] | {"document":"specs/0.1/initial-spec.md","section":"2.1","evidence":"### 2.1 Starting a run"} |
 | `/succession` | object | Automatic leadership reassignment parameters | policy | children below; exact container SHA256 a50f00e29247840be3750023752a78b6c4a0023c4f4c9682d420043fced0ad38 | {"additionalFields":false} | ["Source section 2.2"] | {"document":"specs/0.1/initial-spec.md","section":"2.2","evidence":"### 2.2 Leadership and death"} |
 | `/succession/delaySeconds` | number | Delay before automatic control transfer | seconds | 1 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 2.2"] | {"document":"specs/0.1/initial-spec.md","section":"2.2","evidence":"### 2.2 Leadership and death"} |
 | `/succession/selection` | string | Random eligible living recruited survivor not already controlled | policy | "random-eligible-uncontrolled-recruit" | {"choices":["random-eligible-uncontrolled-recruit"]} | ["Source section 2.2"] | {"document":"specs/0.1/initial-spec.md","section":"2.2","evidence":"### 2.2 Leadership and death"} |
@@ -1001,10 +1008,10 @@ Scope: host balance / shared authored definitions
 
 | JSON pointer | Type | Meaning | Unit | Shipped default | Allowed | Dependencies | Source |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `` | object | Complete items authored configuration | document | children below; exact container SHA256 663ea1d6177710d5f0e77f132b0c567708bc205ab3824f2bb527463f5cd1ef8b | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"Dimensions are width×height in cells; weights are per individual item. Clothing pairs are single items. Every footprint below may rotate. Identical consumables stack only with matching definition and state; equipment and filled containers do not stack."} |
+| `` | object | Complete items authored configuration | document | children below; exact container SHA256 67b2248afa093105ca4ea41c88e14c67ad3b36003fab8ab78d0f5a13290db38e | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"Dimensions are width×height in cells; weights are per individual item. Clothing pairs are single items. Every footprint below may rotate. Identical consumables stack only with matching definition and state; equipment and filled containers do not stack."} |
 | `/id` | string | Stable data-domain or item identity | identity | "DT-04" | {"choices":["DT-04"]} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"Dimensions are width×height in cells; weights are per individual item. Clothing pairs are single items. Every footprint below may rotate. Identical consumables stack only with matching definition and state; equipment and filled containers do not stack."} |
 | `/version` | number | Authored format revision | revision | 1 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"Dimensions are width×height in cells; weights are per individual item. Clothing pairs are single items. Every footprint below may rotate. Identical consumables stack only with matching definition and state; equipment and filled containers do not stack."} |
-| `/definitions` | array | Complete canonical item definitions in source-table ordinal order | item-list | children below; exact container SHA256 e037e5b42e53fd3bd397fa2c393ba60a4c08c5c5274eccb7c58d321945567c48 | {"minItems":29,"maxItems":29} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"Dimensions are width×height in cells; weights are per individual item. Clothing pairs are single items. Every footprint below may rotate. Identical consumables stack only with matching definition and state; equipment and filled containers do not stack."} |
+| `/definitions` | array | Complete canonical item definitions in source-table ordinal order | item-list | children below; exact container SHA256 1f80361c49a9def2ecc698185d5d4416ce80dad15ce0ed65a41d4740149bda12 | {"minItems":29,"maxItems":29} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"Dimensions are width×height in cells; weights are per individual item. Clothing pairs are single items. Every footprint below may rotate. Identical consumables stack only with matching definition and state; equipment and filled containers do not stack."} |
 | `/definitions/0` | object | Complete canonical item definitions in source-table ordinal order (ordinal entry 0) | item-list | children below; exact container SHA256 2e20ce42998b16774173b8fff8e3ca480ea6cf86f3eeb013b9ddb1df7119fcc3 | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Money &#124; 1×1 &#124; 500 &#124; 0.001 kg &#124; Physical primary currency &#124;"} |
 | `/definitions/0/id` | string | Stable data-domain or item identity | identity | "IT-01" | {} | ["packs/items-01-10.json","packs/items-11-24.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Money &#124; 1×1 &#124; 500 &#124; 0.001 kg &#124; Physical primary currency &#124;"} |
 | `/definitions/0/name` | string | Human-readable English baseline label | text | "Money" | {"choices":["Money"]} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Money &#124; 1×1 &#124; 500 &#124; 0.001 kg &#124; Physical primary currency &#124;"} |
@@ -1547,8 +1554,8 @@ Scope: host balance / shared authored definitions
 | `/definitions/23/appearance/fitItem` | string | Actual fitting item identity within fitFile | item-reference | "IT-24" | {} | ["packs/items-01-10.json","packs/items-11-24.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Field backpack &#124; 3×4 &#124; 1 &#124; 1.8 kg &#124; Backpack; 5×6 grid &#124;"} |
 | `/definitions/23/handlingSound` | string | Required handling event obligation; not a produced audio claim | sound-obligation | "AU-18" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Field backpack &#124; 3×4 &#124; 1 &#124; 1.8 kg &#124; Backpack; 5×6 grid &#124;"} |
 | `/definitions/23/breakSound` | null | Required zero-condition cue obligation or null for never-wearing items | sound-obligation | null | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Field backpack &#124; 3×4 &#124; 1 &#124; 1.8 kg &#124; Backpack; 5×6 grid &#124;"} |
-| `/definitions/24` | object | Complete canonical item definitions in source-table ordinal order (ordinal entry 24) | item-list | children below; exact container SHA256 4ce0d8a9187eb8da9876ce96e723e72736c0fe4d1a31d128364de6491f403c74 | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
-| `/definitions/24/id` | string | Stable data-domain or item identity | identity | "IT-25" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
+| `/definitions/24` | object | Complete canonical item definitions in source-table ordinal order (ordinal entry 24) | item-list | children below; exact container SHA256 90aed281751d4e33a4579a246fbed47f6655a06ea69c6867519e54203786101c | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
+| `/definitions/24/id` | string | Stable data-domain or item identity | identity | "IT-25" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
 | `/definitions/24/name` | string | Human-readable English baseline label | text | "Hammer" | {"choices":["Hammer"]} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
 | `/definitions/24/nameKey` | string | Existing item-pack name key; final translation catalog owned TXT-01 | text-key | "item.IT-25.name" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
 | `/definitions/24/descriptionKey` | string | Existing item-pack description key; final translation catalog owned TXT-01 | text-key | "item.IT-25.description" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
@@ -1561,16 +1568,16 @@ Scope: host balance / shared authored definitions
 | `/definitions/24/slot` | string | Compatible worn slot or either logical hand; null means stored only | slot | "either-logical-hand" | {"choices":["either-logical-hand"]} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
 | `/definitions/24/storage` | null | Internal grid width then height; null means no internal storage | cells | null | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
 | `/definitions/24/conditionMaximum` | number | Maximum durability; null means item never wears out | durability | 150 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Hammer &#124; 14 &#124; 0.8 s &#124; 1.1 u melee &#124; 5 &#124; 150 &#124;"} |
-| `/definitions/24/appearance` | object | Production survivor/body and outfit bindings | reference-group | children below; exact container SHA256 8e2238ef988ba9d082fb256811a68514507ec5f484d413175eb6f996ce774fed | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
-| `/definitions/24/appearance/pack` | string | Existing body production pack relative to Godot project | resource-path | "content/packs/items-25-29.json" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
-| `/definitions/24/appearance/item` | string | Exact item definition reference | item-reference | "IT-25" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
+| `/definitions/24/appearance` | object | Production survivor/body and outfit bindings | reference-group | children below; exact container SHA256 e960c526f000c6906b669e780aa00eb7598ada48afc47c8faf3a1e0824ab7c24 | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
+| `/definitions/24/appearance/pack` | string | Existing body production pack relative to Godot project | resource-path | "content/packs/items-25-30.json" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
+| `/definitions/24/appearance/item` | string | Exact item definition reference | item-reference | "IT-25" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
 | `/definitions/24/appearance/canonicalIcon` | string | One actual item-pack atlas part; condition variants are not inventory icons | image-part | "IT_25_master" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
 | `/definitions/24/appearance/fitFile` | string | Existing fitting metadata resource or null for stored-only items | resource-path | "content/animation/fits-a.json" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
-| `/definitions/24/appearance/fitItem` | string | Actual fitting item identity within fitFile | item-reference | "IT-25" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
+| `/definitions/24/appearance/fitItem` | string | Actual fitting item identity within fitFile | item-reference | "IT-25" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
 | `/definitions/24/handlingSound` | string | Required handling event obligation; not a produced audio claim | sound-obligation | "AU-18" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
 | `/definitions/24/breakSound` | string | Required zero-condition cue obligation or null for never-wearing items | sound-obligation | "AU-05" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Hammer &#124; 1×2 &#124; 1 &#124; 0.8 kg &#124; Hand tool for building work &#124;"} |
-| `/definitions/25` | object | Complete canonical item definitions in source-table ordinal order (ordinal entry 25) | item-list | children below; exact container SHA256 f8bd9f9b4c97c725abd9e59e68ca1d719facaed2b4b04f725aaac02b0bb2f790 | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
-| `/definitions/25/id` | string | Stable data-domain or item identity | identity | "IT-26" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
+| `/definitions/25` | object | Complete canonical item definitions in source-table ordinal order (ordinal entry 25) | item-list | children below; exact container SHA256 e582d14a52ec89ab4a3c1bcee1fe787c230d973df2a31c6dea3444c70140a227 | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
+| `/definitions/25/id` | string | Stable data-domain or item identity | identity | "IT-26" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
 | `/definitions/25/name` | string | Human-readable English baseline label | text | "Axe" | {"choices":["Axe"]} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
 | `/definitions/25/nameKey` | string | Existing item-pack name key; final translation catalog owned TXT-01 | text-key | "item.IT-26.name" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
 | `/definitions/25/descriptionKey` | string | Existing item-pack description key; final translation catalog owned TXT-01 | text-key | "item.IT-26.description" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
@@ -1583,16 +1590,16 @@ Scope: host balance / shared authored definitions
 | `/definitions/25/slot` | string | Compatible worn slot or either logical hand; null means stored only | slot | "either-logical-hand" | {"choices":["either-logical-hand"]} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
 | `/definitions/25/storage` | null | Internal grid width then height; null means no internal storage | cells | null | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
 | `/definitions/25/conditionMaximum` | number | Maximum durability; null means item never wears out | durability | 180 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Axe &#124; 22 &#124; 1.0 s &#124; 1.4 u melee &#124; 8 &#124; 180 &#124;"} |
-| `/definitions/25/appearance` | object | Production survivor/body and outfit bindings | reference-group | children below; exact container SHA256 05c6dbdd849bcd5d52b764883f22cf17e3bd3bf54d89a20c020f3e3aca858421 | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
-| `/definitions/25/appearance/pack` | string | Existing body production pack relative to Godot project | resource-path | "content/packs/items-25-29.json" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
-| `/definitions/25/appearance/item` | string | Exact item definition reference | item-reference | "IT-26" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
+| `/definitions/25/appearance` | object | Production survivor/body and outfit bindings | reference-group | children below; exact container SHA256 68f8ee8f84abee0edaea6686f562bd81db0b6e4a9a19282b0ce5a634fad23d23 | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
+| `/definitions/25/appearance/pack` | string | Existing body production pack relative to Godot project | resource-path | "content/packs/items-25-30.json" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
+| `/definitions/25/appearance/item` | string | Exact item definition reference | item-reference | "IT-26" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
 | `/definitions/25/appearance/canonicalIcon` | string | One actual item-pack atlas part; condition variants are not inventory icons | image-part | "IT_26_master" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
 | `/definitions/25/appearance/fitFile` | string | Existing fitting metadata resource or null for stored-only items | resource-path | "content/animation/fits-a.json" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
-| `/definitions/25/appearance/fitItem` | string | Actual fitting item identity within fitFile | item-reference | "IT-26" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
+| `/definitions/25/appearance/fitItem` | string | Actual fitting item identity within fitFile | item-reference | "IT-26" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
 | `/definitions/25/handlingSound` | string | Required handling event obligation; not a produced audio claim | sound-obligation | "AU-18" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
 | `/definitions/25/breakSound` | string | Required zero-condition cue obligation or null for never-wearing items | sound-obligation | "AU-05" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Axe &#124; 1×3 &#124; 1 &#124; 1.4 kg &#124; Hand tool for sawmill work &#124;"} |
-| `/definitions/26` | object | Complete canonical item definitions in source-table ordinal order (ordinal entry 26) | item-list | children below; exact container SHA256 2999a4305c7874dad51cd509baa4bcd93143b2f7fbd45d1d31981380bea8d2fb | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
-| `/definitions/26/id` | string | Stable data-domain or item identity | identity | "IT-27" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
+| `/definitions/26` | object | Complete canonical item definitions in source-table ordinal order (ordinal entry 26) | item-list | children below; exact container SHA256 e5a59b0a9b605f7ef9d6ad43e0cfaf843988cee589bcb5e39b95a858dceb6c74 | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
+| `/definitions/26/id` | string | Stable data-domain or item identity | identity | "IT-27" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
 | `/definitions/26/name` | string | Human-readable English baseline label | text | "Wood" | {"choices":["Wood"]} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
 | `/definitions/26/nameKey` | string | Existing item-pack name key; final translation catalog owned TXT-01 | text-key | "item.IT-27.name" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
 | `/definitions/26/descriptionKey` | string | Existing item-pack description key; final translation catalog owned TXT-01 | text-key | "item.IT-27.description" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
@@ -1605,16 +1612,16 @@ Scope: host balance / shared authored definitions
 | `/definitions/26/slot` | null | Compatible worn slot or either logical hand; null means stored only | slot | null | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
 | `/definitions/26/storage` | null | Internal grid width then height; null means no internal storage | cells | null | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
 | `/definitions/26/conditionMaximum` | null | Maximum durability; null means item never wears out | durability | null | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"Protection combines multiplicatively, capped at 60% total reduction. Armor wear is calculated from the same raw hit, without increasing the damage dealt. Zero-durability weapons cannot make weapon attacks; zero-durability armor provides no protection. Broken items remain real items. Ordinary clothes, bags, and belts do not wear out in this baseline, so losing durability cannot delete a storage grid. Equipment cannot be repaired."} |
-| `/definitions/26/appearance` | object | Production survivor/body and outfit bindings | reference-group | children below; exact container SHA256 a9e60dc6b8168655e5da006b35b717033306d72d4a525f6c59a17f6c5f7336ae | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
-| `/definitions/26/appearance/pack` | string | Existing body production pack relative to Godot project | resource-path | "content/packs/items-25-29.json" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
-| `/definitions/26/appearance/item` | string | Exact item definition reference | item-reference | "IT-27" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
+| `/definitions/26/appearance` | object | Production survivor/body and outfit bindings | reference-group | children below; exact container SHA256 eaed3c885a4cfcf8fca330c647b73275bcc499a6e4ee5a784922ed0ad87139f3 | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
+| `/definitions/26/appearance/pack` | string | Existing body production pack relative to Godot project | resource-path | "content/packs/items-25-30.json" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
+| `/definitions/26/appearance/item` | string | Exact item definition reference | item-reference | "IT-27" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
 | `/definitions/26/appearance/canonicalIcon` | string | One actual item-pack atlas part; condition variants are not inventory icons | image-part | "IT_27_master" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
 | `/definitions/26/appearance/fitFile` | null | Existing fitting metadata resource or null for stored-only items | resource-path | null | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
 | `/definitions/26/appearance/fitItem` | null | Actual fitting item identity within fitFile | item-reference | null | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
 | `/definitions/26/handlingSound` | string | Required handling event obligation; not a produced audio claim | sound-obligation | "AU-18" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
 | `/definitions/26/breakSound` | null | Required zero-condition cue obligation or null for never-wearing items | sound-obligation | null | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Wood &#124; 1×2 &#124; 10 &#124; 1 kg &#124; Material &#124;"} |
-| `/definitions/27` | object | Complete canonical item definitions in source-table ordinal order (ordinal entry 27) | item-list | children below; exact container SHA256 fc8e1c60400459961a9c2c8ae0d60723fcf40676077e4b5a94fc6eae28b19c34 | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
-| `/definitions/27/id` | string | Stable data-domain or item identity | identity | "IT-28" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
+| `/definitions/27` | object | Complete canonical item definitions in source-table ordinal order (ordinal entry 27) | item-list | children below; exact container SHA256 f72150524b89df3f2f7e0aa570c50285e368428f9eee172819c90f3869afaf0b | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
+| `/definitions/27/id` | string | Stable data-domain or item identity | identity | "IT-28" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
 | `/definitions/27/name` | string | Human-readable English baseline label | text | "Potatoes" | {"choices":["Potatoes"]} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
 | `/definitions/27/nameKey` | string | Existing item-pack name key; final translation catalog owned TXT-01 | text-key | "item.IT-28.name" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
 | `/definitions/27/descriptionKey` | string | Existing item-pack description key; final translation catalog owned TXT-01 | text-key | "item.IT-28.description" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
@@ -1627,16 +1634,16 @@ Scope: host balance / shared authored definitions
 | `/definitions/27/slot` | null | Compatible worn slot or either logical hand; null means stored only | slot | null | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
 | `/definitions/27/storage` | null | Internal grid width then height; null means no internal storage | cells | null | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
 | `/definitions/27/conditionMaximum` | null | Maximum durability; null means item never wears out | durability | null | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"Protection combines multiplicatively, capped at 60% total reduction. Armor wear is calculated from the same raw hit, without increasing the damage dealt. Zero-durability weapons cannot make weapon attacks; zero-durability armor provides no protection. Broken items remain real items. Ordinary clothes, bags, and belts do not wear out in this baseline, so losing durability cannot delete a storage grid. Equipment cannot be repaired."} |
-| `/definitions/27/appearance` | object | Production survivor/body and outfit bindings | reference-group | children below; exact container SHA256 0ee4456db1a01f3eed6badc0286d4b340801b085df9482ae5502c59e17a3da7a | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
-| `/definitions/27/appearance/pack` | string | Existing body production pack relative to Godot project | resource-path | "content/packs/items-25-29.json" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
-| `/definitions/27/appearance/item` | string | Exact item definition reference | item-reference | "IT-28" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
+| `/definitions/27/appearance` | object | Production survivor/body and outfit bindings | reference-group | children below; exact container SHA256 04a02fb794ae4700facd3660d2a2e2fcac09ccc6e8afa263d4f31623e9169246 | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
+| `/definitions/27/appearance/pack` | string | Existing body production pack relative to Godot project | resource-path | "content/packs/items-25-30.json" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
+| `/definitions/27/appearance/item` | string | Exact item definition reference | item-reference | "IT-28" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
 | `/definitions/27/appearance/canonicalIcon` | string | One actual item-pack atlas part; condition variants are not inventory icons | image-part | "IT_28_master" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
 | `/definitions/27/appearance/fitFile` | string | Existing fitting metadata resource or null for stored-only items | resource-path | "content/animation/fits-a.json" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
-| `/definitions/27/appearance/fitItem` | string | Actual fitting item identity within fitFile | item-reference | "IT-28" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
+| `/definitions/27/appearance/fitItem` | string | Actual fitting item identity within fitFile | item-reference | "IT-28" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
 | `/definitions/27/handlingSound` | string | Required handling event obligation; not a produced audio claim | sound-obligation | "AU-18" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
 | `/definitions/27/breakSound` | null | Required zero-condition cue obligation or null for never-wearing items | sound-obligation | null | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Potatoes &#124; 1×1 &#124; 10 &#124; 0.15 kg &#124; Food &#124;"} |
-| `/definitions/28` | object | Complete canonical item definitions in source-table ordinal order (ordinal entry 28) | item-list | children below; exact container SHA256 85d948245d184897a97dc7000243bc1676cd60423c78d62245cc62d1d0e07109 | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
-| `/definitions/28/id` | string | Stable data-domain or item identity | identity | "IT-29" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
+| `/definitions/28` | object | Complete canonical item definitions in source-table ordinal order (ordinal entry 28) | item-list | children below; exact container SHA256 4320c7f032f070015cfc7c32ca84e263340779176365ad3b12473a61c8ac1b71 | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
+| `/definitions/28/id` | string | Stable data-domain or item identity | identity | "IT-29" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
 | `/definitions/28/name` | string | Human-readable English baseline label | text | "Metal scraps" | {"choices":["Metal scraps"]} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
 | `/definitions/28/nameKey` | string | Existing item-pack name key; final translation catalog owned TXT-01 | text-key | "item.IT-29.name" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
 | `/definitions/28/descriptionKey` | string | Existing item-pack description key; final translation catalog owned TXT-01 | text-key | "item.IT-29.description" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
@@ -1649,14 +1656,36 @@ Scope: host balance / shared authored definitions
 | `/definitions/28/slot` | null | Compatible worn slot or either logical hand; null means stored only | slot | null | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
 | `/definitions/28/storage` | null | Internal grid width then height; null means no internal storage | cells | null | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
 | `/definitions/28/conditionMaximum` | null | Maximum durability; null means item never wears out | durability | null | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"Protection combines multiplicatively, capped at 60% total reduction. Armor wear is calculated from the same raw hit, without increasing the damage dealt. Zero-durability weapons cannot make weapon attacks; zero-durability armor provides no protection. Broken items remain real items. Ordinary clothes, bags, and belts do not wear out in this baseline, so losing durability cannot delete a storage grid. Equipment cannot be repaired."} |
-| `/definitions/28/appearance` | object | Production survivor/body and outfit bindings | reference-group | children below; exact container SHA256 589c9bc82dba705af842e2e0be75076f3ed0a6275f2ef2bf97bc47b2262eb3fd | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
-| `/definitions/28/appearance/pack` | string | Existing body production pack relative to Godot project | resource-path | "content/packs/items-25-29.json" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
-| `/definitions/28/appearance/item` | string | Exact item definition reference | item-reference | "IT-29" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
+| `/definitions/28/appearance` | object | Production survivor/body and outfit bindings | reference-group | children below; exact container SHA256 ef143054fd3c90ce20936706de3109113caaf877457587bd94890d92c404f670 | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
+| `/definitions/28/appearance/pack` | string | Existing body production pack relative to Godot project | resource-path | "content/packs/items-25-30.json" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
+| `/definitions/28/appearance/item` | string | Exact item definition reference | item-reference | "IT-29" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
 | `/definitions/28/appearance/canonicalIcon` | string | One actual item-pack atlas part; condition variants are not inventory icons | image-part | "IT_29_master" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
 | `/definitions/28/appearance/fitFile` | null | Existing fitting metadata resource or null for stored-only items | resource-path | null | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
 | `/definitions/28/appearance/fitItem` | null | Actual fitting item identity within fitFile | item-reference | null | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
 | `/definitions/28/handlingSound` | string | Required handling event obligation; not a produced audio claim | sound-obligation | "AU-18" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
 | `/definitions/28/breakSound` | null | Required zero-condition cue obligation or null for never-wearing items | sound-obligation | null | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Metal scraps &#124; 1×1 &#124; 10 &#124; 0.3 kg &#124; Material &#124;"} |
+| `/definitions/29` | object | Complete canonical item definitions in source-table ordinal order (ordinal entry 29) | item-list | children below; exact container SHA256 3bb7c9f854b14710736c35888f82e708a31bdfa8d276691cce92f3391a8e29d9 | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/id` | string | Stable data-domain or item identity | identity | "IT-30" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/name` | string | Human-readable English baseline label | text | "Cloak" | {"choices":["Cloak"]} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/nameKey` | string | Existing item-pack name key; final translation catalog owned TXT-01 | text-key | "item.IT-30.name" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/descriptionKey` | string | Existing item-pack description key; final translation catalog owned TXT-01 | text-key | "item.IT-30.description" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/footprint` | array | Outer grid rectangle in width then height order | cells | children below; exact container SHA256 18b058689d010062a25cd7fb949b2abfea1757d2de45ca3abdda17db956e506b | {"minItems":2,"maxItems":2} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/footprint/0` | number | Outer grid rectangle in width then height order (ordinal entry 0) | cells | 2 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/footprint/1` | number | Outer grid rectangle in width then height order (ordinal entry 1) | cells | 3 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/maxStack` | number | Maximum individuals in a compatible same-state stack | items/stack | 1 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/weightKilograms` | number | Weight per individual item without rounding | kg/item | 1.2 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/rotatable` | boolean | Outer footprint permits a quarter-turn rotation | boolean | true | {"choices":[true]} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/slot` | string | Compatible worn slot or either logical hand; null means stored only | slot | "cloak" | {"choices":["cloak"]} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/storage` | null | Internal grid width then height; null means no internal storage | cells | null | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/conditionMaximum` | null | Maximum durability; null means item never wears out | durability | null | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"Protection combines multiplicatively, capped at 60% total reduction. Armor wear is calculated from the same raw hit, without increasing the damage dealt. Zero-durability weapons cannot make weapon attacks; zero-durability armor provides no protection. Broken items remain real items. Ordinary clothes, bags, and belts do not wear out in this baseline, so losing durability cannot delete a storage grid. Equipment cannot be repaired."} |
+| `/definitions/29/appearance` | object | Production survivor/body and outfit bindings | reference-group | children below; exact container SHA256 066345a6baf74aae8fbbd6f8094528340ea2ab7bfe8ef5710bf154eb3ca929c1 | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/appearance/pack` | string | Existing body production pack relative to Godot project | resource-path | "content/packs/items-25-30.json" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/appearance/item` | string | Exact item definition reference | item-reference | "IT-30" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/appearance/canonicalIcon` | string | One actual item-pack atlas part; condition variants are not inventory icons | image-part | "IT_30_master" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/appearance/fitFile` | string | Existing fitting metadata resource or null for stored-only items | resource-path | "content/animation/fits-a.json" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/appearance/fitItem` | string | Actual fitting item identity within fitFile | item-reference | "IT-30" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/handlingSound` | string | Required handling event obligation; not a produced audio claim | sound-obligation | "AU-18" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
+| `/definitions/29/breakSound` | null | Required zero-condition cue obligation or null for never-wearing items | sound-obligation | null | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Cloak &#124; 2×3 &#124; 1 &#124; 1.2 kg &#124; Cloak; worn over the other clothes &#124;"} |
 
 ### src/godot-game/content/config/combat.json
 
@@ -1740,7 +1769,7 @@ Scope: host balance / shared authored definitions
 | `/attacks/6/impactSound` | string | Required hit-event obligation | sound-obligation | "AU-04" | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Spitter natural spit &#124; 12 &#124; 3 s &#124; Range 16 u; speed 8 u/s; lifetime 3 s &#124; 6 &#124; Not an item &#124;"} |
 | `/attacks/7` | object | Survivor fists seven weapon profiles and spitter natural attack (ordinal entry 7) | attack-list | children below; exact container SHA256 876fb5972f1d001c18f79211a564189fd3039ce83942aac5b707a26addda911e | {"additionalFields":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Hammer &#124; 14 &#124; 0.8 s &#124; 1.1 u melee &#124; 5 &#124; 150 &#124;"} |
 | `/attacks/7/attackId` | string | Stable local attack profile identity | attack-identity | "weapon.hammer" | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Hammer &#124; 14 &#124; 0.8 s &#124; 1.1 u melee &#124; 5 &#124; 150 &#124;"} |
-| `/attacks/7/itemRef` | string | Weapon definition, null for natural attacks | item-reference | "IT-25" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Hammer &#124; 14 &#124; 0.8 s &#124; 1.1 u melee &#124; 5 &#124; 150 &#124;"} |
+| `/attacks/7/itemRef` | string | Weapon definition, null for natural attacks | item-reference | "IT-25" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Hammer &#124; 14 &#124; 0.8 s &#124; 1.1 u melee &#124; 5 &#124; 150 &#124;"} |
 | `/attacks/7/damage` | number | Raw damage before per-hit armor reduction | health/hit | 14 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Hammer &#124; 14 &#124; 0.8 s &#124; 1.1 u melee &#124; 5 &#124; 150 &#124;"} |
 | `/attacks/7/intervalSeconds` | number | Minimum time between attacks | seconds | 0.8 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Hammer &#124; 14 &#124; 0.8 s &#124; 1.1 u melee &#124; 5 &#124; 150 &#124;"} |
 | `/attacks/7/reachUnits` | number | Maximum melee reach or spit targeting range; null for bow ballistic flight | u | 1.1 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Hammer &#124; 14 &#124; 0.8 s &#124; 1.1 u melee &#124; 5 &#124; 150 &#124;"} |
@@ -1750,7 +1779,7 @@ Scope: host balance / shared authored definitions
 | `/attacks/7/impactSound` | string | Required hit-event obligation | sound-obligation | "AU-04" | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Hammer &#124; 14 &#124; 0.8 s &#124; 1.1 u melee &#124; 5 &#124; 150 &#124;"} |
 | `/attacks/8` | object | Survivor fists seven weapon profiles and spitter natural attack (ordinal entry 8) | attack-list | children below; exact container SHA256 e655e239f535659838875854a6617ae0569e463fcf2dedeb71560402af70092b | {"additionalFields":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Axe &#124; 22 &#124; 1.0 s &#124; 1.4 u melee &#124; 8 &#124; 180 &#124;"} |
 | `/attacks/8/attackId` | string | Stable local attack profile identity | attack-identity | "weapon.axe" | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Axe &#124; 22 &#124; 1.0 s &#124; 1.4 u melee &#124; 8 &#124; 180 &#124;"} |
-| `/attacks/8/itemRef` | string | Weapon definition, null for natural attacks | item-reference | "IT-26" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-29.json"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Axe &#124; 22 &#124; 1.0 s &#124; 1.4 u melee &#124; 8 &#124; 180 &#124;"} |
+| `/attacks/8/itemRef` | string | Weapon definition, null for natural attacks | item-reference | "IT-26" | {} | ["packs/items-01-10.json","packs/items-11-24.json","packs/items-25-30.json"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Axe &#124; 22 &#124; 1.0 s &#124; 1.4 u melee &#124; 8 &#124; 180 &#124;"} |
 | `/attacks/8/damage` | number | Raw damage before per-hit armor reduction | health/hit | 22 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Axe &#124; 22 &#124; 1.0 s &#124; 1.4 u melee &#124; 8 &#124; 180 &#124;"} |
 | `/attacks/8/intervalSeconds` | number | Minimum time between attacks | seconds | 1 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Axe &#124; 22 &#124; 1.0 s &#124; 1.4 u melee &#124; 8 &#124; 180 &#124;"} |
 | `/attacks/8/reachUnits` | number | Maximum melee reach or spit targeting range; null for bow ballistic flight | u | 1.4 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Axe &#124; 22 &#124; 1.0 s &#124; 1.4 u melee &#124; 8 &#124; 180 &#124;"} |
@@ -5266,7 +5295,7 @@ Each row identifies a structural field in the actual support resource. Array ind
 
 ### src/godot-game/content/animation/bow.json
 
-Source SHA256: `7ccc0e5b5e006ffde39f5c6f3e18c713d44a6914a74e2992218c1da8ca74e549`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `aa77e0656f27b32f9c5a594ca60ee07e492c834c5fce9bc8d68bab7e2b2866c7`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5344,7 +5373,7 @@ Source SHA256: `7ccc0e5b5e006ffde39f5c6f3e18c713d44a6914a74e2992218c1da8ca74e549
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/path` | string | "src/godot-game/content/config/items.json" |
-| `/bindings/*/sha256` | string | "86ea8a451d880f50fce5171d215fce39fa3f99ec0583fd730f885be1fcff5d12" |
+| `/bindings/*/sha256` | string | "31aa7e6fc8375f7f78f520cf1caa4ce665ce28152addca6b75049daadfbc8719" |
 | `/acceptance` | object | complete children below |
 | `/acceptance/visual` | string | "pending" |
 | `/acceptance/humanApproval` | null | null |
@@ -5352,7 +5381,7 @@ Source SHA256: `7ccc0e5b5e006ffde39f5c6f3e18c713d44a6914a74e2992218c1da8ca74e549
 
 ### src/godot-game/content/animation/fits-a.json
 
-Source SHA256: `1e61cfc185f76c71e649d66f8a220b2ab3dace0cb6a2198de293aa6ff6f97ada`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `e38c2e4d791ebd99b81c7f304c9bbc565c45d0e342f3868c5963ac22f1509fac`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5387,17 +5416,17 @@ Source SHA256: `1e61cfc185f76c71e649d66f8a220b2ab3dace0cb6a2198de293aa6ff6f97ada
 | `/icons/pixelsPerCell` | number | 64 |
 | `/icons/sheet` | object | complete children below |
 | `/icons/sheet/path` | string | "res://assets/characters/rig/icons.svg" |
-| `/icons/sheet/sha256` | string | "c1b6e46a3f087dc3a48825ddc4296b54d72dfba0d8e64b06ce4d54306e62db7b" |
+| `/icons/sheet/sha256` | string | "52a028c1d03e82a93e89cf18b2e8ef926604c72760be64f2e82ccb35f8405053" |
 | `/icons/items` | array | complete children below |
 | `/icons/items/*` | object | complete children below |
 | `/icons/items/*/id` | string | "IT-01" |
 | `/icons/items/*/key` | string | "IT_01_master" |
 | `/icons/items/*/rect` | array | complete children below |
-| `/icons/items/*/rect/*` | number | 336 |
+| `/icons/items/*/rect/*` | number | 472 |
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/path` | string | "src/godot-game/content/packs/bodies-a.json" |
-| `/bindings/*/sha256` | string | "0c6a7cd189e1bb5067536726e5a1b8e62e37bee6136c1debff635438b4d36a80" |
+| `/bindings/*/sha256` | string | "9dce4afdc50af5c26991da4d9c70074604a9d768ac6e7e24a88119b7a1b4bb26" |
 | `/acceptance` | object | complete children below |
 | `/acceptance/visual` | string | "pending" |
 | `/acceptance/humanApproval` | null | null |
@@ -5405,7 +5434,7 @@ Source SHA256: `1e61cfc185f76c71e649d66f8a220b2ab3dace0cb6a2198de293aa6ff6f97ada
 
 ### src/godot-game/content/animation/locomotion-melee.json
 
-Source SHA256: `6486459e050068a9b2d05abfd834349cf30d3305cc9beea901f43931712a0f58`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `6ac7ac73c1a4900ac3cce2fa280449bc52cef4e4cbb12cf53f3e5511ccfb7207`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5650,7 +5679,7 @@ Source SHA256: `6486459e050068a9b2d05abfd834349cf30d3305cc9beea901f43931712a0f58
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/path` | string | "src/godot-game/content/config/items.json" |
-| `/bindings/*/sha256` | string | "86ea8a451d880f50fce5171d215fce39fa3f99ec0583fd730f885be1fcff5d12" |
+| `/bindings/*/sha256` | string | "31aa7e6fc8375f7f78f520cf1caa4ce665ce28152addca6b75049daadfbc8719" |
 | `/acceptance` | object | complete children below |
 | `/acceptance/visual` | string | "pending" |
 | `/acceptance/humanApproval` | null | null |
@@ -6423,7 +6452,7 @@ Source SHA256: `2e107c4ef6eb57262a8f571a1226b694f552a15b806117bcb67e6be7ddfda069
 
 ### src/godot-game/content/packs/bodies-a.json
 
-Source SHA256: `0c6a7cd189e1bb5067536726e5a1b8e62e37bee6136c1debff635438b4d36a80`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `9dce4afdc50af5c26991da4d9c70074604a9d768ac6e7e24a88119b7a1b4bb26`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -6441,10 +6470,10 @@ Source SHA256: `0c6a7cd189e1bb5067536726e5a1b8e62e37bee6136c1debff635438b4d36a80
 | `/bodies/*/name` | string | "Survivor" |
 | `/bodies/*/scene` | object | complete children below |
 | `/bodies/*/scene/path` | string | "res://assets/characters/rig/ch01.tscn" |
-| `/bodies/*/scene/sha256` | string | "fda1d80c75f7612131b88725af7c2fa82f834172a7eba1c06f58c135b7dbae99" |
+| `/bodies/*/scene/sha256` | string | "770e948c39d66048a83db6eb5d74a08830fb979dfe6db895c291e64db730459d" |
 | `/bodies/*/sheet` | object | complete children below |
 | `/bodies/*/sheet/path` | string | "res://assets/characters/rig/ch01.svg" |
-| `/bodies/*/sheet/sha256` | string | "401dd7273b2f30eca3f3bacd616523c3a92ede2583b434be524921a0d1347e54" |
+| `/bodies/*/sheet/sha256` | string | "a9fac01e5d3bd73b7dee5f518758116c40d7010380d366e5c9b1d83aa4c27398" |
 | `/bodies/*/heightUnits` | number | 2.008 |
 | `/bodies/*/strideUnits` | object | complete children below |
 | `/bodies/*/strideUnits/walk` | number | 1.617 |
@@ -6464,9 +6493,9 @@ Source SHA256: `0c6a7cd189e1bb5067536726e5a1b8e62e37bee6136c1debff635438b4d36a80
 | `/bodies/*/bones/*` | string | "Hips" |
 | `/bodies/*/layers` | array | complete children below |
 | `/bodies/*/layers/*` | object | complete children below |
-| `/bodies/*/layers/*/name` | string | "HeldBack_IT02" |
-| `/bodies/*/layers/*/slot` | string | "left" |
-| `/bodies/*/layers/*/item` | string | "IT-02" |
+| `/bodies/*/layers/*/name` | string | "IT30_Lining" |
+| `/bodies/*/layers/*/slot` | string | "cloak" |
+| `/bodies/*/layers/*/item` | string | "IT-30" |
 | `/acceptance` | object | complete children below |
 | `/acceptance/visual` | string | "pending" |
 | `/acceptance/humanApproval` | null | null |
@@ -6474,7 +6503,7 @@ Source SHA256: `0c6a7cd189e1bb5067536726e5a1b8e62e37bee6136c1debff635438b4d36a80
 
 ### src/godot-game/content/packs/bodies-b.json
 
-Source SHA256: `9bdcc758dd1110cff116195b1951fcb4b8894b464051b3e3e66f099999231b2a`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `00dcf0bc113718e34694a93853a32e55491587c536dd21d5115ed32f09864bdb`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -6492,10 +6521,10 @@ Source SHA256: `9bdcc758dd1110cff116195b1951fcb4b8894b464051b3e3e66f099999231b2a
 | `/bodies/*/name` | string | "Brute" |
 | `/bodies/*/scene` | object | complete children below |
 | `/bodies/*/scene/path` | string | "res://assets/characters/rig/ch04.tscn" |
-| `/bodies/*/scene/sha256` | string | "61a5ffc0ece5e10db19b751528e36e9768762720ea763bca1f505ea37e2b469f" |
+| `/bodies/*/scene/sha256` | string | "1e981ed18bd8d96b04f0e786804fcb958c14e91f19a0db0adf707787fe64c69f" |
 | `/bodies/*/sheet` | object | complete children below |
 | `/bodies/*/sheet/path` | string | "res://assets/characters/rig/ch04.svg" |
-| `/bodies/*/sheet/sha256` | string | "193f38a0731aa47446e709379a2bf8479d0954efbabd96ffc319534785947d73" |
+| `/bodies/*/sheet/sha256` | string | "59487665c8bac5a55851947353ffe523305b201b21da36e0390b1fbacfb9dd11" |
 | `/bodies/*/heightUnits` | number | 2.163 |
 | `/bodies/*/strideUnits` | object | complete children below |
 | `/bodies/*/strideUnits/walk` | number | 1.49 |
@@ -6515,9 +6544,9 @@ Source SHA256: `9bdcc758dd1110cff116195b1951fcb4b8894b464051b3e3e66f099999231b2a
 | `/bodies/*/bones/*` | string | "Hips" |
 | `/bodies/*/layers` | array | complete children below |
 | `/bodies/*/layers/*` | object | complete children below |
-| `/bodies/*/layers/*/name` | string | "HeldBack_IT02" |
-| `/bodies/*/layers/*/slot` | string | "left" |
-| `/bodies/*/layers/*/item` | string | "IT-02" |
+| `/bodies/*/layers/*/name` | string | "IT30_Lining" |
+| `/bodies/*/layers/*/slot` | string | "cloak" |
+| `/bodies/*/layers/*/item` | string | "IT-30" |
 | `/acceptance` | object | complete children below |
 | `/acceptance/visual` | string | "pending" |
 | `/acceptance/humanApproval` | null | null |
@@ -6525,7 +6554,7 @@ Source SHA256: `9bdcc758dd1110cff116195b1951fcb4b8894b464051b3e3e66f099999231b2a
 
 ### src/godot-game/content/packs/bodies-c.json
 
-Source SHA256: `492d50feb41061cfc4f1b80c89d06cd114d0d1304f6853c3379294ca77da4c74`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `14f616def9f8bdfabb3ed5e25f04dd98a74a200505cde3b87bd0a2fd656e493f`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -6543,10 +6572,10 @@ Source SHA256: `492d50feb41061cfc4f1b80c89d06cd114d0d1304f6853c3379294ca77da4c74
 | `/bodies/*/name` | string | "Spitter" |
 | `/bodies/*/scene` | object | complete children below |
 | `/bodies/*/scene/path` | string | "res://assets/characters/rig/ch06.tscn" |
-| `/bodies/*/scene/sha256` | string | "f1112fca94a951692a6165327a81529b3c4b6a231e191b5780426f5655d3e4b8" |
+| `/bodies/*/scene/sha256` | string | "3c5ff88d2707a78dd46626e5f4328ee35b45245f6e1ec1b8bba3e1361f042b03" |
 | `/bodies/*/sheet` | object | complete children below |
 | `/bodies/*/sheet/path` | string | "res://assets/characters/rig/ch06.svg" |
-| `/bodies/*/sheet/sha256` | string | "50b2fccfb343e896534f350b17109000d8a9e16ba63d65abbcd6e194c71f1e0e" |
+| `/bodies/*/sheet/sha256` | string | "5aaea918d4ed4b095e907396f49dd5ef386c3724dc1ebeab126b4e82184b47e4" |
 | `/bodies/*/heightUnits` | number | 2.055 |
 | `/bodies/*/strideUnits` | object | complete children below |
 | `/bodies/*/strideUnits/walk` | number | 1.294 |
@@ -6566,9 +6595,9 @@ Source SHA256: `492d50feb41061cfc4f1b80c89d06cd114d0d1304f6853c3379294ca77da4c74
 | `/bodies/*/bones/*` | string | "Hips" |
 | `/bodies/*/layers` | array | complete children below |
 | `/bodies/*/layers/*` | object | complete children below |
-| `/bodies/*/layers/*/name` | string | "HeldBack_IT02" |
-| `/bodies/*/layers/*/slot` | string | "left" |
-| `/bodies/*/layers/*/item` | string | "IT-02" |
+| `/bodies/*/layers/*/name` | string | "IT30_Lining" |
+| `/bodies/*/layers/*/slot` | string | "cloak" |
+| `/bodies/*/layers/*/item` | string | "IT-30" |
 | `/acceptance` | object | complete children below |
 | `/acceptance/visual` | string | "pending" |
 | `/acceptance/humanApproval` | null | null |
@@ -7146,7 +7175,7 @@ Source SHA256: `96a6328ef771e2418358d5bfd9d31ee1f2b34c5c785e6985884887827c0289c5
 
 ### src/godot-game/content/packs/corpses-wildlife.json
 
-Source SHA256: `6ed6e2ce2047c3044d0d7f3281f686e510f6fe8dfc4ba300a9ec8f7bdb38e6c2`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `1b4f2f5a073a884c2916082b756b9692dbed83319e9b993c1f0cb99d5194b555`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -8226,15 +8255,15 @@ Source SHA256: `78761a40c0e0b7a22ef9885ee847338fd7315ce69014756608a0bc965fe0a826
 | `/recipe/toolPins/Python` | string | "3.12.14" |
 | `/recipe/toolPins/Pillow` | string | "13.0.0" |
 
-### src/godot-game/content/packs/items-25-29.json
+### src/godot-game/content/packs/items-25-30.json
 
-Source SHA256: `12e783eae3305a54e519a6097f438f241920baac0ba1ec1e28c7e857c01243cc`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `fd9474284ce60bf22cce1ea2609c2077105df6cf72500ca777098e403ae56a9c`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
 | `` | object | complete children below |
 | `/schemaVersion` | number | 1 |
-| `/id` | string | "items-25-29" |
+| `/id` | string | "items-25-30" |
 | `/version` | number | 1 |
 | `/kind` | string | "vector-item-icons" |
 | `/generator` | string | "src/godot-game/tools/character-rig/generate.cjs" |
@@ -8243,7 +8272,7 @@ Source SHA256: `12e783eae3305a54e519a6097f438f241920baac0ba1ec1e28c7e857c01243cc
 | `/atlas/path` | string | "assets/characters/rig/icons.svg" |
 | `/atlas/width` | number | 1024 |
 | `/atlas/height` | number | 592 |
-| `/atlas/sha256` | string | "c1b6e46a3f087dc3a48825ddc4296b54d72dfba0d8e64b06ce4d54306e62db7b" |
+| `/atlas/sha256` | string | "52a028c1d03e82a93e89cf18b2e8ef926604c72760be64f2e82ccb35f8405053" |
 | `/items` | array | complete children below |
 | `/items/*` | object | complete children below |
 | `/items/*/id` | string | "IT-25" |
@@ -8258,7 +8287,7 @@ Source SHA256: `12e783eae3305a54e519a6097f438f241920baac0ba1ec1e28c7e857c01243cc
 | `/parts/*/key` | string | "IT_25_master" |
 | `/parts/*/item` | string | "IT-25" |
 | `/parts/*/atlasRect` | array | complete children below |
-| `/parts/*/atlasRect/*` | number | 944 |
+| `/parts/*/atlasRect/*` | number | 72 |
 | `/acceptance` | object | complete children below |
 | `/acceptance/visual` | string | "pending" |
 | `/acceptance/humanApproval` | null | null |
@@ -8777,7 +8806,7 @@ Source SHA256: `e21c933b36bacd5f81206b33f7a9680bedd89bd5e580b12f5004ab212895d1f4
 
 ### src/godot-game/content/packs/ui-camp.json
 
-Source SHA256: `d6ef946fc430e7855f7596752e2399b50d0d5be1e1ac79841b7d327449191843`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `e4b105785465f99ae1d72909e2f702f4cca21fd7244104fe423f4f671852a0d8`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -8995,7 +9024,7 @@ Source SHA256: `15922b5ec8d8e5f8ef5caa56290e1d98570d4a3ae032923503cd2831814f954e
 
 ### src/godot-game/content/packs/ui-inventory.json
 
-Source SHA256: `788c6c294fd8ee6b9c467c0403aeaf236241918c23764795cb3b32c01067b65b`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `a3c32de027900a01733d384ae9d149b1f600f928f40c5467c44a21e36628c0ad`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -9157,7 +9186,7 @@ Source SHA256: `c3ba0a94939f800d3a9138e2c1a801cdb509028d40dac3ff1f1873485665fe5a
 
 ### src/godot-game/content/packs/ui-legacy-stash.json
 
-Source SHA256: `363335b66a1caa83e0bc655473b22e666252609f8f1ceeaa7fe1283806f08988`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `f4016e5e10e51df20b85da445d6ac53b8101d3fa541ef45b3a6de4de5a350a34`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |

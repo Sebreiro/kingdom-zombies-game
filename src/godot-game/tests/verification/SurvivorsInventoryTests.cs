@@ -40,7 +40,7 @@ public sealed class SurvivorsInventoryTests
     {
         FoundationSession session = Start();
         session.Definitions.Items.Keys.Order(comparer: StringComparer.Ordinal).ShouldBe(expected:
-                Enumerable.Range(start: 1, count: 29).Select(selector: number =>
+                Enumerable.Range(start: 1, count: 30).Select(selector: number =>
                         FormattableString.Invariant(formattable: $"IT-{number:D2}")));
         foreach (ItemDefinition rule in session.Definitions.Items.Values)
         {
@@ -85,7 +85,7 @@ public sealed class SurvivorsInventoryTests
         FoundationSession session = Start();
         RunDefinitions.EquipmentSlots.AsEnumerable().ShouldBe(expected:
                 ["headwear", "face", "torso-clothing", "legs", "body-armor", "gloves", "boots", "backpack", "belt",
-                    "left-hand", "right-hand"]);
+                    "cloak", "left-hand", "right-hand"]);
         string[] occupied = [.. RunDefinitions.EquipmentSlots.Where(predicate: slot =>
                 session.Inventory.Equipped(survivorId: Survivor, slot: slot) is not null)];
         occupied.ShouldBe(expected: ["torso-clothing", "legs", "boots"]);
@@ -106,7 +106,7 @@ public sealed class SurvivorsInventoryTests
         Move(session: session, source: source, target: target).ShouldBeTrue();
         Reject(session: session, edit: () => Move(session: session, source: source, target: target));
         session.Inventory.Equipped(survivorId: Survivor, slot: "backpack")?.Id.ShouldBe(expected: source.Id);
-        session.Inventory.NextItemId.ShouldBe(expected: 155L);
+        session.Inventory.NextItemId.ShouldBe(expected: 160L);
     }
 
     /// <summary>Enumeration order leaves lookups, total weight, and identities intact.</summary>

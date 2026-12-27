@@ -33,6 +33,7 @@ internal sealed class RigActor : IDisposable
         _tree = _rig.GetNode<AnimationTree>(path: "Tree");
         _head = _rig.GetNode<Node2D>(path: "Skeleton/Hips/Spine/Chest/Neck/Head");
         _layers = new RigLayers(rig: _rig, gateway: gateway);
+        _cloak = new RigCloak(rig: _rig, gateway: gateway);
         _tree.Active = true;
         _tree.Advance(delta: 0);
         Body = body;
@@ -58,6 +59,7 @@ internal sealed class RigActor : IDisposable
         root.AddChild(node: _rig);
         _rig.Visible = true;
         _layers.Wear(layers: [], crowned: false);
+        _cloak.Wear(worn: false);
         _layers.Show(frame: new RigFrame());
         _head.Scale = Vector2.One;
         _headSide = 1;
@@ -78,9 +80,14 @@ internal sealed class RigActor : IDisposable
     {
         _gateway.RequireThread();
         _layers.Wear(layers: layers, crowned: crowned);
+        _cloak.Wear(worn: layers.Any(predicate: layer => layer.Slot is RigLayers.Cloak));
     }
 
-    internal void Show(RigFrame frame)
+    /// <summary>
+    /// Shows a frame. The place of the feet in pixels of the world layer and the time of the world in milliseconds move
+    /// the cloth of a cloak.
+    /// </summary>
+    internal void Show(RigFrame frame, Vector2 at, long elapsed)
     {
         _gateway.RequireThread();
         float side = frame.Facing * (float)frame.Width * WorldScale;
@@ -99,6 +106,7 @@ internal sealed class RigActor : IDisposable
         if (frame.Rests && _rested > RestSeconds)
         {
             _layers.Show(frame: frame);
+            _cloak.Show(frame: frame, at: at, elapsed: elapsed);
             return;
         }
 
@@ -128,6 +136,7 @@ internal sealed class RigActor : IDisposable
         }
 
         _layers.Show(frame: frame);
+        _cloak.Show(frame: frame, at: at, elapsed: elapsed);
     }
 
     private const float WorldScale = 0.125f;
@@ -172,6 +181,7 @@ internal sealed class RigActor : IDisposable
     private readonly AnimationTree _tree;
     private readonly Node2D _head;
     private readonly RigLayers _layers;
+    private readonly RigCloak _cloak;
     private readonly float[] _shown = [.. Enumerable.Repeat(element: float.NaN, count: _blends.Length)];
 
     /// <summary>The shown horizontal scale. Setting it again would reach every layer below for nothing.</summary>

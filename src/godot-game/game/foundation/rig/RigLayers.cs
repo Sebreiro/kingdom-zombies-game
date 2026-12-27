@@ -13,6 +13,9 @@ namespace KingdomZombies.Foundation.Rig;
 /// </summary>
 internal sealed class RigLayers
 {
+    /// <summary>The slot of the cloak.</summary>
+    internal const string Cloak = "cloak";
+
     /// <summary>The colour that darkens a worn layer whose item is broken.</summary>
     internal static readonly Color BrokenTint = new(r: 0.55f, g: 0.5f, b: 0.5f);
 

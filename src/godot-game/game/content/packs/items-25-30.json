@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "items-25-29",
+  "id": "items-25-30",
   "version": 1,
   "kind": "vector-item-icons",
   "generator": "src/godot-game/tools/character-rig/generate.cjs",
@@ -9,7 +9,7 @@
     "path": "assets/characters/rig/icons.svg",
     "width": 1024,
     "height": 592,
-    "sha256": "c1b6e46a3f087dc3a48825ddc4296b54d72dfba0d8e64b06ce4d54306e62db7b"
+    "sha256": "52a028c1d03e82a93e89cf18b2e8ef926604c72760be64f2e82ccb35f8405053"
   },
   "items": [
     {
@@ -66,6 +66,17 @@
         1
       ],
       "canonicalIcon": "IT_29_master"
+    },
+    {
+      "id": "IT-30",
+      "name": "Cloak",
+      "nameKey": "item.IT-30.name",
+      "descriptionKey": "item.IT-30.description",
+      "inventoryFootprint": [
+        2,
+        3
+      ],
+      "canonicalIcon": "IT_30_master"
     }
   ],
   "parts": [
@@ -73,8 +84,8 @@
       "key": "IT_25_master",
       "item": "IT-25",
       "atlasRect": [
-        944,
-        264,
+        72,
+        460,
         64,
         128
       ]
@@ -83,7 +94,7 @@
       "key": "IT_26_master",
       "item": "IT-26",
       "atlasRect": [
-        140,
+        272,
         264,
         64,
         192
@@ -93,7 +104,7 @@
       "key": "IT_27_master",
       "item": "IT-27",
       "atlasRect": [
-        4,
+        140,
         460,
         64,
         128
@@ -103,7 +114,7 @@
       "key": "IT_28_master",
       "item": "IT-28",
       "atlasRect": [
-        676,
+        812,
         460,
         64,
         64
@@ -113,10 +124,20 @@
       "key": "IT_29_master",
       "item": "IT-29",
       "atlasRect": [
-        744,
+        880,
         460,
         64,
         64
+      ]
+    },
+    {
+      "key": "IT_30_master",
+      "item": "IT-30",
+      "atlasRect": [
+        4,
+        264,
+        128,
+        192
       ]
     }
   ],

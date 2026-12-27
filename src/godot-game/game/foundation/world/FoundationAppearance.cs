@@ -8,6 +8,7 @@ using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Cloth.Drawing;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
 using KingdomZombies.Foundation.Session;
@@ -26,6 +27,7 @@ internal sealed class FoundationAppearance : IDisposable
         _root.GetParent().RemoveChild(node: _root);
         _root.QueueFree();
         _stuck.Dispose();
+        _cloth.Dispose();
         _camp.Dispose();
         _assets.Dispose();
     }
@@ -41,6 +43,7 @@ internal sealed class FoundationAppearance : IDisposable
         world.AddChild(node: _root);
         _crowd = new FoundationAppearanceCrowd(root: _root, gateway: gateway, assets: _assets, beats: Beats);
         _camp = new FoundationCampWorld(world: world, gateway: gateway, assets: _assets);
+        _cloth = new FoundationCampCloth(world: world, gateway: gateway);
     }
 
     internal EquipmentProjectionFrame? Frame => _cursor.Current;
@@ -94,6 +97,10 @@ internal sealed class FoundationAppearance : IDisposable
         _crowd.Project(frame: frame, own: local, aim: aim, works: _works, prey: _prey);
         ProjectArrows(frame: frame);
         _stuck.Project(frame: frame, world: readback.World);
+        if (_campSeen && readback.World is { } camp)
+        {
+            _cloth.Project(world: camp, art: _assets.CampArt(), frame: frame);
+        }
     }
 
     /// <summary>The layer of the characters in <c>content/world/map.json</c>.</summary>
@@ -110,6 +117,7 @@ internal sealed class FoundationAppearance : IDisposable
     private readonly Dictionary<long, Sprite2D> _arrows = [];
     private readonly Dictionary<string, string> _works = new(comparer: StringComparer.Ordinal);
     private readonly FoundationCampWorld _camp;
+    private readonly FoundationCampCloth _cloth;
     private readonly AppearanceTimeline _timeline = new();
     private readonly FoundationStuckArrows _stuck;
     private ImmutableDictionary<string, (double x, double y)> _prey = [];

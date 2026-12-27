@@ -5806,6 +5806,36 @@
       ]
     },
     {
+      "id": "item.IT-30.description",
+      "text": "Cloak; worn over the other clothes — Extended inspection label: Cloak; worn over the other clothes",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/29/descriptionKey"
+        },
+        {
+          "file": "specs/0.1/initial-spec.md",
+          "path": "5.3/IT-30"
+        }
+      ]
+    },
+    {
+      "id": "item.IT-30.name",
+      "text": "Cloak — Extended inspection label: Cloak",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/29/nameKey"
+        },
+        {
+          "file": "specs/0.1/initial-spec.md",
+          "path": "5.3/IT-30"
+        }
+      ]
+    },
+    {
       "id": "layout.legacy",
       "text": "Saved layout differs from current rules. Existing contents are shown in their saved positions. — Extended inspection label: Saved layout differs from current rules. Existing contents are shown in their saved positions.",
       "placeholders": {},
@@ -13657,6 +13687,17 @@
         {
           "file": "src/godot-game/content/ui/map-spectator-warnings.json",
           "path": "/definitions/notifications/5/text"
+        }
+      ]
+    },
+    {
+      "id": "source.8d77768365ddba0edb35",
+      "text": "Cloak — Extended inspection label: Cloak",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/29/name"
         }
       ]
     },

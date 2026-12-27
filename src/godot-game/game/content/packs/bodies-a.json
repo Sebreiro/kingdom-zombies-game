@@ -12,11 +12,11 @@
       "name": "Survivor",
       "scene": {
         "path": "res://assets/characters/rig/ch01.tscn",
-        "sha256": "fda1d80c75f7612131b88725af7c2fa82f834172a7eba1c06f58c135b7dbae99"
+        "sha256": "770e948c39d66048a83db6eb5d74a08830fb979dfe6db895c291e64db730459d"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch01.svg",
-        "sha256": "401dd7273b2f30eca3f3bacd616523c3a92ede2583b434be524921a0d1347e54"
+        "sha256": "a9fac01e5d3bd73b7dee5f518758116c40d7010380d366e5c9b1d83aa4c27398"
       },
       "heightUnits": 2.008,
       "strideUnits": {
@@ -70,6 +70,11 @@
       ],
       "layers": [
         {
+          "name": "IT30_Lining",
+          "slot": "cloak",
+          "item": "IT-30"
+        },
+        {
           "name": "HeldBack_IT02",
           "slot": "left",
           "item": "IT-02"
@@ -166,6 +171,11 @@
           "name": "IT16_ArmBack",
           "slot": "gloves",
           "item": "IT-16"
+        },
+        {
+          "name": "IT30_ArmBack",
+          "slot": "cloak",
+          "item": "IT-30"
         },
         {
           "name": "IT23_Pack",
@@ -283,6 +293,16 @@
           "name": "IT17_LegFront",
           "slot": "boots",
           "item": "IT-17"
+        },
+        {
+          "name": "IT30_Cloak",
+          "slot": "cloak",
+          "item": "IT-30"
+        },
+        {
+          "name": "IT30_Mantle",
+          "slot": "cloak",
+          "item": "IT-30"
         },
         {
           "name": "HeldFront_IT02",
@@ -403,6 +423,11 @@
           "item": "IT-16"
         },
         {
+          "name": "IT30_ArmFront",
+          "slot": "cloak",
+          "item": "IT-30"
+        },
+        {
           "name": "IT23_Front",
           "slot": "backpack-front",
           "item": "IT-23"
@@ -439,11 +464,11 @@
       "name": "Shambler",
       "scene": {
         "path": "res://assets/characters/rig/ch02.tscn",
-        "sha256": "93f29b5984315a6ef67b16024886f8a3d0593555b0a5ac87c79d2a785874fd92"
+        "sha256": "bf8303f810fbcb8cc37eaa4c43e11865bf20b9f51244a4aa2f32434ed7e92c9a"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch02.svg",
-        "sha256": "60cf59c8d489ac7b3a276779e61d8b876c8dd535d53cdc36cd5f62fe5b564486"
+        "sha256": "52f9305b02ae080df2fa154ba2fd00cf3dc76a2107e664e1aece1382d521d715"
       },
       "heightUnits": 2.008,
       "strideUnits": {
@@ -497,6 +522,11 @@
       ],
       "layers": [
         {
+          "name": "IT30_Lining",
+          "slot": "cloak",
+          "item": "IT-30"
+        },
+        {
           "name": "HeldBack_IT02",
           "slot": "left",
           "item": "IT-02"
@@ -593,6 +623,11 @@
           "name": "IT16_ArmBack",
           "slot": "gloves",
           "item": "IT-16"
+        },
+        {
+          "name": "IT30_ArmBack",
+          "slot": "cloak",
+          "item": "IT-30"
         },
         {
           "name": "IT23_Pack",
@@ -710,6 +745,16 @@
           "name": "IT17_LegFront",
           "slot": "boots",
           "item": "IT-17"
+        },
+        {
+          "name": "IT30_Cloak",
+          "slot": "cloak",
+          "item": "IT-30"
+        },
+        {
+          "name": "IT30_Mantle",
+          "slot": "cloak",
+          "item": "IT-30"
         },
         {
           "name": "HeldFront_IT02",
@@ -830,6 +875,11 @@
           "item": "IT-16"
         },
         {
+          "name": "IT30_ArmFront",
+          "slot": "cloak",
+          "item": "IT-30"
+        },
+        {
           "name": "IT23_Front",
           "slot": "backpack-front",
           "item": "IT-23"
@@ -866,11 +916,11 @@
       "name": "Runner",
       "scene": {
         "path": "res://assets/characters/rig/ch03.tscn",
-        "sha256": "84733386218b5a35ba2d62478826246ca13d44820e7c69696f336517033ee1b4"
+        "sha256": "5fe9d5b20abff2097e96b5cc7f59b192ee4f4f6ebce81525fa3db9325fba5b3f"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch03.svg",
-        "sha256": "40b241991e912c67253b06ba5c118eb24e554dc6d7e3efff680225491845116b"
+        "sha256": "76d17a6879be192164e4b8a142948b64be127131c0a0d5d1ddd2a7e6b50dfab0"
       },
       "heightUnits": 2.055,
       "strideUnits": {
@@ -924,6 +974,11 @@
       ],
       "layers": [
         {
+          "name": "IT30_Lining",
+          "slot": "cloak",
+          "item": "IT-30"
+        },
+        {
           "name": "HeldBack_IT02",
           "slot": "left",
           "item": "IT-02"
@@ -1020,6 +1075,11 @@
           "name": "IT16_ArmBack",
           "slot": "gloves",
           "item": "IT-16"
+        },
+        {
+          "name": "IT30_ArmBack",
+          "slot": "cloak",
+          "item": "IT-30"
         },
         {
           "name": "IT23_Pack",
@@ -1139,6 +1199,16 @@
           "item": "IT-17"
         },
         {
+          "name": "IT30_Cloak",
+          "slot": "cloak",
+          "item": "IT-30"
+        },
+        {
+          "name": "IT30_Mantle",
+          "slot": "cloak",
+          "item": "IT-30"
+        },
+        {
           "name": "HeldFront_IT02",
           "slot": "right",
           "item": "IT-02"
@@ -1255,6 +1325,11 @@
           "name": "IT16_ArmFront",
           "slot": "gloves",
           "item": "IT-16"
+        },
+        {
+          "name": "IT30_ArmFront",
+          "slot": "cloak",
+          "item": "IT-30"
         },
         {
           "name": "IT23_Front",

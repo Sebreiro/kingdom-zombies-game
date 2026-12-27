@@ -146,15 +146,15 @@ public sealed class HostileRowsTests
     }
 
     /// <summary>
-    /// The core and the client hold the same 37 letters and the same archetypes. Every pair that a picture accepts
+    /// The core and the client hold the same 38 letters and the same archetypes. Every pair that a picture accepts
     /// has one letter, and no other pair of a slot and an item has one.
     /// </summary>
     [Fact]
     public void HostileRows_Tables_CoverEveryAllowedPair()
     {
         string.Concat(values: HostileProjections.Letters.Select(selector: row => row.letter)).ShouldBe(
-                expected: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijk");
-        HostileRows.Letters.Distinct().Count().ShouldBe(expected: 37);
+                expected: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijkl");
+        HostileRows.Letters.Distinct().Count().ShouldBe(expected: 38);
         FoundationSession session = Opened();
         RunDefinitions definitions = session.Definitions;
         JsonNode world = JsonNode.Parse(json: session.ReadRunPublic().ShouldNotBeNull().world.GetRawText())

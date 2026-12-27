@@ -99,6 +99,7 @@ internal sealed record InventoryScreenFrames
             "body-armor" => (Second, 114, Narrow, 96),
             "backpack" => (Second, 216, Narrow, 96),
             "belt" => (Second, 318, Narrow, 64),
+            "cloak" => (Second, 388, Narrow, 62),
             "boots" => (Second, 456, Narrow, 74),
             "left-hand" => (First, 538, Wide, 94),
             "right-hand" => (190, 538, Wide, 94),

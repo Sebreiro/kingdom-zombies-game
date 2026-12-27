@@ -25,6 +25,7 @@
     "boots",
     "backpack",
     "belt",
+    "cloak",
     "left",
     "right"
   ],
@@ -241,6 +242,17 @@
         "HeldBack_IT28",
         "HeldFront_IT28"
       ]
+    },
+    {
+      "id": "IT-30",
+      "slot": "cloak",
+      "layers": [
+        "IT30_Lining",
+        "IT30_ArmBack",
+        "IT30_Cloak",
+        "IT30_Mantle",
+        "IT30_ArmFront"
+      ]
     }
   ],
   "props": {
@@ -264,14 +276,14 @@
     "pixelsPerCell": 64,
     "sheet": {
       "path": "res://assets/characters/rig/icons.svg",
-      "sha256": "c1b6e46a3f087dc3a48825ddc4296b54d72dfba0d8e64b06ce4d54306e62db7b"
+      "sha256": "52a028c1d03e82a93e89cf18b2e8ef926604c72760be64f2e82ccb35f8405053"
     },
     "items": [
       {
         "id": "IT-01",
         "key": "IT_01_master",
         "rect": [
-          336,
+          472,
           460,
           64,
           64
@@ -281,7 +293,7 @@
         "id": "IT-02",
         "key": "IT_02_bundle",
         "rect": [
-          604,
+          736,
           264,
           64,
           128
@@ -291,7 +303,7 @@
         "id": "IT-03",
         "key": "IT_03_master",
         "rect": [
-          672,
+          804,
           264,
           64,
           128
@@ -301,7 +313,7 @@
         "id": "IT-04",
         "key": "IT_04_master",
         "rect": [
-          4,
+          136,
           264,
           64,
           192
@@ -311,7 +323,7 @@
         "id": "IT-05",
         "key": "IT_05_master",
         "rect": [
-          72,
+          204,
           264,
           64,
           192
@@ -341,7 +353,7 @@
         "id": "IT-08",
         "key": "IT_08_master",
         "rect": [
-          404,
+          540,
           460,
           64,
           64
@@ -351,7 +363,7 @@
         "id": "IT-09",
         "key": "IT_09_master",
         "rect": [
-          472,
+          608,
           460,
           64,
           64
@@ -361,7 +373,7 @@
         "id": "IT-10",
         "key": "IT_10_master",
         "rect": [
-          740,
+          872,
           264,
           64,
           128
@@ -371,7 +383,7 @@
         "id": "IT-11",
         "key": "IT_11_master",
         "rect": [
-          208,
+          340,
           264,
           128,
           128
@@ -381,7 +393,7 @@
         "id": "IT-12",
         "key": "IT_12_master",
         "rect": [
-          340,
+          472,
           264,
           128,
           128
@@ -401,7 +413,7 @@
         "id": "IT-14",
         "key": "IT_14_master",
         "rect": [
-          72,
+          208,
           460,
           128,
           64
@@ -411,7 +423,7 @@
         "id": "IT-15",
         "key": "IT_15_master",
         "rect": [
-          540,
+          676,
           460,
           64,
           64
@@ -421,7 +433,7 @@
         "id": "IT-16",
         "key": "IT_16_master",
         "rect": [
-          608,
+          744,
           460,
           64,
           64
@@ -431,7 +443,7 @@
         "id": "IT-17",
         "key": "IT_17_master",
         "rect": [
-          808,
+          940,
           264,
           64,
           128
@@ -441,7 +453,7 @@
         "id": "IT-18",
         "key": "IT_18_master",
         "rect": [
-          472,
+          604,
           264,
           128,
           128
@@ -471,7 +483,7 @@
         "id": "IT-21",
         "key": "IT_21_master",
         "rect": [
-          204,
+          340,
           460,
           128,
           64
@@ -481,8 +493,8 @@
         "id": "IT-22",
         "key": "IT_22_master",
         "rect": [
-          876,
-          264,
+          4,
+          460,
           64,
           128
         ]
@@ -511,8 +523,8 @@
         "id": "IT-25",
         "key": "IT_25_master",
         "rect": [
-          944,
-          264,
+          72,
+          460,
           64,
           128
         ]
@@ -521,7 +533,7 @@
         "id": "IT-26",
         "key": "IT_26_master",
         "rect": [
-          140,
+          272,
           264,
           64,
           192
@@ -531,7 +543,7 @@
         "id": "IT-27",
         "key": "IT_27_master",
         "rect": [
-          4,
+          140,
           460,
           64,
           128
@@ -541,7 +553,7 @@
         "id": "IT-28",
         "key": "IT_28_master",
         "rect": [
-          676,
+          812,
           460,
           64,
           64
@@ -551,10 +563,20 @@
         "id": "IT-29",
         "key": "IT_29_master",
         "rect": [
-          744,
+          880,
           460,
           64,
           64
+        ]
+      },
+      {
+        "id": "IT-30",
+        "key": "IT_30_master",
+        "rect": [
+          4,
+          264,
+          128,
+          192
         ]
       }
     ]
@@ -562,15 +584,15 @@
   "bindings": [
     {
       "path": "src/godot-game/content/packs/bodies-a.json",
-      "sha256": "0c6a7cd189e1bb5067536726e5a1b8e62e37bee6136c1debff635438b4d36a80"
+      "sha256": "9dce4afdc50af5c26991da4d9c70074604a9d768ac6e7e24a88119b7a1b4bb26"
     },
     {
       "path": "src/godot-game/content/packs/bodies-b.json",
-      "sha256": "9bdcc758dd1110cff116195b1951fcb4b8894b464051b3e3e66f099999231b2a"
+      "sha256": "00dcf0bc113718e34694a93853a32e55491587c536dd21d5115ed32f09864bdb"
     },
     {
       "path": "src/godot-game/content/packs/bodies-c.json",
-      "sha256": "492d50feb41061cfc4f1b80c89d06cd114d0d1304f6853c3379294ca77da4c74"
+      "sha256": "14f616def9f8bdfabb3ed5e25f04dd98a74a200505cde3b87bd0a2fd656e493f"
     }
   ],
   "acceptance": {

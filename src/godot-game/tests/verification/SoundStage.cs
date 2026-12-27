@@ -142,6 +142,7 @@ internal sealed class SoundStage
             "IT-23" or "IT-24" => "backpack",
             "IT-12" => "legs",
             "IT-17" => "boots",
+            "IT-30" => "cloak",
             _ => "torso",
         };
     }
