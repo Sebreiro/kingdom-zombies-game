@@ -217,7 +217,7 @@ internal sealed class RigActor : IDisposable
     /// <summary>
     /// Moves a body on and lets its things fall, in view or not: it costs little and is soon over. What somebody puts
     /// into the hands of a body that lies still only falls down, without the push of the death. A body whose pack is
-    /// taken sinks to the ground, because it may have lain on it.
+    /// taken falls once more, because it may have lain on it, and so does one that gets a pack.
     /// </summary>
     private void Lie(RigRagdoll ragdoll, RigFrame frame)
     {

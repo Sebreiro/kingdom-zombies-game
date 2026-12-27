@@ -91,8 +91,8 @@ docs/workflow/unattended-decisions.md
 - **Kind:** bug
 - **Question or problem:** A body that had fallen on its backpack stayed in the air when somebody took the backpack
 - **Options:** leave it; let a body fall through its pack from the start; let it fall once more
-- **Chosen:** It falls once more from the pose in which it lies, without a push. This is the one movement after the
-  end of a fall.
+- **Chosen:** It falls once more from the pose in which it lies, without a push, and so does a body on which somebody
+  puts a backpack. This is the one movement after the end of a fall.
 - **Follow-up:** none
 
 ## U-11: The own inventory offers only loot
@@ -103,5 +103,6 @@ docs/workflow/unattended-decisions.md
 - **Options:** name everything in reach; name only corpses and loot piles
 - **Chosen:** Only corpses and loot piles. With one of them in reach it opens at once. The panel is decided when the
   window opens; an open window does not change its layout while the player drags. The list comes from the first 32
-  places in reach; with more of them Interact shows every page.
+  places in reach, and a new window begins with them. Corpses are the last in that order, so a dropped item is not
+  behind the many dead of an attack.
 - **Follow-up:** none

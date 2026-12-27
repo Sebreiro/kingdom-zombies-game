@@ -68,6 +68,9 @@ internal sealed class InventoryPaneExternal
     internal ImmutableArray<(string kind, string id)> Offered => InventoryInputRules.Offered(loot: _loot,
             nearby: Nearby);
 
+    /// <summary>Gets whether the window was opened with loot in reach and none of it is there any more.</summary>
+    internal bool LootGone => _loot && _model.External && _selected is null && _selecting is null && Offered.IsEmpty;
+
     /// <summary>Gets how many nearby targets there are to choose from in this window, on all pages.</summary>
     internal int OfferedCount => _loot ? Offered.Length : NearbyCount;
 
@@ -148,8 +151,17 @@ internal sealed class InventoryPaneExternal
         _owner.Dirty = true;
     }
 
+    /// <summary>
+    /// Closes the nearby inventory with the window. The host keeps the page of the nearby list, so the next window
+    /// begins with the first one again.
+    /// </summary>
     internal void CloseExternal()
     {
+        if (NearbyPage > 1)
+        {
+            _ = _coordinator()?.RequestNearbyPage(page: 1);
+        }
+
         if (_owner.External is { } view)
         {
             _ = _coordinator()?.SubmitRunAction(kind: "close", request: JsonSerializer.SerializeToElement(

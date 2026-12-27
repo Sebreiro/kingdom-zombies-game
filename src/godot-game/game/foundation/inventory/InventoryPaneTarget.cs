@@ -150,6 +150,12 @@ internal sealed class InventoryPaneTarget
 
     private void InspectMissingTarget()
     {
+        if (_external.LootGone)
+        {
+            _external.DepartExternal(keepOpen: false);
+            return;
+        }
+
         if (_external.Selected is not { } target || _owner.View(scope: "nearby") is not { } current)
         {
             return;

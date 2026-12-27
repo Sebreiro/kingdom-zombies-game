@@ -35,6 +35,8 @@ public sealed class SurvivorsAccessTests
         view.Nearby.Any(predicate: target => target.Id is "corpse").ShouldBeTrue();
         view.Nearby.Any(predicate: target => target.Id is "outside").ShouldBeFalse();
         view.Nearby.Count(predicate: target => target.Kind == WorldAccess.Npc).ShouldBe(expected: 5);
+        view.Nearby.Select(selector: target => target.Kind).Distinct().ShouldBe(expected: [WorldAccess.Stash,
+            WorldAccess.Npc, WorldAccess.Pile, WorldAccess.Corpse]);
         ItemActionView selected = Select(session: session, controller: controller, sequence: 1,
                 kind: WorldAccess.Stash, id: RunWorld.StashId);
         selected.External.ShouldNotBeEmpty();

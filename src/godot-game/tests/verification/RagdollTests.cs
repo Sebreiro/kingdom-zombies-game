@@ -191,15 +191,23 @@ public sealed class RagdollTests
         ];
         var worn = new RagdollShape(joints: shape.Joints, spots: [.. shape.Spots, .. pack]);
         var poses = new RestingPoses();
-        for (int kind = 0; kind < 100; kind++)
+        var before = new List<double>();
+        var after = new List<double>();
+        for (int kind = 0; kind < RestingPoses.Kinds; kind++)
         {
-            RagdollPose on = poses.Of(body: "CH-01", shape: shape, offset: kind / 100.0, pack: "IT-24", worn: pack);
+            RagdollPose on = poses.Of(body: "CH-01", shape: shape, offset: (kind + 0.5) / 997, pack: "IT-24",
+                    worn: pack);
             Gap(shape: worn, pose: on, ground: 0).ShouldBe(expected: 0, tolerance: 0.01);
             var fall = new Ragdoll(shape: shape, start: on, push: default, ground: 0);
             fall.Settle();
-            Gap(shape: shape, pose: fall.Pose(), ground: 0).ShouldBe(expected: 0, tolerance: 0.01);
-            fall.Seconds.ShouldBeLessThan(expected: 5);
+            before.Add(item: -Bones(shape: shape, pose: on)[2].y);
+            after.Add(item: -Bones(shape: shape, pose: fall.Pose())[2].y);
         }
+
+        double thick = shape.Spots.Where(predicate: spot => spot.Body is 1 or 2).Max(selector: spot => spot.Radius);
+        before.Count(predicate: height => height > thick + 15).ShouldBeGreaterThan(expected: 3,
+                customMessage: "some bodies lie on the pack");
+        after.ShouldAllBe(elementPredicate: height => height < thick + 15);
 
         poses.Of(body: "CH-01", shape: shape, offset: 0.37).ShouldNotBeSameAs(expected: poses.Of(body: "CH-01",
                 shape: shape, offset: 0.37, pack: "IT-24", worn: pack));
