@@ -1401,6 +1401,22 @@ test('FlownSpits_SpitterThatDiedInTheGap_HasOneShotOfIt', t => {
   assert.match(judged(650, 279), /^spit 279 ended and never flew$/, 'it could not spit again so early');
 });
 
+// The numbers are those of a real run: the spit killed its victim, so the spitter walked on while its strike still ran.
+test('FlownSpits_SpitterThatWalksOn_SpatWhereItWasFirstSeen', t => {
+  const content = headless.helpers.campaignContent(repository);
+  const spitter = content.zombies.archetypes.findIndex(entry => entry.archetypeId === 'spitter');
+  const peer = gamePeer(t);
+  peer.record(auditRow({Zombies: []}));
+  peer.write(spanRecord(444_522));
+  const span = headless.helpers.combatSpan({nonce: 'n'}, peer, {frame: 1}, content);
+  const Impacts = [{Id: 197, X: -72_475, At: 445_393.586, Type: 'Spit', Kind: 'Survivor', TargetId: 'survivor-24'}];
+  peer.write(...[[445_634, -7922], [446_156, -7859], [446_696, -7794]].map(([at, x]) => spanRecord(at, {Impacts,
+    Hostiles: [{Ids: ['zombie-30'], X: [x], Bits: [spitter << 3], Strikes: [[0, 444_537, 447_537, -72_225]]}]})));
+  const told = span.read();
+  assert.equal(headless.oneHitPerSpit({spits: headless.helpers.flownSpits(told, content),
+    impacts: [...told.impacts.values()]}), null);
+});
+
 test('NoJump_Teleport_Violates', () => {
   const {noJump} = headless;
   refuses(noJump, sample => { sample.series[1].X = 53_000; }, /moved 3000 in 1000 ms/);

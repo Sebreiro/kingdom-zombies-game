@@ -1483,7 +1483,9 @@ function combatSpan(state, peer, before, content) {
         const Id = Ids[index];
         const key = Id + ' ' + since;
         if (aim !== null) {
-          if (kinds[Bits[index] >> 3 & 7] === 'spitter') told.fired.set(key, {Since: since, X: X[index] * 10});
+          // It can walk on while the strike still runs, so only the first record tells from where it spat.
+          if (kinds[Bits[index] >> 3 & 7] === 'spitter' && !told.fired.has(key)) told.fired.set(key,
+            {Since: since, X: X[index] * 10});
           continue;
         }
         if (!told.strikes.has(key)) {

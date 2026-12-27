@@ -122,3 +122,11 @@ docs/workflow/unattended-decisions.md.
 - **Options:** a stiff cloak on the body; cloth that goes on for ever; cloth that settles and then stops.
 - **Chosen:** The cloth falls with the body, settles for at most three seconds after the body stopped, and then does not move, so many bodies cost nothing. The world keeps this cloth with the resting pose, so the body looks the same when the player comes back. On a body that lay there before, the cloth lies along it at once. When a backpack is put on or taken off, the cloth gets its new width at once and keeps its place, motion and holes. This holds for the living too; before, the cloth hung anew.
 - **Follow-up:** none.
+
+## U-16: The row `campaign.headless.archetypes` lost the shot of a spitter that walked on
+- **Step:** join with the ragdolls, test run
+- **Kind:** test repair
+- **Question or problem:** The row failed once with `spit 197 ended and never flew`. No record showed this spit in the air, because it flew and hit between two records. For such a spit the row looks for a shot that fits in time and distance. It took the place of the spitter anew from every record while the strike lasted. This spit killed its victim, so the spitter walked on for two more seconds, and its distance no longer fitted its own shot. The recording shows that the first place fits: 6.75 units of way, 6.85 units of flight.
+- **Options:** a wider tolerance; the place of the first record of the strike.
+- **Chosen:** The place of the first record. The tolerance stays, so the row is as strict as before. A fast test has the numbers of the recording and failed before the repair.
+- **Follow-up:** none. The fault is older than this task and shows only when a spit both flies unseen and kills.
