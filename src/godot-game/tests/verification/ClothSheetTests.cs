@@ -276,8 +276,9 @@ public sealed class ClothSheetTests
             before.Step(step: Air(step: step));
         }
 
-        before.Pierce(at: (before.Points[^1] + before.Points[^(before.Shape.Columns + 2)]) / 2, radius: 0.06f,
-                velocity: Vector2.Zero).ShouldBeTrue();
+        int middle = (4 * before.Shape.Columns) + 2;
+        before.Pierce(at: (before.Points[middle] + before.Points[middle + before.Shape.Columns + 1]) / 2,
+                radius: 0.06f, velocity: Vector2.Zero).ShouldBeTrue();
         var after = new ClothSheet(shape: before.Shape with
         {
             Points = [.. before.Shape.Points.Select(selector: point => point with { X = point.X * share })],
@@ -299,6 +300,41 @@ public sealed class ClothSheetTests
         Vector2 corner = after.Points[^after.Shape.Columns];
         after.Step(step: Air(step: 240));
         Vector2.Distance(value1: after.Points[^after.Shape.Columns], value2: corner).ShouldBeLessThan(expected: 0.1f);
+    }
+
+    /// <summary>
+    /// A torn corner that lies far behind a walker does not pull the hem back when a backpack is put on or taken off.
+    /// </summary>
+    [Theory]
+    [InlineData(1.6f)]
+    [InlineData(0.5f)]
+    public void Replace_ScrapFarBehind_LeavesTheHemWhereItHangs(float share)
+    {
+        ClothSheet before = Hung();
+        before.Pierce(at: (before.Points[^1] + before.Points[^(before.Shape.Columns + 2)]) / 2, radius: 0.06f,
+                velocity: Vector2.Zero).ShouldBeTrue();
+        for (int step = 0; step < 240; step++)
+        {
+            before.Carry(by: new Vector2(x: 0.03f, y: 0));
+            before.Step(step: Air(step: step));
+        }
+
+        Vector2.Distance(value1: before.Points[^1], value2: before.Points[^3]).ShouldBeGreaterThan(expected: 3);
+        var after = new ClothSheet(shape: before.Shape with
+        {
+            Points = [.. before.Shape.Points.Select(selector: point => point with { X = point.X * share })],
+        }, settings: new ClothSettings());
+
+        after.Replace(other: before);
+
+        after.Points[^1].ShouldBe(expected: before.Points[^1]);
+        after.Presence(point: after.Points.Length - 1).ShouldBe(expected: before.Presence(
+                point: before.Points.Length - 1));
+        for (int column = 3; column <= before.Shape.Columns; column++)
+        {
+            Vector2.Distance(value1: after.Points[^column], value2: before.Points[^column]).ShouldBeLessThan(
+                    expected: 0.5f);
+        }
     }
 
     /// <summary>

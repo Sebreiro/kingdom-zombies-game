@@ -97,15 +97,14 @@ internal sealed class RigActor : IDisposable
         if (fall.Rest is { } rest)
         {
             _ragdoll.Lie(pose: rest.Pose);
-            if (!StringComparer.Ordinal.Equals(x: rest.Pack, y: _fall.Pack))
+            bool moved = !StringComparer.Ordinal.Equals(x: rest.Pack, y: _fall.Pack);
+            if (moved)
             {
                 _ragdoll.Fall(push: default, ground: fall.Ground, worn: Pack());
                 _ragdoll.Settle();
             }
-            else
-            {
-                _layers.Cloth.Resume(cloth: rest.Cloak);
-            }
+
+            _layers.Cloth.Resume(cloth: rest.Cloak, moved: moved);
         }
         else if (fall.Late)
         {

@@ -82,15 +82,26 @@ internal sealed class RigCloak
         }
     }
 
-    /// <summary>Goes on with the cloth that lay on a body when a figure last showed it.</summary>
-    internal void Resume(ClothSheet? cloth)
+    /// <summary>
+    /// Goes on with the cloth that lay on a body when a figure last showed it. A body that lies in another way since
+    /// then keeps only its holes, and the cloth is laid on it anew.
+    /// </summary>
+    internal void Resume(ClothSheet? cloth, bool moved)
     {
         _gateway.RequireThread();
-        if (_sheet is not null && cloth is not null)
+        if (_sheet is not { } sheet || cloth is null)
         {
-            (_sheet, _drawn, _still) = (cloth, -1, double.PositiveInfinity);
-            Draw(sheet: cloth);
+            return;
         }
+
+        if (moved)
+        {
+            sheet.Replace(other: cloth);
+            return;
+        }
+
+        (_sheet, _drawn, _still) = (cloth, -1, double.PositiveInfinity);
+        Draw(sheet: cloth);
     }
 
     /// <summary>

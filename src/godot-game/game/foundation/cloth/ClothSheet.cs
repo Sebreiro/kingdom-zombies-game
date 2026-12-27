@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Immutable;
-using System.Linq;
 using System.Numerics;
 
 namespace KingdomZombies.Foundation.Cloth;
@@ -103,22 +102,28 @@ internal sealed class ClothSheet
 
     /// <summary>
     /// Goes on in place of another cloth with as many points: it hangs or lies as the other one does, moves like it and
-    /// has its holes. Every row keeps its last point and has its own width at once, so a narrower cloth does not fold.
+    /// has its holes. Every row has its own width at once, so a narrower cloth does not fold. It keeps the last point
+    /// that still hangs on the cloth; a scrap stays where it is.
     /// </summary>
     internal void Replace(ClothSheet other)
     {
-        for (int point = 0; point < _at.Length; point++)
+        int end = 0;
+        for (int point = _at.Length - 1; point >= 0; point--)
         {
-            int end = point + Shape.Columns - 1 - (point % Shape.Columns);
-            float share = point == end ? 1 : Vector2.Distance(value1: Shape.Points[point], value2: Shape.Points[end])
-                    / Vector2.Distance(value1: other.Shape.Points[point], value2: other.Shape.Points[end]);
+            bool hangs = other._loose[point] == 0;
+            end = point % Shape.Columns == Shape.Columns - 1 || (hangs && other._loose[end] > 0) ? point : end;
+            float width = Vector2.Distance(value1: other.Shape.Points[point], value2: other.Shape.Points[end]);
+            float share = point == end || !hangs ? 1
+                    : Vector2.Distance(value1: Shape.Points[point], value2: Shape.Points[end]) / width;
             _at[point] = Vector2.Lerp(value1: other._at[end], value2: other._at[point], amount: share);
             _last[point] = Vector2.Lerp(value1: other._last[end], value2: other._last[point], amount: share);
         }
 
         _seconds = other._seconds;
-        Lose(cells: [.. Enumerable.Range(start: 0, count: _cells.Length).Where(predicate: cell =>
-                !other._cells[cell])]);
+        other._loose.CopyTo(array: _loose, index: 0);
+        other._threads.CopyTo(array: _threads, index: 0);
+        other._cells.CopyTo(array: _cells, index: 0);
+        Settle();
     }
 
     /// <summary>Closes every hole; the cloth goes on moving.</summary>

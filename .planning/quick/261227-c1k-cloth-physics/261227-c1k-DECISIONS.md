@@ -81,7 +81,7 @@ docs/workflow/unattended-decisions.md.
 - **Question or problem:** A player with the older game has no twelfth slot and no cloak, so their PC refuses the rows of the host.
 - **Options:** keep the version; raise it.
 - **Chosen:** Version 7. The LAN list still shows a host of the other version, but the join is refused as incompatible, so nobody enters a run that they cannot read.
-- **Follow-up:** the ragdoll task of the same day takes version 8 when it is merged second.
+- **Follow-up:** the creator had the ragdolls merged first, and they took version 7 on `dev`. The join of both has version 8, so a game with only one of the two is refused.
 
 ## U-11: The row `campaign.headless.belongings` counts eaten food as a loss
 - **Step:** full test run
@@ -113,4 +113,12 @@ docs/workflow/unattended-decisions.md.
 - **Question or problem:** Four of the 365 checks of `verification.rules` (R-46 and R-47) stopped at the limit of 60 seconds for one build while other tests ran beside them. Alone, one of them needs 76 seconds of the 90 that a whole check may take, and R-47.positive needs 86 seconds on `dev`. So the cloth is not the cause.
 - **Options:** leave the limits; raise only the limit of a build; raise both.
 - **Chosen:** Both: 120 seconds for one build, 150 seconds for a whole check. With only the first, R-46.negative stopped at 90 seconds beside window tests; with both it passed in 89. The result of a check does not depend on its time.
-- **Follow-up:** pull request #57 has the same change of the 150 seconds, line for line, so the two do not collide there.
+- **Follow-up:** `dev` has the same change of the 150 seconds since pull request #57.
+
+## U-15: The cloak on a body that falls and lies
+- **Step:** join with the ragdolls
+- **Kind:** design
+- **Question or problem:** Since the ragdolls a body really falls, can lie in any pose, and falls once more when its backpack is taken. The cloak of this branch knew only the drawn animation of a death.
+- **Options:** a stiff cloak on the body; cloth that goes on for ever; cloth that settles and then stops.
+- **Chosen:** The cloth falls with the body, settles for at most three seconds after the body stopped, and then does not move, so many bodies cost nothing. The world keeps this cloth with the resting pose, so the body looks the same when the player comes back. On a body that lay there before, the cloth lies along it at once. When a backpack is put on or taken off, the cloth gets its new width at once and keeps its place, motion and holes. This holds for the living too; before, the cloth hung anew.
+- **Follow-up:** none.
