@@ -103,6 +103,6 @@ docs/workflow/unattended-decisions.md.
 - **Step:** full test run
 - **Kind:** test repair
 - **Question or problem:** The row failed once with `a search 14638 outside the border`. The searcher's spot is 4 to 14 units outside the camp. A case moves the clock of the game in uneven steps, there one of 26 ms and then one of 1000 ms. The game asks in the short step whether the spot is one short step away, and the long step then goes past it. The row allowed 3 units before the spot, but nothing past it, so it failed by chance when the drawn distance was near 14 units.
-- **Options:** even steps in the case; the same tolerance on both sides.
-- **Chosen:** 3 units on both sides, one step of a walk. The pure tests of the game compare the drawn distance itself. In a real game a step is one frame, so nobody visibly walks past a spot.
+- **Options:** even steps in the case; the length of a step on both sides; the reach of the search on both sides.
+- **Chosen:** 2 units on both sides, because the game counts a search only within that reach of the spot. So the row is stricter than before at the near end. The pure tests of the game compare the drawn distance itself. In a real game a step is one frame, so nobody visibly walks past a spot.
 - **Follow-up:** none.
