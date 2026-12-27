@@ -532,11 +532,13 @@ const spawnLoot = judge({zombie: {Id: 'text', Archetype: 'text', Items: [itemSha
 });
 
 // No zombie takes anything from the stash: its items never have an ID of the stash and never become more, and what is
-// new in the stash was on a zombie or a person before. What left the stash is with a person of the camp. Only a stack
-// can be gone: a person adds the last food or arrows of it to a stack of their own, or eats the last piece between two
-// audit rows, and then its ID ends.
-const stashKept = judge({before: ['number'], stacks: ['number'], after: ['number'], people: ['number'],
-  zombies: [{Id: 'text', first: [itemShape()], last: maybeEmpty(itemShape())}]}, ({before, stacks, after, people, zombies}) => {
+// new in the stash was on a zombie or a person before. What left the stash is with a person of the camp. Only
+// food and arrows can be used up: a person adds the last of a stack to a stack of their own, or eats the last piece
+// between two audit rows, and then its ID ends. So `ever`, the items that any zombie had in any row, holds none of
+// the stash either.
+const stashKept = judge({before: ['number'], supplies: ['number'], after: ['number'], people: ['number'],
+  ever: ['number'], zombies: [{Id: 'text', first: [itemShape()], last: maybeEmpty(itemShape())}]},
+({before, supplies, after, people, ever, zombies}) => {
   const worn = new Set(zombies.flatMap(zombie => zombie.first.map(item => item.Id)));
   const held = new Set(people);
   return first(zombies, zombie => first(zombie.last, item => {
@@ -544,9 +546,10 @@ const stashKept = judge({before: ['number'], stacks: ['number'], after: ['number
     if (before.includes(item.Id)) return zombie.Id + ' holds item ' + item.Id + ' of the stash';
     return old && item.Quantity <= old.Quantity ? null : zombie.Id + ' got item ' + item.Id;
   })) ?? first([...worn], id => before.includes(id) ? 'item ' + id + ' of the stash came with a zombie' : null)
+    ?? first(ever, id => before.includes(id) ? 'a zombie held item ' + id + ' of the stash' : null)
     ?? first(after, id => before.includes(id) || worn.has(id) || held.has(id) ? null
       : 'item ' + id + ' came into the stash from nowhere')
-    ?? first(before, id => after.includes(id) || held.has(id) || stacks.includes(id) ? null
+    ?? first(before, id => after.includes(id) || held.has(id) || supplies.includes(id) ? null
       : 'item ' + id + ' left the stash to nobody');
 });
 
@@ -923,8 +926,9 @@ Object.assign(judges, {
     loot: {generation: {moneyItemRef: 'IT-01', clothingItemRef: 'IT-12', minimumMoney: 1}, guarantees: {
       archer: {weaponItemRef: bow, arrowsItemRef: arrows, arrows: [24, 48]}, armored: {armorItemRefs: ['IT-19']}}}}},
   stashKept: {judge: stashKept, mayBeEmpty: ['zombies.last'],
-    good: {before: [1, 2, 3], stacks: [3], after: [1, 11], people: [2, 11], zombies: [{Id: 'zombie-1', first: [itemSample(11)],
-      last: [itemSample(11, {Quantity: 1})]}, {Id: 'zombie-2', first: [itemSample(12)], last: []}]}},
+    good: {before: [1, 2, 3], supplies: [3], after: [1, 11], people: [2, 11], ever: [11, 12],
+      zombies: [{Id: 'zombie-1', first: [itemSample(11)], last: [itemSample(11, {Quantity: 1})]},
+        {Id: 'zombie-2', first: [itemSample(12)], last: []}]}},
 });
 
 // Fails a row with the violation of its judge.
@@ -2550,8 +2554,8 @@ async function belongings(state) {
   await toMain(state, peer);
   const stored = await camp.helpers.stashIds(state, peer);
   const before = stored.map(item => item.Id);
-  const stacks = stored.filter(item => content.items.definitions.find(({id}) => id === item.DefinitionId).maxStack > 1)
-    .map(item => item.Id);
+  const used = [content.loot.guarantees.archer.arrowsItemRef, ...content.food.food.map(({itemRef}) => itemRef)];
+  const supplies = stored.filter(item => used.includes(item.DefinitionId)).map(item => item.Id);
   const told = remains(state, peer, newest(peer));
   await portalHit(state, peer, one, 1);
   let called = (await portalHit(state, peer, three, 1)).at;
@@ -2640,7 +2644,8 @@ async function belongings(state) {
     assert(archer.rows.every(row => row.Arrows === archer.start), archer.Id + ' lost arrows without a shot');
   }
   const people = [...new Set(rows.flatMap(row => row.People.flatMap(person => person.Items.map(item => item.Id))))];
-  requireRule('stashKept', stashKept({before, stacks, after, people, zombies: lives.map(({first: born, last}) =>
+  const ever = [...new Set(rows.flatMap(row => row.Zombies.flatMap(zombie => zombie.Items.map(item => item.Id))))];
+  requireRule('stashKept', stashKept({before, supplies, after, people, ever, zombies: lives.map(({first: born, last}) =>
     ({Id: born.Id, first: born.Items, last: last.Items}))}));
   const end = requireTime(reading(peer).now, 0, End, 'the end');
   return campaignEvidence(state, 'campaign.headless.belongings', peer, {first: opening.frame, camped, calls, judged,

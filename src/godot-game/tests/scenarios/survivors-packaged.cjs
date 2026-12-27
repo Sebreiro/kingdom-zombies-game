@@ -264,7 +264,7 @@ function verifyResources(state, files) {
     receipts.push({path: name, sha256: member.sha256, bytes: member.bytes});
   }
   const configs = json(files, 'content/config/items.json').definitions;
-  assert.deepEqual(configs.map(row => row.id), Array.from({length: 29}, (_, index) =>
+  assert.deepEqual(configs.map(row => row.id), Array.from({length: 30}, (_, index) =>
     'IT-' + String(index + 1).padStart(2, '0')));
   // The body documents deliver the rigs: each of the eight bodies names its packaged scene and sheet by their bytes,
   // carries the crown layer, and the fits document covers every body.

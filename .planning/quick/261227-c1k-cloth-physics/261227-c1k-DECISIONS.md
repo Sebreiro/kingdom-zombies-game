@@ -80,15 +80,15 @@ docs/workflow/unattended-decisions.md.
 - **Kind:** design
 - **Question or problem:** A player with the older game has no twelfth slot and no cloak, so their PC refuses the rows of the host.
 - **Options:** keep the version; raise it.
-- **Chosen:** Version 7. The two games then do not see each other in the LAN list, and nobody joins a run that they cannot read.
+- **Chosen:** Version 7. The LAN list still shows a host of the other version, but the join is refused as incompatible, so nobody enters a run that they cannot read.
 - **Follow-up:** the ragdoll task of the same day takes version 8 when it is merged second.
 
 ## U-11: The row `campaign.headless.belongings` counts eaten food as a loss
 - **Step:** full test run
 - **Kind:** test repair
 - **Question or problem:** The row failed three times with `item 56 left the stash to nobody`, two times on this branch and once on `dev` without the cloth. Item 56 is a stack of five meat. The rules of the game end the ID of such a stack in two ways: a person adds the last pieces to a stack that they carry, or eats the last piece. The records show the first way for stack 55. For the last piece of stack 56 they show no owner: `survivor-13` refilled at the stash in a gap of one second between two audit rows and had two pieces after it, not the usual three. So they most probably ate it at once, but no row proves it. No zombie held it.
-- **Options:** leave the row red; forgive every missing item; forgive only items that can be stacked.
-- **Chosen:** Only a stackable item of the stash may be gone. Tools, clothes, weapons and bags must still be in the stash or with a person, and a zombie that holds any item of the stash still fails the row. Two self-tests hold that.
+- **Options:** leave the row red; forgive every missing item; forgive every item that can be stacked; forgive food and arrows only.
+- **Chosen:** Food and arrows only, because people of the camp use up nothing else by themselves. Money, wood, metal, tools, clothes, weapons and bags must still be in the stash or with a person. To make up for it the row now reads the items of every zombie in every audit row, not only in its first and last one. Three self-tests hold that. The first version of this repair forgave every stackable item, and the reviewer showed that lost money would have passed.
 - **Follow-up:** none.
 
 ## U-12: The night picture of the People page did not know that it is night
@@ -97,4 +97,12 @@ docs/workflow/unattended-decisions.md.
 - **Question or problem:** `layouts.camp` failed here and on `dev`. The game says "Sheltering for the night" at night and "Staying inside: danger nearby" by day. The inspection hub gave the clock to its building samples only, so the night sample of the People page showed the text of the day. The game itself was right.
 - **Options:** change the expected text; give the People samples their clock.
 - **Chosen:** Every camp sample gets its clock from its own time of day. A fast unit test holds it, because only the slow row had seen the fault.
+- **Follow-up:** none.
+
+## U-13: The row `camp.headless.foraging` allowed the last step of a walk on one side only
+- **Step:** full test run
+- **Kind:** test repair
+- **Question or problem:** The row failed once with `a search 14638 outside the border`. The searcher's spot is 4 to 14 units outside the camp. A case moves the clock of the game in uneven steps, there one of 26 ms and then one of 1000 ms. The game asks in the short step whether the spot is one short step away, and the long step then goes past it. The row allowed 3 units before the spot, but nothing past it, so it failed by chance when the drawn distance was near 14 units.
+- **Options:** even steps in the case; the same tolerance on both sides.
+- **Chosen:** 3 units on both sides, one step of a walk. The pure tests of the game compare the drawn distance itself. In a real game a step is one frame, so nobody visibly walks past a spot.
 - **Follow-up:** none.

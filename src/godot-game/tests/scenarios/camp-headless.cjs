@@ -2971,12 +2971,14 @@ async function workers(state) {
 }
 
 // The trips of one gatherer: a trip starts only by day and when no plant that it may reach has food, the search lies
-// outside the camp at the given distance and takes its time, and there is none at night. The gatherer never walks past
-// its spot. It stops up to one step before it, so in steps of NearStepMs the place can be that much nearer. The pure
-// foraging tests compare the drawn distance itself.
+// outside the camp at the given distance and takes its time, and there is none at night. The game
+// decides in each step whether the spot is near enough for a step as long as the last one. The host clock of a case
+// moves in uneven steps of up to NearStepMs, so the gatherer can stop one such step before the spot or past it. The
+// pure foraging tests compare the drawn distance itself.
 function judgeForaging(rows, id, config) {
   const {searchSeconds, minimumUnits, maximumUnits} = config.buildings.foraging;
-  const nearest = (minimumUnits - config.survivors.walkSpeedUnitsPerSecond * NearStepMs / 1000) * SubunitsPerUnit;
+  const stride = config.survivors.walkSpeedUnitsPerSecond * NearStepMs / 1000;
+  const [nearest, farthest] = [minimumUnits - stride, maximumUnits + stride].map(units => units * SubunitsPerUnit);
   const danger = config.survivors.safeEnemyDistanceUnits * SubunitsPerUnit;
   const plants = new Map(config.map.plants.map(plant => [plant.id, plant.x * SubunitsPerUnit]));
   const reachable = row => row.Plants.filter(plant => plant.Stock > 0 && !row.Actors.some(entry => entry.Hostile
@@ -3003,7 +3005,7 @@ function judgeForaging(rows, id, config) {
   const searched = trips.filter(entry => entry.stand >= (searchSeconds - 1) * 1000);
   assert(searched.length > 0, 'CAMP_FORAGE no whole search');
   for (const entry of searched) {
-    assert(entry.beyond >= nearest && entry.beyond <= maximumUnits * SubunitsPerUnit,
+    assert(entry.beyond >= nearest && entry.beyond <= farthest,
       'CAMP_FORAGE a search ' + entry.beyond + ' outside the border');
   }
   return {trips: trips.length, searched};

@@ -1030,7 +1030,8 @@ test('StashKept_ItemsMovedByAZombie_Violates', () => {
   refuses(stashKept, sample => { sample.zombies[1].first[0].Id = 2; }, /came with a zombie/);
   refuses(stashKept, sample => sample.after.push(99), /99 came into the stash from nowhere/);
   refuses(stashKept, sample => sample.after.shift(), /1 left the stash to nobody/);
-  refuses(stashKept, sample => { sample.stacks = [1]; }, /3 left the stash to nobody/);
+  refuses(stashKept, sample => { sample.supplies = [1]; }, /3 left the stash to nobody/);
+  refuses(stashKept, sample => sample.ever.push(3), /a zombie held item 3 of the stash/);
   refuses(stashKept, sample => { sample.zombies[0].last[0].Id = 3; }, /holds item 3 of the stash/);
 });
 
