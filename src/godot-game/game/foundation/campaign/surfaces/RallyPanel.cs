@@ -60,8 +60,10 @@ internal sealed class RallyPanel : IDisposable
                 ? (answer.sequence, answer.status, answer.replayed) : null, now: _now);
         Draw(view: _shown && _prompt.Show(now: _now) is { } view
                 ? view with { Action = _context.Names.InText(text: view.Action) } : null);
-        InventoryModelRect place = ViewPlaces.Low(frame: _frame, view: frame.View);
-        _surface?.Position = new Vector2(x: place.X, y: place.Y);
+        InventoryModelRect place = ViewPlaces.High(frame: _frame, view: frame.View);
+        bool besideRoster = _context.Root.GetNode<Control>(path: "Roster").Position.X >= place.X + place.Width;
+        _surface?.Position = new Vector2(x: place.X, y: place.Y + RallyLayout.Drop(hint: Bottom(name: "Hint"),
+                notice: Bottom(name: "ControlTransferred"), roster: besideRoster ? null : Bottom(name: "Roster")));
         Report = _shown ? _prompt.Report(now: _now) : null;
         DrawNotice();
     }
@@ -117,6 +119,17 @@ internal sealed class RallyPanel : IDisposable
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Gets the lower edge of a shown child of the scene root. The box of the roster can be higher than its rows, so
+    /// only the rows count.
+    /// </summary>
+    private double? Bottom(string name)
+    {
+        _context.Gateway.RequireThread();
+        return _context.Root.GetNodeOrNull<Control>(path: name) is { Visible: true, Modulate.A: > 0 } shown
+                ? shown.Position.Y + (shown is Container ? shown.GetCombinedMinimumSize().Y : shown.Size.Y) : null;
     }
 
     /// <summary>Draws the rows again only when a text changed.</summary>

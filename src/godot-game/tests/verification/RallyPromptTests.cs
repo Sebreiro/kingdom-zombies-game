@@ -814,24 +814,24 @@ public sealed class RallyPromptTests
         }
     }
 
-    /// <summary>The usual prompt has the frame of the contract, one line higher with a message.</summary>
+    /// <summary>The usual prompt has the frame of the contract, one line longer with a message.</summary>
     [Fact]
     public void Panel_UsualText_MeetsTheContractFrame()
     {
         RallyLayout usual = Layout(message: 0);
-        usual.Panel.ShouldBe(expected: new InventoryModelRect(x: 320, y: 544, width: 640, height: 96));
+        usual.Panel.ShouldBe(expected: new InventoryModelRect(x: 320, y: 140, width: 640, height: 96));
         (usual.SquadTop, usual.Action).ShouldBe(expected:
                 (32, new InventoryModelRect(x: 16, y: 56, width: 608, height: 32)));
         RallyLayout told = Layout(message: 1);
-        told.Panel.ShouldBe(expected: new InventoryModelRect(x: 320, y: 520, width: 640, height: 120));
+        told.Panel.ShouldBe(expected: new InventoryModelRect(x: 320, y: 140, width: 640, height: 120));
         (told.MessageTop, told.Action.Y).ShouldBe(expected: (56, 80));
     }
 
-    /// <summary>Every more line makes the panel 24 px higher, and its lower edge stays.</summary>
+    /// <summary>Every more line makes the panel 24 px higher, and its upper edge stays.</summary>
     [Fact]
-    public void Panel_MoreLines_GrowsUpward()
+    public void Panel_MoreLines_GrowsDownward()
     {
-        Layout(message: 2).Panel.ShouldBe(expected: new InventoryModelRect(x: 320, y: 496, width: 640, height: 144));
+        Layout(message: 2).Panel.ShouldBe(expected: new InventoryModelRect(x: 320, y: 140, width: 640, height: 144));
         RallyLayout[] higher =
         [
             Layout(message: 1),
@@ -842,9 +842,23 @@ public sealed class RallyPromptTests
         ];
         foreach (RallyLayout layout in higher)
         {
-            (layout.Panel.Height, layout.Panel.Y + layout.Panel.Height).ShouldBe(expected: (120, 640));
+            (layout.Panel.Height, layout.Panel.Y).ShouldBe(expected: (120, 140));
             (layout.Action.Y + layout.Action.Height).ShouldBe(expected: 112);
         }
+    }
+
+    /// <summary>
+    /// The panel stays at its row under a hint of the usual place and the rows of four players. It begins 4 px below a
+    /// hint that a clock of two lines moved down, a transfer notice or a waiting row of the roster.
+    /// </summary>
+    [Fact]
+    public void Drop_LowHintNoticeOrRoster_BeginsBelowIt()
+    {
+        RallyLayout.Drop(hint: null, notice: null, roster: null).ShouldBe(expected: 0);
+        RallyLayout.Drop(hint: 133, notice: null, roster: 124).ShouldBe(expected: 0);
+        RallyLayout.Drop(hint: 157, notice: null, roster: 124).ShouldBe(expected: 21);
+        RallyLayout.Drop(hint: 133, notice: null, roster: 148).ShouldBe(expected: 12);
+        RallyLayout.Drop(hint: 133, notice: 165.2, roster: 148).ShouldBe(expected: 30);
     }
 
     /// <summary>The reason stands 16 px beside the offer while 200 px are left there, and below it with less.</summary>
