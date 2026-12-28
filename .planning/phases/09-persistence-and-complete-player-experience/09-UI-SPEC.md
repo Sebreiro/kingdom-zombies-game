@@ -1,10 +1,11 @@
 ---
 phase: "09"
 slug: "persistence-and-complete-player-experience"
-status: draft
+status: approved
 shadcn_initialized: false
 preset: none
 created: "2026-12-29"
+reviewed_at: "2026-12-29"
 ---
 
 # Phase 09: UI Design Contract
@@ -114,7 +115,7 @@ Three signs that never look alike (start look):
 | Sign | Look |
 | --- | --- |
 | Focus | A closed ring, 4 px, `#F0C46A`. Around a button it starts 4 px outside, so the background shows between button and ring. On a field or a list row it takes the place of the border |
-| Main button | Filled with `#F0C46A`, text `#18252B`, without a border of its own. Disabled it looks like every disabled button |
+| Main button | Filled with `#F0C46A`, text `#18252B`, without a border of its own. Under the pointer `#F7D994`, pressed `#D9AC52`, both with the same text (contrast 11.4 and 7.4). Disabled it looks like every disabled button |
 | Selected row | Fill `#252F2C` and a 4 px bar in `#F0C46A` at the left end. No ring |
 
 A selected row with the focus has fill, bar and ring. When the focus leaves the list, the ring goes and fill and bar stay. An invalid field with the focus has the ring, and its text stays in the error colour. A row under the pointer has the hover fill, and its quiet text turns to `#F4F2E8`.
@@ -208,7 +209,7 @@ Rules for every text:
 | `run-settings.starting` | Starting… |
 | `run-settings.back` | Back |
 | `run-settings.error.network` | The session could not start. Check your network, then press Start again. |
-| `run-settings.error.start` | Something went wrong. Press Start to try again. |
+| `run-settings.error.start` | The world could not be opened. Press Start to try again. |
 | `run-settings.help.title` | About this value |
 | `run-settings.help.name` | The name of the run in your saves. In a hosted run it is also the session name. |
 | `run-settings.help.start-night` | The first night with a zombie wave. No wave comes on the nights before it. |
@@ -461,7 +462,7 @@ These move unchanged:
 | Texts in code today | Prefix |
 | --- | --- |
 | `FoundationMenu`, `FoundationBrowser` | `menu.main.`, `lan.` |
-| `LocalProfileService`: empty name, profile not loaded, profile not saved | `menu.profile.` |
+| `LocalProfileService`: empty name, profile not loaded, profile not saved, the default name "Player N" | `menu.profile.`. The default is read once, when a profile is made. After that it is the name of the player and never changes |
 | `LanDiscoveryService`: discovery unavailable | `lan.unavailable` |
 | `FoundationCoordinator`: stash in or out of reach, rest safe or unsafe | `hud.` |
 | `RunMenuCopy` | `menu.` |
@@ -533,11 +534,11 @@ Rules for longer text, which the expanded catalog needs (its texts are more than
 | --- | --- |
 | Main menu | x 320 to 960, y 24 to 696 |
 | Run settings, Load, LAN sessions | x 80 to 1200, y 24 to 696 |
-| In-run menu card | centred, 520 wide, 680 on the Controls page, never higher than 640 |
+| In-run menu card | centred, 520 wide, about 760 on the Controls page (680 of content, x 260 to 1020), never higher than 640. There the notice stack covers the right frame and padding of the card, never its content, which ends at x 980 |
 | Notice stack in play | x 984 to 1256, from y 12 or below the player roster |
 | Notices over the inventory and the camp window | x 456 to 1256, y 692 to 716 |
 | Entry notice | x 424 to 856, y 141 to 183 |
-| Target selector | x 248 to 568, or x 712 to 1032 when the survivor stands left of the middle. Bottom at y 512, grows up |
+| Target selector | x 200 to 520, or x 656 to 976 when the survivor stands left of the middle. Bottom at y 512, grows up |
 | Defeat card | x 344 to 936, centred in height |
 
 At 1920×1080 the view is scaled by 1.5, because the project stretches the canvas. The layout is the same. A window with another shape gives more room, and centred surfaces stay centred.
@@ -1053,7 +1054,7 @@ Start screens: question of the Load screen, then the join loading screen, then t
 | Main building | One target. Its stash belongs to it |
 | Rally | One row with its current offer, for example "Send squad · 25 money" |
 | Each building site | One row with its name |
-| People and items nearby | One row for all living people who can be recruited, corpses and loot piles. The number counts all of them. It opens the delivered list, or the inventory when there is only one |
+| People and items nearby | One row for all survivors that no player controls, corpses and loot piles, the same ones as in the delivered list. The number counts all of them. It opens the delivered list, or the inventory when there is only one |
 
 If there are only targets of this last row, the delivered list opens at once.
 
@@ -1065,10 +1066,10 @@ If there are only targets of this last row, the delivered list opens at once.
 
 | Survivor on the screen | Selector |
 | --- | --- |
-| x 616 or more | Left of it, x 248 to 568 |
-| Less than x 616, for example at the left end of the world | Right of it, x 712 to 1032 |
+| x 568 or more | Left of it, x 200 to 520 |
+| Less than x 568, for example at the left end of the world | Right of it, x 656 to 976. The notice stack begins at x 984 |
 
-It moves back to the left only when the survivor is at x 664 or more, so it does not jump while the camera follows.
+It moves back to the left only when the survivor is at x 608 or more, so it does not jump while the camera follows.
 
 **Keys.** The first row has the focus. Up and Down move and wrap. The key bound to Interact, Enter and Space choose. Escape closes. Movement left and right goes on, and the world too. All other game keys do nothing while it is open.
 
@@ -1122,7 +1123,7 @@ A late joiner does not get old session events.
 
 ## UI Considerations
 
-Applicable state considerations resolved: 36 covered, 4 backstop, 0 unresolved. The copy for each state is in the Copywriting Contract.
+Applicable state considerations resolved: 40 covered, 4 backstop, 0 unresolved. The copy for each state is in the Copywriting Contract.
 
 | Category | Element(s) | Status | Resolution / Reason |
 | --- | --- | --- | --- |
@@ -1131,6 +1132,7 @@ Applicable state considerations resolved: 36 covered, 4 backstop, 0 unresolved. 
 | empty | Address field | ✅ covered | "Enter a host address first." and the focus goes to the field |
 | empty | Run name or number field | ✅ covered | Error border, reason in the side panel, Start disabled |
 | empty | Run without a save after an abnormal end | ✅ covered | No recovery line and no error |
+| empty | Target selector whose last row goes away | ✅ covered | It closes silently |
 | loading | Load screen while reading | ✅ covered | "Reading saves…" after 200 ms, Back works |
 | loading | Start pressed | ✅ covered | "Starting…" and the screen is disabled until the run opens or an error shows |
 | loading | Joining | ✅ covered | Full screen with name, status and Cancel. No world before control or the spectator view |
@@ -1146,12 +1148,15 @@ Applicable state considerations resolved: 36 covered, 4 backstop, 0 unresolved. 
 | error | Delete fails or the file is gone | ✅ covered | A failure keeps the row with a reason. A missing file removes the row silently |
 | error | Join refused, timed out or host lost | ✅ covered | The reason names the part that differs. A lost host leads to the main menu once |
 | error | Return while the old connection still counts | ✅ covered | A clear text asks to try again in a few seconds, and the join button keeps the focus |
+| error | LAN row that cannot be joined | ✅ covered | The row names the reason: full, ended, network version, release or content |
+| error | Chosen target just went away | ✅ covered | The delivered text for lost access shows and nothing is done |
 | error | Camp falls during the exit save | ✅ covered | The save finishes as a normal exit save and the defeat screen shows |
 | populated | Notice stack in play and over each panel | 🧪 backstop | Rendered run: no notice covers a HUD part, a tab, a Close button, the drop field or the action row |
 | populated | Run settings and Load at both window sizes | 🧪 backstop | Rendered run: every control is inside the window and can be reached with keyboard and mouse |
 | partial | Joined with no free survivor | ✅ covered | The spectator card shows the waiting state without Respawn, and the next free survivor is given |
 | partial | Damaged save with some readable facts | ✅ covered | Readable facts are shown, the rest uses the "unknown" texts |
 | partial | One row of the configuration cannot be read | ✅ covered | That row is empty and disabled, the others show their values |
+| partial | Rally offer that cannot be used now | ✅ covered | The row is disabled and shows its reason, the other rows work |
 | partial | Run deleted only in part | ✅ covered | The rows that are left stay and the reason shows |
 | overflow | More runs or saves than fit | ✅ covered | Each pane scrolls on its own, title and footer stay |
 | overflow | More notices than fit | ✅ covered | The order of importance decides. A failed save waits and comes back |
@@ -1233,15 +1238,15 @@ Nothing below was seen for this contract. Check at 1280×720 and 1920×1080:
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
-- [ ] Dimension 7 Inventory Provenance: PASS (not applicable, Tool none)
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
+- [x] Dimension 7 Inventory Provenance: PASS (not applicable, Tool none)
 
-**Approval:** pending
+**Approval:** approved 2026-12-29 by the UI checker in its second round. Its six remaining recommendations are worked in. Nothing was rendered, so the rendered checks above stay open until the screens exist.
 
 ## Assumptions
 

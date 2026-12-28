@@ -6,11 +6,11 @@ current_phase: 08
 current_phase_name: Zombie campaign and outcomes
 current_plan: 44
 status: completed
-stopped_at: "Phase 9 context gathered; branch feature/09-persistence-and-complete-player-experience, draft PR https://github.com/Sebreiro/kingdom-zombies-game/pull/61, worktree D:/GitWorktrees/KingdomZombies/kz-09-persistence-and-complete-player-experience"
-last_updated: "2026-12-28T23:01:24.768Z"
+stopped_at: Phase 9 UI-SPEC approved
+last_updated: "2026-12-28T23:39:22.489Z"
 last_activity: 2026-12-27
 last_activity_desc: Completed quick task 261227-c1k, cloth physics
-state_head: b68dc4bfef22b9f9c31f8784f7abd94191cb48db
+state_head: f9284d41846b3d18a49d71a2b7b75fa69dbc7f15
 progress:
   total_phases: 12
   completed_phases: 8
@@ -430,9 +430,9 @@ The [rule for unattended runs](../docs/workflow/unattended-decisions.md#what-the
 
 ## Session Continuity
 
-Last session: 2026-12-28T23:01:23.056Z
-Stopped at: Phase 9 context gathered; branch feature/09-persistence-and-complete-player-experience, draft PR https://github.com/Sebreiro/kingdom-zombies-game/pull/61, worktree D:/GitWorktrees/KingdomZombies/kz-09-persistence-and-complete-player-experience
-Resume file: .planning/phases/09-persistence-and-complete-player-experience/09-CONTEXT.md
+Last session: 2026-12-28T23:39:20.822Z
+Stopped at: Phase 9 UI-SPEC approved
+Resume file: .planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md
 
 Phase 8 is merged into `dev` as `69fa4d95` ([PR #37](https://github.com/Sebreiro/kingdom-zombies-game/pull/37)) and closed. Its choices are in the [decisions record](phases/08-zombie-campaign-and-outcomes/08-DECISIONS.md).
 
