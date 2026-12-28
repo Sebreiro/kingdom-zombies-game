@@ -41,3 +41,35 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** after loading the run once; after dismissing it; both
 - **Chosen:** It goes away after its run is started, after Dismiss, or after another run is started. It loads the run in the mode it had, solo or hosted.
 - **Follow-up:** none
+
+## U-06: What happens to configuration fields that nothing reads
+- **Step:** plan (research)
+- **Kind:** scope
+- **Question or problem:** A name scan finds about 230 to 260 field paths in the 16 loaded files, and nearly all of `session-save.json`, `presentation.json` and `local-preferences.json`, that no code reads. R11 asks that every shipped field is read or removed.
+- **Options:** remove them; check them against one fixed value; read all of them
+- **Chosen:** Sort them by one rule. A value that the 0.1 specification calls configurable is read and used. A field that describes a rule in words, or that could only ever hold one value, is removed, because it is no setting and a check against a fixed value would only pretend that it is one. Display and scale fields go, because there are no display settings. The list with the choice per field is part of the plan that edits the tables. A test then proves that a change of every remaining field has an effect or an error.
+- **Follow-up:** none
+
+## U-07: Test runs after a repair
+- **Step:** plan (research)
+- **Kind:** verification
+- **Question or problem:** Step 8 of `docs/workflow/local-testing.md` reruns the whole selected set after repairs, about four hours each time. The creator said on 2026-12-26, at the end of Phase 8, to rerun only failed tests after a repair.
+- **Options:** the whole set again; only the failed and the affected cases
+- **Chosen:** The creator's later instruction. One full pass at the end of the phase; after a repair only the failed cases and those that check the repaired place. The evidence names the commit of each pass.
+- **Follow-up:** none
+
+## U-08: Names with characters that the font does not have
+- **Step:** plan (research)
+- **Kind:** bug
+- **Question or problem:** Issue 51: a player name with Chinese characters or emoji shows boxes in the HUD. E-10, E-15, E-30 and E-52 of this phase need such names to be readable in the new lists.
+- **Options:** repair it in this phase; leave it open and accept boxes
+- **Chosen:** Repair it in this phase, because its acceptance criteria cannot be met without it.
+- **Follow-up:** closes issue 51 when it is proven
+
+## U-09: How the text rule is checked
+- **Step:** plan (research)
+- **Kind:** verification
+- **Question or problem:** R24 needs a test that finds player-facing text outside the catalog. About 215 texts in code and 24 in scenes are outside it today.
+- **Options:** a new compiler analyzer; a scan script with its own test
+- **Chosen:** A scan script in the existing tools. A new analyzer would start the 80-minute rule group on each change and gives no better proof here.
+- **Follow-up:** none
