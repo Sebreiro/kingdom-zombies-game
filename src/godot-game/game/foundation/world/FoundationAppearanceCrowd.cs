@@ -132,7 +132,7 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
     {
         gateway.RequireThread();
         return new Vector2(x: (float)((position.x - frame.Origin) * 16 / 1000),
-                y: 540 - (float)((position.y - frame.Ground) * 16 / 1000));
+                y: WorldCamera.GroundWorldPixels - (float)((position.y - frame.Ground) * 16 / 1000));
     }
 
     /// <summary>

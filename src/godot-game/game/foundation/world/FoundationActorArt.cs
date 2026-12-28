@@ -2,6 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Physics;
 using KingdomZombies.Foundation.Rig;
@@ -133,7 +134,7 @@ internal sealed class FoundationActorArt : IDisposable
     private const double SeenMilliseconds = 700;
 
     /// <summary>The line of the ground in the pixels of the world.</summary>
-    private const float GroundY = 540;
+    private const float GroundY = WorldCamera.GroundWorldPixels;
 
     private readonly Node2D _root;
     private readonly MainThreadGateway _gateway;

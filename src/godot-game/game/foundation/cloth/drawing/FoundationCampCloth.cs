@@ -60,7 +60,7 @@ internal sealed class FoundationCampCloth : IDisposable
         double seconds = _elapsed is { } before && frame.Elapsed > before ? (frame.Elapsed - before) / 1000.0 : 0;
         _elapsed = frame.Elapsed;
         var ground = new Godot.Vector2(x: -frame.Origin * FoundationSpectator.PixelsPerUnit / 1000f,
-                y: CampCueStyle.GroundScreenY);
+                y: WorldCamera.GroundWorldPixels);
         double time = frame.Elapsed / 1000.0;
         _stands.Draw(poles: poles, ground: ground, seconds: time);
         (int count, float each) = ClothStep.Divide(seconds: seconds);

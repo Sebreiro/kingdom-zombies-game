@@ -10,7 +10,6 @@ internal static class CampCueStyle
 {
     internal const int GapPixels = 8;
     internal const int StackGapPixels = 4;
-    internal const int GroundScreenY = 540;
     internal const int ActorTopPixels = 152;
     internal const string WaitingGlyph = "o";
     internal const string Backplate = "#191613";
