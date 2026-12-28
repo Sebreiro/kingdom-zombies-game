@@ -21,7 +21,7 @@ Sources, strongest first:
 
 The reasons behind the client rules are in [09-RESEARCH-CLIENT.md](09-RESEARCH-CLIENT.md).
 
-This contract covers the main menu, the run settings screen, the Load screen, saving in the in-run menu, the notices, joining, the defeat screen, the critical warnings, the panel order, the target selector and the text catalog.
+This contract covers the main menu, the run settings screen, the Load screen, saving in the in-run menu, the notices, joining, the name label of a player in the world, the defeat screen, the critical warnings, the panel order, the target selector and the text catalog.
 
 Not in this phase: display settings, interface scale, Load in the in-run menu, a waiting lobby, a locale switch, inventory filters, listening verdicts, four-player window tests.
 
@@ -30,6 +30,8 @@ Not in this phase: display settings, interface scale, Load in the in-run menu, a
 **The world never stops.** No surface here pauses the game, in solo play too (R20). The start menu screens run without a world behind them.
 
 **Private data.** A save holds no network address (N-01). No message to a guest names a file or folder of the host (N-02). Save errors are shown to the host only.
+
+**The key E.** "E" in this contract means the key bound to Interact. `ControlCopy.Current` puts the bound key into every text that ships with "(E)" or "E:", as it does today. Without a bound key the text drops that part.
 
 Choices that the sources left open are marked **UA-n** and listed in [Assumptions](#assumptions).
 
@@ -67,22 +69,33 @@ Every value is a multiple of 4.
 | sm | 8 px | Between rows, between stacked notices, inside a notice |
 | md | 16 px | Between buttons, between columns, inside panels |
 | lg | 24 px | Screen margin at top and bottom, inside cards |
-| xl | 32 px | Between the value column and the range column |
+| xl | 32 px | Height of a group heading, side padding of the in-run menu card |
 | 2xl | 48 px | Height of a button, a field and a stepper |
 | 3xl | 64 px | Smallest height of a list row, pitch of the main menu buttons |
 
-Exceptions: the target selector uses rows of 44 px, like the delivered list of nearby inventories. A notice is 36 px high, as delivered. The defeat buttons are 170 px wide, because three of them share 544 px.
+Exceptions: the target selector uses rows of 44 px, like the delivered list of nearby inventories. A notice is 36 px high, as delivered.
+
+Delivered positions that are no multiple of 4 stay as they are:
+
+| Delivered part | Values |
+| --- | --- |
+| Entry notice, in the place of "Control transferred" | y 141, height 42 |
+| Spectator card, place of the Respawn button | x 14, y 54, height 46 |
+| Key hints, drop field and alarm sign of a full screen | x 318 to 950, y 654 to 712 |
+| Lower end of the player roster | about y 170 with four players |
 
 ## Typography
 
 | Role | Size | Weight | Line height | Usage |
 | --- | --- | --- | --- | --- |
 | Body | 16 px | 400 | 22 px | Labels above fields, ranges, facts, reasons, notices |
-| Control | 20 px | 400 | 28 px | Buttons narrower than 200 px, row labels, save labels, run names in lists |
+| Control | 20 px | 400 | 28 px | Buttons narrower than 200 px and the exceptions below, row labels, save labels, run names in lists |
 | Heading | 24 px | 700 for headings, 400 for buttons | 28 px | Pane headings, buttons of 200 px and more, card titles |
 | Display | 32 px | 700 | 40 px | Screen titles |
 
 Four sizes and two weights. Size 11 px stays on item tiles only.
+
+Two groups of buttons keep 20 px at any width: the buttons of the in-run menu (440 px wide, in the pixel font of its theme) and the buttons of the defeat screen, also when they stack to 544 px.
 
 ## Color
 
@@ -92,11 +105,23 @@ Start look:
 | --- | --- | --- |
 | Dominant (60 %) | `#18252B` | Background of every start screen |
 | Secondary (30 %) | `#35433F`, hover `#44554F`, pressed `#252F2C`, disabled `#2F3331` | Buttons, fields, list rows, side panels |
-| Accent (10 %) | `#F0C46A` | Only: the focus border, the border of the selected row, the border of the one main button of a screen, the "Changed" mark |
+| Accent (10 %) | `#F0C46A` | Only: the focus ring, the fill of the one main button of a screen, the bar at the left of the selected row, the bar at the left of the recovery line, the "Changed" mark |
 | Error | `#FFB39E` | Text of errors and of rows that cannot be used, border of an invalid field |
 | Text | `#F4F2E8`, quiet `#B8BDB2` | Text. Quiet for ranges, dates and disabled text |
 
-Run look: the colours of `StylePalette`. Dominant is the panel `#191613`, secondary is `#241E19`, accent is `#D8792B`. Accent is only for the bar of a normal notice, the first button of the defeat screen when it goes on with a game, and the selected row of the target selector. Warnings use `#FFB39E` for text and bar. The only button of a guest on the defeat screen is a plain button.
+Three signs that never look alike (start look):
+
+| Sign | Look |
+| --- | --- |
+| Focus | A closed ring, 4 px, `#F0C46A`. Around a button it starts 4 px outside, so the background shows between button and ring. On a field or a list row it takes the place of the border |
+| Main button | Filled with `#F0C46A`, text `#18252B`, without a border of its own. Disabled it looks like every disabled button |
+| Selected row | Fill `#252F2C` and a 4 px bar in `#F0C46A` at the left end. No ring |
+
+A selected row with the focus has fill, bar and ring. When the focus leaves the list, the ring goes and fill and bar stay. An invalid field with the focus has the ring, and its text stays in the error colour. A row under the pointer has the hover fill, and its quiet text turns to `#F4F2E8`.
+
+In the in-run menu the ring is the only use of the accent, as delivered. In the run look the delivered 2 px ring stays: `#D8792B` on plain controls and `#E6DCC8` on controls filled with the accent.
+
+Run look: the colours of `StylePalette`. Dominant is the panel `#191613`, secondary is `#241E19`, accent is `#D8792B`. Accent is only for the bar of a normal notice, the first button of the defeat screen when it goes on with a game, and the focus ring of plain controls. Warnings use `#FFB39E` for text and bar. The only button of a guest on the defeat screen is a plain button.
 
 Destructive: Delete and Leave without saving use a plain button. The question before them and the safe first focus protect the player. No red button is used.
 
@@ -109,6 +134,7 @@ Calculated contrast:
 | `#F0C46A` on `#18252B` / on `#35433F` | 9.57 / 6.32 |
 | `#FFB39E` on `#18252B` / on `#35433F` | 9.11 / 6.02 |
 | `#B8BDB2` on `#18252B` / on `#35433F` / on `#2F3331` | 8.19 / 5.41 / 6.69 |
+| `#18252B` on `#F0C46A` | 9.57 |
 | `#E6DCC8` on `#191613` | 13.24 |
 | `#FFB39E` on `#191613` | 10.46 |
 | `#1A0F06` on `#D8792B` | 6.00 |
@@ -122,8 +148,10 @@ Rules for every text:
 - Short English sentences. No code names, no internal IDs, no em dash.
 - The catalog holds the text. Code holds only the key. A missing key fails the catalog test (E-51).
 - Each key has a row in `en.json` and in `expanded.json`.
-- A key with `{count}` has a form for one. The tool writes plural forms only for the prefixes `count.`, `camp.` and `campaign.` today, so the prefixes `load.` and `target.` must be added to it.
+- A key with `{count}` has a form for one. The tool writes plural forms only for the prefixes `count.`, `camp.` and `campaign.` today, so the prefixes `load.`, `target.` and `join.` must be added to it.
 - New placeholder types: `run`, `save`, `release`, `hostRelease`, `address`, `session`, `status`, `result` as used in `load.row.facts` are text. `minimum` and `step` are numbers. `hostVersion` is an integer. `result` is an integer in the tool today, so the facts row uses `{status}` and `{outcome}`, both text.
+- Minus and Plus have an accessible name, because a sign says nothing to a screen reader. No other control needs one beside its own text.
+- A tooltip never repeats the label of its control. This phase adds no tooltip.
 - User text (names of runs, players and hosts) is inserted as typed and never read as markup.
 
 ### Main menu
@@ -173,10 +201,14 @@ Rules for every text:
 | `run-settings.changed` | Changed, default {value} |
 | `run-settings.decrease` | − |
 | `run-settings.increase` | + |
+| `run-settings.decrease-name` (accessible name) | Decrease: {name} |
+| `run-settings.increase-name` (accessible name) | Increase: {name} |
 | `run-settings.reset` | Reset to defaults |
 | `run-settings.start` | Start |
 | `run-settings.starting` | Starting… |
 | `run-settings.back` | Back |
+| `run-settings.error.network` | The session could not start. Check your network, then press Start again. |
+| `run-settings.error.start` | Something went wrong. Press Start to try again. |
 | `run-settings.help.title` | About this value |
 | `run-settings.help.name` | The name of the run in your saves. In a hosted run it is also the session name. |
 | `run-settings.help.start-night` | The first night with a zombie wave. No wave comes on the nights before it. |
@@ -234,6 +266,8 @@ The validators must give a reason from this list with its numbers. A field check
 | `load.unreadable` | Your saves cannot be read: {reason} |
 | `load.run.facts` | Day {day} · {count} saves · {value} |
 | `load.run.facts` for one | Day {day} · {count} save · {value} |
+| `load.run.facts-unknown` | Day unknown · {count} saves · {value} |
+| `load.run.facts-unknown` for one | Day unknown · {count} save · {value} |
 | `load.run.unknown` | Unknown run |
 | `load.row.facts` | {run} · {outcome} · {status} |
 | `load.solo` | Load solo |
@@ -275,15 +309,18 @@ The validators must give a reason from this list with its numbers. A field check
 | `save.auto-done` | Autosaved |
 | `save.failed` | Not saved: {reason} |
 | `save.auto-failed` | Autosave failed: {reason} |
+| `save.failed-short` | Not saved |
+| `save.auto-failed-short` | Autosave failed |
 | `save.dismiss` | Dismiss |
 | `save.retry` (exists) | Retry save |
 | `save.reason.space` | The disk is full. |
 | `save.reason.access` | The save folder cannot be written. |
 | `save.reason.write` | The file could not be written. |
+| `save.reason.read` | The file cannot be opened. |
 | `save.reason.cut` | The file is incomplete. |
 | `save.reason.empty` | The file is empty. |
 | `save.reason.changed` | The content of the file is wrong. |
-| `save.reason.unknown-content` | It contains unknown content: {id} |
+| `save.reason.unknown-content` | It needs content that this game does not have. |
 | `save.reason.gone` | The file no longer exists. |
 | `save.reason.delete` | The file is in use or protected. |
 | `exit.saving.title` | Saving the run… |
@@ -293,6 +330,8 @@ The validators must give a reason from this list with its numbers. A field check
 | `exit.failed.none` | This run has no save. |
 | `exit.leave-unsaved` | Leave without saving |
 | `session.return` (exists) | Return to play |
+
+The ID of unknown content goes to the log and never to a screen.
 
 ### In-run menu
 
@@ -312,7 +351,6 @@ The validators must give a reason from this list with its numbers. A field check
 | `menu.quit.title` | Quit the game? |
 | `menu.quit.confirm-save` | Save and quit |
 | `menu.quit.confirm` | Quit game |
-
 | `menu.sound.note` (replaces "The volumes are saved on this computer.") | The volumes belong to the profile "{name}". |
 
 All other texts of the in-run menu move into the catalog unchanged, under `menu.run.`, `menu.sound.` and `menu.controls.`.
@@ -336,16 +374,23 @@ All other texts of the in-run menu move into the catalog unchanged, under `menu.
 | `join.receiving` | Receiving the world |
 | `join.ready` | Ready |
 | `join.wait` | This can take up to {count} seconds. |
+| `join.wait` for one | This can take up to {count} second. |
 | `join.cancel` | Cancel |
 | `join.refused.full` | This session is full. |
 | `join.refused.protocol` | The host has network version {hostVersion}, you have {version}. Use the same game build as the host. |
 | `join.refused.release` | The host has game release {hostRelease}, you have {release}. Use the same game build as the host. |
 | `join.refused.content` | The host has different game content. Use the same game build as the host. |
 | `join.refused.connected` | This profile is still connected to the session. Try again in a few seconds, or choose another profile. |
+| `join.refused.ended` | The camp has fallen. Only the host can start a new run. |
+| `join.timeout` | The host did not answer within {count} seconds. Check the address and try again. |
+| `join.timeout` for one | The host did not answer within {count} second. Check the address and try again. |
+| `join.closed` | This attempt has ended. Join again. |
+| `join.gone` | This session is no longer available. Refresh the list or enter a host address. |
+| `join.network` | The LAN connection is not available. Check your network and try again. |
 | `join.host-lost` | The connection to the host was lost. |
 | `join.host-ended` | The host ended the session. |
 
-`join.wait` needs the plural form too. `lan.players` reads the limit from the session file.
+`{count}` in `join.wait` and `join.timeout` is the join limit of the session file. `lan.players` reads its limit from the same file.
 
 ### Notices for players
 
@@ -363,6 +408,13 @@ All other texts of the in-run menu move into the catalog unchanged, under `menu.
 
 `{name}` of an entry notice is the shown name of the survivor, for example "Survivor 7", never its internal ID.
 
+### Name label in the world
+
+| Key | Text |
+| --- | --- |
+| `campaign.map.you` (exists) | P{slot} · You |
+| `campaign.map.player` (exists) | P{slot} · {name} |
+
 ### Spectator card without a survivor
 
 | Key | Text |
@@ -376,10 +428,12 @@ All other texts of the in-run menu move into the catalog unchanged, under `menu.
 | --- | --- |
 | `target.title` | Choose what to use |
 | `target.camp` | Main building |
-| `target.nearby` | Nearby items ({count}) |
-| `target.nearby` for one | Nearby items ({count}) |
+| `target.nearby` | People and items nearby ({count}) |
+| `target.nearby` for one | People and items nearby ({count}) |
 | `target.hint` | {count} things in reach (E). |
 | `target.hint` for one | {count} thing in reach (E). |
+
+The key in `target.hint` follows the binding of Interact, as in the delivered `camp.hint.main`.
 
 Rally rows use the delivered `campaign.rally.*` offers, and site rows use `camp.site.name`.
 
@@ -400,18 +454,44 @@ Rally rows use the delivered `campaign.rally.*` offers, and site rows use `camp.
 | Error state | The four-part configuration error, "Not saved: …", "… was not loaded: …" |
 | Destructive actions | Delete save and Delete run: a question with **Keep** in focus. Leave without saving: only offered after a failed exit save, never in focus |
 
-### Texts that move into the catalog unchanged (R24)
+### Texts that move into the catalog (R24)
+
+These move unchanged:
 
 | Texts in code today | Prefix |
 | --- | --- |
-| `FoundationMenu`, `FoundationBrowser`, `FoundationCopy` | `menu.main.`, `lan.`, `join.` |
+| `FoundationMenu`, `FoundationBrowser` | `menu.main.`, `lan.` |
+| `LocalProfileService`: empty name, profile not loaded, profile not saved | `menu.profile.` |
+| `LanDiscoveryService`: discovery unavailable | `lan.unavailable` |
+| `FoundationCoordinator`: stash in or out of reach, rest safe or unsafe | `hud.` |
 | `RunMenuCopy` | `menu.` |
 | `ControlCopy` | `controls.` |
 | HUD, player roster, world hint, blocked action notices | `hud.` |
 | Inventory window | `inventory.` |
 | Spectator card | `spectator.` |
 
-Names of keys and mouse buttons that come from the system stay outside the catalog. The names for mouse buttons in `ControlCopy` go in. The two fixed error texts that send the player to "Start" or "Host session" change to the new button names.
+Names of keys and mouse buttons that come from the system stay outside the catalog. The names for mouse buttons in `ControlCopy` go in.
+
+These get new words:
+
+| Text in code today | Place | Key |
+| --- | --- | --- |
+| Could not host a session. … | `FoundationRoot` | `run-settings.error.network` |
+| Could not start the scene. … | `FoundationRoot` | `run-settings.error.start` |
+| Enter a valid host address, … | `FoundationRoot` | `lan.address.empty`, `lan.address.invalid` |
+| Connecting to … | `FoundationRoot` | `join.connecting` |
+| LAN connection is unavailable. … | `FoundationRoot` | `join.network` |
+| Connection lost: … | `FoundationConnectionLifetime`, `FoundationCopy` | `join.host-lost` |
+| Join timed out after 30 seconds. … | `FoundationConnectionLifetime`, `FoundationCopy` | `join.timeout` |
+| This admission attempt is closed. … | `FoundationConnectionLifetime` | `join.closed` |
+| Duplicate active connection attempt. / This connection's admission window is closed. … | `FoundationHostAdmission` | `join.closed` |
+| Duplicate profile … | `FoundationHostAdmission`, `FoundationCopy` | `join.refused.connected` |
+| Full: … / Ended: … | `FoundationHostAdmission`, `FoundationCopy` | `join.refused.full`, `join.refused.ended` |
+| The selected session is no longer available. … | `FoundationHostAdmission`, `FoundationGuestReplica` | `join.gone` |
+| Incompatible … | `FoundationCoordinator`, `FoundationCopy` | `join.refused.protocol`, `.release`, `.content` |
+| The host ended the session. … | `FoundationGuestReplica`, `FoundationCopy` | `join.host-ended` |
+
+The host sends a reason code, not a text. The screen of the guest chooses the key.
 
 ### Space for text
 
@@ -422,19 +502,23 @@ Widths are calculated, in px, with the normal catalog.
 | Main menu button | 280 of 312 | 24 | New hosted run | about 170 |
 | Settings row label | 224 | 20 | Days between stages | 191 |
 | Settings field | 72 of 104 | 24 | 29.5 | 47 |
-| Range column | 272 | 16 | Changed, default 100 % | about 170 |
+| Range column | 224 | 16 | Changed, default 100 % | about 170 |
 | LAN row state | 320 | 16 | Incompatible: host has network version 12 | 299 |
 | Waiting note on the spectator card | 370 | 16 | You get the next free survivor. | 213 |
 | Save label | 520 | 20 | Manual save · Day 1000 night | about 266 |
 | Save date | 136 | 16 | 2026-12-28 14:05 | 126 |
 | Load footer button | 144 of 176 | 20 | Delete save | about 106 |
-| In-run menu button | 424 of 456 | 20 | Leave without saving | 225 in the pixel font |
-| Notice | 244 of 272 | 16 | Autosave failed: The save folder cannot be written. | two lines |
-| Defeat button | 138 of 170 | 20 | Main menu | about 100 |
+| In-run menu button | 408 of 440 | 20 | Leave without saving | 225 in the pixel font |
+| Notice in play | 244 of 272 | 16 | Autosave failed: The save folder cannot be written. | two lines of a text of 359 |
+| Failure in the lower band, with Dismiss | 471 of 800 | 16 | The same text | 359 |
+| Lost connection in the lower band | 240 or more | 16 | "lost connection" without the name | 111 |
+| Selector row | 288 of 320 | 16 | People and items nearby (12) | 210 |
+| Name label in the world | 224 of 240 | 16 | P4 · Survivorname | 132 |
+| Defeat button | 136 of 168 | 20 | Main menu | about 100 |
 
 Rules for longer text, which the expanded catalog needs (its texts are more than twice as long):
 
-- Every label wraps. Nothing is cut except where this contract says so.
+- Every label wraps. Two texts may be cut with an ellipsis: a player name in the name label of the world, and a player name in a notice over a full screen or the map.
 - A button grows in height. Buttons side by side stack when one of them needs more than two lines.
 - The area below the title of a screen scrolls when it does not fit. The title and the footer stay.
 - A run or session name of 40 Chinese characters is about 800 px at 20 px and 960 px at 24 px. It wraps in its row and the row grows (E-30). That is three lines in the run list and two lines in the LAN list.
@@ -451,11 +535,30 @@ Rules for longer text, which the expanded catalog needs (its texts are more than
 | Run settings, Load, LAN sessions | x 80 to 1200, y 24 to 696 |
 | In-run menu card | centred, 520 wide, 680 on the Controls page, never higher than 640 |
 | Notice stack in play | x 984 to 1256, from y 12 or below the player roster |
+| Notices over the inventory and the camp window | x 456 to 1256, y 692 to 716 |
 | Entry notice | x 424 to 856, y 141 to 183 |
-| Target selector | x 480 to 800, bottom at y 512, grows up |
+| Target selector | x 248 to 568, or x 712 to 1032 when the survivor stands left of the middle. Bottom at y 512, grows up |
 | Defeat card | x 344 to 936, centred in height |
 
 At 1920×1080 the view is scaled by 1.5, because the project stretches the canvas. The layout is the same. A window with another shape gives more room, and centred surfaces stay centred.
+
+### Visual anchors
+
+| Surface | Seen first | Then |
+| --- | --- | --- |
+| Main menu | **New solo run**, the only filled button | The recovery line when there is one, then the other buttons |
+| Run settings, new run | The six values | **Start**, then the side panel |
+| Run settings with an error | The side panel with its title in the error colour | The row with the error border |
+| Run settings, locked | The name of the save in the side panel | The values, then **Start** |
+| Load screen | The selected save with its bar | **Load solo**, then the run list |
+| Load screen, empty | "No saved runs" | **Back** |
+| Delete question | The title with what is deleted | **Keep** |
+| In-run menu | Title and **Resume** | Save game with its state line |
+| Failed exit save | "The run was not saved" and the reason | **Retry save** |
+| Join loading | The session name | The status, then **Cancel** |
+| Notices | The world, then the notice with a warning bar | Other notices |
+| Target selector | The first row with its ring | The other rows |
+| Defeat | "The camp has fallen" | Causes, then **New run** |
 
 ### Main menu (UA-1, UA-2)
 
@@ -473,12 +576,13 @@ Column of 640 px at x 320. Positions are absolute.
 | Recovery line, only when there is one | 320, 464, 640, 128 |
 | Message line, 16 px, wraps | 320, 608, 640, 88 |
 
-- **New solo run** has the accent border and gets the focus. Tab goes through the rows from left to right, then the recovery buttons, then back to the profile list. Arrow keys move inside the two columns.
+- **New solo run** is the main button and gets the focus. Tab goes through the rows from left to right, then the recovery buttons, then back to the profile list. Arrow keys move inside the two columns.
 - New solo run and New hosted run open the run settings screen. Load game opens the Load screen, also with no saves. Join LAN opens the LAN sessions screen, which holds the list and the manual address.
-- Settings opens the card of the in-run menu with **Sound**, **Controls** and **Back**. Escape goes back one page, then closes the card. The focus returns to Settings.
+- Settings opens the card of the in-run menu with **Sound**, **Controls** and **Back**. Escape goes back one page, then closes the card. **Sound** has the focus when the card opens. After the Sound or the Controls page the focus is on the button of that page. After the card it is on Settings.
+- **Return to this menu.** The focus goes to the button that opened the screen: New solo run, New hosted run, Load game, Join LAN or Load last save. After a run, a defeat or a lost host it goes to New solo run.
 - Quit closes the game without a question, as today. Escape does nothing here.
 - Sound and Controls belong to the active profile (U-14). The Settings page names that profile, because it can be changed on this screen. Choosing another profile applies its sound and keys at once.
-- Without a chosen profile, all entries except Quit are disabled and the message line reads "Choose a local profile". Settings is disabled too, because there is no profile the settings could belong to.
+- Without a chosen profile, all entries except Quit are disabled and the message line reads "Choose a local profile". Settings is disabled too, because there is no profile the settings could belong to. The profile list has the focus. After a choice the focus stays there.
 - The message line shows the reason after a lost host, an ended session or a refused start. It shows a message once. The next button press or the next screen clears it.
 
 **Recovery line (D-16).** A box in `#35433F` with a 4 px accent bar at the left. The text takes up to two lines. Below it stand **Load last save** (240×48) and **Dismiss** (144×48).
@@ -554,7 +658,7 @@ Values, ranges and steps:
 
 **Side panel.** One panel with three uses, strongest first:
 
-1. A configuration error of a file, or of the start attempt.
+1. A configuration error of a file, or a failed start.
 2. The first wrong value on the screen, from top to bottom.
 3. Help for the focused row, with the zombie counts for the two percentages and the step for day and night.
 
@@ -568,6 +672,7 @@ Values, ranges and steps:
 | Broken field in a file | Name of the file | Path of the field in the file | As in the file, or "missing" |
 | Missing, empty or unreadable file | Name of the file | not shown | not shown |
 
+- **A failed start without a wrong value.** The side panel shows "The run cannot start" and one sentence instead of the four lines: `run-settings.error.network` when the session could not be opened on the network, `run-settings.error.start` in every other case. The values stay, Start is enabled again and has the focus. No session is visible on the LAN.
 - A broken `hostSettings` section is a file error too, with `session-save.json` as the file. A range that goes past the limits of its field is such an error.
 - The file is shown by its name without a folder.
 - The screen reads the files when it opens and shows an error at once. Start stays enabled for a file error, reads the files again and either starts or shows the current error. So the host can correct a file without leaving the screen.
@@ -580,16 +685,16 @@ Values, ranges and steps:
 - Reset to defaults sets the six values back to the file. It leaves the name alone. It is disabled when nothing is changed.
 - Start shows "Starting…" and the whole screen is disabled until the run opens. An error enables it again.
 - A hosted session becomes visible on the LAN only when Start has succeeded.
-- Back and Escape return to the screen that opened this one. Changes are dropped without a question.
+- Back and Escape return to the screen that opened this one, with the focus on the button that opened it. Changes are dropped without a question. After a defeat they return to the main menu.
 
-**Focus.** A new run starts with the focus on Start, so Enter starts with the defaults. Tab goes name, six fields, Start, Reset, Back. Minus and Plus are for the mouse and are not Tab stops.
+**Focus.** A new run starts with the focus on Start, so Enter starts with the defaults. Tab goes name, six fields, Start, Reset, Back. Minus and Plus are for the mouse and are not Tab stops. Their accessible names are "Decrease" and "Increase" with the name of the row.
 
 **Locked form on load (D-10).**
 
 - The title is "Load solo" or "Load hosted". The name and the six values are plain text in the same places. There are no fields, no Minus and Plus, no range, no "Changed" and no Reset.
 - The side panel shows "Saved values", the note and the name of the save.
 - Start has the focus. Tab goes Start, Back.
-- A failed load returns to the Load screen with the save selected and `load.failed` with the reason (R6). It returns to the main menu when the recovery line opened the form, with the same text in the message line.
+- A failed load returns to the Load screen with the save selected, the focus on the save list and `load.failed` with the reason (R6). It returns to the main menu when the recovery line opened the form, with the same text in the message line.
 - A wrong value in the stored configuration shows the four parts here with the title "This save cannot start".
 
 ### Load screen (UA-10 to UA-13)
@@ -610,7 +715,7 @@ Values, ranges and steps:
 
 A second line of the heading pushes the save list down by 28 px and makes it shorter.
 
-**Run row**, at least 64 px high: the run name at 20 px, which wraps and is shown whole, then "Day 5 · 3 saves · 2026-12-28 14:05" at 16 px in the quiet colour. Day and time are those of the newest save. Two runs with the same name are two rows, told apart by day, count and time.
+**Run row**, at least 64 px high: the run name at 20 px, which wraps and is shown whole, then "Day 5 · 3 saves · 2026-12-28 14:05" at 16 px in the quiet colour. Day and time are those of the newest save. The day comes from the newest save whose day can be read. When none can be read, the row shows `load.run.facts-unknown`. Two runs with the same name are two rows, told apart by day, count and time.
 
 **Save row**, at least 64 px high, with the six facts of D-09:
 
@@ -637,7 +742,7 @@ A damaged file whose run cannot be read stands under "Unknown run". One bad file
 | --- | --- |
 | Reading, after 200 ms | "Reading saves…" in the place of the run list. Back works |
 | Empty | "No saved runs" at 24 px and the note at 16 px, centred over both panes. Load and Delete are disabled. The focus is on Back |
-| Folder cannot be read | `load.unreadable` in the same place |
+| Folder cannot be read | `load.unreadable` in the same place. Load and Delete are disabled. The focus is on Back |
 | Load failed | The reason area shows `load.failed` until another row is selected. The files are unchanged |
 
 **Keyboard.** The newest run and its newest save are selected when the screen opens, and the save list has the focus. Up and Down select. Left goes to the runs, Right to the saves. Enter on a save moves the focus to Load solo. Delete opens the question for the focused list. Tab goes run list, save list, Load solo, Load hosted, Delete save, Delete run, Back. Escape goes back.
@@ -650,9 +755,10 @@ A damaged file whose run cannot be read stands under "Unknown run". One bad file
 
 - After a delete the next older row is selected, else the next newer one. When the last save of a run is gone, the run goes too. When the last run is gone, the empty state shows.
 - A file that is already gone removes its row without an error (E-12).
+- After a delete, after Keep and after a failure the focus is on the list that had it. When that list is empty, it is on Back.
 - When a delete fails, the row stays and the reason area shows `load.delete.failed`. When a run can be deleted only in part, the rows that are left stay.
 
-**Opened from.** Main menu and defeat screen. Back always goes to the main menu.
+**Opened from.** Main menu and defeat screen. Back always goes to the main menu. A return from the run settings screen puts the focus on Load solo or Load hosted.
 
 ### In-run menu with Save (UA-14, UA-15)
 
@@ -663,22 +769,42 @@ The card, its theme and its rules stay. The main page gets one entry and the hos
 | Solo, Host | Resume, **Save game**, Sound, Controls, Leave to main menu, Quit game |
 | Guest, waiting guest | Resume, Sound, Controls, Leave to main menu, Quit game |
 
-- Six buttons of 48 px with 12 px between them need 348 px. The card is about 520 px high with title, notes and keys line.
-- The host reads the session name and `menu.run.address` under the note of the main page. With several addresses at most two are shown, separated by a comma. A guest does not see the address.
-- A line of 16 px under Save game shows the state of the save. It is empty at first and its height is always reserved, so no button moves.
+- For the host the note of the main page is replaced by two lines, 4 px apart: the session name and `menu.run.address`. With several addresses at most two are shown, separated by a comma. That line is at most 426 px wide and fits the 440 px. A guest does not see the address.
+- A line of 16 px under Save game shows the state of the save. It is empty at first. Its height for one line is always reserved, so no button moves. No text of the normal catalog needs a second line.
+
+**Height of the main page**, calculated from `RunMenuPanel.cs` with the metrics of its fonts:
+
+| Part | Solo | Host |
+| --- | --- | --- |
+| Frame and padding | 60 | 60 |
+| Title | 27 | 27 |
+| Note, or name and address | 18 | 40 |
+| Gap | 2 | 2 |
+| Six buttons with five gaps of 12 | 348 | 348 |
+| State of the save, one line and its gap | 30 | 30 |
+| Keys | 18 | 18 |
+| Four gaps of 14 | 56 | 56 |
+| **Sum** | **559** | **581** |
+| With a failure of two lines | 582 | 604 |
+| And a session name of two lines | not shown | 627 |
+
+- **Limit.** The card is never higher than 640 px, so it stands between y 40 and y 680. What needs more scrolls: the buttons and the state line, as one area. Title, name, address and keys stay. The button with the focus is always in view. The other pages follow the same rule.
+- The Controls page fills the window up to a margin of 16 px today, so it reaches y 16. That margin becomes 40 px, and its list scrolls a little earlier.
 
 | Event | Line under Save game |
 | --- | --- |
 | Save runs | "Saving…" |
 | Done | "Saved" until the menu closes |
 | Failed | "Not saved: …" in the error colour |
+| An autosave failed, now or earlier and not dismissed | "Autosave failed: …" in the error colour. Saving by hand replaces it |
+| An autosave runs or is done | "Saving…", then "Autosaved" |
 | Save pressed while a save runs | "Saving in progress. Try again in a moment." for 3 s, then "Saving…" again if it still runs |
 
 - Save game stays enabled while a save runs. The press is refused as E-03 says. The menu stays open and the focus stays on the button.
 - Two saves one after the other give two saves (E-02).
 - A host who spectates can save too.
 - The note of the Sound page names the profile the volumes belong to. The Controls page has no such line, because its note tells what to press and only one profile is active in a run.
-- The clock plate is drawn above the dark cover of this menu, so the night warning can be read. The card ends at y 40 at the top at the highest and does not touch it.
+- The clock plate is drawn above the dark cover of this menu, so the night warning can be read. The plate ends at y 32 and the card starts at y 40 or lower, on every page.
 
 **Leave and quit.** The question page stays, with new texts, and **Keep playing** has the focus. The confirm button starts the exit save.
 
@@ -703,22 +829,53 @@ Buttons after a failure, in order: **Retry save** (focus), **Return to play**, *
 - **A guest who closes the window** is not asked. The game sends the goodbye first and then closes, so the others read "… left" and not "… lost connection". In the menus the window closes at once. During a join it cancels the join first.
 - A guest is never asked about saves. Leave returns to the main menu at once after the question.
 
-### Notice stack (UA-16, UA-17)
+### Notice stack (UA-16, UA-17, UA-24)
 
-One stack holds save notices and session notices. It is drawn above the in-run menu and below the defeat screen. Each notice is a `StyleDecor.Notice`, 272 px wide and 36 px high, and grows down with its text.
+Save notices and session notices share one set of places. They are drawn above the in-run menu and below the defeat screen. In play each notice is a `StyleDecor.Notice`, 272 px wide and 36 px high, and grows down with its text.
 
 **Place.**
 
-| Open | Place | Notices at a time |
+| Open | Place | Form |
 | --- | --- | --- |
-| Play or in-run menu, solo | x 984 to 1256, from y 12 down | 3 |
-| Play or in-run menu, LAN | Same x, from 12 px below the player roster (about y 182 with four players) | 3 |
-| Construction site panel | x 528 to 800, from y 184 down. Below the victory card when that is open | 3 |
-| Inventory or camp window | A strip at x 318 to 950, bottom at y 688, grows up. It covers only the key hints | 1 |
-| Expanded map | A strip at x 616 to 1248, bottom at y 628, below the note of the map | 1 |
-| Defeat screen | Not shown. A notice that was open is dropped, and what happens meanwhile is not shown later | 0 |
+| Play or in-run menu, solo | x 984 to 1256, from y 12 down | Stack |
+| Play or in-run menu, LAN | Same x, from 12 px below the player roster (about y 182 with four players) | Stack |
+| Construction site panel | x 528 to 800, from y 184 down. Below the victory card when that is open | Stack |
+| Inventory or camp window | The lower band: x 456 to 1256, y 692 to 716 | Row |
+| Expanded map | x 616 to 1248, y 592 to 628, below the note of the map | Row |
+| Defeat screen | Not shown. A notice that was open is dropped, and what happens meanwhile is not shown later | |
 
-No place covers the vitals, the clock, the roster, the alarm sign, a tab, a Close button or the action row. When the panel changes, the notices move at once.
+**The lower band.** It is the free strip below the drop field and the clock. In a higher window it keeps its distance to the bottom row.
+
+| Neighbour | Area | Distance to the band |
+| --- | --- | --- |
+| Key hints, and the drop field "Drop on the ground" during a drag | x 318 to 950, y 654 to 688 | 4 px |
+| Clock, one line | x 966 to 1256, y 662 to 686 | 6 px |
+| Alarm sign | x 318 to about 426, y 690 to 712 | 30 px at its side |
+| Quick slots | up to x 294 | at its side |
+
+- So the band covers no control, no drop target and no text, also during a drag. Nothing has to hide or move.
+- With a longer text of the alarm sign the band starts 16 px right of it. With a clock of more than one line the band ends at x 948.
+- A notice here is one line of 16 px in a box of 24 px. Boxes stand side by side with 16 px between them. Session notices start at the left end, a save notice stands at the right end.
+- **Dismiss** is 80×24 at the right end of the failure. It works only when the button was pressed and released on it. An item released over a notice goes back to its place, like over every other spot without a target.
+- On the map the same rules hold, with boxes of 36 px.
+- In both rows a failure shows its reason when the whole text fits. When it does not fit, `save.failed-short` or `save.auto-failed-short` shows with Dismiss. The reason then stands in the in-run menu and in the stack after the screen closes.
+
+No place covers the vitals, the clock, the roster, the alarm sign, the drop field, a tab, a Close button or the action row. When the panel changes, the notices move at once.
+
+**Which notices show.** From most to least important:
+
+1. "… lost connection"
+2. "The host does not answer. Waiting…"
+3. A failed save
+4. "Saving…", "Saved", "Autosaved"
+5. "… joined", "… left"
+
+- **"… lost connection" always gets a place first**, in every row of the table above. No other notice can keep it away or remove it.
+- Its 6 s count only while it is on the screen. When the text is so long that not all of them fit, they take turns, and each has its full time.
+- A session has at most three guests, so there are at most three at once. In the lower band each gets at least 240 px, which is 752 of 800 px for three. On the map each gets at least 200 px, which is 632 of 632 px. The name is cut with an ellipsis there, the words "lost connection" never.
+- A stack holds three notices, and a failed save beside them as a fourth. A row holds what fits.
+- A failed save that finds no place waits and comes back. That is not a dismissal, so D-11 holds. In its short form it fits beside two lost connections in the lower band and beside one on the map.
+- Notices of the last two kinds are not kept for later when their time is over.
 
 **Content.**
 
@@ -728,19 +885,19 @@ No place covers the vitals, the clock, the roster, the alarm sign, a tab, a Clos
 | "Saved", "Autosaved" | Host | 3 s, in the place of "Saving…" | Accent |
 | "Not saved: …", "Autosave failed: …" | Host | Until dismissed | Warning |
 | "… joined", "… left" | Everyone in the session except the player it names | 4 s | Accent |
-| "… lost connection" | Everyone except the player it names | 6 s | Warning |
+| "… lost connection" | Everyone except the player it names | 6 s on the screen | Warning |
 | "The host does not answer. Waiting…" | Guest | While the host is silent | Warning |
 
-- A failure has a **Dismiss** button (96×36, 16 px) below its text, or at the right end of a strip. Only this button takes the mouse. The rest of every notice lets clicks through.
+- A failure has a **Dismiss** button, 16 px: 96×36 below its text in a stack, 80×36 at the right end on the map, 80×24 in the lower band. Only this button takes the mouse. The rest of every notice lets clicks through.
 - With the keyboard the host opens the in-run menu. It shows the same failure under Save game. Closing the menu dismisses the notice.
 - A later good save removes a failure notice of the same kind. A later failure replaces its text.
-- When more notices come than fit, the oldest timed one goes first. A failure and the silent host always stay. In a strip a warning comes before a normal notice, and a normal one is not kept for later when its time is over.
 - A manual save from the in-run menu shows its result in the menu and in the stack.
 - The exit save shows no notice, because its page tells the result.
 - A guest sees nothing about saves.
 - The silent-host notice replaces the text "Waiting for host…" of the player roster. The roster has no line for it any more. While the roster is empty the stack starts at y 12.
 - When a returning player replaces a silent connection, the others read "… lost connection" and then "… joined".
 - A player who comes back after a lost connection gives "… joined" again.
+- The whole name stands in the notice in play, where it wraps.
 - Notices make no sound of their own.
 
 ### Joining (UA-18)
@@ -757,6 +914,7 @@ No place covers the vitals, the clock, the roster, the alarm sign, a tab, a Clos
 - A row that cannot be joined has its state in the error colour. It can be selected, so its reason can be read. **Join session** is then disabled and the feedback line repeats the reason.
 - Two sessions with the same name are told apart by the host address (E-28). The order is session name, then ID, as today (E-31).
 - A session appears only after Start, so every row is in progress. The words are still shown, because section 13.1 asks for the fact.
+- The list has the focus when the screen opens, or the address field when the list is empty. Back returns to the main menu with the focus on Join LAN.
 - An empty list keeps its delivered text. The manual address works then too.
 - Join address with an empty field shows `lan.address.empty`, with a wrong one `lan.address.invalid`. The focus goes to the field.
 - A manual address gives the same refusals as the list, in the feedback line.
@@ -776,7 +934,7 @@ No place covers the vitals, the clock, the roster, the alarm sign, a tab, a Clos
 - The status goes from "Connecting" to "Receiving the world" to "Ready". It never goes back. No time is added to show a step.
 - The screen closes when control or the spectator view is granted. The world is not visible before that.
 - Cancel has the focus. Escape and Enter use it. It returns to the LAN sessions screen with "Join cancelled…", as today.
-- A refusal, a timeout or an invalid state returns to the LAN sessions screen with the reason in the feedback line. The focus is on the list, except for the "still connected" answer.
+- A refusal, a timeout or an invalid state returns to the LAN sessions screen with the reason in the feedback line. The focus is on the list, or on the address field when an address was used, except for the "still connected" answer.
 - A lost or ended host during the join shows the host-loss text in the main menu, once (E-37, E-38).
 
 **Entry notice (D-14).** It uses the delivered place of "Control transferred" at (424, 141, 432, 42), for 4 s, and grows down.
@@ -792,6 +950,25 @@ No place covers the vitals, the clock, the roster, the alarm sign, a tab, a Clos
 A host gets the same notice after loading a save: `entry.back` for the survivor of the loading profile, `entry.control` for another one (U-13).
 
 A change of the survivor during play uses `entry.control` too. It replaces "Control transferred · survivor-07", which shows an internal ID.
+
+**Name label in the world (D-15, UA-23).** The name label of D-15 is the small label above the figure of a player, the `Marker` that `FoundationView.ProjectRoster` draws. Today it shows only "P2". It follows the player, not the survivor.
+
+| Event | Label |
+| --- | --- |
+| Own survivor | "P1 · You" in the accent colour of today, as delivered |
+| Another player takes control, at a join or later | "P2 · Name" above that survivor, from the first state in which the player has control. While the player is still loading there is none |
+| The player leaves | It disappears with the same state that gives "… left". The survivor stays and has no label, like every survivor without a player |
+| The connection is lost | It stays while the host still waits for the player, up to the limit of the session file. Then it disappears together with "… lost connection" |
+| The player returns | It appears above the survivor the player gets, the same one or another. The number is the slot the player has now, so it can differ from before |
+| Another player takes over this survivor | The label shows the number and name of the new player. The old text never stays |
+| The survivor of the player dies | It disappears. No label stands above a corpse. After Respawn it appears above the new survivor. Today only the own figure is hidden after a death, so this needs a rule for the other players |
+| Spectator, or waiting for a survivor | None |
+| After loading a save | Only players who are in the session have one |
+
+- Survivors without a player get no label from this phase. Their names stay where they are shown today.
+- The text is 16 px, on the delivered dark box, which grows with the text from 96 px to at most 240 px. A longer name ends with an ellipsis. "P2 · " always stays. A name of 40 Chinese characters is 640 px wide, so about a third of it shows. The whole name is in the notice "… joined".
+- The delivered rule lifts a label by 28 px when two players are closer than 240 px. With at most 240 px in width two labels side by side do not overlap. At the edge of the screen a label is pushed inward, so there the rule must compare the drawn places.
+- With longer words from the expanded catalog the label takes more lines and grows up.
 
 **Joined without a free survivor (U-10).** This player is in the waiting queue at once and gets the next free survivor by the rule of a death. Nothing has to be pressed.
 
@@ -818,7 +995,7 @@ The screen, its cover, its 500 ms guard and its focus rules stay. Only the butto
 | Solo, Host | **New run**, Load save, Main menu |
 | Guest | Main menu |
 
-- Three buttons of 170×48 with two gaps of 16 px take 542 of the 544 px. The text is 20 px. If one text does not fit, all three stack and each is 544 px wide.
+- Three buttons of 168×48 with two gaps of 16 px take 536 of the 544 px and stand in the middle. The text is 20 px. If one text does not fit, all three stack and each is 544 px wide.
 - New run opens the run settings screen in the same mode. Load save opens the Load screen. Main menu opens the main menu. None of them saves (D-08).
 - Each choice ends the finished run at once, also for the guests. Back on the next screen therefore goes to the main menu.
 - The three buttons go through `OutcomeLayout`, which places only two today.
@@ -831,8 +1008,10 @@ Three warnings are announced. All are pictures or text, so the volume does not m
 | --- | --- | --- | --- | --- |
 | Damage | Red screen edge for 250 ms, health bar pulse | Same edge, health meter in the top row | Same edge, vitals visible | Same edge |
 | Approaching night, last 30 s of the day | Clock plate with "!" and "Night is close" | Clock in the bottom row, same text | Clock plate at y 8 | Clock plate above the dark cover |
-| Disconnection of a player | "… lost connection" in the stack | Same text in the strip | Same text | Same text, above the menu |
+| Disconnection of a player | "… lost connection" in the stack | Same text in the lower band | Same text | Same text, above the menu |
 | Disconnection from the host | Silent-host notice, then the message in the main menu | Panels close, then as in play | Same | The menu stays, the notice is above it |
+
+No other notice can hide or shorten "… lost connection". See [Notice stack](#notice-stack-ua-16-ua-17-ua-24).
 
 **Retaliation is not announced (U-03).** Section 17.7 of the game specification, a decision of the creator from 2026-12-22, says that destroying a portal starts retaliation without a warning, a sound or a delay. Scenario A-46 says the same about critical warnings. R25, its acceptance line, E-53 and the old sentence of section 13.1 still name four warnings. They are corrected with the document work of R27.
 
@@ -874,21 +1053,30 @@ Start screens: question of the Load screen, then the join loading screen, then t
 | Main building | One target. Its stash belongs to it |
 | Rally | One row with its current offer, for example "Send squad · 25 money" |
 | Each building site | One row with its name |
-| Nearby items | One row for all corpses, loot piles and people with items. It opens the delivered list, or the inventory when there is only one |
+| People and items nearby | One row for all living people who can be recruited, corpses and loot piles. The number counts all of them. It opens the delivered list, or the inventory when there is only one |
 
-If the only targets are nearby items, the delivered list opens at once.
+If there are only targets of this last row, the delivered list opens at once.
 
-**Order.** Main building, rally, sites from left to right and then by ID, nearby items. Distance has no part in it. So two targets at the same distance have a fixed order (E-46), and the order stays while the targets stay (E-48).
+**Order.** Main building, rally, sites from left to right and then by ID, people and items nearby. Distance has no part in it. So two targets at the same distance have a fixed order (E-46), and the order stays while the targets stay (E-48).
 
-**Layout.** A `Surface` at x 480, 320 px wide, bottom edge at y 512, 16 px padding. Title 20 px, then rows of 44 px with 16 px text that wraps. At most six rows, then it scrolls. With six rows it is about 340 px high and starts at about y 172. It is drawn above the victory card.
+**Layout.** A `Surface`, 320 px wide, bottom edge at y 512, 16 px padding. Title 20 px, then rows of 44 px with 16 px text that wraps. At most five rows, then it scrolls. With five rows it is about 288 px high and starts at about y 224, below the entry notice. It is drawn above the victory card.
 
-**Keys.** The first row has the focus. Up and Down move and wrap. E, Enter and Space choose. Escape closes. Movement left and right goes on, and the world too. All other game keys do nothing while it is open.
+**The own survivor stays visible.** The camera keeps the survivor near x 640. Figure and label take up to 48 px on each side.
+
+| Survivor on the screen | Selector |
+| --- | --- |
+| x 616 or more | Left of it, x 248 to 568 |
+| Less than x 616, for example at the left end of the world | Right of it, x 712 to 1032 |
+
+It moves back to the left only when the survivor is at x 664 or more, so it does not jump while the camera follows.
+
+**Keys.** The first row has the focus. Up and Down move and wrap. The key bound to Interact, Enter and Space choose. Escape closes. Movement left and right goes on, and the world too. All other game keys do nothing while it is open.
 
 **Mouse.** A click on a row chooses it. A click outside closes the selector and does not attack.
 
 - When a target goes out of reach, its row goes. When the focused row goes, the row in its place gets the focus. A new target adds its row in its place. With no row left the selector closes silently. With one row left it stays, and nothing is chosen by itself.
 - The rally row sends exactly the offer it shows. After a changed offer the row is disabled for 1 s, as in Phase 8. A blocked offer shows its reason and the row is disabled.
-- The world hint reads `target.hint` while two or more targets are in reach. The rally prompt then shows its offer without "E:", so it never promises what E does not do.
+- The world hint reads `target.hint` with the bound key while two or more targets are in reach. The rally prompt then shows its offer without "E:", so it never promises what E does not do.
 - A choice whose target has just gone shows the delivered text for lost access in the notice slot of the HUD.
 - A spectator has no selector.
 
@@ -898,7 +1086,7 @@ If the only targets are nearby items, the delivered list opens at once.
 | --- | --- | --- |
 | Main menu | Changed here | New run solo and hosted, LAN list and manual join through Join LAN, Load, Settings, Quit |
 | Host / lobby | Changed here | There is no waiting room. The session name is on the run settings screen and in the in-run menu. The address is in the in-run menu. Participants and capacity are in the delivered roster. Start and resume are Start on the run settings screen. Join and compatibility states are in the LAN list |
-| HUD | Delivered | Notice stack added. Texts move into the catalog |
+| HUD | Changed here | Notices and the player names above the figures added. Texts move into the catalog |
 | People menu of the main building | Delivered | No change |
 | Food sale | Delivered | No change |
 | Inventory | Delivered | Texts move into the catalog. Filters are Phase 12 |
@@ -926,6 +1114,7 @@ No other surface of the table is missing.
 | Smallest value, largest value and step of the six rows | `session-save.json`, section `hostSettings` | Run settings screen |
 | Name of the active profile | Local profile | Settings and Sound page |
 | Session events with a sequence: joined, left, lost, with the name | Host to all | Notice stack |
+| Slot, name and controlled living survivor of each player | Host to all, in the roster of today | Name label |
 | Entry result: same, new, old one dead, old one taken, waiting in the queue, and the name | Host to the joiner | Entry notice, spectator card |
 | Configuration error: file, field, value, reason key with numbers | Validators | Run settings screen |
 
@@ -933,7 +1122,7 @@ A late joiner does not get old session events.
 
 ## UI Considerations
 
-Applicable state considerations resolved: 32 covered, 4 backstop, 0 unresolved. The copy for each state is in the Copywriting Contract.
+Applicable state considerations resolved: 36 covered, 4 backstop, 0 unresolved. The copy for each state is in the Copywriting Contract.
 
 | Category | Element(s) | Status | Resolution / Reason |
 | --- | --- | --- | --- |
@@ -950,6 +1139,7 @@ Applicable state considerations resolved: 32 covered, 4 backstop, 0 unresolved. 
 | error | Broken configuration file | ✅ covered | File, field, value and reason in the side panel, and the run stays on the screen |
 | error | Wrong value on the screen | ✅ covered | The same four parts, Start disabled, the typed text stays |
 | error | Damaged or incompatible save | ✅ covered | Listed with its reason, cannot be loaded, can be deleted |
+| error | Hosted start fails on the network | ✅ covered | One sentence in the side panel, the values stay and Start can be used again |
 | error | Load fails after Start | ✅ covered | Back to the Load screen with the save and the reason, files unchanged |
 | error | Manual or dawn save fails | ✅ covered | The notice stays until dismissed and names the reason |
 | error | Exit save fails | ✅ covered | Retry save, Return to play, Leave without saving |
@@ -957,18 +1147,21 @@ Applicable state considerations resolved: 32 covered, 4 backstop, 0 unresolved. 
 | error | Join refused, timed out or host lost | ✅ covered | The reason names the part that differs. A lost host leads to the main menu once |
 | error | Return while the old connection still counts | ✅ covered | A clear text asks to try again in a few seconds, and the join button keeps the focus |
 | error | Camp falls during the exit save | ✅ covered | The save finishes as a normal exit save and the defeat screen shows |
-| populated | Notice stack in play and over each panel | 🧪 backstop | Rendered run: no notice covers a HUD part, a tab, a Close button or the action row |
+| populated | Notice stack in play and over each panel | 🧪 backstop | Rendered run: no notice covers a HUD part, a tab, a Close button, the drop field or the action row |
 | populated | Run settings and Load at both window sizes | 🧪 backstop | Rendered run: every control is inside the window and can be reached with keyboard and mouse |
 | partial | Joined with no free survivor | ✅ covered | The spectator card shows the waiting state without Respawn, and the next free survivor is given |
 | partial | Damaged save with some readable facts | ✅ covered | Readable facts are shown, the rest uses the "unknown" texts |
 | partial | One row of the configuration cannot be read | ✅ covered | That row is empty and disabled, the others show their values |
 | partial | Run deleted only in part | ✅ covered | The rows that are left stay and the reason shows |
 | overflow | More runs or saves than fit | ✅ covered | Each pane scrolls on its own, title and footer stay |
-| overflow | More notices than fit | ✅ covered | The oldest timed one goes first, failures stay |
-| overflow | More than six targets in reach | ✅ covered | The selector scrolls. Corpses and loot share one row |
+| overflow | More notices than fit | ✅ covered | The order of importance decides. A failed save waits and comes back |
+| overflow | A lost connection while a failed save is open over a full screen | ✅ covered | Both show side by side. The lost connection always gets its place and its full 6 s |
+| overflow | In-run menu higher than 640 px | ✅ covered | Buttons and state line scroll, the clock plate stays free |
+| overflow | More than five targets in reach | ✅ covered | The selector scrolls. People, corpses and loot share one row |
 | zero-one-many | Saves in a run, targets, seconds | ✅ covered | Texts have a form for one |
 | zero-one-many | Players 1, 3 and 4 of 4 | ✅ covered | 3 of 4 can join, 4 of 4 shows "Full" |
 | long-text | Run and session names of 40 Chinese characters | ✅ covered | Shown whole, wrapped, the row grows |
+| long-text | Player name in the world label | ✅ covered | At most 240 px, then an ellipsis. The number of the player always stays |
 | long-text | Long reasons and field paths | ✅ covered | They wrap in the side panel, which scrolls |
 | long-text | The complete expanded catalog | 🧪 backstop | Rendered run with the expanded catalog: nothing is cut and every action can be reached |
 | long-text | Names with letters outside Latin | ✅ covered | They are readable in every list, notice and label (U-08) and are equal after a load |
@@ -982,6 +1175,11 @@ Pure tests can prove:
 - the state of Start for every wrong or empty input, and the four parts of each error;
 - order, labels and facts of the Load screen, selection after a delete, and the states of a row;
 - the notice stack: place by open panel, order, times, replacement and the rule for guests;
+- a lost connection while a failed save is open: over every panel it shows for its full 6 s, also with three at once and with long text;
+- that no notice and no Dismiss button meets the drop field, the key hints, the clock or the alarm sign, for each window size that `InventoryScreenFrames` places;
+- the name label for each event of its table, and its width and height with near players and long names;
+- the side of the target selector for each place of the survivor;
+- the height of the in-run menu for solo and host;
 - the steps of the exit save for Leave, Quit and closing the window, with a second close request and a defeat in each step;
 - that the ranges on the screen follow `hostSettings`;
 - the state of the spectator card for a player who never had a survivor;
@@ -990,7 +1188,7 @@ Pure tests can prove:
 - the text of each entry result and refusal;
 - that every key exists in both catalogs and no player text stands in code.
 
-Existing tests that pin a changed text or button change in the same plan, to equally exact checks. This concerns the main menu buttons, the leave texts of the in-run menu, the defeat buttons and the LAN rows.
+Existing tests that pin a changed text or button change in the same plan, to equally exact checks. This concerns the marker text of other players, the main menu buttons, the leave texts of the in-run menu, the defeat buttons and the LAN rows.
 
 The rendered asset cases that [04-HANDOFF.md](../04-asset-production/04-HANDOFF.md) gives to Phase 9 stay as they are (R26). This contract adds none.
 
@@ -1002,13 +1200,15 @@ Nothing below was seen for this contract. Check at 1280×720 and 1920×1080:
 2. Run settings: new solo, new hosted, changed rows, 29.5 and 30 minutes, each kind of error, locked form.
 3. Buttons of 176 px on the Load screen with the font of the start menu.
 4. Load screen: a run name of 40 Chinese characters, empty, one run, many runs, damaged and incompatible rows, both questions.
-5. In-run menu with six entries, the save line, the address line and the clock above the cover.
+5. In-run menu with six entries, the save line with a failure, name and address of the host, the Controls page, and the clock above the cover.
 6. All pages of the exit save.
-7. Notices in solo play, with four players, over the inventory, the camp window, the site panel, the map and the in-run menu.
+7. Notices in solo play, with four players, over the inventory, the camp window, the site panel, the map and the in-run menu. In the inventory also during a drag to "Drop on the ground", with a failed save, a lost connection and the alarm sign at once.
 8. LAN row and join loading screen with a session name of 40 Chinese characters, each refusal, each entry notice, the spectator card in its waiting state.
-9. Target selector with two and with seven rows, beside the rally prompt and over the victory card.
+9. Target selector with two and with seven rows, beside the rally prompt, over the victory card, and at both ends of the world. The own survivor is visible each time.
 10. Defeat screen with three buttons.
-11. Every screen with the expanded catalog.
+11. Focus ring, main button and selected row side by side on each start screen.
+12. Name labels of four players close together, with a name of 40 Chinese characters.
+13. Every screen with the expanded catalog.
 
 ## Conflicts and how they are resolved
 
@@ -1064,10 +1264,12 @@ Made in an unattended run. Each one can be changed without touching a save forma
 | UA-13 | Back on the Load screen always goes to the main menu, also after a defeat | The finished run has ended by then, so there is no screen to return to |
 | UA-14 | The leave question stays, although leaving now saves | A wrong press would still end the session for every player |
 | UA-15 | The host's address for manual join stands in the in-run menu | Section 13.1 asks for it, and the port is open only after Start |
-| UA-16 | Save and session notices share one stack at the top right. Over full screens they use the strip of the key hints | The only corner without a HUD part. The key hints are the least urgent text on a full screen |
+| UA-16 | Save and session notices share one stack at the top right. Over full screens they use a free band below the drop field | The only corner without a HUD part. The band covers no control and no text |
 | UA-17 | A failed save is dismissed by its button, or by closing the in-run menu that showed it | A notice in play has no keyboard focus |
 | UA-18 | A refused or timed out join returns to the LAN sessions screen. A lost host returns to the main menu | The player wants to pick another session after a refusal. E-38 asks for the menu after a lost host |
 | UA-19 | Each button of the defeat screen ends the finished run at once | Same rule as today for New run and Main menu |
 | UA-20 | Retaliation gets no warning | The creator's decision in section 17.7 is explicit, and R25 repeats a sentence that it had replaced |
 | UA-21 | Corpses, loot piles and people share one selector row | After a fight there can be many. The delivered list shows them one by one |
 | UA-22 | The selector order is by kind and place, not by distance | Distance changes with every step, and then rows would jump |
+| UA-23 | The name label of D-15 is the marker above the figure, with number and name | It is the only label that already follows the player. The large map names players in the same words |
+| UA-24 | A lost connection goes before every other notice. A failed save can wait for it | The first is over in 6 s, the second stays until it is dismissed |
