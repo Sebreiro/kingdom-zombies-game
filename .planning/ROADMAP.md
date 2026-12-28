@@ -688,6 +688,8 @@ Include the rendered case IDs assigned to Phase 9 in the [asset handoff](phases/
 
 Make the full-screen inventory fit when the interface scale setting reaches 150% in a 1280x720 window. The three panels do not fit there today ([specification 17.6](../specs/0.1/initial-spec.md#176-in-game-screens-in-the-last-camp-style-2026-12-22-quick-261222-i0x), quick 261222-i0x).
 
+Show the game's settings on the screen where the host starts a session (creator request, 2026-12-28). The screen lists all or most of the values that can be configured for the hosted game, with their current values, and the host can change them there before the game starts. The list includes the day when the zombies start coming: the first night with a scheduled attack, which the specification sets through the grace count ([section 4](../specs/0.1/initial-spec.md), proposed default night 2). Changed values follow the rules for [applying changed host settings](../specs/0.1/initial-spec.md#112-applying-changed-host-settings) and the same validation as the configuration files.
+
 **Goal:** Players can reliably save, resume, join, reconnect, and use the complete campaign with safe configuration changes, consistent exploration, and finished presentation.
 **Mode:** mvp
 **Depends on:** Phase 8
