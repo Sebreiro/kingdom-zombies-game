@@ -121,3 +121,19 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** stop the save; let it finish. Treat the second close as "leave without saving"; ignore it
 - **Chosen:** A save that has started finishes; it holds a moment before the defeat and is a normal exit save. A second close request keeps the three choices open and never counts as an answer. A guest who closes the window sends a goodbye first, so the others read "left" and not "lost connection".
 - **Follow-up:** none
+
+## U-16: Recommendations of the research
+- **Step:** plan (research)
+- **Kind:** design
+- **Question or problem:** The combined research leaves 24 smaller questions with a recommended answer each (Rec-1 to Rec-24).
+- **Options:** as listed there
+- **Chosen:** All 24 as recommended, in [09-RESEARCH.md](09-RESEARCH.md#open-questions-resolved). Those a player or designer notices most: `presentation.json` stays, cut to values that the game reads; a save made by a newer save format is listed and refused, never guessed; names in other scripts use the fonts of the computer, so a computer without such a font still shows boxes.
+- **Follow-up:** none
+
+## U-17: The open pull request for ground textures
+- **Step:** plan (research)
+- **Kind:** scope
+- **Question or problem:** Draft pull request 62 changes the specification, the field documentation, the content packs and some screens that this phase also changes. Only the creator can merge it.
+- **Options:** wait for it; go on and merge `dev` when it lands
+- **Chosen:** Go on. Fetch `origin/dev` before each plan and merge it as soon as something lands there. Plans that change the specification or the packs check this first. The number of the amendment is the next free one when it is written.
+- **Follow-up:** if it lands after the full test pass, repeat the affected cases
