@@ -20,7 +20,7 @@ The state on `dev` at `1b3b3f0e`, from a read of the code (paths under `src/godo
 - **Configuration.** 19 files in `game/content/config/`; 16 are read. `session-save.json`, `presentation.json` and most of `local-preferences.json` are not read. An invalid file shows the player only "Could not start the scene…"; the file and field go to the console. The zombie start night is `time.json` `firstScheduledNight: 2` with `openingWaveFreeDays: 1`.
 - **Map.** Shared explored ground, the minimap strip and the expanded map exist, and explored ground is in the snapshot.
 - **Text.** Camp and campaign text comes from `game/content/text/en.json`. Main menu, in-run menu and connection messages are English text in code.
-- **Player settings.** Sound volumes and key bindings are stored per profile under `user://profiles/`. There are no display settings; the game opens at 1280x720 and the picture stretches with the window.
+- **Player settings.** Sound volumes and key bindings are stored once per computer, not per profile (corrected on 2026-12-29, U-14). There are no display settings; the game opens at 1280x720 and the picture stretches with the window.
 
 Creator decisions of 2026-12-28 change the 0.1 specification for this phase: a run keeps the whole configuration it started with (section 11.2 said the current files apply on load), no display or interface scale settings are added (section 13.2 proposed them), and all listening moves to Phase 10.
 
@@ -139,8 +139,8 @@ Global IDs in brackets name the REQUIREMENTS.md entries each local requirement s
     - Acceptance: A check of every 13.1 surface at both window sizes finds each listed fact and action, and no control outside the window or under another.
 
 23. **Independent player preferences** [DATA-04, UX-04]: Sound and key binding preferences are stored per player profile, are not changed by host settings or saves, and bindings can be reset to defaults without losing an essential action.
-    - Current: Delivered per profile (17.5, 17.10).
-    - Target: Unchanged behaviour, proven against the new run settings and saves: loading a save or joining a host changes no local preference.
+    - Current: Delivered per computer, not per profile (17.5, 17.10; corrected by U-14).
+    - Target: Each profile has its own sound and key settings; the present settings are copied to each profile when it first needs them. Loading a save or joining a host changes no local preference.
     - Acceptance: Two profiles keep different volumes and bindings; after loading a save made under the other profile each keeps its own; Reset restores every default.
 
 24. **English text catalog** [UX-07]: Every player-facing text comes from the English catalog and each layout fits the longer replacement strings.
@@ -148,10 +148,10 @@ Global IDs in brackets name the REQUIREMENTS.md entries each local requirement s
     - Target: All text of old and new screens is in `en.json` with an entry in `expanded.json`. No gameplay text exists only inside a picture.
     - Acceptance: A test finds no player-facing text literal outside the catalog; with the expanded catalog no text on any screen is clipped at either window size.
 
-25. **Visible critical warnings** [UX-06]: Damage, approaching night, retaliation and disconnection warnings are visible when sound is muted and when a panel is open.
+25. **Visible critical warnings** [UX-06]: Damage, approaching night and disconnection warnings are visible when sound is muted and when a panel is open. Retaliation has no warning (specification 17.7 and A-46; U-03).
     - Current: Sounds and warnings were delivered per feature; not proven together with muted sound.
-    - Target: Each of the four warnings shows on screen with master volume 0 and with any panel open. The required effects and ambience play in a run.
-    - Acceptance: With sound muted and the inventory open, each of the four events shows its warning.
+    - Target: Each of the three warnings shows on screen with master volume 0 and with any panel open. A destroyed portal shows no message. The required effects and ambience play in a run.
+    - Acceptance: With sound muted and the inventory open, each of the three events shows its warning, and a destroyed portal shows none.
 
 26. **Phase 9 rendered asset cases**: The rendered asset cases assigned to Phase 9 in the asset handoff pass.
     - Current: Assigned by `04-HANDOFF.md`, not run for this phase.
@@ -239,7 +239,7 @@ Global IDs in brackets name the REQUIREMENTS.md entries each local requirement s
 - [ ] Every 13.1 surface as amended shows its listed facts and actions with no clipped or covered control at 1280x720 and 1920x1080
 - [ ] Two profiles keep separate volumes and bindings through loading saves and joining hosts; Reset restores all default bindings
 - [ ] No player-facing text literal exists outside the English catalog, and no text is clipped with the expanded catalog
-- [ ] With sound muted and the inventory open, damage, approaching night, retaliation and disconnection each show a warning
+- [ ] With sound muted and the inventory open, damage, approaching night and disconnection each show a warning, and a destroyed portal shows none
 - [ ] Every Phase 9 handoff asset case has a pass
 - [ ] The 0.1 specification, REQUIREMENTS.md and ROADMAP.md carry the 2026-12-28 decisions and the documentation checks pass
 
@@ -297,7 +297,7 @@ Edge criteria (from the edge check):
 - [ ] E-50 (R23): Two profiles on one computer keep separate sound and binding files
 - [ ] E-51 (R24): A missing catalog key fails the catalog test and never shows as empty text
 - [ ] E-52 (R24): The catalog is read as UTF-8 and non-Latin replacement strings show correctly
-- [ ] E-53 (R25): With master volume 0 each of the four warnings is shown
+- [ ] E-53 (R25): With master volume 0 each of the three warnings is shown
 
 Negative criteria (from the must-not check):
 
