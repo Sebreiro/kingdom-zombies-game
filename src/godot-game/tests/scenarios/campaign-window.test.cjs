@@ -913,7 +913,7 @@ test('RosterFits_MissingRowOrOpenInventory_IsAViolation', () => {
   assert.match(fits((draw, at) => { row(at).clipped = true; }), /Player2 is cut/);
   assert.match(fits((draw, at) => { move(row(at), 0, -24); }), /crosses a row/);
   assert.match(fits((draw, at) => { move(row(at), -700, 60); }), /slot of the notices/);
-  assert.match(fits((draw, at) => { move(row(at), -400, 500); }), /place of the prompt/);
+  assert.match(fits((draw, at) => { move(row(at), -300, 100); }), /place of the prompt/);
   assert.match(fits((draw, at) => { move(row(at), 200, 0); }), /leaves the view/);
 });
 
@@ -1842,7 +1842,7 @@ const portalDraw = (now, DestroyedAt = null) => ({drawFrame: 1, width: 1280, hei
 test('FlashSeen_DarkLateOrOtherPortal_IsAViolation', () => {
   const rocks = new Map(window.artOf('rocks').dots.map(([x, y, colour]) => [x + ' ' + y, colour]));
   const painted = (light, middle = 360) => ({width: 1280, at: (x, y) => {
-    const colour = rocks.get(Math.floor((x - middle) / 5 + 24) + ' ' + Math.floor((y - 540) / 5 + 70));
+    const colour = rocks.get(Math.floor((x - middle) / 5 + 24) + ' ' + Math.floor((y - 624) / 5 + 70));
     return (colour ?? [40, 60, 90]).slice(0, 3).map(value => Math.min(255, Math.round(value * (colour ? light : 1))));
   }});
   assert.equal(window.screenXOf(portalDraw(0), -100_000), 360);
@@ -1863,12 +1863,12 @@ test('FlashSeen_DarkLateOrOtherPortal_IsAViolation', () => {
   assert.match(flash, /PauseMilliseconds = 500;/);
   assert.match(sourceFile('PortalView.cs'), /GlowAlpha = 0\.6f;/);
   assert.match(sourceFile('PortalStage.cs'), /\("portal-front", -24, -68, 5\)/);
-  assert.match(sourceFile('CampCueStyle.cs'), /GroundScreenY = 540;/);
+  assert.match(sourceFile('WorldCamera.cs'), /GroundScreenPixels = 624;/);
 });
 
 test('BeamRight_NoBeamOrOtherSide_IsAViolation', () => {
   const [beam, ground] = [[138, 15, 92], [90, 80, 70]];
-  const side = (left, right) => ({width: 1280, at: (x, y) => (x < 360 ? left : right) && y > 400 && y < 530 ? beam : ground});
+  const side = (left, right) => ({width: 1280, at: (x, y) => (x < 360 ? left : right) && y > 484 && y < 614 ? beam : ground});
   const [lit, other, none] = [side(false, true), side(true, false), side(false, false)];
   const at = (age, picture) => ({draw: portalDraw(9000 + age, 9000), picture});
   const judge = (beams, ruin = at(7600, none)) => window.beamRight(beams, ruin, LeftPortal);

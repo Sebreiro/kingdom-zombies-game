@@ -21,7 +21,7 @@ function fixture(directory){
     {id:'control.unit',implementation:'csharp'}];
   const peers=['host','guest1'].map((role,index)=>{
     const peer={role,pid:1000+index,profile:'p'+index,session:'session',actor:'a'+index,binding:'b'+index,minimumRevision:1};
-    const actors=[0,1].map(index=>({actorId:'a'+index,playerId:'p'+index,bindingId:'b'+index,x:0,y:540,screenX:640,screenY:540,facing:1,visible:true,insideCamera:true}));
+    const actors=[0,1].map(index=>({actorId:'a'+index,playerId:'p'+index,bindingId:'b'+index,x:0,y:540,screenX:640,screenY:624,facing:1,visible:true,insideCamera:true}));
     const state={nonce:context.nonce,pid:peer.pid,role,profile:peer.profile,playerId:peer.profile,bindingId:peer.binding,
       checkpoint:role,drawn:true,drawFrame:1,width:1280,height:720,cameraX:0,actors,
       snapshot:{SessionId:'session',Revision:1,Participants:[0,1].map(index=>({Ready:true,BindingId:'b'+index,Actor:{ActorId:'a'+index,PlayerId:'p'+index,PositionSubunits:0,Facing:1}}))}};

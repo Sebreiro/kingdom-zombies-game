@@ -605,7 +605,7 @@ function stageLook(draw, id) {
 // for 150 ms. The front of the rocks begins 24 authored pixels to the left of the middle and 68 above the ground, and an
 // authored pixel is 5 px wide. The same pixels before the hit tell how bright the rocks are without it.
 const [FlashMs, FlashGlow, FlashSeenMs] = [150, 0.6, 110];
-const [RocksX, RocksY, ArtPixels, GroundY] = [-24, -68, 5, 540];
+const [RocksX, RocksY, ArtPixels, GroundY] = [-24, -68, 5, 624];
 const portalRow = (draw, id) => reading.of(draw.input).world?.Portals?.find(entry => entry.Id === id);
 function rockLight(draw, picture, id) {
   const middle = screenXOf(draw, portalRow(draw, id).X);
@@ -642,7 +642,7 @@ function flashOver(draw, id, hitAt) {
 // 3,143 ms of the clip. The colours are those of its pictures, and the band of rows lies inside of it.
 const [BeamFromMs, BeamUntilMs] = [1286, 3143];
 const BeamColours = [[52, 21, 70], [108, 20, 93], [138, 15, 92], [198, 22, 130]];
-const [BeamTop, BeamBottom, BesidePortal] = [440, 525, 160];
+const [BeamTop, BeamBottom, BesidePortal] = [524, 609, 160];
 function beamShare(picture, from, to) {
   let [all, lit] = [0, 0];
   for (let y = BeamTop; y < BeamBottom; y += 3) {
@@ -1313,7 +1313,7 @@ async function closeInventory(state, peer) {
 
 // The place of a full shot at something `height` above the ground at `x`. The arrow follows the direction from the
 // shoulder, so the pointer may lie nearer than the target: this scale keeps it inside the view up to 32 u.
-const [ReleasePixel, ReleaseHeight, PointerScale] = [476, 1.6, 16];
+const [ReleasePixel, ReleaseHeight, PointerScale] = [560, 1.6, 16];
 function aimPoint(state, peer, x, height, scale = PointerScale) {
   const {combat} = base.campaignContent(state.root);
   const away = (x - reading(peer).brief.Survivor.X) / SubunitsPerUnit;
@@ -1604,8 +1604,8 @@ const defeatTakesInput = judge({before: openShape, after: openShape}, ({before, 
 
 // The list of the players at the upper right: a head line and one row for each of them. It leaves the slot of the
 // notices and the place of the prompt free. Under a full screen it is transparent and the record still lists it.
-const [NoticeSlot, PromptPlace] = [{left: 24, top: 76, right: 604, bottom: 172}, {left: 320, top: 472, right: 960,
-  bottom: 640}];
+const [NoticeSlot, PromptPlace] = [{left: 24, top: 76, right: 604, bottom: 172}, {left: 320, top: 140, right: 960,
+  bottom: 308}];
 const rosterRows = draw => visible(draw).filter(({path: name, text}) => /^Roster\/(?:Header|Player\d)$/.test(name) && text);
 const rosterBottom = draw => Math.max(...rosterRows(draw).map(entry => extent(entry)?.bottom ?? Infinity));
 function rosterFits(draw, count) {

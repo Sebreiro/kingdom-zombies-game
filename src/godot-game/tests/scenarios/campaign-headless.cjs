@@ -1111,7 +1111,7 @@ async function walk(state, peer, x, label, done = null, options = {}) {
 const ReleaseHeight = 1.6;
 const BodyHeight = 0.9;
 const PixelsPerUnit = 8;
-const ReleasePixel = 476;
+const ReleasePixel = 560;
 
 // How high the pointer must be above the ground at the distance of a target, so that a full shot passes the target at
 // `height`. The arrow leaves at 1.6 u straight towards the pointer and falls on its way. The lower one of the two

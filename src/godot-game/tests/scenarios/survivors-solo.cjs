@@ -294,7 +294,7 @@ const bowStage = draw => draw.appearance.find(art => art.kind === 'Actors'
 async function combat(state) {
   const peer = at(state), start = state.input.records.length;
   await run.enter(state, peer, 'bow');
-  const point = {x: 760, y: 370};
+  const point = {x: 760, y: 454};
   await run.pointer(state, peer, point);
   const initial = await shot(state, peer, 'combat-ready', (row, draw) => actor(row)?.ArrowReady
     && item(row, 'own', 'IT-02')?.Quantity === 1 && !!row.hud && draw.crosshair);
