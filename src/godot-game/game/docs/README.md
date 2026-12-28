@@ -27,8 +27,6 @@ Two players share the `Effects` bus. [CampAudioPlayer](../foundation/camp/audio/
 3. [SoundVoices](../foundation/sound/characters/SoundVoices.cs) keeps the limits of specification section 13.4: 24 gameplay sounds at once, the camp cues included, and four of the same effect. Damage and shots come before attacks, attacks before steps, steps before cloth; the local survivor and near characters come first. When camp cues need room, the least important character sounds end.
 4. [MusicDirector](../foundation/sound/music/MusicDirector.cs) chooses the piece of music (day, night or danger) and the outdoor bed (day or night) and cross-fades between them. The start menu plays the night piece without an outdoor bed.
 
-A step sounds like the ground under the foot. [SoundTerrain](../foundation/sound/characters/SoundTerrain.cs) decides it: first a structure (boards at a wooden wall, tower or floor, plates at a metal one, the stones of a known portal), then the kind of [ground](#ground) at that place. The surfaces are `ground`, `grass`, `leaves`, `gravel`, `mud`, `ash`, `stone`, `wood` and `metal`; each has a cue `step.<surface>.<walk|run|back>`. Zombies keep their own step.
-
 The listener is the middle of the view. A sound fades with the distance and is silent one and a half screens away; [SoundSpace](../foundation/sound/characters/SoundSpace.cs) holds the curve. The local survivor's own sounds always play in the middle at full volume.
 
 [SoundHands](../foundation/sound/characters/SoundHands.cs) says which hand strikes and when the blow lands. It must agree with the drawn strike in [RigStrike](../foundation/rig/RigStrike.cs).
@@ -39,15 +37,7 @@ The diagnostics of a test run have a `sounds` record: the last 32 character soun
 
 ## Ground
 
-The map has seven kinds of ground: the yard of the camp, grass, forest floor, gravel, mud, ash and stone. The [ground art generator](../../tools/ground-art/docs/README.md) draws them into `assets/world/ground.svg` and writes `content/world/ground.json`, which says where each picture is on the sheet, which kind lies where and which step it has. Never edit these two files by hand.
-
-- [GroundLoader](../foundation/ground/GroundLoader.cs) opens the document and [GroundReader](../foundation/ground/GroundReader.cs) checks it. A wrong document stops with an error that starts with `WORLD_GROUND` and names the field.
-- [GroundLayout](../foundation/ground/GroundLayout.cs) places the pictures and the ragged borders between two kinds. [GroundMap](../foundation/ground/GroundMap.cs) holds the result and answers which step a place has.
-- [GroundView](../foundation/ground/GroundView.cs) draws it once in each new world, into the node `GroundArt` of `FoundationWorld.tscn`. The node `Ground` is the dark earth below the pictures. The light of the day falls on both.
-
-The ground is only a picture and a sound. It changes no rule, no save and no network message.
-
-In a view of 1280 by 720 px the ground line lies at screen row 624 ([WorldCamera](../foundation/hud/WorldCamera.cs), `GroundScreenPixels`). Below it are only the action row and the map strip. Inside the world the line has the y 540 (`GroundWorldPixels`), which is no screen row.
+[Ground](ground.md) describes the seven kinds of ground, how the game draws them, their steps and the ground line at screen row 624.
 
 ## Falling bodies and dropped items
 
@@ -81,7 +71,7 @@ In a view of 1280 by 720 px the ground line lies at screen row 624 ([WorldCamera
 | Strip at the bottom and the map (action `Map`, shipped as M) | [MapStrip](../foundation/campaign/surfaces/MapStrip.cs), [MapWindow](../foundation/campaign/surfaces/MapWindow.cs) | [MapModel](../foundation/campaign/MapModel.cs) |
 | Victory card and defeat screen | [OutcomeCard](../foundation/campaign/surfaces/OutcomeCard.cs), [DefeatScreen](../foundation/campaign/surfaces/DefeatScreen.cs) | [OutcomeState](../foundation/campaign/OutcomeState.cs) |
 
-The rally prompt stands in the sky at the top of the playfield, from row 140, and grows downward with its text. When the hint, a transfer notice or the roster reaches lower, the prompt begins 4 px below it ([RallyLayout](../foundation/campaign/RallyLayout.cs)).
+The rally prompt stands at the top of the playfield, from row 140, or 4 px below a lower hint, notice or roster ([RallyLayout](../foundation/campaign/RallyLayout.cs)).
 
 The layouts are made for a view of 1280 by 720 px. [ViewPlaces](../foundation/campaign/ViewPlaces.cs) moves the surfaces to their places in a window that is not 16:9.
 
