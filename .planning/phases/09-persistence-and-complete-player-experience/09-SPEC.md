@@ -40,7 +40,7 @@ Global IDs in brackets name the REQUIREMENTS.md entries each local requirement s
 
 3. **Exit save** [SAVE-01, SAVE-05]: Leave to main menu and Quit save the run first; when that save fails the host chooses Retry, Return to play, or Leave without saving.
    - Current: Leave and Quit ask for confirmation and lose the run.
-   - Target: Both write an exit save and then leave. A failed exit save shows the reason and the three choices; nothing leaves before the host chooses.
+   - Target: Both write an exit save and then leave. Each run has one exit save, kept apart from the autosaves; the next exit of that run replaces it only after the new one is fully written, and the keep-three rule of requirement 2 counts dawn autosaves only (D-05). A failed exit save shows the reason and the three choices; nothing leaves before the host chooses. A lost run writes no save (D-08).
    - Acceptance: With the save folder made unwritable, Leave shows the three choices; each does what its name says, and Retry succeeds once the folder is writable.
 
 4. **Load list** [SAVE-02, UX-01]: The Load list on the main menu and the defeat screen shows every run and save with run name, day, result, save time, manual or autosave and compatibility, and can delete a save or a whole run after confirmation.
@@ -68,10 +68,10 @@ Global IDs in brackets name the REQUIREMENTS.md entries each local requirement s
    - Target: The first on-disk format carries a format version and the game release. The loader has a conversion step per older format of the same major release. Items whose saved layout does not fit after a conversion stay visible and extractable under specification 5.6 (no forced move, no deletion, illegal transfers refused with the item kept).
    - Acceptance: A test save of an older format in the same major release loads with all items present, including one in a layout that no longer fits, which can be taken out. A save marked with another major release is listed as incompatible with the reason, cannot be loaded, and its file is unchanged.
 
-9. **Run settings screen** [DATA-01, SESSION-04, UX-01]: Start and Host session open a run settings screen with a run name field and a list of the zombie start night, day length, night length, stage interval and wave counts with current values, each editable within its valid range before Start; on load the list is read-only.
+9. **Run settings screen** [DATA-01, SESSION-04, UX-01]: Start and Host session open a run settings screen with a run name field and a list of the zombie start night, day length, night length, stage interval and the two wave percentages with current values, each editable within its valid range before Start; on load the list is read-only.
    - Current: Start and Host begin the run at once. No value can be changed in the game.
-   - Target: Both buttons open the same screen. The run name has a filled-in default and is also the LAN session name. The list shows the configuration fields of three groups with the values from the files: the first night with a scheduled attack, the day and night lengths, and the zombie pressure fields (days between stages, regular and retaliation wave counts). The host may change them and press Start; a hosted session becomes visible on the LAN only then. When a save is loaded the same list shows the run's stored values and cannot be edited.
-   - Acceptance: Set the start night to 4 and Start: no scheduled attack comes on nights 1 to 3 and one comes on night 4. Load that run: the list shows 4 and no field accepts input.
+   - Target: Both buttons open the same screen. The run name has a filled-in default and is also the LAN session name. The list shows the configuration fields of three groups with the values from the files: the first night with a scheduled attack, the day and night lengths, and the zombie pressure fields: the days between stages, one percentage for the regular night waves and one for the retaliation waves (D-01). Each percentage scales that count in every stage; the numbers per stage stay in the file. The host may change them and press Start; a hosted session becomes visible on the LAN only then. When a save is loaded the same list shows the run's stored values and cannot be edited.
+   - Acceptance: Set the start night to 4 and Start: no scheduled attack comes on nights 1 to 3 and one comes on night 4. Load that run: the list shows 4 and no field accepts input. A changed wave percentage scales that wave count in every stage, and a scaled count passes the same checks as the file field.
 
 10. **Configuration errors on screen** [DATA-03]: Invalid configuration or an invalid value on the settings screen is rejected before start or load with the file, field, value and reason shown on screen.
     - Current: The player sees "Could not start the scene…"; many errors name only the field.
@@ -422,7 +422,7 @@ Canon items not listed here: a run name used in a file path (path traversal) and
 
 Status: ✓ = met minimum, ⚠ = below minimum (planner treats as assumption)
 
-Assumptions for discuss-phase to settle (not locked):
+Assumptions for discuss-phase to settle (settled on 2026-12-28 in `09-CONTEXT.md` by D-01, D-06 and D-05, in this order):
 
 - The exact configuration fields behind "zombie pressure" on the settings screen. The requirement names the existing fields for the stage interval and the regular and retaliation wave counts; whether per-stage counts are shown one by one or through fewer controls is open.
 - What "major release" is for the save format before 1.0. The requirement needs one stated rule; the rule itself is open.
