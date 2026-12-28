@@ -146,7 +146,7 @@ function strip(built, from, to) {
   }
   for (let index = 1; index < built.rows.length; index++) {
     const key = built.rows[index - 1].kind + '-to-' + built.rows[index].kind;
-    canvas.copy(part(key), built.rows[index].from * PIXELS_PER_UNIT - half - from * PIXELS_PER_UNIT, 0, true);
+    canvas.copy(part(key), built.rows[index].from * PIXELS_PER_UNIT - half - from * PIXELS_PER_UNIT, 0);
   }
   return canvas;
 }
