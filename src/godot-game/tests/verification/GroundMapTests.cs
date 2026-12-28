@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using KingdomZombies.Foundation.Ground;
 using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Sound.Library;
 using Shouldly;
 using Xunit;
 using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
@@ -44,6 +45,26 @@ public sealed class GroundMapTests
         map.At(x: -900_000).ShouldBe(expected: map.Stretches[0]);
         map.At(x: 320_000).ShouldBe(expected: map.Stretches[^1]);
         map.At(x: 900_000).ShouldBe(expected: map.Stretches[^1]);
+    }
+
+    /// <summary>
+    /// Every kind names a step that the game has a sound for in each gait, also a kind that no stretch uses. The reader
+    /// takes any name, and an unknown one would stop the game at the first footstep.
+    /// </summary>
+    [Fact]
+    public void Kinds_EveryStepAndGait_HasItsSound()
+    {
+        string[] steps = [.. JsonNode.Parse(utf8Json: Content()).ShouldNotBeNull()["kinds"].ShouldNotBeNull().AsArray()
+                .Select(selector: kind => kind.ShouldNotBeNull()["step"].ShouldNotBeNull().GetValue<string>())];
+        steps.ShouldNotBeEmpty();
+        foreach (string step in steps)
+        {
+            foreach (string gait in new[] { "walk", "run", "back" })
+            {
+                SoundCues.All.ShouldContain(expected: "step." + step + "." + gait,
+                        comparer: StringComparer.Ordinal);
+            }
+        }
     }
 
     /// <summary>
