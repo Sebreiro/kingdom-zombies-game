@@ -173,6 +173,32 @@ test('RallyBanner_InTheWorld_StandsBetweenTheBuildingsAndTheArchers', () => {
   assert.match(camp, /_posts = new Node2D \{ Name = ArchersNode, ZIndex = 0 \};/);
 });
 
+// The recorded prompt with the work bar of a tower over its middle. The numbers of the layers are those of the game.
+const layerNumber = (file, name) => Number(sourceFile(file).match(new RegExp('const int ' + name + ' = (\\d+);'))?.[1]);
+const cueAtPrompt = z => changed('prompt', (draw, at) => {
+  const panel = at(paths.rally);
+  panel.z = layerNumber('RallyLayout.cs', 'PanelLayer');
+  const box = {x: panel.x, y: panel.y, width: 80, height: 22};
+  draw.controls.push({...panel, ...box, z, path: 'CampCues/Cue_Work_left_tower_1/Label', text: 'Building',
+    drawn: {left: box.x - 40, right: box.x + 40, top: box.y - 11, bottom: box.y + 11}});
+});
+
+test('DrawLayers_PromptAndCues_LieBetweenTheWorldAndTheHud', () => {
+  const [prompt, cues] = [layerNumber('RallyLayout.cs', 'PanelLayer'), layerNumber('CampCueStyle.cs', 'Layer')];
+  const above = [layerNumber('FoundationArrowPreview.cs', 'LayerZ'), layerNumber('HudPaneCover.cs', 'HudLayer'),
+    Number(sourceFile('FoundationSpectatorPanel.cs').match(/ZIndex = (\d+),/)[1]),
+    layerNumber('InventoryLayers.cs', 'Workspace'), Number(sourceFile('MapWindow.cs').match(/ZIndex = (\d+);/)[1]),
+    Number(sourceFile('CampNotice.cs').match(/ZIndex = (\d+);/)[1]), layerNumber('OutcomeLayout.cs', 'CardLayer'),
+    layerNumber('RunMenuPanel.cs', 'LayerZ')];
+  // The names over the players are the highest things of the world in their place.
+  const world = Number(sourceFile('FoundationWorld.tscn').match(/z_index = (\d+)/)[1]);
+  assert(world < prompt && prompt < cues, [world, prompt, cues].join(' < '));
+  for (const layer of above) assert(cues < layer, cues + ' < ' + layer);
+  assert.match(sourceFile('RallyPanel.cs'), /panel\.ZIndex = RallyLayout\.PanelLayer;/);
+  assert.match(sourceFile('FoundationCampCues.cs'), /ZIndex = CampCueStyle\.Layer,/);
+  assert.equal(uncovered(cueAtPrompt(cues)), null, 'a work bar over the prompt');
+});
+
 test('Uncovered_CoveredControl_IsAViolation', async t => {
   for (const name of ['play', 'strip', 'map', 'camp', 'lanFourMap']) {
     await t.test('the recorded draw ' + name, () => assert.equal(uncovered(recorded[name]), null));
@@ -198,6 +224,10 @@ test('Uncovered_CoveredControl_IsAViolation', async t => {
     'the hint behind a tree': [changed('play', (draw, at) => { at(paths.hint).z = 0; }), /^Hint lies behind the things/],
     'the player list behind a portal': [changed('lanFourMap', (draw, at) => { at('Roster/Player1').z = 3; }),
       /^Roster\/Player1 lies behind the things/],
+    'the prompt with the victory card': [changed('card', draw => {
+      draw.controls.push(...recorded.prompt.controls.filter(({path: name}) => name === paths.rally));
+    }), /RallyPanel shows with the victory card/],
+    'a work bar under the prompt': [cueAtPrompt(10), /CampCues\/Cue_Work_left_tower_1\/Label lies under the prompt/],
     'a draw without controls': [changed('play', draw => { draw.controls = []; }), /no controls/],
     'a draw without a HUD record': [changed('play', draw => { delete draw.input.hud; }), /no HUD record/],
   };

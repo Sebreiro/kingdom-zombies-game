@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Camp;
-using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Style;
@@ -44,7 +43,7 @@ internal sealed class RallyPanel : IDisposable
 
     /// <summary>
     /// Shows the offer of the rally that an interaction uses now. The prompt keeps following it behind an open panel,
-    /// so a request goes on there; only the wait after a changed offer stands still.
+    /// the map or the victory card, so a request goes on there; only the wait after a changed offer stands still.
     /// </summary>
     internal void Observe(CampaignViewFrame frame)
     {
@@ -52,7 +51,7 @@ internal sealed class RallyPanel : IDisposable
         _now = frame.Now;
         _rally = frame is { Connected: true, Spectator: false, World.Defeated: false } ? RallyReach.Winner(
                 readback: frame.Readback, epoch: frame.Generation, survivor: frame.Survivor) : null;
-        _shown = !frame.PanelOpen && !frame.MapOpen;
+        _shown = frame.PromptFree;
         _prompt.Observe(offer: RallyOfferView.Read(world: frame.World, readback: frame.Readback,
                 epoch: frame.Generation, survivor: frame.Survivor, rally: _rally), control: frame.Generation,
                 now: _now, shown: _shown);
@@ -60,12 +59,9 @@ internal sealed class RallyPanel : IDisposable
                 ? (answer.sequence, answer.status, answer.replayed) : null, now: _now);
         Draw(view: _shown && _prompt.Show(now: _now) is { } view
                 ? view with { Action = _context.Names.InText(text: view.Action) } : null);
-        InventoryModelRect place = ViewPlaces.High(frame: _frame, view: frame.View);
-        bool besideRoster = _context.Root.GetNode<Control>(path: "Roster").Position.X >= place.X + place.Width;
-        _surface?.Position = new Vector2(x: place.X, y: place.Y + RallyLayout.Drop(hint: Bottom(name: "Hint"),
-                notice: Bottom(name: "ControlTransferred"), roster: besideRoster ? null : Bottom(name: "Roster")));
         Report = _shown ? _prompt.Report(now: _now) : null;
         DrawNotice();
+        Settle(view: frame.View);
     }
 
     /// <summary>Hides the prompt and forgets the run.</summary>
@@ -121,6 +117,29 @@ internal sealed class RallyPanel : IDisposable
         return true;
     }
 
+    /// <summary>Puts the panel below everything that reaches into its place in this frame.</summary>
+    private void Settle((int width, int height) view)
+    {
+        _context.Gateway.RequireThread();
+        InventoryModelRect place = ViewPlaces.High(frame: _frame, view: view);
+        bool besideRoster = _context.Root.GetNode<Control>(path: "Roster").Position.X >= place.X + place.Width;
+        double? notice = SlotNotices().Select(selector: label => (double?)label.GetRect().End.Y).Max();
+        _surface?.Position = new Vector2(x: place.X, y: place.Y + RallyLayout.Drop(hint: Bottom(name: "Hint"),
+                transfer: Bottom(name: "ControlTransferred"), notice: notice,
+                roster: besideRoster ? null : Bottom(name: "Roster")));
+    }
+
+    /// <summary>
+    /// Gets the shown notices in the slot, whoever wrote them: the camp, the inventory or this panel. The place is
+    /// what they share, because not all of them have a name.
+    /// </summary>
+    private IEnumerable<Label> SlotNotices()
+    {
+        _context.Gateway.RequireThread();
+        return _context.Root.GetChildren().OfType<Label>().Where(predicate: label => label.Visible
+                && label.Position == new Vector2(x: _slot.X, y: _slot.Y));
+    }
+
     /// <summary>
     /// Gets the lower edge of a shown child of the scene root. The box of the roster can be higher than its rows, so
     /// only the rows count.
@@ -166,7 +185,7 @@ internal sealed class RallyPanel : IDisposable
         Panel panel = _layout.Surface(parent: _context.Root, name: "RallyPanel", frame: RallyLayout.Of(title: 1,
                 squad: 1, message: 0, offer: 1, reason: 0, beside: true).Panel, opacity: Opacity, theme: theme);
         panel.Theme = theme;
-        panel.ZIndex = HudPaneCover.HudLayer;
+        panel.ZIndex = RallyLayout.PanelLayer;
         panel.MouseFilter = Control.MouseFilterEnum.Ignore;
         return panel;
     }
@@ -272,9 +291,7 @@ internal sealed class RallyPanel : IDisposable
     private void DrawNotice()
     {
         _context.Gateway.RequireThread();
-        if (_prompt.Notice(now: _now) is not null && _context.Root.GetChildren().OfType<Label>().Any(
-                predicate: other => other != _notice && other.Visible
-                        && other.Position == new Vector2(x: _slot.X, y: _slot.Y)))
+        if (_prompt.Notice(now: _now) is not null && SlotNotices().Any(predicate: other => other != _notice))
         {
             _prompt.DropNotice();
         }

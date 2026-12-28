@@ -128,7 +128,8 @@ const closers = /\/(?:Close|CloseCamp|CloseSite|CloseInventory|CampTab_[^/]+|Scr
 
 // No campaign surface covers what a player needs beside it: in play the HUD with its action row, and with a full screen
 // the top and the bottom row. The open map may cover the world, and the victory card may cover the middle of a panel
-// but no button that closes it and no tab. The defeat screen covers everything, so only its own controls are judged.
+// but no button that closes it and no tab. The prompt of a rally does not show with the card, and a cue of the camp in
+// its place is drawn over it. The defeat screen covers everything, so only its own controls are judged.
 const InheritedRows = 112;
 const SlotNeighbours = {left: 24, top: 55, right: 628, bottom: 112};
 // The layer of the ordinary HUD (HudPaneCover.HudLayer). Trees, portals and ruins stand below it.
@@ -158,6 +159,11 @@ function uncovered(draw) {
   const full = fullScreen(draw.input);
   const under = full && [paths.strip, paths.map, paths.rally].find(rootOf);
   if (under) return under + ' shows under a full screen';
+  const prompt = rootOf(paths.rally);
+  if (prompt && rootOf(paths.card)) return paths.rally + ' shows with the victory card';
+  const cue = prompt && shown.find(entry => layerOf(entry.path) === 'CampCues' && extent(entry)
+    && crossing(extent(entry), edges(prompt)) && !drawsOver(entry, prompt));
+  if (cue) return cue.path + ' lies under the prompt';
   if (!full && !rootOf(paths.strip)) return 'the strip is missing in play';
   if (!solo.actionRowUncovered(draw)) return 'the action row, the vitals or a band is covered';
   const kept = shown.filter(entry => delivered.test(entry.path) && extent(entry)

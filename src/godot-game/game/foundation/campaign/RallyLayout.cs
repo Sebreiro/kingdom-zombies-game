@@ -11,6 +11,12 @@ namespace KingdomZombies.Foundation.Campaign;
 /// </summary>
 internal sealed record RallyLayout
 {
+    /// <summary>
+    /// The draw layer of the panel: over the world, but under the cues of the camp, so a work bar or a waiting sign
+    /// beside a rally stays readable. The aim of a bow, the HUD and every panel lie higher still.
+    /// </summary>
+    internal const int PanelLayer = 12;
+
     /// <summary>The height of one line of text.</summary>
     internal const int TextLine = 24;
 
@@ -56,12 +62,14 @@ internal sealed record RallyLayout
 
     /// <summary>
     /// Gets how far the panel goes down from its place in a frame: normally 0. A clock of several lines moves the hint
-    /// down, a transfer notice lies below the hint and a waiting row makes the roster longer; the panel then begins
-    /// below the lowest of them. An edge is null while its element does not show.
+    /// down, a transfer notice lies below the hint, a notice of several lines reaches below its slot and a waiting
+    /// row makes the roster longer; the panel then begins below the lowest of them. An edge is null while its element
+    /// does not show.
     /// </summary>
-    internal static int Drop(double? hint, double? notice, double? roster)
+    internal static int Drop(double? hint, double? transfer, double? notice, double? roster)
     {
-        double lowest = Math.Max(val1: hint ?? 0, val2: Math.Max(val1: notice ?? 0, val2: roster ?? 0));
+        double lowest = Math.Max(val1: Math.Max(val1: hint ?? 0, val2: transfer ?? 0),
+                val2: Math.Max(val1: notice ?? 0, val2: roster ?? 0));
         return Math.Max(val1: 0, val2: (int)Math.Ceiling(a: lowest) + Clearance - PanelTop);
     }
 
@@ -85,7 +93,7 @@ internal sealed record RallyLayout
         };
     }
 
-    /// <summary>The space below the hint, the transfer notice and the roster.</summary>
+    /// <summary>The space below the hint, the notices and the roster.</summary>
     private const int Clearance = 4;
 
     private const int PanelLeft = 320;

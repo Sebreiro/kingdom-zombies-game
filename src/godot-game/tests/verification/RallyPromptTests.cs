@@ -849,16 +849,54 @@ public sealed class RallyPromptTests
 
     /// <summary>
     /// The panel stays at its row under a hint of the usual place and the rows of four players. It begins 4 px below a
-    /// hint that a clock of two lines moved down, a transfer notice or a waiting row of the roster.
+    /// hint that a clock of two lines moved down, a transfer notice, a notice of three lines in the slot at row 76 or a
+    /// waiting row of the roster. A notice of one or two lines leaves it alone.
     /// </summary>
     [Fact]
     public void Drop_LowHintNoticeOrRoster_BeginsBelowIt()
     {
-        RallyLayout.Drop(hint: null, notice: null, roster: null).ShouldBe(expected: 0);
-        RallyLayout.Drop(hint: 133, notice: null, roster: 124).ShouldBe(expected: 0);
-        RallyLayout.Drop(hint: 157, notice: null, roster: 124).ShouldBe(expected: 21);
-        RallyLayout.Drop(hint: 133, notice: null, roster: 148).ShouldBe(expected: 12);
-        RallyLayout.Drop(hint: 133, notice: 165.2, roster: 148).ShouldBe(expected: 30);
+        RallyLayout.Drop(hint: null, transfer: null, notice: null, roster: null).ShouldBe(expected: 0);
+        RallyLayout.Drop(hint: 133, transfer: null, notice: null, roster: 124).ShouldBe(expected: 0);
+        RallyLayout.Drop(hint: 157, transfer: null, notice: null, roster: 124).ShouldBe(expected: 21);
+        RallyLayout.Drop(hint: 133, transfer: null, notice: null, roster: 148).ShouldBe(expected: 12);
+        RallyLayout.Drop(hint: 133, transfer: 165.2, notice: null, roster: 148).ShouldBe(expected: 30);
+        RallyLayout.Drop(hint: 133, transfer: null, notice: 112, roster: 124).ShouldBe(expected: 0);
+        RallyLayout.Drop(hint: 133, transfer: null, notice: 136, roster: 124).ShouldBe(expected: 0);
+        RallyLayout.Drop(hint: 133, transfer: null, notice: 156.5, roster: 148).ShouldBe(expected: 21);
+        RallyLayout.Drop(hint: 133, transfer: 165.2, notice: 199, roster: 148).ShouldBe(expected: 63);
+    }
+
+    /// <summary>
+    /// The cues of the camp can lie in the place of the prompt, for example the work bar of a high tower beside the
+    /// rally. They are drawn over it, and both stay below the panels and the victory card.
+    /// </summary>
+    [Fact]
+    public void Layers_CueInThePlaceOfThePrompt_IsDrawnOverIt()
+    {
+        InventoryModelRect prompt = RallyLayout.Of(title: 1, squad: 1, message: 0, offer: 1, reason: 0,
+                beside: true).Panel;
+        CampCueStyle.Box.Intersects(other: prompt).ShouldBeTrue();
+        CampCueStyle.Layer.ShouldBeGreaterThan(expected: RallyLayout.PanelLayer);
+        CampCueStyle.Layer.ShouldBeLessThan(expected: InventoryLayers.Workspace);
+        InventoryLayers.Workspace.ShouldBeLessThan(expected: OutcomeLayout.CardLayer);
+    }
+
+    /// <summary>
+    /// The victory card hides the prompt like a panel or the map, for the host and for a guest. After Continue it is
+    /// free again.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PromptFree_VictoryCardPanelOrMap_HidesThePrompt(bool hosting)
+    {
+        var play = new CampaignViewFrame { Hosting = hosting, Lan = true, Survivor = Owner, Generation = Epoch };
+        CampaignViewFrame card = play with { World = new CampaignWorld { Exists = true, VictoryShown = true } };
+        play.PromptFree.ShouldBeTrue();
+        (play with { PanelOpen = true }).PromptFree.ShouldBeFalse();
+        (play with { MapOpen = true }).PromptFree.ShouldBeFalse();
+        card.PromptFree.ShouldBeFalse();
+        (card with { World = card.World with { VictoryShown = false } }).PromptFree.ShouldBeTrue();
     }
 
     /// <summary>The reason stands 16 px beside the offer while 200 px are left there, and below it with less.</summary>

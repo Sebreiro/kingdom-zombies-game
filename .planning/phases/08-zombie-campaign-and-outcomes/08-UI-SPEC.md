@@ -265,7 +265,7 @@ Warriors at a wall or at the main refuge keep the delivered "Guarding {post}".
 | Construction site panel | (808, 112, 448, 528) | z 50 | delivered |
 | **Expanded map** | (24, 112, 1232, 528) | z 50 | new |
 | **Victory card** | (424, 160, 432, 192), LAN 216 high; spectator (512, 160, 416, same height) | z 56 | new |
-| **Rally prompt** | (320, 140, 640, 96); with a message (320, 140, 640, 120) (changed 2026-12-28, [specification 17.13](../../../specs/0.1/initial-spec.md#1713-ground-of-several-kinds-and-a-lower-ground-line-2026-12-28-quick-261228-g7t)) | z 15 | new |
+| **Rally prompt** | (320, 140, 640, 96); with a message (320, 140, 640, 120) (changed 2026-12-28, [specification 17.13](../../../specs/0.1/initial-spec.md#1713-ground-of-several-kinds-and-a-lower-ground-line-2026-12-28-quick-261228-g7t)) | z 12, under the cues of the camp (z 13) | new |
 | Action row | (24, 648, 1232, 48) | HUD | delivered |
 | **Minimap strip** | (24, 700, 1232, 16) | HUD | new |
 | In-run menu | full view | z 57 | delivered (#36) |
@@ -287,8 +287,9 @@ Calculated separation:
 | Minimap y 700–716 | Action row ends y 696, spectator card ends y 696, map and site panel end y 640 | 4 px clear. The damage tint covers y 706–720 for 250 ms. Under a full screen the strip is hidden, because its first 2 px would meet the bottom row |
 | Prompt y 140–236, x 320–960 | Hint ends y 133, characters stand at y 544–624, action row starts y 648 | 7 px below the hint, in the sky above the characters. Hidden while a panel is open |
 | Prompt with a message, y 140–260 | The same | Grows downward and stays above the characters |
-| Prompt and victory card, both from about y 140 to 160 on | The card lies in the middle of the prompt, above it (z 56 over z 15) | The card covers the middle of the prompt until Continue. A new game has no target then, so the prompt has no offer to use |
-| Prompt and notice slot, x 320–604 | A notice of one or two lines ends y 136 | Clear. A longer notice lies over the left part of the prompt for its short time |
+| Prompt and victory card, both from about y 140 to 160 on | They would share the middle of the view | Never together. While the card shows, the prompt is hidden and its key sends nothing, as behind a panel or the map. After Continue the prompt is back |
+| Prompt and notice slot, x 320–604 | A notice of one or two lines ends y 136 | Clear. Below a longer notice the prompt begins 4 px lower than the notice ends, as below the transfer notice |
+| Prompt and camp cues (work bars, waiting and interruption markers, people inside; box y 136–640) | A cue of a high building beside the rally can lie in the place of the prompt | The cue is drawn over the prompt (z 13 over z 12). Both lie under the aim of a bow (z 14), the HUD (z 15), the spectator card, panels, notices and cards |
 | Victory card y 160–376, x 424–856 | Hint ends y 133, tabs and **Close** of a full screen end y 50, header of the map and of the site panel ends y 160, roster starts x 936, name labels start y 472 | Clear of these, so of the tabs, **Close camp**, **Close site**, **Close inventory** and **Close map**. Exceptions: the transfer notice, raised name labels and bag windows, below |
 | Victory card for a spectator, x 512–928, y 160–376 | Spectator card ends about x 489 and starts about y 342; roster starts x 936 | About 23 px and 8 px clear at the sides, for any height |
 | Map | Same height as the site panel; only one panel is open at a time | No overlap with HUD, roster below y 112 excepted |
@@ -416,7 +417,7 @@ All of it is drawn as children of the `Sky` control, behind the world, in this o
 
 Only the winner shows a prompt or hint. A tower stands 1 u from the rally, so one step changes the winner. The prompt and the command always carry the same rally ID, portal and price.
 
-**Panel.** A `Surface` at (320, 140, 640, 96), or 120 px high while it shows a message. A hint of more lines, a transfer notice or a waiting row of the roster moves it down: it begins 4 px below the lowest of them. It ignores the mouse, has no buttons and takes no focus.
+**Panel.** A `Surface` at (320, 140, 640, 96), or 120 px high while it shows a message. A hint of more lines, a transfer notice, a notice of three or more lines in the slot or a waiting row of the roster moves it down: it begins 4 px below the lowest of them. It ignores the mouse, has no buttons and takes no focus.
 
 | Row | Left column (16, 296 wide) | Right column (328, 296 wide) |
 | --- | --- | --- |
@@ -428,7 +429,7 @@ Only the winner shows a prompt or hint. A tower stands 1 u from the rally, so on
 - "Stationed" counts the warriors of this side who are at home. A member of a returning squad counts from the moment he is inside the border and not in a fight, so stationed, out and on the way are always the whole side (U-111). "Ready" counts those who could join now, including unarmed ones. A member of a squad is not ready before his order ends.
 - The planned squad shows the warriors who would go now, at most the squad size. With nobody ready it reads "0 melee · 0 archers". The unarmed part appears only when it is above zero.
 - Longer text wraps. The panel then grows downward; its upper edge stays.
-- The prompt is shown while the rally is the E target and gameplay owns input. It stays with only the victory card open. It is hidden while any panel, the map, the in-run menu or the defeat screen is open, and for spectators.
+- The prompt is shown while the rally is the E target and gameplay owns input. It is hidden while any panel, the map, the in-run menu, the victory card or the defeat screen is open, and for spectators. The rally still wins E then, so no other window opens in its place.
 
 **Action line.** It shows the current offer, the price, and the reason when the offer cannot be used.
 
@@ -461,7 +462,7 @@ A new command or the end of the prompt removes the message earlier. So does the 
 
 - A press sends exactly the command whose offer the line shows with "E:". It never does anything else, whatever arrives while it is on its way.
 - Send carries the rally, the portal and the price that were shown. Recall carries the rally and the ID of the order that was shown. The host refuses a command that no longer fits: it never turns Send into Recall, and a late Recall never hits a newer squad.
-- When the offer changes from Send to Recall, or from Recall or Returning back to Send, the new one can be used after 1 s. The second runs only while the prompt is on the screen, so it stands still behind the map or a panel (U-86). So a press meant for Send cannot recall a squad that another player has paid for in that moment, and a double press after Send cannot recall the own squad.
+- When the offer changes from Send to Recall, or from Recall or Returning back to Send, the new one can be used after 1 s. The second runs only while the prompt is on the screen, so it stands still behind the map, a panel or the victory card (U-86). So a press meant for Send cannot recall a squad that another player has paid for in that moment, and a double press after Send cannot recall the own squad.
 - The pending text stays until the answer and a state that includes it have arrived.
 - A held key, a repeat, or a press in flight sends nothing.
 
@@ -515,7 +516,7 @@ A `Surface` at (424, 160, 432, 192), with 16 px padding and 400 px of text width
 | Guest | Main menu | No button. The note says why. The card leaves when the host continues |
 
 - The card appears with the state that contains the victory and stays until the host's dismissal is in the state. A restore shows the same.
-- It never owns the keyboard. Movement, attack, E, M, I and 1–4 work as if it were not there. The buttons have no focus mode and Tab does not reach them. Play needs the mouse anyway.
+- It never owns the keyboard. Movement, attack, E, M, I and 1–4 work as if it were not there, except that E at a rally sends nothing until the card is closed. The buttons have no focus mode and Tab does not reach them. Play needs the mouse anyway.
 - **Click-through.** The card takes every click on its surface. A button acts only when press and release are both on it. A press that starts on the card never attacks or draws a bow. A press that starts outside belongs to the world until its release.
 - **Dragging from a panel.** A release over the card cancels the drag, and the item stays where it was. While the pointer is over the card, no cell or slot is marked as a target. A bag window that is being moved stays at its last place. This needs an explicit check, because the inventory reads the release before the card does and would drop into the covered cell.
 - While the pointer is over the card, the aim cross is hidden and the normal pointer shows, also with a bow.
@@ -555,7 +556,7 @@ Order from the top: title (40), gap 8, day (24), one line per cause (24 each), g
 | Open | Escape | M | E, I, 1–4, movement, attack |
 | --- | --- | --- | --- |
 | Nothing | Opens the in-run menu | Opens the map | Play |
-| Victory card only | Opens the in-run menu | Opens the map | Play, outside the card |
+| Victory card only | Opens the in-run menu | Opens the map | Play, outside the card; E at a rally does nothing |
 | Map, with or without the card | Closes the map | Closes the map | Consumed |
 | Panel, with or without the card | That panel's step | Consumed | That panel's rules |
 | In-run menu, with or without the card | Its own step | Consumed | Consumed |
@@ -679,7 +680,7 @@ No calculation can confirm these. Look at them in the window runs, solo and with
 
 1. The 16 px strip: markers and digits readable, also during the damage tint; hidden while the inventory or the camp window is open.
 2. The real height of the roster.
-3. The prompt in the sky below the hint, with a clock of two lines, a transfer notice and the victory card.
+3. The prompt in the sky below the hint, with a clock of two lines, a transfer notice, a notice of three lines and a work bar in its place; no prompt while the victory card shows.
 4. Night: zombies, arrows, spit and labels readable under the tint.
 5. The sun and moon near the edges, where hills and forest hide them, and the look of the sun rim.
 6. Parallax layers without a gap at both map ends.

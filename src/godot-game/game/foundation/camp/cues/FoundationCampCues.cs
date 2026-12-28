@@ -16,9 +16,9 @@ namespace KingdomZombies.Foundation.Camp.Cues;
 /// <summary>
 /// Draws the world cues on a screen-space overlay (UIC-11): work bars, waiting markers and interruption cues from the
 /// engine-free <see cref="FoundationCampCueState"/>, and the number of people inside each building from
-/// <see cref="CampInsideLabel"/>, on a layer above world art and below the HUD (z 10, under the HUD's 15) and
-/// every panel (z 50). Cues take no input; every label is TXT-01 copy through the root's single camp copy instance
-/// (D-23).
+/// <see cref="CampInsideLabel"/>, on a layer above world art and the rally prompt and below the HUD and every
+/// panel (<see cref="CampCueStyle.Layer"/>). Cues take no input; every label is TXT-01 copy through the root's single
+/// camp copy instance (D-23).
 /// </summary>
 internal sealed class FoundationCampCues : IDisposable
 {
@@ -131,7 +131,6 @@ internal sealed class FoundationCampCues : IDisposable
         _state.Reset();
     }
 
-    private const int LayerZ = 10;
     private const int LabelHeight = 22;
 
     private readonly Control _root;
@@ -147,7 +146,7 @@ internal sealed class FoundationCampCues : IDisposable
         return key.Replace(oldChar: ':', newChar: '_').Replace(oldChar: '.', newChar: '_');
     }
 
-    /// <summary>Gets the full-rect CampCues layer (z 10, no input), created on first use.</summary>
+    /// <summary>Gets the full-rect CampCues layer (no input), created on first use.</summary>
     private Control Layer()
     {
         _gateway.RequireThread();
@@ -156,7 +155,12 @@ internal sealed class FoundationCampCues : IDisposable
             return _layer;
         }
 
-        _layer = new Control { Name = "CampCues", ZIndex = LayerZ, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _layer = new Control
+        {
+            Name = "CampCues",
+            ZIndex = CampCueStyle.Layer,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
         _layer.SetAnchorsPreset(preset: Control.LayoutPreset.FullRect);
         _root.AddChild(node: _layer);
         return _layer;
