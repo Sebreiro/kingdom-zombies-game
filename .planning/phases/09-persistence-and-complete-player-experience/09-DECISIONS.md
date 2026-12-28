@@ -73,3 +73,51 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** a new compiler analyzer; a scan script with its own test
 - **Chosen:** A scan script in the existing tools. A new analyzer would start the 80-minute rule group on each change and gives no better proof here.
 - **Follow-up:** none
+
+## U-10: A player who joins when no survivor is free
+- **Step:** plan (research)
+- **Kind:** design
+- **Question or problem:** R13 says that such a player spectates. It does not say how the player gets a survivor later. Today the way back into the game is the Respawn button after a death, and this player never died.
+- **Options:** wait for a button; join the waiting queue at once
+- **Chosen:** The queue at once, by the rule that a death already uses: the next free survivor goes to the first in the queue. The spectator card shows "waiting" instead of "Respawn".
+- **Follow-up:** none
+
+## U-11: What must be equal between host and guest
+- **Step:** plan (research)
+- **Kind:** design
+- **Question or problem:** R17 needs a protocol, a release and a content identity. The game has no release number anywhere. The host now sends the rules of its run to each guest, so the rule files of a guest may differ.
+- **Options:** where the release number lives; whether the rule files count as content
+- **Chosen:** The release is `config/version` in `project.godot`, "0.1.0", and saves record the same number. The content identity is one hash over the content packs without the rule files, because the host sends those. The protocol number rises once in this phase, and the first part of the greeting keeps a fixed form, so a refused guest can always read which part differs. The mark that decides whether a save can be loaded (D-06) is separate from the release and keeps one value.
+- **Follow-up:** none
+
+## U-12: Who a returning player is
+- **Step:** plan (research)
+- **Kind:** design
+- **Question or problem:** A guest is known by its profile ID. On the LAN another player could send the same ID. A player who comes back within ten seconds of a crash still counts as connected.
+- **Options:** passwords or keys; trust the LAN. Wait for the time limit; replace a silent connection
+- **Chosen:** Trust the LAN, as version 0.1 has no accounts, and say so in the documentation. A survivor that somebody controls is never handed over. A connection that has been silent for more than two seconds is replaced by the returning player; before that the player reads a clear text.
+- **Follow-up:** none
+
+## U-13: A save that is loaded under another profile
+- **Step:** plan (research)
+- **Kind:** design
+- **Question or problem:** Saves belong to the computer, and the host may choose another profile before loading.
+- **Options:** always the survivor of the host in the save; the survivor linked to the loading profile
+- **Chosen:** The survivor linked to the loading profile when it is alive and free, otherwise the one the host had in the save.
+- **Follow-up:** none
+
+## U-14: Sound and key settings are stored per computer today
+- **Step:** plan (research)
+- **Kind:** scope
+- **Question or problem:** R23 of `09-SPEC.md` says that both are already stored per profile. The code stores them once per computer, so E-50 and the acceptance of R23 fail today.
+- **Options:** change the storage; change the requirement
+- **Chosen:** Change the storage. Each profile gets its own settings. The settings a player has now are copied to each profile when it first needs them, so nobody loses key bindings.
+- **Follow-up:** none
+
+## U-15: Defeat, window close and exit save together
+- **Step:** plan (research)
+- **Kind:** design
+- **Question or problem:** The camp can fall while the exit save is being written, and a player can close the window again while the three choices are shown.
+- **Options:** stop the save; let it finish. Treat the second close as "leave without saving"; ignore it
+- **Chosen:** A save that has started finishes; it holds a moment before the defeat and is a normal exit save. A second close request keeps the three choices open and never counts as an answer. A guest who closes the window sends a goodbye first, so the others read "left" and not "lost connection".
+- **Follow-up:** none
