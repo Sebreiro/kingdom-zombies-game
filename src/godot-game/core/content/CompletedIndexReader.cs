@@ -421,6 +421,7 @@ internal static class CompletedIndexReader
             "content/ui/session-save-outcomes.json" => "session-save-outcomes",
             "content/ui/settings-errors.json" => "settings-errors",
             "content/world/defense-assemblies.json" => "defense-assemblies",
+            "content/world/ground.json" => "world-ground",
             "content/world/main-assemblies.json" => "main-assemblies",
             "content/world/map.json" => "world-map",
             "content/world/portal-assemblies.json" => "portal-assemblies",
