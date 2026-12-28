@@ -20,7 +20,10 @@ const qoa = require('./lib/qoa.cjs');
 const NEEDED = {
   'step.ground.walk': 5, 'step.ground.run': 5, 'step.ground.back': 5, 'step.wood.walk': 5, 'step.wood.run': 5,
   'step.wood.back': 5, 'step.stone.walk': 5, 'step.stone.run': 5, 'step.stone.back': 5, 'step.metal.walk': 5,
-  'step.metal.run': 5, 'step.metal.back': 5, 'jump.takeoff': 3, 'land.light': 3, 'land.heavy': 3, 'turn.scuff': 3,
+  'step.metal.run': 5, 'step.metal.back': 5, 'step.grass.walk': 5, 'step.grass.run': 5, 'step.grass.back': 5,
+  'step.leaves.walk': 5, 'step.leaves.run': 5, 'step.leaves.back': 5, 'step.gravel.walk': 5, 'step.gravel.run': 5,
+  'step.gravel.back': 5, 'step.mud.walk': 5, 'step.mud.run': 5, 'step.mud.back': 5,
+  'step.ash.walk': 5, 'step.ash.run': 5, 'step.ash.back': 5, 'jump.takeoff': 3, 'land.light': 3, 'land.heavy': 3, 'turn.scuff': 3,
   'turn.skid': 3, 'cloth.move': 3, 'cloth.turn': 3, 'gear.move': 3, 'breath.calm.in': 3, 'breath.calm.out': 3,
   'breath.run.in': 3, 'breath.run.out': 3, 'breath.tired.in': 3, 'breath.tired.out': 3, 'effort.strike': 3,
   'effort.jump': 3, hurt: 3, 'death.breath': 3, 'death.fall': 3, 'swing.fist.right': 3, 'swing.fist.left': 3,

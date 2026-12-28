@@ -72,7 +72,7 @@ The game relies on these moments inside the samples. Change them together with t
 
 ## Sound design
 
-An effect is a small physical model, not a filtered noise burst. A footstep is a heel, a sole and the ground: soil and leaves crunch in hundreds of tiny ticks, boards and plates ring in their own modes. Breath and voices pass through a throat with moving resonances. Zombies have vocal folds that close unevenly and fluid in the airway.
+An effect is a small physical model, not a filtered noise burst. A footstep is a heel, a sole and the ground: soil and leaves crunch in hundreds of tiny ticks, boards and plates ring in their own modes. Each kind of ground of the map has its own step: trodden earth (`ground`), meadow grass (`grass`) that brushes the shoe, the dry leaves and twigs of the forest floor (`leaves`), gravel (`gravel`) whose pebbles knock and grind, wet mud (`mud`) that closes around the foot, and ash (`ash`) that gives a muffled puff. The [ground art generator](../../ground-art/docs/README.md) names the same surfaces in the `step` field of each kind. Breath and voices pass through a throat with moving resonances. Zombies have vocal folds that close unevenly and fluid in the airway.
 
 - **Left and right.** A swing of the right hand is short and bright, with its peak late. A swing of the left hand is longer and lower, peaks early and carries more cloth.
 - **Bow.** `bow.draw` reaches full draw after 0.8 s and may be stopped at any moment with a fade of about 30 ms.
