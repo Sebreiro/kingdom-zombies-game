@@ -18,14 +18,15 @@ Evidence separates `source` and `native` (pending/verified), `listening` (pendin
 
 ## Generated content
 
-Four tools write game content from code. Each has a `--check` mode that fails when a file of the game differs from its output, and `basic.repository` runs their self-tests.
+Five tools write game content from code. Each has a `--check` mode that fails when a file of the game differs from its output, and `basic.repository` runs their self-tests.
 
 | Tool | Writes |
 | --- | --- |
 | [character-rig](../../src/godot-game/tools/character-rig/docs/README.md) | The rigs and clips of the eight bodies and the icons of all 30 items; the pack `items-25-30` holds hammer, axe, wood, potatoes, metal scraps and the cloak |
-| [character-audio](../../src/godot-game/tools/character-audio/docs/README.md) | The character sounds, the music, the outdoor beds and the camp sounds `camp.bell`, `saw.stroke`, `workshop.work` and `forage.dig` |
+| [character-audio](../../src/godot-game/tools/character-audio/docs/README.md) | The character sounds with the steps on each kind of ground, the music, the outdoor beds and the camp sounds `camp.bell`, `saw.stroke`, `workshop.work` and `forage.dig` |
 | [interface-art](../../src/godot-game/tools/interface-art/docs/README.md) | The sheet with the rust and blood shapes of the interface |
 | [building-art](../../src/godot-game/tools/building-art/docs/README.md) | The sheet `camp-buildings.svg` and the pack `camp-buildings` with the barracks, the sawmill and the workshop |
+| [ground-art](../../src/godot-game/tools/ground-art/docs/README.md) | The sheet `ground.svg` with seven kinds of ground and the document `content/world/ground.json` with their places on the map |
 
 Never edit the output by hand. Change the tool, run its `--write` mode and close the hash chain as its page says. These packs belong to the [amendments of the asset plan](../../specs/0.1/assets-and-resources.md); the register of 180 required entries does not grow.
 

@@ -265,7 +265,7 @@ Warriors at a wall or at the main refuge keep the delivered "Guarding {post}".
 | Construction site panel | (808, 112, 448, 528) | z 50 | delivered |
 | **Expanded map** | (24, 112, 1232, 528) | z 50 | new |
 | **Victory card** | (424, 160, 432, 192), LAN 216 high; spectator (512, 160, 416, same height) | z 56 | new |
-| **Rally prompt** | (320, 544, 640, 96); with a message (320, 520, 640, 120) | z 15 | new |
+| **Rally prompt** | (320, 140, 640, 96); with a message (320, 140, 640, 120) (changed 2026-12-28, [specification 17.13](../../../specs/0.1/initial-spec.md#1713-ground-of-several-kinds-and-a-lower-ground-line-2026-12-28-quick-261228-g7t)) | z 15 | new |
 | Action row | (24, 648, 1232, 48) | HUD | delivered |
 | **Minimap strip** | (24, 700, 1232, 16) | HUD | new |
 | In-run menu | full view | z 57 | delivered (#36) |
@@ -274,7 +274,7 @@ Warriors at a wall or at the main refuge keep the delivered "Guarding {post}".
 
 A window that is not 16:9 has a wider or a higher view. The new elements follow it (U-89); at 16:9 they stand exactly at the places above:
 
-- The minimap strip, the rally prompt and the content of the map stay in the middle. The strip stays 4 px and the prompt 80 px above the lower edge, so both keep their distance to the action row.
+- The minimap strip, the rally prompt and the content of the map stay in the middle. The strip stays 4 px above the lower edge, so it keeps its distance to the action row. The prompt keeps its distance to the upper edge.
 - The victory card stays in the middle and keeps its distance to the upper edge. For a spectator it never starts left of x 512, so it stays clear of the spectator card.
 - The defeat screen stays in the middle in both directions.
 
@@ -285,9 +285,11 @@ Calculated separation:
 | New element | Nearest neighbours | Result |
 | --- | --- | --- |
 | Minimap y 700–716 | Action row ends y 696, spectator card ends y 696, map and site panel end y 640 | 4 px clear. The damage tint covers y 706–720 for 250 ms. Under a full screen the strip is hidden, because its first 2 px would meet the bottom row |
-| Prompt y 544–640, x 320–960 | Ground line y 540, action row starts y 648 | 4 px below the characters' feet, 8 px above the row. Hidden while a panel is open |
-| Prompt with a message, y 520–640 | Characters stand at y 460–540, victory card ends y 376 | Covers the feet by 20 px for 2 s or 6 s. Clear of the card and the row |
-| Victory card y 160–376, x 424–856 | Hint ends y 133, tabs and **Close** of a full screen end y 50, header of the map and of the site panel ends y 160, roster starts x 936, name labels start y 388 | Clear of these, so of the tabs, **Close camp**, **Close site**, **Close inventory** and **Close map**. Exceptions: the transfer notice, raised name labels and bag windows, below |
+| Prompt y 140–236, x 320–960 | Hint ends y 133, characters stand at y 544–624, action row starts y 648 | 7 px below the hint, in the sky above the characters. Hidden while a panel is open |
+| Prompt with a message, y 140–260 | The same | Grows downward and stays above the characters |
+| Prompt and victory card, both from about y 140 to 160 on | The card lies in the middle of the prompt, above it (z 56 over z 15) | The card covers the middle of the prompt until Continue. A new game has no target then, so the prompt has no offer to use |
+| Prompt and notice slot, x 320–604 | A notice of one or two lines ends y 136 | Clear. A longer notice lies over the left part of the prompt for its short time |
+| Victory card y 160–376, x 424–856 | Hint ends y 133, tabs and **Close** of a full screen end y 50, header of the map and of the site panel ends y 160, roster starts x 936, name labels start y 472 | Clear of these, so of the tabs, **Close camp**, **Close site**, **Close inventory** and **Close map**. Exceptions: the transfer notice, raised name labels and bag windows, below |
 | Victory card for a spectator, x 512–928, y 160–376 | Spectator card ends about x 489 and starts about y 342; roster starts x 936 | About 23 px and 8 px clear at the sides, for any height |
 | Map | Same height as the site panel; only one panel is open at a time | No overlap with HUD, roster below y 112 excepted |
 | Notice slot y 76–112, x 24–604 | Panels of a full screen start y 68 | It lies over their top and their headings for its short time. Delivered |
@@ -297,7 +299,7 @@ The roster is the one delivered risk. With four players its last row may reach a
 Three things can meet the victory card:
 
 - **The transfer notice** shows for 2 s after a respawn, y 141–183. Meanwhile the card starts 8 px below it and then goes back to its place.
-- **Name labels.** Players less than 6 u apart get their labels raised by 28 px each. The first raised label (y 360) can reach 16 px into the LAN card, higher ones more. The players themselves stay free, and the maps show them.
+- **Name labels.** Players less than 6 u apart get their labels raised by 28 px each. Even the third raised label (y 388) is clear of the LAN card, which ends at y 376. The players themselves stay free, and the maps show them.
 - **Bag windows** of the inventory. The player can place them anywhere in the panel area, y 68–644, and then their title row or close button may be covered. Escape still closes the last opened window, and closing the card frees the place. A guest cannot close the card, so a guest uses Escape.
 
 Godot sends the mouse to the control that comes last in the tree, whatever its z is. The victory card and the defeat screen must therefore be later children than every panel. The in-run menu moves itself to the front in every frame while it is open, so it stays above the card.
@@ -414,7 +416,7 @@ All of it is drawn as children of the `Sky` control, behind the world, in this o
 
 Only the winner shows a prompt or hint. A tower stands 1 u from the rally, so one step changes the winner. The prompt and the command always carry the same rally ID, portal and price.
 
-**Panel.** A `Surface` at (320, 544, 640, 96), or 120 px high from y 520 while it shows a message. It ignores the mouse, has no buttons and takes no focus.
+**Panel.** A `Surface` at (320, 140, 640, 96), or 120 px high while it shows a message. A hint of more lines, a transfer notice or a waiting row of the roster moves it down: it begins 4 px below the lowest of them. It ignores the mouse, has no buttons and takes no focus.
 
 | Row | Left column (16, 296 wide) | Right column (328, 296 wide) |
 | --- | --- | --- |
@@ -425,7 +427,7 @@ Only the winner shows a prompt or hint. A tower stands 1 u from the rally, so on
 
 - "Stationed" counts the warriors of this side who are at home. A member of a returning squad counts from the moment he is inside the border and not in a fight, so stationed, out and on the way are always the whole side (U-111). "Ready" counts those who could join now, including unarmed ones. A member of a squad is not ready before his order ends.
 - The planned squad shows the warriors who would go now, at most the squad size. With nobody ready it reads "0 melee · 0 archers". The unarmed part appears only when it is above zero.
-- Longer text wraps. The panel then grows upward; its lower edge stays at y 640.
+- Longer text wraps. The panel then grows downward; its upper edge stays.
 - The prompt is shown while the rally is the E target and gameplay owns input. It stays with only the victory card open. It is hidden while any panel, the map, the in-run menu or the defeat screen is open, and for spectators.
 
 **Action line.** It shows the current offer, the price, and the reason when the offer cannot be used.
@@ -677,7 +679,7 @@ No calculation can confirm these. Look at them in the window runs, solo and with
 
 1. The 16 px strip: markers and digits readable, also during the damage tint; hidden while the inventory or the camp window is open.
 2. The real height of the roster.
-3. The prompt on the ground below the characters, with loot and work cues near a rally, and its 120 px form over the feet.
+3. The prompt in the sky below the hint, with a clock of two lines, a transfer notice and the victory card.
 4. Night: zombies, arrows, spit and labels readable under the tint.
 5. The sun and moon near the edges, where hills and forest hide them, and the look of the sun rim.
 6. Parallax layers without a gap at both map ends.
@@ -736,7 +738,7 @@ Made on 2026-12-22 in an unattended run. The creator has not answered them.
 | UA-6 | The clock shows the stage number of the data (0 to 4 today) and "Night is close" with "!" for 30 s | Same number as in the balance tables, and the delivered warning without its countdown |
 | UA-7 | A shorter controls line with "M: Map", still in code | The hint has room for four lines; Phase 9 owns the full catalog |
 | UA-8 | Arc path of sun and moon, a sun drawn in code, labels not darkened | Left to right as decided, clear of the HUD at the top, and no sun picture exists |
-| UA-9 | Prompt at (320, 544, 640, 96), 24 px higher with a message, without buttons | Close to the player, on empty ground, never under the mouse in a fight |
+| UA-9 | Prompt at (320, 140, 640, 96), 24 px longer with a message, without buttons. Until 2026-12-28 it stood at y 544 | In the empty sky below the hint. The lower ground line left no band for it |
 | UA-10 | "Ready" includes unarmed warriors; one reason at a time in a fixed order, beside the price; "Portal 1 (left)" with numbers counting outward from the camp | Matches the fill-in rule; the player gets one next step; the numbers follow the order in which players meet the portals |
 | UA-11 | E: main building, then the nearest of rally and site, then the nearby target. A press sends only the shown command, and a changed offer waits 1 s | Extends the delivered order; the prompt always names what E does, and nobody recalls a paid squad by accident |
 | UA-12 | Victory card at (424, 160, 432, 192), mouse only; at x 512 for spectators; a drag released on it is cancelled | Leaves tabs, panel Close buttons and the spectator card free, and moves below the transfer notice; focus would block movement; no item drops into a hidden cell |
