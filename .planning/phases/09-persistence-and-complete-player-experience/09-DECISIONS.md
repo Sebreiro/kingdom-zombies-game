@@ -241,3 +241,14 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
   - A field outside its limits is shown empty, like one that cannot be read. So a crafted name of many thousand letters never reaches a screen.
   - `format` and `compatibility` are plain whole numbers from 1 to 2,147,483,647. Any other text counts as damaged and not as a newer game.
 - **Follow-up:** none
+
+## U-28: Small points of the save folder that its rules left open
+- **Step:** execute 09-04
+- **Kind:** design
+- **Question or problem:** The rules of the folder do not say whether a folder or a link with the exact name of a save takes its number, what a deletion says to a save that is not one of the game, and which name a run gets when its newest file was copied from another run.
+- **Options:** look only at good files; count and protect everything that has such a name
+- **Chosen:** Nothing is ever replaced and nothing foreign is touched:
+  - A folder or a link with the exact name of a save takes its number, although the list does not show it. Else each next save would fail at the same name.
+  - A deletion or a load of an entry outside the exact form, or behind a link, is refused with `Delete` or `Read`.
+  - A file that was copied from another run never gives its name to the run where it lies now.
+- **Follow-up:** none

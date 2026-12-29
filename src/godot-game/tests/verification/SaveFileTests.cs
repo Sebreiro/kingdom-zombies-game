@@ -426,6 +426,9 @@ public sealed class SaveFileTests
                 customMessage: Rule);
     }
 
+    /// <summary>Gets a good file of an ordinary run after five seconds.</summary>
+    internal static byte[] Good => _good.Value;
+
     /// <summary>Takes a file apart: its header, and its packed body.</summary>
     internal static (JsonObject header, byte[] packed) Parts(byte[] file)
     {
@@ -454,7 +457,44 @@ public sealed class SaveFileTests
         });
     }
 
+    /// <summary>
+    /// Gives the good file with these facts in its header, as if a store had written it. It costs almost nothing.
+    /// </summary>
+    internal static byte[] Named(string runId, long sequence, SaveKind kind, long savedAt, string name)
+    {
+        return Edited(edit: header =>
+        {
+            header["runId"] = runId;
+            header["sequence"] = sequence;
+            header["kind"] = _kinds[(int)kind];
+            header["savedAt"] = savedAt;
+            header["runName"] = name;
+        });
+    }
+
+    /// <summary>Gives the good file with another run. The header fits to it.</summary>
+    internal static byte[] Rerun(Action<JsonNode> edit)
+    {
+        return Repacked(edit: body => edit(obj: body["run"].ShouldNotBeNull()));
+    }
+
+    /// <summary>Gives the bytes of a run before they are packed.</summary>
+    internal static byte[] Unpacked(byte[] packed)
+    {
+        using var stream = new GZipStream(stream: new MemoryStream(buffer: packed), mode: CompressionMode.Decompress);
+        using var body = new MemoryStream();
+        stream.CopyTo(destination: body);
+        return body.ToArray();
+    }
+
+    /// <summary>Gives a list below a node.</summary>
+    internal static JsonArray List(JsonNode parent, params string[] names)
+    {
+        return names.Aggregate(seed: parent, func: (node, name) => node[name].ShouldNotBeNull()).AsArray();
+    }
+
     private const string TimePath = "content/config/time.json";
+    private static readonly string[] _kinds = ["manual", "dawn", "exit"];
     private static readonly Lazy<byte[]> _good = new(valueFactory: () =>
     {
         FoundationSession session = SaveStoreTests.Started();
@@ -462,7 +502,6 @@ public sealed class SaveFileTests
                 run: SaveStoreTests.Pinned(session: session));
     });
 
-    private static byte[] Good => _good.Value;
 
     /// <summary>
     /// Expects that a file is refused with this reason and message. A <paramref name="sound"/> file passes the checks
@@ -510,11 +549,6 @@ public sealed class SaveFileTests
         return Rebuilt(packed: Packed(body: bytes), limit: bytes.Length);
     }
 
-    /// <summary>Gives the good file with another run.</summary>
-    private static byte[] Rerun(Action<JsonNode> edit)
-    {
-        return Repacked(edit: body => edit(obj: body["run"].ShouldNotBeNull()));
-    }
 
     /// <summary>Gives the good file with this packed body and this size after unpacking.</summary>
     private static byte[] Rebuilt(byte[] packed, int limit)
@@ -537,13 +571,6 @@ public sealed class SaveFileTests
         return packed.ToArray();
     }
 
-    private static byte[] Unpacked(byte[] packed)
-    {
-        using var stream = new GZipStream(stream: new MemoryStream(buffer: packed), mode: CompressionMode.Decompress);
-        using var body = new MemoryStream();
-        stream.CopyTo(destination: body);
-        return body.ToArray();
-    }
 
     private static byte[] Bytes(JsonNode json)
     {
@@ -561,10 +588,6 @@ public sealed class SaveFileTests
         return body["documents"].ShouldNotBeNull().AsObject();
     }
 
-    private static JsonArray List(JsonNode parent, params string[] names)
-    {
-        return names.Aggregate(seed: parent, func: (node, name) => node[name].ShouldNotBeNull()).AsArray();
-    }
 
     /// <summary>Finds the first network address below a node: as a text, or by the name of a field.</summary>
     private static string? Address(JsonNode? node)
