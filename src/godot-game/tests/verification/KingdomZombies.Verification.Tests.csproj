@@ -25,7 +25,7 @@
     <Compile Remove="../../game/foundation/style/**" />
     <Compile Remove="../../game/foundation/world/FoundationActorArt.cs;../../game/foundation/world/FoundationAppearance*.cs;../../game/foundation/world/FoundationArrowPreview.cs;../../game/foundation/world/FoundationCrosshair.cs;../../game/foundation/world/FoundationGroundItem*.cs;../../game/foundation/world/GroundItemPicture.cs;../../game/foundation/world/FoundationStuckArrows.cs;../../game/foundation/world/FoundationWorldInput.cs" />
     <Compile Remove="../../game/foundation/sound/SoundBuses.cs;../../game/foundation/sound/players/**" />
-    <Compile Remove="../../game/foundation/setup/RunFlow.cs;../../game/foundation/setup/RunTools.cs;../../game/foundation/setup/RunStage.cs;../../game/foundation/setup/*Screen.cs;../../game/foundation/setup/*Pane.cs;../../game/foundation/notices/*Panel.cs;../../game/foundation/menu/RunMenu*Pane.cs;../../game/foundation/hud/SpectatorWaitingCard.cs" />
+    <Compile Remove="../../game/foundation/setup/RunFlow.cs;../../game/foundation/setup/RunJoin.cs;../../game/foundation/setup/RunTools.cs;../../game/foundation/setup/RunStage.cs;../../game/foundation/setup/*Screen.cs;../../game/foundation/setup/*Pane.cs;../../game/foundation/notices/*Panel.cs;../../game/foundation/menu/RunMenu*Pane.cs;../../game/foundation/hud/SpectatorWaitingCard.cs" />
     <Compile Remove="../../multiplayer-abstractions/IProofService.cs" />
     <ProjectReference Include="../../core/KingdomZombies.Core.csproj" />
     <PackageReference Include="xunit.v3" />

@@ -179,6 +179,24 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
         _returnTo = null;
     }
 
+    /// <summary>Gets what a key does in the menu and on the start screens that share its keys, or null.</summary>
+    internal static RunMenuKey? Command(InputEventKey key)
+    {
+        return key.Keycode switch
+        {
+            Key.Up => RunMenuKey.Previous,
+            Key.Backtab => RunMenuKey.Backward,
+            Key.Tab => key.ShiftPressed ? RunMenuKey.Backward : RunMenuKey.Forward,
+            Key.Down => RunMenuKey.Next,
+            Key.Left => RunMenuKey.Lower,
+            Key.Right => RunMenuKey.Raise,
+            Key.Enter or Key.KpEnter or Key.Space => RunMenuKey.Accept,
+            Key.Delete or Key.Backspace => RunMenuKey.Clear,
+            Key.Escape => RunMenuKey.Escape,
+            _ => null,
+        };
+    }
+
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
     private readonly FoundationInput _input;
@@ -199,23 +217,6 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     private static long Now()
     {
         return checked((long)Time.GetTicksMsec());
-    }
-
-    private static RunMenuKey? Command(InputEventKey key)
-    {
-        return key.Keycode switch
-        {
-            Key.Up => RunMenuKey.Previous,
-            Key.Backtab => RunMenuKey.Previous,
-            Key.Tab => key.ShiftPressed ? RunMenuKey.Previous : RunMenuKey.Next,
-            Key.Down => RunMenuKey.Next,
-            Key.Left => RunMenuKey.Lower,
-            Key.Right => RunMenuKey.Raise,
-            Key.Enter or Key.KpEnter or Key.Space => RunMenuKey.Accept,
-            Key.Delete or Key.Backspace => RunMenuKey.Clear,
-            Key.Escape => RunMenuKey.Escape,
-            _ => null,
-        };
     }
 
     /// <summary>

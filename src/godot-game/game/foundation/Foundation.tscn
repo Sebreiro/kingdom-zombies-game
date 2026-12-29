@@ -205,6 +205,13 @@ offset_bottom = 392.0
 size_flags_horizontal = 4
 text = "Host session"
 
+[node name="Load" type="Button" parent="Menu"]
+offset_left = 456.0
+offset_top = 344.0
+offset_right = 640.0
+offset_bottom = 392.0
+text = "Load game"
+
 [node name="Join" type="Button" parent="Menu"]
 focus_neighbor_top = NodePath("../Host")
 focus_neighbor_bottom = NodePath("../Quit")

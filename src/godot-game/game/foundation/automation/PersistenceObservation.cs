@@ -9,15 +9,16 @@ namespace KingdomZombies.Foundation.Automation;
 /// </summary>
 internal sealed record PersistenceObservation
 {
-    internal PersistenceObservation(string screen, OpenRun? run, SaveReport save)
+    internal PersistenceObservation(string screen, OpenRun? run, SaveReport save, LoadObservation? load = null)
     {
         Screen = screen;
         RunId = run?.RunId;
         RunName = run?.Name;
         Save = new SaveObservation(report: save);
+        Load = load;
     }
 
-    /// <summary>Gets Menu, Browser, World or Defeat.</summary>
+    /// <summary>Gets Menu, Load, Browser, World or Defeat.</summary>
     [JsonInclude]
     internal string Screen { get; init; }
     [JsonInclude]
@@ -26,4 +27,8 @@ internal sealed record PersistenceObservation
     internal string? RunName { get; init; }
     [JsonInclude]
     internal SaveObservation Save { get; init; }
+
+    /// <summary>Gets the state of the Load screen, or null while it does not show.</summary>
+    [JsonInclude]
+    internal LoadObservation? Load { get; init; }
 }

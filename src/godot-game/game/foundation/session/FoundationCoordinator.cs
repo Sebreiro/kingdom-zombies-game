@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
+using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Network;
@@ -96,6 +97,30 @@ internal sealed class FoundationCoordinator
         FixtureName = fixture;
         _active = true;
         Link.RecordEvent(value: host ? "host-start" : "solo-start");
+    }
+
+    /// <summary>
+    /// Goes on with a saved run in a new session. Its rules, its values and its state are those of the save. The
+    /// commands of this player go on behind the last number of the save, or the run would take them for old ones. A
+    /// save that cannot be opened is refused with an <see cref="InvalidDataException"/> before the network opens.
+    /// </summary>
+    internal void Resume(bool host, int port, SavedRun saved)
+    {
+        RequireFresh();
+        Lifetime.Used = true;
+        Lifetime.StartedAt = Link.Now();
+        FoundationSession session = RunResume.Open(saved: saved, sessionId: Guid.NewGuid().ToString(format: "N"),
+                playerId: PlayerId, actorId: Guid.NewGuid().ToString(format: "N"), label: Link.Label);
+        if (host)
+        {
+            (Link.Connection ?? throw new InvalidOperationException(message: "CONNECTION_UNAVAILABLE"))
+                    .Host(port: port);
+        }
+
+        Requests.Sequence = RunResume.LastSequence(session: session);
+        _session = session;
+        _active = true;
+        Link.RecordEvent(value: host ? "host-resume" : "solo-resume");
     }
 
     internal void Join(string address, int port, string expectedSessionId = "")

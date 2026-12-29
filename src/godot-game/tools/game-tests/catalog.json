@@ -4416,7 +4416,6 @@
       "runGroup": "persistence.headless",
       "order": 1,
       "owner": 9,
-      "status": "planned",
       "tier": 2,
       "title": "Save in the middle of an attack and play the same span twice",
       "requirements": [

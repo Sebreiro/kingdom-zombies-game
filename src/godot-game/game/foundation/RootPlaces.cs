@@ -49,6 +49,16 @@ internal static class RootPlaces
         return (long)Godot.FileAccess.GetModifiedTime(file: path);
     }
 
+    /// <summary>
+    /// Writes Unix seconds as the local time, for example 2026-12-28 14:05. The shift of today is used for every time,
+    /// because the engine knows no other one.
+    /// </summary>
+    internal static string LocalTime(long seconds)
+    {
+        long shift = Time.GetTimeZoneFromSystem()["bias"].AsInt64() * 60;
+        return Time.GetDatetimeStringFromUnixTime(unixTimeVal: seconds + shift, useSpace: true)[..^3];
+    }
+
     /// <summary>Gets the port a host listens on.</summary>
     internal static int Port()
     {

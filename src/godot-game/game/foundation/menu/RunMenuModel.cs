@@ -142,10 +142,10 @@ internal sealed class RunMenuModel
 
         switch (key)
         {
-            case RunMenuKey.Previous:
+            case RunMenuKey.Previous or RunMenuKey.Backward:
                 Step(offset: -1);
                 return RunMenuAction.None;
-            case RunMenuKey.Next:
+            case RunMenuKey.Next or RunMenuKey.Forward:
                 Step(offset: 1);
                 return RunMenuAction.None;
             case RunMenuKey.Lower:

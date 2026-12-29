@@ -53,7 +53,7 @@ public sealed partial class FoundationRoot : Control
             Diagnostics = _diagnostics,
         }, services: _services, saves: Saves());
         _flow.Home.Attach();
-        GetNode<Button>(path: "Browser/JoinAddress").Pressed += _flow.JoinAddress;
+        GetNode<Button>(path: "Browser/JoinAddress").Pressed += _flow.Join.Address;
         _flow.Menu.Attach();
         _diagnostics.Attach(root: this, gateway: _gateway);
         GetWindow().FocusExited += LoseFocus;
@@ -76,7 +76,7 @@ public sealed partial class FoundationRoot : Control
         }
 
         bool handled = _flow?.HoldsInput == true && @event is not InputEventMouseMotion
-                || _scene.Route(input: @event);
+                || _flow?.LoadList.Route(input: @event) == true || _scene.Route(input: @event);
         if (handled)
         {
             GetViewport().SetInputAsHandled();
@@ -159,7 +159,7 @@ public sealed partial class FoundationRoot : Control
         if (_flow is not null)
         {
             _flow.Home.Detach();
-            GetNode<Button>(path: "Browser/JoinAddress").Pressed -= _flow.JoinAddress;
+            GetNode<Button>(path: "Browser/JoinAddress").Pressed -= _flow.Join.Address;
             _flow.Menu.Detach();
         }
 

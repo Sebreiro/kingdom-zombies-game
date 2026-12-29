@@ -10,6 +10,7 @@ const network = require('../../tools/lan-checks/network.cjs');
 const terminal = require('../../tools/lan-checks/terminal.cjs');
 const {lines} = require('../../tools/lan-checks/rendered.cjs');
 const {helpers: native} = require('./survivors-headless.cjs');
+const {readSave, savesIn, selectSave} = require('./persistence-records.cjs');
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const newest = peer => lines(path.join(peer.directory, 'frames.ndjson')).at(-1);
@@ -74,4 +75,75 @@ async function lose(state, peer, caseId, reason, end = terminal.terminateExpecte
   retire(state, peer);
 }
 
-module.exports = {again, restart, lose, fill, savesOf};
+const keys = {escape: 4194305, enter: 4194309, down: 4194322};
+
+// Waits for a record of one role. Any process that ends on the way fails at once.
+const seen = (state, peer, predicate, label, ms = 15_000) => network.waitFor(
+  state.peers.filter(entry => !entry.quitRequested), Date.now() + ms, () => {
+    const row = newest(peer);
+    return row && predicate(row) ? row : null;
+  }, peer.role + ' ' + label);
+
+/** Presses and releases a key and waits until the game has drawn its effect. */
+async function press(state, peer, code) {
+  for (const pressed of [true, false]) await network.key(peer, state, Date.now() + 5000, code, pressed);
+  const {frame} = newest(peer);
+  return seen(state, peer, row => row.frame > frame + 1, 'frames after a key');
+}
+
+/**
+ * Saves with Save game of the run menu while the world goes on, and closes the menu again. Gives the record before the
+ * press, the one that said Saved, and the new file with its content.
+ */
+async function saveGame(state, peer) {
+  const {RunId: runId} = newest(peer).persistence;
+  const folder = path.join(savesOf(state, peer.role), runId);
+  const known = savesIn(folder).map(entry => entry.sequence);
+  await press(state, peer, keys.escape);
+  await seen(state, peer, row => row.runMenu?.Page === 'Main' && row.runMenu.Focused === 'Resume', 'the run menu');
+  await press(state, peer, keys.down);
+  const before = await seen(state, peer, row => row.runMenu.Focused === 'Save', 'Save game');
+  await press(state, peer, keys.enter);
+  const done = await seen(state, peer, row => row.persistence.Save.Number > before.persistence.Save.Number
+    && row.persistence.Save.Stage !== 'Saving', 'the end of the save');
+  assert.deepEqual([done.persistence.Save.Stage, done.persistence.Save.Kind], ['Done', 'Manual'], 'SAVE_GAME');
+  await press(state, peer, keys.escape);
+  await seen(state, peer, row => !row.runMenu.Open, 'the closed run menu');
+  const added = savesIn(folder).filter(entry => entry.kind === 'manual' && !known.includes(entry.sequence));
+  assert.equal(added.length, 1, 'SAVE_GAME wrote ' + added.length + ' manual saves');
+  return {runId, before, done, ...added[0], ...readSave(added[0].file)};
+}
+
+/** The role of a player in its run. Only the open run menu tells it. */
+async function roleOf(state, peer) {
+  await press(state, peer, keys.escape);
+  const {runMenu} = await seen(state, peer, row => row.runMenu?.Open, 'the run menu');
+  await press(state, peer, keys.escape);
+  await seen(state, peer, row => !row.runMenu.Open, 'the closed run menu');
+  return runMenu.Role;
+}
+
+/** Opens the Load screen from the main menu and waits until its list is read. */
+async function openLoad(state, peer) {
+  await network.activate(peer, state, Date.now() + 5000, 'Menu/Load');
+  return seen(state, peer, row => row.persistence.Screen === 'Load' && row.persistence.Load.Reading === false,
+    'the list of the saves');
+}
+
+/** Moves the selection of the open Load screen to a named save. */
+const select = (state, peer, save) => selectSave(code => press(state, peer, code), () => newest(peer),
+  {runId: save.runId, sequence: save.sequence});
+
+/** Goes on with a named save of the open Load screen and gives the first record of its world. */
+async function load(state, peer, save, {hosted = false} = {}) {
+  await select(state, peer, save);
+  const read = native.recordsAfter(peer, newest(peer));
+  await network.activate(peer, state, Date.now() + 5000, hosted ? 'Load/Hosted' : 'Load/Solo');
+  let first = null;
+  await seen(state, peer, () => first ??= read().find(row => row.ready && row.survivors?.World), 'the loaded world');
+  assert.equal(first.persistence.Screen, 'World', 'LOAD_SCREEN');
+  assert.equal(first.persistence.RunId, save.runId, 'LOAD_RUN');
+  return first;
+}
+
+module.exports = {again, restart, lose, fill, savesOf, seen, press, saveGame, roleOf, openLoad, select, load};

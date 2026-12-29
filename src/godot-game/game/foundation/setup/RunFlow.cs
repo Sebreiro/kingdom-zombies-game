@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Godot;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Saves;
@@ -8,7 +9,6 @@ using KingdomZombies.Foundation.Automation;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Menu;
-using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Saves;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Multiplayer.Abstractions;
@@ -25,18 +25,23 @@ internal sealed class RunFlow
         _tools = tools;
         _services = services;
         _saves = saves;
-        Menu = new FoundationMenu(root: tools.Root, gateway: tools.Gateway, services: services, join: JoinAddress,
+        Menu = new FoundationMenu(root: tools.Root, gateway: tools.Gateway, services: services,
+                join: () => Join?.Address(),
                 back: ReturnToMenu, coordinator: () => _coordinator, replace: value =>
                 {
                     tools.Runtime.Retire(current: ref _coordinator, closing: ref _closing);
                     _coordinator = value;
                 },
                 input: tools.Input);
+        Join = new RunJoin(tools: tools, services: services, menu: Menu, busy: () => _coordinator is not null,
+                take: value => _coordinator = value);
+        LoadList = new LoadScreen(tools: tools, saves: saves, load: Load, back: ReturnToMenu);
         Home = new MenuHomePane(root: tools.Root, gateway: tools.Gateway, entries:
         [
             ("Start", () => NewRun(hosted: false)),
             ("Host", () => NewRun(hosted: true)),
-            ("Join", Browse),
+            ("Load", OpenLoad),
+            ("Join", Join.Browse),
             ("Sound", tools.Scene.OpenSound),
             ("Controls", tools.Scene.OpenControls),
             ("Quit", () => Leave(target: ExitTarget.Quit)),
@@ -56,6 +61,12 @@ internal sealed class RunFlow
 
     /// <summary>Gets the entries of the main menu.</summary>
     internal MenuHomePane Home { get; }
+
+    /// <summary>Gets the way into the run of somebody else.</summary>
+    internal RunJoin Join { get; }
+
+    /// <summary>Gets the screen with the saved runs.</summary>
+    internal LoadScreen LoadList { get; }
 
     /// <summary>Gets whether a chosen new run waits, so that no click and no key may reach a button.</summary>
     internal bool HoldsInput => _choice.Waits;
@@ -92,14 +103,16 @@ internal sealed class RunFlow
             return;
         }
 
-        Begin(run: run, documents: documents);
+        Begin(run: run, documents: documents, saved: null);
     }
 
     /// <summary>
     /// Enters the session of a run. A host first closes its last one, which may wait for a silent guest and hold the
-    /// port. The session reads its rules from the same files that a save of the run keeps.
+    /// port. A new run reads its rules from the same files that a save of it keeps, and a saved run brings its own, so
+    /// exactly one of <paramref name="documents"/> and <paramref name="saved"/> is given. A save that cannot be opened
+    /// leaves the Load screen as it is and shows the reason there.
     /// </summary>
-    internal void Begin(OpenRun run, RunDocuments documents)
+    internal void Begin(OpenRun run, RunDocuments? documents, SavedRun? saved)
     {
         _tools.Gateway.RequireThread();
         _tools.Input.Clear();
@@ -117,15 +130,16 @@ internal sealed class RunFlow
 
             _coordinator = _services.Create(connected: run.Hosted,
                     nowMilliseconds: () => _tools.Runtime.NowMilliseconds);
-            bool observeWorld = !run.Hosted
-                    && FoundationCoordinator.UseObservedWorld(generation: _tools.Runtime.Generation)
-                    && DisplayServer.GetName() is "headless";
-            string? fixture = null;
-#if DEBUG
-            fixture = FoundationAutomation.TakeFixture(host: run.Hosted);
-#endif
-            _coordinator.Start(host: run.Hosted, port: RootPlaces.Port(), observeWorld: observeWorld,
-                    read: documents.Bytes, fixture: fixture);
+            if (saved is not null)
+            {
+                _coordinator.Resume(host: run.Hosted, port: RootPlaces.Port(), saved: saved);
+            }
+            else
+            {
+                Start(coordinator: _coordinator, hosted: run.Hosted, documents: documents
+                        ?? throw new ArgumentNullException(paramName: nameof(documents)));
+            }
+
 #if DEBUG
             if (FoundationCoordinator.ShouldFailEntry(generation: _tools.Runtime.Generation))
             {
@@ -136,7 +150,15 @@ internal sealed class RunFlow
             _address = run.Hosted ? RunAdvert.Reachable(all: IP.GetLocalAddresses(), port: RootPlaces.Port()) : null;
             Current = run;
             _tools.Runtime.Remainder = 0;
+            LoadList.Visit.Close();
+            LoadList.Show();
             _stage.Show(coordinator: _coordinator);
+        }
+        catch (InvalidDataException error) when (saved is not null && LoadList.Visit.Shown)
+        {
+            _tools.Runtime.Retire(current: ref _coordinator, closing: ref _closing);
+            LoadList.Visit.Model.Refuse(reason: SaveReason.Changed);
+            GD.Print(what: "Recoverable load: " + error.Message);
         }
         catch (Exception error)
         {
@@ -178,23 +200,8 @@ internal sealed class RunFlow
         };
     }
 
-    /// <summary>Shows the join screen.</summary>
-    internal void Browse()
-    {
-        _tools.Gateway.RequireThread();
-        if (_coordinator is not null || !Menu.CommitName())
-        {
-            return;
-        }
-
-        _tools.Input.Clear();
-        _tools.Root.GetNode<Control>(path: "Menu").Visible = false;
-        _tools.Root.GetNode<Control>(path: "Browser").Visible = true;
-        Menu.Browse();
-    }
-
-    /// <summary>Joins the chosen session or the host with the typed address.</summary>
-    internal void JoinAddress()
+    /// <summary>Shows the saved runs.</summary>
+    internal void OpenLoad()
     {
         _tools.Gateway.RequireThread();
         if (_coordinator is not null)
@@ -202,35 +209,26 @@ internal sealed class RunFlow
             return;
         }
 
-        string address = Menu.RequestedAddress ?? _tools.Root.GetNode<LineEdit>(path: "Browser/Address").Text;
-        if (!FoundationEndpoint.TryParse(value: address.Trim(), address: out string host, port: out int port))
-        {
-            _tools.Root.GetNode<Label>(path: "Browser/Feedback").Text =
-                    "Enter a valid host address, then choose Join address.";
-            _tools.Root.GetNode<LineEdit>(path: "Browser/Address").GrabFocus();
-            return;
-        }
+        _tools.Input.Clear();
+        _tools.Root.GetNode<Control>(path: "Menu").Visible = false;
+        LoadList.Visit.Open();
+        LoadList.Show();
+    }
 
-        try
+    /// <summary>
+    /// Reads a save and goes on with its run, alone or as a host. The mode is the choice of now and not that of the
+    /// save. Every later save goes on with the numbers of the same run.
+    /// </summary>
+    internal void Load(SaveEntry entry, bool hosted)
+    {
+        _tools.Gateway.RequireThread();
+        LoadList.Visit.Read(entry: entry, start: saved => Begin(run: new OpenRun
         {
-            _tools.Runtime.NowMilliseconds = checked((long)Time.GetTicksMsec());
-            _tools.Runtime.Feedback = "";
-            _tools.Input.Clear();
-            _tools.Runtime.Hosting = false;
-            _coordinator = _services.Create(connected: true,
-                    nowMilliseconds: () => _tools.Runtime.NowMilliseconds);
-            _coordinator.Join(address: host, port: port, expectedSessionId: Menu.RequestedSessionId);
-            _tools.Root.GetNode<Label>(path: "Browser/Feedback").Text = "Connecting to " + host + "…";
-            Menu.Attempt(origin: _tools.Root.GetViewport().GuiGetFocusOwner()?.GetPath().ToString()
-                    .EndsWith(value: "JoinSession", comparisonType: StringComparison.Ordinal) == true
-                    ? "Browser/Footer/JoinSession" : "Browser/JoinAddress");
-        }
-        catch (Exception error)
-        {
-            Menu.CancelAttempt();
-            Menu.Recover(message: "LAN connection is unavailable. Try again after checking your network.");
-            GD.Print(what: "Recoverable join: " + error.Message);
-        }
+            RunId = entry.RunId,
+            Name = entry.Header?.RunName ?? "",
+            Hosted = hosted,
+            Settings = saved.Settings,
+        }, documents: null, saved: saved));
     }
 
     /// <summary>Ends the run of this player. It is the only way out of a run that somebody chose.</summary>
@@ -257,6 +255,8 @@ internal sealed class RunFlow
         _tools.Gateway.RequireThread();
         _tools.Scene.Reset();
         Current = null;
+        LoadList.Visit.Close();
+        LoadList.Show();
         _tools.Runtime.Retire(current: ref _coordinator, closing: ref _closing);
         _services.Discovery.Advertise(advertisement: null);
         _tools.Input.Clear();
@@ -276,7 +276,7 @@ internal sealed class RunFlow
         _tools.Runtime.TickRetired();
         _choice.Step(request: _tools.Scene.TakeRequest(), hosting: _tools.Runtime.Hosting,
                 closed: _closing?.Closed != false, busy: _coordinator is not null
-                        || _tools.Root.GetNode<Control>(path: "Browser").Visible);
+                        || LoadList.Visit.Shown || _tools.Root.GetNode<Control>(path: "Browser").Visible);
         if (_coordinator?.Finished == true)
         {
             Finish(reason: _coordinator.Error);
@@ -287,6 +287,7 @@ internal sealed class RunFlow
             _stage.Show(coordinator: _coordinator);
         }
 
+        LoadList.Show();
         Advertise();
         _tools.Diagnostics.Persistence = Describe();
     }
@@ -312,6 +313,20 @@ internal sealed class RunFlow
 
     /// <summary>Where others can join the hosted run. Only the menu of the host shows it.</summary>
     private string? _address;
+
+    /// <summary>Opens a new run. A test can ask for its own one here, and never for a saved run.</summary>
+    private void Start(FoundationCoordinator coordinator, bool hosted, RunDocuments documents)
+    {
+        bool observeWorld = !hosted
+                && FoundationCoordinator.UseObservedWorld(generation: _tools.Runtime.Generation)
+                && DisplayServer.GetName() is "headless";
+        string? fixture = null;
+#if DEBUG
+        fixture = FoundationAutomation.TakeFixture(host: hosted);
+#endif
+        coordinator.Start(host: hosted, port: RootPlaces.Port(), observeWorld: observeWorld,
+                read: documents.Bytes, fixture: fixture);
+    }
 
     /// <summary>Goes back to the main menu after a start that did not work.</summary>
     private void Fail(bool hosted, Exception error)
@@ -347,7 +362,9 @@ internal sealed class RunFlow
         string run = Menu.DefeatDay is null ? "World" : "Defeat";
         string screen = _tools.Root.GetNode<Control>(path: "Menu").Visible ? "Menu" : run;
         screen = _tools.Root.GetNode<Control>(path: "Browser").Visible ? "Browser" : screen;
-        return new PersistenceObservation(screen: screen, run: Current, save: _saves.Report);
+        return new PersistenceObservation(screen: LoadList.Visit.Shown ? "Load" : screen, run: Current,
+                save: _saves.Report, load: LoadList.Visit.Shown ? new LoadObservation(model: LoadList.Visit.Model)
+                        : null);
     }
 
     private void Advertise()

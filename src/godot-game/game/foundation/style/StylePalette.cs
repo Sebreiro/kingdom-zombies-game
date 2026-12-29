@@ -55,6 +55,20 @@ internal static class StylePalette
     internal static readonly Color Button = new(code: "#241e19");
     internal static readonly Color ButtonHover = new(code: "#30271f");
 
+    /// <summary>The ground of every start screen, also the text on its filled button.</summary>
+    internal static readonly Color StartGround = new(code: "#18252b");
+    internal static readonly Color StartText = new(code: "#f4f2e8");
+    internal static readonly Color StartQuiet = new(code: "#b8bdb2");
+
+    /// <summary>The focus ring, the filled button and the bar of a selected row on a start screen.</summary>
+    internal static readonly Color StartAccent = new(code: "#f0c46a");
+    internal static readonly Color StartAccentHover = new(code: "#f7d994");
+    internal static readonly Color StartAccentPressed = new(code: "#d9ac52");
+
+    internal static readonly Color StartRow = new(code: "#35433f");
+    internal static readonly Color StartRowHover = new(code: "#44554f");
+    internal static readonly Color StartRowSelected = new(code: "#252f2c");
+
     internal static readonly Color Rivet = new(code: "#4d3a2c");
     internal static readonly Color RivetLight = new(code: "#8a7460");
 }
