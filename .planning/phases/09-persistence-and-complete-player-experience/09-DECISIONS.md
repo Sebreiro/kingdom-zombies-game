@@ -513,3 +513,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** let the row read the hashes without crafted requests; write a second network client in Node; let the input of the test games send the three names too
 - **Chosen:** the input sends `save`, `load` and `settings` too. It exists only in a game without a window that a test started, and not in an exported build. The host refuses them as it refuses every unknown action, so the row proves the way of a changed guest with real processes and real files.
 - **Follow-up:** none
+
+## U-60: The self-test for a late native response waits for its stand-in
+
+- **Step:** execute 09-12, extra repair
+- **Kind:** failure
+- **Question or problem:** the first part of `InspectionReset_AfterFailedStep_RestoresFixtureAndBaseline` failed once in `basic.repository` with "condition not reached". It gives a snapshot 150 ms. The stand-in for the debugger connects over a real socket. When it is not known within this time, the snapshot ends before it sends its request, and the test waits in vain for the second one. Proof: with the `set_pid` frame sent 200 ms late, the old test fails each time with the same message.
+- **Options:** a longer limit; repeat the test; start the short limit only when the stand-in is known
+- **Chosen:** the test waits until the observer has the `set_pid` frame, and then the 150 ms start. With the same delay of 200 ms it passes. It is as exact as before: when the observer forgets an expired request on purpose, the test fails with "the reset request receives its own response", actual 1 and expected 2. The whole file passed 10 times in a row with 218 tests each.
+- **Follow-up:** none

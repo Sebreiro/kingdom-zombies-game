@@ -1701,6 +1701,8 @@ test('InspectionReset_AfterFailedStep_RestoresFixtureAndBaseline', async t => {
       const fake = fakeDebugger(Number(observer.endpoint.split(':').at(-1)));
       try {
         fake.socket.write(fake.frame(['set_pid', 7, [4242]]));
+        // The short limit starts only when the stand-in is known. Before that no request would go out.
+        await until(() => observer.pidPacket);
         // The settle deadline expires with the scene-tree request in flight, as it did after H16 step-held-jump.
         await assert.rejects(observer.snapshot(4242, [], Date.now() + 150), /RENDERED_NATIVE_DEADLINE/);
         const reset = observer.snapshot(4242, [], Date.now() + 5000);
