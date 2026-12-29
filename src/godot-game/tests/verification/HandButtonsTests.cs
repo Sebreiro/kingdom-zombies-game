@@ -134,6 +134,66 @@ public sealed class HandButtonsTests
     }
 
     /// <summary>
+    /// A press while the hand still recovers from its strike before gets no strike: the host refuses it. The held
+    /// button waits for the end of that strike, asks again and strikes on. When the host refuses that too, as for a
+    /// tired survivor, the button asks no more. A press that the host took after all, because it came when the hand
+    /// was just ready, costs one refused request, and the hold goes on by the strike that the host tells.
+    /// </summary>
+    [Fact]
+    public void Hand_PressedBeforeItIsReady_StrikesWhenItsIntervalIsOver()
+    {
+        var left = new FoundationHandInput(right: false);
+        EquipmentProjectionSubject rest = Subject(left: "IT-04");
+        left.Hold(held: false, aim: (1, 2), actor: rest, elapsed: 1000, now: 1000, own: (900, 1800)).ShouldBeNull();
+        left.Press(aim: (1, 2), actor: rest, now: 1100).ShouldBe(expected: ("attack", "left", (1, 2)));
+        left.Hold(held: true, aim: (1, 2), actor: rest, elapsed: 1116, now: 1116, own: (900, 1800)).ShouldBeNull();
+        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 1799, now: 1799, own: (900, 1800)).ShouldBeNull();
+        left.Fighting(now: 1799).ShouldBeTrue(customMessage: "the hand strikes as soon as it is ready");
+        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 1800, now: 1800, own: (900, 1800))
+                .ShouldBe(expected: ("attack", "left", (3, 4)));
+        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 1816, now: 1816, own: (900, 1800)).ShouldBeNull();
+        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 1900, now: 1900, own: (1800, 2700)).ShouldBeNull();
+        left.Hold(held: true, aim: (5, 6), actor: rest, elapsed: 2700, now: 2700, own: (1800, 2700))
+                .ShouldBe(expected: ("attack", "left", (5, 6)));
+        left.Hold(held: true, aim: (5, 6), actor: rest, elapsed: 3300, now: 3300, own: (1800, 2700))
+                .ShouldBeNull(customMessage: "the host refused the last strike");
+        left.Fighting(now: 3300).ShouldBeFalse();
+
+        var tired = new FoundationHandInput(right: false);
+        tired.Hold(held: false, aim: (1, 2), actor: rest, elapsed: 1000, now: 1000, own: (900, 1800)).ShouldBeNull();
+        _ = tired.Press(aim: (1, 2), actor: rest, now: 1100);
+        tired.Hold(held: true, aim: (1, 2), actor: rest, elapsed: 1116, now: 1116, own: (900, 1800)).ShouldBeNull();
+        tired.Hold(held: true, aim: (1, 2), actor: rest, elapsed: 1800, now: 1800, own: (900, 1800))
+                .ShouldBe(expected: ("attack", "left", (1, 2)));
+        foreach (long time in new long[] { 1816, 2300, 2700, 3600 })
+        {
+            tired.Hold(held: true, aim: (1, 2), actor: rest, elapsed: time, now: time, own: (900, 1800))
+                    .ShouldBeNull(customMessage: "one press asks once more, not again and again");
+        }
+
+        tired.Fighting(now: 2300).ShouldBeFalse();
+
+        var tapped = new FoundationHandInput(right: false);
+        tapped.Hold(held: false, aim: (1, 2), actor: rest, elapsed: 1000, now: 1000, own: (900, 1800)).ShouldBeNull();
+        _ = tapped.Press(aim: (1, 2), actor: rest, now: 1100);
+        tapped.Hold(held: true, aim: (1, 2), actor: rest, elapsed: 1116, now: 1116, own: (900, 1800)).ShouldBeNull();
+        tapped.Hold(held: false, aim: (1, 2), actor: rest, elapsed: 1200, now: 1200, own: (900, 1800)).ShouldBeNull();
+        tapped.Hold(held: true, aim: (1, 2), actor: rest, elapsed: 1800, now: 1800, own: (900, 1800))
+                .ShouldBeNull(customMessage: "a released button strikes again only after a new press");
+
+        var taken = new FoundationHandInput(right: false);
+        taken.Hold(held: false, aim: (1, 2), actor: rest, elapsed: 1000, now: 1000, own: (900, 1800)).ShouldBeNull();
+        _ = taken.Press(aim: (1, 2), actor: rest, now: 1790);
+        taken.Hold(held: true, aim: (1, 2), actor: rest, elapsed: 1795, now: 1795, own: (900, 1800)).ShouldBeNull();
+        taken.Hold(held: true, aim: (1, 2), actor: rest, elapsed: 1800, now: 1800, own: (900, 1800))
+                .ShouldBe(expected: ("attack", "left", (1, 2)), customMessage: "the host refuses this one");
+        taken.Hold(held: true, aim: (1, 2), actor: rest, elapsed: 1850, now: 1850, own: (1810, 2710)).ShouldBeNull();
+        taken.Hold(held: true, aim: (1, 2), actor: rest, elapsed: 2709, now: 2709, own: (1810, 2710)).ShouldBeNull();
+        taken.Hold(held: true, aim: (1, 2), actor: rest, elapsed: 2710, now: 2710, own: (1810, 2710))
+                .ShouldBe(expected: ("attack", "left", (1, 2)));
+    }
+
+    /// <summary>
     /// The cancel button lets the string down without a shot. The button of the bow hand that is still held draws
     /// nothing and shoots nothing until it is pressed anew. A draw that only the host still shows ends too.
     /// </summary>

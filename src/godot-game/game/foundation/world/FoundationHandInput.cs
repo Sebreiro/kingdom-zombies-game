@@ -166,7 +166,10 @@ internal sealed class FoundationHandInput
     private bool _swinging;
     private bool _struck;
 
-    /// <summary>When the hand is ready again after its last strike that the host told.</summary>
+    /// <summary>
+    /// When the hand is ready again after its last strike that the host told. Null from a press until the button
+    /// knows a strike to wait for.
+    /// </summary>
     private decimal? _until;
 
     /// <summary>The begin of the last strike of this hand that the button knows.</summary>
@@ -214,7 +217,9 @@ internal sealed class FoundationHandInput
     /// Strikes again while the button is held. A strike of this hand that began after the press is the answer of the
     /// host, and the hand asks for the next one as soon as its own interval is over. What the other hand does and
     /// which strike everybody sees changes nothing: after one blow of both hands each hand still waits only for its
-    /// own interval. A refused strike begins nothing, so a tired survivor asks only once per press.
+    /// own interval. A refused strike begins nothing, so a tired survivor asks only once per press. A press while the
+    /// hand still recovers from its strike before is refused as well, but that strike still runs: the hand waits for
+    /// its end and asks once more.
     /// </summary>
     private (string kind, string? hand, (decimal x, decimal y)? aim)? Swing(bool held, (decimal x, decimal y)? aim,
             EquipmentProjectionSubject? actor, (decimal at, decimal ready)? own, long elapsed, long now)
@@ -227,7 +232,8 @@ internal sealed class FoundationHandInput
             return null;
         }
 
-        if (own is { } strike && strike.at != _last)
+        bool early = !_struck && _until is null && elapsed < own?.ready;
+        if (own is { } strike && (strike.at != _last || early))
         {
             _struck = true;
             _last = strike.at;
