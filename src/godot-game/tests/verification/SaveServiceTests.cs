@@ -3,11 +3,16 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
+using System.Text;
+using System.Text.Json.Nodes;
 using System.Threading;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Saves;
+using KingdomZombies.Foundation.Setup;
 using Shouldly;
 using Xunit;
 
@@ -484,6 +489,39 @@ public sealed class SaveServiceTests
         (bench.Service.Ended, bench.Service.Saving).ShouldBe(expected: (null, false));
         ended.ShouldBe(expected: [SaveReason.None]);
         bench.Names().Length.ShouldBe(expected: 2);
+    }
+
+    /// <summary>N-01: the menu of the host shows two addresses while the game saves. The file has neither.</summary>
+    [Fact]
+    public void Save_WhileTheHostReadsItsAddresses_KeepsThemOut()
+    {
+        using var bench = new SaveServiceBench();
+        string[] addresses = [.. RunAdvert.Addresses(all: ["192.168.1.20", "10.0.0.5"])];
+        addresses.Length.ShouldBe(expected: 2);
+        bench.Run = bench.Named(name: "LAN run") with { Hosted = true };
+        bench.Save();
+        var facts = new RunMenuFacts
+        {
+            Copy = FoundationCampCopy.Parse(catalog: File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
+                    path2: "src/godot-game/game/content/text/en.json")), catalogId: "TXT-01"),
+            Save = bench.Service.Report,
+            Seen = 0,
+            Name = bench.Run.Name,
+            Address = RunAdvert.Reachable(all: addresses, port: 47778),
+        };
+        string shown = RunMenuCopy.HostNote(facts: facts);
+        bench.Settle();
+        byte[] file = File.ReadAllBytes(path: Path.Combine(path1: bench.Folder, path2: SaveStoreTests.RunId,
+                path3: bench.Names()[0]));
+        (JsonObject header, byte[] packed) = SaveFileTests.Parts(file: file);
+        string content = header.ToJsonString() + Encoding.UTF8.GetString(bytes: SaveFileTests.Unpacked(
+                packed: packed));
+        content.ShouldContain(expected: "LAN run");
+        foreach (string address in addresses)
+        {
+            shown.ShouldContain(expected: address);
+            content.Contains(value: address, comparisonType: StringComparison.Ordinal).ShouldBeFalse();
+        }
     }
 
     /// <summary>The worker of the game writes the file. The test looks for the result with a limit.</summary>

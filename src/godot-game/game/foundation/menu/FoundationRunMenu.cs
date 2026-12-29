@@ -289,9 +289,9 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     {
         _gateway.RequireThread();
         Present();
-        if (action is not RunMenuAction.None)
+        if (action is not RunMenuAction.None && !_act(arg: action))
         {
-            _ = _act(arg: action);
+            _model.Refuse(now: Now());
         }
     }
 
@@ -321,7 +321,7 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
                 _returnTo = owner;
             }
 
-            _panel.Show(model: _model, role: Role(), sound: _sound, facts: _facts());
+            _panel.Show(model: _model, role: Role(), sound: _sound, facts: _facts(), now: Now());
             return;
         }
 

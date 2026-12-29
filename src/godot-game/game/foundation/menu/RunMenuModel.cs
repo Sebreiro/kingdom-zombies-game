@@ -55,6 +55,15 @@ internal sealed class RunMenuModel
         };
     }
 
+    /// <summary>
+    /// Gets the height of the scroll area of a page. The card with everything beside the rows is at most 640 px high,
+    /// but three buttons always stay in view.
+    /// </summary>
+    internal static double ScrollHeight(double rows, double beside)
+    {
+        return Math.Min(val1: rows, val2: Math.Max(val1: LeastScroll, val2: TallestCard - beside));
+    }
+
     /// <summary>Gets the volume bus of a slider entry, or null for every other entry.</summary>
     internal static SoundBus? BusOf(RunMenuEntry entry)
     {
@@ -77,6 +86,7 @@ internal sealed class RunMenuModel
         _alone = false;
         _saves = saves;
         Seen = seen;
+        _refusedAt = null;
         Go(page: RunMenuPage.Main, focus: RunMenuEntry.Resume);
     }
 
@@ -213,6 +223,18 @@ internal sealed class RunMenuModel
         return RunMenuAction.None;
     }
 
+    /// <summary>Remembers that a press on Save was refused because a save still runs.</summary>
+    internal void Refuse(long now)
+    {
+        _refusedAt = now;
+    }
+
+    /// <summary>Gets whether the refusal still shows. It does for three seconds.</summary>
+    internal bool Busy(long now)
+    {
+        return now - _refusedAt < RefusalTime;
+    }
+
     /// <summary>Sets one bus of the sound page to the step nearest to a percentage.</summary>
     internal void Turn(SoundBus bus, int percent, long now)
     {
@@ -222,10 +244,18 @@ internal sealed class RunMenuModel
         }
     }
 
+    private const int TallestCard = 640;
+
+    /// <summary>Three buttons of 48 px with two gaps of 12 px.</summary>
+    private const int LeastScroll = 168;
+    private const int RefusalTime = 3000;
     private readonly SoundSettings _sound;
     private RunMenuEntry _focused;
     private bool _alone;
     private bool _saves;
+
+    /// <summary>When the last press on Save was refused in this visit, or null.</summary>
+    private long? _refusedAt;
 
     private void Go(RunMenuPage page, RunMenuEntry focus)
     {

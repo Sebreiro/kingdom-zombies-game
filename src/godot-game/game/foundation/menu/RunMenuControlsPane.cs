@@ -90,7 +90,7 @@ internal sealed class RunMenuControlsPane
     private const int FrameRoom = 5;
     private const int RowHeight = FieldHeight + 2 * FrameRoom;
     private const int LeastRows = 3;
-    private const int WindowMargin = 16;
+    private const int WindowMargin = 40;
     private const string Waiting = "…";
     private readonly MainThreadGateway _gateway;
     private readonly ControlNames _names;

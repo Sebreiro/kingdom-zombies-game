@@ -1,13 +1,15 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Menu;
 
 /// <summary>
-/// Draws the main page inside the card of the menu: one button for each entry that the page can have. A button shows
-/// only while the model lists its entry. It decides nothing.
+/// Draws the main page inside the card of the menu: one button for each entry that the page can have, and under Save
+/// game what happened to the save. A button shows only while the model lists its entry. The buttons and the line lie in
+/// one scroll area, which moves only when the card would be too high and follows the focus. It decides nothing.
 /// </summary>
 internal sealed class RunMenuMainPane
 {
@@ -18,16 +20,24 @@ internal sealed class RunMenuMainPane
         _gateway = gateway;
         _focus = focus;
         _use = use;
-        Group = new VBoxContainer { Name = "MainPage", Visible = false };
-        Group.AddThemeConstantOverride(name: "separation", constant: 12);
+        Group = Margins(name: "MainPage", size: -FrameRoom);
+        Group.Visible = false;
         parent.AddChild(node: Group);
+        _scroll = Scroll(parent: Group);
+        MarginContainer room = Margins(name: "Room", size: FrameRoom);
+        room.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _scroll.AddChild(node: room);
+        _rows = Rows(parent: room);
+        _state = State();
         foreach (RunMenuEntry entry in RunMenuModel.EntriesOf(page: RunMenuPage.Main))
         {
-            AddButton(parent: Group, entry: entry);
+            AddButton(entry: entry);
         }
+
+        Group.VisibilityChanged += () => _shown = null;
     }
 
-    internal VBoxContainer Group { get; }
+    internal MarginContainer Group { get; }
 
     /// <summary>Gets whether the page has a control for this entry.</summary>
     internal bool Owns(RunMenuEntry entry)
@@ -42,8 +52,11 @@ internal sealed class RunMenuMainPane
         return _controls[entry];
     }
 
-    /// <summary>Writes the entries of the shown page.</summary>
-    internal void Show(RunMenuModel model, RunMenuRole role, RunMenuFacts facts)
+    /// <summary>
+    /// Writes the entries of the shown page and the state of the save, and keeps the card below its limit.
+    /// <paramref name="card"/> is the frame that holds the whole page, so what it needs beside the rows is known.
+    /// </summary>
+    internal void Show(RunMenuModel model, RunMenuRole role, RunMenuFacts facts, Control card, long now)
     {
         _gateway.RequireThread();
         if (model.Page is not { } page)
@@ -57,15 +70,91 @@ internal sealed class RunMenuMainPane
             button.Text = RunMenuCopy.Entry(entry: entry, page: page, role: role, muted: false,
                     copy: facts.Copy);
         }
+
+        _state.Visible = model.Entries.Contains(item: RunMenuEntry.Save);
+        (string text, bool error) = RunMenuCopy.SaveLine(facts: facts, seen: model.Seen, busy: model.Busy(now: now));
+        _state.Text = text;
+        _state.CustomMinimumSize = new Vector2(x: 0, y: _state.GetLineHeight());
+        if (!error)
+        {
+            _state.RemoveThemeColorOverride(name: FontColor);
+        }
+        else if (!_state.HasThemeColorOverride(name: FontColor))
+        {
+            _state.AddThemeColorOverride(name: FontColor, color: StylePalette.WarningTint);
+        }
+
+        float beside = card.GetCombinedMinimumSize().Y - _scroll.CustomMinimumSize.Y + 2 * FrameRoom;
+        double height = RunMenuModel.ScrollHeight(rows: Mathf.Ceil(s: _rows.GetCombinedMinimumSize().Y),
+                beside: beside);
+        _scroll.CustomMinimumSize = new Vector2(x: 0, y: Mathf.Floor(s: (float)height) + 2 * FrameRoom);
+        Follow(entry: model.Focused);
     }
 
+    private const string FontColor = "font_color";
     private const int ButtonHeight = 48;
+
+    /// <summary>The room around a button for its focus frame, which the scroll area would cut otherwise.</summary>
+    private const int FrameRoom = 5;
     private readonly MainThreadGateway _gateway;
     private readonly Action<RunMenuEntry, bool> _focus;
     private readonly Action<RunMenuEntry> _use;
+    private readonly ScrollContainer _scroll;
+    private readonly VBoxContainer _rows;
+    private readonly Label _state;
     private readonly Dictionary<RunMenuEntry, Button> _controls = [];
+    private (RunMenuEntry entry, float height)? _shown;
 
-    private void AddButton(Control parent, RunMenuEntry entry)
+    private static MarginContainer Margins(string name, int size)
+    {
+        var margins = new MarginContainer { Name = name, MouseFilter = Control.MouseFilterEnum.Pass };
+        foreach (string side in new[] { "margin_left", "margin_right", "margin_top", "margin_bottom" })
+        {
+            margins.AddThemeConstantOverride(name: side, constant: size);
+        }
+
+        return margins;
+    }
+
+    private ScrollContainer Scroll(Control parent)
+    {
+        _gateway.RequireThread();
+        var scroll = new ScrollContainer
+        {
+            Name = "Scroll",
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            FocusMode = Control.FocusModeEnum.None,
+        };
+        scroll.GetVScrollBar().FocusMode = Control.FocusModeEnum.None;
+        parent.AddChild(node: scroll);
+        return scroll;
+    }
+
+    private VBoxContainer Rows(Control parent)
+    {
+        _gateway.RequireThread();
+        var rows = new VBoxContainer { Name = "Rows" };
+        rows.AddThemeConstantOverride(name: "separation", constant: 12);
+        parent.AddChild(node: rows);
+        return rows;
+    }
+
+    /// <summary>Makes the line that tells what happened to the save.</summary>
+    private Label State()
+    {
+        _gateway.RequireThread();
+        return new Label
+        {
+            Name = "SaveState",
+            ThemeTypeVariation = "Body",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            TextureFilter = CanvasItem.TextureFilterEnum.Linear,
+        };
+    }
+
+    private void AddButton(RunMenuEntry entry)
     {
         _gateway.RequireThread();
         var button = new Button
@@ -76,7 +165,26 @@ internal sealed class RunMenuMainPane
         button.Pressed += () => _use(obj: entry);
         button.MouseEntered += () => _focus(arg1: entry, arg2: true);
         button.FocusEntered += () => _focus(arg1: entry, arg2: false);
-        parent.AddChild(node: button);
+        _rows.AddChild(node: button);
         _controls[entry] = button;
+        if (entry is RunMenuEntry.Save)
+        {
+            _rows.AddChild(node: _state);
+        }
+    }
+
+    /// <summary>
+    /// Brings the button with the focus into view when the focus or the height of the scroll area has changed. In
+    /// between the mouse wheel can move the rows freely.
+    /// </summary>
+    private void Follow(RunMenuEntry entry)
+    {
+        _gateway.RequireThread();
+        (RunMenuEntry entry, float height) shown = (entry, _scroll.Size.Y);
+        if (_shown != shown)
+        {
+            _shown = shown;
+            _scroll.EnsureControlVisible(control: _controls[entry]);
+        }
     }
 }

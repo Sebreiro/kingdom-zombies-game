@@ -123,6 +123,7 @@ internal sealed class RunFlow
             }
 #endif
 
+            _address = run.Hosted ? RunAdvert.Reachable(all: IP.GetLocalAddresses(), port: RootPlaces.Port()) : null;
             Current = run;
             _tools.Runtime.Remainder = 0;
             _stage.Show(coordinator: _coordinator);
@@ -163,7 +164,7 @@ internal sealed class RunFlow
             Save = _saves.Report,
             Seen = _saves.Report.Number,
             Name = Current?.Name,
-            Address = null,
+            Address = Current?.Hosted == true ? _address : null,
         };
     }
 
@@ -300,6 +301,9 @@ internal sealed class RunFlow
     private readonly OutcomeChoice _choice;
     private FoundationCoordinator? _coordinator;
     private FoundationCoordinator? _closing;
+
+    /// <summary>Where others can join the hosted run. Only the menu of the host shows it.</summary>
+    private string? _address;
 
     /// <summary>Goes back to the main menu after a start that did not work.</summary>
     private void Fail(bool hosted, Exception error)

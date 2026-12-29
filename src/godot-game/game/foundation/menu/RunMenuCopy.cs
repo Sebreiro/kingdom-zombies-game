@@ -1,7 +1,9 @@
 using System;
 using System.Globalization;
+using KingdomZombies.Core.Saves;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Controls;
+using KingdomZombies.Foundation.Saves;
 
 namespace KingdomZombies.Foundation.Menu;
 
@@ -47,6 +49,68 @@ internal static class RunMenuCopy
             RunMenuPage.Leave => loss,
             RunMenuPage.Quit => loss + " The game closes.",
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
+        };
+    }
+
+    /// <summary>
+    /// Gets the lines of a host under the title of the first page: the name of the run and where others can join it.
+    /// </summary>
+    internal static string HostNote(RunMenuFacts facts)
+    {
+        return facts.Address is not { } address ? facts.Name ?? ""
+                : facts.Name + "\n" + facts.Copy.Format(id: "menu.run.address",
+                        arguments: [CampCopyArgument.Label(name: "address", value: address)]);
+    }
+
+    /// <summary>
+    /// Gets the line under Save game and whether it tells an error. A guest has no run of its own and gets no line.
+    /// Results up to the number <paramref name="seen"/> are old, and an exit save shows elsewhere.
+    /// </summary>
+    internal static (string text, bool error) SaveLine(RunMenuFacts facts, long seen, bool busy)
+    {
+        SaveReport report = facts.Save;
+        if (facts.Name is null)
+        {
+            return ("", false);
+        }
+
+        if (busy)
+        {
+            return (facts.Copy.Text(id: "save.busy"), false);
+        }
+
+        bool dawn = report.Kind is SaveKind.Dawn;
+        return report.Stage switch
+        {
+            _ when report.Kind is SaveKind.Exit => ("", false),
+            SaveStage.Saving => (facts.Copy.Text(id: "save.saving"), false),
+            SaveStage.Done when report.Number > seen => (facts.Copy.Text(id: dawn ? "save.auto-done"
+                    : "save.done"), false),
+            SaveStage.Failed when report.Number > seen => (facts.Copy.Format(id: dawn ? "save.auto-failed"
+                    : "save.failed", arguments: [CampCopyArgument.Label(name: "reason",
+                            value: facts.Copy.Text(id: ReasonId(reason: report.Reason)))]), true),
+            _ => ("", false),
+        };
+    }
+
+    /// <summary>
+    /// Gets the text of why a save failed. A new save never fails because of its release, so that reason has no text
+    /// here.
+    /// </summary>
+    internal static string ReasonId(SaveReason reason)
+    {
+        return reason switch
+        {
+            SaveReason.Space => "save.reason.space",
+            SaveReason.Access => "save.reason.access",
+            SaveReason.Read => "save.reason.read",
+            SaveReason.Cut => "save.reason.cut",
+            SaveReason.Empty => "save.reason.empty",
+            SaveReason.Changed => "save.reason.changed",
+            SaveReason.UnknownContent => "save.reason.unknown-content",
+            SaveReason.Gone => "save.reason.gone",
+            SaveReason.Delete => "save.reason.delete",
+            _ => "save.reason.write",
         };
     }
 

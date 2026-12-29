@@ -91,7 +91,8 @@ internal sealed class RunMenuPanel : IDisposable
     /// Shows the page and gives the engine focus to the model's entry when another control has it. The menu stays the
     /// last child of the scene root, because the engine finds the control under the mouse by that order.
     /// </summary>
-    internal void Show(RunMenuModel model, RunMenuRole role, SoundSettings sound, RunMenuFacts facts)
+    internal void Show(RunMenuModel model, RunMenuRole role, SoundSettings sound, RunMenuFacts facts,
+            long now)
     {
         _gateway.RequireThread();
         if (model.Page is not { } page)
@@ -107,7 +108,7 @@ internal sealed class RunMenuPanel : IDisposable
         }
 
         _title.Text = RunMenuCopy.Title(page: page, role: role);
-        WriteNote(model: model, page: page, role: role, sound: sound);
+        WriteNote(model: model, page: page, role: role, sound: sound, facts: facts);
         _keys.Text = RunMenuCopy.Keys(page: page);
         foreach ((RunMenuPage group, Control rows) in _groups)
         {
@@ -120,7 +121,7 @@ internal sealed class RunMenuPanel : IDisposable
         }
         else if (page is RunMenuPage.Main)
         {
-            _mainPane.Show(model: model, role: role, facts: facts);
+            _mainPane.Show(model: model, role: role, facts: facts, card: _card, now: now);
         }
         else
         {
@@ -144,6 +145,11 @@ internal sealed class RunMenuPanel : IDisposable
     private const int ButtonHeight = 48;
     private const int RowHeight = 40;
     private const int PercentWidth = 72;
+    private const string LineSpacing = "line_spacing";
+
+    /// <summary>Between the name of the run and the address of its host.</summary>
+    private const int HostSpacing = 4;
+    private const int TextSpacing = 5;
     private readonly MainThreadGateway _gateway;
     private readonly Action<RunMenuEntry, bool> _focus;
     private readonly Action<RunMenuEntry> _use;
@@ -177,10 +183,11 @@ internal sealed class RunMenuPanel : IDisposable
     }
 
     /// <summary>
-    /// Writes the line under the title. A failed save replaces the usual text, and an action without a button is named
-    /// in the warning colour.
+    /// Writes the lines under the title. A failed save replaces the usual text, a host reads the name of the run and
+    /// its address, and an action without a button is named in the warning colour.
     /// </summary>
-    private void WriteNote(RunMenuModel model, RunMenuPage page, RunMenuRole role, SoundSettings sound)
+    private void WriteNote(RunMenuModel model, RunMenuPage page, RunMenuRole role, SoundSettings sound,
+            RunMenuFacts facts)
     {
         _gateway.RequireThread();
         ControlsPageModel controls = model.Controls;
@@ -190,8 +197,15 @@ internal sealed class RunMenuPanel : IDisposable
             RunMenuPage.Controls => ControlCopy.Note(listening: controls.Listening ? controls.Spot.Action : null,
                     saveFailed: controls.Settings.SaveFailed, unset: unset),
             RunMenuPage.Sound when sound.SaveFailed => RunMenuCopy.SaveFailed,
+            RunMenuPage.Main when role is RunMenuRole.Host => RunMenuCopy.HostNote(facts: facts),
             _ => RunMenuCopy.Note(page: page, role: role),
         };
+        int spacing = page is RunMenuPage.Main ? HostSpacing : TextSpacing;
+        if (_note.GetThemeConstant(name: LineSpacing) != spacing)
+        {
+            _note.AddThemeConstantOverride(name: LineSpacing, constant: spacing);
+        }
+
         const string FontColor = "font_color";
         bool warns = page is RunMenuPage.Controls && !controls.Listening && !unset.IsEmpty;
         if (!warns)

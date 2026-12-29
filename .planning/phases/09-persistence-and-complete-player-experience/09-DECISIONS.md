@@ -252,3 +252,19 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
   - A deletion or a load of an entry outside the exact form, or behind a link, is refused with `Delete` or `Read`.
   - A file that was copied from another run never gives its name to the run where it lies now.
 - **Follow-up:** none
+
+## U-29: The usual port in the address line of the host
+- **Step:** execute 09-05
+- **Kind:** design
+- **Question or problem:** The plan shows the port behind an address when it is not 24680. The game never hosts on 24680. A host listens on 47778, and the join field takes 47778 for an address without a port. With the number of the plan each ordinary host would show `:47778`.
+- **Options:** follow the number of the plan; compare with the port that the join field uses
+- **Chosen:** The port shows only when it is not 47778. The number has one home now, `FoundationEndpoint.DefaultPort`, for the host, the join field and this line.
+- **Follow-up:** none
+
+## U-30: Answers of saves that never get a file of their own
+- **Step:** execute 09-05
+- **Kind:** design
+- **Question or problem:** The plan says that a save that waits gets its answer once, but not what a waiting dawn save hears when a newer dawn or a finished exit save takes its place, and not which save comes first when an exit save is asked again inside the answer of a failed one.
+- **Options:** no answer; the answer null as for a run that ended first
+- **Chosen:** The replaced save gets null, because no file was made for it. After a failed exit save a waiting dawn save always goes first, also when the exit save is asked again at once.
+- **Follow-up:** none

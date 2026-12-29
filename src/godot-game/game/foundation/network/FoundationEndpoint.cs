@@ -8,10 +8,13 @@ namespace KingdomZombies.Foundation.Network;
 /// <summary>Parses the explicit manual IP-address and optional port grammar.</summary>
 internal static class FoundationEndpoint
 {
+    /// <summary>The port of a host unless a test chooses another one.</summary>
+    internal const int DefaultPort = 47778;
+
     internal static bool TryParse(string value, out string address, out int port)
     {
         address = "";
-        port = 47778;
+        port = DefaultPort;
         if (string.IsNullOrWhiteSpace(value: value) || value.Length > 256)
         {
             return false;

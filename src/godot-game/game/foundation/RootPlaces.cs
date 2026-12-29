@@ -4,6 +4,7 @@ using Godot;
 #if DEBUG
 using KingdomZombies.Foundation.Automation;
 #endif
+using KingdomZombies.Foundation.Network;
 
 namespace KingdomZombies.Foundation;
 
@@ -52,9 +53,9 @@ internal static class RootPlaces
     internal static int Port()
     {
 #if DEBUG
-        return FoundationAutomation.Port(fallback: 47778);
+        return FoundationAutomation.Port(fallback: FoundationEndpoint.DefaultPort);
 #else
-        return 47778;
+        return FoundationEndpoint.DefaultPort;
 #endif
     }
 }

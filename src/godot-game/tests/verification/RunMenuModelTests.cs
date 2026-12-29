@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using KingdomZombies.Core.Saves;
 using KingdomZombies.Foundation;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Menu;
+using KingdomZombies.Foundation.Saves;
+using KingdomZombies.Foundation.Setup;
 using KingdomZombies.Foundation.Sound;
 using Shouldly;
 using Xunit;
@@ -137,6 +140,111 @@ public sealed class RunMenuModelTests
         menu.Focused.ShouldBe(expected: RunMenuEntry.Resume);
         menu.Activate(entry: RunMenuEntry.Save, now: 0).ShouldBe(expected: RunMenuAction.None);
         menu.Focused.ShouldBe(expected: RunMenuEntry.Resume);
+    }
+
+    /// <summary>
+    /// The line under Save game follows the report of this visit: a save that runs, its end, and why it failed. An
+    /// exit save writes nothing here, and a guest never reads anything.
+    /// </summary>
+    [Fact]
+    public void SaveLine_EveryReport_SaysWhatHappened()
+    {
+        (SaveKind? kind, SaveStage stage, SaveReason reason, string text, bool error)[] rows =
+        [
+            (null, SaveStage.Idle, SaveReason.None, "", false),
+            (SaveKind.Manual, SaveStage.Saving, SaveReason.None, "Saving\u2026", false),
+            (SaveKind.Manual, SaveStage.Done, SaveReason.None, "Saved", false),
+            (SaveKind.Manual, SaveStage.Failed, SaveReason.Space, "Not saved: The disk is full.", true),
+            (SaveKind.Dawn, SaveStage.Saving, SaveReason.None, "Saving\u2026", false),
+            (SaveKind.Dawn, SaveStage.Done, SaveReason.None, "Autosaved", false),
+            (SaveKind.Dawn, SaveStage.Failed, SaveReason.Access,
+                "Autosave failed: The save folder cannot be written.", true),
+            (SaveKind.Exit, SaveStage.Saving, SaveReason.None, "", false),
+            (SaveKind.Exit, SaveStage.Done, SaveReason.None, "", false),
+            (SaveKind.Exit, SaveStage.Failed, SaveReason.Write, "", false),
+        ];
+        foreach ((SaveKind? kind, SaveStage stage, SaveReason reason, string text, bool error) in rows)
+        {
+            var report = new SaveReport { Kind = kind, Stage = stage, Reason = reason, Number = 5 };
+            foreach (string name in new[] { "Solo run", "Hosted run" })
+            {
+                RunMenuCopy.SaveLine(facts: Facts(report: report, name: name), seen: 4, busy: false)
+                        .ShouldBe(expected: (text, error));
+                RunMenuCopy.SaveLine(facts: Facts(report: report, name: name), seen: 5, busy: false)
+                        .ShouldBe(expected: stage is SaveStage.Saving ? (text, error) : ("", false));
+            }
+
+            foreach (bool busy in new[] { true, false })
+            {
+                RunMenuCopy.SaveLine(facts: Facts(report: report, name: null), seen: 0, busy: busy)
+                        .ShouldBe(expected: ("", false));
+            }
+        }
+
+        string[] reasons = [.. Enum.GetValues<SaveReason>().Where(predicate: reason => reason is not (SaveReason.None
+                or SaveReason.Release)).Select(selector: reason => RunMenuCopy.SaveLine(facts: Facts(
+                        report: new SaveReport { Kind = SaveKind.Manual, Stage = SaveStage.Failed, Reason = reason,
+                            Number = 1 }, name: "Run"), seen: 0, busy: false).text)];
+        reasons.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 10);
+    }
+
+    /// <summary>
+    /// A refused press shows for three seconds, then the line follows the report again. A new visit starts without it.
+    /// </summary>
+    [Fact]
+    public void Busy_RefusedPress_ShowsForThreeSeconds()
+    {
+        RunMenuModel menu = Menu();
+        menu.Show(saves: true, seen: 0);
+        menu.Busy(now: 10_000).ShouldBeFalse();
+        menu.Refuse(now: 10_000);
+        RunMenuFacts facts = Facts(report: new SaveReport { Kind = SaveKind.Manual, Stage = SaveStage.Saving },
+                name: "Run");
+        foreach ((long now, string text) in new[] { (10_000L, "Saving in progress. Try again in a moment."),
+            (12_999L, "Saving in progress. Try again in a moment."), (13_000L, "Saving\u2026") })
+        {
+            RunMenuCopy.SaveLine(facts: facts, seen: menu.Seen, busy: menu.Busy(now: now))
+                    .ShouldBe(expected: (text, false));
+        }
+
+        menu.Refuse(now: 20_000);
+        menu.Close();
+        menu.Show(saves: true, seen: 0);
+        menu.Busy(now: 20_001).ShouldBeFalse();
+    }
+
+    /// <summary>The card is at most 640 px high, and at least three buttons stay in view.</summary>
+    [Theory]
+    [InlineData(378, 181, 378)]
+    [InlineData(401, 226, 401)]
+    [InlineData(500, 226, 414)]
+    [InlineData(500, 600, 168)]
+    public void ScrollHeight_CardStaysBelowTheLimit(double rows, double beside, double height)
+    {
+        RunMenuModel.ScrollHeight(rows: rows, beside: beside).ShouldBe(expected: height);
+    }
+
+    /// <summary>
+    /// A host reads the name of the run and at most two addresses of its home network, else the first other one. The
+    /// port shows only when it is not the usual one.
+    /// </summary>
+    [Fact]
+    public void HostNote_Addresses_NamesWhatOthersCanReach()
+    {
+        string[] all = ["127.0.0.1", "169.254.3.4", "fe80::1", "192.168.1.20", "10.0.0.5", "172.16.0.9"];
+        RunAdvert.Addresses(all: all).ShouldBe(expected: ["192.168.1.20", "10.0.0.5"]);
+        RunAdvert.Addresses(all: ["127.0.0.1", "169.254.3.4", "fe80::1", "172.32.0.1", "8.8.4.4"])
+                .ShouldBe(expected: ["172.32.0.1"]);
+        RunAdvert.Addresses(all: ["8.8.4.4", "172.31.0.1"]).ShouldBe(expected: ["172.31.0.1"]);
+        RunAdvert.Reachable(all: ["127.0.0.1", "::1", "169.254.3.4"], port: 47778).ShouldBeNull();
+        RunAdvert.Reachable(all: all, port: 50001).ShouldBe(expected: "192.168.1.20:50001, 10.0.0.5:50001");
+        RunMenuFacts facts = Facts(report: new SaveReport(), name: "Ada's camp") with
+        {
+            Address = RunAdvert.Reachable(all: all, port: 47778),
+        };
+        RunMenuCopy.HostNote(facts: facts).ShouldBe(
+                expected: "Ada's camp\nAddress for manual join: 192.168.1.20, 10.0.0.5");
+        RunMenuCopy.HostNote(facts: facts with { Address = null }).ShouldBe(expected: "Ada's camp");
     }
 
     /// <summary>Left and Right move only the focused slider by 5 %, and stop at 0 and 100.</summary>
@@ -333,6 +441,11 @@ public sealed class RunMenuModelTests
             path: System.IO.Path.Combine(path1: ProofProtocol.Root,
                     path2: "src/godot-game/game/content/text/en.json")), catalogId: "TXT-01");
     private static readonly SoundVolumes _defaults = new(master: 80, effects: 80, ambience: 60, music: 50);
+
+    private static RunMenuFacts Facts(SaveReport report, string? name)
+    {
+        return new RunMenuFacts { Copy = _copy, Save = report, Seen = 0, Name = name, Address = null };
+    }
 
     private static bool Allowed(RunMenuModel menu)
     {
