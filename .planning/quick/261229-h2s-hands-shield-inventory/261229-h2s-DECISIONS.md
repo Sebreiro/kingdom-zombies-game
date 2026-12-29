@@ -242,3 +242,67 @@ Rule: docs/workflow/unattended-decisions.md
 - **Options:** the sound of wood for both; the own sound of the spit
 - **Chosen:** The own sound of the spit. Only a stopped arrow sounds like wood.
 - **Follow-up:** none
+
+## U-31: The splash of a stopped spit stays
+- **Step:** review
+- **Kind:** design
+- **Question or problem:** A stopped spit still shows its splash, while a stopped arrow leaves no picture
+- **Options:** remove the splash; keep it
+- **Chosen:** Keep it. It is the picture of the spit ending, and it tells the player that the shield took it.
+- **Follow-up:** none
+
+## U-32: The host lowers the shields when the bag opens
+- **Step:** review
+- **Kind:** bug
+- **Question or problem:** Only the client asked to lower the shields when the bag opened, so a changed client could look into the bag behind a raised shield
+- **Options:** leave it to the client; let the host do it
+- **Chosen:** The host does it, because the host decides. For the other panels the client still asks.
+- **Follow-up:** none
+
+## U-33: The survivor of a leaving player rests at once
+- **Step:** review
+- **Kind:** bug
+- **Question or problem:** A survivor that passed to a waiting player in the same moment kept a raised shield. The review found the same older gap for a drawn bow and an open bag
+- **Options:** repair the shield only; repair all three
+- **Chosen:** All three. The survivor lets its string down, lowers its shields and closes its bag at once. The older gap is fixed here because the shield had the same one.
+- **Follow-up:** none
+
+## U-34: A press before the hand is ready strikes when it is ready
+- **Step:** review
+- **Kind:** bug
+- **Question or problem:** A button pressed while its hand still recovered was refused, and holding it did nothing more
+- **Options:** ask for a new press; strike when the hand is ready if the button stays held
+- **Chosen:** Strike when the hand is ready if the button stays held. Known cost: a guest whose status arrives later than the world can send one request too many and then sees "Attack cooling down." once.
+- **Follow-up:** none
+
+## U-35: A death keeps the older order of the postures
+- **Step:** review
+- **Kind:** scope
+- **Question or problem:** Whether a dying survivor also lets its string down and closes its bag at the moment its control ends
+- **Options:** change the order for a death too; only lower the shields at once
+- **Chosen:** Only the shields come down at once. The string and the bag settle after the death, as before.
+- **Follow-up:** none
+
+## U-36: A shield in the right hand is not drawn while its holder eats
+- **Step:** review
+- **Kind:** scope
+- **Question or problem:** For about one second the picture shows the food in the right hand instead of the shield held there, and a raised shield still stops projectiles in that time
+- **Options:** change the picture or the rule; leave it
+- **Chosen:** Leave it. It is a known limit of the picture.
+- **Follow-up:** none
+
+## U-37: The content reader accepts a shield without wear
+- **Step:** review
+- **Kind:** scope
+- **Question or problem:** The reader accepts `wear` 0, which would make a shield that never breaks
+- **Options:** refuse 0; leave it
+- **Chosen:** Leave it. The shipped value is 1.
+- **Follow-up:** none
+
+## U-38: A shield without a player does not cover arrows from far away
+- **Step:** review
+- **Kind:** design
+- **Question or problem:** A character without a player raises its shield only within 16 u of an enemy (`raiseRangeUnits`), so an arrow from farther away is not stopped
+- **Options:** a longer range; keep the range of U-06
+- **Chosen:** Keep it as designed in U-06. The value is content and can be changed there.
+- **Follow-up:** none
