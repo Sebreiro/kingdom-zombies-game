@@ -149,3 +149,29 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
   - A broken `session-save.json` on a computer that wants to join is told on the LAN screen, and no join starts.
   - The run ID is the identity of a run. Two runs may have the same name and never mix.
 - **Follow-up:** none
+
+## U-19: A quick return after a lost connection
+- **Step:** plan (09-13, 09-14)
+- **Kind:** design
+- **Question or problem:** A player whose connection is silent comes back while another player waits for a free survivor. Who gets the survivor?
+- **Options:** the waiting player, by the rule of the queue; the owner
+- **Chosen:** The owner. The survivor moves from the old connection to the new one in one step, so the queue cannot take it. After a goodbye or after the time limit the queue comes first, as U-10 says. A full session still shows "Full" and cannot be joined from the list (R12), so in a full session a quick return needs the manual address.
+- **Follow-up:** none
+
+## U-20: Smaller choices of the plan authors
+- **Step:** plan
+- **Kind:** design
+- **Question or problem:** While the 26 plans were written, small questions came up that the documents did not answer.
+- **Options:** as named in the plans
+- **Chosen:** Those a player or a designer can notice:
+  - The autosave rule counts damaged autosaves too.
+  - Quit waits for a save that is still being written.
+  - The host sees at most two addresses of the computer in the run menu.
+  - A host who was dead when the run was saved waits for a survivor after the load.
+  - Health and stamina are shown as whole numbers, and a living survivor shows at least 1.
+  - The list of the target selector has no number keys.
+  - A field that is checked against one fixed value today stays, because a change of it gives an error. U-06 removes only fields that nothing reads. About 760 fields get a real purpose in the documentation in place of a generated sentence.
+  - A field in a configuration file that the game does not know is ignored and not refused, so that later versions can add fields.
+  - The rows of the inspection hub are judged by what a program can measure, never by ear.
+- **Follow-up:** issue 53 stays open with its fourth point, the transparent deer, which is a picture file and not part of this phase
+
