@@ -131,7 +131,16 @@ const RETIRED_FIELDS={
   'reveal/shared','reveal/teammateIdentity','reveal/unknownPortalsVisible','rules/authored','rules/designUnit',
   'rules/destroyedPortal','rules/mandatoryNpcPlatformingGaps','rules/variable','rules/zombiePortal','terrain',
   'towers/*/artBoundsDoNotCollide','units','walls/*/artBoundsDoNotCollide','wildlifeZones/*/placement',
-  'wildlifeZones/*/retainExisting','wildlifeZones/*/visibleBorder']};
+  'wildlifeZones/*/retainExisting','wildlifeZones/*/visibleBorder'],
+ structures:['appearance','assemblyResources','construction/buyerDeathDisconnect','construction/constructionRebuildCompletion',
+  'construction/freeRelocation','construction/mainDestroyed','construction/newOrRebuiltBeforeComplete',
+  'construction/oldWallsRemain','construction/replacementWorker','construction/retained','construction/safetyResource',
+  'construction/stashCapacity','construction/upgradeCompletion','construction/upgradeDefenseDestroyed',
+  'construction/upgradePending','repair/buyerDeathDisconnect','repair/destruction','repair/mainRepair',
+  'repair/maximumHealthSettingChange','repair/payment','repair/priceFormula','repair/valuationIncludesEarlierTiers',
+  'repair/workerReplacement','repair/workers','tiers/*/artResource','tiers/*/assemblyResource','tiers/*/assemblyTierId',
+  'tiers/*/collision/source','tiers/*/frame','tiers/*/material','tiers/*/obligationRef','tiers/*/states',
+  'tiers/*/workAnchor','tiers/*/collision/factionBlocker']};
 function isRetired(name,p){return (RETIRED_FIELDS[name]??[]).some(key=>new RegExp('^/'+key.replaceAll('*','\\d+')+'$').test(p));}
 // The path of the first retired member at this place or below it.
 function retiredIn(name,value,p){if(isRetired(name,p))return p;if(value===null||typeof value!=='object')return undefined;

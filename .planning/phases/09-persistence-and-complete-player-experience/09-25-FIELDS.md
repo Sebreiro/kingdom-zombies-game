@@ -25,6 +25,7 @@ This page is the list that U-06 asks for, and the handover between the two agent
 | `jobs.json` | 302 | 204 |
 | `food-wildlife.json` | 97 | 89 |
 | `map-sites.json` | 826 | 636 |
+| `structures.json` | 430 | 259 |
 
 ## Each field that nothing read
 
@@ -76,3 +77,9 @@ The effect test found these. The cases are those of U-06: **rule** is a sentence
 | `map-sites.json` | `rules`: `authored`, `variable`, `mandatoryNpcPlatformingGaps`, `designUnit`, `zombiePortal`, `destroyedPortal` | rule | removed |
 | `map-sites.json` | `boundaries.wallLoss` | rule | removed |
 | `map-sites.json` | `wildlifeZones[].placement`, `retainExisting`, `visibleBorder` | rule | removed |
+| `structures.json` | `tiers[]`: `obligationRef`, `material`, `assemblyResource`, `assemblyTierId`, `artResource`, `states`, `frame`, `workAnchor`, `collision.source`, `collision.factionBlocker` | art | removed. The game takes the pictures from `main-buildings.json` and `defenses.json`. The three main tiers keep an empty `collision`, because the reader asks for the object and refuses a shape in it |
+| `structures.json` | `tiers[].appearance` | stays | a text of `en.json` has it |
+| `structures.json` | `construction`: 13 members | rule | removed. The rules that a reader compares stay |
+| `structures.json` | `repair`: 9 members | rule | removed |
+| `structures.json` | `appearance`, `assemblyResources` | art | removed |
+| `structures.json` | `settings` | stays | `CheckSettings` compares its four texts |
