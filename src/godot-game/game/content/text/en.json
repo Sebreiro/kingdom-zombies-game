@@ -5835,6 +5835,36 @@
       ]
     },
     {
+      "id": "item.IT-31.description",
+      "text": "One-handed shield against arrows and spit",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/30/descriptionKey"
+        },
+        {
+          "file": "specs/0.1/initial-spec.md",
+          "path": "5.3/IT-31"
+        }
+      ]
+    },
+    {
+      "id": "item.IT-31.name",
+      "text": "Wooden shield",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/30/nameKey"
+        },
+        {
+          "file": "specs/0.1/initial-spec.md",
+          "path": "5.3/IT-31"
+        }
+      ]
+    },
+    {
       "id": "layout.legacy",
       "text": "Saved layout differs from current rules. Existing contents are shown in their saved positions.",
       "placeholders": {},
@@ -7153,6 +7183,17 @@
         {
           "file": "src/godot-game/content/ui/legacy-stash-targets.json",
           "path": "/samples/21/targets/2/gear/items/8/label"
+        }
+      ]
+    },
+    {
+      "id": "source.19b100e91256386a9fe6",
+      "text": "Wooden shield",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/30/name"
         }
       ]
     },

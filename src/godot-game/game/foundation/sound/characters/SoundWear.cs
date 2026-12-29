@@ -58,7 +58,7 @@ internal static class SoundWear
     {
         return item switch
         {
-            "IT-04" or "IT-07" or "IT-25" or "IT-26" => "break.wood",
+            "IT-04" or "IT-07" or "IT-25" or "IT-26" or "IT-31" => "break.wood",
             "IT-03" or "IT-05" or "IT-06" or "IT-20" => "break.metal",
             _ => "break.cloth",
         };
@@ -71,7 +71,7 @@ internal static class SoundWear
         if (slot is "left" or "right")
         {
             return item is "IT-03" or "IT-04" or "IT-05" or "IT-06" or "IT-07" or "IT-25" or "IT-26"
-                    ? "equip.weapon" : null;
+                    or "IT-31" ? "equip.weapon" : null;
         }
 
         return _gear.Contains(value: item, comparer: StringComparer.Ordinal) ? "equip.armor" : "equip.cloth";

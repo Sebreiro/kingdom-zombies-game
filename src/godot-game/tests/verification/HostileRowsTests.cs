@@ -146,15 +146,15 @@ public sealed class HostileRowsTests
     }
 
     /// <summary>
-    /// The core and the client hold the same 38 letters and the same archetypes. Every pair that a picture accepts
+    /// The core and the client hold the same 40 letters and the same archetypes. Every pair that a picture accepts
     /// has one letter, and no other pair of a slot and an item has one.
     /// </summary>
     [Fact]
     public void HostileRows_Tables_CoverEveryAllowedPair()
     {
         string.Concat(values: HostileProjections.Letters.Select(selector: row => row.letter)).ShouldBe(
-                expected: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijkl");
-        HostileRows.Letters.Distinct().Count().ShouldBe(expected: 38);
+                expected: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmn");
+        HostileRows.Letters.Distinct().Count().ShouldBe(expected: 40);
         FoundationSession session = Opened();
         RunDefinitions definitions = session.Definitions;
         JsonNode world = JsonNode.Parse(json: session.ReadRunPublic().ShouldNotBeNull().world.GetRawText())
@@ -347,7 +347,7 @@ public sealed class HostileRowsTests
     [InlineData("Hostiles", "Bits/0", "119", "128")]
     [InlineData("Bodies", "Bits/0", "55", "56")]
     [InlineData("Hostiles", "Looks/0", "\"A!C!D!F!G!I!J!K!M!N!W!\"", "\"A!C!D!F!G!I!J!K!M!N!W!!\"")]
-    [InlineData("Hostiles", "Looks/0", "\"Ve\"", "\"Vm\"")]
+    [InlineData("Hostiles", "Looks/0", "\"Ve\"", "\"Vo\"")]
     [InlineData("Bodies", "Looks/0", "\"f!k\"", "\"Vf\"")]
     [InlineData("Hostiles", "Looks/0", "\"AC\"", "\"AB\"")]
     [InlineData("Bodies", "Looks/0", "\"A!\"", "\"!A\"")]

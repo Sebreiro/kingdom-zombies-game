@@ -639,7 +639,7 @@
       "storage": null,
       "conditionMaximum": 150,
       "appearance": {
-        "pack": "content/packs/items-25-30.json",
+        "pack": "content/packs/items-25-31.json",
         "item": "IT-25",
         "canonicalIcon": "IT_25_master",
         "fitFile": "content/animation/fits-a.json",
@@ -664,7 +664,7 @@
       "storage": null,
       "conditionMaximum": 180,
       "appearance": {
-        "pack": "content/packs/items-25-30.json",
+        "pack": "content/packs/items-25-31.json",
         "item": "IT-26",
         "canonicalIcon": "IT_26_master",
         "fitFile": "content/animation/fits-a.json",
@@ -689,7 +689,7 @@
       "storage": null,
       "conditionMaximum": null,
       "appearance": {
-        "pack": "content/packs/items-25-30.json",
+        "pack": "content/packs/items-25-31.json",
         "item": "IT-27",
         "canonicalIcon": "IT_27_master",
         "fitFile": null,
@@ -714,7 +714,7 @@
       "storage": null,
       "conditionMaximum": null,
       "appearance": {
-        "pack": "content/packs/items-25-30.json",
+        "pack": "content/packs/items-25-31.json",
         "item": "IT-28",
         "canonicalIcon": "IT_28_master",
         "fitFile": "content/animation/fits-a.json",
@@ -739,7 +739,7 @@
       "storage": null,
       "conditionMaximum": null,
       "appearance": {
-        "pack": "content/packs/items-25-30.json",
+        "pack": "content/packs/items-25-31.json",
         "item": "IT-29",
         "canonicalIcon": "IT_29_master",
         "fitFile": null,
@@ -764,7 +764,7 @@
       "storage": null,
       "conditionMaximum": null,
       "appearance": {
-        "pack": "content/packs/items-25-30.json",
+        "pack": "content/packs/items-25-31.json",
         "item": "IT-30",
         "canonicalIcon": "IT_30_master",
         "fitFile": "content/animation/fits-a.json",
@@ -772,6 +772,31 @@
       },
       "handlingSound": "AU-18",
       "breakSound": null
+    },
+    {
+      "id": "IT-31",
+      "name": "Wooden shield",
+      "nameKey": "item.IT-31.name",
+      "descriptionKey": "item.IT-31.description",
+      "footprint": [
+        2,
+        2
+      ],
+      "maxStack": 1,
+      "weightKilograms": 2,
+      "rotatable": true,
+      "slot": "either-logical-hand",
+      "storage": null,
+      "conditionMaximum": 100,
+      "appearance": {
+        "pack": "content/packs/items-25-31.json",
+        "item": "IT-31",
+        "canonicalIcon": "IT_31_master",
+        "fitFile": "content/animation/fits-a.json",
+        "fitItem": "IT-31"
+      },
+      "handlingSound": "AU-18",
+      "breakSound": "AU-05"
     }
   ]
 }

@@ -2,20 +2,22 @@ using System.Collections.Immutable;
 
 namespace KingdomZombies.Core.Combat;
 
-/// <summary>Contains the validated rules for attacks, arrows and wearable protection.</summary>
+/// <summary>Contains the validated rules for attacks, arrows, wearable protection and shields.</summary>
 internal sealed class RunCombatDefinitions
 {
     /// <summary>The highest damage of one hit that a table can give and a restored run can hold.</summary>
     internal const int MaximumDamage = 10000;
 
     internal RunCombatDefinitions(AttackDefinition fists, ImmutableDictionary<string, AttackDefinition> weapons,
-            ImmutableDictionary<string, ArmorDefinition> armorByItem, ProjectileDefinition arrow,
+            ImmutableDictionary<string, ArmorDefinition> armorByItem,
+            ImmutableDictionary<string, ShieldDefinition> shieldByItem, ProjectileDefinition arrow,
             BowDrawDefinition draw, decimal armorCap, decimal meleeWear, decimal bowWear,
             int structureContacts, int survivorContacts)
     {
         Fists = fists;
         Weapons = weapons;
         ArmorByItem = armorByItem;
+        ShieldByItem = shieldByItem;
         Arrow = arrow;
         Draw = draw;
         ArmorCap = armorCap;
@@ -28,6 +30,10 @@ internal sealed class RunCombatDefinitions
     internal AttackDefinition Fists { get; }
     internal ImmutableDictionary<string, AttackDefinition> Weapons { get; }
     internal ImmutableDictionary<string, ArmorDefinition> ArmorByItem { get; }
+
+    /// <summary>Gets the rules of each shield by its item definition; an item without a row is no shield.</summary>
+    internal ImmutableDictionary<string, ShieldDefinition> ShieldByItem { get; }
+
     internal ProjectileDefinition Arrow { get; }
 
     /// <summary>Gets the rules for drawing a bow.</summary>

@@ -77,7 +77,7 @@
     },
     {
       "id": "AU-05",
-      "title": "Equipment condition reaches zero",
+      "title": "Equipment durability reaches zero",
       "candidateIds": [
         4523,
         3574

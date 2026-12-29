@@ -93,7 +93,7 @@ internal static class HostileProjections
     // The client shows a flinch for this time, so an older one needs no row.
     private const long FlinchMilliseconds = 300;
     private const decimal Step = 10;
-    private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijkl";
+    private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmn";
 
     private static readonly string[] _held =
             ["IT-02", "IT-03", "IT-04", "IT-05", "IT-06", "IT-07", "IT-08", "IT-09", "IT-10"];
@@ -106,11 +106,11 @@ internal static class HostileProjections
         ("left-hand", _held), ("right-hand", _held),
     ];
 
-    // No zombie comes with a tool, potatoes or a cloak, but a player can put them on its corpse.
+    // No zombie comes with a tool, potatoes, a cloak or a shield, but a player can put them on its corpse.
     private static readonly (string slot, string[] items)[] _placed =
     [
         ("left-hand", ["IT-25", "IT-26", "IT-28"]), ("right-hand", ["IT-25", "IT-26", "IT-28"]),
-        ("cloak", ["IT-30"]),
+        ("cloak", ["IT-30"]), ("left-hand", ["IT-31"]), ("right-hand", ["IT-31"]),
     ];
 
     private static readonly ImmutableArray<(string slot, string item, char letter)> _letters = [.. _slots
