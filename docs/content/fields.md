@@ -5892,7 +5892,7 @@ Source SHA256: `9379b50244a47c16da9da1c613aad621af84be1e152d8996cbd938da63e57009
 
 ### src/godot-game/content/fixtures/crowds.json
 
-Source SHA256: `bc62ee322bd42a26658c2e8a8777a2d139900ea3cd0fa9793ac377c02e7e29cd`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `418f9590c8f3a86b3ee278885acec8544c90e463f04624b3016d364dde28cf24`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -8284,7 +8284,7 @@ Source SHA256: `54fc6b5cc758cd82e69a81abae28ff08f6e05387a86782c934a6b26f458fb346
 
 ### src/godot-game/content/packs/player-identities.json
 
-Source SHA256: `b7bca44094cb6ae3bf4f9a4c3e55b90c4539592bd3fa51a5c326ea909a68b0f0`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `2aa673f84e30f496602853132da90cc91947e20a965bcb6594d98cb4b4c30990`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -8380,7 +8380,7 @@ Source SHA256: `b7bca44094cb6ae3bf4f9a4c3e55b90c4539592bd3fa51a5c326ea909a68b0f0
 | `/sourceBindings` | array | complete children below |
 | `/sourceBindings/*` | object | complete children below |
 | `/sourceBindings/*/file` | string | "content/packs/ui-identity.json" |
-| `/sourceBindings/*/sha256` | string | "15922b5ec8d8e5f8ef5caa56290e1d98570d4a3ae032923503cd2831814f954e" |
+| `/sourceBindings/*/sha256` | string | "fda73a113e756f2347e386254e572d81e8b202df0e3d6c3c200f66952cd3424f" |
 | `/wildlife` | object | complete children below |
 | `/wildlife/rabbit` | object | complete children below |
 | `/wildlife/rabbit/idle` | string | "bunny_stand" |
@@ -8679,7 +8679,7 @@ Source SHA256: `e21c933b36bacd5f81206b33f7a9680bedd89bd5e580b12f5004ab212895d1f4
 
 ### src/godot-game/content/packs/ui-camp.json
 
-Source SHA256: `e4b105785465f99ae1d72909e2f702f4cca21fd7244104fe423f4f671852a0d8`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `8764bc1cc8854ae0c4b1f699129a7af7841899026996a884924bd42e2118268e`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -8702,7 +8702,7 @@ Source SHA256: `e4b105785465f99ae1d72909e2f702f4cca21fd7244104fe423f4f671852a0d8
 
 ### src/godot-game/content/packs/ui-identity.json
 
-Source SHA256: `15922b5ec8d8e5f8ef5caa56290e1d98570d4a3ae032923503cd2831814f954e`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `fda73a113e756f2347e386254e572d81e8b202df0e3d6c3c200f66952cd3424f`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -8748,7 +8748,7 @@ Source SHA256: `15922b5ec8d8e5f8ef5caa56290e1d98570d4a3ae032923503cd2831814f954e
 | `/desktop/sourceApplication/bytes` | number | 3100 |
 | `/desktop/sourceApplication/retainedArchive` | string | "production/phase4/ui-identity.zip" |
 | `/desktop/sourceApplication/retainedMember` | string | "outputs/icon-256.png" |
-| `/desktop/sourceApplication/projectConfigSha256` | string | "ffd9437ea564f0dda510e738425c755b7344dcbaa60cfd078f21d36036209bb6" |
+| `/desktop/sourceApplication/projectConfigSha256` | string | "e2bb7f66a65ce0054a21606429df3b604c981a495189c2933a683e10d059f62e" |
 | `/desktop/sourceApplication/exportApplied` | boolean | false |
 | `/provenance` | object | complete children below |
 | `/provenance/bundle` | string | "production/phase4/ui-identity.zip" |
@@ -8897,7 +8897,7 @@ Source SHA256: `15922b5ec8d8e5f8ef5caa56290e1d98570d4a3ae032923503cd2831814f954e
 
 ### src/godot-game/content/packs/ui-inventory.json
 
-Source SHA256: `a3c32de027900a01733d384ae9d149b1f600f928f40c5467c44a21e36628c0ad`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `940419c0de1c344527cd3e28717932b2f1a84b221dd9ef5faa46262a4fb0a1d0`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -9059,7 +9059,7 @@ Source SHA256: `c3ba0a94939f800d3a9138e2c1a801cdb509028d40dac3ff1f1873485665fe5a
 
 ### src/godot-game/content/packs/ui-legacy-stash.json
 
-Source SHA256: `f4016e5e10e51df20b85da445d6ac53b8101d3fa541ef45b3a6de4de5a350a34`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `f5e9a0c596c3e23f8cea78b31c276a516f48434a894da611d393a5590ac156be`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -9082,7 +9082,7 @@ Source SHA256: `f4016e5e10e51df20b85da445d6ac53b8101d3fa541ef45b3a6de4de5a350a34
 
 ### src/godot-game/content/packs/ui-map-warnings.json
 
-Source SHA256: `ccd6ca04ca63bcd7e0b29366fd492943fc71a8f5d634d1b3abcb02881084807d`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `dd359e2fa193c14923f6eb8e7e77228c636a226f103d7e5f6b0e5fe34c5cd1fb`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |

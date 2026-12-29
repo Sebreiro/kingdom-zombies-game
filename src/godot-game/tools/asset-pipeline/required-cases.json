@@ -7619,7 +7619,7 @@
         {
           "path": "src/godot-game/content/fixtures/crowds.json",
           "bytes": 207148,
-          "sha256": "bc62ee322bd42a26658c2e8a8777a2d139900ea3cd0fa9793ac377c02e7e29cd"
+          "sha256": "418f9590c8f3a86b3ee278885acec8544c90e463f04624b3016d364dde28cf24"
         }
       ],
       "sourceCases": [
@@ -7738,7 +7738,7 @@
         {
           "path": "src/godot-game/content/packs/ui-identity.json",
           "bytes": 27925,
-          "sha256": "15922b5ec8d8e5f8ef5caa56290e1d98570d4a3ae032923503cd2831814f954e"
+          "sha256": "fda73a113e756f2347e386254e572d81e8b202df0e3d6c3c200f66952cd3424f"
         }
       ],
       "sourceCases": [
@@ -7793,7 +7793,7 @@
         {
           "path": "src/godot-game/content/fixtures/crowds.json",
           "bytes": 207148,
-          "sha256": "bc62ee322bd42a26658c2e8a8777a2d139900ea3cd0fa9793ac377c02e7e29cd"
+          "sha256": "418f9590c8f3a86b3ee278885acec8544c90e463f04624b3016d364dde28cf24"
         }
       ],
       "sourceCases": [

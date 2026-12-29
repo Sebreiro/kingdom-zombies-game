@@ -1,7 +1,7 @@
 {
   "id": "fields-foundation",
   "schemaVersion": 1,
-  "sourceSha256": "55f4b5978ccc1603a1fe5b8fb591d46770e3fd58211efbcddfe929ec464a520a",
+  "sourceSha256": "1b9c3ed758a97747a0a64a3258c4b52ea7f6e9264fb9a296fd494ce53787a720",
   "sourceStatus": "Proposed balance, not playtested; confirmed defaults retain their source status",
   "files": [
     {

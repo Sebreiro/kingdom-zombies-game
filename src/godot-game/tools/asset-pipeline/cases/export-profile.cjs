@@ -8,7 +8,7 @@ const FOUNDATION='res://foundation/Foundation.tscn',INSPECTION='res://inspection
 const THEME='src/godot-game/assets/ui/InspectionTheme.tres';
 const RESOURCE_LIMIT=1048576,THEME_LIMIT=2097152,CLOSURE_COUNT=128,CLOSURE_DEPTH=16,CLOSURE_BYTES=16777216;
 const SOURCE_ONLY='source/headless configuration/resource proof only; actual packaged Inspection startup pending 04-02 Task 1';
-const CONTRACT={ordinaryProjectSha256:'1f7d242e12521a4866512b6017f25f1868cd6160e3c9efe0074ad498008b2a9d',
+const CONTRACT={ordinaryProjectSha256:'5b14240dd90c5fa38e8ee6de6f4d6e013ed8342d0a8c83e93c9a80d3b0bad725',
   presetBeforeFeatureSha256:'d1f8e700c04f393a07f2f8ae51cfa1216fad924abbdaa03b9be53c07d889b8d2'};
 const RESOURCES=['foundation/Foundation.tscn','inspection/Inspection.tscn','assets/common/bow.png','content/pack-index.json',
   'content/packs/tracer.json','assets/ui/kingdom-zombies-icon.png','docs/README.md'].map(file=>'src/godot-game/'+file);
