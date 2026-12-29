@@ -45,6 +45,7 @@ public sealed class SurvivorsMovementTests
     public async Task Phase06_E015_FocusClearRacesAndDepartureCannotRepeatTheJump()
     {
         FoundationSession session = Start();
+        SurvivorsDeathTests.Remember(session: session, player: "guest-player", survivor: "survivor-02");
         session.AddParticipant(bindingId: "guest", playerId: "guest-player", actorId: "other", label: "Guest")
                 .ShouldBeTrue();
         session.MarkReady(bindingId: "guest").ShouldBeTrue();

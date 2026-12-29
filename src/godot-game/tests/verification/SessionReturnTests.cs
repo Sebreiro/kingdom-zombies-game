@@ -35,12 +35,12 @@ public sealed class SessionReturnTests
         room.Host.Admission.SessionName = "Old Mill";
         FoundationSession session = room.Host.Session.ShouldNotBeNull();
         _ = room.Join(sender: 2);
-        FoundationCoordinator guest = room.Join(sender: 3);
+        FoundationCoordinator guest = room.Enter(sender: 3);
         _ = room.Join(sender: 4);
         room.Leave(sender: 2);
         (guest.Entry, room.Host.Entry).ShouldBe(expected: (EntryKind.Assigned, null));
         string own = Own(guest: guest);
-        own.ShouldBe(expected: "survivor-03");
+        (own is "survivor-02").ShouldBeFalse();
         Feed(session: session, survivor: own);
         string things = Things(session: session, survivor: own);
         int sender = 3;
@@ -48,11 +48,12 @@ public sealed class SessionReturnTests
         {
             room.Leave(sender: sender);
             session.Snapshot.Participants.Length.ShouldBe(expected: 2);
-            session.Population.Candidates().Select(selector: survivor => survivor.Id).Take(count: 2).ShouldBe(
-                    expected: ["survivor-02", own]);
+            string[] free = [.. session.Population.Candidates().Select(selector: survivor => survivor.Id)];
+            (free[0], free.Contains(value: own, comparer: StringComparer.Ordinal)).ShouldBe(
+                    expected: ("survivor-02", true));
             room.Host.Update(elapsedMilliseconds: 100);
             sender = 10 + visit;
-            guest = room.Join(sender: sender, player: "guest3");
+            guest = room.Enter(sender: sender, player: "guest3");
             Own(guest: guest).ShouldBe(expected: own);
             guest.Entry.ShouldBe(expected: EntryKind.Returned);
             guest.Replica.Joined.ShouldNotBeNull().SessionName.ShouldBe(expected: "Old Mill");
@@ -66,6 +67,7 @@ public sealed class SessionReturnTests
     /// <summary>
     /// The survivor of an absent player is free, so a new player takes it one moment before its owner is back. The
     /// owner gets another one and learns why. In the other order the owner has it. No survivor ever has two players.
+    /// The new player was in the run before and had the same survivor, so it takes no other one.
     /// </summary>
     [Theory]
     [InlineData(false)]
@@ -73,18 +75,28 @@ public sealed class SessionReturnTests
     public void Phase09_E034_SurvivorTakenByAnotherJoin_GivesADifferentOne(bool ownerFirst)
     {
         FoundationSession session = CampDefeatTests.Away();
-        Enter(session: session, player: "owner").ShouldBe(expected: ("survivor-02", EntryKind.Assigned));
+        (string own, EntryKind? came) = Enter(session: session, player: "owner");
+        came.ShouldBe(expected: EntryKind.Assigned);
         Leave(session: session, player: "owner");
+        if (!ownerFirst)
+        {
+            SurvivorsDeathTests.Remember(session: session, player: "new", survivor: own);
+        }
+
         (string survivor, EntryKind? kind) first = Enter(session: session, player: ownerFirst ? "owner" : "new");
         (string survivor, EntryKind? kind) second = Enter(session: session, player: ownerFirst ? "new" : "owner");
-        (string survivor, EntryKind? kind)[] got = [first, second];
-        got.ShouldBe(expected: ownerFirst
-                ? [("survivor-02", EntryKind.Returned), ("survivor-03", EntryKind.Assigned)]
-                : [("survivor-02", EntryKind.Assigned), ("survivor-03", EntryKind.AssignedTaken)]);
+        first.ShouldBe(expected: (own, EntryKind.Returned));
+        StringComparer.Ordinal.Equals(x: second.survivor, y: own).ShouldBeFalse();
+        second.kind.ShouldBe(expected: ownerFirst ? EntryKind.Assigned : EntryKind.AssignedTaken);
 
         var room = new SurvivorsPublicationTests.Room();
-        _ = room.Join(sender: 2, player: "owner");
+        own = Own(guest: room.Enter(sender: 2, player: "owner"));
         room.Leave(sender: 2);
+        if (!ownerFirst)
+        {
+            SurvivorsDeathTests.Remember(session: room.Host.Session.ShouldNotBeNull(), player: "new", survivor: own);
+        }
+
         int owner = ownerFirst ? 3 : 4;
         FoundationCoordinator back = room.Knock(sender: owner, player: "owner");
         FoundationCoordinator other = room.Knock(sender: 7 - owner, player: "new");
@@ -104,9 +116,10 @@ public sealed class SessionReturnTests
             room.Exchange(sender: 7 - owner, guest: other);
         }
 
-        (Own(guest: back), back.Entry, Own(guest: other), other.Entry).ShouldBe(expected: ownerFirst
-                ? ("survivor-02", EntryKind.Returned, "survivor-03", EntryKind.Assigned)
-                : ("survivor-03", EntryKind.AssignedTaken, "survivor-02", EntryKind.Assigned));
+        (back.Entry, other.Entry).ShouldBe(expected: ownerFirst ? (EntryKind.Returned, EntryKind.Assigned)
+                : (EntryKind.AssignedTaken, EntryKind.Returned));
+        Own(guest: ownerFirst ? back : other).ShouldBe(expected: own);
+        StringComparer.Ordinal.Equals(x: Own(guest: ownerFirst ? other : back), y: own).ShouldBeFalse();
     }
 
     /// <summary>
@@ -119,22 +132,24 @@ public sealed class SessionReturnTests
     public void Return_SurvivorIsDead_GivesAnotherOne(bool away)
     {
         FoundationSession session = CampDefeatTests.Away();
-        _ = Enter(session: session, player: "owner");
+        string dead = Enter(session: session, player: "owner").survivor;
         if (away)
         {
             Leave(session: session, player: "owner");
         }
 
-        CampDefeatTests.Slay(session: session, victims: "survivor-02");
+        CampDefeatTests.Slay(session: session, victims: dead);
         if (!away)
         {
             session.Population.FindLivingControl(bindingId: "owner-1").ShouldBeNull();
             Leave(session: session, player: "owner");
         }
 
-        Enter(session: session, player: "owner").ShouldBe(expected: ("survivor-03", EntryKind.AssignedDead));
+        (string next, EntryKind? kind) = Enter(session: session, player: "owner");
+        kind.ShouldBe(expected: EntryKind.AssignedDead);
+        StringComparer.Ordinal.Equals(x: next, y: dead).ShouldBeFalse();
         Leave(session: session, player: "owner");
-        Enter(session: session, player: "owner").ShouldBe(expected: ("survivor-03", EntryKind.Returned));
+        Enter(session: session, player: "owner").ShouldBe(expected: (next, EntryKind.Returned));
     }
 
     /// <summary>A player who died and took over another survivor comes back to the second one.</summary>
@@ -142,9 +157,9 @@ public sealed class SessionReturnTests
     public void Return_AfterARespawn_GivesTheLastSurvivor()
     {
         FoundationSession session = CampDefeatTests.Away();
-        _ = Enter(session: session, player: "owner");
+        string dead = Enter(session: session, player: "owner").survivor;
         long epoch = session.Population.FindLease(bindingId: "owner-1").ShouldNotBeNull().Generation;
-        CampDefeatTests.Slay(session: session, victims: "survivor-02");
+        CampDefeatTests.Slay(session: session, victims: dead);
         session.Step(elapsedMilliseconds: (long)session.Definitions.RespawnDelay);
         session.RequestRespawns(requests: [new SuccessionRequest(sessionId: "combat", bindingId: "owner-1",
                 deathGeneration: epoch, sequence: 1)]).ShouldHaveSingleItem().Status.ShouldBe(
@@ -162,6 +177,7 @@ public sealed class SessionReturnTests
         _ = CampRecruitTests.Fund(session: session, amount: 40);
         CampRolesTests.Change(session: session, survivor: "survivor-02", role: "hunter", price: 15, sequence: 1)
                 .Item1.ShouldBe(expected: CampActionStatus.Accepted);
+        SurvivorsDeathTests.Remember(session: session, player: "owner", survivor: "survivor-02");
         for (int visit = 0; visit < 2; visit++)
         {
             Enter(session: session, player: "owner").survivor.ShouldBe(expected: "survivor-02");
@@ -186,15 +202,15 @@ public sealed class SessionReturnTests
     public void Return_AfterSaveAndLoad_GivesTheSameSurvivor()
     {
         FoundationSession session = CampDefeatTests.Away();
-        _ = Enter(session: session, player: "away");
-        _ = Enter(session: session, player: "present");
+        string away = Enter(session: session, player: "away").survivor;
+        string present = Enter(session: session, player: "present").survivor;
         Leave(session: session, player: "away");
-        string things = Things(session: session, survivor: "survivor-03");
+        string things = Things(session: session, survivor: present);
         FoundationSession opened = RunResumeTests.Open(session: session);
-        Enter(session: opened, player: "present").ShouldBe(expected: ("survivor-03", EntryKind.Returned));
-        Enter(session: opened, player: "away").ShouldBe(expected: ("survivor-02", EntryKind.Returned));
-        Things(session: opened, survivor: "survivor-03").ShouldBe(expected: things);
-        Enter(session: opened, player: "new").ShouldBe(expected: ("survivor-04", EntryKind.Assigned));
+        Enter(session: opened, player: "present").ShouldBe(expected: (present, EntryKind.Returned));
+        Enter(session: opened, player: "away").ShouldBe(expected: (away, EntryKind.Returned));
+        Things(session: opened, survivor: present).ShouldBe(expected: things);
+        Enter(session: opened, player: "new").kind.ShouldBe(expected: EntryKind.Assigned);
     }
 
     /// <summary>Seventy players come and go. The run knows the last 64 of them, and so does its save.</summary>
@@ -235,6 +251,8 @@ public sealed class SessionReturnTests
     public void Load_EachProfile_LearnsWhatItGot(string profile, bool hostDead, string? survivor, EntryKind kind)
     {
         FoundationSession session = CampDefeatTests.Away();
+        SurvivorsDeathTests.Remember(session: session, player: "known", survivor: "survivor-02");
+        SurvivorsDeathTests.Remember(session: session, player: "dead", survivor: "survivor-03");
         _ = Enter(session: session, player: "known");
         _ = Enter(session: session, player: "dead");
         Leave(session: session, player: "known");
@@ -441,9 +459,9 @@ public sealed class SessionReturnTests
     /// is judged. Then the rules for a player who was away hold.
     /// </summary>
     [Theory]
-    [InlineData("dead", "survivor-03", EntryKind.AssignedDead)]
+    [InlineData("dead", null, EntryKind.AssignedDead)]
     [InlineData("lost", "survivor-02", EntryKind.Returned)]
-    public void Return_NothingToKeep_FollowsTheRulesForAnAbsence(string scene, string survivor, EntryKind kind)
+    public void Return_NothingToKeep_FollowsTheRulesForAnAbsence(string scene, string? survivor, EntryKind kind)
     {
         var room = new SurvivorsPublicationTests.Room();
         _ = room.Join(sender: 2);
@@ -494,7 +512,8 @@ public sealed class SessionReturnTests
     }
 
     /// <summary>
-    /// Another player on the number of the old connection retires it as before. A player who gives up, or whose
+    /// Another player on the number of the old connection retires it as before, so the survivor is free at once for
+    /// this player, who had it at an earlier visit. A player who gives up, or whose
     /// connection is gone, before the host has judged its way back changes nothing.
     /// </summary>
     [Fact]
@@ -532,8 +551,10 @@ public sealed class SessionReturnTests
         var other = new SurvivorsPublicationTests.Room();
         _ = other.Join(sender: 2);
         other.HostPort.PeerGenerations[key: 2] = "second";
+        SurvivorsDeathTests.Remember(session: other.Host.Session.ShouldNotBeNull(), player: "stranger",
+                survivor: "survivor-02");
         FoundationCoordinator stranger = other.Knock(sender: 2, player: "stranger");
-        CheckBack(room: other, back: stranger, sender: 2, survivor: "survivor-02", kind: EntryKind.Assigned);
+        CheckBack(room: other, back: stranger, sender: 2, survivor: "survivor-02", kind: EntryKind.Returned);
         other.Host.Session.ShouldNotBeNull().Snapshot.Participants.Length.ShouldBe(expected: 2);
     }
 
@@ -832,9 +853,11 @@ public sealed class SessionReturnTests
         room.GuestPort(sender: sender).WireSent.Clear();
     }
 
-    /// <summary>Lets a returning player finish its way in, and checks what it got.</summary>
+    /// <summary>
+    /// Lets a returning player finish its way in, and checks what it got. Null is another survivor than the second.
+    /// </summary>
     private static void CheckBack(SurvivorsPublicationTests.Room room, FoundationCoordinator back, int sender,
-            string survivor, EntryKind kind)
+            string? survivor, EntryKind kind)
     {
         for (int pulse = 0; pulse < 3; pulse++)
         {
@@ -842,9 +865,11 @@ public sealed class SessionReturnTests
         }
 
         back.Ready.ShouldBeTrue();
-        (Own(guest: back), back.Entry).ShouldBe(expected: (survivor, kind));
+        string own = Own(guest: back);
+        (survivor is null && own is "survivor-02").ShouldBeFalse();
+        (own, back.Entry).ShouldBe(expected: (survivor ?? own, kind));
         room.Host.Session.ShouldNotBeNull().Population.FindLivingControl(bindingId: back.BindingId).ShouldNotBeNull()
-                .SurvivorId.ShouldBe(expected: survivor);
+                .SurvivorId.ShouldBe(expected: own);
     }
 
     private static string Repeat(string text, int count)

@@ -424,6 +424,7 @@ public sealed class CampaignFixtureTests
         (string binding, string survivor) = ("local", RunCombatFixture.Owner);
         if (who is "guest")
         {
+            SurvivorsDeathTests.Remember(session: session, player: "guest-2", survivor: "survivor-02");
             session.AddParticipant(bindingId: "guest-2", playerId: "guest-2", actorId: "actor-2", label: "Guest")
                     .ShouldBeTrue();
             session.MarkReady(bindingId: "guest-2").ShouldBeTrue();

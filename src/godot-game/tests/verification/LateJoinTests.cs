@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -26,7 +28,7 @@ public sealed class LateJoinTests
         SurvivorsPublicationTests.Room room = Camp(living: 2);
         FoundationSession session = room.Host.Session.ShouldNotBeNull();
         _ = room.Join(sender: 2);
-        FoundationCoordinator late = room.Join(sender: 3);
+        FoundationCoordinator late = room.Enter(sender: 3);
         (late.Entry, SessionEntry.Of(session: session, bindingId: late.BindingId)).ShouldBe(
                 expected: (EntryKind.Waiting, EntryKind.Waiting));
         session.Population.FindLease(bindingId: late.BindingId).ShouldBeNull();
@@ -172,7 +174,7 @@ public sealed class LateJoinTests
         session.Population.FindLivingControl(bindingId: waiting.BindingId).ShouldNotBeNull().SurvivorId.ShouldBe(
                 expected: "survivor-02");
         string? recruit = free ? Recruit(session: session) : null;
-        FoundationCoordinator back = room.Join(sender: 5, player: "guest2");
+        FoundationCoordinator back = room.Enter(sender: 5, player: "guest2");
         back.Entry.ShouldBe(expected: free ? EntryKind.AssignedTaken : EntryKind.Waiting);
         session.Population.FindLivingControl(bindingId: back.BindingId)?.SurvivorId.ShouldBe(expected: recruit);
         session.Publication.Succession.Waiting.Length.ShouldBe(expected: free ? 0 : 1);
@@ -207,12 +209,127 @@ public sealed class LateJoinTests
     }
 
     /// <summary>
-    /// Hosts a run with the rules of the game in which only the first survivors live. The host stands at the main
-    /// building, where it can buy a recruit.
+    /// Two players say hello in one update of the host. With two free survivors they get two different ones, with one
+    /// free survivor one has it and the other waits. It holds for both orders and for many runs.
     /// </summary>
-    private static SurvivorsPublicationTests.Room Camp(int living)
+    [Theory]
+    [InlineData(2, 3)]
+    [InlineData(3, 2)]
+    public void Phase09_E032_TwoJoinsInOneMoment_GetTwoSurvivors(int first, int second)
     {
-        var room = new SurvivorsPublicationTests.Room(read: SurvivorsLoadTests.Resource);
+        for (int run = 0; run < 50; run++)
+        {
+            SurvivorsPublicationTests.Room room = Meet(living: 3, senders: [first, second]);
+            FoundationSession session = room.Host.Session.ShouldNotBeNull();
+            session.Population.Leases.Select(selector: lease => lease.SurvivorId).ShouldBe(
+                    expected: ["survivor-01", "survivor-02", "survivor-03"], ignoreOrder: true);
+            new[] { first, second }.Select(selector: sender => room.Guest(sender: sender).Entry).ShouldBe(
+                    expected: [EntryKind.Assigned, EntryKind.Assigned]);
+
+            room = Meet(living: 2, senders: [first, second]);
+            session = room.Host.Session.ShouldNotBeNull();
+            (room.Guest(sender: first).Entry, room.Guest(sender: second).Entry).ShouldBe(
+                    expected: (EntryKind.Assigned, EntryKind.Waiting));
+            session.Population.Leases.Select(selector: lease => (lease.PlayerId, lease.SurvivorId)).ShouldBe(
+                    expected: [("host", "survivor-01"), ("guest" + first, "survivor-02")]);
+            session.Publication.Succession.Waiting.ShouldHaveSingleItem().BindingId.ShouldBe(
+                    expected: room.Guest(sender: second).BindingId);
+        }
+    }
+
+    /// <summary>Every free survivor can be the one, and each draw moves the saved position of the stream.</summary>
+    [Fact]
+    public void Draw_TwoHundredRuns_ChoosesEachFreeSurvivor()
+    {
+        var chosen = new HashSet<string>(comparer: StringComparer.Ordinal);
+        for (int run = 0; run < 200; run++)
+        {
+            FoundationSession session = Run(secret: "run-" + run);
+            session.Population.Candidates().Length.ShouldBe(expected: 5);
+            string survivor = Come(session: session, player: "guest", kind: EntryKind.Assigned);
+            _ = chosen.Add(item: survivor);
+            session.Publication.Succession.DrawPosition.ShouldBeGreaterThanOrEqualTo(expected: 1);
+        }
+
+        chosen.Order(comparer: StringComparer.Ordinal).ShouldBe(
+                expected: ["survivor-02", "survivor-03", "survivor-04", "survivor-05", "survivor-06"]);
+    }
+
+    /// <summary>
+    /// The same run draws the same survivors for the same players, also when it was saved and loaded between two joins.
+    /// </summary>
+    [Fact]
+    public void Draw_SameRunSavedOrNot_GivesTheSameSurvivors()
+    {
+        for (int run = 0; run < 20; run++)
+        {
+            FoundationSession one = Run(secret: "run-" + run);
+            FoundationSession two = Run(secret: "run-" + run);
+            string first = Come(session: one, player: "a", kind: EntryKind.Assigned);
+            Come(session: two, player: "a", kind: EntryKind.Assigned).ShouldBe(expected: first);
+            FoundationSession opened = RunResumeTests.Open(session: two);
+            opened.Publication.Succession.DrawPosition.ShouldBe(expected: one.Publication.Succession.DrawPosition);
+            one.RemoveParticipant(bindingId: "a").ShouldBeTrue();
+            string second = Come(session: one, player: "b", kind: EntryKind.Assigned);
+            Come(session: opened, player: "b", kind: EntryKind.Assigned).ShouldBe(expected: second);
+        }
+    }
+
+    /// <summary>Nothing is drawn when only one survivor is free, or when the player gets its own one back.</summary>
+    [Fact]
+    public void Draw_OneFreeOrTheOwnSurvivor_LeavesThePosition()
+    {
+        FoundationSession session = Camp(living: 2).Host.Session.ShouldNotBeNull();
+        Come(session: session, player: "only", kind: EntryKind.Assigned).ShouldBe(expected: "survivor-02");
+        session.Publication.Succession.DrawPosition.ShouldBe(expected: 0);
+
+        session = Run(secret: "own");
+        string own = Come(session: session, player: "guest", kind: EntryKind.Assigned);
+        long position = session.Publication.Succession.DrawPosition;
+        session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
+        session.Population.Candidates().Length.ShouldBe(expected: 5);
+        session.AddParticipant(bindingId: "again", playerId: "guest", actorId: "again", label: "guest").ShouldBeTrue();
+        session.Population.FindLease(bindingId: "again").ShouldNotBeNull().SurvivorId.ShouldBe(expected: own);
+        session.Publication.Succession.DrawPosition.ShouldBe(expected: position);
+    }
+
+    /// <summary>
+    /// A join moves only its own stream. A run in which somebody came and went finds the same loot and wildlife and
+    /// plans the same waves as a run that stayed alone.
+    /// </summary>
+    [Fact]
+    public void Draw_AJoin_MovesNoOtherStream()
+    {
+        FoundationSession alone = Run(secret: "streams");
+        FoundationSession visited = Run(secret: "streams");
+        _ = Come(session: visited, player: "guest", kind: EntryKind.Assigned);
+        visited.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
+        visited.Publication.Succession.DrawPosition.ShouldBeGreaterThan(expected: 0);
+        alone.Publication.Succession.DrawPosition.ShouldBe(expected: 0);
+        foreach (FoundationSession session in new[] { alone, visited })
+        {
+            for (int step = 0; step < 130; step++)
+            {
+                session.Step(elapsedMilliseconds: 10_000);
+            }
+        }
+
+        RunPublication late = alone.Publication;
+        (late.Camp.Clock.Day, late.Camp.Resources.WildlifeDraw > 0, late.Campaign.NextTrigger > 0).ShouldBe(
+                expected: (2, true, true));
+        World(session: visited).ShouldBe(expected: World(session: alone));
+    }
+
+    /// <summary>The parts of a saved run that hold the world.</summary>
+    private static readonly string[] _parts = ["World", "Inventory", "Combat", "Loot", "Camp", "Campaign"];
+
+    /// <summary>
+    /// Hosts a run in which only the first survivors live. The host stands at the main building, where it can buy a
+    /// recruit. The rules are those of the game, or the small ones of the tests, which are ready much sooner.
+    /// </summary>
+    private static SurvivorsPublicationTests.Room Camp(int living, bool small = false)
+    {
+        var room = new SurvivorsPublicationTests.Room(read: small ? null : SurvivorsLoadTests.Resource);
         FoundationSession session = room.Host.Session.ShouldNotBeNull();
         CampDefeatTests.Slay(session: session, victims: [.. session.Population.Ordinary().Skip(count: living).Select(
                 selector: survivor => survivor.Id)]);
@@ -236,6 +353,51 @@ public sealed class LateJoinTests
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
         return session.Population.Survivors.Select(selector: survivor => survivor.Id).Except(second: before,
                 comparer: StringComparer.Ordinal).ShouldHaveSingleItem();
+    }
+
+    /// <summary>Starts a run with the rules of the game. The same secret gives the same run.</summary>
+    private static FoundationSession Run(string secret)
+    {
+        return FoundationSession.CreateFromResources(sessionId: "late", playerId: "host", actorId: "actor",
+                secret: secret, read: SurvivorsLoadTests.Resource);
+    }
+
+    /// <summary>
+    /// Lets a player in under its own name, without a link that a test gave it, and gives the survivor it got.
+    /// </summary>
+    private static string Come(FoundationSession session, string player, EntryKind kind)
+    {
+        session.AddParticipant(bindingId: player, playerId: player, actorId: player + "-actor", label: player)
+                .ShouldBeTrue();
+        session.MarkReady(bindingId: player).ShouldBeTrue();
+        SessionEntry.Of(session: session, bindingId: player).ShouldBe(expected: kind);
+        return session.Population.FindLivingControl(bindingId: player).ShouldNotBeNull().SurvivorId;
+    }
+
+    /// <summary>Hosts a run in which the first messages of all senders arrive for one update of the host.</summary>
+    private static SurvivorsPublicationTests.Room Meet(int living, int[] senders)
+    {
+        SurvivorsPublicationTests.Room room = Camp(living: living, small: true);
+        foreach (int sender in senders)
+        {
+            room.Knock(sender: sender).Update(elapsedMilliseconds: 0);
+            room.HostPort.Raw(sender: sender, payload: room.GuestPort(sender: sender).WireSent.ShouldHaveSingleItem()
+                    .Payload);
+            room.GuestPort(sender: sender).WireSent.Clear();
+        }
+
+        room.Host.Update(elapsedMilliseconds: 0);
+        room.Host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1 + senders.Length);
+        Pulse(room: room, senders: senders);
+        return room;
+    }
+
+    /// <summary>Gives all that belongs to the world of a run, without its players.</summary>
+    private static string World(FoundationSession session)
+    {
+        JsonObject run = JsonNode.Parse(utf8Json: session.CaptureRunSnapshot()).ShouldNotBeNull().AsObject();
+        return string.Join(separator: "\n", values: _parts.Select(
+                selector: part => run[part].ShouldNotBeNull().ToJsonString()));
     }
 
     /// <summary>Lets messages go to and fro until each named guest has the present state.</summary>

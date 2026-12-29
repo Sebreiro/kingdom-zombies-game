@@ -704,6 +704,7 @@ public sealed class CampReservesTests
     /// <summary>Admits a ready guest, which leases the ordinally first free survivor; returns its controller.</summary>
     internal static ItemActionController Join(FoundationSession session)
     {
+        SurvivorsDeathTests.Remember(session: session, player: "guest-player");
         session.AddParticipant(bindingId: "guest", playerId: "guest-player", actorId: "guest-actor", label: "guest")
                 .ShouldBeTrue();
         session.MarkReady(bindingId: "guest").ShouldBeTrue();

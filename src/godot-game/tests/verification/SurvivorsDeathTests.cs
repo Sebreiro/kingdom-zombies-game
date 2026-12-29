@@ -209,8 +209,23 @@ public sealed class SurvivorsDeathTests
         return session.UnderInventoryAuthority(action: current => current?.Loot).ShouldNotBeNull();
     }
 
+    /// <summary>
+    /// Lets the run remember a survivor for a player that it does not know yet, by default the first free one. The
+    /// player then gets exactly this one when it joins, as after an earlier visit. A test of the draw, or of the kind
+    /// of an entry, must not use it.
+    /// </summary>
+    internal static void Remember(FoundationSession session, string player, string? survivor = null)
+    {
+        if (session.Persistence.Links.Find(player: player) is null
+                && (survivor ?? session.Population.Candidates().FirstOrDefault()?.Id) is { } wanted)
+        {
+            session.Persistence.Links = session.Persistence.Links.With(player: player, survivor: wanted);
+        }
+    }
+
     internal static ItemActionController Join(FoundationSession session, string binding = "guest")
     {
+        Remember(session: session, player: binding + "-player");
         session.AddParticipant(bindingId: binding, playerId: binding + "-player", actorId: binding + "-actor",
                 label: binding).ShouldBeTrue();
         session.MarkReady(bindingId: binding).ShouldBeTrue();

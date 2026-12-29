@@ -68,7 +68,6 @@ internal static class RunSuccession
         }
 
         ImmutableArray<SuccessionWait>.Builder waiting = ImmutableArray.CreateBuilder<SuccessionWait>();
-        IRandomInput? random = null;
         foreach (SuccessionWait ticket in state.Waiting.OrderBy(keySelector: ticket => (ticket.At, ticket.Slot)))
         {
             if (Claim(participants: participants, loot: loot, ticket: ticket) is not var (participant, retired)
@@ -85,15 +84,40 @@ internal static class RunSuccession
                 continue;
             }
 
-            RunSurvivor chosen = Choose(candidates: candidates, state: state, random: ref random);
+            (RunSurvivor chosen, state) = Draw(candidates: candidates, state: state);
             population = population.AssignSuccessor(retired: retired, successor: chosen);
             participants = participants.Replace(oldValue: participant, newValue: participant.FollowControl(
                     survivor: chosen));
         }
 
-        return new SuccessionFrame(population: population, participants: participants, state: new SuccessionState(
-                waiting: waiting.ToImmutable(), seed: state.Seed, drawPosition: random?.DrawPosition
-                        ?? state.DrawPosition));
+        return new SuccessionFrame(population: population, participants: participants,
+                state: state.WithWaiting(waiting: waiting.ToImmutable()));
+    }
+
+    /// <summary>
+    /// Chooses one of the free survivors with the saved stream, and gives the stream behind the draw. The caller
+    /// publishes it with the choice. One survivor needs no draw. When the stream is used up it is the first one, so no
+    /// guest can stop the run by coming and going.
+    /// </summary>
+    internal static (RunSurvivor chosen, SuccessionState state) Draw(ImmutableArray<RunSurvivor> candidates,
+            SuccessionState state)
+    {
+        if (candidates.Length == 1 || state.DrawPosition >= ReplayRandom.MaxDrawPosition)
+        {
+            return (candidates[0], state);
+        }
+
+        var random = new ReplayRandom(seed: state.Seed, runtimeContract: ReplayRandom.PinnedRuntimeContract,
+                drawPosition: state.DrawPosition);
+        long limit = long.MaxValue - long.MaxValue % candidates.Length;
+        long draw;
+        do
+        {
+            draw = random.Draw();
+        }
+        while (draw >= limit);
+        return (candidates[(int)(draw % candidates.Length)], new SuccessionState(waiting: state.Waiting,
+                seed: state.Seed, drawPosition: random.DrawPosition));
     }
 
     /// <summary>Gets the last death of a survivor under the control of a binding, or null.</summary>
@@ -249,26 +273,6 @@ internal static class RunSuccession
 
         return opensAt is null ? SuccessionStatus.StaleDeath : current.ElapsedMilliseconds < opensAt
                 ? SuccessionStatus.Early : SuccessionStatus.Ready;
-    }
-
-    private static RunSurvivor Choose(ImmutableArray<RunSurvivor> candidates,
-            SuccessionState state, ref IRandomInput? random)
-    {
-        if (candidates.Length == 1)
-        {
-            return candidates[0];
-        }
-
-        random ??= new ReplayRandom(seed: state.Seed, runtimeContract: ReplayRandom.PinnedRuntimeContract,
-                drawPosition: state.DrawPosition);
-        long limit = long.MaxValue - long.MaxValue % candidates.Length;
-        long draw;
-        do
-        {
-            draw = random.Draw();
-        }
-        while (draw >= limit);
-        return candidates[(int)(draw % candidates.Length)];
     }
 
     private static ImmutableArray<SuccessionTeammate> Teammates(RunPublication current, string binding)

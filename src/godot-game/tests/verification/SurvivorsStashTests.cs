@@ -65,6 +65,7 @@ public sealed class SurvivorsStashTests
     public async Task Phase06_E072_CompetingDepositsShareOneNewPage()
     {
         FoundationSession session = Start(stacks: [Stack(id: "IT-01", quantity: 500, count: 16)]);
+        SurvivorsDeathTests.Remember(session: session, player: "guest-player", survivor: "survivor-02");
         session.AddParticipant(bindingId: "guest", playerId: "guest-player", actorId: "guest-actor", label: "Guest")
                 .ShouldBeTrue();
         session.MarkReady(bindingId: "guest").ShouldBeTrue();

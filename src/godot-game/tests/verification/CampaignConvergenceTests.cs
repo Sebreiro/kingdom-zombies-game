@@ -87,6 +87,7 @@ public sealed class CampaignConvergenceTests
                 .Select(selector: number => ("seat-" + number, "player-" + number))];
         foreach ((string binding, string player) in players[1..])
         {
+            SurvivorsDeathTests.Remember(session: run, player: player);
             run.AddParticipant(bindingId: binding, playerId: player, actorId: "actor-" + player, label: "Guest")
                     .ShouldBeTrue();
             run.MarkReady(bindingId: binding).ShouldBeTrue();
@@ -691,6 +692,7 @@ public sealed class CampaignConvergenceTests
                     nowMilliseconds: () => 0))];
             foreach (FoundationCoordinator guest in Guests)
             {
+                SurvivorsDeathTests.Remember(session: Run, player: guest.PlayerId);
                 guest.Join(address: "test-local", port: 24680);
                 for (int pulse = 0; pulse < 3 && !guest.Ready; pulse++)
                 {

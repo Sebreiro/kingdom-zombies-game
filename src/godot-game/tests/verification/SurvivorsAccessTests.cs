@@ -296,6 +296,7 @@ public sealed class SurvivorsAccessTests
 
     private static void ReserveGuest(FoundationSession session)
     {
+        SurvivorsDeathTests.Remember(session: session, player: "guest-player", survivor: "survivor-02");
         session.AddParticipant(bindingId: "guest", playerId: "guest-player", actorId: "guest-actor", label: "Guest")
                 .ShouldBeTrue();
     }

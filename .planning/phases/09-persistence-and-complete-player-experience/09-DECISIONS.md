@@ -585,3 +585,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** swallow the error and end the run; let the saves and the way out run and pass the error on as before
 - **Chosen:** the saves and the way out run in each frame, also after an error in the step, and the error still reaches the log and the tests. The player can always leave. No new text is needed.
 - **Follow-up:** none
+
+## U-68: The play of three days gives its guests the first free survivor again
+
+- **Step:** execute 09-14
+- **Kind:** failure
+- **Question or problem:** `SavedDaysTests` fails since `e1c79e0a` of 09-13, and nobody ran it after that commit. Its script opens a save at each dusk and dawn and lets the guests join again. It counted on the first free survivor for each of them. Since 09-13 a guest gets its own survivor back, here a warrior of the third night. The camp is then weaker, and the host dies 4 seconds before the script needs it alive.
+- **Options:** change the run; other times in the script; let the run remember the first free survivor before each join
+- **Chosen:** the last one. The run does what R14 wants, so the script was out of date and not the game. A play of the older commits showed it: `3819d678` passes, `e1c79e0a` fails, and the survivors of this play are the same with and without the draw of this plan. No check and no limit of the test changed. `SessionReturnTests` proves the return to the own survivor.
+- **Follow-up:** none

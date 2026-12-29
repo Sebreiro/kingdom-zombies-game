@@ -219,11 +219,20 @@ internal sealed class SavedDaysRun
         }
     }
 
+    /// <summary>
+    /// Lets a guest in, always with the first free survivor. A run gives a player its own survivor back or draws one,
+    /// so the script makes the run remember the wanted one before. Else the third night kills the host too early.
+    /// </summary>
     private void Join(string player)
     {
         _joins++;
         string binding = FormattableString.Invariant(formattable: $"{player}.{_joins}");
         _bindings[key: player] = binding;
+        if (_session.Population.Candidates().FirstOrDefault() is { } free)
+        {
+            _session.Persistence.Links = _session.Persistence.Links.With(player: player, survivor: free.Id);
+        }
+
         _session.AddParticipant(bindingId: binding, playerId: player, actorId: binding + ".actor", label: player)
                 .ShouldBeTrue();
         _session.MarkReady(bindingId: binding).ShouldBeTrue();

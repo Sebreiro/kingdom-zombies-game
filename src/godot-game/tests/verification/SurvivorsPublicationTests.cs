@@ -1022,8 +1022,19 @@ public sealed class SurvivorsPublicationTests
         internal List<(int Peer, byte[] Payload, bool Reliable)> History { get; } = [];
         internal long Time { get; set; }
 
-        /// <summary>Lets a player join, whose own name is the one of the sender without another.</summary>
+        /// <summary>
+        /// Lets a player join, whose own name is the one of the sender without another. A player whom the run does not
+        /// know gets the first free survivor.
+        /// </summary>
         internal FoundationCoordinator Join(int sender, string? player = null)
+        {
+            player ??= "guest" + sender;
+            SurvivorsDeathTests.Remember(session: Host.Session.ShouldNotBeNull(), player: player);
+            return Enter(sender: sender, player: player);
+        }
+
+        /// <summary>Lets a player join without a link that a test made, so the run itself decides.</summary>
+        internal FoundationCoordinator Enter(int sender, string? player = null)
         {
             FoundationCoordinator guest = Knock(sender: sender, player: player);
             for (int pulse = 0; pulse < 3; pulse++)

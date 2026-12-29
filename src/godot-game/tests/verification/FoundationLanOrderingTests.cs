@@ -85,7 +85,8 @@ public sealed class FoundationLanOrderingTests
                 game: new FoundationRunFrame
                 {
                     Action = "move",
-                    Survivor = "survivor-02",
+                    Survivor = host.Session.ShouldNotBeNull().Population.FindLease(bindingId: baseline.BindingId)
+                            .ShouldNotBeNull().SurvivorId,
                     Epoch = 2,
                     Body = JsonSerializer.SerializeToElement(value:
                             new { Direction = 1, Sprint = false, Jump = false }),

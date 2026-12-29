@@ -19,7 +19,7 @@ internal sealed record SessionSeat
     internal required EntryKind Kind { get; init; }
 
     /// <summary>
-    /// Decides the place of a new player. The survivor that the run remembers for it comes first, then another free
+    /// Decides the place of a new player. The survivor that the run remembers for it comes first, then a drawn free
     /// one. When nobody is free the player stands at the main building and waits. Null means that the binding cannot be
     /// used.
     /// </summary>
@@ -40,14 +40,16 @@ internal sealed record SessionSeat
                             elapsedMilliseconds: 0));
         }
 
+        (RunSurvivor chosen, SuccessionState succession) = free.FirstOrDefault(predicate: survivor =>
+                StringComparer.Ordinal.Equals(x: survivor.Id, y: known)) is { } own ? (own, current.Succession)
+                : RunSuccession.Draw(candidates: free, state: current.Succession);
         RunPopulation? population = current.Population.Reserve(sessionId: sessionId, playerId: playerId,
-                bindingId: bindingId, slot: slot, survivorId: known);
+                bindingId: bindingId, slot: slot, survivorId: chosen.Id);
         return population?.Leases[^1] is not { } lease ? null : new SessionSeat
         {
-            Participant = Of(lease: lease, survivor: population.ForLease(lease: lease), actorId: actorId,
-                    label: label),
+            Participant = Of(lease: lease, survivor: chosen, actorId: actorId, label: label),
             Population = population,
-            Succession = current.Succession,
+            Succession = succession,
             Kind = Judge(population: current.Population, known: known, given: lease.SurvivorId),
         };
     }

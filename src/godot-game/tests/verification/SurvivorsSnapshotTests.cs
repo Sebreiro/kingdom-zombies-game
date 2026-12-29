@@ -490,6 +490,9 @@ public sealed class SurvivorsSnapshotTests
         return new SuccessionRequest(sessionId: "combat", bindingId: binding, deathGeneration: epoch, sequence: 1);
     }
 
+    /// <summary>
+    /// Turns the rows around whose order means nothing. The links keep theirs: it says which player came last.
+    /// </summary>
     private static byte[] Shuffle(byte[] data)
     {
         JsonObject root = JsonNode.Parse(utf8Json: data).ShouldNotBeNull().AsObject();
@@ -497,8 +500,8 @@ public sealed class SurvivorsSnapshotTests
                 Member(root: root, key: "Population"), Member(root: root, key: "Loot"),
                 Member(root: root, key: "Succession") })
         {
-            foreach (JsonArray rows in parent.AsObject().Select(selector: property => property.Value)
-                    .OfType<JsonArray>())
+            foreach (JsonArray rows in parent.AsObject().Where(predicate: property => property.Key is not "Links")
+                    .Select(selector: property => property.Value).OfType<JsonArray>())
             {
                 JsonNode?[] reverse = [.. rows.Reverse().Select(selector: row => row?.DeepClone())];
                 rows.Clear();
