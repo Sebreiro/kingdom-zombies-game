@@ -99,7 +99,8 @@ function validateDocument(file,data,definition,refs){
 // again. A path has slashes between its names and a * for each row of a list. The members of a removed field are not listed.
 const RETIRED_FIELDS={
  run:['activeZombieCap','playerLimit','defaultMap','livingPortals','outcomes','succession/reconnectPreviousPriority'],
- time:['regularWavesPerLivingPortalPerNight']};
+ time:['regularWavesPerLivingPortalPerNight'],
+ survivors:['controls','foodRecoveryTiming','appearance/bodyIds','appearance/crown','appearance/pack']};
 function isRetired(name,p){return (RETIRED_FIELDS[name]??[]).some(key=>new RegExp('^/'+key.replaceAll('*','\\d+')+'$').test(p));}
 // The path of the first retired member at this place or below it.
 function retiredIn(name,value,p){if(isRetired(name,p))return p;if(value===null||typeof value!=='object')return undefined;
@@ -168,13 +169,8 @@ function foundationSource(docs,text){const {run:r,time:t,survivors:s}=docs,obser
  ['survivors','/load/severeJumpAllowed',s.load.severeJumpAllowed,false,'4.1','No sprint or jump'],
  ['survivors','/load/walkingAlwaysAllowed',s.load.walkingAlwaysAllowed,true,'4.1','Extremely heavy characters can still walk.'],
  ['survivors','/load/countNestedAndEquippedExactlyOnce',s.load.countNestedAndEquippedExactlyOnce,true,'4.1','Weight includes equipped items and every nested item exactly once.'],
- ['survivors','/safeRest',s.safeRest,{insideCamp:true,sprinting:false,jumping:false,attacking:false,ordinaryWalkingAllowed:true},'4.1','Inside camp, no enemy within 12 u, and not sprinting, jumping, or attacking; ordinary walking is allowed'],
- ['survivors','/controls/scope',s.controls.scope,'local-preferences','13.2','saved locally.'],
- ['survivors','/controls/remappable',s.controls.remappable,true,'13.2','All gameplay bindings must be remappable'],
- ['survivors','/controls/resetToDefaults',s.controls.resetToDefaults,true,'13.2','provide reset-to-default.']];
+ ['survivors','/safeRest',s.safeRest,{insideCamp:true,sprinting:false,jumping:false,attacking:false,ordinaryWalkingAllowed:true},'4.1','Inside camp, no enemy within 12 u, and not sprinting, jumping, or attacking; ordinary walking is allowed']];
  for(const args of policies)policy(...args);
- const bindings=[['moveLeft','Move',['A','Left']],['moveRight','Move',['D','Right']],['sprint','Sprint','Shift'],['jump','Jump','Space'],['attack','Attack / manually fire bow','MouseLeft'],['aim','Aim bow','mouse-position'],['interact','Interact with nearby target','E'],['inventory','Own inventory','I'],['rotate','Rotate a dragged item','R'],['quickTransfer','Quick transfer between open inventories','Ctrl+click'],['splitStack','Split a stack','Shift+drag-choose-quantity'],['quickFood','Use quick-slot food',['1','2','3','4']],['map','Expand/minimize map view','M'],['closePanelOrMenu','Close panel / in-run menu','Escape']];
- for(const [key,label,value]of bindings){const sourceDefault=row(text,'13.2',label)[1];if(key==='map')need(sourceDefault===value,'SOURCE_MAP_KEY',sourceDefault);exact('survivors','/controls/'+key,s.controls[key],value,'13.2 '+label+' = '+sourceDefault);}
  const proofs=[['2.1','Starting players do not add survivors or duplicate supplies.'],['2.1','Purchased recruits do not replenish the initial stash.'],['3.2','The world never pauses during active play'],['3.2','Opening grace never suppresses provoked defenders or retaliation.'],['4.1','walking never requires stamina.'],['4.1','Stamina can recover outside camp and during fights'],['4.1','Extremely heavy characters can still walk.']];
  for(const [id,quote]of proofs)need(section(text,id).includes(quote),'SOURCE_POLICY',quote);
  return observations;
@@ -193,9 +189,7 @@ async function foundation(context){const before=inputs(FOUNDATION,'fields-founda
  bad('zero-duration','/daylightSeconds',0,'BOUNDS');bad('negative-duration','/nightSeconds',-1,'BOUNDS');bad('wrong-type','/nightSeconds','300','TYPE');bad('nonfinite','/nightSeconds',Infinity,'FINITE');bad('fractional-grace','/openingWaveFreeDays',1.5,'INTEGER');bad('unknown-field','/hiddenDefault',1,'UNKNOWN_FIELD');
  const missing=structuredClone(docs);delete missing.survivors.maximumHealth;negative(controls,'missing-health',BASE+'config/survivors.json','/maximumHealth','MISSING_FIELD',()=>validateSet(missing,schema,refs));
  const ref=structuredClone(docs);ref.run.startingOutfit[0]='it-11';negative(controls,'ordinal-item-id',BASE+'config/run.json','/startingOutfit/0','ITEM_REFERENCE',()=>validateSet(ref,schema,refs));
- const body=structuredClone(docs);body.survivors.appearance.bodyIds[0]='CH-99';negative(controls,'unknown-body',BASE+'config/survivors.json','/appearance/bodyIds/0','BODY_REFERENCE',()=>validateSet(body,schema,refs));
  negative(controls,'more-players-than-survivors',BASE+'config/run.json','/startingSurvivors','POPULATION_RELATIONSHIP',()=>validateFoundation(docs,{...refs,participants:docs.run.startingSurvivors+1}));
- const resource=structuredClone(docs);resource.survivors.appearance.pack='../outside.json';negative(controls,'unsafe-resource',BASE+'config/survivors.json','/appearance/pack','RESOURCE_REFERENCE',()=>validateSet(resource,schema,refs));
  for(const [name,edit,domain,p,reason]of [
   ['reversed-load',x=>{x.survivors.load.severeKilograms=10;},'survivors','/load','LOAD_RELATIONSHIP'],
   ['invalid-cap',x=>{x.run.recruitedSurvivorCap=2;},'run','/startingSurvivors','POPULATION_RELATIONSHIP'],

@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Saves;
@@ -22,20 +23,28 @@ namespace KingdomZombies.Verification.Tests;
 public sealed class ConfigurationFieldTests
 {
     /// <summary>Gets the name of each file whose fields are checked.</summary>
-    public static TheoryData<string> Files => ["run.json"];
+    public static TheoryData<string> Files =>
+    [
+        "run.json", "time.json", "survivors.json",
+    ];
 
     /// <summary>
-    /// Each field is read. An object in its place is refused, or another value of the same kind gives another result.
-    /// There is no list of exceptions.
+    /// Each field is read. An object in its place is refused, or another value of the same kind gives another result,
+    /// or a text of the game has its words from the field. The rows of a list count as one field, but a text and a
+    /// number in the same place are two. There is no list of exceptions.
     /// </summary>
     [Theory]
     [MemberData(memberName: nameof(Files))]
     public void Fields_EachHasAnEffect(string file)
     {
         string json = Shipped(file: file);
-        string[] unread = [.. ConfigurationMutation.Fields(json: json).Where(predicate: field =>
-                field is not "id" and not "version" && !HasEffect(file: file, json: json, field: field))
-                .Order(comparer: StringComparer.Ordinal)];
+        var values = new Dictionary<string, JsonNode?>(comparer: StringComparer.Ordinal);
+        Collect(node: Node(json: json), path: "", values: values);
+        string[] unread = [.. values.Where(predicate: pair => pair.Key is not "" and not "/id" and not "/version")
+                .GroupBy(keySelector: Place, comparer: StringComparer.Ordinal).SelectMany(selector: Kinds)
+                .Where(predicate: rows => !rows.Any(predicate: row =>
+                        HasEffect(file: file, json: json, path: row.Key, value: row.Value)))
+                .Select(selector: rows => rows.First().Key).Order(comparer: StringComparer.Ordinal)];
         unread.ShouldBeEmpty(customMessage: string.Join(separator: '\n', values: unread));
     }
 
@@ -88,6 +97,7 @@ public sealed class ConfigurationFieldTests
     }
 
     private const string Folder = "content/config/";
+    private const string Source = "src/godot-game/";
     private static readonly Lazy<ImmutableArray<string>> _loaded = new(valueFactory: () =>
             ConfigurationMutation.Show(definitions: RunDefinitions.Default));
     private static readonly Lazy<ImmutableArray<JsonNode>> _documentation = new(valueFactory: () =>
@@ -95,6 +105,16 @@ public sealed class ConfigurationFieldTests
                     path2: "src/godot-game/game/content/schema"), searchPattern: "fields-*.json").SelectMany(
                             selector: path => Node(json: File.ReadAllText(path: path))["files"].ShouldNotBeNull()
                                     .AsArray().Select(selector: row => row.ShouldNotBeNull()))]);
+
+    /// <summary>The words of each text of the game, by the file and the field that they come from.</summary>
+    private static readonly Lazy<ILookup<string, string>> _texts = new(valueFactory: () => Node(json: File.ReadAllText(
+            path: Path.Combine(path1: ProofProtocol.Root, path2: "src/godot-game/game/content/text/en.json")))["rows"]
+            .ShouldNotBeNull().AsArray().Select(selector: row => row.ShouldNotBeNull()).SelectMany(selector: row =>
+                    row["sources"].ShouldNotBeNull().AsArray().Select(selector: source => source.ShouldNotBeNull())
+                            .Select(selector: source => (from: Text(entry: source, name: "file")[Source.Length..]
+                                    + Text(entry: source, name: "path"), text: Text(entry: row, name: "text"))))
+            .ToLookup(keySelector: pair => pair.from, elementSelector: pair => pair.text,
+                    comparer: StringComparer.Ordinal));
 
     /// <summary>Lets a player join with a new connection for each load.</summary>
     private static bool Joins(FoundationSession session, string player, int load)
@@ -104,15 +124,33 @@ public sealed class ConfigurationFieldTests
                 label: player);
     }
 
+    /// <summary>Gets the path with a star for each row.</summary>
+    private static string Place(KeyValuePair<string, JsonNode?> pair)
+    {
+        return string.Join(separator: '/', values: pair.Key.Split(separator: '/').Select(selector: step =>
+                step.Length > 0 && step.All(predicate: char.IsAsciiDigit) ? "*" : step));
+    }
+
+    /// <summary>Splits the rows of one field by their kind of value. A row without a value needs another row.</summary>
+    private static IEnumerable<IGrouping<JsonValueKind?, KeyValuePair<string, JsonNode?>>> Kinds(
+            IGrouping<string, KeyValuePair<string, JsonNode?>> rows)
+    {
+        bool empty = rows.All(predicate: row => row.Value is null);
+        return rows.Where(predicate: row => empty || row.Value is not null).GroupBy(keySelector: row =>
+                row.Value?.GetValueKind());
+    }
+
     /// <summary>
     /// Says whether another value at this place is refused or gives another result, first an object and then a value of
-    /// the same kind.
+    /// the same kind, or whether a text of the game comes from it.
     /// </summary>
-    private static bool HasEffect(string file, string json, string field)
+    private static bool HasEffect(string file, string json, string path, JsonNode? value)
     {
-        return new[] { "{}", Other(file: file, field: field, value: ConfigurationMutation.At(json: json,
-                path: field)) }.Any(predicate: raw => ChangesTheRun(file: file, json: ConfigurationMutation.With(
-                        json: json, path: field, raw: raw)));
+        string field = path[1..].Replace(oldChar: '/', newChar: '.');
+        return new[] { "{}", Other(file: file, path: path, value: value?.DeepClone()) }.Any(predicate: raw =>
+                ChangesTheRun(file: file, json: ConfigurationMutation.With(json: json, path: field, raw: raw)))
+                || value is JsonValue && _texts.Value[key: Folder + file + path].Contains(value: value.ToString(),
+                        comparer: StringComparer.Ordinal);
     }
 
     private static bool ChangesTheRun(string file, string json)
@@ -132,7 +170,7 @@ public sealed class ConfigurationFieldTests
     /// Gets another value of the same kind, written as JSON: a number at the other end of its documented range, the
     /// other flag, another name, or a list with one row less.
     /// </summary>
-    private static string Other(string file, string field, JsonNode? value)
+    private static string Other(string file, string path, JsonNode? value)
     {
         if (value is JsonArray { Count: > 0 } rows)
         {
@@ -156,7 +194,7 @@ public sealed class ConfigurationFieldTests
         }
 
         JsonNode? allowed = Entries(file: file).FirstOrDefault(predicate: entry => StringComparer.Ordinal.Equals(
-                x: Text(entry: entry, name: "path"), y: "/" + field.Replace(oldChar: '.', newChar: '/')))?["allowed"];
+                x: Text(entry: entry, name: "path"), y: path))?["allowed"];
         decimal maximum = allowed?["maximum"]?.GetValue<decimal>() ?? number + 1;
         return (maximum != number ? maximum : allowed?["minimum"]?.GetValue<decimal>() ?? number - 1).ToString(
                 provider: CultureInfo.InvariantCulture);

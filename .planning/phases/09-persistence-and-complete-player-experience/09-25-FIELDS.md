@@ -18,6 +18,7 @@ This page is the list that U-06 asks for, and the handover between the two agent
 | File | Before | After |
 | --- | --- | --- |
 | `run.json` | 247 | 236 |
+| `survivors.json` | 77 | 46 |
 
 ## Each field that nothing read
 
@@ -30,3 +31,7 @@ The effect test found these. The cases are those of U-06: **rule** is a sentence
 | `run.json` | `livingPortals` | one value | removed. The portals stand in `map-sites.json` |
 | `run.json` | `outcomes` | rule | removed, six members |
 | `run.json` | `succession.reconnectPreviousPriority` | rule | removed |
+| `survivors.json` | `controls` | copy | removed, 15 members. The shipped buttons stand in `local-preferences.json`. The check of the map key compares that file with section 13.2 now |
+| `survivors.json` | `foodRecoveryTiming` | rule | removed |
+| `survivors.json` | `appearance.pack`, `appearance.bodyIds` | art | removed. The game takes the bodies from its rig |
+| `survivors.json` | `appearance.crown` | rule | removed |

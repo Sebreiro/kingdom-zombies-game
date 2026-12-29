@@ -20,12 +20,10 @@
   "safeEnemyDistanceUnits": 12,
   "refugeDistanceUnits": 12,
   "foodCooldownSeconds": 2,
-  "foodRecoveryTiming": "immediate-clamped-to-maxima",
   "safeRest": {"insideCamp": true, "sprinting": false, "jumping": false, "attacking": false, "ordinaryWalkingAllowed": true},
   "staminaRecoveryDuringCombat": true,
   "spendingRestartsRegenerationDelay": true,
   "requireSufficientStamina": true,
   "load": {"softKilograms": 20, "severeKilograms": 35, "minimumSpeedMultiplier": 0.55, "maximumActionCostMultiplier": 1.5, "curve": "linear-between-thresholds-clamped", "severeSprintAllowed": false, "severeJumpAllowed": false, "walkingAlwaysAllowed": true, "countNestedAndEquippedExactlyOnce": true},
-  "appearance": {"pack": "content/packs/bodies-a.json", "bodyIds": ["CH-01"], "outfitRefs": ["IT-11", "IT-12", "IT-17"], "crown": "cosmetic-control-marker"},
-  "controls": {"moveLeft": ["A", "Left"], "moveRight": ["D", "Right"], "sprint": "Shift", "jump": "Space", "attack": "MouseLeft", "aim": "mouse-position", "interact": "E", "inventory": "I", "rotate": "R", "quickTransfer": "Ctrl+click", "splitStack": "Shift+drag-choose-quantity", "quickFood": ["1", "2", "3", "4"], "map": "M", "closePanelOrMenu": "Escape", "scope": "local-preferences", "remappable": true, "resetToDefaults": true}
+  "appearance": {"outfitRefs": ["IT-11", "IT-12", "IT-17"]}
 }
