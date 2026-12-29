@@ -135,7 +135,7 @@ public sealed class RunDocuments
 | Point | Rule |
 | --- | --- |
 | Content | The raw bytes, not parsed values. `Read`, `With` and `WithRules` run all checks of `RunDefinitions.Load`, so a wrong set never exists as an object |
-| Errors | `InvalidDataException` with the present message prefix. From 10 on it is `DefinitionFault` |
+| Errors | `InvalidDataException` with the present message prefix. From 10 on it carries a `DefinitionFault`, see 2.4 |
 | `read` result | `null` means the file is missing. An empty array means an empty file. A file above the limit gives an array of `limit + 1` bytes. `F/RootResources.cs` drops all three cases today; 10 changes it |
 | 17th file | `RunDefinitions.DocumentPaths` gets `session-save.json` as the last entry, and `RunDefinitions.Load` keeps the parsed `Session`. So `RequiredRunResources`, `RootResources` and all test readers follow without a change. The embedded list in `core/KingdomZombies.Core.csproj` gets the file too |
 | On the session | New property `public RunDocuments Documents` on `FoundationSession`. The internal constructor gets one optional parameter `RunDocuments? documents = null`; without it the embedded files count |
@@ -204,7 +204,11 @@ public enum RunSetting { StartNight, DayLength, NightLength, StageDays, NightWav
 
 ### 2.4 Errors with four parts: `DefinitionFault` (contract, owner 10)
 
-`core/content/DefinitionFault.cs`: `public sealed class DefinitionFault : InvalidDataException`.
+`System.IO.InvalidDataException` is sealed, so no type of ours can derive from it (U-23). The readers go on throwing `InvalidDataException` with the present message, and every present catch and test stays as it is. The parts travel inside:
+
+- `core/content/DefinitionFault.cs`: `public sealed record DefinitionFault`, a plain value and no exception. `public static DefinitionFault? Of(Exception? error)` finds it in an exception or in its inner ones, or gives null.
+- `core/content/DefinitionCause.cs`: `internal sealed class DefinitionCause : Exception` holds the fault. It is the inner exception of the `InvalidDataException`; the first error is the inner exception of the cause.
+- The game assembly makes the few errors that it finds itself through the public constructor of `DefinitionFault`, and an error to throw through one public method of 10.
 
 | Member | Meaning |
 | --- | --- |
@@ -213,7 +217,8 @@ public enum RunSetting { StartNight, DayLength, NightLength, StageDays, NightWav
 | `string? Value` | The value as text, `null` when missing |
 | `DefinitionReason Reason` | Own enum `DefinitionReason`, one value for each `config.reason.*` key: `WholeRange`, `Range`, `Step`, `Empty`, `Number`, `NameEmpty`, `NameLong`, `Scaled`, `MissingFile`, `EmptyFile`, `Format`, `Relation`, `Unknown`, `Other` |
 | `decimal? Minimum`, `Maximum`, `Step`, `string? Other` | The numbers or the other field of the text |
-| `Message` | Unchanged: `"RUN_DEFINITION_INVALID " + path + ": " + field`. Existing tests compare it |
+
+The message of the thrown `InvalidDataException` stays unchanged: `"RUN_DEFINITION_INVALID " + path + ": " + field`. Existing tests compare it.
 
 - `F/setup/FaultText.cs` (owner 11, engine free) turns a fault into the lines of the side panel. 12 uses it for the browser line.
 - A broken `session-save.json` on a computer that wants to join: Join LAN opens, the feedback line shows file, field and reason with `config.error.line`, and no join starts. Host and solo show it on the settings screen.
@@ -275,7 +280,7 @@ public static class SaveContainer            // 04
     public static byte[] Write(SaveHeader header, SavedRun run);           // fills the three body fields itself
     public static (SaveHeader? header, SaveReason reason) Check(ReadOnlyMemory<byte> file);  // whole file, never throws
     public static SavedRun Read(ReadOnlyMemory<byte> file, SaveConversions? conversions = null); }  // throws SaveFault
-public sealed class SaveFault : InvalidDataException { public SaveReason Reason { get; } }
+public sealed class SaveFault : Exception { public SaveReason Reason { get; } }  // neither an IOException nor an InvalidDataException
 public sealed class SaveConversions;         // 04 creates it with no step, 09 gives it steps
 ```
 
@@ -337,7 +342,7 @@ internal SaveReport Report { get; }                                   // what th
 internal SaveAnswer Save(FoundationSession session, OpenRun run, SaveKind kind);
 internal void Step(FoundationSession? session, OpenRun? run);         // once per frame after Update
 internal void List(Action<RunListing> done);
-internal void Load(SaveEntry entry, Action<SavedRun?, SaveReason, DefinitionFault?> done);
+internal void Load(SaveEntry entry, Action<SavedRun?, SaveReason, InvalidDataException?> done);
 internal void Delete(SaveEntry entry, Action<SaveReason> done);
 internal void DeleteRun(string runId, Action<SaveReason> done);
 ```
@@ -349,7 +354,7 @@ internal void DeleteRun(string runId, Action<SaveReason> done);
 | `OpenRun` record | `string RunId`, `string Name`, `bool Hosted`, `RunSettings Settings`. `RunFlow` owns the current one. 05 creates a run ID at each new run |
 
 - Callbacks run on main from `Step`, never from the worker. Every job ends with a callback or a report, also after an unexpected error.
-- `DefinitionFault?` in `Load` is always `null` until 10 exists. 05 declares it as `InvalidDataException?`, and 11 narrows it.
+- The last value of the callback of `Load` is the `InvalidDataException` of the rule files in the save, or `null`. The type stays; 11 reads the parts with `DefinitionFault.Of`.
 - A manual save during another save is refused. At most one dawn pin waits, a newer one replaces it. An exit save waits and then pins the newest state.
 - Dawn (07): `Step` compares `RunPin.Look` with the last day it saw. The first look after a start or a load only remembers. The trigger lies after `Update`, because a test step also runs outside `Update`.
 - Clock: `Time.GetUnixTimeFromSystem` from the engine layer. No .NET clock.
@@ -691,7 +696,7 @@ The counts are in [09-PATTERNS.md](09-PATTERNS.md), section 3. Limits: 500 lines
 | `RunCampPolicy` | 09 | `Deposit` moves to its own class first |
 | `FoundationSpectatorPanel` | 13, 14 | 13 changes the text in place. The waiting card of 14 is its own class |
 | `FoundationDiagnostics` | 05 | One property, all new facts in `PersistenceObservation` |
-| `JsonFields`, `CampaignFields` | 10 | `DefinitionFault` and its helpers are own types |
+| `JsonFields`, `CampaignFields` | 10 | `DefinitionFault`, `DefinitionCause` and their helpers are own types |
 | `FoundationProtocol` | 12 | The head goes to `ProtocolHead`; new frames go to their own classes |
 | `FoundationWorldInput`, `HudRunScene`, `InventoryPanePointer`, `FoundationInventoryWorkspace`, `FoundationCampWindow`, `UpkeepDuty`, `HuntDuty` | nobody | No plan adds to them. 18 and 19 only exchange texts, line for line |
 
@@ -817,7 +822,7 @@ The counts are in [09-PATTERNS.md](09-PATTERNS.md), section 3. Limits: 500 lines
 
 ### 09-10 Errors with four parts
 
-- **Tasks:** (1) One broken value in `time.json` gives a `DefinitionFault` with file, field, value and reason. (2) The shared helpers and all readers give a value and an exact reason; the old message stays. (3) Missing, empty and too large files are told apart, also in `RootResources`. The limit of 1,800 s for day and night, 600 s for all others. (4) One broken value for each of the 17 files.
+- **Tasks:** (1) One broken value in `time.json` gives an error that carries a `DefinitionFault` with file, field, value and reason. (2) The shared helpers and all readers give a value and an exact reason; the old message stays. (3) Missing, empty and too large files are told apart, also in `RootResources`. The limit of 1,800 s for day and night, 600 s for all others. (4) One broken value for each of the 17 files.
 - **Files:** `core/content/{DefinitionFault, DefinitionReason, JsonFields, RunDefinitions, RunDocuments, SessionSettings, InventoryDefinitionsReader, CombatDefinitionsReader}.cs`, `core/camp/definitions/`, `core/campaign/definitions/`, `F/RootResources.cs`, `V/ConfigurationErrorTests.cs`.
 - **Owns:** R10 in core. E-26.
 - **Respects:** U-04.

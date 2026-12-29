@@ -198,3 +198,11 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
   - After a failed load the focus is on the list of saves.
 - **Follow-up:** none
 
+## U-23: How an error carries file, field, value and reason
+- **Step:** plan (check, round 2)
+- **Kind:** architecture
+- **Question or problem:** The plans let `DefinitionFault` and `SaveFault` derive from `System.IO.InvalidDataException`. That class is sealed in .NET, so the code would not compile. About 50 test files and many readers rely on `InvalidDataException`.
+- **Options:** a new base class with changes in all readers and tests; a plain value inside the present exception
+- **Chosen:** A plain value. The readers throw `InvalidDataException` with the present message, and `DefinitionFault` travels as part of its inner exception. No present catch and no present test changes. `SaveFault` is new and has no old users, so it derives from `Exception`.
+- **Follow-up:** none
+
