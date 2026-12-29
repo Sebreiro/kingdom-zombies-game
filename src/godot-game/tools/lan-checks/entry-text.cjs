@@ -10,6 +10,9 @@ const sentences = {
   AssignedTaken: 'You now control {name}. Another player has your old survivor.',
 };
 
+/** What a player reads who comes into a run in which no survivor is free. */
+const watchText = 'No free survivor. You are spectating.';
+
 /**
  * The shown name of a survivor: its number among the people of the camp. The short records of basic.headless have no
  * world. There the number at the end of the ID counts, which is the same one.
@@ -31,4 +34,4 @@ function entryText(row, kind = 'Assigned') {
 /** Whether a text is the sentence after a respawn, for any survivor. */
 const isControlText = text => /^You now control Survivor [1-9]\d*\.$/.test(text ?? '');
 
-module.exports = {survivorName, entryText, isControlText};
+module.exports = {survivorName, entryText, isControlText, watchText};

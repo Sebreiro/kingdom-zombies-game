@@ -603,3 +603,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** keep the queue of a lost run; accept such a player when the run is lost
 - **Chosen:** the second one. The queue of a lost run stays empty, because nobody gets a survivor any more, and the check asks the outcome of the run. A lost run is never written to a file, so this concerns only the state in memory and its checks. No older save is refused by it.
 - **Follow-up:** none
+
+## U-70: The join row takes four survivors out of a real save
+
+- **Step:** execute 09-14
+- **Kind:** failure
+- **Question or problem:** the plan starts the row `persistence.headless.lan.join` with `startingSurvivors` 2 in the private copy of `run.json`. The game refuses this file, because `RunDefinitions` accepts exactly six. With six survivors four players never use them up, so nobody would have to wait.
+- **Options:** let the game accept two starting survivors; kill four survivors in the row; take four survivors out of a save
+- **Chosen:** the last one. The host saves a new run, and the row writes the same save without four of the people and their clothes as the next manual save. The game loads it with all its checks. No rule of the game changes for a test, no file of the project copy changes, and `reset` has nothing to restore.
+- **Follow-up:** none

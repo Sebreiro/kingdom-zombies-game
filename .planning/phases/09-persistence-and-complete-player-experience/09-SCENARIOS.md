@@ -172,9 +172,19 @@ Turned on by plan 09-13.
 
 Turned on by plan 09-14. Plan 09-24 adds the notices.
 
-- **Setup:** The private copy starts a run with two survivors. The host explores ground before the first guest joins.
-- **Actions:** Guest 1 joins, then guests 2 and 3 in the same moment. The host time passes a dawn. Guest 1 leaves. The host leaves, loads the dawn save as a hosted run, and two guests join.
-- **Expected:** No join changes the number of survivors or the money, food and arrows of the camp, and host time grows during each join. Guest 1 controls the second survivor. The other two watch without a Respawn, and the first in the queue takes the survivor that guest 1 leaves. All peers have equal explored spans, also after the load. No record of a guest has a hidden fact.
+- **Setup:** A new run always has six survivors, and four players cannot use them up. So the host saves a new run and leaves. The row takes four survivors with their clothes out of the save and writes it as the next manual save. The game loads and checks it like any other save. The host then walks 22 u to the left, before the first guest joins.
+- **Actions:**
+  1. `guest-1` joins by address. Then `guest-2` and `guest-3` press Join address in the same moment. The host saves before and after these joins.
+  2. `fixture-step` moves the host time over the first dawn. The game writes its autosave.
+  3. `guest-1` leaves.
+  4. The host leaves and loads the newest save of the kind `dawn` as a hosted run. The list starts with the exit save. `guest-2` joins, then `guest-3`.
+- **Expected:**
+  - `guest-1` has the entry `Assigned`, the only free survivor and its sentence. The other two have the entry `Waiting` and read "No free survivor. You are spectating.". They spectate without a possible Respawn, and their camera is at the main building.
+  - Both saves have the same number of living survivors and of each item. The host time grows during each join.
+  - The autosave is whole, has the new day and both waiting players, and passes `addresses`.
+  - The waiting player with the lower number controls the survivor of `guest-1` and reads "You now control". The other one still waits.
+  - After the load one guest has a survivor and the other one waits.
+  - All peers agree on the public world and the known ground three times: with two watchers, after the handover and after the load. No record of a guest has a hidden fact.
 
 ### 5. `persistence.headless.lan.loss`
 
@@ -199,5 +209,5 @@ The plan that turns a row on writes its measured seconds here. The allowance of 
 | lan.compatibility | 8.9, 8.8, 9.4, 10.4 | 60 |
 | lan.host | 35.0, 16.0, 21.7, 17.6 | 60 |
 | lan.return | 22.1, 21.6, 11.4, 21.4 | 60 |
-| lan.join | open | open |
+| lan.join | 23.0, 27.0, 22.8 | 60 |
 | lan.loss | open | open |

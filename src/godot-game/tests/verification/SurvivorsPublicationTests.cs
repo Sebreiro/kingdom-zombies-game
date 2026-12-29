@@ -12,6 +12,7 @@ using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 using KingdomZombies.Foundation.Inventory;
@@ -1015,6 +1016,14 @@ public sealed class SurvivorsPublicationTests
             Host = new FoundationCoordinator(playerId: "host", label: "Host", connection: HostPort,
                     nowMilliseconds: () => Time);
             Host.Start(host: true, read: read, fixture: fixture);
+        }
+
+        /// <summary>Hosts a run that was saved before.</summary>
+        internal Room(SavedRun saved)
+        {
+            Host = new FoundationCoordinator(playerId: "host", label: "Host", connection: HostPort,
+                    nowMilliseconds: () => Time);
+            Host.Resume(host: true, port: 24680, saved: saved);
         }
 
         internal FoundationHarnessConnection HostPort { get; } = new();

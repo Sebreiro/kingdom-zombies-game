@@ -4827,7 +4827,6 @@
       "runGroup": "persistence.headless.lan",
       "order": 4,
       "owner": 9,
-      "status": "planned",
       "tier": 2,
       "title": "Join late, wait for a free survivor and see the same explored map",
       "requirements": [
@@ -4849,7 +4848,7 @@
       ],
       "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/persistence-headless-lan.cjs",
-      "setup": "Give the private copy of the game two starting survivors. Host a run and explore ground before the first guest joins.",
+      "setup": "Take four survivors out of the save of a new run and load it as a hosted run. Explore ground before the first guest joins.",
       "actions": [
         "Let guest-1 join, then guest-2 and guest-3 in the same moment.",
         "Advance the host time over a dawn, then let guest-1 leave.",

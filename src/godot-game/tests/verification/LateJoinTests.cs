@@ -1,6 +1,14 @@
+using System;
+using System.Globalization;
 using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using KingdomZombies.Core.Camp.Territory;
+using KingdomZombies.Core.Campaign;
+using KingdomZombies.Core.Campaign.Discovery;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 using KingdomZombies.Foundation.Hud;
@@ -261,4 +269,208 @@ public sealed class LateJoinTests
         (screen.Visible, screen.Waiting, screen.CanRespawn, screen.FirstChoice).ShouldBe(
                 expected: (true, false, true, SpectatorChoice.Next));
     }
+
+    /// <summary>
+    /// The host handles the first message of a guest in the same update that goes over the dawn. The new day is the one
+    /// of a run without this guest: its events, plants, wildlife and waves are equal, and the dawn came once.
+    /// </summary>
+    [Fact]
+    public void Phase09_E042_JoinInTheDawnStep_RepeatsNothing()
+    {
+        FoundationSession evening = LateJoinBench.Short();
+        CampSafetyTests.StepTo(session: evening, elapsed: LateJoinBench.ShortDay - 100);
+        SavedRun saved = LateJoinBench.Saved(session: evening);
+        var alone = new SurvivorsPublicationTests.Room(saved: saved);
+        var joined = new SurvivorsPublicationTests.Room(saved: saved);
+        LateJoinBench.Hello(room: joined, sender: 2);
+        foreach (SurvivorsPublicationTests.Room room in new[] { alone, joined })
+        {
+            room.Host.Update(elapsedMilliseconds: 200);
+            FoundationSession session = room.Host.Session.ShouldNotBeNull();
+            session.Publication.Camp.Clock.Day.ShouldBe(expected: 2);
+            LateJoinBench.Dawns(session: session).ShouldBe(expected: [LateJoinBench.ShortDay]);
+        }
+
+        joined.Host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 2);
+        LateJoinBench.Day(room: joined).ShouldBe(expected: LateJoinBench.Day(room: alone));
+        LateJoinBench.Pulse(room: joined, senders: 2);
+        joined.Guest(sender: 2).Ready.ShouldBeTrue();
+        joined.Host.Update(elapsedMilliseconds: 1000);
+        LateJoinBench.Dawns(session: joined.Host.Session.ShouldNotBeNull()).ShouldBe(
+                expected: [LateJoinBench.ShortDay]);
+    }
+
+    /// <summary>
+    /// A run is saved in the step of a dawn. The first run goes on, and the save is loaded and hosted. Both play the
+    /// day and a night with a wave, and a guest comes into the loaded one in the update of the next dawn. The two new
+    /// days are equal, and each of the two dawns came once in both runs.
+    /// </summary>
+    [Fact]
+    public void SavedAtDawn_LoadedAndJoinedAtTheNextDawn_EqualsTheRunThatWentOn()
+    {
+        FoundationSession evening = LateJoinBench.Short();
+        CampSafetyTests.StepTo(session: evening, elapsed: LateJoinBench.ShortDay - 100);
+        var first = new SurvivorsPublicationTests.Room(saved: LateJoinBench.Saved(session: evening));
+        first.Host.Update(elapsedMilliseconds: 200);
+        var loaded = new SurvivorsPublicationTests.Room(saved: LateJoinBench.Saved(
+                session: first.Host.Session.ShouldNotBeNull()));
+        SurvivorsPublicationTests.Room[] rooms = [first, loaded];
+        foreach (SurvivorsPublicationTests.Room room in rooms)
+        {
+            LateJoinBench.Dawns(session: room.Host.Session.ShouldNotBeNull()).ShouldBe(
+                    expected: [LateJoinBench.ShortDay]);
+        }
+
+        for (long at = LateJoinBench.ShortDay + 100; at + 1000 < 2 * LateJoinBench.ShortDay; at += 1000)
+        {
+            first.Host.Update(elapsedMilliseconds: 1000);
+            loaded.Host.Update(elapsedMilliseconds: 1000);
+            LateJoinBench.Day(room: loaded).ShouldBe(expected: LateJoinBench.Day(room: first));
+            LateJoinBench.Dawns(session: loaded.Host.Session.ShouldNotBeNull()).ShouldNotContain(
+                    elementPredicate: dawn => dawn != LateJoinBench.ShortDay);
+        }
+
+        LateJoinBench.Hello(room: loaded, sender: 2);
+        foreach (SurvivorsPublicationTests.Room room in rooms)
+        {
+            room.Host.Update(elapsedMilliseconds: 1000);
+            FoundationSession session = room.Host.Session.ShouldNotBeNull();
+            (session.Publication.ElapsedMilliseconds, session.Publication.Camp.Clock.Day,
+                    session.Publication.Campaign.LastNightDay).ShouldBe(
+                            expected: (2 * LateJoinBench.ShortDay + 100, 3, 2));
+            LateJoinBench.Dawns(session: session).ShouldBe(expected: [2 * LateJoinBench.ShortDay]);
+        }
+
+        loaded.Host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 2);
+        LateJoinBench.Day(room: loaded).ShouldBe(expected: LateJoinBench.Day(room: first));
+    }
+
+    /// <summary>
+    /// The host walks out and back, and then a late guest walks over the same ground. Known ground stays as it is, and
+    /// the guest has it from its first view on. The third survivor of the camp has found its place before.
+    /// </summary>
+    [Fact]
+    public void Phase09_E043_KnownGround_KeepsTheSpans()
+    {
+        SurvivorsPublicationTests.Room room = LateJoinBench.Camp(living: 3);
+        FoundationSession session = room.Host.Session.ShouldNotBeNull();
+        room.Host.Update(elapsedMilliseconds: 30_000);
+        LateJoinBench.Ground(session: session)[^2].ShouldBe(expected: -32_000);
+        LateJoinBench.Walk(room: room, binding: "local", direction: -1, sequence: 1);
+        room.Host.Update(elapsedMilliseconds: 20_000);
+        long[] known = LateJoinBench.Ground(session: session);
+        known[^2].ShouldBe(expected: -84_000);
+        LateJoinBench.Walk(room: room, binding: "local", direction: 1, sequence: 2);
+        room.Host.Update(elapsedMilliseconds: 20_000);
+        LateJoinBench.Ground(session: session).ShouldBe(expected: known);
+        LateJoinBench.Walk(room: room, binding: "local", direction: 0, sequence: 3);
+        FoundationCoordinator late = room.Enter(sender: 2);
+        LateJoinBench.Ground(guest: late).ShouldBe(expected: known);
+        LateJoinBench.Walk(room: room, binding: late.BindingId, direction: -1, sequence: 1);
+        string own = session.Population.FindLivingControl(bindingId: late.BindingId).ShouldNotBeNull().SurvivorId;
+        long from = SurvivorsMeleeTests.Survivor(session: session, id: own).PositionSubunits;
+        room.Host.Update(elapsedMilliseconds: 15_000);
+        LateJoinBench.Pulse(room: room, senders: 2);
+        SurvivorsMeleeTests.Survivor(session: session, id: own).PositionSubunits.ShouldBe(expected: from - 45_000);
+        LateJoinBench.Ground(session: session).ShouldBe(expected: known);
+        LateJoinBench.Ground(guest: late).ShouldBe(expected: known);
+    }
+
+    /// <summary>
+    /// Two players walk away from each other at both ends of the known ground in one step. Both stretches are known to
+    /// the host, to the guest and to a player who only watches.
+    /// </summary>
+    [Fact]
+    public void Phase09_E044_TwoPlayersInOneStep_AreBothRecorded()
+    {
+        SurvivorsPublicationTests.Room room = LateJoinBench.Camp(living: 2);
+        FoundationSession session = room.Host.Session.ShouldNotBeNull();
+        FoundationCoordinator guest = room.Join(sender: 2);
+        FoundationCoordinator watcher = room.Enter(sender: 3);
+        watcher.Entry.ShouldBe(expected: EntryKind.Waiting);
+        string other = session.Population.FindLivingControl(bindingId: guest.BindingId).ShouldNotBeNull().SurvivorId;
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            CampSafetyTests.Move(root: root, id: SurvivorsMeleeTests.Owner, x: -60_000);
+            CampSafetyTests.Move(root: root, id: other, x: 60_000);
+        });
+        LateJoinBench.Walk(room: room, binding: "local", direction: -1, sequence: 1);
+        LateJoinBench.Walk(room: room, binding: guest.BindingId, direction: 1, sequence: 1);
+        LateJoinBench.Ground(session: session)[2..].ShouldBe(expected: [-32_000, 24_000]);
+        room.Host.Update(elapsedMilliseconds: 1000);
+        long[] known = LateJoinBench.Ground(session: session);
+        known[2..].ShouldBe(expected: [-87_000, -36_000, -32_000, 24_000, 36_000, 87_000]);
+        LateJoinBench.Pulse(room: room, senders: [2, 3]);
+        LateJoinBench.Ground(guest: guest).ShouldBe(expected: known);
+        LateJoinBench.Ground(guest: watcher).ShouldBe(expected: known);
+    }
+
+    /// <summary>
+    /// In a night with a wave a player comes in who only watches. It adds no survivor and no item and explores nothing.
+    /// Nothing that it gets has the name or the place of a portal, of a zombie or of the body of a zombie that nobody
+    /// has seen, and nothing has a fact of the waves.
+    /// </summary>
+    [Fact]
+    public void Watcher_JoiningAtNight_ChangesAndLearnsNothing()
+    {
+        FoundationSession night = LateJoinBench.Short();
+        CampDefeatTests.Slay(session: night, victims: [.. night.Population.Ordinary().Skip(count: 2).Select(
+                selector: survivor => survivor.Id)]);
+        CampSafetyTests.StepTo(session: night, elapsed: LateJoinBench.ShortDay + 90_000);
+        while (night.Publication.Campaign.Zombies.IsEmpty
+                && night.LocalWorld.elapsedMilliseconds < 2 * LateJoinBench.ShortDay)
+        {
+            night.Step(elapsedMilliseconds: 500);
+        }
+
+        var room = new SurvivorsPublicationTests.Room(saved: LateJoinBench.Saved(session: night));
+        FoundationSession session = room.Host.Session.ShouldNotBeNull();
+        _ = room.Join(sender: 2);
+        (RunInventory items, RunCampaign campaign, string[] people) = (session.Inventory, session.Publication.Campaign,
+                [.. session.Population.Survivors.Select(selector: survivor => survivor.Id)]);
+        campaign.Zombies.ShouldNotBeEmpty();
+        FoundationCoordinator watcher = room.Enter(sender: 3);
+        watcher.Entry.ShouldBe(expected: EntryKind.Waiting);
+        session.Inventory.ShouldBeSameAs(expected: items);
+        session.Publication.Campaign.ShouldBeSameAs(expected: campaign);
+        session.Population.Survivors.Select(selector: survivor => survivor.Id).ShouldBe(expected: people);
+        const string Body = "zombie-900001";
+        HostileRowsTests.Enter(session: session, arrivals: [(HostileRowsTests.Zombie(definitions: session.Definitions,
+                id: Body, role: "shambler", x: -234_567) with { Health = 0 }, [])]);
+        room.Exchange(sender: 3, guest: watcher, elapsed: 500);
+        LateJoinBench.Pulse(room: room, senders: 3);
+
+        string sent = string.Join(separator: '\n', values: room.History.Where(predicate: packet => packet.Peer == 3)
+                .Select(selector: packet => Encoding.UTF8.GetString(bytes: packet.Payload)).Append(
+                        element: watcher.ReadRunRender().ShouldNotBeNull().World.ShouldNotBeNull().GetRawText()));
+        sent.ShouldContain(expected: "\"Explored\"");
+        string known = Encoding.UTF8.GetString(bytes: session.CaptureRunSnapshot());
+        RunPublication root = session.Publication;
+        TerritoryPortal[] portals = [.. root.Camp.Territory.Portals.Where(predicate: portal =>
+                !ExploredGround.Contains(campaign: root.Campaign, x: portal.X))];
+        portals.Length.ShouldBeGreaterThan(expected: 0);
+        string[] names =
+        [
+            .. campaign.Zombies.Select(selector: zombie => zombie.Id), .. portals.Select(selector: portal => portal.Id),
+            Body, root.Loot.Deaths[key: Body].CorpseId, campaign.Secret, .. _hidden,
+        ];
+        foreach (string hidden in names)
+        {
+            known.Contains(value: hidden, comparisonType: StringComparison.Ordinal).ShouldBeTrue(
+                    customMessage: hidden);
+            sent.Contains(value: hidden, comparisonType: StringComparison.OrdinalIgnoreCase).ShouldBeFalse(
+                    customMessage: hidden);
+        }
+
+        foreach (long place in portals.Select(selector: portal => portal.X).Append(element: root.Loot.Targets[
+                key: root.Loot.Deaths[key: Body].CorpseId].Anchor.Contact.X))
+        {
+            Regex.IsMatch(input: sent, pattern: FormattableString.Invariant(formattable: $@"(?<![\d-]){place}(?!\d)"),
+                    options: RegexOptions.None, matchTimeout: TimeSpan.FromSeconds(value: 10)).ShouldBeFalse(
+                            customMessage: place.ToString(provider: CultureInfo.InvariantCulture));
+        }
+    }
+
+    /// <summary>Members of a run that no guest gets.</summary>
+    private static readonly string[] _hidden = ["\"Secret\"", "\"Waves\"", "\"NextTrigger\"", "\"Warriors\""];
 }

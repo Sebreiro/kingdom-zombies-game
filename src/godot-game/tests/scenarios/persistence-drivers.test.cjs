@@ -22,6 +22,8 @@ const {firstWave, lockedForm, fourParts, silent, clockFits} = require('./persist
 const {refused, open} = require('./persistence/compatibility.cjs');
 const {counted, onlyHostSaves} = require('./persistence/host.cjs');
 const {returned, secondRefused} = require('./persistence/return.cjs');
+const {joinedLate, fewer, countsOf} = require('./persistence/join.cjs');
+const {helpers: {hiddenNames, hiddenFacts}} = require('./campaign-headless-lan.cjs');
 const {guestTexts, ownRow} = require('./persistence-lan.cjs');
 const {entryText, isControlText} = require('../../tools/lan-checks/entry-text.cjs');
 const lan = require('./persistence-headless-lan.cjs');
@@ -722,6 +724,63 @@ test('Returned_SameSurvivorAndItems_PassAndEachLossIsNamed', () => {
   assert.equal(bad(sample => { Object.assign(sample.after[3], {shown: '', wanted: ''}); }),
     'guest-3 reads "" and not ""');
   assert.equal(bad(sample => { sample.after.pop(); }), 'after the load there are host,guest-1,guest-2');
+});
+
+const watchingRow = role => ({role, entry: 'Waiting', shown: 'No free survivor. You are spectating.', visible: true,
+  canRespawn: false, control: '', camera: 0, main: 0});
+
+test('JoinedLate_GoodRecord_PassesAndEachChangeIsNamed', () => {
+  const good = {first: {entry: 'Assigned', shown: 'You now control Survivor 2.', wanted: 'You now control Survivor 2.',
+    survivor: 'survivor-02', free: 'survivor-02'}, watchers: ['guest-2', 'guest-3'].map(watchingRow),
+  counts: {before: {survivors: 2, 'IT-01': 500}, after: {survivors: 2, 'IT-01': 500}}, clock: [100, 200, 300],
+  heir: {role: 'guest-2', due: 'guest-2', survivor: 'survivor-02', shown: 'You now control Survivor 2.',
+    wanted: 'You now control Survivor 2.'}, still: [watchingRow('guest-3')],
+  loaded: {elapsed: 900_100, saved: 900_100, survivors: ['survivor-01', 'survivor-02'], waiting: ['guest-3']}};
+  assert.equal(joinedLate(good), null);
+  const bad = changed(joinedLate, good);
+  assert.match(bad(sample => { sample.first.entry = 'Returned'; }), /^guest-1 came in as Returned/);
+  assert.equal(bad(sample => { sample.first.survivor = 'survivor-01'; }), 'guest-1 got survivor-01 and not survivor-02');
+  assert.equal(bad(sample => { sample.watchers.pop(); }), '1 players watch');
+  assert.match(bad(sample => { sample.watchers[1].entry = 'Assigned'; }), /^guest-3 came in as Assigned/);
+  assert.equal(bad(sample => { sample.watchers[0].canRespawn = true; }), 'guest-2 can press Respawn');
+  assert.equal(bad(sample => { sample.watchers[0].visible = false; }), 'guest-2 does not spectate');
+  assert.equal(bad(sample => { sample.watchers[0].control = 'survivor-02'; }), 'guest-2 controls survivor-02');
+  assert.equal(bad(sample => { sample.watchers[1].camera = 200; }),
+    'guest-3 looks at 200 and not at the main building');
+  assert.equal(bad(sample => { sample.counts.after.survivors = 3; }), 'the run had 2 of survivors and has 3');
+  assert.equal(bad(sample => { sample.counts.after['IT-01'] = 499; }), 'the run had 500 of IT-01 and has 499');
+  assert.equal(bad(sample => { sample.clock[2] = 200; }), 'the clock stood in join 2');
+  assert.equal(bad(sample => { sample.heir.role = 'guest-3'; }), 'guest-3 got the free survivor and not guest-2');
+  assert.equal(bad(sample => { sample.heir.survivor = 'survivor-01'; }), 'guest-2 got survivor-01 and not survivor-02');
+  assert.match(bad(sample => { sample.heir.shown = 'You are back.'; }), /^guest-2 reads "You are back\."/);
+  assert.equal(bad(sample => { sample.still[0].control = 'survivor-02'; }), 'guest-3 does not wait any more');
+  assert.equal(bad(sample => { sample.loaded.elapsed = 1; }), 'the loaded run is older than the dawn save');
+  assert.equal(bad(sample => { sample.loaded.survivors[1] = 'survivor-01'; }),
+    'after the load the players control survivor-01,survivor-01');
+  assert.equal(bad(sample => { sample.loaded.waiting.push('guest-2'); }), 'after the load 2 players wait');
+});
+
+test('Fewer_SaveOfARun_KeepsTheHostAndOneOtherWithTheirThings', () => {
+  const ids = ['survivor-01', 'survivor-02', 'survivor-03'];
+  const body = {settings: {}, run: {Elapsed: 5, Population: {Leases: [{BindingId: 'local', SurvivorId: ids[0]}],
+    Survivors: ids.map(Id => ({Id, Health: 100, Hostile: false}))},
+  Inventory: {Items: [...ids.map(TargetId => ({DefinitionId: 'IT-11', Quantity: 1, Location: {TargetId}})),
+    {DefinitionId: 'IT-01', Quantity: 500, Location: {TargetId: null}}]},
+  Camp: {People: {Activities: ids.slice(1).map(SurvivorId => ({SurvivorId}))}}}};
+  assert.deepEqual(countsOf(body), {survivors: 3, 'IT-11': 3, 'IT-01': 500});
+  const small = fewer(body);
+  assert.equal(small.free, ids[1]);
+  assert.deepEqual(countsOf(small.body), {survivors: 2, 'IT-11': 2, 'IT-01': 500});
+  assert.deepEqual(small.body.run.Camp.People.Activities, [{SurvivorId: ids[1]}]);
+  assert.equal(body.run.Population.Survivors.length, 3, 'the read save is unchanged');
+});
+
+test('SearchForHiddenFacts_PlantedNameInTheRecordOfAWatcher_IsFound', () => {
+  const names = hiddenNames([{Secret: 'A1', Waves: [], Zombies: [], NextTrigger: 4}]);
+  const row = {frame: 4, ready: true, survivors: null, campaign: null, spectator: {Visible: true}};
+  assert.doesNotThrow(() => hiddenFacts('guest-3', row, names, ['A1B2', 'wave.']));
+  assert.throws(() => hiddenFacts('guest-3', {...row, spectator: {Visible: true, NextTrigger: 4}}, names), /CAMPAIGN_LEAK/);
+  assert.throws(() => hiddenFacts('guest-3', {...row, note: 'wave.4'}, names, ['wave.']), /CAMPAIGN_LEAK guest-3 wave\./);
 });
 
 test('SecondRefused_ConnectedPlayer_PlaysOnAndEachOtherEndIsNamed', () => {
