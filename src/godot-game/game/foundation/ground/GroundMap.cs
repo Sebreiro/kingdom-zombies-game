@@ -20,7 +20,7 @@ internal sealed record GroundMap
     /// <summary>Gets the pictures in the order in which they are drawn.</summary>
     internal required ImmutableArray<GroundPiece> Pieces { get; init; }
 
-    /// <summary>Gets the pictures beyond both edges of the map, which only a wide view shows.</summary>
+    /// <summary>Gets the pictures beyond both edges of the map. A wide view shows those on the right.</summary>
     internal required ImmutableArray<GroundPiece> Margins { get; init; }
 
     /// <summary>

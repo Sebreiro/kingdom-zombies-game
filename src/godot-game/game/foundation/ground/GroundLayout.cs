@@ -24,7 +24,7 @@ internal static class GroundLayout
 
     /// <summary>
     /// How many tiles lie beyond each edge of the map. They reach as far as the earth in <c>FoundationWorld.tscn</c>,
-    /// because a view wider than 16:9 shows more than the map at its edges.
+    /// because a view wider than 16:9 shows more than the map at its right edge.
     /// </summary>
     internal const int MarginTiles = 24;
 

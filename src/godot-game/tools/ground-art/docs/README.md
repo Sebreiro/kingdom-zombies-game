@@ -53,6 +53,8 @@ The game lays the ground out by these rules, and `--preview` uses the same ones:
 2. The tile with the number `index` in a stretch that starts at the unit `start` takes the variant `(start * 7 + index * 5 + floor(index * index / 2))` modulo 3.
 3. Over every border between two stretches lies a joint: a picture half as wide as a tile, in which each pixel comes from the left or from the right kind, so the border is ragged. The sheet has one joint for each ordered pair of kinds that meet on the map.
 
+Only the game also draws whole tiles of the first and the last kind beyond the edges of the map, because a view wider than 16:9 reaches over the right edge.
+
 The step sounds for each `step` name come from the [character audio generator](../../character-audio/docs/README.md). A new kind needs a contact model there, or the name of an existing one.
 
 ## Tool layout

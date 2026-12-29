@@ -856,14 +856,14 @@ public sealed class RallyPromptTests
     public void Drop_LowHintNoticeOrRoster_BeginsBelowIt()
     {
         RallyLayout.Drop(hint: null, transfer: null, notice: null, roster: null).ShouldBe(expected: 0);
-        RallyLayout.Drop(hint: 133, transfer: null, notice: null, roster: 124).ShouldBe(expected: 0);
-        RallyLayout.Drop(hint: 157, transfer: null, notice: null, roster: 124).ShouldBe(expected: 21);
-        RallyLayout.Drop(hint: 133, transfer: null, notice: null, roster: 148).ShouldBe(expected: 12);
-        RallyLayout.Drop(hint: 133, transfer: 165.2, notice: null, roster: 148).ShouldBe(expected: 30);
-        RallyLayout.Drop(hint: 133, transfer: null, notice: 112, roster: 124).ShouldBe(expected: 0);
-        RallyLayout.Drop(hint: 133, transfer: null, notice: 136, roster: 124).ShouldBe(expected: 0);
-        RallyLayout.Drop(hint: 133, transfer: null, notice: 156.5, roster: 148).ShouldBe(expected: 21);
-        RallyLayout.Drop(hint: 133, transfer: 165.2, notice: 199, roster: 148).ShouldBe(expected: 63);
+        RallyLayout.Drop(hint: 133, transfer: null, notice: null, roster: 128).ShouldBe(expected: 0);
+        RallyLayout.Drop(hint: 157, transfer: null, notice: null, roster: 128).ShouldBe(expected: 21);
+        RallyLayout.Drop(hint: 133, transfer: null, notice: null, roster: 152).ShouldBe(expected: 16);
+        RallyLayout.Drop(hint: 133, transfer: 165.2, notice: null, roster: 152).ShouldBe(expected: 30);
+        RallyLayout.Drop(hint: 133, transfer: null, notice: 112, roster: 128).ShouldBe(expected: 0);
+        RallyLayout.Drop(hint: 133, transfer: null, notice: 136, roster: 128).ShouldBe(expected: 0);
+        RallyLayout.Drop(hint: 133, transfer: null, notice: 156.5, roster: 152).ShouldBe(expected: 21);
+        RallyLayout.Drop(hint: 133, transfer: 165.2, notice: 199, roster: 152).ShouldBe(expected: 63);
     }
 
     /// <summary>
