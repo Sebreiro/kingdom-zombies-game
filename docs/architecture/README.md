@@ -12,6 +12,7 @@
 | Executable rules and exemptions | [Code index](../code/README.md), [enforcement decision](decisions/0001-enforcement.md) |
 | Why gameplay, engine and services remain separated | [Boundary decision](decisions/0002-boundaries.md) |
 | Controlled state, strict snapshots and engine lifetime | [State and engine decision](decisions/0003-state-and-engine.md) |
+| What an older save depends on, and what a change of the save needs | [Saves of older releases](saves.md) |
 | Qualitative decision and invariant review | [Review checklist](../code/review-checklist.md) |
 
 Each module page selects the shared executable policy and declares its checked reference categories. These indexes describe the implemented foundation; they do not certify gameplay, LAN, Linux execution or measured coverage.
