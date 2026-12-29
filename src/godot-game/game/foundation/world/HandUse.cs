@@ -17,7 +17,20 @@ internal enum HandUse
     Draw,
 
     /// <summary>
-    /// A press asks the host once, and its answer names the reason: arrows, a bow that cannot shoot, or no survivor.
+    /// A press asks the host once, and its answer names the reason: arrows without a bow, a bow that cannot shoot,
+    /// or no survivor.
     /// </summary>
     Ask,
+
+    /// <summary>
+    /// A press raises the shield, the held button keeps it up and a release lowers it: a shield. A broken one is
+    /// asked for once, and the host answers that it is broken.
+    /// </summary>
+    Guard,
+
+    /// <summary>
+    /// A press does nothing and shows nothing: the arrows beside a bow in the other hand. They are a part of the
+    /// bow, and their button only lets a drawn string down.
+    /// </summary>
+    Rest,
 }
