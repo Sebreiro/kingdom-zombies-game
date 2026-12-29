@@ -70,9 +70,9 @@ internal sealed class HudPaneActions
     internal void UpdateActions(HudState state, string? note, bool browsing)
     {
         _gateway.RequireThread();
-        DrawTile(tile: _left, item: state.Left, shade: state.LeftAttack ? state.AttackShade : 0,
+        DrawTile(tile: _left, item: state.Left, shade: state.LeftShade,
                 quietEmpty: state.QuietEmptyHand(left: true));
-        DrawTile(tile: _right, item: state.Right, shade: state.RightAttack ? state.AttackShade : 0,
+        DrawTile(tile: _right, item: state.Right, shade: state.RightShade,
                 quietEmpty: state.QuietEmptyHand(left: false));
         UpdateAmmo(count: state.Ammo);
         for (int index = 0; index < _food.Length; index++)
