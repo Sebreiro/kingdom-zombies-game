@@ -306,3 +306,11 @@ Rule: docs/workflow/unattended-decisions.md
 - **Options:** a longer range; keep the range of U-06
 - **Chosen:** Keep it as designed in U-06. The value is content and can be changed there.
 - **Follow-up:** none
+
+## U-39: Two asset cases failed in the final test pass
+- **Step:** final test pass
+- **Kind:** failure
+- **Question or problem:** Two of the 53 asset cases failed on `5655cc8c`. `layouts.camp` refused its sample with `CAMP_BENCH_CONFIG`: the workshop of `camp-panels.json` still listed five products, but the game has six since the shield. `layouts.inventory` passed all its checks and then its process crashed at exit with 0xC000001D, the known engine defect "Finalizer crash at engine exit".
+- **Options:** repair both and run the whole pass again; repair both and run only the failed and the affected cases again
+- **Chosen:** Repair both and run only the failed and the affected cases again. The sample now lists `IT-31` as the sixth product. The harness scenes of the inventory, legacy stash, session, settings and audio cases collect and wait for finalizers when they leave the tree, as the camp and appearance scenes already did. No game code changed.
+- **Follow-up:** none
