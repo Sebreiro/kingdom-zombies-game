@@ -97,11 +97,11 @@
   "bindings": [
     {
       "path": "src/godot-game/content/config/items.json",
-      "sha256": "31aa7e6fc8375f7f78f520cf1caa4ce665ce28152addca6b75049daadfbc8719"
+      "sha256": "15968fe695d364ff8fe1482727f38400a91366be47a4fdf5e57c1005594dff2d"
     },
     {
       "path": "src/godot-game/content/config/combat.json",
-      "sha256": "ca1f580c698218da0467125b5760bf68df26174476fa54c2ec7e7788b377acb6"
+      "sha256": "8bdd52ed7612af7a3b43ca65169dd71f93df02fb8a6cf4d9693f4a88aaa79299"
     },
     {
       "path": "src/godot-game/content/packs/bodies-a.json",

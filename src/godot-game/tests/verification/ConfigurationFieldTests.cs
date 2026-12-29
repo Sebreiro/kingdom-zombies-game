@@ -29,6 +29,10 @@ public sealed class ConfigurationFieldTests
     public static TheoryData<string> Files =>
             [.. RunDocuments.RulePaths.Concat(second: _clientFiles).Select(selector: path => path[Folder.Length..])];
 
+    /// <summary>Gets the name of each file that a run holds.</summary>
+    public static TheoryData<string> RunFiles =>
+            [.. RunDocuments.RulePaths.Select(selector: path => path[Folder.Length..])];
+
     /// <summary>
     /// Each field is read. An object in its place is refused, or another value of the same kind gives another result,
     /// or a text or a screen of the game has it. The rows of a list count as one field, but a text and a
@@ -71,6 +75,27 @@ public sealed class ConfigurationFieldTests
             .. values.SelectMany(selector: pair => entries[key: pair.Key].Where(predicate: entry =>
                     !IsComplete(entry: entry, value: pair.Value)).Select(selector: _ => "wrong entry: " + pair.Key)),
         ];
+        wrong.ShouldBeEmpty(customMessage: string.Join(separator: '\n', values: wrong));
+    }
+
+    /// <summary>
+    /// The documented range of each number of a run file is the one that the game accepts, also for fractions. Where
+    /// another field refuses a limit, this field stands in the relationships. A range with a text about other values is
+    /// inside the measured one.
+    /// </summary>
+    [Theory]
+    [MemberData(memberName: nameof(RunFiles))]
+    public void Fields_NumberRange_IsTheRangeOfTheGame(string file)
+    {
+        string json = Shipped(file: file);
+        var values = new Dictionary<string, JsonNode?>(comparer: StringComparer.Ordinal);
+        Collect(node: Node(json: json), path: "", values: values);
+        var entries = Entries(file: file).ToDictionary(keySelector: entry => Text(entry: entry, name: "path"),
+                comparer: StringComparer.Ordinal);
+        string[] wrong = [.. values.Where(predicate: pair => pair.Value?.GetValueKind() is JsonValueKind.Number)
+                .Select(selector: pair => WrongRange(entry: entries[key: pair.Key], path: pair.Key,
+                        range: ConfigurationRange.Measure(file: file, json: json, path: pair.Key)))
+                .Where(predicate: line => line.Length > 0)];
         wrong.ShouldBeEmpty(customMessage: string.Join(separator: '\n', values: wrong));
     }
 
@@ -129,6 +154,34 @@ public sealed class ConfigurationFieldTests
                                     + Text(entry: source, name: "path"), text: Text(entry: row, name: "text"))))
             .ToLookup(keySelector: pair => pair.from, elementSelector: pair => pair.text,
                     comparer: StringComparer.Ordinal));
+
+    /// <summary>Gets a line with the measured range when the documented one differs, or an empty text.</summary>
+    private static string WrongRange(JsonNode entry, string path, ConfigurationRange range)
+    {
+        JsonNode allowed = entry["allowed"].ShouldNotBeNull();
+        decimal minimum = allowed["minimum"].ShouldNotBeNull().GetValue<decimal>();
+        decimal maximum = allowed["maximum"].ShouldNotBeNull().GetValue<decimal>();
+        bool free = allowed["follows"] is not null;
+        bool right = (free ? minimum >= (range.Minimum ?? minimum) : minimum == (range.Minimum ?? minimum))
+                && (free ? maximum <= (range.Maximum ?? maximum) : maximum == (range.Maximum ?? maximum));
+        string[] named = [.. entry["dependencies"].ShouldNotBeNull().AsArray().Select(selector: row => row
+                .ShouldNotBeNull().GetValue<string>()).Where(predicate: text => text.Contains(value: ".json/",
+                        comparisonType: StringComparison.Ordinal)).Select(selector: Named)];
+        bool complete = range.Others.All(predicate: others => others.Any(predicate: other => named.Contains(
+                value: other, comparer: StringComparer.Ordinal)));
+        bool whole = allowed["integer"].ShouldNotBeNull().GetValue<bool>();
+        return right && complete && whole == (range.Whole ?? whole) ? "" : path + " " + range.Text;
+    }
+
+    /// <summary>
+    /// Gets the file and the last name of a relationship like <c>content/config/run.json/initialStash/*/stacks</c>.
+    /// </summary>
+    private static string Named(string dependency)
+    {
+        string[] steps = dependency.Split(separator: '/');
+        return steps.First(predicate: step => step.EndsWith(value: ".json", comparisonType: StringComparison.Ordinal))
+                + " " + steps.Last(predicate: step => step is not "*" && !step.All(predicate: char.IsAsciiDigit));
+    }
 
     /// <summary>Lets a player join with a new connection for each load.</summary>
     private static bool Joins(FoundationSession session, string player, int load)

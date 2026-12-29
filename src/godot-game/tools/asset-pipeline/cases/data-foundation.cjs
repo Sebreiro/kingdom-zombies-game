@@ -72,6 +72,21 @@ function roster(text){const table=section(text,'5.3').split('\n').filter(x=>/^\|
 function referenceSets(){const packs=['items-01-10','items-11-24','items-25-30'].map(x=>read(BASE+'packs/'+x+'.json'));
  const bodies=read(BASE+'packs/bodies-a.json');const obligations=read('tools/phase4/expected-obligations.json').obligations;
  return {sourceItems:roster(source()),participants:read(BASE+'config/session-save.json').session.participantLimit,items:new Map(packs.flatMap(p=>p.items.map(x=>[x.id,{...x,pack:p}]))),bodies:new Set(bodies.bodies.map(x=>x.id)),obligations:new Set(obligations.map(x=>x.id))};}
+// What each value does and which numbers the game takes. A star stands for a row. An entry with the number of a row
+// adds to the entry with the star, and its numbers replace the ones there. A list as the maximum has one number for each row, "fixed" means that only the
+// present value loads, and "with" names the other fields that have a say in it.
+const NOTES=require('../field-notes.json');
+function noteOf(name,p){const table=NOTES[name+'.json']??{},rows=p.replace(/\/\d+(?=\/|$)/g,'/*'),last=rows.endsWith('/*')?rows.slice(0,-1)+p.split('/').at(-1):rows;
+ const all=[table[rows],table[last],table[p]].filter(Boolean),range=all.findLast(x=>x.fixed||'minimum' in x);return {...Object.assign({},...all),fixed:range?.fixed,minimum:range?.minimum,maximum:range?.maximum,integer:range?.integer,follows:range?.follows};}
+function purposeOf(name,p){const {purpose}=noteOf(name,p);check(typeof purpose==='string'&&purpose.length>10,BASE+'config/'+name+'.json',p,purpose,'FIELD_PURPOSE_MISSING');return purpose;}
+function rangeOf(name,p,value){const note=noteOf(name,p),index=Number(/\/(\d+)/.exec(p)?.[1]??0),row=x=>Array.isArray(x)?x[index]:x;
+ const [minimum,maximum]=note.fixed?[value,value]:[row(note.minimum),row(note.maximum)];check(Number.isFinite(minimum)&&Number.isFinite(maximum),BASE+'config/'+name+'.json',p,note,'FIELD_RANGE_MISSING');
+ return {minimum,maximum,integer:note.integer,...(note.follows?{follows:note.follows}:{})};}
+function relatedOf(name,p){return (noteOf(name,p).with??[]).map(x=>'src/godot-game/'+x);}
+// A schema that is written by hand has the same ranges and related fields as the notes, and their purposes where they have one.
+function checkNotes(files){for(const file of files){const name=path.basename(file.path,'.json');for(const f of file.fields){const note=noteOf(name,f.path);
+ if(f.type==='number')check(equal(f.allowed,rangeOf(name,f.path,f.default)),file.path,f.path,f.allowed,'FIELD_RANGE');
+ check(relatedOf(name,f.path).every(x=>f.dependencies.includes(x)),file.path,f.path,f.dependencies,'FIELD_RELATED');if(note.purpose)check(f.meaning===note.purpose,file.path,f.path,f.meaning,'FIELD_PURPOSE');}}}
 function describeFields(schema){return schema.files.flatMap(file=>file.fields.map(field=>({file:file.path,...field})));}
 function validateDocument(file,data,definition,refs){
  const fields=new Map();check(Array.isArray(definition.fields)&&definition.fields.length<=5000,file,'schema',definition.fields?.length,'SCHEMA');
@@ -231,7 +246,7 @@ function schemaEvidence(schema,docs,text){check(hash(text)===schema.sourceSha256
 }
 function negative(controls,name,file,field,reason,action){let caught;try{action();}catch(error){caught=error;}check(caught?.diagnostic?.file===file&&caught.diagnostic.field===field&&caught.diagnostic.reason===reason,'negative-controls',name,caught?.message??'<accepted>','CONTROL_ORACLE');controls.push({name,status:'rejected',...caught.diagnostic});}
 async function foundation(context){const before=inputs(FOUNDATION,'fields-foundation'),{schema,docs}=loadDomains(FOUNDATION,'fields-foundation'),refs=referenceSets(),text=source();write(context.directory,'inputs.json',before);write(context.directory,'source-spec.md',text);
- refuseRetiredFields(docs,schema.files);const fields=validateSet(docs,schema,refs);schemaEvidence(schema,docs,text);const crosswalk=foundationSource(docs,text),relationships=validateFoundation(docs,refs),controls=[];
+ refuseRetiredFields(docs,schema.files);const fields=validateSet(docs,schema,refs);schemaEvidence(schema,docs,text);checkNotes(schema.files);checkNotes(read(BASE+'schema/fields-buildings.json').files);const crosswalk=foundationSource(docs,text),relationships=validateFoundation(docs,refs),controls=[];
  const file=BASE+'config/time.json',bad=(name,p,v,reason)=>{const copy=structuredClone(docs),parts=p.split('/').slice(1);let subject=copy.time;for(const k of parts.slice(0,-1))subject=subject[k];subject[parts.at(-1)]=v;negative(controls,name,file,p,reason,()=>validateSet(copy,schema,refs));};
  bad('zero-duration','/daylightSeconds',0,'BOUNDS');bad('negative-duration','/nightSeconds',-1,'BOUNDS');bad('wrong-type','/nightSeconds','300','TYPE');bad('nonfinite','/nightSeconds',Infinity,'FINITE');bad('fractional-grace','/openingWaveFreeDays',1.5,'INTEGER');bad('unknown-field','/hiddenDefault',1,'UNKNOWN_FIELD');
  const missing=structuredClone(docs);delete missing.survivors.maximumHealth;negative(controls,'missing-health',BASE+'config/survivors.json','/maximumHealth','MISSING_FIELD',()=>validateSet(missing,schema,refs));
@@ -239,10 +254,13 @@ async function foundation(context){const before=inputs(FOUNDATION,'fields-founda
  negative(controls,'more-players-than-survivors',BASE+'config/run.json','/startingSurvivors','POPULATION_RELATIONSHIP',()=>validateFoundation(docs,{...refs,participants:docs.run.startingSurvivors+1}));
  for(const [name,edit,domain,p,reason]of [
   ['reversed-load',x=>{x.survivors.load.severeKilograms=10;},'survivors','/load','LOAD_RELATIONSHIP'],
-  ['invalid-cap',x=>{x.run.recruitedSurvivorCap=2;},'run','/startingSurvivors','POPULATION_RELATIONSHIP'],
-  ['invalid-stacks',x=>{x.run.initialStash[0].stackQuantity=501;},'run','/initialStash/0/stackQuantity','STACK_RELATIONSHIP'],
+  ['invalid-cap',x=>{x.run.recruitedSurvivorCap=2;},'run','/recruitedSurvivorCap','BOUNDS'],
+  ['invalid-stacks',x=>{x.run.initialStash[0].stackQuantity=501;},'run','/initialStash/0/stackQuantity','BOUNDS'],
   ['duplicate-supply',x=>{x.run.initialStash[1].item=x.run.initialStash[0].item;},'run','/initialStash/1/item','DUPLICATE_ID'],
   ['invalid-first-night',x=>{x.time.firstScheduledNight=4;},'time','/firstScheduledNight','TIME_RELATIONSHIP']]){const copy=structuredClone(docs);edit(copy);negative(controls,name,BASE+'config/'+domain+'.json',p,reason,()=>{validateSet(copy,schema,refs);validateFoundation(copy,refs);});}
+ // The ranges follow from the shipped values, so these two also stand alone against the relationship.
+ for(const [name,edit,p,reason]of [['cap-below-start',x=>{x.run.recruitedSurvivorCap=2;},'/startingSurvivors','POPULATION_RELATIONSHIP'],['stack-above-item',x=>{x.run.initialStash[0].stackQuantity=501;},'/initialStash/0/stackQuantity','STACK_RELATIONSHIP']]){
+  const copy=structuredClone(docs);edit(copy);negative(controls,name,BASE+'config/run.json',p,reason,()=>validateFoundation(copy,refs));}
  retiredControls(controls,docs,schema.files);
  negative(controls,'duplicate-json-key','fixture.json','/a','DUPLICATE_KEY',()=>strictParse(Buffer.from('{"a":1,"a":2}'),'fixture.json'));
  negative(controls,'overflow-json-number','fixture.json','/n','FINITE',()=>strictParse(Buffer.from('{"n":1e999}'),'fixture.json'));
@@ -256,7 +274,7 @@ function inputs(names,schema){const paths=[...names.map(x=>BASE+'config/'+x+'.js
  return {node:process.version,files:paths.map(file=>({file,sha256:hash(content.bytes(ROOT,file))}))};}
 const metadata={group:'data',title:'Complete run time survivor baseline and exhaustive source field inventory',importance:'Critical',rationale:'Invalid shared baseline or silent fallback would prevent a coherent run and lose source identity',needsGameWindow:false,runGroup:'G0-data',order:40,requirements:['ASSET-02','ASSET-04'],acceptance:['AC-03','AC-11','AC-13'],setup:'Pinned committed specification, actual item/body packs, authored separate configs and field inventory; no game window',actions:['Read strict bounded UTF-8 documents with exact ordinal paths','Walk every field and its meaning unit default range dependencies and source','Compare complete numerical source rows and prose-derived relationships','Reject independent malformed documents missing fields references bounds and incoherent relationships','Accept independent designer edits without a hidden fallback'],expected:'Exact baseline/source crosswalk and strict validation pass; actual gameplay and final resource inspection remain pending',reset:'Fresh immutable source invocation; isolated in-memory edits only; no process or window',evidence:['inputs.json','source-spec.md','source-crosswalk.json','fields.json','negative-controls.json','valid-edit.json','result.json'],backstops:[{id:'H24',observation:'authored-units-and-exact-source-baselines',renderedCheckpoint:'data-formatting'},{id:'UI-TEXT-STATUS/error',observation:'file-field-value-reason',renderedCheckpoint:'data-errors'}]};
 runner.registerCase('data.foundation',metadata,foundation);
-module.exports={BASE,SPEC,FOUNDATION,CURRENT_SECTIONS,currentSections,evidenceOf,checkEvidence,fault,check,strictParse,read,source,section,row,numbers,capture,roster,referenceSets,describeFields,validateDocument,validateFoundation,foundationSource,loadDomains,validateSet,schemaEvidence,negative,foundation,inputs,metadata,refuseRetiredFields,retiredControls};
+module.exports={BASE,SPEC,FOUNDATION,CURRENT_SECTIONS,currentSections,evidenceOf,checkEvidence,fault,check,strictParse,read,source,section,row,numbers,capture,roster,referenceSets,describeFields,purposeOf,rangeOf,relatedOf,checkNotes,validateDocument,validateFoundation,foundationSource,loadDomains,validateSet,schemaEvidence,negative,foundation,inputs,metadata,refuseRetiredFields,retiredControls};
 
 const ITEMS_COMBAT=['items','combat','inventory'];
 function legalLoadout(left,right,definitions){
@@ -361,7 +379,7 @@ exact('inventory','/cleanup/emptyDelaySeconds',i.cleanup.emptyDelaySeconds,captu
  return {observations,precision};
 }
 async function itemsCombat(context){const before=inputs(ITEMS_COMBAT,'fields-items-combat'),{schema,docs}=loadDomains(ITEMS_COMBAT,'fields-items-combat'),refs=referenceSets();refs.fits=read(BASE+'animation/fits-a.json');const text=source();write(context.directory,'inputs.json',before);write(context.directory,'source-spec.md',text);
- refuseRetiredFields(docs,schema.files);const fields=validateSet(docs,schema,refs);schemaEvidence(schema,docs,text);const relationships=validateItemsCombat(docs,refs),sourceProof=itemsSource(docs,text),controls=[];
+ refuseRetiredFields(docs,schema.files);const fields=validateSet(docs,schema,refs);schemaEvidence(schema,docs,text);checkNotes(schema.files);const relationships=validateItemsCombat(docs,refs),sourceProof=itemsSource(docs,text),controls=[];
  function invalid(name,domain,p,value,reason,semantic=false){const copy=structuredClone(docs),keys=p.split('/').slice(1);let subject=copy[domain];for(const k of keys.slice(0,-1))subject=subject[k];subject[keys.at(-1)]=value;negative(controls,name,BASE+'config/'+domain+'.json',p,reason,()=>{validateSet(copy,schema,refs);if(semantic)validateItemsCombat(copy,refs);});}
  invalid('zero-weight','items','/definitions/0/weightKilograms',0,'BOUNDS');invalid('nonfinite-weight','items','/definitions/0/weightKilograms',NaN,'FINITE');invalid('fractional-footprint','items','/definitions/0/footprint/0',1.2,'INTEGER');invalid('negative-stack','items','/definitions/0/maxStack',-1,'BOUNDS');invalid('ordinal-item-id','items','/definitions/0/id','it-01','ITEM_REFERENCE');
  invalid('duplicate-item','items','/definitions/1/id','IT-01','DUPLICATE_ID',true);

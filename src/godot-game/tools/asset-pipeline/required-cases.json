@@ -7572,12 +7572,12 @@
         {
           "path": "src/godot-game/content/animation/locomotion-melee.json",
           "bytes": 8897,
-          "sha256": "b4c15233378838fffd7d9759c2ebc9ac5601758ab940185153bdbe845ab8483d"
+          "sha256": "a2bcd8844ce33189b17c498e20c104b869767c93810b60952060e2f134d13f2b"
         },
         {
           "path": "src/godot-game/content/animation/bow.json",
           "bytes": 2736,
-          "sha256": "620aa583619b9593fc124932f1d66bf2e48399e1855e01fb553a0accfbcf0ba6"
+          "sha256": "a5f33b3e9324f1e64441d353ab45b1ab5a8f492bb6ba1b3cfeea3e600a05a40b"
         },
         {
           "path": "src/godot-game/content/animation/work-special.json",

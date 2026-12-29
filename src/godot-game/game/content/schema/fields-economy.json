@@ -68,7 +68,7 @@
           "id": "jobs:/",
           "path": "",
           "type": "object",
-          "meaning": "jobs document; complete ordered authored structure",
+          "meaning": "The people of the camp: the price of a recruit, the jobs, their tools and work, and the rules for hauling and for squads.",
           "unit": "record",
           "default": {
             "id": "DT-07",
@@ -330,7 +330,7 @@
           "id": "jobs:/id",
           "path": "/id",
           "type": "string",
-          "meaning": "id id; explicit designer baseline used by the named domain",
+          "meaning": "Identity of this file. The game refuses the file under another identity.",
           "unit": "ordinal-policy-or-identity",
           "default": "DT-07",
           "allowed": {
@@ -353,12 +353,12 @@
           "id": "jobs:/version",
           "path": "/version",
           "type": "number",
-          "meaning": "version version; explicit designer baseline used by the named domain",
+          "meaning": "Format version of this file. It changes only together with the reader in the game.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -376,7 +376,7 @@
           "id": "jobs:/money",
           "path": "/money",
           "type": "object",
-          "meaning": "money money; complete ordered authored structure",
+          "meaning": "How players pay for everything in the camp.",
           "unit": "record",
           "default": {
             "itemRef": "IT-01",
@@ -407,7 +407,7 @@
           "id": "jobs:/money/itemRef",
           "path": "/money/itemRef",
           "type": "string",
-          "meaning": "money item ref; explicit designer baseline used by the named domain",
+          "meaning": "The item that is money. The game accepts only this item.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-01",
           "allowed": {
@@ -430,7 +430,7 @@
           "id": "jobs:/money/physical",
           "path": "/money/physical",
           "type": "boolean",
-          "meaning": "money physical; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: money is an item that somebody carries or stores.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -453,7 +453,7 @@
           "id": "jobs:/money/globalTreasury",
           "path": "/money/globalTreasury",
           "type": "boolean",
-          "meaning": "money global treasury; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: the camp has no common account beside the real money items.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -476,7 +476,7 @@
           "id": "jobs:/money/payer",
           "path": "/money/payer",
           "type": "string",
-          "meaning": "money payer; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: the player who orders something pays with the money that this survivor carries. Money in the stash must be taken out first.",
           "unit": "ordinal-policy-or-identity",
           "default": "acting-player-carried-inventory",
           "allowed": {
@@ -499,7 +499,7 @@
           "id": "jobs:/money/combineAccessibleStacks",
           "path": "/money/combineAccessibleStacks",
           "type": "boolean",
-          "meaning": "money combine accessible stacks; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: one payment can take money from several stacks that the player carries.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -522,7 +522,7 @@
           "id": "jobs:/money/wholeAmount",
           "path": "/money/wholeAmount",
           "type": "boolean",
-          "meaning": "money whole amount; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a payment takes the exact price in whole coins, or nothing.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -545,7 +545,7 @@
           "id": "jobs:/money/change",
           "path": "/money/change",
           "type": "string",
-          "meaning": "money change; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: money that is not needed stays in the stacks where it was.",
           "unit": "ordinal-policy-or-identity",
           "default": "original-stacks",
           "allowed": {
@@ -568,7 +568,7 @@
           "id": "jobs:/money/otherActorFunding",
           "path": "/money/otherActorFunding",
           "type": "boolean",
-          "meaning": "money other actor funding; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: the money of another survivor never pays for a missing amount.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -591,12 +591,12 @@
           "id": "jobs:/money/failedOrDuplicateCharge",
           "path": "/money/failedOrDuplicateCharge",
           "type": "number",
-          "meaning": "money failed or duplicate charge; explicit designer baseline used by the named domain",
+          "meaning": "Money that a refused or repeated order costs. It is always 0.",
           "unit": "count",
           "default": 0,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 0,
             "integer": true
           },
           "dependencies": [
@@ -614,7 +614,7 @@
           "id": "jobs:/money/acceptedWorkCancelable",
           "path": "/money/acceptedWorkCancelable",
           "type": "boolean",
-          "meaning": "money accepted work cancelable; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: nobody can cancel a paid work order.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -637,7 +637,7 @@
           "id": "jobs:/money/destructionRefund",
           "path": "/money/destructionRefund",
           "type": "boolean",
-          "meaning": "money destruction refund; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: the money of a paid order is lost when its building is destroyed.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -660,7 +660,7 @@
           "id": "jobs:/recruitment",
           "path": "/recruitment",
           "type": "object",
-          "meaning": "recruitment recruitment; complete ordered authored structure",
+          "meaning": "How the camp buys new survivors at the main building, and how many people it can hold.",
           "unit": "record",
           "default": {
             "price": 12,
@@ -699,12 +699,12 @@
           "id": "jobs:/recruitment/price",
           "path": "/recruitment/price",
           "type": "number",
-          "meaning": "recruitment price; explicit designer baseline used by the named domain",
+          "meaning": "Money that one new survivor costs at the main building.",
           "unit": "money",
           "default": 12,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -722,7 +722,7 @@
           "id": "jobs:/recruitment/placesByMainTier",
           "path": "/recruitment/placesByMainTier",
           "type": "array",
-          "meaning": "recruitment places by main tier; complete ordered authored structure",
+          "meaning": "Places for people that each level of the main building gives. A barracks adds more places. Each level gives more than the one before.",
           "unit": "ordered-list",
           "default": [
             6,
@@ -748,17 +748,21 @@
           "id": "jobs:/recruitment/placesByMainTier/0",
           "path": "/recruitment/placesByMainTier/0",
           "type": "number",
-          "meaning": "recruitment 0; explicit designer baseline used by the named domain",
+          "meaning": "Places for people at this level of the main building, from level 1 to level 3. When the camp has as many people as places, nobody can be recruited.",
           "unit": "count",
           "default": 6,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 100,
+            "integer": true,
+            "follows": "It is at most /recruitedSurvivorCap of content/config/run.json."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.4",
-            "src/godot-game/content/config/jobs.json/recruitment"
+            "src/godot-game/content/config/jobs.json/recruitment",
+            "src/godot-game/content/config/structures.json/tiers/*/places",
+            "src/godot-game/content/config/run.json/recruitedSurvivorCap",
+            "src/godot-game/content/config/jobs.json/recruitment/placesByMainTier"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -771,17 +775,21 @@
           "id": "jobs:/recruitment/placesByMainTier/1",
           "path": "/recruitment/placesByMainTier/1",
           "type": "number",
-          "meaning": "recruitment 1; explicit designer baseline used by the named domain",
+          "meaning": "Places for people at this level of the main building, from level 1 to level 3. When the camp has as many people as places, nobody can be recruited.",
           "unit": "count",
           "default": 8,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 100,
+            "integer": true,
+            "follows": "It is at most /recruitedSurvivorCap of content/config/run.json."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.4",
-            "src/godot-game/content/config/jobs.json/recruitment"
+            "src/godot-game/content/config/jobs.json/recruitment",
+            "src/godot-game/content/config/structures.json/tiers/*/places",
+            "src/godot-game/content/config/run.json/recruitedSurvivorCap",
+            "src/godot-game/content/config/jobs.json/recruitment/placesByMainTier"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -794,17 +802,21 @@
           "id": "jobs:/recruitment/placesByMainTier/2",
           "path": "/recruitment/placesByMainTier/2",
           "type": "number",
-          "meaning": "recruitment 2; explicit designer baseline used by the named domain",
+          "meaning": "Places for people at this level of the main building, from level 1 to level 3. When the camp has as many people as places, nobody can be recruited.",
           "unit": "count",
           "default": 10,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 100,
+            "integer": true,
+            "follows": "It is at most /recruitedSurvivorCap of content/config/run.json."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.4",
-            "src/godot-game/content/config/jobs.json/recruitment"
+            "src/godot-game/content/config/jobs.json/recruitment",
+            "src/godot-game/content/config/structures.json/tiers/*/places",
+            "src/godot-game/content/config/run.json/recruitedSurvivorCap",
+            "src/godot-game/content/config/jobs.json/recruitment/placesByMainTier"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -817,17 +829,18 @@
           "id": "jobs:/recruitment/populationCap",
           "path": "/recruitment/populationCap",
           "type": "number",
-          "meaning": "recruitment population cap; explicit designer baseline used by the named domain",
+          "meaning": "Highest number of survivors in the camp, whatever the places allow. It repeats the value of the run file, and the game refuses a difference.",
           "unit": "count",
           "default": 100,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.4",
-            "src/godot-game/content/config/jobs.json/recruitment"
+            "src/godot-game/content/config/jobs.json/recruitment",
+            "src/godot-game/content/config/run.json/recruitedSurvivorCap"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -840,7 +853,7 @@
           "id": "jobs:/recruitment/includesControlledSurvivors",
           "path": "/recruitment/includesControlledSurvivors",
           "type": "boolean",
-          "meaning": "recruitment includes controlled survivors; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a survivor that a player controls takes a place too.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -863,7 +876,7 @@
           "id": "jobs:/recruitment/towerGuardsCount",
           "path": "/recruitment/towerGuardsCount",
           "type": "boolean",
-          "meaning": "recruitment tower guards count; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: the archers that belong to a tower take no place.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -886,7 +899,7 @@
           "id": "jobs:/recruitment/initialRole",
           "path": "/recruitment/initialRole",
           "type": "string",
-          "meaning": "recruitment initial role; explicit designer baseline used by the named domain",
+          "meaning": "Job of a new recruit. It is the same as the first job of the survivors at the start of a run.",
           "unit": "ordinal-policy-or-identity",
           "default": "unassigned",
           "allowed": {
@@ -909,12 +922,12 @@
           "id": "jobs:/recruitment/initialJobCharge",
           "path": "/recruitment/initialJobCharge",
           "type": "number",
-          "meaning": "recruitment initial job charge; explicit designer baseline used by the named domain",
+          "meaning": "Money that the first job of a recruit costs beside the price of the recruit. It is always 0.",
           "unit": "count",
           "default": 0,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 0,
             "integer": true
           },
           "dependencies": [
@@ -932,7 +945,7 @@
           "id": "jobs:/recruitment/outfitRefs",
           "path": "/recruitment/outfitRefs",
           "type": "array",
-          "meaning": "recruitment outfit refs; complete ordered authored structure",
+          "meaning": "Clothes that a new recruit wears. The list is the same as the starting outfit of the run file.",
           "unit": "ordered-list",
           "default": [
             "IT-11",
@@ -958,7 +971,7 @@
           "id": "jobs:/recruitment/outfitRefs/0",
           "path": "/recruitment/outfitRefs/0",
           "type": "string",
-          "meaning": "recruitment 0; explicit designer baseline used by the named domain",
+          "meaning": "One piece of clothing that a new recruit wears.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-11",
           "allowed": {
@@ -981,7 +994,7 @@
           "id": "jobs:/recruitment/outfitRefs/1",
           "path": "/recruitment/outfitRefs/1",
           "type": "string",
-          "meaning": "recruitment 1; explicit designer baseline used by the named domain",
+          "meaning": "One piece of clothing that a new recruit wears.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-12",
           "allowed": {
@@ -1004,7 +1017,7 @@
           "id": "jobs:/recruitment/outfitRefs/2",
           "path": "/recruitment/outfitRefs/2",
           "type": "string",
-          "meaning": "recruitment 2; explicit designer baseline used by the named domain",
+          "meaning": "One piece of clothing that a new recruit wears.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-17",
           "allowed": {
@@ -1027,7 +1040,7 @@
           "id": "jobs:/recruitment/newSupplies",
           "path": "/recruitment/newSupplies",
           "type": "boolean",
-          "meaning": "recruitment new supplies; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a recruit brings no food, tools or weapons.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -1050,12 +1063,12 @@
           "id": "jobs:/recruitment/limitFailureCharge",
           "path": "/recruitment/limitFailureCharge",
           "type": "number",
-          "meaning": "recruitment limit failure charge; explicit designer baseline used by the named domain",
+          "meaning": "Money that a refused recruitment costs when the camp is full. It is always 0.",
           "unit": "count",
           "default": 0,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 0,
             "integer": true
           },
           "dependencies": [
@@ -1073,7 +1086,7 @@
           "id": "jobs:/recruitment/capacityRequiresCompletedTier",
           "path": "/recruitment/capacityRequiresCompletedTier",
           "type": "boolean",
-          "meaning": "recruitment capacity requires completed tier; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: only a finished level gives places. A level that is paid but not finished gives none.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -1096,7 +1109,7 @@
           "id": "jobs:/roles",
           "path": "/roles",
           "type": "array",
-          "meaning": "roles roles; complete ordered authored structure",
+          "meaning": "The eight jobs of a survivor. Each job has exactly one row.",
           "unit": "ordered-list",
           "default": [
             {
@@ -1210,7 +1223,7 @@
           "id": "jobs:/roles/0",
           "path": "/roles/0",
           "type": "object",
-          "meaning": "roles 0; complete ordered authored structure",
+          "meaning": "One job with its price, its tools and its work.",
           "unit": "record",
           "default": {
             "roleId": "unassigned",
@@ -1236,7 +1249,7 @@
           "id": "jobs:/roles/0/roleId",
           "path": "/roles/0/roleId",
           "type": "string",
-          "meaning": "roles role id; explicit designer baseline used by the named domain",
+          "meaning": "Name of the job in the game and in saves.",
           "unit": "ordinal-policy-or-identity",
           "default": "unassigned",
           "allowed": {
@@ -1259,12 +1272,12 @@
           "id": "jobs:/roles/0/price",
           "path": "/roles/0/price",
           "type": "number",
-          "meaning": "roles price; explicit designer baseline used by the named domain",
+          "meaning": "Money that it costs to give this job to a survivor. Only the job of a new recruit is free.",
           "unit": "money",
           "default": 0,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 0,
             "integer": true
           },
           "dependencies": [
@@ -1282,7 +1295,7 @@
           "id": "jobs:/roles/0/requiredItems",
           "path": "/roles/0/requiredItems",
           "type": "array",
-          "meaning": "roles required items; complete ordered authored structure",
+          "meaning": "Tools or weapons of this job. A survivor without a usable one gets it from the stash or waits for it. An empty list means that the job needs none.",
           "unit": "ordered-list",
           "default": [],
           "allowed": {
@@ -1304,7 +1317,7 @@
           "id": "jobs:/roles/0/work",
           "path": "/roles/0/work",
           "type": "array",
-          "meaning": "roles work; complete ordered authored structure",
+          "meaning": "What a survivor with this job does. The game accepts each kind of work only at the jobs that can do it.",
           "unit": "ordered-list",
           "default": [
             "idle-hauling"
@@ -1328,7 +1341,7 @@
           "id": "jobs:/roles/0/work/0",
           "path": "/roles/0/work/0",
           "type": "string",
-          "meaning": "roles 0; explicit designer baseline used by the named domain",
+          "meaning": "One kind of work of this job.",
           "unit": "ordinal-policy-or-identity",
           "default": "idle-hauling",
           "allowed": {
@@ -1351,7 +1364,7 @@
           "id": "jobs:/roles/1",
           "path": "/roles/1",
           "type": "object",
-          "meaning": "roles 1; complete ordered authored structure",
+          "meaning": "One job with its price, its tools and its work.",
           "unit": "record",
           "default": {
             "roleId": "gatherer",
@@ -1379,7 +1392,7 @@
           "id": "jobs:/roles/1/roleId",
           "path": "/roles/1/roleId",
           "type": "string",
-          "meaning": "roles role id; explicit designer baseline used by the named domain",
+          "meaning": "Name of the job in the game and in saves.",
           "unit": "ordinal-policy-or-identity",
           "default": "gatherer",
           "allowed": {
@@ -1402,12 +1415,12 @@
           "id": "jobs:/roles/1/price",
           "path": "/roles/1/price",
           "type": "number",
-          "meaning": "roles price; explicit designer baseline used by the named domain",
+          "meaning": "Money that it costs to give this job to a survivor. Only the job of a new recruit is free.",
           "unit": "money",
           "default": 8,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -1425,7 +1438,7 @@
           "id": "jobs:/roles/1/requiredItems",
           "path": "/roles/1/requiredItems",
           "type": "array",
-          "meaning": "roles required items; complete ordered authored structure",
+          "meaning": "Tools or weapons of this job. A survivor without a usable one gets it from the stash or waits for it. An empty list means that the job needs none.",
           "unit": "ordered-list",
           "default": [],
           "allowed": {
@@ -1447,7 +1460,7 @@
           "id": "jobs:/roles/1/work",
           "path": "/roles/1/work",
           "type": "array",
-          "meaning": "roles work; complete ordered authored structure",
+          "meaning": "What a survivor with this job does. The game accepts each kind of work only at the jobs that can do it.",
           "unit": "ordered-list",
           "default": [
             "gather-food",
@@ -1473,7 +1486,7 @@
           "id": "jobs:/roles/1/work/0",
           "path": "/roles/1/work/0",
           "type": "string",
-          "meaning": "roles 0; explicit designer baseline used by the named domain",
+          "meaning": "One kind of work of this job.",
           "unit": "ordinal-policy-or-identity",
           "default": "gather-food",
           "allowed": {
@@ -1496,7 +1509,7 @@
           "id": "jobs:/roles/1/work/1",
           "path": "/roles/1/work/1",
           "type": "string",
-          "meaning": "roles 1; explicit designer baseline used by the named domain",
+          "meaning": "One kind of work of this job.",
           "unit": "ordinal-policy-or-identity",
           "default": "forage",
           "allowed": {
@@ -1519,7 +1532,7 @@
           "id": "jobs:/roles/1/work/2",
           "path": "/roles/1/work/2",
           "type": "string",
-          "meaning": "roles 2; explicit designer baseline used by the named domain",
+          "meaning": "One kind of work of this job.",
           "unit": "ordinal-policy-or-identity",
           "default": "deliver",
           "allowed": {
@@ -1542,7 +1555,7 @@
           "id": "jobs:/roles/2",
           "path": "/roles/2",
           "type": "object",
-          "meaning": "roles 2; complete ordered authored structure",
+          "meaning": "One job with its price, its tools and its work.",
           "unit": "record",
           "default": {
             "roleId": "hunter",
@@ -1573,7 +1586,7 @@
           "id": "jobs:/roles/2/roleId",
           "path": "/roles/2/roleId",
           "type": "string",
-          "meaning": "roles role id; explicit designer baseline used by the named domain",
+          "meaning": "Name of the job in the game and in saves.",
           "unit": "ordinal-policy-or-identity",
           "default": "hunter",
           "allowed": {
@@ -1596,12 +1609,12 @@
           "id": "jobs:/roles/2/price",
           "path": "/roles/2/price",
           "type": "number",
-          "meaning": "roles price; explicit designer baseline used by the named domain",
+          "meaning": "Money that it costs to give this job to a survivor. Only the job of a new recruit is free.",
           "unit": "money",
           "default": 15,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -1619,7 +1632,7 @@
           "id": "jobs:/roles/2/requiredItems",
           "path": "/roles/2/requiredItems",
           "type": "array",
-          "meaning": "roles required items; complete ordered authored structure",
+          "meaning": "Tools or weapons of this job. A survivor without a usable one gets it from the stash or waits for it. An empty list means that the job needs none.",
           "unit": "ordered-list",
           "default": [
             "IT-07",
@@ -1644,7 +1657,7 @@
           "id": "jobs:/roles/2/requiredItems/0",
           "path": "/roles/2/requiredItems/0",
           "type": "string",
-          "meaning": "roles 0; explicit designer baseline used by the named domain",
+          "meaning": "One tool or weapon of the job. A melee warrior needs one of its list. A hunter and an archer need the bow and arrows.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-07",
           "allowed": {
@@ -1667,7 +1680,7 @@
           "id": "jobs:/roles/2/requiredItems/1",
           "path": "/roles/2/requiredItems/1",
           "type": "string",
-          "meaning": "roles 1; explicit designer baseline used by the named domain",
+          "meaning": "One tool or weapon of the job. A melee warrior needs one of its list. A hunter and an archer need the bow and arrows.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-02",
           "allowed": {
@@ -1690,7 +1703,7 @@
           "id": "jobs:/roles/2/work",
           "path": "/roles/2/work",
           "type": "array",
-          "meaning": "roles work; complete ordered authored structure",
+          "meaning": "What a survivor with this job does. The game accepts each kind of work only at the jobs that can do it.",
           "unit": "ordered-list",
           "default": [
             "hunt",
@@ -1716,7 +1729,7 @@
           "id": "jobs:/roles/2/work/0",
           "path": "/roles/2/work/0",
           "type": "string",
-          "meaning": "roles 0; explicit designer baseline used by the named domain",
+          "meaning": "One kind of work of this job.",
           "unit": "ordinal-policy-or-identity",
           "default": "hunt",
           "allowed": {
@@ -1739,7 +1752,7 @@
           "id": "jobs:/roles/2/work/1",
           "path": "/roles/2/work/1",
           "type": "string",
-          "meaning": "roles 1; explicit designer baseline used by the named domain",
+          "meaning": "One kind of work of this job.",
           "unit": "ordinal-policy-or-identity",
           "default": "collect-meat",
           "allowed": {
@@ -1762,7 +1775,7 @@
           "id": "jobs:/roles/2/work/2",
           "path": "/roles/2/work/2",
           "type": "string",
-          "meaning": "roles 2; explicit designer baseline used by the named domain",
+          "meaning": "One kind of work of this job.",
           "unit": "ordinal-policy-or-identity",
           "default": "deliver",
           "allowed": {
@@ -1785,7 +1798,7 @@
           "id": "jobs:/roles/3",
           "path": "/roles/3",
           "type": "object",
-          "meaning": "roles 3; complete ordered authored structure",
+          "meaning": "One job with its price, its tools and its work.",
           "unit": "record",
           "default": {
             "roleId": "melee-warrior",
@@ -1818,7 +1831,7 @@
           "id": "jobs:/roles/3/roleId",
           "path": "/roles/3/roleId",
           "type": "string",
-          "meaning": "roles role id; explicit designer baseline used by the named domain",
+          "meaning": "Name of the job in the game and in saves.",
           "unit": "ordinal-policy-or-identity",
           "default": "melee-warrior",
           "allowed": {
@@ -1841,12 +1854,12 @@
           "id": "jobs:/roles/3/price",
           "path": "/roles/3/price",
           "type": "number",
-          "meaning": "roles price; explicit designer baseline used by the named domain",
+          "meaning": "Money that it costs to give this job to a survivor. Only the job of a new recruit is free.",
           "unit": "money",
           "default": 15,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -1864,7 +1877,7 @@
           "id": "jobs:/roles/3/requiredItems",
           "path": "/roles/3/requiredItems",
           "type": "array",
-          "meaning": "roles required items; complete ordered authored structure",
+          "meaning": "Tools or weapons of this job. A survivor without a usable one gets it from the stash or waits for it. An empty list means that the job needs none.",
           "unit": "ordered-list",
           "default": [
             "IT-03",
@@ -1892,7 +1905,7 @@
           "id": "jobs:/roles/3/requiredItems/0",
           "path": "/roles/3/requiredItems/0",
           "type": "string",
-          "meaning": "roles 0; explicit designer baseline used by the named domain",
+          "meaning": "One tool or weapon of the job. A melee warrior needs one of its list. A hunter and an archer need the bow and arrows.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-03",
           "allowed": {
@@ -1915,7 +1928,7 @@
           "id": "jobs:/roles/3/requiredItems/1",
           "path": "/roles/3/requiredItems/1",
           "type": "string",
-          "meaning": "roles 1; explicit designer baseline used by the named domain",
+          "meaning": "One tool or weapon of the job. A melee warrior needs one of its list. A hunter and an archer need the bow and arrows.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-04",
           "allowed": {
@@ -1938,7 +1951,7 @@
           "id": "jobs:/roles/3/requiredItems/2",
           "path": "/roles/3/requiredItems/2",
           "type": "string",
-          "meaning": "roles 2; explicit designer baseline used by the named domain",
+          "meaning": "One tool or weapon of the job. A melee warrior needs one of its list. A hunter and an archer need the bow and arrows.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-05",
           "allowed": {
@@ -1961,7 +1974,7 @@
           "id": "jobs:/roles/3/requiredItems/3",
           "path": "/roles/3/requiredItems/3",
           "type": "string",
-          "meaning": "roles 3; explicit designer baseline used by the named domain",
+          "meaning": "One tool or weapon of the job. A melee warrior needs one of its list. A hunter and an archer need the bow and arrows.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-06",
           "allowed": {
@@ -1984,7 +1997,7 @@
           "id": "jobs:/roles/3/requiredItems/4",
           "path": "/roles/3/requiredItems/4",
           "type": "string",
-          "meaning": "roles 4; explicit designer baseline used by the named domain",
+          "meaning": "One tool or weapon of the job. A melee warrior needs one of its list. A hunter and an archer need the bow and arrows.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-26",
           "allowed": {
@@ -2007,7 +2020,7 @@
           "id": "jobs:/roles/3/work",
           "path": "/roles/3/work",
           "type": "array",
-          "meaning": "roles work; complete ordered authored structure",
+          "meaning": "What a survivor with this job does. The game accepts each kind of work only at the jobs that can do it.",
           "unit": "ordered-list",
           "default": [
             "defend",
@@ -2032,7 +2045,7 @@
           "id": "jobs:/roles/3/work/0",
           "path": "/roles/3/work/0",
           "type": "string",
-          "meaning": "roles 0; explicit designer baseline used by the named domain",
+          "meaning": "One kind of work of this job.",
           "unit": "ordinal-policy-or-identity",
           "default": "defend",
           "allowed": {
@@ -2055,7 +2068,7 @@
           "id": "jobs:/roles/3/work/1",
           "path": "/roles/3/work/1",
           "type": "string",
-          "meaning": "roles 1; explicit designer baseline used by the named domain",
+          "meaning": "One kind of work of this job.",
           "unit": "ordinal-policy-or-identity",
           "default": "assault",
           "allowed": {
@@ -2078,7 +2091,7 @@
           "id": "jobs:/roles/4",
           "path": "/roles/4",
           "type": "object",
-          "meaning": "roles 4; complete ordered authored structure",
+          "meaning": "One job with its price, its tools and its work.",
           "unit": "record",
           "default": {
             "roleId": "warrior-archer",
@@ -2108,7 +2121,7 @@
           "id": "jobs:/roles/4/roleId",
           "path": "/roles/4/roleId",
           "type": "string",
-          "meaning": "roles role id; explicit designer baseline used by the named domain",
+          "meaning": "Name of the job in the game and in saves.",
           "unit": "ordinal-policy-or-identity",
           "default": "warrior-archer",
           "allowed": {
@@ -2131,12 +2144,12 @@
           "id": "jobs:/roles/4/price",
           "path": "/roles/4/price",
           "type": "number",
-          "meaning": "roles price; explicit designer baseline used by the named domain",
+          "meaning": "Money that it costs to give this job to a survivor. Only the job of a new recruit is free.",
           "unit": "money",
           "default": 15,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -2154,7 +2167,7 @@
           "id": "jobs:/roles/4/requiredItems",
           "path": "/roles/4/requiredItems",
           "type": "array",
-          "meaning": "roles required items; complete ordered authored structure",
+          "meaning": "Tools or weapons of this job. A survivor without a usable one gets it from the stash or waits for it. An empty list means that the job needs none.",
           "unit": "ordered-list",
           "default": [
             "IT-07",
@@ -2179,7 +2192,7 @@
           "id": "jobs:/roles/4/requiredItems/0",
           "path": "/roles/4/requiredItems/0",
           "type": "string",
-          "meaning": "roles 0; explicit designer baseline used by the named domain",
+          "meaning": "One tool or weapon of the job. A melee warrior needs one of its list. A hunter and an archer need the bow and arrows.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-07",
           "allowed": {
@@ -2202,7 +2215,7 @@
           "id": "jobs:/roles/4/requiredItems/1",
           "path": "/roles/4/requiredItems/1",
           "type": "string",
-          "meaning": "roles 1; explicit designer baseline used by the named domain",
+          "meaning": "One tool or weapon of the job. A melee warrior needs one of its list. A hunter and an archer need the bow and arrows.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-02",
           "allowed": {
@@ -2225,7 +2238,7 @@
           "id": "jobs:/roles/4/work",
           "path": "/roles/4/work",
           "type": "array",
-          "meaning": "roles work; complete ordered authored structure",
+          "meaning": "What a survivor with this job does. The game accepts each kind of work only at the jobs that can do it.",
           "unit": "ordered-list",
           "default": [
             "defend",
@@ -2250,7 +2263,7 @@
           "id": "jobs:/roles/4/work/0",
           "path": "/roles/4/work/0",
           "type": "string",
-          "meaning": "roles 0; explicit designer baseline used by the named domain",
+          "meaning": "One kind of work of this job.",
           "unit": "ordinal-policy-or-identity",
           "default": "defend",
           "allowed": {
@@ -2273,7 +2286,7 @@
           "id": "jobs:/roles/4/work/1",
           "path": "/roles/4/work/1",
           "type": "string",
-          "meaning": "roles 1; explicit designer baseline used by the named domain",
+          "meaning": "One kind of work of this job.",
           "unit": "ordinal-policy-or-identity",
           "default": "assault",
           "allowed": {
@@ -2296,7 +2309,7 @@
           "id": "jobs:/roles/5",
           "path": "/roles/5",
           "type": "object",
-          "meaning": "roles 5; complete ordered authored structure",
+          "meaning": "One job with its price, its tools and its work.",
           "unit": "record",
           "default": {
             "roleId": "worker",
@@ -2327,7 +2340,7 @@
           "id": "jobs:/roles/5/roleId",
           "path": "/roles/5/roleId",
           "type": "string",
-          "meaning": "roles role id; explicit designer baseline used by the named domain",
+          "meaning": "Name of the job in the game and in saves.",
           "unit": "ordinal-policy-or-identity",
           "default": "worker",
           "allowed": {
@@ -2350,12 +2363,12 @@
           "id": "jobs:/roles/5/price",
           "path": "/roles/5/price",
           "type": "number",
-          "meaning": "roles price; explicit designer baseline used by the named domain",
+          "meaning": "Money that it costs to give this job to a survivor. Only the job of a new recruit is free.",
           "unit": "money",
           "default": 8,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -2373,7 +2386,7 @@
           "id": "jobs:/roles/5/requiredItems",
           "path": "/roles/5/requiredItems",
           "type": "array",
-          "meaning": "roles required items; complete ordered authored structure",
+          "meaning": "Tools or weapons of this job. A survivor without a usable one gets it from the stash or waits for it. An empty list means that the job needs none.",
           "unit": "ordered-list",
           "default": [
             "IT-25"
@@ -2397,7 +2410,7 @@
           "id": "jobs:/roles/5/requiredItems/0",
           "path": "/roles/5/requiredItems/0",
           "type": "string",
-          "meaning": "roles 0; explicit designer baseline used by the named domain",
+          "meaning": "One tool or weapon of the job. A melee warrior needs one of its list. A hunter and an archer need the bow and arrows.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-25",
           "allowed": {
@@ -2420,7 +2433,7 @@
           "id": "jobs:/roles/5/work",
           "path": "/roles/5/work",
           "type": "array",
-          "meaning": "roles work; complete ordered authored structure",
+          "meaning": "What a survivor with this job does. The game accepts each kind of work only at the jobs that can do it.",
           "unit": "ordered-list",
           "default": [
             "construction",
@@ -2447,7 +2460,7 @@
           "id": "jobs:/roles/5/work/0",
           "path": "/roles/5/work/0",
           "type": "string",
-          "meaning": "roles 0; explicit designer baseline used by the named domain",
+          "meaning": "One kind of work of this job.",
           "unit": "ordinal-policy-or-identity",
           "default": "construction",
           "allowed": {
@@ -2470,7 +2483,7 @@
           "id": "jobs:/roles/5/work/1",
           "path": "/roles/5/work/1",
           "type": "string",
-          "meaning": "roles 1; explicit designer baseline used by the named domain",
+          "meaning": "One kind of work of this job.",
           "unit": "ordinal-policy-or-identity",
           "default": "repair",
           "allowed": {
@@ -2493,7 +2506,7 @@
           "id": "jobs:/roles/5/work/2",
           "path": "/roles/5/work/2",
           "type": "string",
-          "meaning": "roles 2; explicit designer baseline used by the named domain",
+          "meaning": "One kind of work of this job.",
           "unit": "ordinal-policy-or-identity",
           "default": "clearing",
           "allowed": {
@@ -2516,7 +2529,7 @@
           "id": "jobs:/roles/5/work/3",
           "path": "/roles/5/work/3",
           "type": "string",
-          "meaning": "roles 3; explicit designer baseline used by the named domain",
+          "meaning": "One kind of work of this job.",
           "unit": "ordinal-policy-or-identity",
           "default": "idle-hauling",
           "allowed": {
@@ -2539,7 +2552,7 @@
           "id": "jobs:/roles/6",
           "path": "/roles/6",
           "type": "object",
-          "meaning": "roles 6; complete ordered authored structure",
+          "meaning": "One job with its price, its tools and its work.",
           "unit": "record",
           "default": {
             "roleId": "lumberjack",
@@ -2568,7 +2581,7 @@
           "id": "jobs:/roles/6/roleId",
           "path": "/roles/6/roleId",
           "type": "string",
-          "meaning": "roles role id; explicit designer baseline used by the named domain",
+          "meaning": "Name of the job in the game and in saves.",
           "unit": "ordinal-policy-or-identity",
           "default": "lumberjack",
           "allowed": {
@@ -2591,12 +2604,12 @@
           "id": "jobs:/roles/6/price",
           "path": "/roles/6/price",
           "type": "number",
-          "meaning": "roles price; explicit designer baseline used by the named domain",
+          "meaning": "Money that it costs to give this job to a survivor. Only the job of a new recruit is free.",
           "unit": "money",
           "default": 10,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -2614,7 +2627,7 @@
           "id": "jobs:/roles/6/requiredItems",
           "path": "/roles/6/requiredItems",
           "type": "array",
-          "meaning": "roles required items; complete ordered authored structure",
+          "meaning": "Tools or weapons of this job. A survivor without a usable one gets it from the stash or waits for it. An empty list means that the job needs none.",
           "unit": "ordered-list",
           "default": [
             "IT-26"
@@ -2638,7 +2651,7 @@
           "id": "jobs:/roles/6/requiredItems/0",
           "path": "/roles/6/requiredItems/0",
           "type": "string",
-          "meaning": "roles 0; explicit designer baseline used by the named domain",
+          "meaning": "One tool or weapon of the job. A melee warrior needs one of its list. A hunter and an archer need the bow and arrows.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-26",
           "allowed": {
@@ -2661,7 +2674,7 @@
           "id": "jobs:/roles/6/work",
           "path": "/roles/6/work",
           "type": "array",
-          "meaning": "roles work; complete ordered authored structure",
+          "meaning": "What a survivor with this job does. The game accepts each kind of work only at the jobs that can do it.",
           "unit": "ordered-list",
           "default": [
             "saw-wood",
@@ -2686,7 +2699,7 @@
           "id": "jobs:/roles/6/work/0",
           "path": "/roles/6/work/0",
           "type": "string",
-          "meaning": "roles 0; explicit designer baseline used by the named domain",
+          "meaning": "One kind of work of this job.",
           "unit": "ordinal-policy-or-identity",
           "default": "saw-wood",
           "allowed": {
@@ -2709,7 +2722,7 @@
           "id": "jobs:/roles/6/work/1",
           "path": "/roles/6/work/1",
           "type": "string",
-          "meaning": "roles 1; explicit designer baseline used by the named domain",
+          "meaning": "One kind of work of this job.",
           "unit": "ordinal-policy-or-identity",
           "default": "deliver",
           "allowed": {
@@ -2732,7 +2745,7 @@
           "id": "jobs:/roles/7",
           "path": "/roles/7",
           "type": "object",
-          "meaning": "roles 7; complete ordered authored structure",
+          "meaning": "One job with its price, its tools and its work.",
           "unit": "record",
           "default": {
             "roleId": "workshop-master",
@@ -2759,7 +2772,7 @@
           "id": "jobs:/roles/7/roleId",
           "path": "/roles/7/roleId",
           "type": "string",
-          "meaning": "roles role id; explicit designer baseline used by the named domain",
+          "meaning": "Name of the job in the game and in saves.",
           "unit": "ordinal-policy-or-identity",
           "default": "workshop-master",
           "allowed": {
@@ -2782,12 +2795,12 @@
           "id": "jobs:/roles/7/price",
           "path": "/roles/7/price",
           "type": "number",
-          "meaning": "roles price; explicit designer baseline used by the named domain",
+          "meaning": "Money that it costs to give this job to a survivor. Only the job of a new recruit is free.",
           "unit": "money",
           "default": 12,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -2805,7 +2818,7 @@
           "id": "jobs:/roles/7/requiredItems",
           "path": "/roles/7/requiredItems",
           "type": "array",
-          "meaning": "roles required items; complete ordered authored structure",
+          "meaning": "Tools or weapons of this job. A survivor without a usable one gets it from the stash or waits for it. An empty list means that the job needs none.",
           "unit": "ordered-list",
           "default": [],
           "allowed": {
@@ -2827,7 +2840,7 @@
           "id": "jobs:/roles/7/work",
           "path": "/roles/7/work",
           "type": "array",
-          "meaning": "roles work; complete ordered authored structure",
+          "meaning": "What a survivor with this job does. The game accepts each kind of work only at the jobs that can do it.",
           "unit": "ordered-list",
           "default": [
             "craft",
@@ -2852,7 +2865,7 @@
           "id": "jobs:/roles/7/work/0",
           "path": "/roles/7/work/0",
           "type": "string",
-          "meaning": "roles 0; explicit designer baseline used by the named domain",
+          "meaning": "One kind of work of this job.",
           "unit": "ordinal-policy-or-identity",
           "default": "craft",
           "allowed": {
@@ -2875,7 +2888,7 @@
           "id": "jobs:/roles/7/work/1",
           "path": "/roles/7/work/1",
           "type": "string",
-          "meaning": "roles 1; explicit designer baseline used by the named domain",
+          "meaning": "One kind of work of this job.",
           "unit": "ordinal-policy-or-identity",
           "default": "deliver",
           "allowed": {
@@ -2898,7 +2911,7 @@
           "id": "jobs:/assignment",
           "path": "/assignment",
           "type": "object",
-          "meaning": "assignment assignment; complete ordered authored structure",
+          "meaning": "How the job of a survivor changes.",
           "unit": "record",
           "default": {
             "remoteAssignment": true,
@@ -2930,7 +2943,7 @@
           "id": "jobs:/assignment/remoteAssignment",
           "path": "/assignment/remoteAssignment",
           "type": "boolean",
-          "meaning": "assignment remote assignment; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a survivor can get another job wherever it is. The player who gives the job must stand at the main building.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -2953,7 +2966,7 @@
           "id": "jobs:/assignment/controlledAssignment",
           "path": "/assignment/controlledAssignment",
           "type": "boolean",
-          "meaning": "assignment controlled assignment; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a survivor that a player controls cannot get another job.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -2976,7 +2989,7 @@
           "id": "jobs:/assignment/price",
           "path": "/assignment/price",
           "type": "string",
-          "meaning": "assignment price; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a change of the job costs the price of the new job.",
           "unit": "ordinal-policy-or-identity",
           "default": "destination-role",
           "allowed": {
@@ -2999,12 +3012,12 @@
           "id": "jobs:/assignment/sameRoleCharge",
           "path": "/assignment/sameRoleCharge",
           "type": "number",
-          "meaning": "assignment same role charge; explicit designer baseline used by the named domain",
+          "meaning": "Money that it costs to choose the job that the survivor already has. It is always 0.",
           "unit": "count",
           "default": 0,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 0,
             "integer": true
           },
           "dependencies": [
@@ -3022,7 +3035,7 @@
           "id": "jobs:/assignment/recurringWages",
           "path": "/assignment/recurringWages",
           "type": "boolean",
-          "meaning": "assignment recurring wages; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a job is paid once. There are no wages.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -3045,7 +3058,7 @@
           "id": "jobs:/assignment/beforeDuties",
           "path": "/assignment/beforeDuties",
           "type": "array",
-          "meaning": "assignment before duties; complete ordered authored structure",
+          "meaning": "What a survivor does after a change of the job, before the new work starts.",
           "unit": "ordered-list",
           "default": [
             "deposit-collected-cargo",
@@ -3070,7 +3083,7 @@
           "id": "jobs:/assignment/beforeDuties/0",
           "path": "/assignment/beforeDuties/0",
           "type": "string",
-          "meaning": "assignment 0; explicit designer baseline used by the named domain",
+          "meaning": "One step before the new work, in this order: carried goods go to the stash, then the tools of the old job.",
           "unit": "ordinal-policy-or-identity",
           "default": "deposit-collected-cargo",
           "allowed": {
@@ -3093,7 +3106,7 @@
           "id": "jobs:/assignment/beforeDuties/1",
           "path": "/assignment/beforeDuties/1",
           "type": "string",
-          "meaning": "assignment 1; explicit designer baseline used by the named domain",
+          "meaning": "One step before the new work, in this order: carried goods go to the stash, then the tools of the old job.",
           "unit": "ordinal-policy-or-identity",
           "default": "return-obsolete-role-gear",
           "allowed": {
@@ -3116,7 +3129,7 @@
           "id": "jobs:/assignment/missingEquipment",
           "path": "/assignment/missingEquipment",
           "type": "string",
-          "meaning": "assignment missing equipment; explicit designer baseline used by the named domain",
+          "meaning": "Words of this file for a survivor that waits for its tool. The game only checks that there is a text. The screens have their own words.",
           "unit": "ordinal-policy-or-identity",
           "default": "Waiting for equipment",
           "allowed": {
@@ -3139,7 +3152,7 @@
           "id": "jobs:/assignment/retainAssignedRole",
           "path": "/assignment/retainAssignedRole",
           "type": "boolean",
-          "meaning": "assignment retain assigned role; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a survivor without its tool keeps the job and waits.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -3162,7 +3175,7 @@
           "id": "jobs:/assignment/createMissingGear",
           "path": "/assignment/createMissingGear",
           "type": "boolean",
-          "meaning": "assignment create missing gear; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: the game never makes a missing tool out of nothing.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -3185,7 +3198,7 @@
           "id": "jobs:/equipment",
           "path": "/equipment",
           "type": "object",
-          "meaning": "equipment equipment; complete ordered authored structure",
+          "meaning": "How computer-controlled survivors take weapons, armor, bags and arrows from the stash.",
           "unit": "record",
           "default": {
             "stashVisitRequired": true,
@@ -3230,7 +3243,7 @@
           "id": "jobs:/equipment/stashVisitRequired",
           "path": "/equipment/stashVisitRequired",
           "type": "boolean",
-          "meaning": "equipment stash visit required; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a survivor must walk to the stash to change its equipment.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -3253,7 +3266,7 @@
           "id": "jobs:/equipment/automaticBetterGear",
           "path": "/equipment/automaticBetterGear",
           "type": "boolean",
-          "meaning": "equipment automatic better gear; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a survivor takes better equipment by itself when it is safe.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -3276,7 +3289,7 @@
           "id": "jobs:/equipment/playerSelectionLocked",
           "path": "/equipment/playerSelectionLocked",
           "type": "boolean",
-          "meaning": "equipment player selection locked; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a survivor may also replace equipment that a player chose for it.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -3299,13 +3312,13 @@
           "id": "jobs:/equipment/decisionIntervalSeconds",
           "path": "/equipment/decisionIntervalSeconds",
           "type": "number",
-          "meaning": "equipment decision interval seconds; explicit designer baseline used by the named domain",
+          "meaning": "Shortest time between two decisions of one survivor about better equipment. A larger value means fewer trips to the stash.",
           "unit": "seconds",
           "default": 20,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.2",
@@ -3322,7 +3335,7 @@
           "id": "jobs:/equipment/outsideImmediateDanger",
           "path": "/equipment/outsideImmediateDanger",
           "type": "boolean",
-          "meaning": "equipment outside immediate danger; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a survivor changes its equipment only when no danger is near.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -3345,7 +3358,7 @@
           "id": "jobs:/equipment/meleePreference",
           "path": "/equipment/meleePreference",
           "type": "array",
-          "meaning": "equipment melee preference; complete ordered authored structure",
+          "meaning": "Melee weapons from the best to the worst. A warrior takes the first one that it can get.",
           "unit": "ordered-list",
           "default": [
             "IT-06",
@@ -3373,7 +3386,7 @@
           "id": "jobs:/equipment/meleePreference/0",
           "path": "/equipment/meleePreference/0",
           "type": "string",
-          "meaning": "equipment 0; explicit designer baseline used by the named domain",
+          "meaning": "One melee weapon. An earlier place in the list means that a warrior prefers it.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-06",
           "allowed": {
@@ -3396,7 +3409,7 @@
           "id": "jobs:/equipment/meleePreference/1",
           "path": "/equipment/meleePreference/1",
           "type": "string",
-          "meaning": "equipment 1; explicit designer baseline used by the named domain",
+          "meaning": "One melee weapon. An earlier place in the list means that a warrior prefers it.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-05",
           "allowed": {
@@ -3419,7 +3432,7 @@
           "id": "jobs:/equipment/meleePreference/2",
           "path": "/equipment/meleePreference/2",
           "type": "string",
-          "meaning": "equipment 2; explicit designer baseline used by the named domain",
+          "meaning": "One melee weapon. An earlier place in the list means that a warrior prefers it.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-26",
           "allowed": {
@@ -3442,7 +3455,7 @@
           "id": "jobs:/equipment/meleePreference/3",
           "path": "/equipment/meleePreference/3",
           "type": "string",
-          "meaning": "equipment 3; explicit designer baseline used by the named domain",
+          "meaning": "One melee weapon. An earlier place in the list means that a warrior prefers it.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-04",
           "allowed": {
@@ -3465,7 +3478,7 @@
           "id": "jobs:/equipment/meleePreference/4",
           "path": "/equipment/meleePreference/4",
           "type": "string",
-          "meaning": "equipment 4; explicit designer baseline used by the named domain",
+          "meaning": "One melee weapon. An earlier place in the list means that a warrior prefers it.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-03",
           "allowed": {
@@ -3488,7 +3501,7 @@
           "id": "jobs:/equipment/bowPreference",
           "path": "/equipment/bowPreference",
           "type": "array",
-          "meaning": "equipment bow preference; complete ordered authored structure",
+          "meaning": "Bows from the best to the worst for hunters and archers. The first one is the bow that these jobs need.",
           "unit": "ordered-list",
           "default": [
             "IT-07"
@@ -3512,7 +3525,7 @@
           "id": "jobs:/equipment/bowPreference/0",
           "path": "/equipment/bowPreference/0",
           "type": "string",
-          "meaning": "equipment 0; explicit designer baseline used by the named domain",
+          "meaning": "One bow. An earlier place in the list means that a hunter or an archer prefers it.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-07",
           "allowed": {
@@ -3535,12 +3548,12 @@
           "id": "jobs:/equipment/hunterArrowReserve",
           "path": "/equipment/hunterArrowReserve",
           "type": "number",
-          "meaning": "equipment hunter arrow reserve; explicit designer baseline used by the named domain",
+          "meaning": "Arrows that a hunter carries when the stash has enough, with those in its hand. A larger value means fewer trips to the stash.",
           "unit": "count",
           "default": 30,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -3558,12 +3571,12 @@
           "id": "jobs:/equipment/archerArrowReserve",
           "path": "/equipment/archerArrowReserve",
           "type": "number",
-          "meaning": "equipment archer arrow reserve; explicit designer baseline used by the named domain",
+          "meaning": "Arrows that a warrior archer carries when the stash has enough, with those in its hand. A larger value means fewer trips to the stash.",
           "unit": "count",
           "default": 60,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -3581,7 +3594,7 @@
           "id": "jobs:/equipment/reserveLimitedByCapacity",
           "path": "/equipment/reserveLimitedByCapacity",
           "type": "boolean",
-          "meaning": "equipment reserve limited by capacity; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a survivor takes only as many arrows as fit into its bags.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -3604,7 +3617,7 @@
           "id": "jobs:/equipment/fallbackStowFirst",
           "path": "/equipment/fallbackStowFirst",
           "type": "boolean",
-          "meaning": "equipment fallback stow first; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a survivor puts a useless weapon away before it takes another one into the hand.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -3627,7 +3640,7 @@
           "id": "jobs:/equipment/deleteGear",
           "path": "/equipment/deleteGear",
           "type": "boolean",
-          "meaning": "equipment delete gear; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: equipment never disappears to make a hand free.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -3650,7 +3663,7 @@
           "id": "jobs:/equipment/playersManageOwnChanges",
           "path": "/equipment/playersManageOwnChanges",
           "type": "boolean",
-          "meaning": "equipment players manage own changes; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a survivor that a player controls changes its equipment only when the player does it.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -3673,7 +3686,7 @@
           "id": "jobs:/equipment/replacedGearDestination",
           "path": "/equipment/replacedGearDestination",
           "type": "string",
-          "meaning": "equipment replaced gear destination; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: equipment that a survivor replaces goes back to the stash.",
           "unit": "ordinal-policy-or-identity",
           "default": "stash",
           "allowed": {
@@ -3696,7 +3709,7 @@
           "id": "jobs:/equipment/brokenGearRetained",
           "path": "/equipment/brokenGearRetained",
           "type": "boolean",
-          "meaning": "equipment broken gear retained; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: broken equipment stays as an item.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -3719,13 +3732,13 @@
           "id": "jobs:/equipment/restockNoHostileSeconds",
           "path": "/equipment/restockNoHostileSeconds",
           "type": "number",
-          "meaning": "equipment restock no hostile seconds; explicit designer baseline used by the named domain",
+          "meaning": "Time without an enemy near until a survivor may restock after a fight. A larger value keeps it away from the stash longer.",
           "unit": "seconds",
           "default": 5,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.2",
@@ -3742,17 +3755,18 @@
           "id": "jobs:/equipment/restockEnemyClearanceUnits",
           "path": "/equipment/restockEnemyClearanceUnits",
           "type": "number",
-          "meaning": "equipment restock enemy clearance units; explicit designer baseline used by the named domain",
+          "meaning": "An enemy within this distance stops a survivor from restocking. It repeats the safe distance of the survivor file, and the game refuses a difference.",
           "unit": "u",
           "default": 12,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.2",
-            "src/godot-game/content/config/jobs.json/equipment"
+            "src/godot-game/content/config/jobs.json/equipment",
+            "src/godot-game/content/config/survivors.json/safeEnemyDistanceUnits"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3765,7 +3779,7 @@
           "id": "jobs:/safety",
           "path": "/safety",
           "type": "object",
-          "meaning": "safety safety; complete ordered authored structure",
+          "meaning": "Where and when survivors without a guard job may work.",
           "unit": "record",
           "default": {
             "towerExpandsBorder": false,
@@ -3800,7 +3814,7 @@
           "id": "jobs:/safety/towerExpandsBorder",
           "path": "/safety/towerExpandsBorder",
           "type": "boolean",
-          "meaning": "safety tower expands border; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a tower does not move the border of the camp. Only walls do.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -3823,17 +3837,18 @@
           "id": "jobs:/safety/noWallRefugeUnits",
           "path": "/safety/noWallRefugeUnits",
           "type": "number",
-          "meaning": "safety no wall refuge units; explicit designer baseline used by the named domain",
+          "meaning": "On a side without a wall the camp ends at this distance from the main building. It repeats the value of the survivor file, and the game refuses a difference.",
           "unit": "u",
           "default": 12,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#3.3",
-            "src/godot-game/content/config/jobs.json/safety"
+            "src/godot-game/content/config/jobs.json/safety",
+            "src/godot-game/content/config/survivors.json/refugeDistanceUnits"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3846,17 +3861,18 @@
           "id": "jobs:/safety/enemyClearanceUnits",
           "path": "/safety/enemyClearanceUnits",
           "type": "number",
-          "meaning": "safety enemy clearance units; explicit designer baseline used by the named domain",
+          "meaning": "A zombie within this distance of the way or of the place of work makes it unsafe. It repeats the safe distance of the survivor file, and the game refuses a difference.",
           "unit": "u",
           "default": 12,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#3.3",
-            "src/godot-game/content/config/jobs.json/safety"
+            "src/godot-game/content/config/jobs.json/safety",
+            "src/godot-game/content/config/survivors.json/safeEnemyDistanceUnits"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3869,7 +3885,7 @@
           "id": "jobs:/safety/exteriorRequirements",
           "path": "/safety/exteriorRequirements",
           "type": "array",
-          "meaning": "safety exterior requirements; complete ordered authored structure",
+          "meaning": "All conditions that must hold before a survivor works outside the camp.",
           "unit": "ordered-list",
           "default": [
             "daylight",
@@ -3898,7 +3914,7 @@
           "id": "jobs:/safety/exteriorRequirements/0",
           "path": "/safety/exteriorRequirements/0",
           "type": "string",
-          "meaning": "safety 0; explicit designer baseline used by the named domain",
+          "meaning": "One condition for work outside the camp.",
           "unit": "ordinal-policy-or-identity",
           "default": "daylight",
           "allowed": {
@@ -3921,7 +3937,7 @@
           "id": "jobs:/safety/exteriorRequirements/1",
           "path": "/safety/exteriorRequirements/1",
           "type": "string",
-          "meaning": "safety 1; explicit designer baseline used by the named domain",
+          "meaning": "One condition for work outside the camp.",
           "unit": "ordinal-policy-or-identity",
           "default": "reachable-route",
           "allowed": {
@@ -3944,7 +3960,7 @@
           "id": "jobs:/safety/exteriorRequirements/2",
           "path": "/safety/exteriorRequirements/2",
           "type": "string",
-          "meaning": "safety 2; explicit designer baseline used by the named domain",
+          "meaning": "One condition for work outside the camp.",
           "unit": "ordinal-policy-or-identity",
           "default": "reachable-work-location",
           "allowed": {
@@ -3967,7 +3983,7 @@
           "id": "jobs:/safety/exteriorRequirements/3",
           "path": "/safety/exteriorRequirements/3",
           "type": "string",
-          "meaning": "safety 3; explicit designer baseline used by the named domain",
+          "meaning": "One condition for work outside the camp.",
           "unit": "ordinal-policy-or-identity",
           "default": "no-active-portal-crossing",
           "allowed": {
@@ -3990,7 +4006,7 @@
           "id": "jobs:/safety/exteriorRequirements/4",
           "path": "/safety/exteriorRequirements/4",
           "type": "string",
-          "meaning": "safety 4; explicit designer baseline used by the named domain",
+          "meaning": "One condition for work outside the camp.",
           "unit": "ordinal-policy-or-identity",
           "default": "route-clear-of-zombies-at-or-within-clearance",
           "allowed": {
@@ -4013,7 +4029,7 @@
           "id": "jobs:/safety/exteriorRequirements/5",
           "path": "/safety/exteriorRequirements/5",
           "type": "string",
-          "meaning": "safety 5; explicit designer baseline used by the named domain",
+          "meaning": "One condition for work outside the camp.",
           "unit": "ordinal-policy-or-identity",
           "default": "work-location-clear-of-zombies-at-or-within-clearance",
           "allowed": {
@@ -4036,7 +4052,7 @@
           "id": "jobs:/safety/exteriorNaturalHealing",
           "path": "/safety/exteriorNaturalHealing",
           "type": "boolean",
-          "meaning": "safety exterior natural healing; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: health does not come back by itself outside the camp.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -4059,7 +4075,7 @@
           "id": "jobs:/safety/retreatTeleport",
           "path": "/safety/retreatTeleport",
           "type": "boolean",
-          "meaning": "safety retreat teleport; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a survivor that flees walks. It does not jump to a safe place.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -4082,7 +4098,7 @@
           "id": "jobs:/safety/retreatDeletesCargo",
           "path": "/safety/retreatDeletesCargo",
           "type": "boolean",
-          "meaning": "safety retreat deletes cargo; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a survivor that flees keeps what it carries.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -4105,7 +4121,7 @@
           "id": "jobs:/safety/retreatInvulnerability",
           "path": "/safety/retreatInvulnerability",
           "type": "boolean",
-          "meaning": "safety retreat invulnerability; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a survivor that flees can still be hurt.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -4128,7 +4144,7 @@
           "id": "jobs:/work",
           "path": "/work",
           "type": "object",
-          "meaning": "work work; complete ordered authored structure",
+          "meaning": "How survivors choose their next task.",
           "unit": "record",
           "default": {
             "overridePriority": [
@@ -4169,7 +4185,7 @@
           "id": "jobs:/work/overridePriority",
           "path": "/work/overridePriority",
           "type": "array",
-          "meaning": "work override priority; complete ordered authored structure",
+          "meaning": "Needs that come before every work, the most urgent one first.",
           "unit": "ordered-list",
           "default": [
             "safety-escape",
@@ -4196,7 +4212,7 @@
           "id": "jobs:/work/overridePriority/0",
           "path": "/work/overridePriority/0",
           "type": "string",
-          "meaning": "work 0; explicit designer baseline used by the named domain",
+          "meaning": "One need that comes before work. An earlier place means that it is more urgent.",
           "unit": "ordinal-policy-or-identity",
           "default": "safety-escape",
           "allowed": {
@@ -4219,7 +4235,7 @@
           "id": "jobs:/work/overridePriority/1",
           "path": "/work/overridePriority/1",
           "type": "string",
-          "meaning": "work 1; explicit designer baseline used by the named domain",
+          "meaning": "One need that comes before work. An earlier place means that it is more urgent.",
           "unit": "ordinal-policy-or-identity",
           "default": "immediate-self-defense",
           "allowed": {
@@ -4242,7 +4258,7 @@
           "id": "jobs:/work/overridePriority/2",
           "path": "/work/overridePriority/2",
           "type": "string",
-          "meaning": "work 2; explicit designer baseline used by the named domain",
+          "meaning": "One need that comes before work. An earlier place means that it is more urgent.",
           "unit": "ordinal-policy-or-identity",
           "default": "necessary-food",
           "allowed": {
@@ -4265,7 +4281,7 @@
           "id": "jobs:/work/overridePriority/3",
           "path": "/work/overridePriority/3",
           "type": "string",
-          "meaning": "work 3; explicit designer baseline used by the named domain",
+          "meaning": "One need that comes before work. An earlier place means that it is more urgent.",
           "unit": "ordinal-policy-or-identity",
           "default": "essential-restocking",
           "allowed": {
@@ -4288,7 +4304,7 @@
           "id": "jobs:/work/unassignedPriority",
           "path": "/work/unassignedPriority",
           "type": "array",
-          "meaning": "work unassigned priority; complete ordered authored structure",
+          "meaning": "Order of the paid work and of the hauling. Workers take the whole list. A survivor without a job does only the last two steps.",
           "unit": "ordered-list",
           "default": [
             "paid-main-repair",
@@ -4318,7 +4334,7 @@
           "id": "jobs:/work/unassignedPriority/0",
           "path": "/work/unassignedPriority/0",
           "type": "string",
-          "meaning": "work 0; explicit designer baseline used by the named domain",
+          "meaning": "One kind of task. An earlier place means that it is done first.",
           "unit": "ordinal-policy-or-identity",
           "default": "paid-main-repair",
           "allowed": {
@@ -4341,7 +4357,7 @@
           "id": "jobs:/work/unassignedPriority/1",
           "path": "/work/unassignedPriority/1",
           "type": "string",
-          "meaning": "work 1; explicit designer baseline used by the named domain",
+          "meaning": "One kind of task. An earlier place means that it is done first.",
           "unit": "ordinal-policy-or-identity",
           "default": "paid-outer-wall-repair",
           "allowed": {
@@ -4364,7 +4380,7 @@
           "id": "jobs:/work/unassignedPriority/2",
           "path": "/work/unassignedPriority/2",
           "type": "string",
-          "meaning": "work 2; explicit designer baseline used by the named domain",
+          "meaning": "One kind of task. An earlier place means that it is done first.",
           "unit": "ordinal-policy-or-identity",
           "default": "other-paid-repair",
           "allowed": {
@@ -4387,7 +4403,7 @@
           "id": "jobs:/work/unassignedPriority/3",
           "path": "/work/unassignedPriority/3",
           "type": "string",
-          "meaning": "work 3; explicit designer baseline used by the named domain",
+          "meaning": "One kind of task. An earlier place means that it is done first.",
           "unit": "ordinal-policy-or-identity",
           "default": "paid-construction-upgrade",
           "allowed": {
@@ -4410,7 +4426,7 @@
           "id": "jobs:/work/unassignedPriority/4",
           "path": "/work/unassignedPriority/4",
           "type": "string",
-          "meaning": "work 4; explicit designer baseline used by the named domain",
+          "meaning": "One kind of task. An earlier place means that it is done first.",
           "unit": "ordinal-policy-or-identity",
           "default": "paid-clearing",
           "allowed": {
@@ -4433,7 +4449,7 @@
           "id": "jobs:/work/unassignedPriority/5",
           "path": "/work/unassignedPriority/5",
           "type": "string",
-          "meaning": "work 5; explicit designer baseline used by the named domain",
+          "meaning": "One kind of task. An earlier place means that it is done first.",
           "unit": "ordinal-policy-or-identity",
           "default": "corpse-hauling",
           "allowed": {
@@ -4456,7 +4472,7 @@
           "id": "jobs:/work/unassignedPriority/6",
           "path": "/work/unassignedPriority/6",
           "type": "string",
-          "meaning": "work 6; explicit designer baseline used by the named domain",
+          "meaning": "One kind of task. An earlier place means that it is done first.",
           "unit": "ordinal-policy-or-identity",
           "default": "fireside-idle",
           "allowed": {
@@ -4479,7 +4495,7 @@
           "id": "jobs:/work/tieBreak",
           "path": "/work/tieBreak",
           "type": "string",
-          "meaning": "work tie break; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: of two equal tasks a survivor takes the nearest one that it can reach.",
           "unit": "ordinal-policy-or-identity",
           "default": "nearest-reachable-eligible",
           "allowed": {
@@ -4502,7 +4518,7 @@
           "id": "jobs:/work/retainCompletedWork",
           "path": "/work/retainCompletedWork",
           "type": "boolean",
-          "meaning": "work retain completed work; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: work that is already done stays done after an interruption.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -4525,7 +4541,7 @@
           "id": "jobs:/work/retainItems",
           "path": "/work/retainItems",
           "type": "boolean",
-          "meaning": "work retain items; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a survivor keeps the items it holds after an interruption.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -4548,17 +4564,18 @@
           "id": "jobs:/work/maximumWorkers",
           "path": "/work/maximumWorkers",
           "type": "number",
-          "meaning": "work maximum workers; explicit designer baseline used by the named domain",
+          "meaning": "Highest number of workers at one building site, repair or clearing. A larger value finishes paid work sooner. The structure file repeats it.",
           "unit": "count",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.3",
-            "src/godot-game/content/config/jobs.json/work"
+            "src/godot-game/content/config/jobs.json/work",
+            "src/godot-game/content/config/structures.json/construction/maximumWorkers"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4571,7 +4588,7 @@
           "id": "jobs:/work/workerRole",
           "path": "/work/workerRole",
           "type": "string",
-          "meaning": "work worker role; explicit designer baseline used by the named domain",
+          "meaning": "The job that builds, repairs and clears trees. The game accepts only this one.",
           "unit": "ordinal-policy-or-identity",
           "default": "worker",
           "allowed": {
@@ -4594,7 +4611,7 @@
           "id": "jobs:/work/unavailableWorkersComplete",
           "path": "/work/unavailableWorkersComplete",
           "type": "boolean",
-          "meaning": "work unavailable workers complete; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: paid work goes on only while a worker really does it.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -4617,7 +4634,7 @@
           "id": "jobs:/hauling",
           "path": "/hauling",
           "type": "object",
-          "meaning": "hauling hauling; complete ordered authored structure",
+          "meaning": "How survivors bring items from bodies and piles to the stash.",
           "unit": "record",
           "default": {
             "reserveBeforePickup": true,
@@ -4654,7 +4671,7 @@
           "id": "jobs:/hauling/reserveBeforePickup",
           "path": "/hauling/reserveBeforePickup",
           "type": "boolean",
-          "meaning": "hauling reserve before pickup; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a survivor reserves an item before it walks there, so two never walk for the same one.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -4677,7 +4694,7 @@
           "id": "jobs:/hauling/removeOnlyAfterPickup",
           "path": "/hauling/removeOnlyAfterPickup",
           "type": "boolean",
-          "meaning": "hauling remove only after pickup; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: an item leaves its body or pile only at the moment when the survivor takes it.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -4700,17 +4717,18 @@
           "id": "jobs:/hauling/returnSoftLoadFraction",
           "path": "/hauling/returnSoftLoadFraction",
           "type": "number",
-          "meaning": "hauling return soft load fraction; explicit designer baseline used by the named domain",
+          "meaning": "Part of the weight without a penalty at which a survivor goes home with its goods. A larger value means fuller and fewer trips.",
           "unit": "ratio",
           "default": 0.8,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 1,
             "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#5.5",
-            "src/godot-game/content/config/jobs.json/hauling"
+            "src/godot-game/content/config/jobs.json/hauling",
+            "src/godot-game/content/config/jobs.json/hauling/returnKilograms"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4723,17 +4741,18 @@
           "id": "jobs:/hauling/softLoadKilograms",
           "path": "/hauling/softLoadKilograms",
           "type": "number",
-          "meaning": "hauling soft load kilograms; explicit designer baseline used by the named domain",
+          "meaning": "Weight that a survivor carries without a penalty. It repeats the value of the survivor file, and the game refuses a difference.",
           "unit": "kg",
           "default": 20,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#5.5",
-            "src/godot-game/content/config/jobs.json/hauling"
+            "src/godot-game/content/config/jobs.json/hauling",
+            "src/godot-game/content/config/survivors.json/load/softKilograms"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4746,17 +4765,18 @@
           "id": "jobs:/hauling/returnKilograms",
           "path": "/hauling/returnKilograms",
           "type": "number",
-          "meaning": "hauling return kilograms; explicit designer baseline used by the named domain",
+          "meaning": "Weight at which a survivor goes home with its goods. It is the part above times the weight without a penalty, and the game refuses another value.",
           "unit": "kg",
           "default": 16,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#5.5",
-            "src/godot-game/content/config/jobs.json/hauling"
+            "src/godot-game/content/config/jobs.json/hauling",
+            "src/godot-game/content/config/jobs.json/hauling/returnSoftLoadFraction"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4769,7 +4789,7 @@
           "id": "jobs:/hauling/priority",
           "path": "/hauling/priority",
           "type": "array",
-          "meaning": "hauling priority; complete ordered authored structure",
+          "meaning": "Kinds of items from the first to the last that a survivor takes from a body or a pile.",
           "unit": "ordered-list",
           "default": [
             "money",
@@ -4799,7 +4819,7 @@
           "id": "jobs:/hauling/priority/0",
           "path": "/hauling/priority/0",
           "type": "string",
-          "meaning": "hauling 0; explicit designer baseline used by the named domain",
+          "meaning": "One kind of item. An earlier place means that it is taken first.",
           "unit": "ordinal-policy-or-identity",
           "default": "money",
           "allowed": {
@@ -4822,7 +4842,7 @@
           "id": "jobs:/hauling/priority/1",
           "path": "/hauling/priority/1",
           "type": "string",
-          "meaning": "hauling 1; explicit designer baseline used by the named domain",
+          "meaning": "One kind of item. An earlier place means that it is taken first.",
           "unit": "ordinal-policy-or-identity",
           "default": "ammunition",
           "allowed": {
@@ -4845,7 +4865,7 @@
           "id": "jobs:/hauling/priority/2",
           "path": "/hauling/priority/2",
           "type": "string",
-          "meaning": "hauling 2; explicit designer baseline used by the named domain",
+          "meaning": "One kind of item. An earlier place means that it is taken first.",
           "unit": "ordinal-policy-or-identity",
           "default": "usable-combat-gear",
           "allowed": {
@@ -4868,7 +4888,7 @@
           "id": "jobs:/hauling/priority/3",
           "path": "/hauling/priority/3",
           "type": "string",
-          "meaning": "hauling 3; explicit designer baseline used by the named domain",
+          "meaning": "One kind of item. An earlier place means that it is taken first.",
           "unit": "ordinal-policy-or-identity",
           "default": "food",
           "allowed": {
@@ -4891,7 +4911,7 @@
           "id": "jobs:/hauling/priority/4",
           "path": "/hauling/priority/4",
           "type": "string",
-          "meaning": "hauling 4; explicit designer baseline used by the named domain",
+          "meaning": "One kind of item. An earlier place means that it is taken first.",
           "unit": "ordinal-policy-or-identity",
           "default": "containers",
           "allowed": {
@@ -4914,7 +4934,7 @@
           "id": "jobs:/hauling/priority/5",
           "path": "/hauling/priority/5",
           "type": "string",
-          "meaning": "hauling 5; explicit designer baseline used by the named domain",
+          "meaning": "One kind of item. An earlier place means that it is taken first.",
           "unit": "ordinal-policy-or-identity",
           "default": "clothing",
           "allowed": {
@@ -4937,7 +4957,7 @@
           "id": "jobs:/hauling/priority/6",
           "path": "/hauling/priority/6",
           "type": "string",
-          "meaning": "hauling 6; explicit designer baseline used by the named domain",
+          "meaning": "One kind of item. An earlier place means that it is taken first.",
           "unit": "ordinal-policy-or-identity",
           "default": "broken-gear",
           "allowed": {
@@ -4960,7 +4980,7 @@
           "id": "jobs:/hauling/retainRole",
           "path": "/hauling/retainRole",
           "type": "boolean",
-          "meaning": "hauling retain role; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a survivor that hauls keeps its job.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -4983,7 +5003,7 @@
           "id": "jobs:/hauling/towerGuardsHaul",
           "path": "/hauling/towerGuardsHaul",
           "type": "boolean",
-          "meaning": "hauling tower guards haul; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: the archers that belong to a tower never haul.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -5006,17 +5026,18 @@
           "id": "jobs:/hauling/emptyDelaySeconds",
           "path": "/hauling/emptyDelaySeconds",
           "type": "number",
-          "meaning": "hauling empty delay seconds; explicit designer baseline used by the named domain",
+          "meaning": "Time that an empty body or pile still lies there. It repeats the value of the inventory file, and the game refuses a difference.",
           "unit": "seconds",
           "default": 180,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#5.5",
-            "src/godot-game/content/config/jobs.json/hauling"
+            "src/godot-game/content/config/jobs.json/hauling",
+            "src/godot-game/content/config/inventory.json/cleanup/emptyDelaySeconds"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5029,7 +5050,7 @@
           "id": "jobs:/army",
           "path": "/army",
           "type": "object",
-          "meaning": "army army; complete ordered authored structure",
+          "meaning": "Numbers of the guards and squads. Each one repeats a value of the portal file, and the game refuses a difference.",
           "unit": "record",
           "default": {
             "rebalanceIntervalSeconds": 20,
@@ -5060,17 +5081,19 @@
           "id": "jobs:/army/rebalanceIntervalSeconds",
           "path": "/army/rebalanceIntervalSeconds",
           "type": "number",
-          "meaning": "army rebalance interval seconds; explicit designer baseline used by the named domain",
+          "meaning": "Time between two checks that divide the free warriors between the two sides of the camp.",
           "unit": "seconds",
           "default": 20,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false,
+            "follows": "Change /rally/rebalanceSeconds of content/config/portals-assaults.json too: both tables hold the same value."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
+            "src/godot-game/content/config/jobs.json/army",
+            "src/godot-game/content/config/portals-assaults.json/rally/rebalanceSeconds"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5083,17 +5106,19 @@
           "id": "jobs:/army/rallyInsideWallUnits",
           "path": "/army/rallyInsideWallUnits",
           "type": "number",
-          "meaning": "army rally inside wall units; explicit designer baseline used by the named domain",
+          "meaning": "Distance of the rally point behind the outermost wall of a side.",
           "unit": "u",
           "default": 5,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 25,
+            "integer": false,
+            "follows": "Change /rally/locationInsideWallUnits of content/config/portals-assaults.json too: both tables hold the same value."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
+            "src/godot-game/content/config/jobs.json/army",
+            "src/godot-game/content/config/portals-assaults.json/rally/locationInsideWallUnits"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5106,17 +5131,19 @@
           "id": "jobs:/army/assaultPrice",
           "path": "/army/assaultPrice",
           "type": "number",
-          "meaning": "army assault price; explicit designer baseline used by the named domain",
+          "meaning": "Money that it costs to send a squad against a portal.",
           "unit": "money",
           "default": 25,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10000,
+            "integer": true,
+            "follows": "Change /rally/price of content/config/portals-assaults.json too: both tables hold the same value."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
+            "src/godot-game/content/config/jobs.json/army",
+            "src/godot-game/content/config/portals-assaults.json/rally/price"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5129,17 +5156,19 @@
           "id": "jobs:/army/squadSize",
           "path": "/army/squadSize",
           "type": "number",
-          "meaning": "army squad size; explicit designer baseline used by the named domain",
+          "meaning": "Highest number of warriors in a squad.",
           "unit": "count",
           "default": 8,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 100,
+            "integer": true,
+            "follows": "Change /rally/squadSize of content/config/portals-assaults.json too: both tables hold the same value."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
+            "src/godot-game/content/config/jobs.json/army",
+            "src/godot-game/content/config/portals-assaults.json/rally/squadSize"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5152,17 +5181,19 @@
           "id": "jobs:/army/preferredMelee",
           "path": "/army/preferredMelee",
           "type": "number",
-          "meaning": "army preferred melee; explicit designer baseline used by the named domain",
+          "meaning": "Melee warriors that a squad takes first.",
           "unit": "count",
           "default": 4,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 100,
+            "integer": true,
+            "follows": "Change /rally/preferredMelee of content/config/portals-assaults.json too: both tables hold the same value."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
+            "src/godot-game/content/config/jobs.json/army",
+            "src/godot-game/content/config/portals-assaults.json/rally/preferredMelee"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5175,17 +5206,19 @@
           "id": "jobs:/army/preferredArchers",
           "path": "/army/preferredArchers",
           "type": "number",
-          "meaning": "army preferred archers; explicit designer baseline used by the named domain",
+          "meaning": "Archers that a squad takes first.",
           "unit": "count",
           "default": 4,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 100,
+            "integer": true,
+            "follows": "Change /rally/preferredArchers of content/config/portals-assaults.json too: both tables hold the same value."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
+            "src/godot-game/content/config/jobs.json/army",
+            "src/godot-game/content/config/portals-assaults.json/rally/preferredArchers"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5198,7 +5231,7 @@
           "id": "jobs:/army/shortageMix",
           "path": "/army/shortageMix",
           "type": "string",
-          "meaning": "army shortage mix; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: when warriors of one kind are missing, other warriors who can fight fill the squad.",
           "unit": "ordinal-policy-or-identity",
           "default": "fill-with-other-warriors-who-can-fight",
           "allowed": {
@@ -5221,17 +5254,19 @@
           "id": "jobs:/army/simultaneousPerSide",
           "path": "/army/simultaneousPerSide",
           "type": "number",
-          "meaning": "army simultaneous per side; explicit designer baseline used by the named domain",
+          "meaning": "Squads that each side can have outside at one time. It is always 1.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "Change /rally/simultaneousPerSide of content/config/portals-assaults.json too: both tables hold the same value."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.7",
-            "src/godot-game/content/config/jobs.json/army"
+            "src/godot-game/content/config/jobs.json/army",
+            "src/godot-game/content/config/portals-assaults.json/rally/simultaneousPerSide"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5244,17 +5279,19 @@
           "id": "jobs:/army/recallPrice",
           "path": "/army/recallPrice",
           "type": "number",
-          "meaning": "army recall price; explicit designer baseline used by the named domain",
+          "meaning": "Money that it costs to call a squad back. It is always 0.",
           "unit": "money",
           "default": 0,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 0,
+            "integer": true,
+            "follows": "Change /rally/recallPrice of content/config/portals-assaults.json too: both tables hold the same value."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
+            "src/godot-game/content/config/jobs.json/army",
+            "src/godot-game/content/config/portals-assaults.json/rally/recallPrice"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5267,17 +5304,19 @@
           "id": "jobs:/army/threatEngagementUnits",
           "path": "/army/threatEngagementUnits",
           "type": "number",
-          "meaning": "army threat engagement units; explicit designer baseline used by the named domain",
+          "meaning": "Distance at which a warrior goes for an enemy. A larger value draws warriors farther from their post.",
           "unit": "u",
           "default": 15,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 1000,
+            "integer": false,
+            "follows": "Change /rally/threatEngagementUnits of content/config/portals-assaults.json too: both tables hold the same value."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
+            "src/godot-game/content/config/jobs.json/army",
+            "src/godot-game/content/config/portals-assaults.json/rally/threatEngagementUnits"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5290,17 +5329,19 @@
           "id": "jobs:/army/archerFiringUnits",
           "path": "/army/archerFiringUnits",
           "type": "number",
-          "meaning": "army archer firing units; explicit designer baseline used by the named domain",
+          "meaning": "Distance from which an archer shoots at an enemy.",
           "unit": "u",
           "default": 16,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 55.803,
+            "integer": false,
+            "follows": "Change /rally/archerFiringUnits of content/config/portals-assaults.json too: both tables hold the same value."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
+            "src/godot-game/content/config/jobs.json/army",
+            "src/godot-game/content/config/portals-assaults.json/rally/archerFiringUnits"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5318,7 +5359,7 @@
           "id": "food-wildlife:/",
           "path": "",
           "type": "object",
-          "meaning": "food-wildlife document; complete ordered authored structure",
+          "meaning": "Food, plants and animals: what food gives and what it sells for, how it is picked, and how animals live and are hunted.",
           "unit": "record",
           "default": {
             "id": "DT-08",
@@ -5442,7 +5483,7 @@
           "id": "food-wildlife:/id",
           "path": "/id",
           "type": "string",
-          "meaning": "id id; explicit designer baseline used by the named domain",
+          "meaning": "Identity of this file. The game refuses the file under another identity.",
           "unit": "ordinal-policy-or-identity",
           "default": "DT-08",
           "allowed": {
@@ -5465,12 +5506,12 @@
           "id": "food-wildlife:/version",
           "path": "/version",
           "type": "number",
-          "meaning": "version version; explicit designer baseline used by the named domain",
+          "meaning": "Format version of this file. It changes only together with the reader in the game.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -5488,7 +5529,7 @@
           "id": "food-wildlife:/food",
           "path": "/food",
           "type": "array",
-          "meaning": "food food; complete ordered authored structure",
+          "meaning": "The kinds of food. Each row is one item that survivors can eat and that the camp can sell.",
           "unit": "ordered-list",
           "default": [
             {
@@ -5539,7 +5580,7 @@
           "id": "food-wildlife:/food/0",
           "path": "/food/0",
           "type": "object",
-          "meaning": "food 0; complete ordered authored structure",
+          "meaning": "One kind of food with its effect and its price.",
           "unit": "record",
           "default": {
             "itemRef": "IT-08",
@@ -5564,7 +5605,7 @@
           "id": "food-wildlife:/food/0/itemRef",
           "path": "/food/0/itemRef",
           "type": "string",
-          "meaning": "food item ref; explicit designer baseline used by the named domain",
+          "meaning": "The item of this food. It must be a food of the item file.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-08",
           "allowed": {
@@ -5587,7 +5628,7 @@
           "id": "food-wildlife:/food/0/name",
           "path": "/food/0/name",
           "type": "string",
-          "meaning": "food name; explicit designer baseline used by the named domain",
+          "meaning": "English name of the food. The text catalog of the game takes the name from here.",
           "unit": "ordinal-policy-or-identity",
           "default": "Berries",
           "allowed": {
@@ -5610,13 +5651,13 @@
           "id": "food-wildlife:/food/0/health",
           "path": "/food/0/health",
           "type": "number",
-          "meaning": "food health; explicit designer baseline used by the named domain",
+          "meaning": "Health that one piece gives back. Health never goes above its maximum.",
           "unit": "health",
           "default": 8,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.2",
@@ -5633,13 +5674,13 @@
           "id": "food-wildlife:/food/0/stamina",
           "path": "/food/0/stamina",
           "type": "number",
-          "meaning": "food stamina; explicit designer baseline used by the named domain",
+          "meaning": "Stamina that one piece gives back. Stamina never goes above its maximum.",
           "unit": "stamina",
           "default": 15,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.2",
@@ -5656,12 +5697,12 @@
           "id": "food-wildlife:/food/0/salePrice",
           "path": "/food/0/salePrice",
           "type": "number",
-          "meaning": "food sale price; explicit designer baseline used by the named domain",
+          "meaning": "Money that the camp gets for one piece from the stash.",
           "unit": "money",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -5679,7 +5720,7 @@
           "id": "food-wildlife:/food/1",
           "path": "/food/1",
           "type": "object",
-          "meaning": "food 1; complete ordered authored structure",
+          "meaning": "One kind of food with its effect and its price.",
           "unit": "record",
           "default": {
             "itemRef": "IT-09",
@@ -5704,7 +5745,7 @@
           "id": "food-wildlife:/food/1/itemRef",
           "path": "/food/1/itemRef",
           "type": "string",
-          "meaning": "food item ref; explicit designer baseline used by the named domain",
+          "meaning": "The item of this food. It must be a food of the item file.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-09",
           "allowed": {
@@ -5727,7 +5768,7 @@
           "id": "food-wildlife:/food/1/name",
           "path": "/food/1/name",
           "type": "string",
-          "meaning": "food name; explicit designer baseline used by the named domain",
+          "meaning": "English name of the food. The text catalog of the game takes the name from here.",
           "unit": "ordinal-policy-or-identity",
           "default": "Fruit",
           "allowed": {
@@ -5750,13 +5791,13 @@
           "id": "food-wildlife:/food/1/health",
           "path": "/food/1/health",
           "type": "number",
-          "meaning": "food health; explicit designer baseline used by the named domain",
+          "meaning": "Health that one piece gives back. Health never goes above its maximum.",
           "unit": "health",
           "default": 15,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.2",
@@ -5773,13 +5814,13 @@
           "id": "food-wildlife:/food/1/stamina",
           "path": "/food/1/stamina",
           "type": "number",
-          "meaning": "food stamina; explicit designer baseline used by the named domain",
+          "meaning": "Stamina that one piece gives back. Stamina never goes above its maximum.",
           "unit": "stamina",
           "default": 25,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.2",
@@ -5796,12 +5837,12 @@
           "id": "food-wildlife:/food/1/salePrice",
           "path": "/food/1/salePrice",
           "type": "number",
-          "meaning": "food sale price; explicit designer baseline used by the named domain",
+          "meaning": "Money that the camp gets for one piece from the stash.",
           "unit": "money",
           "default": 2,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -5819,7 +5860,7 @@
           "id": "food-wildlife:/food/2",
           "path": "/food/2",
           "type": "object",
-          "meaning": "food 2; complete ordered authored structure",
+          "meaning": "One kind of food with its effect and its price.",
           "unit": "record",
           "default": {
             "itemRef": "IT-10",
@@ -5844,7 +5885,7 @@
           "id": "food-wildlife:/food/2/itemRef",
           "path": "/food/2/itemRef",
           "type": "string",
-          "meaning": "food item ref; explicit designer baseline used by the named domain",
+          "meaning": "The item of this food. It must be a food of the item file.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-10",
           "allowed": {
@@ -5867,7 +5908,7 @@
           "id": "food-wildlife:/food/2/name",
           "path": "/food/2/name",
           "type": "string",
-          "meaning": "food name; explicit designer baseline used by the named domain",
+          "meaning": "English name of the food. The text catalog of the game takes the name from here.",
           "unit": "ordinal-policy-or-identity",
           "default": "Meat",
           "allowed": {
@@ -5890,13 +5931,13 @@
           "id": "food-wildlife:/food/2/health",
           "path": "/food/2/health",
           "type": "number",
-          "meaning": "food health; explicit designer baseline used by the named domain",
+          "meaning": "Health that one piece gives back. Health never goes above its maximum.",
           "unit": "health",
           "default": 30,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.2",
@@ -5913,13 +5954,13 @@
           "id": "food-wildlife:/food/2/stamina",
           "path": "/food/2/stamina",
           "type": "number",
-          "meaning": "food stamina; explicit designer baseline used by the named domain",
+          "meaning": "Stamina that one piece gives back. Stamina never goes above its maximum.",
           "unit": "stamina",
           "default": 40,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.2",
@@ -5936,12 +5977,12 @@
           "id": "food-wildlife:/food/2/salePrice",
           "path": "/food/2/salePrice",
           "type": "number",
-          "meaning": "food sale price; explicit designer baseline used by the named domain",
+          "meaning": "Money that the camp gets for one piece from the stash.",
           "unit": "money",
           "default": 4,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -5959,7 +6000,7 @@
           "id": "food-wildlife:/food/3",
           "path": "/food/3",
           "type": "object",
-          "meaning": "food 3; complete ordered authored structure",
+          "meaning": "One kind of food with its effect and its price.",
           "unit": "record",
           "default": {
             "itemRef": "IT-28",
@@ -5984,7 +6025,7 @@
           "id": "food-wildlife:/food/3/itemRef",
           "path": "/food/3/itemRef",
           "type": "string",
-          "meaning": "food item ref; explicit designer baseline used by the named domain",
+          "meaning": "The item of this food. It must be a food of the item file.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-28",
           "allowed": {
@@ -6007,7 +6048,7 @@
           "id": "food-wildlife:/food/3/name",
           "path": "/food/3/name",
           "type": "string",
-          "meaning": "food name; explicit designer baseline used by the named domain",
+          "meaning": "English name of the food. The text catalog of the game takes the name from here.",
           "unit": "ordinal-policy-or-identity",
           "default": "Potatoes",
           "allowed": {
@@ -6030,13 +6071,13 @@
           "id": "food-wildlife:/food/3/health",
           "path": "/food/3/health",
           "type": "number",
-          "meaning": "food health; explicit designer baseline used by the named domain",
+          "meaning": "Health that one piece gives back. Health never goes above its maximum.",
           "unit": "health",
           "default": 8,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.2",
@@ -6053,13 +6094,13 @@
           "id": "food-wildlife:/food/3/stamina",
           "path": "/food/3/stamina",
           "type": "number",
-          "meaning": "food stamina; explicit designer baseline used by the named domain",
+          "meaning": "Stamina that one piece gives back. Stamina never goes above its maximum.",
           "unit": "stamina",
           "default": 15,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.2",
@@ -6076,12 +6117,12 @@
           "id": "food-wildlife:/food/3/salePrice",
           "path": "/food/3/salePrice",
           "type": "number",
-          "meaning": "food sale price; explicit designer baseline used by the named domain",
+          "meaning": "Money that the camp gets for one piece from the stash.",
           "unit": "money",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -6099,7 +6140,7 @@
           "id": "food-wildlife:/consumption",
           "path": "/consumption",
           "type": "object",
-          "meaning": "consumption consumption; complete ordered authored structure",
+          "meaning": "How survivors eat. Food is medicine and strength; nobody must eat.",
           "unit": "record",
           "default": {
             "restores": "health-and-stamina-clamped-to-maxima",
@@ -6129,7 +6170,7 @@
           "id": "food-wildlife:/consumption/restores",
           "path": "/consumption/restores",
           "type": "string",
-          "meaning": "consumption restores; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: food gives back health and stamina, up to their maximum.",
           "unit": "ordinal-policy-or-identity",
           "default": "health-and-stamina-clamped-to-maxima",
           "allowed": {
@@ -6152,7 +6193,7 @@
           "id": "food-wildlife:/consumption/hunger",
           "path": "/consumption/hunger",
           "type": "boolean",
-          "meaning": "consumption hunger; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: there is no hunger.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -6175,7 +6216,7 @@
           "id": "food-wildlife:/consumption/cooking",
           "path": "/consumption/cooking",
           "type": "boolean",
-          "meaning": "consumption cooking; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: food needs no cooking.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -6198,12 +6239,12 @@
           "id": "food-wildlife:/consumption/npcReserveItems",
           "path": "/consumption/npcReserveItems",
           "type": "number",
-          "meaning": "consumption npc reserve items; explicit designer baseline used by the named domain",
+          "meaning": "Pieces of food that a computer-controlled survivor keeps with it. A larger value takes more food out of the stash.",
           "unit": "count",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100,
             "integer": true
           },
           "dependencies": [
@@ -6221,12 +6262,12 @@
           "id": "food-wildlife:/consumption/healthThresholdFraction",
           "path": "/consumption/healthThresholdFraction",
           "type": "number",
-          "meaning": "consumption health threshold fraction; explicit designer baseline used by the named domain",
+          "meaning": "A computer-controlled survivor eats when its health is at or below this part of the maximum. A larger value makes it eat sooner.",
           "unit": "ratio",
           "default": 0.6,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 1,
             "integer": false
           },
           "dependencies": [
@@ -6244,12 +6285,12 @@
           "id": "food-wildlife:/consumption/staminaThresholdFraction",
           "path": "/consumption/staminaThresholdFraction",
           "type": "number",
-          "meaning": "consumption stamina threshold fraction; explicit designer baseline used by the named domain",
+          "meaning": "A computer-controlled survivor eats when its stamina is at or below this part of the maximum. A larger value makes it eat sooner.",
           "unit": "ratio",
           "default": 0.3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 1,
             "integer": false
           },
           "dependencies": [
@@ -6267,7 +6308,7 @@
           "id": "food-wildlife:/consumption/thresholdComparison",
           "path": "/consumption/thresholdComparison",
           "type": "string",
-          "meaning": "consumption threshold comparison; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: one of the two values at or below its limit is enough to eat.",
           "unit": "ordinal-policy-or-identity",
           "default": "at-or-below-either",
           "allowed": {
@@ -6290,13 +6331,13 @@
           "id": "food-wildlife:/consumption/cooldownSeconds",
           "path": "/consumption/cooldownSeconds",
           "type": "number",
-          "meaning": "consumption cooldown seconds; explicit designer baseline used by the named domain",
+          "meaning": "Shortest time between two meals of one computer-controlled survivor.",
           "unit": "seconds",
           "default": 6,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.2",
@@ -6313,7 +6354,7 @@
           "id": "food-wildlife:/consumption/restock",
           "path": "/consumption/restock",
           "type": "string",
-          "meaning": "consumption restock; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a survivor gets new food only when the way to the stash is safe.",
           "unit": "ordinal-policy-or-identity",
           "default": "safe-only",
           "allowed": {
@@ -6336,12 +6377,12 @@
           "id": "food-wildlife:/consumption/starvationDamage",
           "path": "/consumption/starvationDamage",
           "type": "number",
-          "meaning": "consumption starvation damage; explicit designer baseline used by the named domain",
+          "meaning": "Damage from the lack of food. It is always 0.",
           "unit": "count",
           "default": 0,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 0,
             "integer": true
           },
           "dependencies": [
@@ -6359,7 +6400,7 @@
           "id": "food-wildlife:/sale",
           "path": "/sale",
           "type": "object",
-          "meaning": "sale sale; complete ordered authored structure",
+          "meaning": "How food is sold at the main building.",
           "unit": "record",
           "default": {
             "source": "shared-stash-food-only",
@@ -6385,7 +6426,7 @@
           "id": "food-wildlife:/sale/source",
           "path": "/sale/source",
           "type": "string",
-          "meaning": "sale source; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: only food in the stash can be sold. Carried food must go there first.",
           "unit": "ordinal-policy-or-identity",
           "default": "shared-stash-food-only",
           "allowed": {
@@ -6408,7 +6449,7 @@
           "id": "food-wildlife:/sale/price",
           "path": "/sale/price",
           "type": "string",
-          "meaning": "sale price; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: each piece has the same price, however many are sold.",
           "unit": "ordinal-policy-or-identity",
           "default": "fixed-per-item",
           "allowed": {
@@ -6431,7 +6472,7 @@
           "id": "food-wildlife:/sale/dailyQuota",
           "path": "/sale/dailyQuota",
           "type": "string",
-          "meaning": "sale daily quota; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: there is no limit for one day.",
           "unit": "ordinal-policy-or-identity",
           "default": "unlimited",
           "allowed": {
@@ -6454,7 +6495,7 @@
           "id": "food-wildlife:/sale/proceeds",
           "path": "/sale/proceeds",
           "type": "string",
-          "meaning": "sale proceeds; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: the money of a sale lies in the stash as real money.",
           "unit": "ordinal-policy-or-identity",
           "default": "physical-money-in-shared-stash",
           "allowed": {
@@ -6477,7 +6518,7 @@
           "id": "food-wildlife:/sale/automaticExpensePayment",
           "path": "/sale/automaticExpensePayment",
           "type": "boolean",
-          "meaning": "sale automatic expense payment; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: the money of a sale pays for nothing by itself.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -6500,7 +6541,7 @@
           "id": "food-wildlife:/sale/sellerCashTransfer",
           "path": "/sale/sellerCashTransfer",
           "type": "boolean",
-          "meaning": "sale seller cash transfer; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: the player who sells does not get the money into the pack.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -6523,7 +6564,7 @@
           "id": "food-wildlife:/plants",
           "path": "/plants",
           "type": "array",
-          "meaning": "plants plants; complete ordered authored structure",
+          "meaning": "The kinds of plants that give food. The map file says where they grow.",
           "unit": "ordered-list",
           "default": [
             {
@@ -6556,7 +6597,7 @@
           "id": "food-wildlife:/plants/0",
           "path": "/plants/0",
           "type": "object",
-          "meaning": "plants 0; complete ordered authored structure",
+          "meaning": "One kind of plant.",
           "unit": "record",
           "default": {
             "plantId": "berry",
@@ -6579,7 +6620,7 @@
           "id": "food-wildlife:/plants/0/plantId",
           "path": "/plants/0/plantId",
           "type": "string",
-          "meaning": "plants plant id; explicit designer baseline used by the named domain",
+          "meaning": "Name of this kind of plant. The plants of the map file use it.",
           "unit": "ordinal-policy-or-identity",
           "default": "berry",
           "allowed": {
@@ -6602,7 +6643,7 @@
           "id": "food-wildlife:/plants/0/itemRef",
           "path": "/plants/0/itemRef",
           "type": "string",
-          "meaning": "plants item ref; explicit designer baseline used by the named domain",
+          "meaning": "The food that this plant gives.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-08",
           "allowed": {
@@ -6625,17 +6666,18 @@
           "id": "food-wildlife:/plants/0/dawnStock",
           "path": "/plants/0/dawnStock",
           "type": "number",
-          "meaning": "plants dawn stock; explicit designer baseline used by the named domain",
+          "meaning": "Pieces of food on the plant at each dawn. A larger value gives the camp more food each day. The map file repeats it at each plant.",
           "unit": "count",
           "default": 8,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.3",
-            "src/godot-game/content/config/food-wildlife.json/plants"
+            "src/godot-game/content/config/food-wildlife.json/plants",
+            "src/godot-game/content/config/map-sites.json/plants/*/dawnStock"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -6648,7 +6690,7 @@
           "id": "food-wildlife:/plants/1",
           "path": "/plants/1",
           "type": "object",
-          "meaning": "plants 1; complete ordered authored structure",
+          "meaning": "One kind of plant.",
           "unit": "record",
           "default": {
             "plantId": "fruit",
@@ -6671,7 +6713,7 @@
           "id": "food-wildlife:/plants/1/plantId",
           "path": "/plants/1/plantId",
           "type": "string",
-          "meaning": "plants plant id; explicit designer baseline used by the named domain",
+          "meaning": "Name of this kind of plant. The plants of the map file use it.",
           "unit": "ordinal-policy-or-identity",
           "default": "fruit",
           "allowed": {
@@ -6694,7 +6736,7 @@
           "id": "food-wildlife:/plants/1/itemRef",
           "path": "/plants/1/itemRef",
           "type": "string",
-          "meaning": "plants item ref; explicit designer baseline used by the named domain",
+          "meaning": "The food that this plant gives.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-09",
           "allowed": {
@@ -6717,17 +6759,18 @@
           "id": "food-wildlife:/plants/1/dawnStock",
           "path": "/plants/1/dawnStock",
           "type": "number",
-          "meaning": "plants dawn stock; explicit designer baseline used by the named domain",
+          "meaning": "Pieces of food on the plant at each dawn. A larger value gives the camp more food each day. The map file repeats it at each plant.",
           "unit": "count",
           "default": 6,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.3",
-            "src/godot-game/content/config/food-wildlife.json/plants"
+            "src/godot-game/content/config/food-wildlife.json/plants",
+            "src/godot-game/content/config/map-sites.json/plants/*/dawnStock"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -6740,7 +6783,7 @@
           "id": "food-wildlife:/gathering",
           "path": "/gathering",
           "type": "object",
-          "meaning": "gathering gathering; complete ordered authored structure",
+          "meaning": "How survivors pick food from plants.",
           "unit": "record",
           "default": {
             "secondsPerItem": 3,
@@ -6764,13 +6807,13 @@
           "id": "food-wildlife:/gathering/secondsPerItem",
           "path": "/gathering/secondsPerItem",
           "type": "number",
-          "meaning": "gathering seconds per item; explicit designer baseline used by the named domain",
+          "meaning": "Time to pick one piece. A larger value makes gathering slower.",
           "unit": "seconds",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.3",
@@ -6787,7 +6830,7 @@
           "id": "food-wildlife:/gathering/destination",
           "path": "/gathering/destination",
           "type": "string",
-          "meaning": "gathering destination; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: picked food goes into the inventory of the survivor that picks it.",
           "unit": "ordinal-policy-or-identity",
           "default": "gatherer-inventory",
           "allowed": {
@@ -6810,7 +6853,7 @@
           "id": "food-wildlife:/gathering/refill",
           "path": "/gathering/refill",
           "type": "string",
-          "meaning": "gathering refill; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a plant is filled up to its limit once at each dawn. Food that is left is not added on top.",
           "unit": "ordinal-policy-or-identity",
           "default": "to-limit-not-additive-once-per-dawn",
           "allowed": {
@@ -6833,7 +6876,7 @@
           "id": "food-wildlife:/gathering/constructionTreesRemovePlants",
           "path": "/gathering/constructionTreesRemovePlants",
           "type": "boolean",
-          "meaning": "gathering construction trees remove plants; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: clearing trees leaves the food plants.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -6856,7 +6899,7 @@
           "id": "food-wildlife:/wildlife",
           "path": "/wildlife",
           "type": "object",
-          "meaning": "wildlife wildlife; complete ordered authored structure",
+          "meaning": "The animals of the map and the hunt.",
           "unit": "record",
           "default": {
             "batchPerZone": {
@@ -6908,7 +6951,7 @@
           "id": "food-wildlife:/wildlife/batchPerZone",
           "path": "/wildlife/batchPerZone",
           "type": "object",
-          "meaning": "wildlife batch per zone; complete ordered authored structure",
+          "meaning": "New animals that each zone gets at dawn, by kind. The map file repeats it at each zone.",
           "unit": "record",
           "default": {
             "rabbit": 2,
@@ -6930,17 +6973,19 @@
           "id": "food-wildlife:/wildlife/batchPerZone/rabbit",
           "path": "/wildlife/batchPerZone/rabbit",
           "type": "number",
-          "meaning": "wildlife rabbit; explicit designer baseline used by the named domain",
+          "meaning": "New rabbits in each zone at dawn, as long as the limit for living animals allows them.",
           "unit": "count",
           "default": 2,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 100,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.3",
-            "src/godot-game/content/config/food-wildlife.json/wildlife"
+            "src/godot-game/content/config/food-wildlife.json/wildlife",
+            "src/godot-game/content/config/map-sites.json/wildlifeZones/*/batch/rabbit",
+            "src/godot-game/content/config/food-wildlife.json/wildlife/batchPerZone"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -6953,17 +6998,19 @@
           "id": "food-wildlife:/wildlife/batchPerZone/deer",
           "path": "/wildlife/batchPerZone/deer",
           "type": "number",
-          "meaning": "wildlife deer; explicit designer baseline used by the named domain",
+          "meaning": "New deer in each zone at dawn, as long as the limit for living animals allows them.",
           "unit": "count",
           "default": 1,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 100,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.3",
-            "src/godot-game/content/config/food-wildlife.json/wildlife"
+            "src/godot-game/content/config/food-wildlife.json/wildlife",
+            "src/godot-game/content/config/map-sites.json/wildlifeZones/*/batch/deer",
+            "src/godot-game/content/config/food-wildlife.json/wildlife/batchPerZone"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -6976,17 +7023,18 @@
           "id": "food-wildlife:/wildlife/livingCap",
           "path": "/wildlife/livingCap",
           "type": "number",
-          "meaning": "wildlife living cap; explicit designer baseline used by the named domain",
+          "meaning": "Highest number of living animals on the map. It repeats the value of the run file, and the game refuses a difference.",
           "unit": "count",
           "default": 24,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.3",
-            "src/godot-game/content/config/food-wildlife.json/wildlife"
+            "src/godot-game/content/config/food-wildlife.json/wildlife",
+            "src/godot-game/content/config/run.json/livingWildlifeCap"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -6999,7 +7047,7 @@
           "id": "food-wildlife:/wildlife/excess",
           "path": "/wildlife/excess",
           "type": "string",
-          "meaning": "wildlife excess; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: at the limit no new animal comes, and no living animal disappears.",
           "unit": "ordinal-policy-or-identity",
           "default": "skip-additions-never-delete-existing",
           "allowed": {
@@ -7022,7 +7070,7 @@
           "id": "food-wildlife:/wildlife/remainingPersist",
           "path": "/wildlife/remainingPersist",
           "type": "boolean",
-          "meaning": "wildlife remaining persist; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: animals that nobody hunted stay on the next day.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -7045,7 +7093,7 @@
           "id": "food-wildlife:/wildlife/dawnBatch",
           "path": "/wildlife/dawnBatch",
           "type": "string",
-          "meaning": "wildlife dawn batch; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: the new animals of a day come once. A load or a joining player does not bring them again.",
           "unit": "ordinal-policy-or-identity",
           "default": "once-only-no-load-or-join-replay",
           "allowed": {
@@ -7068,7 +7116,7 @@
           "id": "food-wildlife:/wildlife/prey",
           "path": "/wildlife/prey",
           "type": "array",
-          "meaning": "wildlife prey; complete ordered authored structure",
+          "meaning": "The kinds of animals that can be hunted.",
           "unit": "ordered-list",
           "default": [
             {
@@ -7103,7 +7151,7 @@
           "id": "food-wildlife:/wildlife/prey/0",
           "path": "/wildlife/prey/0",
           "type": "object",
-          "meaning": "wildlife 0; complete ordered authored structure",
+          "meaning": "One kind of animal.",
           "unit": "record",
           "default": {
             "preyId": "rabbit",
@@ -7127,7 +7175,7 @@
           "id": "food-wildlife:/wildlife/prey/0/preyId",
           "path": "/wildlife/prey/0/preyId",
           "type": "string",
-          "meaning": "wildlife prey id; explicit designer baseline used by the named domain",
+          "meaning": "Name of the animal. The game knows only the rabbit and the deer.",
           "unit": "ordinal-policy-or-identity",
           "default": "rabbit",
           "allowed": {
@@ -7150,13 +7198,13 @@
           "id": "food-wildlife:/wildlife/prey/0/health",
           "path": "/wildlife/prey/0/health",
           "type": "number",
-          "meaning": "wildlife health; explicit designer baseline used by the named domain",
+          "meaning": "Health of the animal. A larger value needs more hits.",
           "unit": "health",
           "default": 15,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.3",
@@ -7173,13 +7221,13 @@
           "id": "food-wildlife:/wildlife/prey/0/fleeSpeedUnitsPerSecond",
           "path": "/wildlife/prey/0/fleeSpeedUnitsPerSecond",
           "type": "number",
-          "meaning": "wildlife flee speed units per second; explicit designer baseline used by the named domain",
+          "meaning": "Speed at which the animal runs away.",
           "unit": "u/second",
           "default": 4,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 1000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.3",
@@ -7196,12 +7244,12 @@
           "id": "food-wildlife:/wildlife/prey/0/meat",
           "path": "/wildlife/prey/0/meat",
           "type": "number",
-          "meaning": "wildlife meat; explicit designer baseline used by the named domain",
+          "meaning": "Pieces of meat that the dead animal carries.",
           "unit": "count",
           "default": 2,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -7219,7 +7267,7 @@
           "id": "food-wildlife:/wildlife/prey/1",
           "path": "/wildlife/prey/1",
           "type": "object",
-          "meaning": "wildlife 1; complete ordered authored structure",
+          "meaning": "One kind of animal.",
           "unit": "record",
           "default": {
             "preyId": "deer",
@@ -7243,7 +7291,7 @@
           "id": "food-wildlife:/wildlife/prey/1/preyId",
           "path": "/wildlife/prey/1/preyId",
           "type": "string",
-          "meaning": "wildlife prey id; explicit designer baseline used by the named domain",
+          "meaning": "Name of the animal. The game knows only the rabbit and the deer.",
           "unit": "ordinal-policy-or-identity",
           "default": "deer",
           "allowed": {
@@ -7266,13 +7314,13 @@
           "id": "food-wildlife:/wildlife/prey/1/health",
           "path": "/wildlife/prey/1/health",
           "type": "number",
-          "meaning": "wildlife health; explicit designer baseline used by the named domain",
+          "meaning": "Health of the animal. A larger value needs more hits.",
           "unit": "health",
           "default": 40,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.3",
@@ -7289,12 +7337,12 @@
           "id": "food-wildlife:/wildlife/prey/1/fleeSpeedUnitsPerSecond",
           "path": "/wildlife/prey/1/fleeSpeedUnitsPerSecond",
           "type": "number",
-          "meaning": "wildlife flee speed units per second; explicit designer baseline used by the named domain",
+          "meaning": "Speed at which the animal runs away.",
           "unit": "u/second",
           "default": 4.5,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 1000,
             "integer": false
           },
           "dependencies": [
@@ -7312,12 +7360,12 @@
           "id": "food-wildlife:/wildlife/prey/1/meat",
           "path": "/wildlife/prey/1/meat",
           "type": "number",
-          "meaning": "wildlife meat; explicit designer baseline used by the named domain",
+          "meaning": "Pieces of meat that the dead animal carries.",
           "unit": "count",
           "default": 5,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -7335,12 +7383,12 @@
           "id": "food-wildlife:/wildlife/dangerDistanceUnits",
           "path": "/wildlife/dangerDistanceUnits",
           "type": "number",
-          "meaning": "wildlife danger distance units; explicit designer baseline used by the named domain",
+          "meaning": "An animal runs away from a survivor within this distance. A larger value makes the hunt harder.",
           "unit": "u",
           "default": 8,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1000,
             "integer": true
           },
           "dependencies": [
@@ -7358,12 +7406,12 @@
           "id": "food-wildlife:/wildlife/hunterBeyondBorderUnits",
           "path": "/wildlife/hunterBeyondBorderUnits",
           "type": "number",
-          "meaning": "wildlife hunter beyond border units; explicit designer baseline used by the named domain",
+          "meaning": "How far beyond the border of the camp a hunter goes. A larger value gives more animals and longer, more dangerous ways.",
           "unit": "u",
           "default": 60,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 1000,
             "integer": true
           },
           "dependencies": [
@@ -7381,7 +7429,7 @@
           "id": "food-wildlife:/wildlife/activePortalCrossing",
           "path": "/wildlife/activePortalCrossing",
           "type": "boolean",
-          "meaning": "wildlife active portal crossing; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a hunter never goes past a portal that still stands.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -7404,7 +7452,7 @@
           "id": "food-wildlife:/wildlife/reachableOnly",
           "path": "/wildlife/reachableOnly",
           "type": "boolean",
-          "meaning": "wildlife reachable only; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a hunter goes only for animals that it can reach.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -7427,7 +7475,7 @@
           "id": "food-wildlife:/wildlife/actualBowAmmunition",
           "path": "/wildlife/actualBowAmmunition",
           "type": "boolean",
-          "meaning": "wildlife actual bow ammunition; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a hunter uses up real arrows.",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -7450,7 +7498,7 @@
           "id": "food-wildlife:/wildlife/meatItemRef",
           "path": "/wildlife/meatItemRef",
           "type": "string",
-          "meaning": "wildlife meat item ref; explicit designer baseline used by the named domain",
+          "meaning": "The item that a dead animal carries. It must stand in the food list of this file.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-10",
           "allowed": {
@@ -7473,7 +7521,7 @@
           "id": "food-wildlife:/wildlife/recruitable",
           "path": "/wildlife/recruitable",
           "type": "boolean",
-          "meaning": "wildlife recruitable; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: animals cannot join the camp.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -7496,7 +7544,7 @@
           "id": "food-wildlife:/wildlife/playerControlEligible",
           "path": "/wildlife/playerControlEligible",
           "type": "boolean",
-          "meaning": "wildlife player control eligible; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: a player cannot control an animal.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -7519,7 +7567,7 @@
           "id": "food-wildlife:/wildlife/attacks",
           "path": "/wildlife/attacks",
           "type": "boolean",
-          "meaning": "wildlife attacks; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: animals never attack.",
           "unit": "boolean",
           "default": false,
           "allowed": {
@@ -7542,7 +7590,7 @@
           "id": "food-wildlife:/wildlife/zombiesTarget",
           "path": "/wildlife/zombiesTarget",
           "type": "boolean",
-          "meaning": "wildlife zombies target; explicit designer baseline used by the named domain",
+          "meaning": "Fixed rule: zombies ignore animals.",
           "unit": "boolean",
           "default": false,
           "allowed": {

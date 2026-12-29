@@ -18,7 +18,7 @@
           "id": "buildings:/",
           "path": "",
           "type": "object",
-          "meaning": "buildings document; complete ordered authored structure",
+          "meaning": "The barracks, the sawmill and the workshop with their levels, and the rules for the alarm bell and for searching the ground. The game refuses every field that it does not know here.",
           "unit": "record",
           "default": {
             "id": "buildings",
@@ -260,7 +260,7 @@
           "id": "buildings:/id",
           "path": "/id",
           "type": "string",
-          "meaning": "id id; policy or identity: buildings",
+          "meaning": "Identity of this file. The game refuses the file under another identity.",
           "unit": "ordinal-policy-or-identity",
           "default": "buildings",
           "allowed": {
@@ -283,12 +283,12 @@
           "id": "buildings:/version",
           "path": "/version",
           "type": "number",
-          "meaning": "version version; explicit designer baseline used by the named domain",
+          "meaning": "Format version of this file. It changes only together with the reader in the game.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -306,7 +306,7 @@
           "id": "buildings:/sites",
           "path": "/sites",
           "type": "array",
-          "meaning": "sites sites; complete ordered authored structure",
+          "meaning": "The one place of each building.",
           "unit": "ordered-list",
           "default": [
             {
@@ -350,7 +350,7 @@
           "id": "buildings:/sites/0",
           "path": "/sites/0",
           "type": "object",
-          "meaning": "sites 0; complete ordered authored structure",
+          "meaning": "The place of one building.",
           "unit": "record",
           "default": {
             "id": "left.barracks.1",
@@ -375,7 +375,7 @@
           "id": "buildings:/sites/0/id",
           "path": "/sites/0/id",
           "type": "string",
-          "meaning": "sites id; policy or identity: left.barracks.1",
+          "meaning": "Name of the place in the game and in saves. It is made of the side and the kind.",
           "unit": "ordinal-policy-or-identity",
           "default": "left.barracks.1",
           "allowed": {
@@ -398,7 +398,7 @@
           "id": "buildings:/sites/0/kind",
           "path": "/sites/0/kind",
           "type": "string",
-          "meaning": "sites kind; policy or identity: barracks",
+          "meaning": "Building that stands here: barracks, sawmill or workshop. Each one has exactly one place.",
           "unit": "ordinal-policy-or-identity",
           "default": "barracks",
           "allowed": {
@@ -421,7 +421,7 @@
           "id": "buildings:/sites/0/side",
           "path": "/sites/0/side",
           "type": "string",
-          "meaning": "sites side; policy or identity: left",
+          "meaning": "Side of the main building on which the place lies.",
           "unit": "ordinal-policy-or-identity",
           "default": "left",
           "allowed": {
@@ -444,17 +444,19 @@
           "id": "buildings:/sites/0/x",
           "path": "/sites/0/x",
           "type": "number",
-          "meaning": "sites x; explicit designer baseline used by the named domain",
+          "meaning": "Place of the building, from the main building at 0. Negative is left. It lies inside the first wall of its side.",
           "unit": "u",
           "default": -6.7,
           "allowed": {
-            "minimum": -1000000,
-            "maximum": 1000000,
+            "minimum": -1000,
+            "maximum": 1000,
             "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/sites"
+            "src/godot-game/content/config/buildings.json/sites",
+            "src/godot-game/content/config/map-sites.json/walls",
+            "src/godot-game/content/config/buildings.json/sites/*/side"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -467,12 +469,12 @@
           "id": "buildings:/sites/0/interactionRadius",
           "path": "/sites/0/interactionRadius",
           "type": "number",
-          "meaning": "sites interaction radius; explicit designer baseline used by the named domain",
+          "meaning": "Distance at which a player can use the building and a worker can work at it.",
           "unit": "u",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1000,
             "integer": true
           },
           "dependencies": [
@@ -490,7 +492,7 @@
           "id": "buildings:/sites/1",
           "path": "/sites/1",
           "type": "object",
-          "meaning": "sites 1; complete ordered authored structure",
+          "meaning": "The place of one building.",
           "unit": "record",
           "default": {
             "id": "right.workshop.1",
@@ -515,7 +517,7 @@
           "id": "buildings:/sites/1/id",
           "path": "/sites/1/id",
           "type": "string",
-          "meaning": "sites id; policy or identity: right.workshop.1",
+          "meaning": "Name of the place in the game and in saves. It is made of the side and the kind.",
           "unit": "ordinal-policy-or-identity",
           "default": "right.workshop.1",
           "allowed": {
@@ -538,7 +540,7 @@
           "id": "buildings:/sites/1/kind",
           "path": "/sites/1/kind",
           "type": "string",
-          "meaning": "sites kind; policy or identity: workshop",
+          "meaning": "Building that stands here: barracks, sawmill or workshop. Each one has exactly one place.",
           "unit": "ordinal-policy-or-identity",
           "default": "workshop",
           "allowed": {
@@ -561,7 +563,7 @@
           "id": "buildings:/sites/1/side",
           "path": "/sites/1/side",
           "type": "string",
-          "meaning": "sites side; policy or identity: right",
+          "meaning": "Side of the main building on which the place lies.",
           "unit": "ordinal-policy-or-identity",
           "default": "right",
           "allowed": {
@@ -584,17 +586,19 @@
           "id": "buildings:/sites/1/x",
           "path": "/sites/1/x",
           "type": "number",
-          "meaning": "sites x; explicit designer baseline used by the named domain",
+          "meaning": "Place of the building, from the main building at 0. Negative is left. It lies inside the first wall of its side.",
           "unit": "u",
           "default": 6.6,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": -1000,
+            "maximum": 1000,
             "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/sites"
+            "src/godot-game/content/config/buildings.json/sites",
+            "src/godot-game/content/config/map-sites.json/walls",
+            "src/godot-game/content/config/buildings.json/sites/*/side"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -607,12 +611,12 @@
           "id": "buildings:/sites/1/interactionRadius",
           "path": "/sites/1/interactionRadius",
           "type": "number",
-          "meaning": "sites interaction radius; explicit designer baseline used by the named domain",
+          "meaning": "Distance at which a player can use the building and a worker can work at it.",
           "unit": "u",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1000,
             "integer": true
           },
           "dependencies": [
@@ -630,7 +634,7 @@
           "id": "buildings:/sites/2",
           "path": "/sites/2",
           "type": "object",
-          "meaning": "sites 2; complete ordered authored structure",
+          "meaning": "The place of one building.",
           "unit": "record",
           "default": {
             "id": "right.sawmill.1",
@@ -655,7 +659,7 @@
           "id": "buildings:/sites/2/id",
           "path": "/sites/2/id",
           "type": "string",
-          "meaning": "sites id; policy or identity: right.sawmill.1",
+          "meaning": "Name of the place in the game and in saves. It is made of the side and the kind.",
           "unit": "ordinal-policy-or-identity",
           "default": "right.sawmill.1",
           "allowed": {
@@ -678,7 +682,7 @@
           "id": "buildings:/sites/2/kind",
           "path": "/sites/2/kind",
           "type": "string",
-          "meaning": "sites kind; policy or identity: sawmill",
+          "meaning": "Building that stands here: barracks, sawmill or workshop. Each one has exactly one place.",
           "unit": "ordinal-policy-or-identity",
           "default": "sawmill",
           "allowed": {
@@ -701,7 +705,7 @@
           "id": "buildings:/sites/2/side",
           "path": "/sites/2/side",
           "type": "string",
-          "meaning": "sites side; policy or identity: right",
+          "meaning": "Side of the main building on which the place lies.",
           "unit": "ordinal-policy-or-identity",
           "default": "right",
           "allowed": {
@@ -724,17 +728,19 @@
           "id": "buildings:/sites/2/x",
           "path": "/sites/2/x",
           "type": "number",
-          "meaning": "sites x; explicit designer baseline used by the named domain",
+          "meaning": "Place of the building, from the main building at 0. Negative is left. It lies inside the first wall of its side.",
           "unit": "u",
           "default": 13.1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": -1000,
+            "maximum": 1000,
             "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/sites"
+            "src/godot-game/content/config/buildings.json/sites",
+            "src/godot-game/content/config/map-sites.json/walls",
+            "src/godot-game/content/config/buildings.json/sites/*/side"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -747,12 +753,12 @@
           "id": "buildings:/sites/2/interactionRadius",
           "path": "/sites/2/interactionRadius",
           "type": "number",
-          "meaning": "sites interaction radius; explicit designer baseline used by the named domain",
+          "meaning": "Distance at which a player can use the building and a worker can work at it.",
           "unit": "u",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1000,
             "integer": true
           },
           "dependencies": [
@@ -770,7 +776,7 @@
           "id": "buildings:/tiers",
           "path": "/tiers",
           "type": "array",
-          "meaning": "tiers tiers; complete ordered authored structure",
+          "meaning": "The levels of the three buildings. Each level has exactly one row.",
           "unit": "ordered-list",
           "default": [
             {
@@ -903,7 +909,7 @@
           "id": "buildings:/tiers/0",
           "path": "/tiers/0",
           "type": "object",
-          "meaning": "tiers 0; complete ordered authored structure",
+          "meaning": "One level of one building.",
           "unit": "record",
           "default": {
             "structureId": "barracks-1",
@@ -936,7 +942,7 @@
           "id": "buildings:/tiers/0/structureId",
           "path": "/tiers/0/structureId",
           "type": "string",
-          "meaning": "tiers structure id; policy or identity: barracks-1",
+          "meaning": "Name of the level, made of the kind and the number.",
           "unit": "ordinal-policy-or-identity",
           "default": "barracks-1",
           "allowed": {
@@ -959,7 +965,7 @@
           "id": "buildings:/tiers/0/kind",
           "path": "/tiers/0/kind",
           "type": "string",
-          "meaning": "tiers kind; policy or identity: barracks",
+          "meaning": "Building that this level belongs to.",
           "unit": "ordinal-policy-or-identity",
           "default": "barracks",
           "allowed": {
@@ -982,12 +988,12 @@
           "id": "buildings:/tiers/0/tier",
           "path": "/tiers/0/tier",
           "type": "number",
-          "meaning": "tiers tier; explicit designer baseline used by the named domain",
+          "meaning": "Number of the level.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -1005,17 +1011,18 @@
           "id": "buildings:/tiers/0/maximumHealth",
           "path": "/tiers/0/maximumHealth",
           "type": "number",
-          "meaning": "tiers maximum health; explicit designer baseline used by the named domain",
+          "meaning": "Health of the finished level. Each level must have more than the one before.",
           "unit": "health",
           "default": 300,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 100000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/maximumHealth"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1028,17 +1035,18 @@
           "id": "buildings:/tiers/0/price",
           "path": "/tiers/0/price",
           "type": "number",
-          "meaning": "tiers price; explicit designer baseline used by the named domain",
+          "meaning": "Money for building this level, or for the upgrade from the level before.",
           "unit": "money",
           "default": 60,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/fullValuation"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1051,17 +1059,18 @@
           "id": "buildings:/tiers/0/workerSeconds",
           "path": "/tiers/0/workerSeconds",
           "type": "number",
-          "meaning": "tiers worker seconds; explicit designer baseline used by the named domain",
+          "meaning": "Work that the level needs. One worker does one worker-second in each second, so more workers finish sooner.",
           "unit": "worker-seconds",
           "default": 40,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/rebuildWorkerSeconds"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1074,17 +1083,18 @@
           "id": "buildings:/tiers/0/rebuildPrice",
           "path": "/tiers/0/rebuildPrice",
           "type": "number",
-          "meaning": "tiers rebuild price; explicit designer baseline used by the named domain",
+          "meaning": "Money for building the destroyed building again at this level. It equals the full value.",
           "unit": "money",
           "default": 60,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/fullValuation"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1097,17 +1107,18 @@
           "id": "buildings:/tiers/0/rebuildWorkerSeconds",
           "path": "/tiers/0/rebuildWorkerSeconds",
           "type": "number",
-          "meaning": "tiers rebuild worker seconds; explicit designer baseline used by the named domain",
+          "meaning": "Work for building the destroyed building again. It equals the work of the level.",
           "unit": "worker-seconds",
           "default": 40,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/workerSeconds"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1120,17 +1131,18 @@
           "id": "buildings:/tiers/0/fullValuation",
           "path": "/tiers/0/fullValuation",
           "type": "number",
-          "meaning": "tiers full valuation; explicit designer baseline used by the named domain",
+          "meaning": "Value of the level for the repair fee and the rebuild price. It equals the price of the level.",
           "unit": "money",
           "default": 60,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/price"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1143,17 +1155,18 @@
           "id": "buildings:/tiers/0/repairFee",
           "path": "/tiers/0/repairFee",
           "type": "number",
-          "meaning": "tiers repair fee; explicit designer baseline used by the named domain",
+          "meaning": "Money for one repair order at this level. It follows from the full value and the repair rules of the structure file.",
           "unit": "money",
           "default": 30,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/structures.json/repair"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1166,12 +1179,12 @@
           "id": "buildings:/tiers/0/requiredCompletedMainTier",
           "path": "/tiers/0/requiredCompletedMainTier",
           "type": "number",
-          "meaning": "tiers required completed main tier; explicit designer baseline used by the named domain",
+          "meaning": "Level of the main building that must be finished before this level can be ordered. It equals the number of the level.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -1189,7 +1202,7 @@
           "id": "buildings:/tiers/0/previousTier",
           "path": "/tiers/0/previousTier",
           "type": "null",
-          "meaning": "tiers previous tier; explicit designer baseline used by the named domain",
+          "meaning": "The level that this one is an upgrade of. The first level has none.",
           "unit": "ordinal-policy-or-identity",
           "default": null,
           "allowed": {},
@@ -1208,17 +1221,18 @@
           "id": "buildings:/tiers/0/places",
           "path": "/tiers/0/places",
           "type": "number",
-          "meaning": "tiers places; explicit designer baseline used by the named domain",
+          "meaning": "Places for people that a barracks of this level adds to the camp. As many people can sleep inside.",
           "unit": "count",
           "default": 10,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/places"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1231,7 +1245,7 @@
           "id": "buildings:/tiers/1",
           "path": "/tiers/1",
           "type": "object",
-          "meaning": "tiers 1; complete ordered authored structure",
+          "meaning": "One level of one building.",
           "unit": "record",
           "default": {
             "structureId": "barracks-2",
@@ -1264,7 +1278,7 @@
           "id": "buildings:/tiers/1/structureId",
           "path": "/tiers/1/structureId",
           "type": "string",
-          "meaning": "tiers structure id; policy or identity: barracks-2",
+          "meaning": "Name of the level, made of the kind and the number.",
           "unit": "ordinal-policy-or-identity",
           "default": "barracks-2",
           "allowed": {
@@ -1287,7 +1301,7 @@
           "id": "buildings:/tiers/1/kind",
           "path": "/tiers/1/kind",
           "type": "string",
-          "meaning": "tiers kind; policy or identity: barracks",
+          "meaning": "Building that this level belongs to.",
           "unit": "ordinal-policy-or-identity",
           "default": "barracks",
           "allowed": {
@@ -1310,12 +1324,12 @@
           "id": "buildings:/tiers/1/tier",
           "path": "/tiers/1/tier",
           "type": "number",
-          "meaning": "tiers tier; explicit designer baseline used by the named domain",
+          "meaning": "Number of the level.",
           "unit": "count",
           "default": 2,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 2,
+            "maximum": 2,
             "integer": true
           },
           "dependencies": [
@@ -1333,17 +1347,18 @@
           "id": "buildings:/tiers/1/maximumHealth",
           "path": "/tiers/1/maximumHealth",
           "type": "number",
-          "meaning": "tiers maximum health; explicit designer baseline used by the named domain",
+          "meaning": "Health of the finished level. Each level must have more than the one before.",
           "unit": "health",
           "default": 450,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 100000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/maximumHealth"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1356,17 +1371,18 @@
           "id": "buildings:/tiers/1/price",
           "path": "/tiers/1/price",
           "type": "number",
-          "meaning": "tiers price; explicit designer baseline used by the named domain",
+          "meaning": "Money for building this level, or for the upgrade from the level before.",
           "unit": "money",
           "default": 120,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/fullValuation"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1379,17 +1395,18 @@
           "id": "buildings:/tiers/1/workerSeconds",
           "path": "/tiers/1/workerSeconds",
           "type": "number",
-          "meaning": "tiers worker seconds; explicit designer baseline used by the named domain",
+          "meaning": "Work that the level needs. One worker does one worker-second in each second, so more workers finish sooner.",
           "unit": "worker-seconds",
           "default": 60,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/rebuildWorkerSeconds"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1402,17 +1419,18 @@
           "id": "buildings:/tiers/1/rebuildPrice",
           "path": "/tiers/1/rebuildPrice",
           "type": "number",
-          "meaning": "tiers rebuild price; explicit designer baseline used by the named domain",
+          "meaning": "Money for building the destroyed building again at this level. It equals the full value.",
           "unit": "money",
           "default": 120,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/fullValuation"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1425,17 +1443,18 @@
           "id": "buildings:/tiers/1/rebuildWorkerSeconds",
           "path": "/tiers/1/rebuildWorkerSeconds",
           "type": "number",
-          "meaning": "tiers rebuild worker seconds; explicit designer baseline used by the named domain",
+          "meaning": "Work for building the destroyed building again. It equals the work of the level.",
           "unit": "worker-seconds",
           "default": 60,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/workerSeconds"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1448,17 +1467,18 @@
           "id": "buildings:/tiers/1/fullValuation",
           "path": "/tiers/1/fullValuation",
           "type": "number",
-          "meaning": "tiers full valuation; explicit designer baseline used by the named domain",
+          "meaning": "Value of the level for the repair fee and the rebuild price. It equals the price of the level.",
           "unit": "money",
           "default": 120,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/price"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1471,17 +1491,18 @@
           "id": "buildings:/tiers/1/repairFee",
           "path": "/tiers/1/repairFee",
           "type": "number",
-          "meaning": "tiers repair fee; explicit designer baseline used by the named domain",
+          "meaning": "Money for one repair order at this level. It follows from the full value and the repair rules of the structure file.",
           "unit": "money",
           "default": 60,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/structures.json/repair"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1494,12 +1515,12 @@
           "id": "buildings:/tiers/1/requiredCompletedMainTier",
           "path": "/tiers/1/requiredCompletedMainTier",
           "type": "number",
-          "meaning": "tiers required completed main tier; explicit designer baseline used by the named domain",
+          "meaning": "Level of the main building that must be finished before this level can be ordered. It equals the number of the level.",
           "unit": "count",
           "default": 2,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 2,
+            "maximum": 2,
             "integer": true
           },
           "dependencies": [
@@ -1517,7 +1538,7 @@
           "id": "buildings:/tiers/1/previousTier",
           "path": "/tiers/1/previousTier",
           "type": "string",
-          "meaning": "tiers previous tier; policy or identity: barracks-1",
+          "meaning": "The level that this one is an upgrade of. The first level has none.",
           "unit": "ordinal-policy-or-identity",
           "default": "barracks-1",
           "allowed": {
@@ -1540,17 +1561,19 @@
           "id": "buildings:/tiers/1/places",
           "path": "/tiers/1/places",
           "type": "number",
-          "meaning": "tiers places; explicit designer baseline used by the named domain",
+          "meaning": "Places for people that a barracks of this level adds to the camp. As many people can sleep inside.",
           "unit": "count",
           "default": 20,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 11,
+            "maximum": 10000,
+            "integer": true,
+            "follows": "It is above /tiers/*/places of the tier before."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/places"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1563,7 +1586,7 @@
           "id": "buildings:/tiers/2",
           "path": "/tiers/2",
           "type": "object",
-          "meaning": "tiers 2; complete ordered authored structure",
+          "meaning": "One level of one building.",
           "unit": "record",
           "default": {
             "structureId": "barracks-3",
@@ -1596,7 +1619,7 @@
           "id": "buildings:/tiers/2/structureId",
           "path": "/tiers/2/structureId",
           "type": "string",
-          "meaning": "tiers structure id; policy or identity: barracks-3",
+          "meaning": "Name of the level, made of the kind and the number.",
           "unit": "ordinal-policy-or-identity",
           "default": "barracks-3",
           "allowed": {
@@ -1619,7 +1642,7 @@
           "id": "buildings:/tiers/2/kind",
           "path": "/tiers/2/kind",
           "type": "string",
-          "meaning": "tiers kind; policy or identity: barracks",
+          "meaning": "Building that this level belongs to.",
           "unit": "ordinal-policy-or-identity",
           "default": "barracks",
           "allowed": {
@@ -1642,12 +1665,12 @@
           "id": "buildings:/tiers/2/tier",
           "path": "/tiers/2/tier",
           "type": "number",
-          "meaning": "tiers tier; explicit designer baseline used by the named domain",
+          "meaning": "Number of the level.",
           "unit": "count",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 3,
+            "maximum": 3,
             "integer": true
           },
           "dependencies": [
@@ -1665,17 +1688,18 @@
           "id": "buildings:/tiers/2/maximumHealth",
           "path": "/tiers/2/maximumHealth",
           "type": "number",
-          "meaning": "tiers maximum health; explicit designer baseline used by the named domain",
+          "meaning": "Health of the finished level. Each level must have more than the one before.",
           "unit": "health",
           "default": 600,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 100000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/maximumHealth"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1688,17 +1712,18 @@
           "id": "buildings:/tiers/2/price",
           "path": "/tiers/2/price",
           "type": "number",
-          "meaning": "tiers price; explicit designer baseline used by the named domain",
+          "meaning": "Money for building this level, or for the upgrade from the level before.",
           "unit": "money",
           "default": 200,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/fullValuation"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1711,17 +1736,18 @@
           "id": "buildings:/tiers/2/workerSeconds",
           "path": "/tiers/2/workerSeconds",
           "type": "number",
-          "meaning": "tiers worker seconds; explicit designer baseline used by the named domain",
+          "meaning": "Work that the level needs. One worker does one worker-second in each second, so more workers finish sooner.",
           "unit": "worker-seconds",
           "default": 80,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/rebuildWorkerSeconds"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1734,17 +1760,18 @@
           "id": "buildings:/tiers/2/rebuildPrice",
           "path": "/tiers/2/rebuildPrice",
           "type": "number",
-          "meaning": "tiers rebuild price; explicit designer baseline used by the named domain",
+          "meaning": "Money for building the destroyed building again at this level. It equals the full value.",
           "unit": "money",
           "default": 200,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/fullValuation"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1757,17 +1784,18 @@
           "id": "buildings:/tiers/2/rebuildWorkerSeconds",
           "path": "/tiers/2/rebuildWorkerSeconds",
           "type": "number",
-          "meaning": "tiers rebuild worker seconds; explicit designer baseline used by the named domain",
+          "meaning": "Work for building the destroyed building again. It equals the work of the level.",
           "unit": "worker-seconds",
           "default": 80,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/workerSeconds"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1780,17 +1808,18 @@
           "id": "buildings:/tiers/2/fullValuation",
           "path": "/tiers/2/fullValuation",
           "type": "number",
-          "meaning": "tiers full valuation; explicit designer baseline used by the named domain",
+          "meaning": "Value of the level for the repair fee and the rebuild price. It equals the price of the level.",
           "unit": "money",
           "default": 200,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/price"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1803,17 +1832,18 @@
           "id": "buildings:/tiers/2/repairFee",
           "path": "/tiers/2/repairFee",
           "type": "number",
-          "meaning": "tiers repair fee; explicit designer baseline used by the named domain",
+          "meaning": "Money for one repair order at this level. It follows from the full value and the repair rules of the structure file.",
           "unit": "money",
           "default": 100,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/structures.json/repair"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1826,12 +1856,12 @@
           "id": "buildings:/tiers/2/requiredCompletedMainTier",
           "path": "/tiers/2/requiredCompletedMainTier",
           "type": "number",
-          "meaning": "tiers required completed main tier; explicit designer baseline used by the named domain",
+          "meaning": "Level of the main building that must be finished before this level can be ordered. It equals the number of the level.",
           "unit": "count",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 3,
+            "maximum": 3,
             "integer": true
           },
           "dependencies": [
@@ -1849,7 +1879,7 @@
           "id": "buildings:/tiers/2/previousTier",
           "path": "/tiers/2/previousTier",
           "type": "string",
-          "meaning": "tiers previous tier; policy or identity: barracks-2",
+          "meaning": "The level that this one is an upgrade of. The first level has none.",
           "unit": "ordinal-policy-or-identity",
           "default": "barracks-2",
           "allowed": {
@@ -1872,17 +1902,19 @@
           "id": "buildings:/tiers/2/places",
           "path": "/tiers/2/places",
           "type": "number",
-          "meaning": "tiers places; explicit designer baseline used by the named domain",
+          "meaning": "Places for people that a barracks of this level adds to the camp. As many people can sleep inside.",
           "unit": "count",
           "default": 30,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 21,
+            "maximum": 10000,
+            "integer": true,
+            "follows": "It is above /tiers/*/places of the tier before."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/places"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1895,7 +1927,7 @@
           "id": "buildings:/tiers/3",
           "path": "/tiers/3",
           "type": "object",
-          "meaning": "tiers 3; complete ordered authored structure",
+          "meaning": "One level of one building.",
           "unit": "record",
           "default": {
             "structureId": "sawmill-1",
@@ -1929,7 +1961,7 @@
           "id": "buildings:/tiers/3/structureId",
           "path": "/tiers/3/structureId",
           "type": "string",
-          "meaning": "tiers structure id; policy or identity: sawmill-1",
+          "meaning": "Name of the level, made of the kind and the number.",
           "unit": "ordinal-policy-or-identity",
           "default": "sawmill-1",
           "allowed": {
@@ -1952,7 +1984,7 @@
           "id": "buildings:/tiers/3/kind",
           "path": "/tiers/3/kind",
           "type": "string",
-          "meaning": "tiers kind; policy or identity: sawmill",
+          "meaning": "Building that this level belongs to.",
           "unit": "ordinal-policy-or-identity",
           "default": "sawmill",
           "allowed": {
@@ -1975,12 +2007,12 @@
           "id": "buildings:/tiers/3/tier",
           "path": "/tiers/3/tier",
           "type": "number",
-          "meaning": "tiers tier; explicit designer baseline used by the named domain",
+          "meaning": "Number of the level.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -1998,17 +2030,18 @@
           "id": "buildings:/tiers/3/maximumHealth",
           "path": "/tiers/3/maximumHealth",
           "type": "number",
-          "meaning": "tiers maximum health; explicit designer baseline used by the named domain",
+          "meaning": "Health of the finished level. Each level must have more than the one before.",
           "unit": "health",
           "default": 250,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 100000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/maximumHealth"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2021,17 +2054,18 @@
           "id": "buildings:/tiers/3/price",
           "path": "/tiers/3/price",
           "type": "number",
-          "meaning": "tiers price; explicit designer baseline used by the named domain",
+          "meaning": "Money for building this level, or for the upgrade from the level before.",
           "unit": "money",
           "default": 50,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/fullValuation"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2044,17 +2078,18 @@
           "id": "buildings:/tiers/3/workerSeconds",
           "path": "/tiers/3/workerSeconds",
           "type": "number",
-          "meaning": "tiers worker seconds; explicit designer baseline used by the named domain",
+          "meaning": "Work that the level needs. One worker does one worker-second in each second, so more workers finish sooner.",
           "unit": "worker-seconds",
           "default": 40,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/rebuildWorkerSeconds"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2067,17 +2102,18 @@
           "id": "buildings:/tiers/3/rebuildPrice",
           "path": "/tiers/3/rebuildPrice",
           "type": "number",
-          "meaning": "tiers rebuild price; explicit designer baseline used by the named domain",
+          "meaning": "Money for building the destroyed building again at this level. It equals the full value.",
           "unit": "money",
           "default": 50,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/fullValuation"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2090,17 +2126,18 @@
           "id": "buildings:/tiers/3/rebuildWorkerSeconds",
           "path": "/tiers/3/rebuildWorkerSeconds",
           "type": "number",
-          "meaning": "tiers rebuild worker seconds; explicit designer baseline used by the named domain",
+          "meaning": "Work for building the destroyed building again. It equals the work of the level.",
           "unit": "worker-seconds",
           "default": 40,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/workerSeconds"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2113,17 +2150,18 @@
           "id": "buildings:/tiers/3/fullValuation",
           "path": "/tiers/3/fullValuation",
           "type": "number",
-          "meaning": "tiers full valuation; explicit designer baseline used by the named domain",
+          "meaning": "Value of the level for the repair fee and the rebuild price. It equals the price of the level.",
           "unit": "money",
           "default": 50,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/price"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2136,17 +2174,18 @@
           "id": "buildings:/tiers/3/repairFee",
           "path": "/tiers/3/repairFee",
           "type": "number",
-          "meaning": "tiers repair fee; explicit designer baseline used by the named domain",
+          "meaning": "Money for one repair order at this level. It follows from the full value and the repair rules of the structure file.",
           "unit": "money",
           "default": 25,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/structures.json/repair"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2159,12 +2198,12 @@
           "id": "buildings:/tiers/3/requiredCompletedMainTier",
           "path": "/tiers/3/requiredCompletedMainTier",
           "type": "number",
-          "meaning": "tiers required completed main tier; explicit designer baseline used by the named domain",
+          "meaning": "Level of the main building that must be finished before this level can be ordered. It equals the number of the level.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -2182,7 +2221,7 @@
           "id": "buildings:/tiers/3/previousTier",
           "path": "/tiers/3/previousTier",
           "type": "null",
-          "meaning": "tiers previous tier; explicit designer baseline used by the named domain",
+          "meaning": "The level that this one is an upgrade of. The first level has none.",
           "unit": "ordinal-policy-or-identity",
           "default": null,
           "allowed": {},
@@ -2201,17 +2240,18 @@
           "id": "buildings:/tiers/3/workers",
           "path": "/tiers/3/workers",
           "type": "number",
-          "meaning": "tiers workers; explicit designer baseline used by the named domain",
+          "meaning": "Highest number of survivors with the job of this building. For the sawmill it is also the number that can saw inside at one time.",
           "unit": "count",
           "default": 2,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/workers"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2224,17 +2264,19 @@
           "id": "buildings:/tiers/3/woodStore",
           "path": "/tiers/3/woodStore",
           "type": "number",
-          "meaning": "tiers wood store; explicit designer baseline used by the named domain",
+          "meaning": "Wood that the building can store. A full sawmill stops sawing; a workshop needs enough for its dearest product.",
           "unit": "count",
           "default": 20,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/woodStore",
+            "src/godot-game/content/config/buildings.json/workshop/recipes/*/wood"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2247,7 +2289,7 @@
           "id": "buildings:/tiers/4",
           "path": "/tiers/4",
           "type": "object",
-          "meaning": "tiers 4; complete ordered authored structure",
+          "meaning": "One level of one building.",
           "unit": "record",
           "default": {
             "structureId": "sawmill-2",
@@ -2281,7 +2323,7 @@
           "id": "buildings:/tiers/4/structureId",
           "path": "/tiers/4/structureId",
           "type": "string",
-          "meaning": "tiers structure id; policy or identity: sawmill-2",
+          "meaning": "Name of the level, made of the kind and the number.",
           "unit": "ordinal-policy-or-identity",
           "default": "sawmill-2",
           "allowed": {
@@ -2304,7 +2346,7 @@
           "id": "buildings:/tiers/4/kind",
           "path": "/tiers/4/kind",
           "type": "string",
-          "meaning": "tiers kind; policy or identity: sawmill",
+          "meaning": "Building that this level belongs to.",
           "unit": "ordinal-policy-or-identity",
           "default": "sawmill",
           "allowed": {
@@ -2327,12 +2369,12 @@
           "id": "buildings:/tiers/4/tier",
           "path": "/tiers/4/tier",
           "type": "number",
-          "meaning": "tiers tier; explicit designer baseline used by the named domain",
+          "meaning": "Number of the level.",
           "unit": "count",
           "default": 2,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 2,
+            "maximum": 2,
             "integer": true
           },
           "dependencies": [
@@ -2350,17 +2392,18 @@
           "id": "buildings:/tiers/4/maximumHealth",
           "path": "/tiers/4/maximumHealth",
           "type": "number",
-          "meaning": "tiers maximum health; explicit designer baseline used by the named domain",
+          "meaning": "Health of the finished level. Each level must have more than the one before.",
           "unit": "health",
           "default": 375,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 100000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/maximumHealth"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2373,17 +2416,18 @@
           "id": "buildings:/tiers/4/price",
           "path": "/tiers/4/price",
           "type": "number",
-          "meaning": "tiers price; explicit designer baseline used by the named domain",
+          "meaning": "Money for building this level, or for the upgrade from the level before.",
           "unit": "money",
           "default": 100,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/fullValuation"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2396,17 +2440,18 @@
           "id": "buildings:/tiers/4/workerSeconds",
           "path": "/tiers/4/workerSeconds",
           "type": "number",
-          "meaning": "tiers worker seconds; explicit designer baseline used by the named domain",
+          "meaning": "Work that the level needs. One worker does one worker-second in each second, so more workers finish sooner.",
           "unit": "worker-seconds",
           "default": 60,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/rebuildWorkerSeconds"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2419,17 +2464,18 @@
           "id": "buildings:/tiers/4/rebuildPrice",
           "path": "/tiers/4/rebuildPrice",
           "type": "number",
-          "meaning": "tiers rebuild price; explicit designer baseline used by the named domain",
+          "meaning": "Money for building the destroyed building again at this level. It equals the full value.",
           "unit": "money",
           "default": 100,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/fullValuation"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2442,17 +2488,18 @@
           "id": "buildings:/tiers/4/rebuildWorkerSeconds",
           "path": "/tiers/4/rebuildWorkerSeconds",
           "type": "number",
-          "meaning": "tiers rebuild worker seconds; explicit designer baseline used by the named domain",
+          "meaning": "Work for building the destroyed building again. It equals the work of the level.",
           "unit": "worker-seconds",
           "default": 60,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/workerSeconds"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2465,17 +2512,18 @@
           "id": "buildings:/tiers/4/fullValuation",
           "path": "/tiers/4/fullValuation",
           "type": "number",
-          "meaning": "tiers full valuation; explicit designer baseline used by the named domain",
+          "meaning": "Value of the level for the repair fee and the rebuild price. It equals the price of the level.",
           "unit": "money",
           "default": 100,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/price"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2488,17 +2536,18 @@
           "id": "buildings:/tiers/4/repairFee",
           "path": "/tiers/4/repairFee",
           "type": "number",
-          "meaning": "tiers repair fee; explicit designer baseline used by the named domain",
+          "meaning": "Money for one repair order at this level. It follows from the full value and the repair rules of the structure file.",
           "unit": "money",
           "default": 50,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/structures.json/repair"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2511,12 +2560,12 @@
           "id": "buildings:/tiers/4/requiredCompletedMainTier",
           "path": "/tiers/4/requiredCompletedMainTier",
           "type": "number",
-          "meaning": "tiers required completed main tier; explicit designer baseline used by the named domain",
+          "meaning": "Level of the main building that must be finished before this level can be ordered. It equals the number of the level.",
           "unit": "count",
           "default": 2,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 2,
+            "maximum": 2,
             "integer": true
           },
           "dependencies": [
@@ -2534,7 +2583,7 @@
           "id": "buildings:/tiers/4/previousTier",
           "path": "/tiers/4/previousTier",
           "type": "string",
-          "meaning": "tiers previous tier; policy or identity: sawmill-1",
+          "meaning": "The level that this one is an upgrade of. The first level has none.",
           "unit": "ordinal-policy-or-identity",
           "default": "sawmill-1",
           "allowed": {
@@ -2557,17 +2606,19 @@
           "id": "buildings:/tiers/4/workers",
           "path": "/tiers/4/workers",
           "type": "number",
-          "meaning": "tiers workers; explicit designer baseline used by the named domain",
+          "meaning": "Highest number of survivors with the job of this building. For the sawmill it is also the number that can saw inside at one time.",
           "unit": "count",
           "default": 4,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 3,
+            "maximum": 100,
+            "integer": true,
+            "follows": "It is above /tiers/*/workers of the tier before."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/workers"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2580,17 +2631,20 @@
           "id": "buildings:/tiers/4/woodStore",
           "path": "/tiers/4/woodStore",
           "type": "number",
-          "meaning": "tiers wood store; explicit designer baseline used by the named domain",
+          "meaning": "Wood that the building can store. A full sawmill stops sawing; a workshop needs enough for its dearest product.",
           "unit": "count",
           "default": 40,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 21,
+            "maximum": 10000,
+            "integer": true,
+            "follows": "It is above /tiers/*/woodStore of the tier before."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/woodStore",
+            "src/godot-game/content/config/buildings.json/workshop/recipes/*/wood"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2603,7 +2657,7 @@
           "id": "buildings:/tiers/5",
           "path": "/tiers/5",
           "type": "object",
-          "meaning": "tiers 5; complete ordered authored structure",
+          "meaning": "One level of one building.",
           "unit": "record",
           "default": {
             "structureId": "sawmill-3",
@@ -2637,7 +2691,7 @@
           "id": "buildings:/tiers/5/structureId",
           "path": "/tiers/5/structureId",
           "type": "string",
-          "meaning": "tiers structure id; policy or identity: sawmill-3",
+          "meaning": "Name of the level, made of the kind and the number.",
           "unit": "ordinal-policy-or-identity",
           "default": "sawmill-3",
           "allowed": {
@@ -2660,7 +2714,7 @@
           "id": "buildings:/tiers/5/kind",
           "path": "/tiers/5/kind",
           "type": "string",
-          "meaning": "tiers kind; policy or identity: sawmill",
+          "meaning": "Building that this level belongs to.",
           "unit": "ordinal-policy-or-identity",
           "default": "sawmill",
           "allowed": {
@@ -2683,12 +2737,12 @@
           "id": "buildings:/tiers/5/tier",
           "path": "/tiers/5/tier",
           "type": "number",
-          "meaning": "tiers tier; explicit designer baseline used by the named domain",
+          "meaning": "Number of the level.",
           "unit": "count",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 3,
+            "maximum": 3,
             "integer": true
           },
           "dependencies": [
@@ -2706,17 +2760,18 @@
           "id": "buildings:/tiers/5/maximumHealth",
           "path": "/tiers/5/maximumHealth",
           "type": "number",
-          "meaning": "tiers maximum health; explicit designer baseline used by the named domain",
+          "meaning": "Health of the finished level. Each level must have more than the one before.",
           "unit": "health",
           "default": 500,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 100000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/maximumHealth"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2729,17 +2784,18 @@
           "id": "buildings:/tiers/5/price",
           "path": "/tiers/5/price",
           "type": "number",
-          "meaning": "tiers price; explicit designer baseline used by the named domain",
+          "meaning": "Money for building this level, or for the upgrade from the level before.",
           "unit": "money",
           "default": 160,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/fullValuation"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2752,17 +2808,18 @@
           "id": "buildings:/tiers/5/workerSeconds",
           "path": "/tiers/5/workerSeconds",
           "type": "number",
-          "meaning": "tiers worker seconds; explicit designer baseline used by the named domain",
+          "meaning": "Work that the level needs. One worker does one worker-second in each second, so more workers finish sooner.",
           "unit": "worker-seconds",
           "default": 80,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/rebuildWorkerSeconds"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2775,17 +2832,18 @@
           "id": "buildings:/tiers/5/rebuildPrice",
           "path": "/tiers/5/rebuildPrice",
           "type": "number",
-          "meaning": "tiers rebuild price; explicit designer baseline used by the named domain",
+          "meaning": "Money for building the destroyed building again at this level. It equals the full value.",
           "unit": "money",
           "default": 160,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/fullValuation"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2798,17 +2856,18 @@
           "id": "buildings:/tiers/5/rebuildWorkerSeconds",
           "path": "/tiers/5/rebuildWorkerSeconds",
           "type": "number",
-          "meaning": "tiers rebuild worker seconds; explicit designer baseline used by the named domain",
+          "meaning": "Work for building the destroyed building again. It equals the work of the level.",
           "unit": "worker-seconds",
           "default": 80,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/workerSeconds"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2821,17 +2880,18 @@
           "id": "buildings:/tiers/5/fullValuation",
           "path": "/tiers/5/fullValuation",
           "type": "number",
-          "meaning": "tiers full valuation; explicit designer baseline used by the named domain",
+          "meaning": "Value of the level for the repair fee and the rebuild price. It equals the price of the level.",
           "unit": "money",
           "default": 160,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/price"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2844,17 +2904,18 @@
           "id": "buildings:/tiers/5/repairFee",
           "path": "/tiers/5/repairFee",
           "type": "number",
-          "meaning": "tiers repair fee; explicit designer baseline used by the named domain",
+          "meaning": "Money for one repair order at this level. It follows from the full value and the repair rules of the structure file.",
           "unit": "money",
           "default": 80,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/structures.json/repair"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2867,12 +2928,12 @@
           "id": "buildings:/tiers/5/requiredCompletedMainTier",
           "path": "/tiers/5/requiredCompletedMainTier",
           "type": "number",
-          "meaning": "tiers required completed main tier; explicit designer baseline used by the named domain",
+          "meaning": "Level of the main building that must be finished before this level can be ordered. It equals the number of the level.",
           "unit": "count",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 3,
+            "maximum": 3,
             "integer": true
           },
           "dependencies": [
@@ -2890,7 +2951,7 @@
           "id": "buildings:/tiers/5/previousTier",
           "path": "/tiers/5/previousTier",
           "type": "string",
-          "meaning": "tiers previous tier; policy or identity: sawmill-2",
+          "meaning": "The level that this one is an upgrade of. The first level has none.",
           "unit": "ordinal-policy-or-identity",
           "default": "sawmill-2",
           "allowed": {
@@ -2913,17 +2974,19 @@
           "id": "buildings:/tiers/5/workers",
           "path": "/tiers/5/workers",
           "type": "number",
-          "meaning": "tiers workers; explicit designer baseline used by the named domain",
+          "meaning": "Highest number of survivors with the job of this building. For the sawmill it is also the number that can saw inside at one time.",
           "unit": "count",
           "default": 6,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 5,
+            "maximum": 100,
+            "integer": true,
+            "follows": "It is above /tiers/*/workers of the tier before."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/workers"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2936,17 +2999,20 @@
           "id": "buildings:/tiers/5/woodStore",
           "path": "/tiers/5/woodStore",
           "type": "number",
-          "meaning": "tiers wood store; explicit designer baseline used by the named domain",
+          "meaning": "Wood that the building can store. A full sawmill stops sawing; a workshop needs enough for its dearest product.",
           "unit": "count",
           "default": 60,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 41,
+            "maximum": 10000,
+            "integer": true,
+            "follows": "It is above /tiers/*/woodStore of the tier before."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/woodStore",
+            "src/godot-game/content/config/buildings.json/workshop/recipes/*/wood"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2959,7 +3025,7 @@
           "id": "buildings:/tiers/6",
           "path": "/tiers/6",
           "type": "object",
-          "meaning": "tiers 6; complete ordered authored structure",
+          "meaning": "One level of one building.",
           "unit": "record",
           "default": {
             "structureId": "workshop-1",
@@ -2994,7 +3060,7 @@
           "id": "buildings:/tiers/6/structureId",
           "path": "/tiers/6/structureId",
           "type": "string",
-          "meaning": "tiers structure id; policy or identity: workshop-1",
+          "meaning": "Name of the level, made of the kind and the number.",
           "unit": "ordinal-policy-or-identity",
           "default": "workshop-1",
           "allowed": {
@@ -3017,7 +3083,7 @@
           "id": "buildings:/tiers/6/kind",
           "path": "/tiers/6/kind",
           "type": "string",
-          "meaning": "tiers kind; policy or identity: workshop",
+          "meaning": "Building that this level belongs to.",
           "unit": "ordinal-policy-or-identity",
           "default": "workshop",
           "allowed": {
@@ -3040,12 +3106,12 @@
           "id": "buildings:/tiers/6/tier",
           "path": "/tiers/6/tier",
           "type": "number",
-          "meaning": "tiers tier; explicit designer baseline used by the named domain",
+          "meaning": "Number of the level.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -3063,17 +3129,18 @@
           "id": "buildings:/tiers/6/maximumHealth",
           "path": "/tiers/6/maximumHealth",
           "type": "number",
-          "meaning": "tiers maximum health; explicit designer baseline used by the named domain",
+          "meaning": "Health of the finished level. Each level must have more than the one before.",
           "unit": "health",
           "default": 300,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 100000,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/maximumHealth"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3086,17 +3153,18 @@
           "id": "buildings:/tiers/6/price",
           "path": "/tiers/6/price",
           "type": "number",
-          "meaning": "tiers price; explicit designer baseline used by the named domain",
+          "meaning": "Money for building this level, or for the upgrade from the level before.",
           "unit": "money",
           "default": 80,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/fullValuation"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3109,17 +3177,18 @@
           "id": "buildings:/tiers/6/workerSeconds",
           "path": "/tiers/6/workerSeconds",
           "type": "number",
-          "meaning": "tiers worker seconds; explicit designer baseline used by the named domain",
+          "meaning": "Work that the level needs. One worker does one worker-second in each second, so more workers finish sooner.",
           "unit": "worker-seconds",
           "default": 50,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/rebuildWorkerSeconds"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3132,17 +3201,18 @@
           "id": "buildings:/tiers/6/rebuildPrice",
           "path": "/tiers/6/rebuildPrice",
           "type": "number",
-          "meaning": "tiers rebuild price; explicit designer baseline used by the named domain",
+          "meaning": "Money for building the destroyed building again at this level. It equals the full value.",
           "unit": "money",
           "default": 80,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/fullValuation"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3155,17 +3225,18 @@
           "id": "buildings:/tiers/6/rebuildWorkerSeconds",
           "path": "/tiers/6/rebuildWorkerSeconds",
           "type": "number",
-          "meaning": "tiers rebuild worker seconds; explicit designer baseline used by the named domain",
+          "meaning": "Work for building the destroyed building again. It equals the work of the level.",
           "unit": "worker-seconds",
           "default": 50,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/workerSeconds"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3178,17 +3249,18 @@
           "id": "buildings:/tiers/6/fullValuation",
           "path": "/tiers/6/fullValuation",
           "type": "number",
-          "meaning": "tiers full valuation; explicit designer baseline used by the named domain",
+          "meaning": "Value of the level for the repair fee and the rebuild price. It equals the price of the level.",
           "unit": "money",
           "default": 80,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/price"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3201,17 +3273,18 @@
           "id": "buildings:/tiers/6/repairFee",
           "path": "/tiers/6/repairFee",
           "type": "number",
-          "meaning": "tiers repair fee; explicit designer baseline used by the named domain",
+          "meaning": "Money for one repair order at this level. It follows from the full value and the repair rules of the structure file.",
           "unit": "money",
           "default": 40,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/structures.json/repair"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3224,12 +3297,12 @@
           "id": "buildings:/tiers/6/requiredCompletedMainTier",
           "path": "/tiers/6/requiredCompletedMainTier",
           "type": "number",
-          "meaning": "tiers required completed main tier; explicit designer baseline used by the named domain",
+          "meaning": "Level of the main building that must be finished before this level can be ordered. It equals the number of the level.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -3247,7 +3320,7 @@
           "id": "buildings:/tiers/6/previousTier",
           "path": "/tiers/6/previousTier",
           "type": "null",
-          "meaning": "tiers previous tier; explicit designer baseline used by the named domain",
+          "meaning": "The level that this one is an upgrade of. The first level has none.",
           "unit": "ordinal-policy-or-identity",
           "default": null,
           "allowed": {},
@@ -3266,17 +3339,18 @@
           "id": "buildings:/tiers/6/workers",
           "path": "/tiers/6/workers",
           "type": "number",
-          "meaning": "tiers workers; explicit designer baseline used by the named domain",
+          "meaning": "Highest number of survivors with the job of this building. For the sawmill it is also the number that can saw inside at one time.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 100,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/workers"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3289,17 +3363,19 @@
           "id": "buildings:/tiers/6/woodStore",
           "path": "/tiers/6/woodStore",
           "type": "number",
-          "meaning": "tiers wood store; explicit designer baseline used by the named domain",
+          "meaning": "Wood that the building can store. A full sawmill stops sawing; a workshop needs enough for its dearest product.",
           "unit": "count",
           "default": 10,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/tiers"
+            "src/godot-game/content/config/buildings.json/tiers",
+            "src/godot-game/content/config/buildings.json/tiers/*/woodStore",
+            "src/godot-game/content/config/buildings.json/workshop/recipes/*/wood"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3312,12 +3388,12 @@
           "id": "buildings:/tiers/6/productStore",
           "path": "/tiers/6/productStore",
           "type": "number",
-          "meaning": "tiers product store; explicit designer baseline used by the named domain",
+          "meaning": "Finished recipes that the workshop can store. When the store is full, the master carries them to the stash.",
           "unit": "count",
           "default": 8,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -3335,7 +3411,7 @@
           "id": "buildings:/sawmill",
           "path": "/sawmill",
           "type": "object",
-          "meaning": "sawmill sawmill; complete ordered authored structure",
+          "meaning": "How lumberjacks make wood.",
           "unit": "record",
           "default": {
             "secondsPerWood": 60,
@@ -3357,13 +3433,13 @@
           "id": "buildings:/sawmill/secondsPerWood",
           "path": "/sawmill/secondsPerWood",
           "type": "number",
-          "meaning": "sawmill seconds per wood; explicit designer baseline used by the named domain",
+          "meaning": "Daylight time in which one lumberjack inside makes one wood. A larger value makes less wood.",
           "unit": "seconds",
           "default": 60,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
@@ -3380,12 +3456,12 @@
           "id": "buildings:/sawmill/carryPerTrip",
           "path": "/sawmill/carryPerTrip",
           "type": "number",
-          "meaning": "sawmill carry per trip; explicit designer baseline used by the named domain",
+          "meaning": "Highest amount of wood that a lumberjack carries to the stash in one trip.",
           "unit": "count",
           "default": 5,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -3403,7 +3479,7 @@
           "id": "buildings:/workshop",
           "path": "/workshop",
           "type": "object",
-          "meaning": "workshop workshop; complete ordered authored structure",
+          "meaning": "How the workshop master makes products from wood.",
           "unit": "record",
           "default": {
             "queueLimit": 8,
@@ -3457,12 +3533,12 @@
           "id": "buildings:/workshop/queueLimit",
           "path": "/workshop/queueLimit",
           "type": "number",
-          "meaning": "workshop queue limit; explicit designer baseline used by the named domain",
+          "meaning": "Highest number of products in the queue.",
           "unit": "count",
           "default": 8,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 32,
             "integer": true
           },
           "dependencies": [
@@ -3480,12 +3556,12 @@
           "id": "buildings:/workshop/woodPerTrip",
           "path": "/workshop/woodPerTrip",
           "type": "number",
-          "meaning": "workshop wood per trip; explicit designer baseline used by the named domain",
+          "meaning": "Highest amount of wood that the master carries from the stash to the workshop in one trip.",
           "unit": "count",
           "default": 5,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -3503,7 +3579,7 @@
           "id": "buildings:/workshop/recipes",
           "path": "/workshop/recipes",
           "type": "array",
-          "meaning": "workshop recipes; complete ordered authored structure",
+          "meaning": "Products of the workshop, in the order of its panel. Each item stands once.",
           "unit": "ordered-list",
           "default": [
             {
@@ -3556,7 +3632,7 @@
           "id": "buildings:/workshop/recipes/0",
           "path": "/workshop/recipes/0",
           "type": "object",
-          "meaning": "workshop 0; complete ordered authored structure",
+          "meaning": "One product.",
           "unit": "record",
           "default": {
             "product": "IT-26",
@@ -3580,7 +3656,7 @@
           "id": "buildings:/workshop/recipes/0/product",
           "path": "/workshop/recipes/0/product",
           "type": "string",
-          "meaning": "workshop product; policy or identity: IT-26",
+          "meaning": "Item that the master makes.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-26",
           "allowed": {
@@ -3603,12 +3679,12 @@
           "id": "buildings:/workshop/recipes/0/quantity",
           "path": "/workshop/recipes/0/quantity",
           "type": "number",
-          "meaning": "workshop quantity; explicit designer baseline used by the named domain",
+          "meaning": "Number of items that one finished recipe gives.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -3626,17 +3702,19 @@
           "id": "buildings:/workshop/recipes/0/wood",
           "path": "/workshop/recipes/0/wood",
           "type": "number",
-          "meaning": "workshop wood; explicit designer baseline used by the named domain",
+          "meaning": "Wood that one recipe uses at its end. It cannot be more than the workshop stores.",
           "unit": "count",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10,
+            "integer": true,
+            "follows": "It is at most /tiers/*/woodStore of the workshop."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/workshop"
+            "src/godot-game/content/config/buildings.json/workshop",
+            "src/godot-game/content/config/buildings.json/tiers/*/woodStore"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3649,13 +3727,13 @@
           "id": "buildings:/workshop/recipes/0/seconds",
           "path": "/workshop/recipes/0/seconds",
           "type": "number",
-          "meaning": "workshop seconds; explicit designer baseline used by the named domain",
+          "meaning": "Daylight work of the master for one recipe. A larger value makes the product slower.",
           "unit": "seconds",
           "default": 60,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
@@ -3672,7 +3750,7 @@
           "id": "buildings:/workshop/recipes/1",
           "path": "/workshop/recipes/1",
           "type": "object",
-          "meaning": "workshop 1; complete ordered authored structure",
+          "meaning": "One product.",
           "unit": "record",
           "default": {
             "product": "IT-25",
@@ -3696,7 +3774,7 @@
           "id": "buildings:/workshop/recipes/1/product",
           "path": "/workshop/recipes/1/product",
           "type": "string",
-          "meaning": "workshop product; policy or identity: IT-25",
+          "meaning": "Item that the master makes.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-25",
           "allowed": {
@@ -3719,12 +3797,12 @@
           "id": "buildings:/workshop/recipes/1/quantity",
           "path": "/workshop/recipes/1/quantity",
           "type": "number",
-          "meaning": "workshop quantity; explicit designer baseline used by the named domain",
+          "meaning": "Number of items that one finished recipe gives.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -3742,17 +3820,19 @@
           "id": "buildings:/workshop/recipes/1/wood",
           "path": "/workshop/recipes/1/wood",
           "type": "number",
-          "meaning": "workshop wood; explicit designer baseline used by the named domain",
+          "meaning": "Wood that one recipe uses at its end. It cannot be more than the workshop stores.",
           "unit": "count",
           "default": 2,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10,
+            "integer": true,
+            "follows": "It is at most /tiers/*/woodStore of the workshop."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/workshop"
+            "src/godot-game/content/config/buildings.json/workshop",
+            "src/godot-game/content/config/buildings.json/tiers/*/woodStore"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3765,13 +3845,13 @@
           "id": "buildings:/workshop/recipes/1/seconds",
           "path": "/workshop/recipes/1/seconds",
           "type": "number",
-          "meaning": "workshop seconds; explicit designer baseline used by the named domain",
+          "meaning": "Daylight work of the master for one recipe. A larger value makes the product slower.",
           "unit": "seconds",
           "default": 40,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
@@ -3788,7 +3868,7 @@
           "id": "buildings:/workshop/recipes/2",
           "path": "/workshop/recipes/2",
           "type": "object",
-          "meaning": "workshop 2; complete ordered authored structure",
+          "meaning": "One product.",
           "unit": "record",
           "default": {
             "product": "IT-07",
@@ -3812,7 +3892,7 @@
           "id": "buildings:/workshop/recipes/2/product",
           "path": "/workshop/recipes/2/product",
           "type": "string",
-          "meaning": "workshop product; policy or identity: IT-07",
+          "meaning": "Item that the master makes.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-07",
           "allowed": {
@@ -3835,12 +3915,12 @@
           "id": "buildings:/workshop/recipes/2/quantity",
           "path": "/workshop/recipes/2/quantity",
           "type": "number",
-          "meaning": "workshop quantity; explicit designer baseline used by the named domain",
+          "meaning": "Number of items that one finished recipe gives.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -3858,17 +3938,19 @@
           "id": "buildings:/workshop/recipes/2/wood",
           "path": "/workshop/recipes/2/wood",
           "type": "number",
-          "meaning": "workshop wood; explicit designer baseline used by the named domain",
+          "meaning": "Wood that one recipe uses at its end. It cannot be more than the workshop stores.",
           "unit": "count",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10,
+            "integer": true,
+            "follows": "It is at most /tiers/*/woodStore of the workshop."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/workshop"
+            "src/godot-game/content/config/buildings.json/workshop",
+            "src/godot-game/content/config/buildings.json/tiers/*/woodStore"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3881,13 +3963,13 @@
           "id": "buildings:/workshop/recipes/2/seconds",
           "path": "/workshop/recipes/2/seconds",
           "type": "number",
-          "meaning": "workshop seconds; explicit designer baseline used by the named domain",
+          "meaning": "Daylight work of the master for one recipe. A larger value makes the product slower.",
           "unit": "seconds",
           "default": 60,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
@@ -3904,7 +3986,7 @@
           "id": "buildings:/workshop/recipes/3",
           "path": "/workshop/recipes/3",
           "type": "object",
-          "meaning": "workshop 3; complete ordered authored structure",
+          "meaning": "One product.",
           "unit": "record",
           "default": {
             "product": "IT-02",
@@ -3928,7 +4010,7 @@
           "id": "buildings:/workshop/recipes/3/product",
           "path": "/workshop/recipes/3/product",
           "type": "string",
-          "meaning": "workshop product; policy or identity: IT-02",
+          "meaning": "Item that the master makes.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-02",
           "allowed": {
@@ -3951,12 +4033,12 @@
           "id": "buildings:/workshop/recipes/3/quantity",
           "path": "/workshop/recipes/3/quantity",
           "type": "number",
-          "meaning": "workshop quantity; explicit designer baseline used by the named domain",
+          "meaning": "Number of items that one finished recipe gives.",
           "unit": "count",
           "default": 10,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -3974,17 +4056,19 @@
           "id": "buildings:/workshop/recipes/3/wood",
           "path": "/workshop/recipes/3/wood",
           "type": "number",
-          "meaning": "workshop wood; explicit designer baseline used by the named domain",
+          "meaning": "Wood that one recipe uses at its end. It cannot be more than the workshop stores.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10,
+            "integer": true,
+            "follows": "It is at most /tiers/*/woodStore of the workshop."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/workshop"
+            "src/godot-game/content/config/buildings.json/workshop",
+            "src/godot-game/content/config/buildings.json/tiers/*/woodStore"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3997,13 +4081,13 @@
           "id": "buildings:/workshop/recipes/3/seconds",
           "path": "/workshop/recipes/3/seconds",
           "type": "number",
-          "meaning": "workshop seconds; explicit designer baseline used by the named domain",
+          "meaning": "Daylight work of the master for one recipe. A larger value makes the product slower.",
           "unit": "seconds",
           "default": 30,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
@@ -4020,7 +4104,7 @@
           "id": "buildings:/workshop/recipes/4",
           "path": "/workshop/recipes/4",
           "type": "object",
-          "meaning": "workshop 4; complete ordered authored structure",
+          "meaning": "One product.",
           "unit": "record",
           "default": {
             "product": "IT-04",
@@ -4044,7 +4128,7 @@
           "id": "buildings:/workshop/recipes/4/product",
           "path": "/workshop/recipes/4/product",
           "type": "string",
-          "meaning": "workshop product; policy or identity: IT-04",
+          "meaning": "Item that the master makes.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-04",
           "allowed": {
@@ -4067,12 +4151,12 @@
           "id": "buildings:/workshop/recipes/4/quantity",
           "path": "/workshop/recipes/4/quantity",
           "type": "number",
-          "meaning": "workshop quantity; explicit designer baseline used by the named domain",
+          "meaning": "Number of items that one finished recipe gives.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -4090,17 +4174,19 @@
           "id": "buildings:/workshop/recipes/4/wood",
           "path": "/workshop/recipes/4/wood",
           "type": "number",
-          "meaning": "workshop wood; explicit designer baseline used by the named domain",
+          "meaning": "Wood that one recipe uses at its end. It cannot be more than the workshop stores.",
           "unit": "count",
           "default": 2,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10,
+            "integer": true,
+            "follows": "It is at most /tiers/*/woodStore of the workshop."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/workshop"
+            "src/godot-game/content/config/buildings.json/workshop",
+            "src/godot-game/content/config/buildings.json/tiers/*/woodStore"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4113,13 +4199,13 @@
           "id": "buildings:/workshop/recipes/4/seconds",
           "path": "/workshop/recipes/4/seconds",
           "type": "number",
-          "meaning": "workshop seconds; explicit designer baseline used by the named domain",
+          "meaning": "Daylight work of the master for one recipe. A larger value makes the product slower.",
           "unit": "seconds",
           "default": 40,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
@@ -4136,7 +4222,7 @@
           "id": "buildings:/alarm",
           "path": "/alarm",
           "type": "object",
-          "meaning": "alarm alarm; complete ordered authored structure",
+          "meaning": "How the alarm bell calls the camp to arms and when the alarm ends.",
           "unit": "record",
           "default": {
             "calmSeconds": 20,
@@ -4163,13 +4249,13 @@
           "id": "buildings:/alarm/calmSeconds",
           "path": "/alarm/calmSeconds",
           "type": "number",
-          "meaning": "alarm calm seconds; explicit designer baseline used by the named domain",
+          "meaning": "Time without an enemy near the camp after which the alarm ends.",
           "unit": "seconds",
           "default": 20,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
@@ -4186,12 +4272,12 @@
           "id": "buildings:/alarm/threatRangeUnits",
           "path": "/alarm/threatRangeUnits",
           "type": "number",
-          "meaning": "alarm threat range units; explicit designer baseline used by the named domain",
+          "meaning": "An enemy within this distance of the border keeps the alarm on. A larger value makes alarms longer.",
           "unit": "u",
           "default": 30,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1000,
             "integer": true
           },
           "dependencies": [
@@ -4209,7 +4295,7 @@
           "id": "buildings:/alarm/borrowMelee",
           "path": "/alarm/borrowMelee",
           "type": "array",
-          "meaning": "alarm borrow melee; complete ordered authored structure",
+          "meaning": "Melee weapons that a survivor may borrow from the stash during an alarm. They are tried before the bow.",
           "unit": "ordered-list",
           "default": [
             "IT-04"
@@ -4233,7 +4319,7 @@
           "id": "buildings:/alarm/borrowMelee/0",
           "path": "/alarm/borrowMelee/0",
           "type": "string",
-          "meaning": "alarm 0; policy or identity: IT-04",
+          "meaning": "One melee weapon to borrow. An earlier place in the list is tried first.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-04",
           "allowed": {
@@ -4256,7 +4342,7 @@
           "id": "buildings:/alarm/borrowBow",
           "path": "/alarm/borrowBow",
           "type": "string",
-          "meaning": "alarm borrow bow; policy or identity: IT-07",
+          "meaning": "Bow that a survivor may borrow when it gets no melee weapon.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-07",
           "allowed": {
@@ -4279,12 +4365,12 @@
           "id": "buildings:/alarm/borrowedArrows",
           "path": "/alarm/borrowedArrows",
           "type": "number",
-          "meaning": "alarm borrowed arrows; explicit designer baseline used by the named domain",
+          "meaning": "Highest number of arrows that a survivor takes for its bow during an alarm.",
           "unit": "count",
           "default": 20,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -4302,7 +4388,7 @@
           "id": "buildings:/foraging",
           "path": "/foraging",
           "type": "object",
-          "meaning": "foraging foraging; complete ordered authored structure",
+          "meaning": "How gatherers search the ground outside the camp when there is nothing to pick.",
           "unit": "record",
           "default": {
             "searchSeconds": 20,
@@ -4352,13 +4438,13 @@
           "id": "buildings:/foraging/searchSeconds",
           "path": "/foraging/searchSeconds",
           "type": "number",
-          "meaning": "foraging search seconds; explicit designer baseline used by the named domain",
+          "meaning": "Time of one search. A larger value brings fewer finds in a day.",
           "unit": "seconds",
           "default": 20,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
@@ -4375,17 +4461,18 @@
           "id": "buildings:/foraging/minimumUnits",
           "path": "/foraging/minimumUnits",
           "type": "number",
-          "meaning": "foraging minimum units; explicit designer baseline used by the named domain",
+          "meaning": "Shortest distance of the search from the border of the camp.",
           "unit": "u",
           "default": 4,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/foraging"
+            "src/godot-game/content/config/buildings.json/foraging",
+            "src/godot-game/content/config/buildings.json/foraging/maximumUnits"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4398,17 +4485,18 @@
           "id": "buildings:/foraging/maximumUnits",
           "path": "/foraging/maximumUnits",
           "type": "number",
-          "meaning": "foraging maximum units; explicit designer baseline used by the named domain",
+          "meaning": "Longest distance of the search from the border of the camp. A larger value makes longer and more dangerous ways.",
           "unit": "u",
           "default": 14,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/foraging"
+            "src/godot-game/content/config/buildings.json/foraging",
+            "src/godot-game/content/config/buildings.json/foraging/minimumUnits"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4421,12 +4509,12 @@
           "id": "buildings:/foraging/nothingWeight",
           "path": "/foraging/nothingWeight",
           "type": "number",
-          "meaning": "foraging nothing weight; explicit designer baseline used by the named domain",
+          "meaning": "Weight of finding nothing. A larger value against the weights of the finds means more empty searches.",
           "unit": "count",
           "default": 7,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -4444,7 +4532,7 @@
           "id": "buildings:/foraging/finds",
           "path": "/foraging/finds",
           "type": "array",
-          "meaning": "foraging finds; complete ordered authored structure",
+          "meaning": "What a search can find. Each item stands once.",
           "unit": "ordered-list",
           "default": [
             {
@@ -4491,7 +4579,7 @@
           "id": "buildings:/foraging/finds/0",
           "path": "/foraging/finds/0",
           "type": "object",
-          "meaning": "foraging 0; complete ordered authored structure",
+          "meaning": "One possible find.",
           "unit": "record",
           "default": {
             "item": "IT-28",
@@ -4515,7 +4603,7 @@
           "id": "buildings:/foraging/finds/0/item",
           "path": "/foraging/finds/0/item",
           "type": "string",
-          "meaning": "foraging item; policy or identity: IT-28",
+          "meaning": "Item that is found.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-28",
           "allowed": {
@@ -4538,17 +4626,18 @@
           "id": "buildings:/foraging/finds/0/minimum",
           "path": "/foraging/finds/0/minimum",
           "type": "number",
-          "meaning": "foraging minimum; explicit designer baseline used by the named domain",
+          "meaning": "Lowest number of items in one find.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/foraging"
+            "src/godot-game/content/config/buildings.json/foraging",
+            "src/godot-game/content/config/buildings.json/foraging/finds/*/maximum"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4561,17 +4650,19 @@
           "id": "buildings:/foraging/finds/0/maximum",
           "path": "/foraging/finds/0/maximum",
           "type": "number",
-          "meaning": "foraging maximum; explicit designer baseline used by the named domain",
+          "meaning": "Highest number of items in one find.",
           "unit": "count",
           "default": 2,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10000,
+            "integer": true,
+            "follows": "It is at least /foraging/finds/*/minimum."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/foraging"
+            "src/godot-game/content/config/buildings.json/foraging",
+            "src/godot-game/content/config/buildings.json/foraging/finds/*/minimum"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4584,12 +4675,12 @@
           "id": "buildings:/foraging/finds/0/weight",
           "path": "/foraging/finds/0/weight",
           "type": "number",
-          "meaning": "foraging weight; explicit designer baseline used by the named domain",
+          "meaning": "Weight of this find. A larger value against the other weights makes it more frequent.",
           "unit": "count",
           "default": 4,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -4607,7 +4698,7 @@
           "id": "buildings:/foraging/finds/1",
           "path": "/foraging/finds/1",
           "type": "object",
-          "meaning": "foraging 1; complete ordered authored structure",
+          "meaning": "One possible find.",
           "unit": "record",
           "default": {
             "item": "IT-02",
@@ -4631,7 +4722,7 @@
           "id": "buildings:/foraging/finds/1/item",
           "path": "/foraging/finds/1/item",
           "type": "string",
-          "meaning": "foraging item; policy or identity: IT-02",
+          "meaning": "Item that is found.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-02",
           "allowed": {
@@ -4654,17 +4745,18 @@
           "id": "buildings:/foraging/finds/1/minimum",
           "path": "/foraging/finds/1/minimum",
           "type": "number",
-          "meaning": "foraging minimum; explicit designer baseline used by the named domain",
+          "meaning": "Lowest number of items in one find.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/foraging"
+            "src/godot-game/content/config/buildings.json/foraging",
+            "src/godot-game/content/config/buildings.json/foraging/finds/*/maximum"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4677,17 +4769,19 @@
           "id": "buildings:/foraging/finds/1/maximum",
           "path": "/foraging/finds/1/maximum",
           "type": "number",
-          "meaning": "foraging maximum; explicit designer baseline used by the named domain",
+          "meaning": "Highest number of items in one find.",
           "unit": "count",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10000,
+            "integer": true,
+            "follows": "It is at least /foraging/finds/*/minimum."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/foraging"
+            "src/godot-game/content/config/buildings.json/foraging",
+            "src/godot-game/content/config/buildings.json/foraging/finds/*/minimum"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4700,12 +4794,12 @@
           "id": "buildings:/foraging/finds/1/weight",
           "path": "/foraging/finds/1/weight",
           "type": "number",
-          "meaning": "foraging weight; explicit designer baseline used by the named domain",
+          "meaning": "Weight of this find. A larger value against the other weights makes it more frequent.",
           "unit": "count",
           "default": 2,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -4723,7 +4817,7 @@
           "id": "buildings:/foraging/finds/2",
           "path": "/foraging/finds/2",
           "type": "object",
-          "meaning": "foraging 2; complete ordered authored structure",
+          "meaning": "One possible find.",
           "unit": "record",
           "default": {
             "item": "IT-29",
@@ -4747,7 +4841,7 @@
           "id": "buildings:/foraging/finds/2/item",
           "path": "/foraging/finds/2/item",
           "type": "string",
-          "meaning": "foraging item; policy or identity: IT-29",
+          "meaning": "Item that is found.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-29",
           "allowed": {
@@ -4770,17 +4864,18 @@
           "id": "buildings:/foraging/finds/2/minimum",
           "path": "/foraging/finds/2/minimum",
           "type": "number",
-          "meaning": "foraging minimum; explicit designer baseline used by the named domain",
+          "meaning": "Lowest number of items in one find.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/foraging"
+            "src/godot-game/content/config/buildings.json/foraging",
+            "src/godot-game/content/config/buildings.json/foraging/finds/*/maximum"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4793,17 +4888,19 @@
           "id": "buildings:/foraging/finds/2/maximum",
           "path": "/foraging/finds/2/maximum",
           "type": "number",
-          "meaning": "foraging maximum; explicit designer baseline used by the named domain",
+          "meaning": "Highest number of items in one find.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10000,
+            "integer": true,
+            "follows": "It is at least /foraging/finds/*/minimum."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/foraging"
+            "src/godot-game/content/config/buildings.json/foraging",
+            "src/godot-game/content/config/buildings.json/foraging/finds/*/minimum"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4816,12 +4913,12 @@
           "id": "buildings:/foraging/finds/2/weight",
           "path": "/foraging/finds/2/weight",
           "type": "number",
-          "meaning": "foraging weight; explicit designer baseline used by the named domain",
+          "meaning": "Weight of this find. A larger value against the other weights makes it more frequent.",
           "unit": "count",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -4839,7 +4936,7 @@
           "id": "buildings:/foraging/finds/3",
           "path": "/foraging/finds/3",
           "type": "object",
-          "meaning": "foraging 3; complete ordered authored structure",
+          "meaning": "One possible find.",
           "unit": "record",
           "default": {
             "item": "IT-27",
@@ -4863,7 +4960,7 @@
           "id": "buildings:/foraging/finds/3/item",
           "path": "/foraging/finds/3/item",
           "type": "string",
-          "meaning": "foraging item; policy or identity: IT-27",
+          "meaning": "Item that is found.",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-27",
           "allowed": {
@@ -4886,17 +4983,18 @@
           "id": "buildings:/foraging/finds/3/minimum",
           "path": "/foraging/finds/3/minimum",
           "type": "number",
-          "meaning": "foraging minimum; explicit designer baseline used by the named domain",
+          "meaning": "Lowest number of items in one find.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/foraging"
+            "src/godot-game/content/config/buildings.json/foraging",
+            "src/godot-game/content/config/buildings.json/foraging/finds/*/maximum"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4909,17 +5007,19 @@
           "id": "buildings:/foraging/finds/3/maximum",
           "path": "/foraging/finds/3/maximum",
           "type": "number",
-          "meaning": "foraging maximum; explicit designer baseline used by the named domain",
+          "meaning": "Highest number of items in one find.",
           "unit": "count",
           "default": 1,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10000,
+            "integer": true,
+            "follows": "It is at least /foraging/finds/*/minimum."
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/foraging"
+            "src/godot-game/content/config/buildings.json/foraging",
+            "src/godot-game/content/config/buildings.json/foraging/finds/*/minimum"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4932,12 +5032,12 @@
           "id": "buildings:/foraging/finds/3/weight",
           "path": "/foraging/finds/3/weight",
           "type": "number",
-          "meaning": "foraging weight; explicit designer baseline used by the named domain",
+          "meaning": "Weight of this find. A larger value against the other weights makes it more frequent.",
           "unit": "count",
           "default": 3,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
@@ -4955,7 +5055,7 @@
           "id": "buildings:/presentation",
           "path": "/presentation",
           "type": "object",
-          "meaning": "presentation presentation; complete ordered authored structure",
+          "meaning": "Picture and sound of the working buildings. These values change nothing in the run.",
           "unit": "record",
           "default": {
             "sawCycleMilliseconds": 800,
@@ -4977,12 +5077,12 @@
           "id": "buildings:/presentation/sawCycleMilliseconds",
           "path": "/presentation/sawCycleMilliseconds",
           "type": "number",
-          "meaning": "presentation saw cycle milliseconds; explicit designer baseline used by the named domain",
+          "meaning": "Time of one full movement of the saw. One saw sound starts in each movement.",
           "unit": "milliseconds",
           "default": 800,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 600000,
             "integer": true
           },
           "dependencies": [
@@ -5000,12 +5100,12 @@
           "id": "buildings:/presentation/workshopSoundMilliseconds",
           "path": "/presentation/workshopSoundMilliseconds",
           "type": "number",
-          "meaning": "presentation workshop sound milliseconds; explicit designer baseline used by the named domain",
+          "meaning": "Time between two sounds of a working workshop.",
           "unit": "milliseconds",
           "default": 1600,
           "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 600000,
             "integer": true
           },
           "dependencies": [

@@ -47,59 +47,15 @@ function limitsOf(name,p,value){const table=LIMITS[name+'.json'];if(!table)retur
  const {fixed,...limit}=table[pattern];return fixed?{minimum:value,maximum:value,...limit}:limit;}
 // Every list keeps its length, except the autosave triggers: an empty list turns the save at dawn off.
 function listOf(name,p,value){return name==='session-save'&&p==='/saves/autosaveTriggers'?{minItems:0,maxItems:1}:name==='local-preferences'&&p.endsWith('/defaults')?{minItems:1,maxItems:2}:{minItems:value.length,maxItems:value.length};}
+// The names of the buttons, as ControlDefaults of the game reads them.
+const BUTTONS=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789','Left','Right','Up','Down','Space','Shift','Ctrl','Alt','MouseLeft','MouseMiddle','MouseRight'];
+function choicesOf(name,p,value){return name==='local-preferences'&&/\/defaults\/\d+$/.test(p)?BUTTONS:[value];}
 function fieldsFor(name,data,text){const fields=[];function walk(value,p){const group=p.split('/')[1],source=base.evidenceOf(text,name,p,SECTIONS[name][group]??defaultSection(name)),type=Array.isArray(value)?'array':typeof value;
- const allowed=type==='number'?limitsOf(name,p,value)??{minimum:0,maximum:/[sS]calePercent/.test(p)?150:/Percent|(?:variant|weapon)Weights|Share/.test(p)?100:1000000,integer:Number.isInteger(value)}:type==='array'?listOf(name,p,value):['string','boolean'].includes(type)?{choices:[value]}:{};
+ const allowed=type==='number'?limitsOf(name,p,value)??{minimum:0,maximum:/[sS]calePercent/.test(p)?150:/Percent|(?:variant|weapon)Weights|Share/.test(p)?100:1000000,integer:Number.isInteger(value)}:type==='array'?listOf(name,p,value):['string','boolean'].includes(type)?{choices:choicesOf(name,p,value)}:{};
  const referenceKind=typeof value!=='string'?'none':/^IT-\d+$/.test(value)?'item':/^CH-\d+$/.test(value)?'body':/^FX-\d+$/.test(value)?'content-obligation':value.startsWith('content/')?'resource':'none';
- const meaning=Object.hasOwn(ZOMBIES,name)?name+' '+(p||'document')+'; '+(['object','array'].includes(type)?'complete editable ordered authoring structure':'explicit source baseline or policy: '+value):name==='session-save'?sessionPurpose(p):Object.hasOwn(CLIENT_PURPOSES,name)?clientPurpose(name,p):name+' '+(p||'document')+' baseline';
- const field={id:name+':'+(p||'/'),path:p,type,meaning,unit:unit(p,type,name),default:value,allowed,dependencies:[SPEC+'#'+source.section,BASE+'config/'+name+'.json'+(group?'/'+group:'')],source,referenceKind};
+ const field={id:name+':'+(p||'/'),path:p,type,meaning:base.purposeOf(name,p),unit:unit(p,type,name),default:value,allowed,dependencies:[SPEC+'#'+source.section,BASE+'config/'+name+'.json'+(group?'/'+group:''),...base.relatedOf(name,p)],source,referenceKind};
  fields.push(field);if(value&&typeof value==='object')for(const [k,v]of Object.entries(value))walk(v,p+'/'+k);
  }walk(data,'');return {path:BASE+'config/'+name+'.json',fields};}
-// What each value of the session file does and who reads it.
-const SESSION_PURPOSES=(()=>{const purposes={
-  '':'The session file: limits of a session, the autosaves of a run and the ranges of the run settings screen.',
-  '/id':'Identity of this file. The game refuses the file under another identity.',
-  '/version':'Format version of this file. It changes only together with the reader in the game.',
-  '/session':'Who can join a session, and how long a computer waits for another one.',
-  '/session/participantLimit':'Largest number of players in a session, with the host and with those who only watch. A run and its saves keep their own copy.',
-  '/session/connectionLossSeconds':'Time without a message until a connection counts as lost. Each computer uses its own present file.',
-  '/session/joinTimeoutSeconds':'Time that a computer waits until a join is complete. After it the join ends with a message. Each computer uses its own present file.',
-  '/saves':'The autosaves of a run. A normal exit also writes one exit save per run. The next exit of the same run replaces it. It does not count among the autosaves and cannot be turned off, so it has no field.',
-  '/saves/autosavesPerRun':'Number of latest autosaves that a run keeps. Older autosaves of the same run are deleted; manual saves and the exit save never are. A run and its saves keep their own copy.',
-  '/saves/autosaveTriggers':'Moments at which the game writes an autosave. An empty list turns the save at dawn off. A run and its saves keep their own copy.',
-  '/saves/autosaveTriggers/0':'Writes one autosave at each dawn. This is the only known trigger.',
-  '/hostSettings':'Ranges of the six values on the run settings screen. The screen reads the present file. A saved run does not depend on them.'};
- const rows={startNight:['first night with a wave','A lower number brings the first wave earlier.'],dayMinutes:['length of the day','The day lasts from dawn to nightfall.'],nightMinutes:['length of the night','The night lasts from nightfall to dawn.'],stageDays:['number of days between two stages','A lower number makes the zombies stronger sooner.'],
-  nightWavePercent:['size of the night waves','100 percent is the number of zombies in the stage table.'],retaliationWavePercent:['size of the waves after a destroyed portal','100 percent is the number of zombies in the stage table.']};
- for(const [key,[subject,effect]]of Object.entries(rows))Object.assign(purposes,{['/hostSettings/'+key]:'Range on the run settings screen for the '+subject+'. '+effect,['/hostSettings/'+key+'/minimum']:'Smallest value that the host can set for the '+subject+'.',['/hostSettings/'+key+'/maximum']:'Largest value that the host can set for the '+subject+'.',
-  ['/hostSettings/'+key+'/step']:'How far one press of a button on the run settings screen changes the '+subject+'.'});
- return purposes;})();
-// What each value of the two files of one computer does. A star stands for a row.
-const CLIENT_PURPOSES={presentation:{
-  '':'The view and the sounds of this computer. No value here changes a run or another player.',
-  '/id':'Identity of this file. The game does not start with another identity.',
-  '/version':'Format version of this file. It changes only together with the reader in the game.',
-  '/camera':'How the view shows the world.',
-  '/camera/horizontalUnits':'How many world units the screen shows from left to right. A larger number shows more of the world, and everything in it is smaller.',
-  '/camera/smoothingSeconds':'How slowly the view follows the survivor. After this time it has covered about two thirds of the way. A larger number is softer.',
-  '/audio':'How many sounds play together.',
-  '/audio/gameplayConcurrentLimit':'Largest number of game sounds at the same time. A more important sound takes the place of a less important one.',
-  '/audio/repeatedEffectLimit':'How many times the same sound can play at the same time. Some quiet sounds keep a lower limit of two or three.'},
- 'local-preferences':{
-  '':'The shipped volumes and buttons. A player changes both on the settings screen, and the own values stay on that computer.',
-  '/id':'Identity of this file. The game does not start with another identity.',
-  '/version':'Format version of this file. It changes only together with the reader in the game.',
-  '/audio':'Shipped volumes, for a player who has not changed them.',
-  '/audio/masterPercent':'Shipped volume of everything. 0 is silent, and 100 is the full level.',
-  '/audio/effectsPercent':'Shipped volume of steps, fights, work and the interface.',
-  '/audio/ambiencePercent':'Shipped volume of forest, wind and fire.',
-  '/audio/musicPercent':'Shipped volume of the music.',
-  '/bindings':'Shipped buttons, one row for each of the 15 actions. A reset on the settings screen gives them back.',
-  '/bindings/*':'The buttons of one action.',
-  '/bindings/*/action':'Name of the action. Each of the 15 names must stand here once.',
-  '/bindings/*/defaults':'One or two buttons for the action. Two actions of the same place cannot share a button.',
-  '/bindings/*/defaults/*':'A button: a letter, a digit, Left, Right, Up, Down, Space, Shift, Ctrl, Alt, MouseLeft, MouseMiddle or MouseRight.'}};
-function clientPurpose(name,p){const key=p.replace(/\/\d+(?=\/|$)/g,'/*');check(Object.hasOwn(CLIENT_PURPOSES[name],key),BASE+'config/'+name+'.json',p,p,'FIELD_PURPOSE');return CLIENT_PURPOSES[name][key];}
-function sessionPurpose(p){check(Object.hasOwn(SESSION_PURPOSES,p),BASE+'config/session-save.json',p,p,'FIELD_PURPOSE');return SESSION_PURPOSES[p];}
 function makeSchema(docs,text){return {id:'fields-zombies',version:1,sourceDocument:SPEC,sourceScope:'Exact relevant source sections, independent baseline and production references; no gameplay implementation',sourceSections:sourceIds(docs).map(id=>({id,sha256:hash(section(text,id)),text:section(text,id)})),files:Object.entries(docs).map(([n,d])=>fieldsFor(n,d,text))};}
 function baseline(docs,expected){const rows=[];function walk(a,e,n,p){check(equal(a,e),BASE+'config/'+n+'.json',p,a,'SOURCE_BASELINE');rows.push({file:n,field:p,expected:e});if(e&&typeof e==='object')for(const [k,v]of Object.entries(e))walk(a[k],v,n,p+'/'+k);}for(const [n,e]of Object.entries(expected))walk(docs[n],e,n,'');return rows;}
 function references(){const refs=base.referenceSets();refs.bodies=new Set(['bodies-a','bodies-b','bodies-c'].flatMap(n=>read(BASE+'packs/'+n+'.json').bodies.map(x=>x.id)));return refs;}
@@ -249,7 +205,7 @@ async function remaining(context){const expected=remainingExpected(),names=Objec
  write(context.directory,'fields.json',names.flatMap(n=>schemas[n].files[0].fields.map(f=>({file:n,id:f.id,path:f.path,unit:f.unit}))));write(context.directory,'source-crosswalk.json',observations);write(context.directory,'negative-controls.json',controls);assert.deepEqual(inputs(names,extras),before);return {fields:count,sourceAssertions:observations.length,negativeControls:controls.length,scope:'Authoring data only'};
 }
 runner.registerCase('data.remaining',{...metadata,title:'Complete portal assault session save presentation and local preferences definitions',order:45,evidence:['inputs.json','source-spec.md','fields.json','source-crosswalk.json','negative-controls.json','result.json']},remaining);
-Object.assign(module.exports,{REMAINING,SESSION_PURPOSES,sessionSchema,PRODUCER_PINS,remainingExpected,remainingRelationships,remainingSource,remaining});
+Object.assign(module.exports,{REMAINING,sessionSchema,PRODUCER_PINS,remainingExpected,remainingRelationships,remainingSource,remaining});
 
 // Independent source-reviewed catalog of all exact field IDs: ZOMBIE_FIELD_COUNT plus REMAINING_FIELD_COUNT. This literal is not built
 // from metadata under test or from the authoring unit() classifier.
