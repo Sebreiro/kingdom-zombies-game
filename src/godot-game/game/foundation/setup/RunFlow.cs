@@ -37,7 +37,7 @@ internal sealed class RunFlow
                 input: tools.Input);
         Join = new RunJoin(tools: tools, services: services, menu: Menu, busy: () => _coordinator is not null,
                 take: value => _coordinator = value);
-        LoadList = new LoadScreen(tools: tools, saves: saves, load: Load, back: ReturnToMenu);
+        Screens = new StartScreen(tools: tools, saves: saves, load: Load, back: ReturnToMenu);
         Home = new MenuHomePane(root: tools.Root, gateway: tools.Gateway, copy: tools.Scene.Copy, profile: Menu.Profile,
                 entries:
         [
@@ -69,8 +69,8 @@ internal sealed class RunFlow
     /// <summary>Gets the way into the run of somebody else.</summary>
     internal RunJoin Join { get; }
 
-    /// <summary>Gets the screen with the saved runs.</summary>
-    internal LoadScreen LoadList { get; }
+    /// <summary>Gets the full screens before a run.</summary>
+    internal StartScreen Screens { get; }
 
     /// <summary>Gets whether the player is on the way out, so that no click and no key may reach anything.</summary>
     internal bool HoldsInput => _exit.HoldsInput;
@@ -154,14 +154,13 @@ internal sealed class RunFlow
             _address = run.Hosted ? RunAdvert.Reachable(all: IP.GetLocalAddresses(), port: RootPlaces.Port()) : null;
             Current = run;
             _tools.Runtime.Remainder = 0;
-            LoadList.Visit.Close();
-            LoadList.Show();
+            Screens.Close();
             _stage.Show(coordinator: _coordinator);
         }
-        catch (InvalidDataException error) when (saved is not null && LoadList.Visit.Shown)
+        catch (InvalidDataException error) when (saved is not null && Screens.Visit.Shown)
         {
             _tools.Runtime.Retire(current: ref _coordinator, closing: ref _closing);
-            LoadList.Visit.Model.Refuse(reason: SaveReason.Changed);
+            Screens.Visit.Model.Refuse(reason: SaveReason.Changed);
             GD.Print(what: "Recoverable load: " + error.Message);
         }
         catch (Exception error)
@@ -213,7 +212,7 @@ internal sealed class RunFlow
             Profile = _services.Identity.Selected?.DisplayName,
             Exit = (_exit.State, _exit.Target, _exit.Reason),
             LastSave = _exit.State is ExitState.Failed && _saves.Report.Last is { } last
-                    ? LoadList.Text.Label(entry: last) : null,
+                    ? Screens.Text.Label(entry: last) : null,
         };
     }
 
@@ -221,15 +220,10 @@ internal sealed class RunFlow
     internal void OpenLoad()
     {
         _tools.Gateway.RequireThread();
-        if (_coordinator is not null)
+        if (_coordinator is null)
         {
-            return;
+            Screens.OpenLoad();
         }
-
-        _tools.Input.Clear();
-        _tools.Root.GetNode<Control>(path: "Menu").Visible = false;
-        LoadList.Visit.Open(now: checked((long)Time.GetTicksMsec()));
-        LoadList.Show();
     }
 
     /// <summary>
@@ -239,7 +233,7 @@ internal sealed class RunFlow
     internal void Load(SaveEntry entry, bool hosted)
     {
         _tools.Gateway.RequireThread();
-        LoadList.Visit.Read(entry: entry, start: saved => Begin(run: new OpenRun
+        Screens.Visit.Read(entry: entry, start: saved => Begin(run: new OpenRun
         {
             RunId = entry.RunId,
             Name = entry.Header?.RunName ?? "",
@@ -265,8 +259,7 @@ internal sealed class RunFlow
         bool played = _coordinator is not null;
         _tools.Scene.Reset();
         Current = null;
-        LoadList.Visit.Close();
-        LoadList.Show();
+        Screens.Close();
         _tools.Runtime.Retire(current: ref _coordinator, closing: ref _closing);
         _services.Discovery.Advertise(advertisement: null);
         _tools.Input.Clear();
@@ -316,7 +309,7 @@ internal sealed class RunFlow
             _stage.Show(coordinator: _coordinator);
         }
 
-        LoadList.Show();
+        Screens.Show();
         Home.Refresh();
         Advertise();
         _tools.Diagnostics.Persistence = Describe();
@@ -433,9 +426,8 @@ internal sealed class RunFlow
         string run = Menu.DefeatDay is null ? "World" : "Defeat";
         string screen = _tools.Root.GetNode<Control>(path: "Menu").Visible ? "Menu" : run;
         screen = _tools.Root.GetNode<Control>(path: "Browser").Visible ? "Browser" : screen;
-        return new PersistenceObservation(screen: LoadList.Visit.Shown ? "Load" : screen, run: Current,
-                save: _saves.Report, exit: _exit, notices: _tools.Scene.Notices, load: LoadList.Visit.Shown
-                        ? new LoadObservation(model: LoadList.Visit.Model) : null);
+        return new PersistenceObservation(screen: Screens.Shown ?? screen, run: Current,
+                save: _saves.Report, exit: _exit, notices: _tools.Scene.Notices, load: Screens.Describe());
     }
 
     private void Advertise()

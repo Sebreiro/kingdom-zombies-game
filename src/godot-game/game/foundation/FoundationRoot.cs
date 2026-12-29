@@ -92,7 +92,7 @@ public sealed partial class FoundationRoot : Control
         }
 
         bool handled = _flow?.HoldsInput == true && @event is not InputEventMouseMotion
-                || _flow?.LoadList.Route(input: @event) == true || _scene.Route(input: @event);
+                || _flow?.Screens.Route(input: @event) == true || _scene.Route(input: @event);
         if (handled)
         {
             GetViewport().SetInputAsHandled();
