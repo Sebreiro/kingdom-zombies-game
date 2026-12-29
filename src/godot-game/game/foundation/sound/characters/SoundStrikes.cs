@@ -29,8 +29,7 @@ internal static class SoundStrikes
     /// </summary>
     internal static void Strike(SoundSheet sheet, EquipmentProjectionSubject actor, EquipmentProjectionSubject before)
     {
-        string? heard = actor is { StrikeHand: "both", StrikeAt: not null } && actor.StrikeAt == before.StrikeAt
-                && before.StrikeHand is "left" or "right" ? before.StrikeHand : null;
+        string? heard = SoundHands.Joined(actor: actor, before: before);
         if ((heard is null ? sheet.Changed(at: actor.StrikeAt, before: before.StrikeAt)
                 : sheet.Scene.Frame.Elapsed - actor.StrikeAt) is not { } age)
         {
@@ -160,9 +159,8 @@ internal static class SoundStrikes
         if (at is { } wound && attacker.StrikeAt is { } strike && wound > strike)
         {
             age += wound - strike;
-            string? first = seen.GetValueOrDefault(key: attacker.Id) is { } once && once.StrikeAt == strike
-                    ? once.StrikeHand : null;
-            if (first is "left" or "right")
+            string? first = SoundHands.Joined(actor: attacker, before: seen.GetValueOrDefault(key: attacker.Id));
+            if (first is not null)
             {
                 blows = [.. blows.Where(predicate: blow => blow.Right != (first is "right"))];
             }
