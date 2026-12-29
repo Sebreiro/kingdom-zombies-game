@@ -28,6 +28,9 @@ internal sealed class FoundationGuestReplica
     /// <summary>Gets the time of the link's clock at which the last public world was installed.</summary>
     internal long InstalledAt { get; private set; }
 
+    /// <summary>Gets what the host said about the join, or null before the baseline.</summary>
+    internal JoinedState? Joined { get; private set; }
+
     internal FoundationPublicWorld PublicWorld => _publicWorld;
     internal string LocalActorId { get => _localActor; set => _localActor = value; }
     internal string HostPeerGeneration { get => _hostPeerGeneration; set => _hostPeerGeneration = value; }
@@ -283,6 +286,8 @@ internal sealed class FoundationGuestReplica
             throw new InvalidDataException(message: "BASELINE_OWNERSHIP");
         }
 
+        Joined = new JoinedState(sessionName: envelope.SessionName, entry: JoinedState.Read(word: envelope.Entry)
+                ?? throw new InvalidDataException(message: "BASELINE_ENTRY"));
         _remote = candidate;
         BindingId = envelope.BindingId;
         _localActor = envelope.ActorId;

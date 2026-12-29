@@ -13,7 +13,11 @@ internal sealed class FoundationHostAdmission
     internal FoundationHostAdmission(FoundationCoordinator owner)
     {
         _owner = owner;
+        SessionName = owner.Link.Label;
     }
+
+    /// <summary>Gets or sets the name of the run for its guests. Without one it is the name of the host.</summary>
+    internal string SessionName { get; set; }
 
     internal Dictionary<int, FoundationAdmissionHistory> Admissions => _admissions;
 
@@ -207,7 +211,8 @@ internal sealed class FoundationHostAdmission
         FoundationSnapshot state = Publisher.HostPublication();
         var baseline = new FoundationEnvelope(kind: "baseline", sessionId: state.SessionId,
                 playerId: envelope.PlayerId, actorId: actor, bindingId: binding, revision: state.Revision,
-                snapshot: state, attemptId: envelope.AttemptId);
+                snapshot: state, attemptId: envelope.AttemptId, sessionName: JoinedState.Shorten(name: SessionName),
+                entry: JoinedState.Word(entry: SessionEntry.Of(session: Session, bindingId: binding)));
         Link.Peers.Add(key: sender, value: new FoundationPeerBinding(bindingId: binding, playerId: envelope.PlayerId,
                 actorId: actor, baselineRevision: state.Revision, baseline: baseline, startedAt: Link.Now(),
                 connectionGeneration: Link.Connection?.PeerGeneration(peer: sender) ?? ""));

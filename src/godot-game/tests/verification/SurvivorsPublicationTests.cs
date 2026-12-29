@@ -1022,14 +1022,10 @@ public sealed class SurvivorsPublicationTests
         internal List<(int Peer, byte[] Payload, bool Reliable)> History { get; } = [];
         internal long Time { get; set; }
 
-        internal FoundationCoordinator Join(int sender)
+        /// <summary>Lets a player join, whose own name is the one of the sender without another.</summary>
+        internal FoundationCoordinator Join(int sender, string? player = null)
         {
-            var port = new FoundationHarnessConnection();
-            _ports.Add(key: sender, value: port);
-            var guest = new FoundationCoordinator(playerId: "guest" + sender, label: "Guest", connection: port,
-                    nowMilliseconds: () => Time);
-            _guests.Add(key: sender, value: guest);
-            guest.Join(address: "test-local", port: 24680);
+            FoundationCoordinator guest = Knock(sender: sender, player: player);
             for (int pulse = 0; pulse < 3; pulse++)
             {
                 Exchange(sender: sender, guest: guest);
@@ -1037,6 +1033,25 @@ public sealed class SurvivorsPublicationTests
 
             guest.Ready.ShouldBeTrue();
             return guest;
+        }
+
+        /// <summary>Opens the connection of a player. Its first message is not on its way yet.</summary>
+        internal FoundationCoordinator Knock(int sender, string? player = null)
+        {
+            var port = new FoundationHarnessConnection();
+            _ports[key: sender] = port;
+            var guest = new FoundationCoordinator(playerId: player ?? "guest" + sender, label: "Guest",
+                    connection: port, nowMilliseconds: () => Time);
+            _guests[key: sender] = guest;
+            guest.Join(address: "test-local", port: 24680);
+            return guest;
+        }
+
+        /// <summary>Lets a player say goodbye and go.</summary>
+        internal void Leave(int sender)
+        {
+            _guests[key: sender].RequestClose();
+            Receive(sender: sender);
         }
 
         internal FoundationCoordinator Guest(int sender)

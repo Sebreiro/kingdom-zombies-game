@@ -89,7 +89,12 @@ internal sealed class RunPopulation
         return inventory;
     }
 
-    internal RunPopulation? Reserve(string sessionId, string playerId, string bindingId, int slot)
+    /// <summary>
+    /// Gives a player a free survivor: the one of <paramref name="survivorId"/> when it is free, else the first one.
+    /// Null means that nobody is free or that the player or its number is already there.
+    /// </summary>
+    internal RunPopulation? Reserve(string sessionId, string playerId, string bindingId, int slot,
+            string? survivorId = null)
     {
         if (slot is < 2 or > 4 || Leases.Any(predicate: lease =>
                 !StringComparer.Ordinal.Equals(x: sessionId, y: lease.SessionId))
@@ -100,7 +105,9 @@ internal sealed class RunPopulation
             return null;
         }
 
-        RunSurvivor? available = Candidates().FirstOrDefault();
+        ImmutableArray<RunSurvivor> free = Candidates();
+        RunSurvivor? available = free.FirstOrDefault(predicate: survivor => StringComparer.Ordinal.Equals(
+                x: survivor.Id, y: survivorId)) ?? free.FirstOrDefault();
         if (available is null || LastControlGeneration == long.MaxValue)
         {
             return null;

@@ -35,7 +35,8 @@ public sealed class FoundationLanProtocolTests
         var session = new FoundationSession(sessionId: "s", playerId: "host", actorId: "a1", secret: "s");
         session.AddParticipant(bindingId: "b2", playerId: "guest", actorId: "a2", label: "Guest").ShouldBeTrue();
         var baseline = new FoundationEnvelope(kind: "baseline", sessionId: "s", playerId: "guest", actorId: "a2",
-                bindingId: "b2", revision: session.Snapshot.Revision, snapshot: session.Snapshot, attemptId: attempt);
+                bindingId: "b2", revision: session.Snapshot.Revision, snapshot: session.Snapshot, attemptId: attempt,
+                sessionName: "Run", entry: "assigned");
         port.Enqueue(sender: 1, envelope: baseline);
         guest.Update(elapsedMilliseconds: 0);
         guest.Ready.ShouldBeFalse();
@@ -182,7 +183,8 @@ public sealed class FoundationLanProtocolTests
         session.AddParticipant(bindingId: "b2", playerId: "guest", actorId: "a2", label: "Guest").ShouldBeTrue();
         guestPort.Enqueue(sender: 1, envelope: new FoundationEnvelope(kind: "baseline", sessionId: "s",
                 playerId: "guest", actorId: "a2", bindingId: "b2", revision: session.Snapshot.Revision,
-                snapshot: session.Snapshot, attemptId: guestPort.Sent[0].Envelope.AttemptId));
+                snapshot: session.Snapshot, attemptId: guestPort.Sent[0].Envelope.AttemptId, sessionName: "Run",
+                entry: "assigned"));
         guest.Update(elapsedMilliseconds: 0);
         guestPort.Raw(sender: 1, payload: ProtocolHead.Write(own: other, envelope: new FoundationEnvelope(
                 kind: "reject", reason: "closed")));
@@ -292,7 +294,7 @@ public sealed class FoundationLanProtocolTests
         session.AddParticipant(bindingId: "b2", playerId: "guest", actorId: "a2", label: "Guest").ShouldBeTrue();
         port.Enqueue(sender: 1, envelope: new FoundationEnvelope(kind: "baseline", sessionId: "s",
                 playerId: "guest", actorId: "a2", bindingId: "b2", revision: session.Snapshot.Revision,
-                snapshot: session.Snapshot, attemptId: attempt));
+                snapshot: session.Snapshot, attemptId: attempt, sessionName: "Run", entry: "assigned"));
         guest.Update(elapsedMilliseconds: 0);
         session.MarkReady(bindingId: "b2").ShouldBeTrue();
         var state = new FoundationEnvelope(kind: "state", sessionId: "s", revision: session.Snapshot.Revision,
@@ -354,7 +356,7 @@ public sealed class FoundationLanProtocolTests
                     local: initial, ready: false);
             port.Enqueue(sender: 1, envelope: new FoundationEnvelope(kind: "baseline", sessionId: sessionId,
                     playerId: "guest", actorId: "a2", bindingId: "b2", revision: 0, snapshot: baseline,
-                    attemptId: attempt));
+                    attemptId: attempt, sessionName: "Run", entry: "assigned"));
             guest.Update(elapsedMilliseconds: 0);
             guest.InstalledRevision.ShouldBe(expected: 0);
             guest.Ready.ShouldBeFalse();

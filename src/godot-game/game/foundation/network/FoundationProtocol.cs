@@ -83,7 +83,7 @@ internal static class FoundationProtocol
         JsonElement root = document.RootElement;
         Shape(value: root, names: ["ProtocolVersion", "Release", "ContentId", "Kind", "SessionId", "PlayerId",
             "ActorId", "BindingId", "Label", "Sequence", "Direction", "Revision", "Snapshot", "AttemptId", "Reason",
-            "Game"]);
+            "Game", "SessionName", "Entry"]);
         var envelope = new FoundationEnvelope(kind: head.Kind,
                 sessionId: Text(value: root, name: "SessionId"), playerId: Text(value: root, name: "PlayerId"),
                 actorId: Text(value: root, name: "ActorId"), bindingId: Text(value: root, name: "BindingId"),
@@ -94,7 +94,8 @@ internal static class FoundationProtocol
                 snapshot: root.GetProperty(propertyName: "Snapshot").ValueKind == JsonValueKind.Null ? null
                         : ReadSnapshot(value: root.GetProperty(propertyName: "Snapshot")),
                 attemptId: Text(value: root, name: "AttemptId"), reason: Text(value: root, name: "Reason"),
-                game: root.GetProperty(propertyName: "Game").Deserialize<FoundationRunFrame>(options: _gameOptions));
+                game: root.GetProperty(propertyName: "Game").Deserialize<FoundationRunFrame>(options: _gameOptions),
+                sessionName: Text(value: root, name: "SessionName"), entry: Text(value: root, name: "Entry"));
         Validate(envelope: envelope);
         return envelope;
     }
@@ -314,7 +315,7 @@ internal static class FoundationProtocol
                         .Any(predicate: value => value.Length > 128)
                 || (envelope.Kind is "reject" ? envelope.Label.Length > 0
                         || SessionRefusal.Read(word: envelope.Reason) is SessionReason.None
-                        : envelope.Reason.Length > 0))
+                        : envelope.Reason.Length > 0) || !ProtocolFrame.ValidJoin(envelope: envelope))
         {
             throw new InvalidDataException(message: "WIRE_VALUE");
         }

@@ -278,7 +278,7 @@ internal static class FoundationNativeRegression
         session.AddParticipant(bindingId: "guest", playerId: "feedback-guest", actorId: "guest", label: "Guest");
         port.Enqueue(envelope: new FoundationEnvelope(kind: "baseline", sessionId: "feedback", playerId:
                 "feedback-guest", actorId: "guest", bindingId: "guest", revision: session.Snapshot.Revision,
-                snapshot: session.Snapshot, attemptId: attempt));
+                snapshot: session.Snapshot, attemptId: attempt, sessionName: "Feedback", entry: "assigned"));
         guest.Update(elapsedMilliseconds: 0);
         Require(value: !guest.Ready && guest.InstalledRevision >= 0, message: "FEEDBACK_BASELINE_REQUIRED");
         return (guest, () =>

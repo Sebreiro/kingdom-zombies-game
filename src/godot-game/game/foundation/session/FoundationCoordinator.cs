@@ -47,6 +47,13 @@ internal sealed class FoundationCoordinator
     internal bool WaitingForHost => Ready && !IsHost && Link.Connection?.Connected != true;
     /// <summary>Gets or sets why this session ended by itself.</summary>
     internal SessionRefusal End { get; set; } = SessionRefusal.None;
+
+    /// <summary>
+    /// Gets which survivor this player got at the entry into the run, and why. It is null before the entry and for the
+    /// host of a new run.
+    /// </summary>
+    internal EntryKind? Entry => _session is { } session ? SessionEntry.Of(session: session, bindingId: BindingId)
+            : Replica.Joined?.Entry;
     internal long InstalledRevision { get; set; } = -1;
     internal long AcceptedIntents => Router.AcceptedIntents;
     internal FoundationMovementCommand? LastAcceptedIntent => Router.LastAcceptedIntent;

@@ -116,7 +116,8 @@ public sealed class FoundationLanAuthorityTests
         return new FoundationEnvelope(kind: kind, sessionId: baseline.SessionId, playerId: baseline.PlayerId,
                 actorId: baseline.ActorId, bindingId: baseline.BindingId, attemptId: baseline.AttemptId,
                 revision: snapshot?.Revision ?? 0, sequence: game is null ? 0 : 1000, snapshot: snapshot,
-                reason: reason, game: game);
+                reason: reason, game: game, sessionName: kind is "baseline" ? baseline.SessionName : "",
+                entry: kind is "baseline" ? baseline.Entry : "");
     }
 
     private static IEnumerable<(string name, byte[] data)> Crafted(SurvivorsPublicationTests.Room room,

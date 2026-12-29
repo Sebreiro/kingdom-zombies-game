@@ -497,7 +497,8 @@ public sealed class FoundationLanLifecycleTests
         session.AddParticipant(bindingId: "b2", playerId: "guest", actorId: "a2", label: "Guest").ShouldBeTrue();
         clock.Now = 29999;
         port.Enqueue(sender: 1, envelope: new FoundationEnvelope(kind: "baseline", sessionId: "s", revision: 1,
-                playerId: "guest", actorId: "a2", bindingId: "b2", snapshot: session.Snapshot, attemptId: attempt));
+                playerId: "guest", actorId: "a2", bindingId: "b2", snapshot: session.Snapshot, attemptId: attempt,
+                sessionName: "Run", entry: "assigned"));
         guest.Update(elapsedMilliseconds: 0);
         guest.Snapshot.ShouldNotBeNull();
         guest.Ready.ShouldBeFalse();
@@ -559,7 +560,8 @@ public sealed class FoundationLanLifecycleTests
         var session = new FoundationSession(sessionId: "s", playerId: "host", actorId: "a1", secret: "s");
         session.AddParticipant(bindingId: "b2", playerId: "guest", actorId: "a2", label: "Guest").ShouldBeTrue();
         port.Enqueue(sender: 1, envelope: new FoundationEnvelope(kind: "baseline", sessionId: "s", playerId: "guest",
-                actorId: "a2", bindingId: "b2", revision: 1, snapshot: session.Snapshot, attemptId: attempt));
+                actorId: "a2", bindingId: "b2", revision: 1, snapshot: session.Snapshot, attemptId: attempt,
+                sessionName: "Run", entry: "assigned"));
         guest.Update(elapsedMilliseconds: 0);
         session.MarkReady(bindingId: "b2").ShouldBeTrue();
         var state = new FoundationEnvelope(kind: "state", sessionId: "s", revision: 2,

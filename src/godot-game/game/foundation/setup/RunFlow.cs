@@ -118,6 +118,7 @@ internal sealed class RunFlow
             _coordinator = _services.Create(connected: run.Hosted,
                     nowMilliseconds: () => _tools.Runtime.NowMilliseconds,
                     session: run.Hosted ? RootResources.Session(gateway: _tools.Gateway) : null);
+            _coordinator.Admission.SessionName = run.Name;
             if (saved is not null)
             {
                 _coordinator.Resume(host: run.Hosted, port: RootPlaces.Port(), saved: saved);

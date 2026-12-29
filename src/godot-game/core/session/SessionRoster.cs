@@ -46,8 +46,9 @@ internal sealed class SessionRoster
                     .First(predicate: candidate => !current.Snapshot.Participants.Any(
                             predicate: participant => participant.Slot == candidate));
             string sessionId = current.Snapshot.SessionId;
+            string? known = _owner.Persistence.Links.Find(player: playerId);
             RunPopulation? population = current.Population.Reserve(sessionId: sessionId, playerId: playerId,
-                    bindingId: bindingId, slot: slot);
+                    bindingId: bindingId, slot: slot, survivorId: known);
             if (population is null)
             {
                 return false;
@@ -58,8 +59,24 @@ internal sealed class SessionRoster
                     positionSubunits: survivor.PositionSubunits, facing: survivor.Facing, elapsedMilliseconds: 0);
             var participant = new FoundationParticipantState(bindingId: bindingId, label: label, slot: slot,
                     ready: false, actor: actor);
-            return _owner.Revisions.TryPublish(participants: current.Snapshot.Participants.Add(item: participant),
-                    population: population);
+            if (!_owner.Revisions.TryPublish(participants: current.Snapshot.Participants.Add(item: participant),
+                    population: population))
+            {
+                return false;
+            }
+
+            _entries[key: bindingId] = StringComparer.Ordinal.Equals(x: survivor.Id, y: known) ? EntryKind.Returned
+                    : EntryKind.Assigned;
+            return true;
+        }
+    }
+
+    /// <summary>Gets what a present player got at its entry, or null.</summary>
+    internal EntryKind? Entry(string bindingId)
+    {
+        lock (Gate)
+        {
+            return _entries.TryGetValue(key: bindingId, value: out EntryKind kind) ? kind : null;
         }
     }
 
@@ -80,6 +97,10 @@ internal sealed class SessionRoster
         }
     }
 
+    /// <summary>
+    /// Takes a player out of the run. The run remembers its survivor in the same step: the living one, else the last
+    /// one that died under this player.
+    /// </summary>
     internal bool RemoveParticipant(string bindingId)
     {
         lock (Gate)
@@ -90,6 +111,8 @@ internal sealed class SessionRoster
                 return false;
             }
 
+            string? last = _owner.Population.FindLivingControl(bindingId: bindingId)?.SurvivorId
+                    ?? RunSuccession.LatestDeath(loot: Publication.Loot, binding: bindingId)?.SurvivorId;
             if (!_owner.Revisions.TryPublish(
                     participants: _owner.Snapshot.Participants.Where(predicate: p => p != participant),
                     population: _owner.Population.Release(bindingId: bindingId)))
@@ -97,11 +120,13 @@ internal sealed class SessionRoster
                 return false;
             }
 
-            Intents.Remove(key: bindingId);
-            FoodRequests.Remove(key: bindingId);
-            CampRequests.Remove(key: bindingId);
-            RespawnReceipts = RespawnReceipts.RemoveRange(keys: RespawnReceipts.Keys.Where(
-                    predicate: key => StringComparer.Ordinal.Equals(x: key.binding, y: bindingId)));
+            if (last is not null)
+            {
+                _owner.Persistence.Links = _owner.Persistence.Links.With(player: participant.Actor.PlayerId,
+                        survivor: last);
+            }
+
+            Forget(bindingId: bindingId);
             return true;
         }
     }
@@ -186,6 +211,9 @@ internal sealed class SessionRoster
     }
 
     private readonly FoundationSession _owner;
+
+    /// <summary>What each present player got at its entry. The host of a new run has no row.</summary>
+    private readonly Dictionary<string, EntryKind> _entries = new(comparer: StringComparer.Ordinal);
     private Lock Gate => _owner.Gate;
     private Dictionary<string, (long generation, FoundationHeldIntent intent)> Intents => _owner.Intents;
     private Dictionary<string, (long generation, long sequence, FoodStatus status)> FoodRequests => _owner.FoodRequests;
@@ -197,6 +225,17 @@ internal sealed class SessionRoster
             ref _owner.RespawnReceipts;
     private RunPublication Publication => _owner.Publication;
     private bool Active { get => _owner.Active; set => _owner.Active = value; }
+
+    /// <summary>Drops everything that a binding asked for, so nothing of it can reach the run any more.</summary>
+    private void Forget(string bindingId)
+    {
+        _entries.Remove(key: bindingId);
+        Intents.Remove(key: bindingId);
+        FoodRequests.Remove(key: bindingId);
+        CampRequests.Remove(key: bindingId);
+        RespawnReceipts = RespawnReceipts.RemoveRange(keys: RespawnReceipts.Keys.Where(
+                predicate: key => StringComparer.Ordinal.Equals(x: key.binding, y: bindingId)));
+    }
 
     private static bool Matches(FoundationMovementCommand command, FoundationParticipantState participant,
             string trustedPlayer, string trustedActor)

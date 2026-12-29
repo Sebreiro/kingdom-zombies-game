@@ -13,6 +13,14 @@ namespace KingdomZombies.Foundation.Network;
 /// </summary>
 internal static class ProtocolFrame
 {
+    /// <summary>Checks that a baseline names the run and the entry of the guest, and that no other kind does.</summary>
+    internal static bool ValidJoin(FoundationEnvelope envelope)
+    {
+        return envelope.Kind is "baseline"
+                ? JoinedState.Fits(name: envelope.SessionName) && JoinedState.Read(word: envelope.Entry) is not null
+                : envelope.SessionName.Length == 0 && envelope.Entry.Length == 0;
+    }
+
     internal static bool ValidRunFrame(FoundationEnvelope envelope, bool identity)
     {
         if (envelope.Game is not { } frame)

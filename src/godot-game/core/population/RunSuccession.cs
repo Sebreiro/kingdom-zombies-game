@@ -95,6 +95,14 @@ internal static class RunSuccession
                         ?? state.DrawPosition));
     }
 
+    /// <summary>Gets the last death of a survivor under the control of a binding, or null.</summary>
+    internal static LootDeath? LatestDeath(LootState loot, string binding)
+    {
+        return loot.Deaths.Values.Where(predicate: death => death.Lease is { } lease
+                && StringComparer.Ordinal.Equals(x: lease.BindingId, y: binding))
+                .MaxBy(keySelector: death => death.Lease?.Generation ?? 0);
+    }
+
     internal static SuccessionView? Read(RunPublication current, string binding)
     {
         ImmutableArray<FoundationParticipantState> participants = current.Snapshot.Participants;
@@ -262,13 +270,6 @@ internal static class RunSuccession
     {
         return participants.FirstOrDefault(predicate: participant => participant.Ready
                 && StringComparer.Ordinal.Equals(x: participant.BindingId, y: binding));
-    }
-
-    private static LootDeath? LatestDeath(LootState loot, string binding)
-    {
-        return loot.Deaths.Values.Where(predicate: death => death.Lease is { } lease
-                && StringComparer.Ordinal.Equals(x: lease.BindingId, y: binding))
-                .MaxBy(keySelector: death => death.Lease?.Generation ?? 0);
     }
 
     private static bool Defeated(RunPopulation population)
