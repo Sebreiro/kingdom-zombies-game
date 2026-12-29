@@ -131,10 +131,10 @@ internal sealed class InventoryPaneDetails
         return height;
     }
 
-    /// <summary>Gets the colour of a value: a condition has the colour of its band, as the bar on the tile.</summary>
+    /// <summary>Gets the colour of a value: a durability has the colour of its band, as the bar on the tile.</summary>
     private static Color ValueColor(string name, string value)
     {
-        return name is "Condition" && value.Split(separator: " / ") is [{ } left, { } right]
+        return name is "Durability" && value.Split(separator: " / ") is [{ } left, { } right]
                 && decimal.TryParse(s: left, style: NumberStyles.Number, provider: CultureInfo.InvariantCulture,
                         result: out decimal condition)
                 && decimal.TryParse(s: right, style: NumberStyles.Number, provider: CultureInfo.InvariantCulture,
