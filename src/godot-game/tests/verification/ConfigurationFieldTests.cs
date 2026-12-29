@@ -26,7 +26,7 @@ public sealed class ConfigurationFieldTests
     public static TheoryData<string> Files =>
     [
         "run.json", "time.json", "survivors.json", "items.json", "combat.json", "inventory.json", "jobs.json",
-        "food-wildlife.json", "map-sites.json", "structures.json",
+        "food-wildlife.json", "map-sites.json", "structures.json", "towers.json",
     ];
 
     /// <summary>
