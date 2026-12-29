@@ -121,11 +121,11 @@ internal static class FoundationServiceSubstitutionProof
         guest.Join(address: "127.0.0.1", port: 50002);
         ReadyAndMove(guest: guest, guestPort: replacement.Subject, profile: profile);
         FoundationSnapshot before = guest.Snapshot ?? throw new InvalidOperationException(message: "SNAPSHOT");
-        replacement.Subject.Enqueue(sender: 1, envelope: new FoundationEnvelope(kind: "reject", label: "obsolete"),
+        replacement.Subject.Enqueue(sender: 1, envelope: new FoundationEnvelope(kind: "reject", reason: "full"),
                 generation: "old-adapter");
         guest.Update(elapsedMilliseconds: 0);
         guest.Snapshot.ShouldBeSameAs(expected: before);
-        guest.Error.ShouldBeEmpty();
+        guest.End.Reason.ShouldBe(expected: SessionReason.None);
         guest.Close();
         replacement.Subject.CloseCount.ShouldBe(expected: 1);
     }
@@ -186,7 +186,7 @@ internal static class FoundationServiceSubstitutionProof
         host.Update(elapsedMilliseconds: 0);
         host.Snapshot?.Participants.Length.ShouldBe(expected: 3);
         host.Snapshot?.Participants[0].Label.ShouldBe(expected: profile.DisplayName);
-        port.Sent.Last().Envelope.Label.ShouldStartWith(expected: "Duplicate profile");
+        port.Sent.Last().Envelope.Reason.ShouldBe(expected: "connected");
         host.Close();
     }
 

@@ -163,7 +163,7 @@ async function g2(state,catalogItem){
     await r.until([browser],()=>latest(browser).controls.some(control=>control.session===rows[index].SessionId&&control.focused),'clicked exact discovered session');
     images.push(await checkpoint(state,browser,'focused-detail','browser'));
     await click(input,browser,'Browser/Footer/JoinSession');await roster([state.host,browser],2);
-    // The host refuses a profile it still lists ("Duplicate profile is already connected."), and it drops a leaver
+    // The host refuses a profile it still lists (the reason Connected), and it drops a leaver
     // on its bye or after 10 s of silence; the rejoin waits for the host's own roster (backlog 999.14).
     await menu(input,browser);await roster([state.host],1);await join(input,browser,state.port);images.push(await checkpoint(state,browser,'manual-ready','game'));
     await menu(input,browser);await browse(input,browser);
@@ -176,7 +176,7 @@ async function g2(state,catalogItem){
     }
     await text(input,browser,'Browser/Address','127.0.0.1:'+await net.allocatePort());
     const started=r.now();await click(input,browser,'Browser/JoinAddress');images.push(await checkpoint(state,browser,'pending','browser'));
-    await r.until([browser],()=>latest(browser)?.input.error?.length&&!latest(browser)?.input.ready,'unreachable timeout',33000);
+    await r.until([browser],()=>latest(browser)?.input.error==='Timeout'&&!latest(browser)?.input.ready,'unreachable timeout',33000);
     e.requireTrue(r.now()-started<=33000000000n,'JOIN_TIMEOUT_BOUND');images.push(await checkpoint(state,browser,'timeout','browser'));await menu(input,browser);await browse(input,browser);
   }else if(item.id==='rendered.profiles'){
     await menu(input,browser);const original=latest(browser).input.profile.PlayerId;
@@ -338,20 +338,20 @@ async function g3(state,catalogItem){
   if(item.id==='rendered.admission'){
     const fifth=await extra(state,'capacity-challenger',null,'Fifth capacity refusal requires a separate process beyond the four participants',null,'host');
     await browse(fifth.input,fifth.peer);await text(fifth.input,fifth.peer,'Browser/Address','127.0.0.1:'+state.port);await click(fifth.input,fifth.peer,'Browser/JoinAddress');
-    await r.until([fifth.peer],()=>latest(fifth.peer).input.error?.startsWith('Full'),'visible Full refusal');await roster(state.peers,4);
+    await r.until([fifth.peer],()=>latest(fifth.peer).input.error==='Full','visible Full refusal');await roster(state.peers,4);
     const full=await checkpoint(state,fifth.peer,'full','browser');
     const leaving=state.peers.at(-1);await menu(state.input,leaving);await roster(state.peers.slice(0,3),3);
     const sixth=await extra(state,'race-challenger',null,'Two actual final-slot contenders prove serialized capacity',null,'guest1');
     for(const value of [fifth,sixth]){await browse(value.input,value.peer);await text(value.input,value.peer,'Browser/Address','127.0.0.1:'+state.port);}
     const raceDelivery=await raceJoins(state.outer,[fifth,sixth]);
-    await r.until([fifth.peer,sixth.peer],()=>[fifth.peer,sixth.peer].filter(peer=>latest(peer).input.ready).length===1&&[fifth.peer,sixth.peer].some(peer=>latest(peer).input.error?.startsWith('Full')),'last-slot race');
+    await r.until([fifth.peer,sixth.peer],()=>[fifth.peer,sixth.peer].filter(peer=>latest(peer).input.ready).length===1&&[fifth.peer,sixth.peer].some(peer=>latest(peer).input.error==='Full'),'last-slot race');
     const racePictures=[];
     for(const value of [fifth,sixth])racePictures.push(await checkpoint(state,value.peer,'race-result',latest(value.peer).snapshot?'game':'browser'));
     const winner=[fifth,sixth].find(value=>latest(value.peer).input.ready);await menu(winner.input,winner.peer);await roster(state.peers.slice(0,3),3);await join(state.input,leaving,state.port);
     await menu(state.input,leaving);await roster(state.peers.slice(0,3),3);
     const duplicate=await extra(state,'duplicate-identity',state.peers[1].profileRoot,'Actual duplicate stable-identity refusal requires one challenger sharing that owned profile root',null,'guest2');
     await browse(duplicate.input,duplicate.peer);await text(duplicate.input,duplicate.peer,'Browser/Address','127.0.0.1:'+state.port);await click(duplicate.input,duplicate.peer,'Browser/JoinAddress');
-    await r.until([duplicate.peer],()=>latest(duplicate.peer).input.error?.startsWith('Duplicate profile')&&!latest(duplicate.peer).input.ready,'duplicate identity refusal');
+    await r.until([duplicate.peer],()=>latest(duplicate.peer).input.error==='Connected'&&!latest(duplicate.peer).input.ready,'duplicate identity refusal');
     const duplicatePicture=await checkpoint(state,duplicate.peer,'duplicate','browser');await join(state.input,leaving,state.port);await roster(state.peers,4);
     const additionalPeers=[fifth,sixth,duplicate].map((value,index)=>({role:value.peer.role,pid:value.peer.pid,profile:value.peer.profile,
       session:null,actor:null,binding:null,minimumRevision:0,images:index===0?[full,racePictures[0]]:index===1?[racePictures[1]]:[duplicatePicture],_peer:value.peer}));
@@ -376,14 +376,14 @@ async function g3(state,catalogItem){
   }
   if(item.id==='rendered.host-end'){
     const previous=latest(state.host).snapshot.SessionId;await menu(state.input,state.host);
-    for(const peer of state.peers.slice(1))await r.until([peer],()=>!latest(peer)?.snapshot&&latest(peer)?.input.error?.startsWith('The host ended'),'host-ended copy');
+    for(const peer of state.peers.slice(1))await r.until([peer],()=>!latest(peer)?.snapshot&&latest(peer)?.input.error==='HostEnded','host-ended copy');
     const pictures=await take(state,item);await reform(state);e.requireTrue(latest(state.host).snapshot.SessionId!==previous,'REHOST_SESSION_REUSED');return {peers:pictures};
   }
   if(item.id==='rendered.host-loss'){
     if(!state.peers.every(peer=>latest(peer)?.input.ready))await reform(state);
     const before=await take(state,{...item,screen:'game'});
     const host=state.host;await require('./terminal.cjs').terminateExpected(host,item.id,'Deliberate final host-loss scenario');
-    for(const peer of state.peers.slice(1))await r.until([peer],()=>!latest(peer)?.snapshot&&latest(peer)?.input.error?.startsWith('Connection lost'),'unexpected host-loss menu',13000);
+    for(const peer of state.peers.slice(1))await r.until([peer],()=>!latest(peer)?.snapshot&&latest(peer)?.input.error==='HostLost','unexpected host-loss menu',13000);
     const guests=await take(state,{...item,roles:item.roles.filter(role=>role!=='host'),screen:'menu'});
     for(const peer of state.peers.slice(1)){await start(state.input,peer);await r.until([peer],()=>latest(peer).input.ready,'usable solo after host loss');await menu(state.input,peer);}
     return {peers:[before.find(peer=>peer.role==='host'),...guests],hostCheckpoint:'pre-loss actual completed draw; exited host cannot produce a post-loss image'};

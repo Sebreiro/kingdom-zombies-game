@@ -107,7 +107,7 @@ internal sealed class FoundationDiagnostics
             lastAcceptedIntent = coordinator?.LastAcceptedIntent,
             lastAcceptedRevision = coordinator?.LastAcceptedRevision,
             events = coordinator?.Events,
-            error = coordinator?.Error ?? feedback,
+            error = coordinator is null ? feedback : coordinator.End.Name,
             snapshot = coordinator?.Snapshot,
             profile = services?.Identity.Selected,
             profileError = services?.Identity.FailureReason,

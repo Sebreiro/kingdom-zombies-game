@@ -825,7 +825,7 @@ async function outcomes(state) {
   await identities(state, three);
   await askToJoin(state, leaver);
   const rejected = await seen(state, leaver, row => row.error, 'the answer to the join');
-  assert.match(rejected.error, /^Ended/, 'the host refuses the join');
+  assert.equal(rejected.error, 'Ended', 'the host refuses the join');
   await seen(state, leaver, row => row.frame > rejected.frame + 30, 'the menu stays');
   assert.equal(surfaceOf(newest(leaver)), 'menu', 'the refused player stays in the menu');
   await identities(state, three);

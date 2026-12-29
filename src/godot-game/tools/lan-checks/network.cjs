@@ -327,7 +327,7 @@ async function fourPeer(context,item){
     for(let index=1;index<=2;index++)challengers.push(await joinPeer(context,peers,deadline,'challenger'+index,port));
     await Promise.all(challengers.map(peer=>activate(peer,context,deadline,'Browser/JoinAddress')));
     await waitFor(peers,deadline,()=>challengers.filter(peer=>frames(peer).at(-1)?.ready).length===1
-      &&challengers.filter(peer=>frames(peer).some(row=>row.error?.startsWith('Full'))).length===1,'last-slot race');
+      &&challengers.filter(peer=>frames(peer).some(row=>row.error==='Full')).length===1,'last-slot race');
     const winner=challengers.find(peer=>frames(peer).at(-1)?.ready);
     const admitted=[...peers.slice(0,3),winner];
     await key(host,context,deadline,68,false);
@@ -401,7 +401,7 @@ async function lifecycleSubject(context,peers,deadline,port){
   const active=[host,guests[1],replacement];
   await leave(host,context,deadline);
   requireTrue(menuRole(host)==='Host','HOST_CONFIRMS_ENDING_THE_SESSION');
-  await waitFor(active,deadline,()=>active.slice(1).every(peer=>frames(peer).at(-1)?.error?.startsWith('The host ended')),
+  await waitFor(active,deadline,()=>active.slice(1).every(peer=>frames(peer).at(-1)?.error==='HostEnded'),
     'graceful host-ended feedback');
   requireTrue(active.slice(1).every(peer=>frames(peer).at(-1)?.nativeActors===0),'END_REMOVES_PROJECTION');
   await waitFor(active,deadline,()=>frames(host).at(-1)?.nowMilliseconds-frames(host).find(row=>
@@ -418,7 +418,7 @@ async function lifecycleSubject(context,peers,deadline,port){
   await readyCount(active,deadline,host,3);
   const hostLostAt=Date.now();await terminateOwned(host);
   await waitFor(active.slice(1),deadline,()=>active.slice(1).every(peer=>
-    frames(peer).at(-1)?.error?.startsWith('Connection lost')),'unexpected host-lost feedback');
+    frames(peer).at(-1)?.error==='HostLost'),'unexpected host-lost feedback');
   const hostLossMilliseconds=Date.now()-hostLostAt;
   requireTrue(hostLossMilliseconds>=9000&&hostLossMilliseconds<13000,'HOST_RESPONSE_LOSS_BOUND');
   for(const guest of active.slice(1)){

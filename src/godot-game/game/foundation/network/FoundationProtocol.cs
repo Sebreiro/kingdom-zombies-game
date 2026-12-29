@@ -312,7 +312,9 @@ internal static class FoundationProtocol
                 || new[] { envelope.SessionId, envelope.PlayerId, envelope.ActorId, envelope.BindingId,
                     envelope.AttemptId }
                         .Any(predicate: value => value.Length > 128)
-                || envelope.Reason.Length > (envelope.Kind is "reject" ? 32 : 0))
+                || (envelope.Kind is "reject" ? envelope.Label.Length > 0
+                        || SessionRefusal.Read(word: envelope.Reason) is SessionReason.None
+                        : envelope.Reason.Length > 0))
         {
             throw new InvalidDataException(message: "WIRE_VALUE");
         }

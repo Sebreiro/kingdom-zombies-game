@@ -6,6 +6,7 @@ using System.Text.Json;
 using Godot;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Menu;
@@ -229,7 +230,7 @@ internal static class FoundationNativeRegression
                             message: "CANCEL_CLOSED_TRANSPORT_BEFORE_ROOT_OWNER");
                     runtime.Retire(current: ref current, closing: ref closing);
                     current = value;
-                }, input: new FoundationInput());
+                }, input: new FoundationInput(), copy: CampCopyLoader.Load(gateway: gateway));
         menu.CancelAttempt();
         menu.CancelAttempt();
         Require(value: current is null && closing?.Closed == false && port.Sent.Last().Kind is "cancel",
@@ -258,7 +259,7 @@ internal static class FoundationNativeRegression
         menu = new FoundationMenu(root: root, gateway: gateway, services: services, join: () =>
                 Require(value: menu?.RequestedSessionId is "selected" && menu.RequestedAddress is "127.0.0.1:47778",
                         message: "SELECTED_ROW_REQUEST_IDENTITY"), back: back, coordinator: coordinator,
-                replace: value => { }, input: new FoundationInput());
+                replace: value => { }, input: new FoundationInput(), copy: CampCopyLoader.Load(gateway: gateway));
         return menu;
     }
 
@@ -306,9 +307,9 @@ internal static class FoundationNativeRegression
         menu.Browse();
         menu.Tick(nowMilliseconds: 7);
         yield return (true, "");
-        menu.Recover(message: "Full");
+        menu.Recover(refusal: new SessionRefusal(reason: SessionReason.Full));
         menu.Tick(nowMilliseconds: 8);
-        yield return (true, FoundationCopy.Error(reason: "Full"));
+        yield return (true, "This session is full.");
         menu.Browse();
         yield return (true, "");
     }

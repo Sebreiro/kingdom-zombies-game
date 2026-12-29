@@ -45,6 +45,10 @@ internal sealed record PersistenceObservation
     [JsonInclude]
     internal SetupReport? Setup { get; init; }
 
+    /// <summary>Gets why the last session or the last attempt to join one ended.</summary>
+    [JsonInclude]
+    internal required EndObservation End { get; init; }
+
     /// <summary>
     /// Gets the notices that stand on the screen. They are drawn after the rest of the frame, so they are read only
     /// when the record is written.

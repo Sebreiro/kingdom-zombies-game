@@ -83,21 +83,16 @@ internal sealed class FoundationHostAdmission
         }
     }
 
-    internal void Reject(int sender, string reason)
-    {
-        Link.Send(peer: sender, envelope: new FoundationEnvelope(kind: "reject", label: reason));
-        Link.RecordEvent(value: "admission-rejected:" + reason);
-    }
-
     /// <summary>
-    /// Answers the greeting of a player with another game. The own head in front of the answer tells the difference, so
-    /// the word is only "closed". Nothing about the attempt is kept.
+    /// Refuses a greeting and keeps nothing about it. To a player with another game the word is only "closed", because
+    /// the own head in front of the answer shows him the difference.
     /// </summary>
-    internal void RefuseOther(int sender, SessionReason part)
+    internal void Reject(int sender, SessionReason reason)
     {
+        bool other = reason is SessionReason.Protocol or SessionReason.Release or SessionReason.Content;
         Link.Send(peer: sender, envelope: new FoundationEnvelope(kind: "reject", reason: SessionRefusal.Code(
-                reason: SessionReason.Closed)));
-        Link.RecordEvent(value: "admission-rejected:" + SessionRefusal.Code(reason: part));
+                reason: other ? SessionReason.Closed : reason)));
+        Link.RecordEvent(value: "admission-rejected:" + SessionRefusal.Code(reason: reason));
     }
 
     internal void ExpireAdmissions(long now)
@@ -151,7 +146,7 @@ internal sealed class FoundationHostAdmission
             }
             else
             {
-                Reject(sender: sender, reason: "Duplicate active connection attempt.");
+                Reject(sender: sender, reason: SessionReason.Closed);
             }
 
             return;
@@ -167,22 +162,21 @@ internal sealed class FoundationHostAdmission
 
         if (history.Expired || history.Outcomes.Count >= 32)
         {
-            Reject(sender: sender, reason: "This connection's admission window is closed. Reconnect to join again.");
+            Reject(sender: sender, reason: SessionReason.Closed);
             return;
         }
 
         if (envelope.SessionId.Length > 0 && !StringComparer.Ordinal.Equals(x: envelope.SessionId,
                 y: Session.Snapshot.SessionId))
         {
-            Refuse(sender: sender, hello: envelope, reason: "The selected session is no longer available. "
-                    + "Refresh the list or enter a host address.");
+            Refuse(sender: sender, hello: envelope, reason: SessionReason.Gone);
             return;
         }
 
         if (Session.Snapshot.Participants.Any(predicate: p => StringComparer.Ordinal.Equals(
                 x: p.Actor.PlayerId, y: envelope.PlayerId)))
         {
-            Refuse(sender: sender, hello: envelope, reason: "Duplicate profile is already connected.");
+            Refuse(sender: sender, hello: envelope, reason: SessionReason.Connected);
             return;
         }
 
@@ -196,9 +190,8 @@ internal sealed class FoundationHostAdmission
         if (Session?.AddParticipant(bindingId: binding, playerId: envelope.PlayerId, actorId: actor,
                 label: envelope.Label) != true)
         {
-            Refuse(sender: sender, hello: envelope, reason: Session?.Ended == true
-                    ? "Ended: the run of this session is lost."
-                    : "Full: this session already has four participants or reservations.");
+            Refuse(sender: sender, hello: envelope, reason: Session?.Ended == true ? SessionReason.Ended
+                    : SessionReason.Full);
             return;
         }
 
@@ -214,13 +207,14 @@ internal sealed class FoundationHostAdmission
         Link.RecordEvent(value: "baseline-offered:" + binding);
     }
 
-    private void Refuse(int sender, FoundationEnvelope hello, string reason)
+    private void Refuse(int sender, FoundationEnvelope hello, SessionReason reason)
     {
-        var outcome = new FoundationEnvelope(kind: "reject", label: reason, attemptId: hello.AttemptId,
-                playerId: hello.PlayerId);
+        string word = SessionRefusal.Code(reason: reason);
+        var outcome = new FoundationEnvelope(kind: "reject", attemptId: hello.AttemptId,
+                playerId: hello.PlayerId, reason: word);
         AdmissionHistory(sender: sender).Outcomes.Add(key: hello.AttemptId, value: outcome);
         Link.Send(peer: sender, envelope: outcome);
-        Link.RecordEvent(value: "admission-rejected:" + reason);
+        Link.RecordEvent(value: "admission-rejected:" + word);
     }
 
     private FoundationAdmissionHistory AdmissionHistory(int sender)

@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
@@ -69,15 +68,14 @@ internal static class OutcomeState
     }
 
     /// <summary>
-    /// Gets the menu text for a session that ended by itself. After a defeat a host that left first gives the day on
-    /// which the camp fell; every other end keeps its usual text.
+    /// Gets the menu text for a session that ended by itself. After a defeat a host that left first or was lost gives
+    /// the day on which the camp fell; every other end keeps its <paramref name="usual"/> text.
     /// </summary>
-    internal static string Farewell(string reason, int? defeatDay, FoundationCampCopy? copy)
+    internal static string Farewell(SessionRefusal refusal, int? defeatDay, FoundationCampCopy copy, string usual)
     {
-        return copy is not null && defeatDay is not null
-                && reason.StartsWith(value: "The host ended", comparisonType: StringComparison.Ordinal)
+        return defeatDay is not null && refusal.Reason is SessionReason.HostEnded or SessionReason.HostLost
                 ? Dated(copy: copy, id: "campaign.defeat.host-left", day: defeatDay)
-                : FoundationCopy.Error(reason: reason);
+                : usual;
     }
 
     /// <summary>Gets the text ID of a button.</summary>

@@ -1,17 +1,18 @@
-using System;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation;
 
-/// <summary>Maps developer protocol reasons to the approved recoverable English player copy.</summary>
+/// <summary>Turns the reason of an end into the words that a player reads. No other place knows them.</summary>
 internal static class FoundationCopy
 {
-    /// <summary>Gets what a player reads when his game and that of the host differ.</summary>
-    internal static string Reason(SessionRefusal refusal, FoundationCampCopy copy, PeerVersion? own)
+    /// <summary>
+    /// Gets the text of <paramref name="refusal"/>. It names the versions of both games, and the seconds that this
+    /// computer waits for a host.
+    /// </summary>
+    internal static string Reason(SessionRefusal refusal, FoundationCampCopy copy, PeerVersion own, int joinSeconds)
     {
-        own ??= PeerVersion.Unknown;
         return refusal.Reason switch
         {
             SessionReason.Protocol => copy.Format(id: "join.refused.protocol", arguments:
@@ -24,43 +25,28 @@ internal static class FoundationCopy
                 CampCopyArgument.Label(name: "hostRelease", value: refusal.HostRelease),
                 CampCopyArgument.Label(name: "release", value: own.Release),
             ]),
-            SessionReason.Content => copy.Text(id: "join.refused.content"),
-            _ => "",
+            SessionReason.Timeout => copy.Format(id: "join.timeout", arguments: CampCopyArgument.Integer(name: "count",
+                    value: joinSeconds)),
+            SessionReason.Cancelled => "Join cancelled. Choose a session or enter a host address.",
+            SessionReason.None => "",
+            _ => copy.Text(id: TextId(reason: refusal.Reason)),
         };
     }
 
-    internal static string Error(string reason)
+    /// <summary>Gets the key of a text without a value in it.</summary>
+    private static string TextId(SessionReason reason)
     {
-        if (reason.StartsWith(value: "Full", comparisonType: StringComparison.Ordinal))
+        return reason switch
         {
-            return "This session is full (4/4). Choose another session or try again later.";
-        }
-        if (reason.StartsWith(value: "Ended", comparisonType: StringComparison.Ordinal))
-        {
-            return "The camp has fallen. Only the host can start a new run.";
-        }
-        if (reason.StartsWith(value: "Duplicate profile", comparisonType: StringComparison.Ordinal))
-        {
-            return "This profile is already connected. Go Back and choose or create another local profile.";
-        }
-        if (reason.StartsWith(value: "Incompatible", comparisonType: StringComparison.Ordinal))
-        {
-            return "This session uses an incompatible game version. "
-                    + "Use the same game build as the host, then try again.";
-        }
-        if (reason.StartsWith(value: "Join timed out", comparisonType: StringComparison.Ordinal))
-        {
-            return "Joining timed out. Check the host address and try again.";
-        }
-        if (reason.StartsWith(value: "Connection lost", comparisonType: StringComparison.Ordinal))
-        {
-            return "Connection to the host was lost. Choose Join LAN to try again, or start a new session.";
-        }
-        if (reason.StartsWith(value: "The host ended", comparisonType: StringComparison.Ordinal))
-        {
-            return "The host ended the session.";
-        }
-
-        return reason;
+            SessionReason.Full => "join.refused.full",
+            SessionReason.Ended => "join.refused.ended",
+            SessionReason.Connected => "join.refused.connected",
+            SessionReason.Content => "join.refused.content",
+            SessionReason.Closed => "join.closed",
+            SessionReason.Gone => "join.gone",
+            SessionReason.HostLost => "join.host-lost",
+            SessionReason.HostEnded => "join.host-ended",
+            _ => "join.network",
+        };
     }
 }

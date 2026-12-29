@@ -58,7 +58,7 @@ internal sealed class RunJoin
         try
         {
             _tools.Runtime.NowMilliseconds = checked((long)Time.GetTicksMsec());
-            _tools.Runtime.Feedback = "";
+            _tools.Runtime.End = SessionRefusal.None;
             _tools.Input.Clear();
             _tools.Runtime.Hosting = false;
             FoundationCoordinator coordinator = _services.Create(connected: true,
@@ -73,7 +73,8 @@ internal sealed class RunJoin
         catch (Exception error)
         {
             _menu.CancelAttempt();
-            _menu.Recover(message: "LAN connection is unavailable. Try again after checking your network.");
+            _tools.Runtime.End = new SessionRefusal(reason: SessionReason.Network);
+            _menu.Recover(refusal: _tools.Runtime.End);
             GD.Print(what: "Recoverable join: " + error.Message);
         }
     }

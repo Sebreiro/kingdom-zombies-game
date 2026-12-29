@@ -468,3 +468,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** leave the failed host out of the row; let the end of the group ignore every network error; let the case name the two lines before it causes them
 - **Chosen:** the case names the two lines in `expectedErrors`. Each name stands for exactly one line, a named line that never comes is a failure too, and every other error fails the group as before. A self-test proves all of that.
 - **Follow-up:** the rows of 09-14 and 09-16 that cause a network failure on purpose can use the same list
+
+## U-55: A lost host after a defeat gives the text with the day
+
+- **Step:** execute 09-12, task 2
+- **Kind:** design
+- **Question or problem:** the plan says that a guest reads the day of the defeat after `HostLost` and after `HostEnded`, "as today". Today only a host that ends the session gives this text. After a lost connection the guest reads the usual sentence, and `OutcomeCardTests` checks that.
+- **Options:** keep the usual sentence for a lost host; show the day for both
+- **Chosen:** the day for both, as the table of the plan, the outline and the UI page say. After a defeat the run is over in both cases, so the day is what the guest wants to know. `OutcomeCardTests` checks both reasons now, and every other reason keeps its usual text.
+- **Follow-up:** none

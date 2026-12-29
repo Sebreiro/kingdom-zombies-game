@@ -583,8 +583,12 @@ public sealed class OutcomeCardTests
     [Fact]
     public void HostLeft_AfterADefeat_NamesTheDay()
     {
-        OutcomeState.Farewell(reason: HostEnded, defeatDay: 7, copy: _english).ShouldBe(
-                expected: "The camp fell on day 7. The host ended the session.");
+        foreach (SessionReason reason in new[] { SessionReason.HostEnded, SessionReason.HostLost })
+        {
+            Farewell(reason: reason, day: 7).ShouldBe(
+                    expected: "The camp fell on day 7. The host ended the session.");
+        }
+
         CampVictoryTests.Ready().ShouldSatisfyAllConditions(session =>
         {
             CampDefeatTests.Batter(session: session, health: 0);
@@ -599,12 +603,13 @@ public sealed class OutcomeCardTests
     [Fact]
     public void HostLeft_WithoutADefeat_KeepsTheDeliveredText()
     {
-        OutcomeState.Farewell(reason: HostEnded, defeatDay: null, copy: null).ShouldBe(
-                expected: "The host ended the session.");
-        foreach (string reason in new[] { "Connection lost.", "Join timed out.", "Full: no place.", "Something else" })
+        foreach (SessionReason reason in Enum.GetValues<SessionReason>())
         {
-            OutcomeState.Farewell(reason: reason, defeatDay: 7, copy: _english).ShouldBe(
-                    expected: FoundationCopy.Error(reason: reason));
+            Farewell(reason: reason, day: null).ShouldBe(expected: "usual");
+            if (reason is not (SessionReason.HostEnded or SessionReason.HostLost))
+            {
+                Farewell(reason: reason, day: 7).ShouldBe(expected: "usual");
+            }
         }
     }
 
@@ -614,8 +619,7 @@ public sealed class OutcomeCardTests
     {
         int? day = OutcomeState.DefeatDay(readback: Public(session: CampVictoryTests.Ready()), before: 7);
         day.ShouldBeNull();
-        OutcomeState.Farewell(reason: HostEnded, defeatDay: day, copy: _english).ShouldBe(
-                expected: FoundationCopy.Error(reason: HostEnded));
+        Farewell(reason: SessionReason.HostEnded, day: day).ShouldBe(expected: "usual");
         using var broken = JsonDocument.Parse(json: """{"Outcome":{"DefeatDay":"7"}}""");
         OutcomeState.DefeatDay(readback: new FoundationRunReadback(roster: Public(session: CampVictoryTests.Ready())
                 .Roster, world: broken.RootElement, views: [], feedback: null), before: 7).ShouldBeNull();
@@ -642,7 +646,7 @@ public sealed class OutcomeCardTests
         shown.Defeated.ShouldBeTrue();
         guest.Link.Connection.ShouldNotBeNull().Close();
         guest.Update(elapsedMilliseconds: 250);
-        guest.Error.ShouldBeEmpty();
+        guest.End.Reason.ShouldBe(expected: SessionReason.None);
         guest.ReadRunRender().ShouldBeNull();
         CampaignWorld kept = Known(workspace: workspace, guest: guest);
         kept.Defeated.ShouldBeTrue();
@@ -653,7 +657,6 @@ public sealed class OutcomeCardTests
     }
 
     /// <summary>The reason a guest gets when its host closes the session.</summary>
-    private const string HostEnded = "The host ended the session. Host or join another session.";
     private const string Next = "Load a save, start a new run or return to the main menu.";
     private const string Warning = "Victory recorded. Living zombies can still threaten the camp.";
 
@@ -847,6 +850,12 @@ public sealed class OutcomeCardTests
     }
 
     /// <summary>Gives the world that the campaign views of a guest may use now.</summary>
+    private static string Farewell(SessionReason reason, int? day)
+    {
+        return OutcomeState.Farewell(refusal: new SessionRefusal(reason: reason), defeatDay: day, copy: _english,
+                usual: "usual");
+    }
+
     private static CampaignWorld Known(CampaignWorkspace workspace, FoundationCoordinator guest)
     {
         return workspace.Known(world: CampaignWorld.Read(readback: guest.ReadRunRender(), binding: guest.BindingId));

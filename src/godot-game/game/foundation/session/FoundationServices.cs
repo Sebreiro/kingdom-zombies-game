@@ -1,4 +1,5 @@
 using System;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Multiplayer.Abstractions;
@@ -45,6 +46,12 @@ internal sealed class FoundationServices
         return new FoundationCoordinator(playerId: profile.PlayerId, label: FoundationDisplay.Label(
                 value: profile.DisplayName),
                 connection: connected ? _connection() : null, nowMilliseconds: nowMilliseconds, own: Own);
+    }
+
+    /// <summary>Gets what this player reads about the end of a session.</summary>
+    internal string Explain(SessionRefusal refusal, FoundationCampCopy copy)
+    {
+        return FoundationCopy.Reason(refusal: refusal, copy: copy, own: Own ?? PeerVersion.Unknown, joinSeconds: 30);
     }
 
     internal void ReplaceDiscovery(IDiscoveryService discovery)

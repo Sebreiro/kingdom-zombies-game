@@ -7,7 +7,9 @@ internal sealed class FoundationRuntimeState
 {
     internal bool Hosting { get; set; }
     internal long NowMilliseconds { get; set; }
-    internal string Feedback { get; set; } = "";
+
+    /// <summary>Gets or sets why the last session or the last attempt to join one ended.</summary>
+    internal SessionRefusal End { get; set; } = SessionRefusal.None;
 
     /// <summary>Gets or sets the part of a millisecond that the last frame left over.</summary>
     internal double Remainder { get; set; }

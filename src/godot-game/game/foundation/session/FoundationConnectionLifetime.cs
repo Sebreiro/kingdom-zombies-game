@@ -59,8 +59,7 @@ internal sealed class FoundationConnectionLifetime
         else if (Active && (Ready ? now - _lastResponse >= ResponseTimeoutMilliseconds
                 : now - _startedAt >= JoinTimeoutMilliseconds))
         {
-            Fail(reason: Ready ? "Connection lost: the host stopped responding. Host or join another session."
-                    : "Join timed out after 30 seconds. Check the address and try again.");
+            Fail(refusal: new SessionRefusal(reason: Ready ? SessionReason.HostLost : SessionReason.Timeout));
         }
     }
 
@@ -80,17 +79,21 @@ internal sealed class FoundationConnectionLifetime
                         y: Link.Connection?.PeerGeneration(peer: sender)))
         {
             history.Outcomes[key: peer.Baseline.AttemptId] = new FoundationEnvelope(kind: "reject",
-                    label: "This admission attempt is closed. Join again.", attemptId: peer.Baseline.AttemptId);
+                    attemptId: peer.Baseline.AttemptId, reason: SessionRefusal.Code(reason: SessionReason.Closed));
         }
         Session?.RemoveParticipant(bindingId: peer.BindingId);
         Link.RecordEvent(value: "departed:" + peer.BindingId + ":" + reason);
         Publisher.BroadcastState();
     }
 
-    internal void Fail(string reason, SessionRefusal? end = null)
+    /// <summary>Ends the session by itself. The first reason stays.</summary>
+    internal void Fail(SessionRefusal refusal)
     {
-        Error = reason;
-        _owner.End = end ?? SessionRefusal.None;
+        if (_owner.End.Reason is SessionReason.None)
+        {
+            _owner.End = refusal;
+        }
+
         BeginClose(drain: false);
     }
 
@@ -207,7 +210,6 @@ internal sealed class FoundationConnectionLifetime
     private bool IsHost => _owner.IsHost;
     private string PlayerId => _owner.PlayerId;
     private string BindingId { get => _owner.BindingId; set => _owner.BindingId = value; }
-    private string Error { get => _owner.Error; set => _owner.Error = value; }
     private FoundationPeerLink Link => _owner.Link;
     private FoundationRunRequests Requests => _owner.Requests;
     private FoundationRunRouter Router => _owner.Router;

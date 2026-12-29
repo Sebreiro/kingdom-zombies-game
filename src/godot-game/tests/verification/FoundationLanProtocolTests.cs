@@ -9,6 +9,7 @@ using System.Text.Json.Nodes;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;
+using KingdomZombies.Foundation;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.World;
@@ -184,9 +185,74 @@ public sealed class FoundationLanProtocolTests
                 snapshot: session.Snapshot, attemptId: guestPort.Sent[0].Envelope.AttemptId));
         guest.Update(elapsedMilliseconds: 0);
         guestPort.Raw(sender: 1, payload: ProtocolHead.Write(own: other, envelope: new FoundationEnvelope(
-                kind: "reject")));
+                kind: "reject", reason: "closed")));
         guest.Update(elapsedMilliseconds: 0);
         (guest.RejectedPackets, guest.Closed, guest.End.Reason).ShouldBe(expected: (1, false, SessionReason.None));
+    }
+
+    /// <summary>
+    /// A refusal names one of five words. Every other word, a refusal without one, a text beside it and a word in
+    /// another message make it an invalid message, which a joining guest counts and does not follow.
+    /// </summary>
+    [Fact]
+    public void Reject_CodeWord_IsOneOfFive()
+    {
+        (string word, SessionReason reason)[] words =
+        [
+            ("full", SessionReason.Full), ("ended", SessionReason.Ended), ("connected", SessionReason.Connected),
+            ("closed", SessionReason.Closed), ("gone", SessionReason.Gone),
+        ];
+        foreach ((string word, SessionReason reason) in words)
+        {
+            FoundationCoordinator guest = Joining(own: PeerVersion.Unknown, port: out FoundationHarnessConnection port);
+            port.Enqueue(sender: 1, envelope: new FoundationEnvelope(kind: "reject", reason: word));
+            guest.Update(elapsedMilliseconds: 0);
+            (guest.End, guest.Closed).ShouldBe(expected: (new SessionRefusal(reason: reason), true));
+        }
+
+        FoundationEnvelope[] wrong =
+        [
+            new(kind: "reject"), new(kind: "reject", reason: "Full"), new(kind: "reject", reason: "content"),
+            new(kind: "reject", reason: "full", label: "C:/saves"), new(kind: "bye", reason: "full"),
+        ];
+        FoundationCoordinator waiting = Joining(own: PeerVersion.Unknown, port: out FoundationHarnessConnection open);
+        foreach (FoundationEnvelope envelope in wrong)
+        {
+            open.Enqueue(sender: 1, envelope: envelope);
+        }
+
+        waiting.Update(elapsedMilliseconds: 0);
+        (waiting.RejectedPackets, waiting.Closed, waiting.End.Reason).ShouldBe(
+                expected: (5, false, SessionReason.None));
+    }
+
+    /// <summary>
+    /// Every reason has its own text, and none names a place on a disk (N-02). The two versions show both numbers, and
+    /// a join that ran out of time names the limit of this computer.
+    /// </summary>
+    [Fact]
+    public void Reason_EveryValue_HasItsText()
+    {
+        SessionReason[] reasons = [.. Enum.GetValues<SessionReason>().Where(
+                predicate: reason => reason is not SessionReason.None)];
+        reasons.Length.ShouldBe(expected: 13);
+        string[] texts = [.. reasons.Select(selector: reason => Say(refusal: new SessionRefusal(reason: reason,
+                hostProtocol: 12, hostRelease: "1.4.0"), seconds: 30))];
+        texts.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 13);
+        texts.ShouldAllBe(elementPredicate: text => text.Length > 10 && !text.Contains(value: '/')
+                && !text.Contains(value: '\\') && !text.Contains(value: Environment.UserName,
+                        comparisonType: StringComparison.OrdinalIgnoreCase));
+        Say(refusal: SessionRefusal.None, seconds: 30).ShouldBeEmpty();
+        Say(refusal: new SessionRefusal(reason: SessionReason.Protocol, hostProtocol: 12), seconds: 30).ShouldBe(
+                expected: "The host has network version 12, you have " + FoundationProtocol.Version
+                        + ". Use the same game build as the host.");
+        Say(refusal: new SessionRefusal(reason: SessionReason.Release, hostRelease: "1.4.0"), seconds: 30).ShouldBe(
+                expected: "The host has game release 1.4.0, you have 0.1.0. Use the same game build as the host.");
+        var late = new SessionRefusal(reason: SessionReason.Timeout);
+        Say(refusal: late, seconds: 45).ShouldBe(
+                expected: "The host did not answer within 45 seconds. Check the address and try again.");
+        Say(refusal: late, seconds: 1).ShouldBe(
+                expected: "The host did not answer within 1 second. Check the address and try again.");
     }
 
     /// <summary>The longest release has its place in every part of a view, so no part grows over its limit.</summary>
@@ -251,6 +317,12 @@ public sealed class FoundationLanProtocolTests
         };
     }
 
+    private static string Say(SessionRefusal refusal, int seconds)
+    {
+        return FoundationCopy.Reason(refusal: refusal, copy: CampClockTests.Copy(), own: Version(release: "0.1.0",
+                digit: 'b'), joinSeconds: seconds);
+    }
+
     private static byte[] Hello(PeerVersion own)
     {
         return FoundationProtocol.Encode(envelope: new FoundationEnvelope(kind: "hello", playerId: "guest",
@@ -308,7 +380,7 @@ public sealed class FoundationLanProtocolTests
             RejectTime(guest: guest, port: port, attempt: attempt, host: 0, local: 0);
             clock.Now = 10000;
             guest.Update(elapsedMilliseconds: 0);
-            guest.Error.ShouldStartWith(expected: "Connection lost:");
+            guest.End.Reason.ShouldBe(expected: SessionReason.HostLost);
             guest.Snapshot.ShouldBeNull();
         }
     }

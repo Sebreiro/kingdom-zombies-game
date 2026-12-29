@@ -45,8 +45,6 @@ internal sealed class FoundationCoordinator
     internal (long elapsedMilliseconds, bool insideCamp, bool safeDistance, bool stashReachable)? LocalWorld
     { get; private set; }
     internal bool WaitingForHost => Ready && !IsHost && Link.Connection?.Connected != true;
-    internal string Error { get; set; } = "";
-
     /// <summary>Gets or sets why this session ended by itself.</summary>
     internal SessionRefusal End { get; set; } = SessionRefusal.None;
     internal long InstalledRevision { get; set; } = -1;
@@ -349,11 +347,11 @@ internal sealed class FoundationCoordinator
     {
         if (IsHost && head.Kind is "hello")
         {
-            Admission.RefuseOther(sender: sender, part: part);
+            Admission.Reject(sender: sender, reason: part);
         }
         else if (!IsHost && sender == 1 && Replica.Remote is null)
         {
-            Lifetime.Fail(reason: "", end: new SessionRefusal(reason: part, hostProtocol: head.Version.Protocol,
+            Lifetime.Fail(refusal: new SessionRefusal(reason: part, hostProtocol: head.Version.Protocol,
                     hostRelease: head.Version.Release));
         }
         else

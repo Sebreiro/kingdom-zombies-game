@@ -23,17 +23,16 @@ internal sealed class RunFlow
     {
         _tools = tools;
         _services = services;
-        services.Own = RootPlaces.OwnVersion();
         _saves = saves;
         _notices = new SaveNotices(ledger: tools.Scene.Notices, copy: tools.Scene.Copy);
         Menu = new FoundationMenu(root: tools.Root, gateway: tools.Gateway, services: services,
                 join: () => Join?.Address(),
-                back: ReturnToMenu, coordinator: () => _coordinator, replace: value =>
+                back: () => ReturnToMenu(), coordinator: () => _coordinator, replace: value =>
                 {
                     tools.Runtime.Retire(current: ref _coordinator, closing: ref _closing);
                     _coordinator = value;
                 },
-                input: tools.Input);
+                input: tools.Input, copy: tools.Scene.Copy);
         Join = new RunJoin(tools: tools, services: services, menu: Menu, busy: () => _coordinator is not null,
                 take: value => _coordinator = value);
         Screens = new StartScreen(tools: tools, saves: saves, begin: Begin,
@@ -107,7 +106,7 @@ internal sealed class RunFlow
         try
         {
             _tools.Runtime.NowMilliseconds = checked((long)Time.GetTicksMsec());
-            _tools.Runtime.Feedback = "";
+            _tools.Runtime.End = SessionRefusal.None;
             _tools.Runtime.Generation = checked(_tools.Runtime.Generation + 1);
             _tools.Runtime.Hosting = run.Hosted;
             if (run.Hosted)
@@ -226,14 +225,23 @@ internal sealed class RunFlow
         _exit.Ask(target: target, saves: Current is not null && _coordinator?.Session?.Ended == false);
     }
 
-    /// <summary>Closes the present session, if there is one, and shows the main menu.</summary>
-    internal void ReturnToMenu()
+    /// <summary>
+    /// Closes the present session, if there is one, and shows the main menu, once with the reason of an end that this
+    /// player did not choose.
+    /// </summary>
+    internal void ReturnToMenu(SessionReason reason = SessionReason.None)
     {
         _tools.Gateway.RequireThread();
         bool played = _coordinator is not null;
         Clear();
         Screens.Close();
         Home.Show(played: played);
+        if (reason is not SessionReason.None)
+        {
+            var refusal = new SessionRefusal(reason: reason);
+            Home.Say(text: OutcomeState.Farewell(refusal: refusal, defeatDay: Menu.DefeatDay, copy: _tools.Scene.Copy,
+                    usual: _services.Explain(refusal: refusal, copy: _tools.Scene.Copy)));
+        }
     }
 
     /// <summary>
@@ -268,8 +276,7 @@ internal sealed class RunFlow
 
         if (_coordinator?.Finished == true)
         {
-            Finish(reason: _coordinator.End.Reason is SessionReason.None ? _coordinator.Error
-                    : FoundationCopy.Reason(refusal: _coordinator.End, copy: _tools.Scene.Copy, own: _services.Own));
+            Finish(refusal: _coordinator.End);
         }
 
         if (_coordinator?.Ready == true)
@@ -375,21 +382,19 @@ internal sealed class RunFlow
     }
 
     /// <summary>Goes back to the screen the player came from, with the reason of the end.</summary>
-    private void Finish(string reason)
+    private void Finish(SessionRefusal refusal)
     {
         if (_tools.Root.GetNode<Control>(path: "Browser").Visible)
         {
             Menu.CancelAttempt();
-            Menu.Recover(message: reason);
+            Menu.Recover(refusal: refusal);
         }
         else
         {
-            ReturnToMenu();
-            Home.Say(text: OutcomeState.Farewell(reason: reason, defeatDay: Menu.DefeatDay,
-                    copy: _tools.Scene.Copy));
+            ReturnToMenu(reason: refusal.Reason);
         }
 
-        _tools.Runtime.Feedback = reason;
+        _tools.Runtime.End = refusal;
     }
 
     /// <summary>Describes the shown screen and the saves of the run for the frame record.</summary>
@@ -399,7 +404,10 @@ internal sealed class RunFlow
         string screen = _tools.Root.GetNode<Control>(path: "Menu").Visible ? "Menu" : run;
         screen = _tools.Root.GetNode<Control>(path: "Browser").Visible ? "Browser" : screen;
         return new PersistenceObservation(screen: Screens.Shown ?? screen, run: Current,
-                save: _saves.Report, exit: _exit, notices: _tools.Scene.Notices, open: Screens.Describe());
+                save: _saves.Report, exit: _exit, notices: _tools.Scene.Notices, open: Screens.Describe())
+        {
+            End = new EndObservation(refusal: _tools.Runtime.End),
+        };
     }
 
     private void Advertise()

@@ -29,10 +29,10 @@ public sealed class CampaignSurfaceTests
     public void Join_LostRun_SaysThatTheCampHasFallen()
     {
         const string Fallen = "The camp has fallen. Only the host can start a new run.";
-        const string Full = "This session is full (4/4). Choose another session or try again later.";
+        const string Full = "This session is full.";
         (bool full, bool lost, string reason, string text)[] cases =
         [
-            (true, false, "Full", Full), (false, true, "Ended", Fallen), (true, true, "Ended", Fallen),
+            (true, false, "full", Full), (false, true, "ended", Fallen), (true, true, "ended", Fallen),
         ];
         foreach ((bool full, bool lost, string reason, string text) in cases)
         {
@@ -53,8 +53,9 @@ public sealed class CampaignSurfaceTests
             int before = session.Snapshot.Participants.Length;
             FoundationEnvelope answer = Knock(host: host, port: port, sender: 9);
             answer.Kind.ShouldBe(expected: "reject");
-            answer.Label.ShouldStartWith(expected: reason);
-            FoundationCopy.Error(reason: answer.Label).ShouldBe(expected: text);
+            (answer.Reason, answer.Label).ShouldBe(expected: (reason, ""));
+            FoundationCopy.Reason(refusal: new SessionRefusal(reason: SessionRefusal.Read(word: answer.Reason)),
+                    copy: CampClockTests.Copy(), own: PeerVersion.Unknown, joinSeconds: 30).ShouldBe(expected: text);
             session.Snapshot.Participants.Length.ShouldBe(expected: before);
         }
     }

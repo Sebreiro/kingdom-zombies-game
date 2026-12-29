@@ -33,7 +33,7 @@ public sealed class FoundationLanAdmissionTests
                 .ShouldBe(expected: original.BindingId);
         port.Enqueue(sender: 3, envelope: new FoundationEnvelope(kind: "hello", playerId: "p2", label: "Other"));
         host.Update(elapsedMilliseconds: 0);
-        port.Sent.Last().Envelope.Label.ShouldStartWith(expected: "Duplicate profile");
+        port.Sent.Last().Envelope.Reason.ShouldBe(expected: "connected");
         foreach (int sender in new[] { 4, 5, 6 })
         {
             port.Enqueue(sender: sender, envelope: new FoundationEnvelope(kind: "hello",
@@ -42,7 +42,7 @@ public sealed class FoundationLanAdmissionTests
 
         host.Update(elapsedMilliseconds: 0);
         (host.Snapshot?.Participants.Length ?? 0).ShouldBe(expected: 4);
-        port.Sent.Last().Envelope.Label.ShouldStartWith(expected: "Full");
+        port.Sent.Last().Envelope.Reason.ShouldBe(expected: "full");
         CheckMovingBaseline();
         CheckRefusalFlood();
         CheckConnectionRetirement();
@@ -167,7 +167,7 @@ public sealed class FoundationLanAdmissionTests
         guest.Submit(direction: 1).ShouldBe(expected: pass);
         if (!pass)
         {
-            guest.Error.ShouldStartWith(expected: "The selected session is no longer available.");
+            guest.End.Reason.ShouldBe(expected: SessionReason.Gone);
             guest.LocalActor.ShouldBeNull();
             guest.Snapshot.ShouldBeNull();
             guestPort.CloseCount.ShouldBe(expected: 1);
@@ -229,10 +229,10 @@ public sealed class FoundationLanAdmissionTests
         var guest = new FoundationCoordinator(playerId: "guest", label: "Guest", connection: guestPort);
         guest.Join(address: "127.0.0.1", port: 47778);
         guestPort.Enqueue(sender: 1, envelope: baseline);
-        guestPort.Enqueue(sender: 1, envelope: new FoundationEnvelope(kind: "reject", label: "old failure",
+        guestPort.Enqueue(sender: 1, envelope: new FoundationEnvelope(kind: "reject", reason: "full",
                 attemptId: hello.AttemptId));
         guest.Update(elapsedMilliseconds: 0);
-        guest.Error.ShouldBeEmpty();
+        guest.End.Reason.ShouldBe(expected: SessionReason.None);
         guest.Snapshot.ShouldBeNull();
         for (int step = 0; step < 4; step++)
         {
@@ -285,7 +285,7 @@ public sealed class FoundationLanAdmissionTests
         port.Enqueue(sender: 4, envelope: new FoundationEnvelope(kind: "hello", playerId: baseline.PlayerId,
                 label: "Guest", attemptId: baseline.AttemptId));
         host.Update(elapsedMilliseconds: 0);
-        port.Sent.Last().Envelope.Label.ShouldStartWith(expected: "This admission attempt is closed");
+        port.Sent.Last().Envelope.Reason.ShouldBe(expected: "closed");
     }
 
     private static void CheckDisconnectedHistoryCleanup()

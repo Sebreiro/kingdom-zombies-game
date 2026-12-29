@@ -22,6 +22,9 @@ internal sealed record SessionRefusal
     /// <summary>Gets the release of the host, or an empty text.</summary>
     internal string HostRelease { get; }
 
+    /// <summary>Gets the name of the reason for a record, or an empty text.</summary>
+    internal string Name => Reason is SessionReason.None ? "" : Reason.ToString();
+
     /// <summary>Gets the code word of a reason in a refusal and in the events of a host.</summary>
     internal static string Code(SessionReason reason)
     {
@@ -36,6 +39,23 @@ internal sealed record SessionRefusal
             SessionReason.Closed => "closed",
             SessionReason.Gone => "gone",
             _ => "",
+        };
+    }
+
+    /// <summary>
+    /// Gets the reason that a host sent as a code word, or None for a word that no host sends. A host never says that
+    /// the games differ, because its head already shows it.
+    /// </summary>
+    internal static SessionReason Read(string word)
+    {
+        return word switch
+        {
+            "full" => SessionReason.Full,
+            "ended" => SessionReason.Ended,
+            "connected" => SessionReason.Connected,
+            "closed" => SessionReason.Closed,
+            "gone" => SessionReason.Gone,
+            _ => SessionReason.None,
         };
     }
 }

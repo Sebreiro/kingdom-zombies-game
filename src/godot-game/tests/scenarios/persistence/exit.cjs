@@ -220,7 +220,7 @@ async function leaveBehindASave(state, peer, folder) {
     tell(peer, 'save.go');
     await session.seen(state, peer, () => look(false).saved, 'the complete exit save');
     await session.seen(state, peer, row => exitIs('Done')(row) && inMenu(row), 'the main menu');
-    const told = await session.seen(state, guest, row => row.error?.startsWith('The host ended'), 'the end of the host');
+    const told = await session.seen(state, guest, row => row.error === 'HostEnded', 'the end of the host');
     const rows = read();
     const shown = guestRows().map(({error, persistence, runMenu}) => ({error, persistence, runMenu}));
     assert.equal(paths(JSON.stringify(shown), [state.directory, path.dirname(folder)]), null, 'a guest reads no path');

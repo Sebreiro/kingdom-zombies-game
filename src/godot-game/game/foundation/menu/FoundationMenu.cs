@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Multiplayer.Abstractions;
 using KingdomZombies.Proofs;
@@ -14,7 +15,7 @@ internal sealed class FoundationMenu
 {
     internal FoundationMenu(Control root, MainThreadGateway gateway, FoundationServices services,
             Action join, Action back, Func<FoundationCoordinator?> coordinator,
-            Action<FoundationCoordinator?> replace, FoundationInput input)
+            Action<FoundationCoordinator?> replace, FoundationInput input, FoundationCampCopy copy)
     {
         _root = root;
         _gateway = gateway;
@@ -24,6 +25,7 @@ internal sealed class FoundationMenu
         _coordinator = coordinator;
         _replace = replace;
         _input = input;
+        _copy = copy;
         _profilePane = new MenuProfilePane(root: root, gateway: gateway, services: services);
         _browserPane = new MenuBrowserPane(root: root, gateway: gateway, services: services, input: input);
     }
@@ -154,14 +156,17 @@ internal sealed class FoundationMenu
         _root.GetNode<Control>(path: "Browser/Footer/Cancel").GrabFocus();
     }
 
-    internal void Recover(string message)
+    /// <summary>
+    /// Goes back from an attempt to join. The player reads the reason, and the button that he used has the focus, so
+    /// that one press tries again.
+    /// </summary>
+    internal void Recover(SessionRefusal refusal)
     {
         _gateway.RequireThread();
-        _attemptError = message.Length > 0;
+        _attemptError = refusal.Reason is not SessionReason.None;
         _browserPane.Lock(joining: false);
-        _root.GetNode<Label>(path: "Browser/Feedback").Text = FoundationCopy.Error(reason: message);
-        Control focus = _root.GetNode<Control>(path: message.Contains(value: "profile",
-                comparisonType: StringComparison.OrdinalIgnoreCase) ? "Browser/Footer/Back" : _origin);
+        _root.GetNode<Label>(path: "Browser/Feedback").Text = _services.Explain(refusal: refusal, copy: _copy);
+        Control focus = _root.GetNode<Control>(path: _origin);
         if (focus is Button button && button.Disabled)
         {
             focus = _root.GetNode<Control>(path: "Browser/Address");
@@ -218,6 +223,7 @@ internal sealed class FoundationMenu
     private readonly Func<FoundationCoordinator?> _coordinator;
     private readonly Action<FoundationCoordinator?> _replace;
     private readonly FoundationInput _input;
+    private readonly FoundationCampCopy _copy;
     private readonly MenuProfilePane _profilePane;
     private readonly MenuBrowserPane _browserPane;
     private readonly List<Control> _focusControls = [];
@@ -247,7 +253,7 @@ internal sealed class FoundationMenu
     private void Cancel()
     {
         CancelAttempt();
-        Recover(message: "Join cancelled. Choose a session or enter a host address.");
+        Recover(refusal: new SessionRefusal(reason: SessionReason.Cancelled));
     }
 
     private void Back()

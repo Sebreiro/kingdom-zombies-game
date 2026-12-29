@@ -44,7 +44,10 @@ public sealed partial class FoundationRoot : Control
         string profileDirectory = RootPlaces.ProfileDirectory();
         _scene.Restore(directory: profileDirectory);
         _services = new FoundationServices(identity: new LocalProfileService(directory: profileDirectory),
-                discovery: new LanDiscoveryService(), connection: () => new EnetConnectionService(gateway: _gateway));
+                discovery: new LanDiscoveryService(), connection: () => new EnetConnectionService(gateway: _gateway))
+        {
+            Own = RootPlaces.OwnVersion(),
+        };
         _flow = new RunFlow(tools: new RunTools
         {
             Root = this,
@@ -158,7 +161,7 @@ public sealed partial class FoundationRoot : Control
         _lastDirection = _input.Direction;
         _scene.Report(diagnostics: _diagnostics, coordinator: _flow?.Coordinator, inputEvents: _inputEvents,
                 direction: _lastDirection, nativeActors: GetTree().GetNodesInGroup(group: "foundation-actor").Count,
-                polledRight: Input.IsPhysicalKeyPressed(keycode: Key.D), feedback: _runtime.Feedback,
+                polledRight: Input.IsPhysicalKeyPressed(keycode: Key.D), feedback: _runtime.End.Name,
                 nowMilliseconds: _runtime.NowMilliseconds, services: _services);
         Observe();
     }

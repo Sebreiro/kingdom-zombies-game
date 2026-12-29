@@ -48,7 +48,7 @@ internal sealed class FoundationGuestReplica
         {
             if (_remote is null)
             {
-                Lifetime.Fail(reason: envelope.Label);
+                Lifetime.Fail(refusal: new SessionRefusal(reason: SessionRefusal.Read(word: envelope.Reason)));
             }
 
             return;
@@ -192,7 +192,7 @@ internal sealed class FoundationGuestReplica
 
         Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: "end-ack", sessionId: envelope.SessionId,
                 bindingId: BindingId, playerId: PlayerId, actorId: _localActor, attemptId: Link.Attempt));
-        Lifetime.Fail(reason: "The host ended the session. Host or join another session.");
+        Lifetime.Fail(refusal: new SessionRefusal(reason: SessionReason.HostEnded));
     }
 
     /// <summary>
@@ -271,8 +271,7 @@ internal sealed class FoundationGuestReplica
         if (_expectedSession.Length > 0 && !StringComparer.Ordinal.Equals(x: _expectedSession,
                 y: candidate.SessionId))
         {
-            Lifetime.Fail(
-                    reason: "The selected session is no longer available. Refresh the list or enter a host address.");
+            Lifetime.Fail(refusal: new SessionRefusal(reason: SessionReason.Gone));
             return;
         }
 

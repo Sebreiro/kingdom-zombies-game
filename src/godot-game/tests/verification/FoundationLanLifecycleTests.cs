@@ -95,7 +95,7 @@ public sealed class FoundationLanLifecycleTests
         subject.Arrived.ShouldBeEmpty();
         subject.Room.Send(sender: 2, guest: guest);
         guest.Finished.ShouldBeTrue();
-        guest.Error.ShouldStartWith(expected: "The host ended the session");
+        guest.End.Reason.ShouldBe(expected: SessionReason.HostEnded);
         subject.Room.GuestPort(sender: 2).WireSent.ForEach(action: packet => subject.Room.HostPort.Raw(sender: 2,
                 payload: packet.Payload));
         subject.Frame(elapsed: 16);
@@ -134,7 +134,7 @@ public sealed class FoundationLanLifecycleTests
         subject.Closed.ShouldBeEmpty();
         subject.Exit.LeaveUnsaved();
         subject.Room.Send(sender: 2, guest: guest);
-        guest.Error.ShouldStartWith(expected: "The host ended the session");
+        guest.End.Reason.ShouldBe(expected: SessionReason.HostEnded);
         string[] sent = [.. subject.Room.HostPort.Sent.Select(selector: packet =>
                 JsonSerializer.Serialize(value: packet.Envelope))];
         sent.Length.ShouldBeGreaterThan(expected: 10);
@@ -254,7 +254,7 @@ public sealed class FoundationLanLifecycleTests
             guest.Finished.ShouldBe(expected: now >= 30000);
             if (guest.Finished)
             {
-                guest.Error.ShouldStartWith(expected: "Join timed out");
+                guest.End.Reason.ShouldBe(expected: SessionReason.Timeout);
                 guest.Snapshot.ShouldBeNull();
                 port.CloseCount.ShouldBe(expected: 1);
             }
@@ -292,7 +292,7 @@ public sealed class FoundationLanLifecycleTests
             guest.Finished.ShouldBe(expected: now >= 10000);
             if (guest.Finished)
             {
-                guest.Error.ShouldStartWith(expected: "Connection lost");
+                guest.End.Reason.ShouldBe(expected: SessionReason.HostLost);
             }
         }
     }
@@ -381,7 +381,7 @@ public sealed class FoundationLanLifecycleTests
         guest.Update(elapsedMilliseconds: 100);
         guest.Close();
         guest.Snapshot.ShouldBeNull();
-        guest.Error.ShouldBeEmpty();
+        guest.End.Reason.ShouldBe(expected: SessionReason.None);
         port.CloseCount.ShouldBe(expected: 1);
         Should.Throw<InvalidOperationException>(actual: () => guest.Join(address: "test", port: 24680));
         var freshPort = new FoundationHarnessConnection();
@@ -468,7 +468,7 @@ public sealed class FoundationLanLifecycleTests
         clock.Now = 30000;
         guest.Update(elapsedMilliseconds: 0);
         guest.Finished.ShouldBeTrue();
-        guest.Error.ShouldStartWith(expected: "Join timed out");
+        guest.End.Reason.ShouldBe(expected: SessionReason.Timeout);
     }
 
     private static void CheckCancelAndOutcome()
@@ -484,7 +484,7 @@ public sealed class FoundationLanLifecycleTests
         port.Enqueue(sender: 2, envelope: new FoundationEnvelope(kind: "hello", playerId: "guest", label: "Guest",
                 attemptId: baseline.AttemptId));
         host.Update(elapsedMilliseconds: 0);
-        port.Sent.Single().Envelope.Label.ShouldStartWith(expected: "This admission attempt is closed");
+        port.Sent.Single().Envelope.Reason.ShouldBe(expected: "closed");
         host.Snapshot?.Participants.Length.ShouldBe(expected: 1);
         clock.Now.ShouldBe(expected: 0);
     }
