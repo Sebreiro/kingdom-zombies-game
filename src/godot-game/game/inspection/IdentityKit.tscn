@@ -147,7 +147,7 @@ layout_mode = 2
 
 [node name="ItemHeading" type="Label" parent="Scroll/Content"]
 layout_mode = 2
-text = "Canonical item icons · Numeric condition only where durability exists"
+text = "Canonical item icons · Durability as numbers only where an item has it"
 
 [node name="Items" type="VBoxContainer" parent="Scroll/Content"]
 layout_mode = 2

@@ -127,18 +127,27 @@ internal static class FoundationEquipmentProjection
         double? drawAt = Number(data: data, field: "DrawAt");
         double? drawUntil = Number(data: data, field: "DrawUntil");
         int fatigue = data.GetProperty(propertyName: "Fatigue").GetInt32();
+        double? strikeAt = Number(data: data, field: "StrikeAt");
+        JsonElement hand = data.GetProperty(propertyName: "StrikeHand");
+        JsonElement turn = data.GetProperty(propertyName: "StrikeTurn");
         if (binding.ValueKind is not (JsonValueKind.String or JsonValueKind.Null)
                 || movement is not ("idle" or "walk" or "back" or "faster" or "jump") || aimX.HasValue != aimY.HasValue
                 || drawAt.HasValue != drawUntil.HasValue || drawAt.HasValue && (drawUntil <= drawAt || !aimX.HasValue)
-                || fatigue is not (0 or 50 or 60 or 70 or 80 or 90 or 100))
+                || fatigue is not (0 or 50 or 60 or 70 or 80 or 90 or 100)
+                || hand.ValueKind is not (JsonValueKind.String or JsonValueKind.Null)
+                || hand.GetString() is not (null or "left" or "right" or "both")
+                || hand.ValueKind is JsonValueKind.String && !strikeAt.HasValue
+                || turn.ValueKind != (hand.ValueKind is JsonValueKind.String ? JsonValueKind.Number
+                        : JsonValueKind.Null))
         {
             throw new InvalidDataException(message: "RUN_APPEARANCE_ACTOR");
         }
 
+        ImmutableArray<EquipmentProjectionLayer> layers = Layers(data: data);
         return new EquipmentProjectionSubject(id: id, body: RigBodies.For(archetype: null, hostile: hostile),
-                at: Contact(data: data), facing: Facing(data: data), layers: Layers(data: data),
+                at: Contact(data: data), facing: Facing(data: data), layers: layers,
                 crowned: binding.ValueKind is JsonValueKind.String && !hostile, hostile: hostile,
-                movement: movement, strikeAt: Number(data: data, field: "StrikeAt"),
+                movement: movement, strikeAt: strikeAt,
                 strikeUntil: Number(data: data, field: "StrikeUntil"), aim: aimX.HasValue && aimY.HasValue
                         ? (aimX.Value, aimY.Value) : null, flinchAt: Number(data: data, field: "FlinchAt"),
                 arrowReady: data.GetProperty(propertyName: "ArrowReady").GetBoolean())
@@ -151,7 +160,26 @@ internal static class FoundationEquipmentProjection
             EatAt = Number(data: data, field: "EatAt"),
             ReachAt = Number(data: data, field: "ReachAt"),
             Strike = data.GetProperty(propertyName: "Strike").GetInt32(),
+            StrikeHand = hand.GetString(),
+            StrikeTurn = turn.ValueKind is JsonValueKind.Number ? turn.GetInt32() : null,
+            LeftShieldUp = ShieldUp(data: data, layers: layers, hand: "left"),
+            RightShieldUp = ShieldUp(data: data, layers: layers, hand: "right"),
             Stamina = 100 - fatigue,
+        };
+    }
+
+    /// <summary>
+    /// Reads whether the shield of a hand is up: yes or no and nothing else. A raised shield needs a thing in that
+    /// hand that is not broken.
+    /// </summary>
+    private static bool ShieldUp(JsonElement data, ImmutableArray<EquipmentProjectionLayer> layers, string hand)
+    {
+        return data.GetProperty(propertyName: hand is "left" ? "LeftShieldUp" : "RightShieldUp").ValueKind switch
+        {
+            JsonValueKind.False => false,
+            JsonValueKind.True when layers.Any(predicate: layer => !layer.Broken
+                    && StringComparer.Ordinal.Equals(x: layer.Slot, y: hand)) => true,
+            _ => throw new InvalidDataException(message: "RUN_APPEARANCE_ACTOR"),
         };
     }
 
@@ -181,8 +209,8 @@ internal static class FoundationEquipmentProjection
         string kind = Text(data: data, field: "Kind");
         string type = Text(data: data, field: "Type");
         bool nameless = data.GetProperty(propertyName: "TargetId").ValueKind == JsonValueKind.Null;
-        if (kind is not ("Terrain" or "Defense" or "Survivor" or "Wildlife" or "Portal")
-                || type is not ("Arrow" or "Spit") || nameless && kind is not "Survivor")
+        if (kind is not ("Terrain" or "Defense" or "Survivor" or "Shield" or "Wildlife" or "Portal")
+                || type is not ("Arrow" or "Spit") || nameless && kind is not ("Survivor" or "Shield"))
         {
             throw new InvalidDataException(message: "RUN_APPEARANCE_IMPACT");
         }
@@ -231,7 +259,8 @@ internal static class FoundationEquipmentProjection
             "belt" => item is "IT-21",
             "cloak" => item is "IT-30",
             "left" or "right" => item is "IT-02" or "IT-03" or "IT-04" or "IT-05" or "IT-06"
-                    or "IT-07" or "IT-08" or "IT-09" or "IT-10" or "IT-25" or "IT-26" or "IT-28",
+                    or "IT-07" or "IT-08" or "IT-09" or "IT-10" or "IT-25" or "IT-26" or "IT-28"
+                    or "IT-31",
             _ => false,
         };
     }

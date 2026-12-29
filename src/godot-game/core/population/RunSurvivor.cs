@@ -48,6 +48,44 @@ internal sealed record RunSurvivor
     /// <summary>Gets the running bow draw, or null while the string rests.</summary>
     internal BowDraw? Draw { get; init; }
 
+    /// <summary>
+    /// Gets the hand that made the last attack; null when the whole body made it. A run on disk does not hold it.
+    /// </summary>
+    internal CombatHand? StrikeHand { get; init; }
+
+    /// <summary>
+    /// Gets the last attack that the left hand made on its own, or null. A run on disk does not hold it.
+    /// </summary>
+    internal HandStrike? LeftStrike { get; init; }
+
+    /// <summary>
+    /// Gets the last attack that the right hand made on its own, or null. A run on disk does not hold it.
+    /// </summary>
+    internal HandStrike? RightStrike { get; init; }
+
+    /// <summary>
+    /// Gets the ID of the shield that the player who leads the survivor holds up with the left hand, or null. Only
+    /// this item is up: another shield that comes into the hand has to be raised anew. A character without a player
+    /// never has it set: <see cref="RunShields"/> tells when that one holds its shield up. A run on disk does not hold
+    /// it.
+    /// </summary>
+    internal long? LeftShield { get; init; }
+
+    /// <summary>
+    /// Gets the ID of the shield that the player who leads the survivor holds up with the right hand, or null. A run
+    /// on disk does not hold it.
+    /// </summary>
+    internal long? RightShield { get; init; }
+
+    /// <summary>Gets whether the player holds the shield of the left hand up.</summary>
+    internal bool LeftShieldUp => LeftShield.HasValue;
+
+    /// <summary>Gets whether the player holds the shield of the right hand up.</summary>
+    internal bool RightShieldUp => RightShield.HasValue;
+
+    /// <summary>Gets whether the player holds at least one shield up; such a survivor does not sprint.</summary>
+    internal bool ShieldUp => LeftShield.HasValue || RightShield.HasValue;
+
     /// <summary>Gets when the bag was last opened or closed, or null when that never happened.</summary>
     internal decimal? BagAt { get; init; }
 

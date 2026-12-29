@@ -89,6 +89,8 @@ public sealed class BowSoundTests
     [InlineData("Defense", "wall-1", "arrow.hit.wood")]
     [InlineData("Survivor", "z", "arrow.hit.flesh")]
     [InlineData("Survivor", "plated", "arrow.hit.metal")]
+    [InlineData("Shield", "z", "arrow.hit.wood")]
+    [InlineData("Shield", "plated", "arrow.hit.wood")]
     [InlineData("Wildlife", "deer", "arrow.hit.flesh")]
     [InlineData("Portal", "right.portal.1", "arrow.hit.metal")]
     public void Arrow_ThatEnds_SoundsLikeItsTarget(string kind, string target, string cue)
@@ -194,6 +196,7 @@ public sealed class BowSoundTests
     /// </summary>
     [Theory]
     [InlineData("Survivor", SoundStage.Me)]
+    [InlineData("Shield", SoundStage.Me)]
     [InlineData("Defense", "left.wall.1")]
     [InlineData("Terrain", "ground")]
     public void Spit_ThatEnds_SplashesOnce(string kind, string target)

@@ -18,7 +18,8 @@ internal static class RunPosture
     internal const long ReachMilliseconds = 600;
 
     /// <summary>
-    /// Opens or closes the bag; the same instance when nothing changes. Opening it lets the bow string down.
+    /// Opens or closes the bag; the same instance when nothing changes. Opening it lets the bow string down and
+    /// lowers the shields.
     /// </summary>
     internal static RunSurvivor WithBag(RunSurvivor survivor, bool open, decimal now)
     {
@@ -27,7 +28,20 @@ internal static class RunPosture
             BagAt = now,
             BagOpen = open,
             Draw = open ? null : survivor.Draw,
+            LeftShield = open ? null : survivor.LeftShield,
+            RightShield = open ? null : survivor.RightShield,
         };
+    }
+
+    /// <summary>
+    /// Ends everything that a player holds: the string goes down, the shields come down and the bag closes. The same
+    /// instance when the survivor holds nothing.
+    /// </summary>
+    internal static RunSurvivor Rest(RunSurvivor survivor, decimal now)
+    {
+        RunSurvivor closed = WithBag(survivor: survivor, open: false, now: now);
+        return closed.Draw is null && !closed.ShieldUp ? closed
+                : closed with { Draw = null, LeftShield = null, RightShield = null };
     }
 
     /// <summary>

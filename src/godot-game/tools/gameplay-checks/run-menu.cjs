@@ -12,8 +12,8 @@ const WINDOWS_KEYS = Object.freeze({escape: 27, tab: 9, enter: 13, left: 37, up:
 const LINUX_KEYS = Object.freeze({escape: 'Escape', tab: 'Tab', enter: 'Enter', left: 'Left', up: 'Up', right: 'Right',
   down: 'Down'});
 // Every action of the controls page has two fields, named after it.
-const ACTIONS = ['MoveLeft', 'MoveRight', 'Sprint', 'Jump', 'Attack', 'Interact', 'Inventory', 'Rotate', 'QuickMove',
-  'Split', 'Food1', 'Food2', 'Food3', 'Food4', 'Map'];
+const ACTIONS = ['MoveLeft', 'MoveRight', 'Sprint', 'Jump', 'RightHand', 'LeftHand', 'CancelShot', 'Interact',
+  'Inventory', 'Rotate', 'QuickMove', 'Split', 'Food1', 'Food2', 'Food3', 'Food4', 'Map'];
 /** The names of the menu's controls, which an observation reports as the focused control. */
 const CONTROLS = Object.freeze(['Resume', 'Sound', 'Controls', 'Leave', 'Quit', 'Master', 'Effects', 'Ambience', 'Music',
   'Mute', 'Reset', 'Back', 'Stay', 'Confirm', ...ACTIONS.flatMap(action => [action + 'Primary', action + 'Secondary'])]);

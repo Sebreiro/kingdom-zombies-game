@@ -1,7 +1,7 @@
 {
   "id": "fields-items-combat",
   "schemaVersion": 1,
-  "sourceSha256": "8d9bb58fb0e692ee38dc94df82b708e7dd230822f3b3984cdd0a912e89558d83",
+  "sourceSha256": "a5ec34d9edd259b68f0bdd294e5c8dfa8a4c464ddcfb4c724a7c4ce349b2c9a3",
   "sourceStatus": "Proposed balance, not playtested; confirmed defaults retain their source status",
   "files": [
     {
@@ -655,7 +655,7 @@
                 "storage": null,
                 "conditionMaximum": 150,
                 "appearance": {
-                  "pack": "content/packs/items-25-30.json",
+                  "pack": "content/packs/items-25-31.json",
                   "item": "IT-25",
                   "canonicalIcon": "IT_25_master",
                   "fitFile": "content/animation/fits-a.json",
@@ -680,7 +680,7 @@
                 "storage": null,
                 "conditionMaximum": 180,
                 "appearance": {
-                  "pack": "content/packs/items-25-30.json",
+                  "pack": "content/packs/items-25-31.json",
                   "item": "IT-26",
                   "canonicalIcon": "IT_26_master",
                   "fitFile": "content/animation/fits-a.json",
@@ -705,7 +705,7 @@
                 "storage": null,
                 "conditionMaximum": null,
                 "appearance": {
-                  "pack": "content/packs/items-25-30.json",
+                  "pack": "content/packs/items-25-31.json",
                   "item": "IT-27",
                   "canonicalIcon": "IT_27_master",
                   "fitFile": null,
@@ -730,7 +730,7 @@
                 "storage": null,
                 "conditionMaximum": null,
                 "appearance": {
-                  "pack": "content/packs/items-25-30.json",
+                  "pack": "content/packs/items-25-31.json",
                   "item": "IT-28",
                   "canonicalIcon": "IT_28_master",
                   "fitFile": "content/animation/fits-a.json",
@@ -755,7 +755,7 @@
                 "storage": null,
                 "conditionMaximum": null,
                 "appearance": {
-                  "pack": "content/packs/items-25-30.json",
+                  "pack": "content/packs/items-25-31.json",
                   "item": "IT-29",
                   "canonicalIcon": "IT_29_master",
                   "fitFile": null,
@@ -780,7 +780,7 @@
                 "storage": null,
                 "conditionMaximum": null,
                 "appearance": {
-                  "pack": "content/packs/items-25-30.json",
+                  "pack": "content/packs/items-25-31.json",
                   "item": "IT-30",
                   "canonicalIcon": "IT_30_master",
                   "fitFile": "content/animation/fits-a.json",
@@ -788,6 +788,31 @@
                 },
                 "handlingSound": "AU-18",
                 "breakSound": null
+              },
+              {
+                "id": "IT-31",
+                "name": "Wooden shield",
+                "nameKey": "item.IT-31.name",
+                "descriptionKey": "item.IT-31.description",
+                "footprint": [
+                  2,
+                  2
+                ],
+                "maxStack": 1,
+                "weightKilograms": 2,
+                "rotatable": true,
+                "slot": "either-logical-hand",
+                "storage": null,
+                "conditionMaximum": 100,
+                "appearance": {
+                  "pack": "content/packs/items-25-31.json",
+                  "item": "IT-31",
+                  "canonicalIcon": "IT_31_master",
+                  "fitFile": "content/animation/fits-a.json",
+                  "fitItem": "IT-31"
+                },
+                "handlingSound": "AU-18",
+                "breakSound": "AU-05"
               }
             ]
           },
@@ -1492,7 +1517,7 @@
               "storage": null,
               "conditionMaximum": 150,
               "appearance": {
-                "pack": "content/packs/items-25-30.json",
+                "pack": "content/packs/items-25-31.json",
                 "item": "IT-25",
                 "canonicalIcon": "IT_25_master",
                 "fitFile": "content/animation/fits-a.json",
@@ -1517,7 +1542,7 @@
               "storage": null,
               "conditionMaximum": 180,
               "appearance": {
-                "pack": "content/packs/items-25-30.json",
+                "pack": "content/packs/items-25-31.json",
                 "item": "IT-26",
                 "canonicalIcon": "IT_26_master",
                 "fitFile": "content/animation/fits-a.json",
@@ -1542,7 +1567,7 @@
               "storage": null,
               "conditionMaximum": null,
               "appearance": {
-                "pack": "content/packs/items-25-30.json",
+                "pack": "content/packs/items-25-31.json",
                 "item": "IT-27",
                 "canonicalIcon": "IT_27_master",
                 "fitFile": null,
@@ -1567,7 +1592,7 @@
               "storage": null,
               "conditionMaximum": null,
               "appearance": {
-                "pack": "content/packs/items-25-30.json",
+                "pack": "content/packs/items-25-31.json",
                 "item": "IT-28",
                 "canonicalIcon": "IT_28_master",
                 "fitFile": "content/animation/fits-a.json",
@@ -1592,7 +1617,7 @@
               "storage": null,
               "conditionMaximum": null,
               "appearance": {
-                "pack": "content/packs/items-25-30.json",
+                "pack": "content/packs/items-25-31.json",
                 "item": "IT-29",
                 "canonicalIcon": "IT_29_master",
                 "fitFile": null,
@@ -1617,7 +1642,7 @@
               "storage": null,
               "conditionMaximum": null,
               "appearance": {
-                "pack": "content/packs/items-25-30.json",
+                "pack": "content/packs/items-25-31.json",
                 "item": "IT-30",
                 "canonicalIcon": "IT_30_master",
                 "fitFile": "content/animation/fits-a.json",
@@ -1625,11 +1650,36 @@
               },
               "handlingSound": "AU-18",
               "breakSound": null
+            },
+            {
+              "id": "IT-31",
+              "name": "Wooden shield",
+              "nameKey": "item.IT-31.name",
+              "descriptionKey": "item.IT-31.description",
+              "footprint": [
+                2,
+                2
+              ],
+              "maxStack": 1,
+              "weightKilograms": 2,
+              "rotatable": true,
+              "slot": "either-logical-hand",
+              "storage": null,
+              "conditionMaximum": 100,
+              "appearance": {
+                "pack": "content/packs/items-25-31.json",
+                "item": "IT-31",
+                "canonicalIcon": "IT_31_master",
+                "fitFile": "content/animation/fits-a.json",
+                "fitItem": "IT-31"
+              },
+              "handlingSound": "AU-18",
+              "breakSound": "AU-05"
             }
           ],
           "allowed": {
-            "minItems": 30,
-            "maxItems": 30
+            "minItems": 31,
+            "maxItems": 31
           },
           "dependencies": [
             "Source section 5.3"
@@ -13252,7 +13302,7 @@
             "storage": null,
             "conditionMaximum": 150,
             "appearance": {
-              "pack": "content/packs/items-25-30.json",
+              "pack": "content/packs/items-25-31.json",
               "item": "IT-25",
               "canonicalIcon": "IT_25_master",
               "fitFile": "content/animation/fits-a.json",
@@ -13285,7 +13335,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -13555,7 +13605,7 @@
           "meaning": "Production survivor/body and outfit bindings",
           "unit": "reference-group",
           "default": {
-            "pack": "content/packs/items-25-30.json",
+            "pack": "content/packs/items-25-31.json",
             "item": "IT-25",
             "canonicalIcon": "IT_25_master",
             "fitFile": "content/animation/fits-a.json",
@@ -13580,7 +13630,7 @@
           "type": "string",
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
-          "default": "content/packs/items-25-30.json",
+          "default": "content/packs/items-25-31.json",
           "allowed": {},
           "dependencies": [
             "Source section 5.3"
@@ -13603,7 +13653,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -13659,7 +13709,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -13726,7 +13776,7 @@
             "storage": null,
             "conditionMaximum": 180,
             "appearance": {
-              "pack": "content/packs/items-25-30.json",
+              "pack": "content/packs/items-25-31.json",
               "item": "IT-26",
               "canonicalIcon": "IT_26_master",
               "fitFile": "content/animation/fits-a.json",
@@ -13759,7 +13809,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -14029,7 +14079,7 @@
           "meaning": "Production survivor/body and outfit bindings",
           "unit": "reference-group",
           "default": {
-            "pack": "content/packs/items-25-30.json",
+            "pack": "content/packs/items-25-31.json",
             "item": "IT-26",
             "canonicalIcon": "IT_26_master",
             "fitFile": "content/animation/fits-a.json",
@@ -14054,7 +14104,7 @@
           "type": "string",
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
-          "default": "content/packs/items-25-30.json",
+          "default": "content/packs/items-25-31.json",
           "allowed": {},
           "dependencies": [
             "Source section 5.3"
@@ -14077,7 +14127,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -14133,7 +14183,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -14179,6 +14229,480 @@
           "referenceKind": "sound-obligation"
         },
         {
+          "id": "items.definitions.30",
+          "path": "/definitions/30",
+          "type": "object",
+          "meaning": "Complete canonical item definitions in source-table ordinal order (ordinal entry 30)",
+          "unit": "item-list",
+          "default": {
+            "id": "IT-31",
+            "name": "Wooden shield",
+            "nameKey": "item.IT-31.name",
+            "descriptionKey": "item.IT-31.description",
+            "footprint": [
+              2,
+              2
+            ],
+            "maxStack": 1,
+            "weightKilograms": 2,
+            "rotatable": true,
+            "slot": "either-logical-hand",
+            "storage": null,
+            "conditionMaximum": 100,
+            "appearance": {
+              "pack": "content/packs/items-25-31.json",
+              "item": "IT-31",
+              "canonicalIcon": "IT_31_master",
+              "fitFile": "content/animation/fits-a.json",
+              "fitItem": "IT-31"
+            },
+            "handlingSound": "AU-18",
+            "breakSound": "AU-05"
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.30.id",
+          "path": "/definitions/30/id",
+          "type": "string",
+          "meaning": "Stable data-domain or item identity",
+          "unit": "identity",
+          "default": "IT-31",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-31.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "items.definitions.30.name",
+          "path": "/definitions/30/name",
+          "type": "string",
+          "meaning": "Human-readable English baseline label",
+          "unit": "text",
+          "default": "Wooden shield",
+          "allowed": {
+            "choices": [
+              "Wooden shield"
+            ]
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.30.nameKey",
+          "path": "/definitions/30/nameKey",
+          "type": "string",
+          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
+          "unit": "text-key",
+          "default": "item.IT-31.name",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "text"
+        },
+        {
+          "id": "items.definitions.30.descriptionKey",
+          "path": "/definitions/30/descriptionKey",
+          "type": "string",
+          "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
+          "unit": "text-key",
+          "default": "item.IT-31.description",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "text"
+        },
+        {
+          "id": "items.definitions.30.footprint",
+          "path": "/definitions/30/footprint",
+          "type": "array",
+          "meaning": "Outer grid rectangle in width then height order",
+          "unit": "cells",
+          "default": [
+            2,
+            2
+          ],
+          "allowed": {
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.30.footprint.0",
+          "path": "/definitions/30/footprint/0",
+          "type": "number",
+          "meaning": "Outer grid rectangle in width then height order (ordinal entry 0)",
+          "unit": "cells",
+          "default": 2,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.30.footprint.1",
+          "path": "/definitions/30/footprint/1",
+          "type": "number",
+          "meaning": "Outer grid rectangle in width then height order (ordinal entry 1)",
+          "unit": "cells",
+          "default": 2,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.30.maxStack",
+          "path": "/definitions/30/maxStack",
+          "type": "number",
+          "meaning": "Maximum individuals in a compatible same-state stack",
+          "unit": "items/stack",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.30.weightKilograms",
+          "path": "/definitions/30/weightKilograms",
+          "type": "number",
+          "meaning": "Weight per individual item without rounding",
+          "unit": "kg/item",
+          "default": 2,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.30.rotatable",
+          "path": "/definitions/30/rotatable",
+          "type": "boolean",
+          "meaning": "Outer footprint permits a quarter-turn rotation",
+          "unit": "boolean",
+          "default": true,
+          "allowed": {
+            "choices": [
+              true
+            ]
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.30.slot",
+          "path": "/definitions/30/slot",
+          "type": "string",
+          "meaning": "Compatible worn slot or either logical hand; null means stored only",
+          "unit": "slot",
+          "default": "either-logical-hand",
+          "allowed": {
+            "choices": [
+              "either-logical-hand"
+            ]
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.30.storage",
+          "path": "/definitions/30/storage",
+          "type": "null",
+          "meaning": "Internal grid width then height; null means no internal storage",
+          "unit": "cells",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.30.conditionMaximum",
+          "path": "/definitions/30/conditionMaximum",
+          "type": "number",
+          "meaning": "Maximum durability; null means item never wears out",
+          "unit": "durability",
+          "default": 100,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Wooden shield | 5 | 1 | 100 | While an enemy is within 16 u |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.30.appearance",
+          "path": "/definitions/30/appearance",
+          "type": "object",
+          "meaning": "Production survivor/body and outfit bindings",
+          "unit": "reference-group",
+          "default": {
+            "pack": "content/packs/items-25-31.json",
+            "item": "IT-31",
+            "canonicalIcon": "IT_31_master",
+            "fitFile": "content/animation/fits-a.json",
+            "fitItem": "IT-31"
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.30.appearance.pack",
+          "path": "/definitions/30/appearance/pack",
+          "type": "string",
+          "meaning": "Existing body production pack relative to Godot project",
+          "unit": "resource-path",
+          "default": "content/packs/items-25-31.json",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "resource"
+        },
+        {
+          "id": "items.definitions.30.appearance.item",
+          "path": "/definitions/30/appearance/item",
+          "type": "string",
+          "meaning": "Exact item definition reference",
+          "unit": "item-reference",
+          "default": "IT-31",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-31.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "items.definitions.30.appearance.canonicalIcon",
+          "path": "/definitions/30/appearance/canonicalIcon",
+          "type": "string",
+          "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
+          "unit": "image-part",
+          "default": "IT_31_master",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "image"
+        },
+        {
+          "id": "items.definitions.30.appearance.fitFile",
+          "path": "/definitions/30/appearance/fitFile",
+          "type": "string",
+          "meaning": "Existing fitting metadata resource or null for stored-only items",
+          "unit": "resource-path",
+          "default": "content/animation/fits-a.json",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "resource"
+        },
+        {
+          "id": "items.definitions.30.appearance.fitItem",
+          "path": "/definitions/30/appearance/fitItem",
+          "type": "string",
+          "meaning": "Actual fitting item identity within fitFile",
+          "unit": "item-reference",
+          "default": "IT-31",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-31.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "items.definitions.30.handlingSound",
+          "path": "/definitions/30/handlingSound",
+          "type": "string",
+          "meaning": "Required handling event obligation; not a produced audio claim",
+          "unit": "sound-obligation",
+          "default": "AU-18",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "sound-obligation"
+        },
+        {
+          "id": "items.definitions.30.breakSound",
+          "path": "/definitions/30/breakSound",
+          "type": "string",
+          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
+          "unit": "sound-obligation",
+          "default": "AU-05",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wooden shield | 2×2 | 1 | 2 kg | One-handed shield against arrows and spit |"
+          },
+          "referenceKind": "sound-obligation"
+        },
+        {
           "id": "items.definitions.26",
           "path": "/definitions/26",
           "type": "object",
@@ -14200,7 +14724,7 @@
             "storage": null,
             "conditionMaximum": null,
             "appearance": {
-              "pack": "content/packs/items-25-30.json",
+              "pack": "content/packs/items-25-31.json",
               "item": "IT-27",
               "canonicalIcon": "IT_27_master",
               "fitFile": null,
@@ -14233,7 +14757,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -14495,7 +15019,7 @@
           "meaning": "Production survivor/body and outfit bindings",
           "unit": "reference-group",
           "default": {
-            "pack": "content/packs/items-25-30.json",
+            "pack": "content/packs/items-25-31.json",
             "item": "IT-27",
             "canonicalIcon": "IT_27_master",
             "fitFile": null,
@@ -14520,7 +15044,7 @@
           "type": "string",
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
-          "default": "content/packs/items-25-30.json",
+          "default": "content/packs/items-25-31.json",
           "allowed": {},
           "dependencies": [
             "Source section 5.3"
@@ -14543,7 +15067,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -14664,7 +15188,7 @@
             "storage": null,
             "conditionMaximum": null,
             "appearance": {
-              "pack": "content/packs/items-25-30.json",
+              "pack": "content/packs/items-25-31.json",
               "item": "IT-28",
               "canonicalIcon": "IT_28_master",
               "fitFile": "content/animation/fits-a.json",
@@ -14697,7 +15221,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -14959,7 +15483,7 @@
           "meaning": "Production survivor/body and outfit bindings",
           "unit": "reference-group",
           "default": {
-            "pack": "content/packs/items-25-30.json",
+            "pack": "content/packs/items-25-31.json",
             "item": "IT-28",
             "canonicalIcon": "IT_28_master",
             "fitFile": "content/animation/fits-a.json",
@@ -14984,7 +15508,7 @@
           "type": "string",
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
-          "default": "content/packs/items-25-30.json",
+          "default": "content/packs/items-25-31.json",
           "allowed": {},
           "dependencies": [
             "Source section 5.3"
@@ -15007,7 +15531,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15063,7 +15587,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15130,7 +15654,7 @@
             "storage": null,
             "conditionMaximum": null,
             "appearance": {
-              "pack": "content/packs/items-25-30.json",
+              "pack": "content/packs/items-25-31.json",
               "item": "IT-29",
               "canonicalIcon": "IT_29_master",
               "fitFile": null,
@@ -15163,7 +15687,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15425,7 +15949,7 @@
           "meaning": "Production survivor/body and outfit bindings",
           "unit": "reference-group",
           "default": {
-            "pack": "content/packs/items-25-30.json",
+            "pack": "content/packs/items-25-31.json",
             "item": "IT-29",
             "canonicalIcon": "IT_29_master",
             "fitFile": null,
@@ -15450,7 +15974,7 @@
           "type": "string",
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
-          "default": "content/packs/items-25-30.json",
+          "default": "content/packs/items-25-31.json",
           "allowed": {},
           "dependencies": [
             "Source section 5.3"
@@ -15473,7 +15997,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15594,7 +16118,7 @@
             "storage": null,
             "conditionMaximum": null,
             "appearance": {
-              "pack": "content/packs/items-25-30.json",
+              "pack": "content/packs/items-25-31.json",
               "item": "IT-30",
               "canonicalIcon": "IT_30_master",
               "fitFile": "content/animation/fits-a.json",
@@ -15627,7 +16151,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15893,7 +16417,7 @@
           "meaning": "Production survivor/body and outfit bindings",
           "unit": "reference-group",
           "default": {
-            "pack": "content/packs/items-25-30.json",
+            "pack": "content/packs/items-25-31.json",
             "item": "IT-30",
             "canonicalIcon": "IT_30_master",
             "fitFile": "content/animation/fits-a.json",
@@ -15918,7 +16442,7 @@
           "type": "string",
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
-          "default": "content/packs/items-25-30.json",
+          "default": "content/packs/items-25-31.json",
           "allowed": {},
           "dependencies": [
             "Source section 5.3"
@@ -15941,7 +16465,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15997,7 +16521,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -16209,6 +16733,14 @@
                 "reductionFraction": 0.1,
                 "maximumDurability": 100,
                 "rawDamageWearFraction": 0.1
+              }
+            ],
+            "shields": [
+              {
+                "itemRef": "IT-31",
+                "staminaCost": 5,
+                "wear": 1,
+                "raiseRangeUnits": 16
               }
             ],
             "maximumReductionFraction": 0.6,
@@ -17958,7 +18490,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -18168,7 +18700,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -19364,6 +19896,145 @@
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
             "evidence": "| Protective helmet | 10% | 100 | 10% of incoming raw damage |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.shields",
+          "path": "/shields",
+          "type": "array",
+          "meaning": "Cost of stopping an arrow or spit, for each shield item",
+          "unit": "shield-list",
+          "default": [
+            {
+              "itemRef": "IT-31",
+              "staminaCost": 5,
+              "wear": 1,
+              "raiseRangeUnits": 16
+            }
+          ],
+          "allowed": {
+            "minItems": 1,
+            "maxItems": 1
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Wooden shield | 5 | 1 | 100 | While an enemy is within 16 u |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.shields.0",
+          "path": "/shields/0",
+          "type": "object",
+          "meaning": "Cost of stopping an arrow or spit, for each shield item (ordinal entry 0)",
+          "unit": "shield-list",
+          "default": {
+            "itemRef": "IT-31",
+            "staminaCost": 5,
+            "wear": 1,
+            "raiseRangeUnits": 16
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Wooden shield | 5 | 1 | 100 | While an enemy is within 16 u |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.shields.0.itemRef",
+          "path": "/shields/0/itemRef",
+          "type": "string",
+          "meaning": "Shield definition",
+          "unit": "item-reference",
+          "default": "IT-31",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-31.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Wooden shield | 5 | 1 | 100 | While an enemy is within 16 u |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "combat.shields.0.staminaCost",
+          "path": "/shields/0/staminaCost",
+          "type": "number",
+          "meaning": "Stamina spent for each stopped arrow or spit",
+          "unit": "stamina/block",
+          "default": 5,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Wooden shield | 5 | 1 | 100 | While an enemy is within 16 u |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.shields.0.wear",
+          "path": "/shields/0/wear",
+          "type": "number",
+          "meaning": "Durability lost for each stopped arrow or spit",
+          "unit": "durability/block",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Wooden shield | 5 | 1 | 100 | While an enemy is within 16 u |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.shields.0.raiseRangeUnits",
+          "path": "/shields/0/raiseRangeUnits",
+          "type": "number",
+          "meaning": "A character without a player holds a usable shield up while an enemy is this near",
+          "unit": "u",
+          "default": 16,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Wooden shield | 5 | 1 | 100 | While an enemy is within 16 u |"
           },
           "referenceKind": "none"
         },

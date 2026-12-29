@@ -67,13 +67,17 @@ internal sealed class HudPaneActions
         }
     }
 
-    internal void UpdateActions(HudState state, string? note, bool browsing)
+    /// <summary>
+    /// Shows the hands, the arrows, the food and the notice. The tiles of the refused hands get the warning colour,
+    /// see <see cref="HudState.RefusedHands"/>.
+    /// </summary>
+    internal void UpdateActions(HudState state, string? note, (bool left, bool right) refused, bool browsing)
     {
         _gateway.RequireThread();
-        DrawTile(tile: _left, item: state.Left, shade: state.LeftAttack ? state.AttackShade : 0,
-                quietEmpty: state.QuietEmptyHand(left: true));
-        DrawTile(tile: _right, item: state.Right, shade: state.RightAttack ? state.AttackShade : 0,
-                quietEmpty: state.QuietEmptyHand(left: false));
+        DrawTile(tile: _left, item: state.Left, shade: state.LeftShade,
+                quietEmpty: state.QuietEmptyHand(left: true), raised: state.LeftShieldUp);
+        DrawTile(tile: _right, item: state.Right, shade: state.RightShade,
+                quietEmpty: state.QuietEmptyHand(left: false), raised: state.RightShieldUp);
         UpdateAmmo(count: state.Ammo);
         for (int index = 0; index < _food.Length; index++)
         {
@@ -82,10 +86,8 @@ internal sealed class HudPaneActions
         }
 
         _owner.SetText(label: _actionNotice, value: note ?? "");
-        bool attackBlocked = note is not null && !note.StartsWith(value: "Food", comparisonType:
-                StringComparison.Ordinal);
-        _owner.Emphasize(label: _left?.Value, active: attackBlocked && state.LeftAttack);
-        _owner.Emphasize(label: _right?.Value, active: attackBlocked && state.RightAttack);
+        _owner.Emphasize(label: _left?.Value, active: refused.left);
+        _owner.Emphasize(label: _right?.Value, active: refused.right);
         if (_openButton is not null)
         {
             if (browsing && _openButton.HasFocus())
@@ -146,7 +148,8 @@ internal sealed class HudPaneActions
                 title: label, width: width);
     }
 
-    private void DrawTile(Tile? tile, HudStateItem? item, decimal shade, bool quietEmpty = false)
+    private void DrawTile(Tile? tile, HudStateItem? item, decimal shade, bool quietEmpty = false,
+            bool raised = false)
     {
         _gateway.RequireThread();
         if (tile is null)
@@ -160,10 +163,10 @@ internal sealed class HudPaneActions
         tile.Value.Size = new Vector2(x: item is null ? tile.Width - 8 : tile.Width - 39, y: 22);
         tile.Value.TextOverrunBehavior = item is null ? TextServer.OverrunBehavior.NoTrimming
                 : TextServer.OverrunBehavior.TrimEllipsis;
-        tile.Value.Text = item is null ? quietEmpty ? "" : "empty"
-                : item.Condition == 0 ? "× Broken" : HudState.Number(value: item.Quantity);
-        string wear = item is { Condition: { } condition, Maximum: { } maximum }
-                ? "\nCondition " + HudState.Number(value: condition) + " / " + HudState.Number(value: maximum) : "";
+        tile.Value.Text = HudState.HandText(item: item, quietEmpty: quietEmpty, raised: raised);
+        string wear = (item is { Condition: { } condition, Maximum: { } maximum }
+                ? "\nDurability " + HudState.Number(value: condition) + " / " + HudState.Number(value: maximum) : "")
+                + (raised && item is { Condition: not 0 } ? "\nRaised" : "");
         tile.Box.TooltipText = item is null ? quietEmpty ? "" : tile.Title + " empty"
                 : name + " · " + HudState.Number(value: item.Quantity) + Facts(definition: item.Definition) + wear;
         tile.Condition.Visible = item?.Maximum is > 0;
@@ -179,9 +182,9 @@ internal sealed class HudPaneActions
     }
 
     /// <summary>
-    /// Gets the Damage and Armor lines of an item, each after a line feed, as the inventory details show them: a broken
-    /// item keeps them. The tiles let the mouse through, because the world below them takes the strikes, so this text
-    /// is only for readers of the control.
+    /// Gets the number lines of an item, each after a line feed, as the inventory details show them: the damage, the
+    /// stamina cost and the armor. A broken item keeps them. The tiles let the mouse through, because the world below
+    /// them takes the strikes, so this text is only for readers of the control.
     /// </summary>
     private string Facts(string definition)
     {

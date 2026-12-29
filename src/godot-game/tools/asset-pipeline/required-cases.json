@@ -7538,23 +7538,23 @@
       "resources": [
         {
           "path": "src/godot-game/content/packs/bodies-a.json",
-          "bytes": 29590,
-          "sha256": "c0dbf1a8a1d4b03852606fc9bea071d496b0032cd069e973f8ae2d23e7a4f5e7"
+          "bytes": 30244,
+          "sha256": "021b3c7c9998ba361083f84f5482bda8a3e84372f47c5cdd5cc1c684c8c8498b"
         },
         {
           "path": "src/godot-game/content/packs/bodies-b.json",
-          "bytes": 29598,
-          "sha256": "88936dae926891951c32edcfc434ebaf01e2de440d812bed74e34cb442bd6b70"
+          "bytes": 30252,
+          "sha256": "17542462e343fabe114bd89de3d469d85e3c994ac1beb30dabba26bc7642a350"
         },
         {
           "path": "src/godot-game/content/packs/bodies-c.json",
-          "bytes": 19881,
-          "sha256": "a846f55ce376b28befdf6ac1ae07b52aaba4d9754b7de25d063d8d70c6d3cb24"
+          "bytes": 20317,
+          "sha256": "598bcbf1db362499c2b9bfac0887e77b891cbce278d01159d81c3efb6c43b795"
         },
         {
           "path": "src/godot-game/content/animation/fits-a.json",
-          "bytes": 10370,
-          "sha256": "2c63cea0a5b85bb4c6a928443c89d778a4a822f0670cdd464c44897a2aee8b2f"
+          "bytes": 10658,
+          "sha256": "1f838d84a40eb8e312615420bb761b5b1dd0881244f03992bb6dfcd4bfa48fbc"
         }
       ],
       "sourceCases": [
@@ -7572,13 +7572,13 @@
       "resources": [
         {
           "path": "src/godot-game/content/animation/locomotion-melee.json",
-          "bytes": 8897,
-          "sha256": "b4c15233378838fffd7d9759c2ebc9ac5601758ab940185153bdbe845ab8483d"
+          "bytes": 9224,
+          "sha256": "0f678ca4bc9b0d3996a570b2438466c8cde826605f7c5ac887a9edc5c734138c"
         },
         {
           "path": "src/godot-game/content/animation/bow.json",
           "bytes": 2736,
-          "sha256": "620aa583619b9593fc124932f1d66bf2e48399e1855e01fb553a0accfbcf0ba6"
+          "sha256": "84729ef02f6e20da1e54f07347f1b023259f3f17256c968fa2e007c664421442"
         },
         {
           "path": "src/godot-game/content/animation/work-special.json",
@@ -7614,12 +7614,12 @@
         {
           "path": "src/godot-game/content/packs/corpses-wildlife.json",
           "bytes": 30581,
-          "sha256": "d316f79bef7611a1d84b01f4d182bf8ba8bfcb0a45edd43e0b082d66fabfb71c"
+          "sha256": "04f5236ca95bf9a2c6ca70e7b6068d9c5f3c2ff2f7ecc52f658d46fd793ff856"
         },
         {
           "path": "src/godot-game/content/fixtures/crowds.json",
           "bytes": 207148,
-          "sha256": "bc62ee322bd42a26658c2e8a8777a2d139900ea3cd0fa9793ac377c02e7e29cd"
+          "sha256": "a683378161f35ff3f4f1c8ffa7b51c3bb0b671b3552228337fd61df0edaeb1d0"
         }
       ],
       "sourceCases": [
@@ -7717,8 +7717,8 @@
         },
         {
           "path": "src/godot-game/content/ui/camp-panels.json",
-          "bytes": 69029,
-          "sha256": "a941dc200a2b7da0d9a1798349a64ddabf81233dfda5b2c780ee41c2838244e4"
+          "bytes": 69048,
+          "sha256": "53dda4d3aa2faf22f368937808ff62e12b7b44269a799512136e0d76bdbd32b5"
         },
         {
           "path": "src/godot-game/content/ui/map-spectator-warnings.json",
@@ -7732,13 +7732,13 @@
         },
         {
           "path": "src/godot-game/content/ui/settings-errors.json",
-          "bytes": 47890,
-          "sha256": "01dedb6cd8b48adc729ae64f23cacc2c3312f1e35c17a52118a6699e7fcd8dcc"
+          "bytes": 47922,
+          "sha256": "9c74d65c77568de2eacb17019defbf067808b739a57668461be06a5d5d9ecf90"
         },
         {
           "path": "src/godot-game/content/packs/ui-identity.json",
-          "bytes": 27925,
-          "sha256": "15922b5ec8d8e5f8ef5caa56290e1d98570d4a3ae032923503cd2831814f954e"
+          "bytes": 27928,
+          "sha256": "7ef003f0e8c40d23ec511bd21de8add52bccae8220ff26400639d4af8c4a3649"
         }
       ],
       "sourceCases": [
@@ -7793,7 +7793,7 @@
         {
           "path": "src/godot-game/content/fixtures/crowds.json",
           "bytes": 207148,
-          "sha256": "bc62ee322bd42a26658c2e8a8777a2d139900ea3cd0fa9793ac377c02e7e29cd"
+          "sha256": "a683378161f35ff3f4f1c8ffa7b51c3bb0b671b3552228337fd61df0edaeb1d0"
         }
       ],
       "sourceCases": [

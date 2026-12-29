@@ -18,10 +18,17 @@ internal sealed class FoundationWorldInput : IDisposable
         DetachWorld();
     }
 
+    /// <summary>
+    /// Makes the input of the world. <paramref name="shield"/> says which item is a shield, and
+    /// <paramref name="strike"/> gets the last strike of the right hand (true) or the left hand from the private
+    /// status of the survivor.
+    /// </summary>
     internal FoundationWorldInput(Control root, MainThreadGateway gateway, FoundationInput input,
             Func<FoundationCoordinator?> coordinator, Func<IInputWorkspace?> workspace,
-            Func<(bool control, bool map, bool card)> view)
+            Func<(bool control, bool map, bool card)> view, Func<string, bool>? shield = null,
+            Func<bool, (decimal at, decimal ready)?>? strike = null)
     {
+        _hands = new FoundationHandsInput(shield: shield, strike: strike);
         _root = root;
         _gateway = gateway;
         _input = input;
@@ -37,7 +44,8 @@ internal sealed class FoundationWorldInput : IDisposable
     internal LocalDraw? Draw { get; private set; }
 
     /// <summary>
-    /// Gets how many steps, jumps, strikes and draws the player asked for. Each of them ends an opening of the bag.
+    /// Gets how many steps, jumps, strikes, draws and raised shields the player asked for. Each of them ends an
+    /// opening of the bag.
     /// </summary>
     internal long Deeds { get; private set; }
 
@@ -139,21 +147,21 @@ internal sealed class FoundationWorldInput : IDisposable
     }
 
     /// <summary>
-    /// Lets go of everything the player holds, as an opening window does: the survivor stops and lets its bow down. A
-    /// key that is still down works again after a new press. Returns the deeds so far.
+    /// Lets go of everything the player holds, as an opening window does: the survivor stops, lets its bow down and
+    /// lowers its shield. A key that is still down works again after a new press. Returns the deeds so far.
     /// </summary>
     internal long Halt()
     {
         _gateway.RequireThread();
-        Send(request: _attack.Cancel());
+        Send(request: _hands.Cancel());
         _input.Clear();
         Move();
         return Deeds;
     }
 
     /// <summary>
-    /// Sends what the held keys, the attack button and the pointer ask for now, each only when it changed. Without
-    /// the world input the survivor stops and lets its bow down.
+    /// Sends what the held keys, the buttons of the two hands and the pointer ask for now, each only when it changed.
+    /// Without the world input the survivor stops, lets its bow down and lowers its shield.
     /// </summary>
     internal void Move()
     {
@@ -166,10 +174,15 @@ internal sealed class FoundationWorldInput : IDisposable
         EquipmentProjectionSubject? actor = Actor;
         (decimal x, decimal y)? aim = _input.Gameplay ? Aim() : null;
         long now = (long)Time.GetTicksMsec();
-        Send(request: _input.Gameplay ? _attack.Hold(held: _input.AttackHeld, aim: aim, actor: actor,
-                elapsed: _frame?.Elapsed ?? 0, now: now) : _attack.Cancel());
+        foreach (bool right in new[] { true, false })
+        {
+            Send(request: _input.Gameplay ? _hands.Hold(right: right, held: _input.Held(action: right
+                    ? ControlAction.RightHand : ControlAction.LeftHand), aim: aim, actor: actor,
+                    elapsed: _frame?.Elapsed ?? 0, now: now) : _hands.Cancel());
+        }
+
         bool jump = _input.TakeJump();
-        bool fighting = _attack.Fighting(now: now) || actor is { StrikeAt: not null } or { DrawAt: not null };
+        bool fighting = _hands.Fighting(now: now) || actor is { StrikeAt: not null } or { DrawAt: not null };
         if (_motion.Next(held: (_input.Direction, _input.Held(action: ControlAction.Sprint), jump),
                 offset: (double?)aim?.x - actor?.At.x, fighting: fighting) is { } motion)
         {
@@ -259,7 +272,7 @@ internal sealed class FoundationWorldInput : IDisposable
     /// </summary>
     private readonly Func<(bool control, bool map, bool card)> _view;
     private readonly FoundationMotionInput _motion = new();
-    private readonly FoundationAttackInput _attack = new();
+    private readonly FoundationHandsInput _hands;
     private readonly FoundationNearbyInput _nearby;
     private Control? _surface;
     private Node2D? _world;
@@ -272,12 +285,16 @@ internal sealed class FoundationWorldInput : IDisposable
     private void Forget()
     {
         _motion.Reset();
-        _ = _attack.Cancel();
+        _ = _hands.Cancel();
         LastAttackAim = null;
         Draw = null;
     }
 
-    private void Send((string kind, (decimal x, decimal y)? aim)? request)
+    /// <summary>
+    /// Sends a request of a hand to the host: a draw of the bow, a shield that goes up with an aim and comes down
+    /// without one, or the attack of that hand.
+    /// </summary>
+    private void Send((string kind, string? hand, (decimal x, decimal y)? aim)? request)
     {
         Deeds += request?.aim is null ? 0 : 1;
         if (request?.aim is { } target && Actor is { } actor)
@@ -285,14 +302,19 @@ internal sealed class FoundationWorldInput : IDisposable
             _motion.Follow(offset: (double)target.x - actor.At.x);
         }
 
-        if (request is ("draw", var drawn))
+        if (request is ("draw", _, var drawn))
         {
             _ = _coordinator()?.SubmitDraw(aim: drawn);
         }
-        else if (request is (_, { } point))
+        else if (request is ("guard", var side, var raised))
+        {
+            _ = _coordinator()?.SubmitRunAction(kind: "guard", request:
+                    JsonSerializer.SerializeToElement(value: new { Hand = side, Raised = raised.HasValue }));
+        }
+        else if (request is (_, var hand, { } point))
         {
             _ = _coordinator()?.SubmitRunAction(kind: "attack", request:
-                    JsonSerializer.SerializeToElement(value: new { AimX = point.x, AimY = point.y }));
+                    JsonSerializer.SerializeToElement(value: new { AimX = point.x, AimY = point.y, Hand = hand }));
             LastAttackAim = point;
         }
     }
@@ -308,8 +330,12 @@ internal sealed class FoundationWorldInput : IDisposable
             case ControlAction.Jump:
                 _input.QueueJump();
                 break;
-            case ControlAction.Attack when aim is { } point:
-                Send(request: _attack.Press(aim: point, actor: Actor, now: (long)Time.GetTicksMsec()));
+            case ControlAction.RightHand or ControlAction.LeftHand when aim is { } point:
+                Send(request: _hands.Press(right: action is ControlAction.RightHand, aim: point, actor: Actor,
+                        now: (long)Time.GetTicksMsec()));
+                break;
+            case ControlAction.CancelShot:
+                Send(request: _hands.LetDown(actor: Actor));
                 break;
             case ControlAction.Interact or ControlAction.Inventory or ControlAction.Map:
                 _ = CommandOf(action: action) is { } command && Command(command: command);

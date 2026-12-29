@@ -36,10 +36,10 @@ test('PR scope has exactly four checks and tier 1 runs the one pure test command
   assert.deepEqual(ids(select(catalog, {mode: 'tier', value: '1'}).selected), ['basic.pure']);
 });
 
-test('Phase 6 headless rows select seven active ordered cases with exact roles', () => {
+test('Phase 6 headless rows select eight active ordered cases with exact roles', () => {
   const catalog = loadCatalog(root);
   const group = 'survivors.headless';
-  const suffixes = ['world', 'start', 'inventory', 'combat', 'lifecycle', 'bow-draw', 'lan-privacy'];
+  const suffixes = ['world', 'start', 'inventory', 'combat', 'lifecycle', 'bow-draw', 'shield', 'lan-privacy'];
   const {selected} = select(catalog, {mode: 'group', value: group});
   assert.deepEqual(ids(selected), suffixes.map(suffix => group + '.' + suffix));
   const driver = require('../../tests/scenarios/survivors-headless.cjs');

@@ -34,13 +34,13 @@ public sealed class SurvivorsInventoryTests
         session.Inventory.StashGrid.ShouldBe(expected: new GridSize(width: 10, height: 10));
     }
 
-    /// <summary>All 30 authored configurations resolve and contradictory or oversized rows reject.</summary>
+    /// <summary>All 31 authored configurations resolve and contradictory or oversized rows reject.</summary>
     [Fact]
     public void Phase06_E030_AllAuthoredDefinitionsRejectInvalidExtrema()
     {
         FoundationSession session = Start();
         session.Definitions.Items.Keys.Order(comparer: StringComparer.Ordinal).ShouldBe(expected:
-                Enumerable.Range(start: 1, count: 30).Select(selector: number =>
+                Enumerable.Range(start: 1, count: 31).Select(selector: number =>
                         FormattableString.Invariant(formattable: $"IT-{number:D2}")));
         foreach (ItemDefinition rule in session.Definitions.Items.Values)
         {
@@ -106,7 +106,7 @@ public sealed class SurvivorsInventoryTests
         Move(session: session, source: source, target: target).ShouldBeTrue();
         Reject(session: session, edit: () => Move(session: session, source: source, target: target));
         session.Inventory.Equipped(survivorId: Survivor, slot: "backpack")?.Id.ShouldBe(expected: source.Id);
-        session.Inventory.NextItemId.ShouldBe(expected: 160L);
+        session.Inventory.NextItemId.ShouldBe(expected: 165L);
     }
 
     /// <summary>Enumeration order leaves lookups, total weight, and identities intact.</summary>

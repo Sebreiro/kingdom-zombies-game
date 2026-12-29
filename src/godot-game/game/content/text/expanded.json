@@ -117,21 +117,21 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/5"
+          "path": "/bindings/7"
         }
       ]
     },
     {
-      "id": "binding.attack",
-      "text": "{binding} — attack — Extended inspection label: {binding} — attack",
+      "id": "binding.cancel-shot",
+      "text": "{binding} — cancel shot — Extended inspection label: {binding} — cancel shot",
       "placeholders": {
         "binding": "current-binding"
       },
-      "bindingRef": "attack",
+      "bindingRef": "cancel-shot",
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/4"
+          "path": "/bindings/6"
         }
       ]
     },
@@ -145,7 +145,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/16"
+          "path": "/bindings/18"
         }
       ]
     },
@@ -159,7 +159,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/6"
+          "path": "/bindings/8"
         }
       ]
     },
@@ -173,7 +173,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/7"
+          "path": "/bindings/9"
         }
       ]
     },
@@ -192,6 +192,20 @@
       ]
     },
     {
+      "id": "binding.left-hand",
+      "text": "{binding} — left hand — Extended inspection label: {binding} — left hand",
+      "placeholders": {
+        "binding": "current-binding"
+      },
+      "bindingRef": "left-hand",
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/local-preferences.json",
+          "path": "/bindings/5"
+        }
+      ]
+    },
+    {
       "id": "binding.map",
       "text": "{binding} — map — Extended inspection label: {binding} — map",
       "placeholders": {
@@ -201,7 +215,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/15"
+          "path": "/bindings/17"
         }
       ]
     },
@@ -243,7 +257,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/11"
+          "path": "/bindings/13"
         }
       ]
     },
@@ -257,7 +271,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/12"
+          "path": "/bindings/14"
         }
       ]
     },
@@ -271,7 +285,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/13"
+          "path": "/bindings/15"
         }
       ]
     },
@@ -285,7 +299,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/14"
+          "path": "/bindings/16"
         }
       ]
     },
@@ -299,7 +313,21 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/9"
+          "path": "/bindings/11"
+        }
+      ]
+    },
+    {
+      "id": "binding.right-hand",
+      "text": "{binding} — right hand — Extended inspection label: {binding} — right hand",
+      "placeholders": {
+        "binding": "current-binding"
+      },
+      "bindingRef": "right-hand",
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/local-preferences.json",
+          "path": "/bindings/4"
         }
       ]
     },
@@ -313,7 +341,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/8"
+          "path": "/bindings/10"
         }
       ]
     },
@@ -327,7 +355,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/10"
+          "path": "/bindings/12"
         }
       ]
     },
@@ -5836,6 +5864,36 @@
       ]
     },
     {
+      "id": "item.IT-31.description",
+      "text": "One-handed shield against arrows and spit — Extended inspection label: One-handed shield against arrows and spit",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/30/descriptionKey"
+        },
+        {
+          "file": "specs/0.1/initial-spec.md",
+          "path": "5.3/IT-31"
+        }
+      ]
+    },
+    {
+      "id": "item.IT-31.name",
+      "text": "Wooden shield — Extended inspection label: Wooden shield",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/30/nameKey"
+        },
+        {
+          "file": "specs/0.1/initial-spec.md",
+          "path": "5.3/IT-31"
+        }
+      ]
+    },
+    {
       "id": "layout.legacy",
       "text": "Saved layout differs from current rules. Existing contents are shown in their saved positions. — Extended inspection label: Saved layout differs from current rules. Existing contents are shown in their saved positions.",
       "placeholders": {},
@@ -7154,6 +7212,17 @@
         {
           "file": "src/godot-game/content/ui/legacy-stash-targets.json",
           "path": "/samples/21/targets/2/gear/items/8/label"
+        }
+      ]
+    },
+    {
+      "id": "source.19b100e91256386a9fe6",
+      "text": "Wooden shield — Extended inspection label: Wooden shield",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/30/name"
         }
       ]
     },

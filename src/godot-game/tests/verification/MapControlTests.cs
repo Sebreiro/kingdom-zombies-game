@@ -53,7 +53,8 @@ public sealed class MapControlTests
     public void MapButton_TakenButton_HasOneMeaning()
     {
         foreach ((int code, ControlAction loser) in new[] { (32, ControlAction.Jump), (82, ControlAction.Rotate),
-            (69, ControlAction.Interact), (ControlButton.LeftMouse, ControlAction.Attack) })
+            (69, ControlAction.Interact), (ControlButton.LeftMouse, ControlAction.RightHand),
+            (ControlButton.RightMouse, ControlAction.LeftHand), (81, ControlAction.CancelShot) })
         {
             (ControlBindings bindings, ImmutableArray<ControlAction> lost) = ControlBindings.Defaults.Assign(
                     action: ControlAction.Map, field: ControlField.Primary, code: code);
@@ -83,8 +84,10 @@ public sealed class MapControlTests
             input.TakeAction(world: alive, button: ControlButton.MiddleMouse).ShouldBeNull();
             Click(input: input, world: false, button: ControlButton.MiddleMouse).ShouldBeNull();
             Click(input: input, world: true, button: ControlButton.LeftMouse).ShouldBe(expected: alive
-                    ? ControlAction.Attack : null);
-            Click(input: input, world: true, button: ControlButton.RightMouse).ShouldBeNull();
+                    ? ControlAction.RightHand : null);
+            Click(input: input, world: true, button: ControlButton.RightMouse).ShouldBe(expected: alive
+                    ? ControlAction.LeftHand : null);
+            Click(input: input, world: true, button: ControlButton.FifthMouse).ShouldBeNull();
         }
     }
 

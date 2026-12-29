@@ -24,7 +24,13 @@ internal sealed class FoundationAppearanceAssets : IDisposable
             part.Dispose();
         }
 
+        foreach (ImageTexture? inside in _insides.Values)
+        {
+            inside?.Dispose();
+        }
+
         _parts.Clear();
+        _insides.Clear();
         _metadata.Clear();
     }
 
@@ -135,6 +141,38 @@ internal sealed class FoundationAppearanceAssets : IDisposable
         return part;
     }
 
+    /// <summary>
+    /// Puts the dark inside of a hall behind the sprite of its layer (<see cref="CampArtInside"/>); a layer without
+    /// an inside gets nothing. The inside is a child of the sprite that is drawn behind it, so it has the place, the
+    /// scale and the light of the picture and matches it cell by cell. Its picture is made once for each part from
+    /// the pixels of the atlas. When the engine does not give these pixels, the hall stays as it is.
+    /// </summary>
+    internal void AddInside(CampArtLayer layer, Sprite2D facade)
+    {
+        _gateway.RequireThread();
+        if (!layer.Inside)
+        {
+            return;
+        }
+
+        if (!_insides.TryGetValue(key: (layer.Pack, layer.Key), value: out ImageTexture? inside))
+        {
+            inside = Inside(part: Part(pack: layer.Pack, key: layer.Key));
+            _insides.Add(key: (layer.Pack, layer.Key), value: inside);
+        }
+
+        if (inside is not null)
+        {
+            facade.AddChild(node: new Sprite2D
+            {
+                Name = "Inside",
+                Texture = inside,
+                Centered = false,
+                ShowBehindParent = true,
+            });
+        }
+    }
+
     /// <summary>Gets one cached common.json sprite texture (wildlife, carcasses and the portal ruin).</summary>
     internal AtlasTexture Common(string spriteId)
     {
@@ -153,7 +191,29 @@ internal sealed class FoundationAppearanceAssets : IDisposable
     private readonly MainThreadGateway _gateway;
     private readonly Dictionary<string, byte[]> _metadata = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<(string Pack, string Key), AtlasTexture> _parts = [];
+    private readonly Dictionary<(string Pack, string Key), ImageTexture?> _insides = [];
     private CampArtCatalog? _campArt;
+
+    /// <summary>Paints the inside of one part from the pixels of its region of the atlas, or gets null.</summary>
+    private static ImageTexture? Inside(AtlasTexture part)
+    {
+        using Image? sheet = part.Atlas.GetImage();
+        if (sheet is null || sheet.IsEmpty() || (sheet.IsCompressed() && sheet.Decompress() is not Error.Ok))
+        {
+            return null;
+        }
+
+        var region = new Rect2I(x: (int)part.Region.Position.X, y: (int)part.Region.Position.Y,
+                width: (int)part.Region.Size.X, height: (int)part.Region.Size.Y);
+        using Image picture = sheet.GetRegion(region: region);
+        picture.Convert(format: Image.Format.Rgba8);
+        byte[] pixels = picture.GetData();
+        int width = region.Size.X;
+        using var painted = Image.CreateFromData(width: width, height: region.Size.Y, useMipmaps: false,
+                format: Image.Format.Rgba8, data: CampArtInside.Picture(width: width, height: region.Size.Y,
+                        solid: (x, y) => pixels[(((y * width) + x) * 4) + 3] > 0));
+        return ImageTexture.CreateFromImage(image: painted);
+    }
 
     private byte[] Required(string path)
     {

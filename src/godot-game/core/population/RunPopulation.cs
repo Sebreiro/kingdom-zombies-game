@@ -113,9 +113,24 @@ internal sealed class RunPopulation
                 issuedBindings: IssuedBindings.Add(item: bindingId), lastControlGeneration: generation);
     }
 
-    internal RunPopulation Release(string bindingId)
+    /// <summary>
+    /// Ends the control of a binding. The survivor that it led lowers the shields that its player held up. With the
+    /// time <paramref name="now"/> of a player who leaves, it also lets its string down and closes its bag, so a
+    /// player who gets the survivor in the same moment does not hold what it never began. A survivor that dies keeps
+    /// both until the postures settle.
+    /// </summary>
+    internal RunPopulation Release(string bindingId, decimal? now = null)
     {
-        return new RunPopulation(survivors: Survivors, leases: Leases.RemoveAll(match: lease =>
+        ImmutableArray<RunSurvivor> survivors = Survivors;
+        if (FindLease(bindingId: bindingId) is { } ended && ForLease(lease: ended) is { } led)
+        {
+            RunSurvivor rested = now is { } time ? RunPosture.Rest(survivor: led, now: time)
+                    : led.ShieldUp ? led with { LeftShield = null, RightShield = null } : led;
+            survivors = ReferenceEquals(objA: rested, objB: led) ? survivors
+                    : survivors.Replace(oldValue: led, newValue: rested);
+        }
+
+        return new RunPopulation(survivors: survivors, leases: Leases.RemoveAll(match: lease =>
                 StringComparer.Ordinal.Equals(x: lease.BindingId, y: bindingId)),
                 issuedBindings: IssuedBindings, lastControlGeneration: LastControlGeneration);
     }

@@ -44,7 +44,13 @@ internal sealed class FoundationRunRequests
     /// hides the camp command's own outcome (07-29 1C2-IN-01).
     /// </summary>
     internal (long sequence, string kind, string status, bool replayed)? CampActionFeedback { get; set; }
-    internal (long epoch, long at, string kind, string text)? ActionHudFeedback { get; set; }
+
+    /// <summary>
+    /// Gets or sets the notice of the last refused attack, raised shield or food use. The hand is "left" or "right"
+    /// when the host refused the attack or the shield of that hand; it is null for an attack of the whole body, a draw
+    /// of the bow and food.
+    /// </summary>
+    internal (long epoch, long at, string kind, string text, string? hand)? ActionHudFeedback { get; set; }
     internal (long epoch, long at, string kind, string text)? VitalsHudFeedback { get; set; }
     internal (long sequence, string status, bool replayed)? RunReceipt => RunActionFeedback is { } receipt
             ? (receipt.sequence, receipt.status, receipt.replayed) : null;
@@ -107,6 +113,11 @@ internal sealed class FoundationRunRequests
         }
 
         long sequence = checked(++_sequence);
+        if (kind is "attack" or "guard")
+        {
+            RememberHand(sequence: sequence, request: request);
+        }
+
         string survivor = kind is "respawn" ? "" : control.survivorId;
         FoundationEnvelope envelope = RunActionEnvelope(actor: actor, kind: kind, sequence: sequence,
                 survivor: survivor, epoch: epoch, request: request);
@@ -128,7 +139,8 @@ internal sealed class FoundationRunRequests
 
             RunActionFeedback = (sequence, kind, outcome.status, outcome.replayed);
             RememberCampFeedback(sequence: sequence, kind: kind, status: outcome.status, replayed: outcome.replayed);
-            RememberHudFeedback(epoch: epoch, kind: kind, status: outcome.status, replayed: outcome.replayed);
+            RememberHudFeedback(epoch: epoch, kind: kind, status: outcome.status, replayed: outcome.replayed,
+                    sequence: sequence);
             return (sequence, outcome.status);
         }
 
@@ -140,7 +152,8 @@ internal sealed class FoundationRunRequests
     {
         if (LocalRunControl is { generation: > 0 } control)
         {
-            RememberHudFeedback(epoch: control.generation, kind: "food", status: "StaleFood", replayed: false);
+            RememberHudFeedback(epoch: control.generation, kind: "food", status: "StaleFood", replayed: false,
+                    sequence: 0);
         }
     }
 
@@ -288,7 +301,11 @@ internal sealed class FoundationRunRequests
         }
     }
 
-    internal void RememberHudFeedback(long epoch, string kind, string status, bool replayed)
+    /// <summary>
+    /// Keeps the notice of a refused request for the HUD. The number of the request finds the hand of a refused
+    /// attack or shield, which the answer of the host does not repeat.
+    /// </summary>
+    internal void RememberHudFeedback(long epoch, string kind, string status, bool replayed, long sequence)
     {
         if (replayed || epoch <= 0 || LocalRunControl?.generation != epoch)
         {
@@ -304,7 +321,8 @@ internal sealed class FoundationRunRequests
             }
             else
             {
-                ActionHudFeedback = (epoch, Link.Now(), purpose, text);
+                ActionHudFeedback = (epoch, Link.Now(), purpose, text, kind is "attack" or "guard"
+                        ? _hands.FirstOrDefault(predicate: asked => asked.sequence == sequence).hand : null);
             }
         }
         else if (purpose is "attack" && status is "EmptyAmmo" && ActionHudFeedback is { kind: "attack" })
@@ -313,8 +331,16 @@ internal sealed class FoundationRunRequests
         }
     }
 
+    /// <summary>How many attacks of a hand are remembered until the host has answered them.</summary>
+    private const int RememberedHands = 16;
+
     private readonly FoundationCoordinator _owner;
     private long _sequence;
+
+    /// <summary>
+    /// The hands of the last attacks and shields that named one, by the number of the request, oldest first.
+    /// </summary>
+    private ImmutableArray<(long sequence, string hand)> _hands = [];
     private long? _localOwnGrid;
     private long? _localExternalGrid;
     private ImmutableArray<long> _localOwnWindows = [];
@@ -333,6 +359,21 @@ internal sealed class FoundationRunRequests
     private FoundationPeerLink Link => _owner.Link;
     private FoundationRunRouter Router => _owner.Router;
     private FoundationRunAccess Access => _owner.Access;
+
+    /// <summary>
+    /// Notes the hand that an attack or a shield request names. A number that was used before belongs to an earlier
+    /// connection; the requests from it on are forgotten.
+    /// </summary>
+    private void RememberHand(long sequence, JsonElement request)
+    {
+        _hands = [.. _hands.Where(predicate: asked => asked.sequence < sequence)];
+        if (request.ValueKind == JsonValueKind.Object
+                && request.TryGetProperty(propertyName: "Hand", value: out JsonElement named)
+                && named.ValueKind == JsonValueKind.String && named.GetString() is ("left" or "right") and var hand)
+        {
+            _hands = [.. _hands.TakeLast(count: RememberedHands - 1), (sequence, hand)];
+        }
+    }
 
     private FoundationEnvelope RunActionEnvelope(FoundationActorState actor, string kind, long sequence,
             string survivor, long epoch, JsonElement request)

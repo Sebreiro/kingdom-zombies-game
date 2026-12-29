@@ -143,7 +143,7 @@ internal static class RunLocomotion
                     speed: speed, start: start, previous: previous, current: from, bound: bound);
         }
 
-        if (intent is { Sprinting: true })
+        if (intent is { Sprinting: true } && !survivor.ShieldUp)
         {
             (RunSurvivor sprinted, decimal end) = Sprint(survivor: survivor, tuning: tuning,
                     sprintSpeed: profile.SprintSpeed, intent: intent, generation: generation, load: load,
@@ -259,7 +259,7 @@ internal static class RunLocomotion
         int direction = intent?.Direction ?? 0;
         decimal walkedFrom = previous;
         decimal before = survivor.PositionSubunitsExact;
-        if (intent is { Sprinting: true })
+        if (intent is { Sprinting: true } && !survivor.ShieldUp)
         {
             (survivor, walkedFrom) = Sprint(survivor: survivor, tuning: definitions.Locomotion,
                     sprintSpeed: profile.SprintSpeed, intent: intent, generation: generation, load: load,

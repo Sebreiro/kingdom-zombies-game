@@ -157,7 +157,7 @@ internal sealed class CorpsePreview
         return result.Clone();
     }
 
-    private const string VectorPack = "items-25-30";
+    private const string VectorPack = "items-25-31";
 
     /// <summary>
     /// Scale that shows a rig, and an icon of the same generator, at the size of the world: 128 pixels are 16 pixels.
@@ -165,7 +165,7 @@ internal sealed class CorpsePreview
     private const float RigScale = 0.125f;
 
     private static readonly string[] _requiredSources = ["content/packs/common.json", "assets/common/donor-kit.png",
-        "content/packs/items-01-10.json", "content/packs/items-11-24.json", "content/packs/items-25-30.json",
+        "content/packs/items-01-10.json", "content/packs/items-11-24.json", "content/packs/items-25-31.json",
         "assets/equipment/items-01-10.png", "assets/equipment/items-11-24.png", "assets/characters/rig/icons.svg"];
     /// <summary>Where the feet of a body rest inside its 48 pixel frame.</summary>
     private static readonly Vector2 _feet = new(x: 24, y: 48);

@@ -73,7 +73,9 @@ module.exports={fontInfo,diagnose,FIXTURE,FONT_FILES,KIT_FILES,fingerprint,valid
 // Identity helpers deliberately load sibling cases only inside running cases.
 const IDENTITY='src/godot-game/content/packs/ui-identity.json';
 const IDENTITY_MEDIA=['src/godot-game/assets/ui/identity-symbols.png','src/godot-game/assets/ui/kingdom-zombies.ico'];
-const STATUS_NAMES=['Health','Stamina','Load','Money','Ammunition','Condition','Broken','Locked','Warning','Error','Waiting','Success','Busy','Food','Role','Activity','Save','Connection'];
+const STATUS_NAMES=['Health','Stamina','Load','Money','Ammunition','Durability','Broken','Locked','Warning','Error','Waiting','Success','Busy','Food','Role','Activity','Save','Connection'];
+// The player reads 'Durability'; the internal id of that status stays 'condition'.
+const STATUS_IDS=STATUS_NAMES.map(label=>'status.'+(label==='Durability'?'condition':label.toLowerCase()));
 function itemIdentities(){
  const config=document(ROOT,'src/godot-game/content/config/items.json');
  const packs=['items-01-10','items-11-24'].map(id=>document(ROOT,'src/godot-game/content/packs/'+id+'.json'));
@@ -105,7 +107,7 @@ function validateIdentity(p){
  need(equal(p.acceptance,{visual:'pending-04-32/04-33',humanApproval:null,completedObligations:[]})&&p.desktop.visualJudgment==='pending-04-32/04-33'&&!p.desktop.appliedToCurrentExport,'IDENTITY_FALSE_ACCEPTANCE');
  need(p.desktop.title==='KingdomZombies'&&p.desktop.titleMode==='native Label, Display font plus original title-emblem'&&p.desktop.icon==='assets/ui/kingdom-zombies.ico'&&p.desktop.currentProjectIcon==='res://assets/ui/kingdom-zombies-icon.png'&&p.desktop.applicationOwner==='04-31'&&equal(p.desktop.frames,[16,24,32,48,64,128,256]),'IDENTITY_DESKTOP_CONTRACT');
  need(equal(p.items,itemIdentities()),'IDENTITY_CANONICAL_ITEM');
- need(equal(p.statuses,STATUS_NAMES.map((label,i)=>({id:'status.'+label.toLowerCase(),label,glyph:i}))),'IDENTITY_STATUS_SET');
+ need(equal(p.statuses,STATUS_NAMES.map((label,i)=>({id:STATUS_IDS[i],label,glyph:i}))),'IDENTITY_STATUS_SET');
  need(p.players.length===4&&new Set(p.players.map(x=>x.id)).size===4&&equal(p.players.map(x=>x.number),['P1','P2','P3','P4'])&&equal(p.players.map(x=>x.shape),['square','triangle','diamond','cross'])&&new Set(p.players.map(x=>x.color)).size===4&&p.players.every(x=>typeof x.name==='string'&&x.name.length>0),'IDENTITY_PLAYERS');
  need(equal(p.playerStates,['Host','Guest','Controller','Spectator','Offline'])&&p.players.every(x=>p.playerStates.includes(x.state)),'IDENTITY_PLAYER_STATES');
  const kit=document(ROOT,PACK);need(p.theme.path===kit.theme&&p.theme.sha256===hash(bytes(ROOT,'src/godot-game/'+kit.theme))&&equal(p.theme.fonts,kit.fonts)&&equal(p.theme.frames,kit.frames),'IDENTITY_THEME');

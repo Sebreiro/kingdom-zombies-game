@@ -47,7 +47,7 @@ internal sealed class SoundStage
     internal static EquipmentProjectionSubject Person(string id, double x = 0, string right = "Empty",
             string left = "Empty", string body = "CH-01", bool hostile = false, double? strikeAt = null,
             double interval = 700, (double x, double y)? aim = null, double? flinchAt = null, double? diedAt = null,
-            string movement = "idle", double y = 0, params string[] worn)
+            string movement = "idle", double y = 0, string? hand = null, params string[] worn)
     {
         ImmutableArray<EquipmentProjectionLayer> layers =
         [
@@ -61,6 +61,8 @@ internal sealed class SoundStage
                 strikeUntil: strikeAt + interval, aim: aim, flinchAt: flinchAt, diedAt: diedAt)
         {
             Stamina = 100,
+            StrikeHand = hand,
+            StrikeTurn = hand is null ? null : 1,
         };
     }
 

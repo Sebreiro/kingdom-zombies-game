@@ -8,7 +8,7 @@ Add an entry only when engine source or traced evidence confirms the defect. Kee
 | --- | --- | --- | --- |
 | [Windows editor import working-directory race](#windows-editor-import-working-directory-race) | Godot 4.7.2 .NET, Windows | The Phase 4 harness forces single-threaded editor import | Worked around in the Phase 4 harness. Still present in the engine and in developer editor sessions. |
 | [Item preview managed handle failure](#item-preview-managed-handle-failure) | Godot 4.7.2 .NET, Windows | The inspection hub retains the managed wrapper of every resource it loads for the whole hub session | Workaround implemented in Phase 5 for the two item preview scenes; extended in Phase 7 to every hub load site after a recurrence |
-| [Finalizer crash at engine exit](#finalizer-crash-at-engine-exit) | Godot 4.7.2 .NET, Windows | The appearance check collects and waits for finalizers when its scene leaves the tree | Worked around in the appearance harness; the hub and the game root already had the same step |
+| [Finalizer crash at engine exit](#finalizer-crash-at-engine-exit) | Godot 4.7.2 .NET, Windows | The appearance, camp, inventory, session and audio checks collect and wait for finalizers when their scenes leave the tree | Worked around in these harnesses; the hub and the game root already had the same step |
 | [Sounds that play when the game quits](#sounds-that-play-when-the-game-quits) | Godot 4.7.2 .NET, Windows | None | Harmless message at exit, not repaired |
 
 ## Windows editor import working-directory race
@@ -145,6 +145,8 @@ The hub also disposes the wrappers it can name, so less is left to the collector
 
 **Symptom.** `asset-pipeline.appearance.crowds` failed with `CHILD_FAILED common.bow appearance-native-run {"code":3221225477}` (access violation) after the harness had printed `APPEARANCE_NATIVE_COMPLETE`. The stack on stderr runs from `GC.RunFinalizers` through `GodotObject.Finalize` and `GodotObject.Dispose` to `NativeFuncs.godotsharp_internal_object_get_associated_gchandle` or `godotsharp_internal_refcounted_disposed`.
 
+A second place where this crash was seen is the inventory harness. On 2026-12-29 `asset-pipeline.layouts.inventory` failed with `CHILD_FAILED common.bow inventory-native {"code":3221225501}` (0xC000001D, illegal instruction) after the harness had printed `INVENTORY_NATIVE_COMPLETE` with `PASS`. The stack ran through the same calls to `godotsharp_internal_refcounted_disposed` (quick task 261229-h2s).
+
 **Working diagnosis.** The harness leaves managed wrappers to the garbage collector. When a collection falls into the engine's shutdown, the finalizer thread calls native code for an object while the engine is being torn down. The order of these steps inside the engine was not traced. It is probably the same late release as in the [hub exit texture leak](#hub-exit-texture-leak), with a crash instead of a leak.
 
 **Evidence.** One built harness project from revision `f9caff7d`, run 30 times with and 30 times without the workaround (quick task 261221-lln):
@@ -154,7 +156,7 @@ The hub also disposes the wrappers it can name, so less is left to the collector
 | Unchanged | 16 of 30 runs |
 | `_ExitTree` collects and waits for finalizers | 0 of 30 runs |
 
-**Workaround.** The scene in [corpses.cjs](../../src/godot-game/tools/asset-pipeline/cases/corpses.cjs) runs `GC.Collect` and `GC.WaitForPendingFinalizers` in `_ExitTree`, as the game root and the hub do.
+**Workaround.** The scene in [corpses.cjs](../../src/godot-game/tools/asset-pipeline/cases/corpses.cjs) runs `GC.Collect` and `GC.WaitForPendingFinalizers` in `_ExitTree`, as the game root and the hub do. The harness scenes in [ui-camp.cjs](../../src/godot-game/tools/asset-pipeline/cases/ui-camp.cjs), [ui-inventory.cjs](../../src/godot-game/tools/asset-pipeline/cases/ui-inventory.cjs), [ui-session.cjs](../../src/godot-game/tools/asset-pipeline/cases/ui-session.cjs) and [audio.cjs](../../src/godot-game/tools/asset-pipeline/cases/audio.cjs) have the same step.
 
 **Verification.** Run `node src/godot-game/tools/asset-pipeline/check.cjs --case appearance.crowds` with the pinned Windows toolchain. The failure is intermittent, so one passing run does not prove its absence; the table above is the evidence. The [investigation record](../../.planning/quick/261221-lln-world-proportions/261221-lln-FULL-TESTS.md) describes the investigation.
 

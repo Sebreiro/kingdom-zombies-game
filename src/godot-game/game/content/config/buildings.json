@@ -173,6 +173,12 @@
         "quantity": 1,
         "wood": 2,
         "seconds": 40
+      },
+      {
+        "product": "IT-31",
+        "quantity": 1,
+        "wood": 3,
+        "seconds": 60
       }
     ]
   },

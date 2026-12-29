@@ -109,7 +109,7 @@ function workRows(sample,tiers,text,add,names){
   if(workers>0)add(names.waiting,'gone',true);else add(names.waiting,'shows',text(sample.alarm?'camp.wait.alarm':'camp.wait.night'));
 }
 
-/** Words the bench of the workshop: the state, the counts, the queue, the products with their damage and the shelf. */
+/** Words the bench of the workshop: the state, the counts, the queue, the products with their fact and the shelf. */
 function benchRows(sample,config,text,add){
   const detail=sample.detail,facts=config.buildings.workshop,wood=levels(config.buildings.tiers,'workshop')[0].woodStore;
   const name=id=>text('item.'+id+'.name'),recipe=id=>facts.recipes.find(x=>x.product===id),full=detail.queue.length===facts.queueLimit;
@@ -124,8 +124,10 @@ function benchRows(sample,config,text,add){
     add('Queue_'+place,'tip',product?text('camp.workshop.take',{count:recipe(product).quantity,name:name(product)}):text('camp.workshop.slot.empty'));
   }
   for(const {product,quantity,wood:cost} of facts.recipes){
-    const damage=config.combat.attacks.find(x=>x.itemRef===product)?.damage,values={count:quantity,name:name(product),wood:cost};
-    const make=damage===undefined?text('camp.workshop.add',values):text('camp.workshop.add.fact',{...values,fact:'Damage '+damage});
+    // The first line of the item details: the damage of a weapon, the stamina that a stop costs for a shield.
+    const of=table=>config.combat[table].find(x=>x.itemRef===product),values={count:quantity,name:name(product),wood:cost};
+    const fact=of('attacks')?'Damage '+of('attacks').damage:of('shields')?'Stamina '+of('shields').staminaCost+' per block':null;
+    const make=fact===null?text('camp.workshop.add',values):text('camp.workshop.add.fact',{...values,fact});
     // The caption and the title; the three letters of a missing picture would be a third line.
     add('Craft_'+product,'shows',text('camp.workshop.tile.wood',{wood:cost})+'\n'+name(product));
     add('Craft_'+product,'off',full);

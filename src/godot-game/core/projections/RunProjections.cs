@@ -177,7 +177,10 @@ internal static class RunProjections
         });
     }
 
-    /// <summary>Gets the end of one arrow or spit: where, how fast, when, and what it met.</summary>
+    /// <summary>
+    /// Gets the end of one arrow or spit: where, how fast, when, and what it met. The kind Shield is an end at the
+    /// raised shield of the named character, who was not hit.
+    /// </summary>
     private static JsonElement Impact(RunPublication root, ProjectileMark mark)
     {
         return JsonSerializer.SerializeToElement(value: new
@@ -187,7 +190,7 @@ internal static class RunProjections
             Y = Short(value: mark.Position.y),
             VelocityX = Short(value: mark.Velocity.x),
             VelocityY = Short(value: mark.Velocity.y),
-            Kind = mark.Kind.ToString(),
+            Kind = mark.Stopped ? "Shield" : mark.Kind.ToString(),
             TargetId = CampaignProjections.Target(root: root, id: mark.TargetId),
             mark.At,
             Type = mark.Type.ToString(),

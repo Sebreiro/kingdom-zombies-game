@@ -59,7 +59,7 @@ public sealed class CampSiteSampleTests
         CampBenchView bench = View(wire: wire.RootElement, site: "right.workshop.1").Bench.ShouldNotBeNull();
         bench.State.ShouldBe(expected: Fixture.English.Text(id: "camp.workshop.no-room"));
         bench.Slots.Count(predicate: slot => slot.Enabled).ShouldBe(expected: 8);
-        bench.Products.Length.ShouldBe(expected: 5);
+        bench.Products.Length.ShouldBe(expected: 6);
         bench.Products.ShouldAllBe(elementPredicate: tile => !tile.Enabled);
         bench.Products.Single(predicate: tile => Reader.Same(left: tile.Product, right: "IT-25")).Tooltip.ShouldContain(
                 expected: "Damage 14");
@@ -142,6 +142,7 @@ public sealed class CampSiteSampleTests
     private static ImmutableArray<string> ItemLines(string item)
     {
         using var combat = JsonDocument.Parse(utf8Json: Samples.Content(file: "config/combat.json"));
-        return InventoryItemFacts.Read(combat: combat.RootElement).Lines(definition: item);
+        using var food = JsonDocument.Parse(utf8Json: Samples.Content(file: "config/food-wildlife.json"));
+        return InventoryItemFacts.Read(combat: combat.RootElement, food: food.RootElement).Lines(definition: item);
     }
 }

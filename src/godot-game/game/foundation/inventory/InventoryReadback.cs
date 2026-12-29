@@ -16,8 +16,9 @@ internal static class InventoryReadback
 {
     /// <summary>
     /// Identifies every readback view except status by its scope, token and header text, then its rows: the committed
-    /// row stamps, or the full row text for nearby. A change to the status view alone never makes a projection stale,
-    /// and neither does a camp scope change alone: camp rows carry no stamp and draw nothing in the workspace.
+    /// row stamps with the count of the items inside a container, or the full row text for nearby. A change to the
+    /// status view alone never makes a projection stale, and neither does a camp scope change alone: camp rows carry
+    /// no stamp and draw nothing in the workspace.
     /// </summary>
     internal static string Version(FoundationRunReadback? readback)
     {
@@ -26,8 +27,7 @@ internal static class InventoryReadback
                         selector: pair => pair.Key + pair.Value.Token.ToString(provider: CultureInfo.InvariantCulture)
                                 + pair.Value.Header.GetRawText() + string.Join(separator: ",", values:
                                         pair.Value.Rows.Select(selector: row => pair.Key is "nearby"
-                                                ? row.GetRawText() : row.GetProperty(
-                                                        propertyName: "Stamp").GetString()))) ?? []);
+                                                ? row.GetRawText() : Drawn(row: row)))) ?? []);
     }
 
     internal static ImmutableArray<(string kind, string id)> Nearby(ImmutableArray<JsonElement> rows)
@@ -91,7 +91,20 @@ internal static class InventoryReadback
                         field: "MaximumCondition"), width: width, height: height, storageWidth: storageWidth,
                 storageHeight: storageHeight,
                 equipmentSlot: Text(row: row, field: "EquipmentSlot"), food: Flag(row: row, field: "Food"),
-                rotatable: Flag(row: row, field: "Rotatable"), location: location);
+                rotatable: Flag(row: row, field: "Rotatable"), location: location)
+        {
+            Contents = (int?)Integer(row: row, field: "ContentCount"),
+        };
+    }
+
+    /// <summary>
+    /// Gets what a draw of an item row depends on: its stamp and, for a container, how many items lie inside it. The
+    /// stamp of a container does not change when an item goes into it or out of it.
+    /// </summary>
+    private static string Drawn(JsonElement row)
+    {
+        return row.GetProperty(propertyName: "Stamp").GetString() + (Integer(row: row, field: "ContentCount")
+                is { } count ? ":" + count.ToString(provider: CultureInfo.InvariantCulture) : "");
     }
 
     private static string Text(JsonElement row, string field)

@@ -27,6 +27,8 @@ internal static class HudProjections
                 aim: new CombatAim(x: 0, y: 0));
         (bool left, bool right) hands = TimedHands(definitions: definitions.Combat, left: left, right: right,
                 bow: bow);
+        (bool left, bool right) shields = RunShields.Raised(population: root.Population,
+                rules: definitions.Combat, survivor: owner, left: left, right: right);
         return JsonSerializer.SerializeToElement(value: new
         {
             Rest = RunVitals.RestState(survivor: owner, definitions: definitions, now: root.ElapsedMilliseconds)
@@ -43,9 +45,15 @@ internal static class HudProjections
             Right = HudItem(root: root, item: right),
             LeftAttack = hands.left,
             RightAttack = hands.right,
+            LeftShieldUp = shields.left,
+            RightShieldUp = shields.right,
             Ammo = bow?.ReadyArrows,
-            AttackAt = owner.StrikeAt,
-            AttackReady = owner.AttackAvailableAt,
+            AttackAt = owner.StrikeHand is null ? owner.StrikeAt : null,
+            AttackReady = owner.StrikeHand is null ? owner.AttackAvailableAt : null,
+            LeftAt = owner.LeftStrike?.At,
+            LeftReady = owner.LeftStrike?.ReadyAt,
+            RightAt = owner.RightStrike?.At,
+            RightReady = owner.RightStrike?.ReadyAt,
             FoodAt = owner.FoodAvailableAt - definitions.Vitals.FoodCooldown,
             FoodReady = owner.FoodAvailableAt,
             owner.FlinchAt,

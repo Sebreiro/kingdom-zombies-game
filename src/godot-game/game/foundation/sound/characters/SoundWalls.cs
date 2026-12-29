@@ -33,11 +33,20 @@ internal sealed class SoundWalls
         {
             foreach (EquipmentProjectionSubject actor in frame.Actors)
             {
-                if (actor.StrikeAt is { } strike && Meets(actor: actor, wall: wall, at: at)
-                        && _landed.GetValueOrDefault(key: actor.Id, defaultValue: double.MinValue) < strike)
+                if (actor.StrikeAt is not { } strike || !Meets(actor: actor, wall: wall, at: at))
+                {
+                    continue;
+                }
+
+                if (_landed.GetValueOrDefault(key: actor.Id, defaultValue: double.MinValue) < strike)
                 {
                     _landed[actor.Id] = strike;
-                    Land(sheet: sheet, actor: actor, wall: wall, age: frame.Elapsed - strike);
+                    Land(sheet: sheet, actor: actor, wall: wall, age: frame.Elapsed - strike, first: null);
+                }
+                else if (at == frame.Elapsed && SoundHands.Joined(actor: actor,
+                        before: before.GetValueOrDefault(key: actor.Id)) is { } first)
+                {
+                    Land(sheet: sheet, actor: actor, wall: wall, age: frame.Elapsed - strike, first: first);
                 }
             }
         }
@@ -104,11 +113,17 @@ internal sealed class SoundWalls
         return false;
     }
 
-    private static void Land(SoundSheet sheet, EquipmentProjectionSubject actor, SoundWall wall, double age)
+    /// <summary>
+    /// Plays the blows of a strike on a structure. With a hand that struck first and was heard already, only the blow
+    /// of the other hand, which joined it and took health in this frame, sounds.
+    /// </summary>
+    private static void Land(SoundSheet sheet, EquipmentProjectionSubject actor, SoundWall wall, double age,
+            string? first)
     {
         double face = Math.Clamp(value: actor.At.x, min: wall.X - wall.HalfWidth,
                 max: wall.X + wall.HalfWidth);
-        foreach (SoundBlow blow in SoundHands.Blows(actor: actor))
+        foreach (SoundBlow blow in SoundHands.Blows(actor: actor).Where(predicate: blow => first is null
+                || blow.Right != (first is "right")))
         {
             sheet.Put(source: wall.Id, at: (face, actor.At.y), cue: "hit.wall." + wall.Surface,
                     delay: Math.Max(val1: 0, val2: blow.Contact - Math.Max(val1: 0, val2: age)),
