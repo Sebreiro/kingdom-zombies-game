@@ -12,6 +12,12 @@ namespace KingdomZombies.Foundation.Session;
 /// <summary>The connection's lifetime: timeouts, peer removal, failure, closing, draining and close epochs.</summary>
 internal sealed class FoundationConnectionLifetime
 {
+    /// <summary>
+    /// How long a guest may be silent before a new connection of the same player takes its place (U-12). It is shorter
+    /// than the shortest time after which a guest counts as lost.
+    /// </summary>
+    internal const long SilentMilliseconds = 2000;
+
     internal FoundationConnectionLifetime(FoundationCoordinator owner)
     {
         _owner = owner;
@@ -45,18 +51,12 @@ internal sealed class FoundationConnectionLifetime
         {
             foreach ((int sender, FoundationPeerBinding peer) in Link.Peers.ToArray())
             {
-                string? current = Link.Connection?.PeerGeneration(peer: sender);
-                if (!string.IsNullOrEmpty(value: current) && !StringComparer.Ordinal.Equals(
-                        x: peer.ConnectionGeneration, y: current))
-                {
-                    RemovePeer(sender: sender, peer: peer, reason: "connection-replaced");
-                }
-                else if (peer.Ready ? now - peer.LastResponse >= LossMilliseconds
+                if (peer.Ready ? now - peer.LastResponse >= LossMilliseconds
                         : now - peer.StartedAt >= JoinMilliseconds)
                 {
                     RemovePeer(sender: sender, peer: peer, reason: "response-timeout");
                 }
-                else if (string.IsNullOrEmpty(value: current))
+                else if (!Link.Attached(sender: sender, peer: peer))
                 {
                     Session.StopHeldMovement(bindingId: peer.BindingId);
                 }

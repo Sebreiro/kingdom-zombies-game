@@ -14,4 +14,17 @@ public static class SessionEntry
         ArgumentNullException.ThrowIfNull(argument: session);
         return session.Roster.Entry(bindingId: bindingId);
     }
+
+    /// <summary>
+    /// Moves the living survivor of a silent player to the new connection of the same player. It happens in one
+    /// revision, so the survivor is free at no moment and nobody else can get it. False means that nothing changed: the
+    /// run is closed or lost, the old binding is not there, is the host or has no living survivor.
+    /// </summary>
+    public static bool Replace(FoundationSession session, string oldBindingId, string bindingId, string actorId,
+            string label)
+    {
+        ArgumentNullException.ThrowIfNull(argument: session);
+        return session.Roster.Replace(oldBindingId: oldBindingId, bindingId: bindingId, actorId: actorId,
+                label: label);
+    }
 }

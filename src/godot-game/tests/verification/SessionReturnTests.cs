@@ -2,12 +2,15 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using KingdomZombies.Core;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
@@ -258,6 +261,361 @@ public sealed class SessionReturnTests
     }
 
     /// <summary>
+    /// The survivor goes to the new connection in one revision. The bow is down and the bag is closed, because the new
+    /// connection holds nothing yet, and a command of the old one no longer counts.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Replace_SilentPlayer_MovesTheLeaseInOneRevision(bool bag)
+    {
+        FoundationSession session = CampDefeatTests.Room(bag: bag);
+        RunSurvivor held = SurvivorsMeleeTests.Survivor(session: session, id: "survivor-02");
+        (held.BagOpen, held.Draw is not null).ShouldBe(expected: (bag, !bag));
+        ControlLease old = session.Population.FindLease(bindingId: "guest").ShouldNotBeNull();
+        FoundationParticipantState before = session.Snapshot.Participants.Single(predicate: row =>
+                row.BindingId is "guest");
+        string things = Things(session: session, survivor: "survivor-02");
+        long last = session.Population.LastControlGeneration;
+        Watch(session: session, change: () => SessionEntry.Replace(session: session, oldBindingId: "guest",
+                bindingId: "again", actorId: "again-actor", label: "Again").ShouldBeTrue());
+        ControlLease lease = session.Population.Leases.Single(predicate: row => row.SurvivorId is "survivor-02");
+        (lease.BindingId, lease.PlayerId, lease.Slot, lease.Generation).ShouldBe(
+                expected: ("again", "guest-player", old.Slot, last + 1));
+        RunSurvivor now = SurvivorsMeleeTests.Survivor(session: session, id: "survivor-02");
+        (now.BagOpen, now.Draw).ShouldBe(expected: (false, null));
+        FoundationParticipantState after = session.Snapshot.Participants.Single(predicate: row =>
+                row.BindingId is "again");
+        session.Snapshot.Participants.ShouldNotContain(elementPredicate: row => row.BindingId == "guest");
+        (after.Slot, after.Ready, after.Label, after.Actor.ActorId, after.Actor.PositionSubunits).ShouldBe(
+                expected: (before.Slot, false, "Again", "again-actor", (long)now.PositionSubunitsExact));
+        (SessionEntry.Of(session: session, bindingId: "again"), SessionEntry.Of(session: session,
+                bindingId: "guest")).ShouldBe(expected: (EntryKind.Returned, null));
+        Things(session: session, survivor: "survivor-02").ShouldBe(expected: things);
+        session.TryAcceptMotion(controller: new ItemActionController(sessionId: "combat", bindingId: "guest",
+                generation: old.Generation), sequence: 100, input: new LocomotionInput()).accepted.ShouldBeFalse();
+        session.MarkReady(bindingId: "again").ShouldBeTrue();
+        session.TryAcceptMotion(controller: new ItemActionController(sessionId: "combat", bindingId: "again",
+                generation: lease.Generation), sequence: 1, input: new LocomotionInput()).accepted.ShouldBeTrue();
+        session.RemoveParticipant(bindingId: "guest").ShouldBeFalse();
+    }
+
+    /// <summary>Nothing changes without a living survivor to move, for the host, and in a run that is over.</summary>
+    [Theory]
+    [InlineData("nobody")]
+    [InlineData("local")]
+    [InlineData("dead")]
+    [InlineData("used")]
+    [InlineData("closed")]
+    [InlineData("lost")]
+    public void Replace_NothingToMove_ChangesNothing(string scene)
+    {
+        FoundationSession session = CampDefeatTests.Room(bag: true);
+        if (scene is "closed")
+        {
+            session.Close();
+        }
+        else if (scene is "lost")
+        {
+            CampDefeatTests.Batter(session: session, health: 0);
+        }
+
+        RunPublication root = session.Publication;
+        SessionEntry.Replace(session: session, oldBindingId: scene switch
+        {
+            "nobody" or "local" => scene,
+            "dead" => "third",
+            _ => "guest",
+        }, bindingId: scene is "used" ? "third" : "again", actorId: "again-actor", label: "Again").ShouldBeFalse();
+        session.Publication.ShouldBeSameAs(expected: root);
+    }
+
+    /// <summary>
+    /// A player comes back while its old connection still counts. Up to 2,000 ms of silence it reads that the profile
+    /// is connected, and the old player keeps everything. After 2,001 ms it has the same survivor, number and things.
+    /// That falls one update after its first message was read.
+    /// </summary>
+    [Theory]
+    [InlineData(2000)]
+    [InlineData(2001)]
+    public void Return_SilentConnection_IsReplacedAfterTwoSeconds(long silence)
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        FoundationCoordinator old = room.Join(sender: 2);
+        FoundationSession session = Walking(room: room, sender: 2, old: old);
+        string binding = old.BindingId;
+        string state = Held(session: session, binding: binding);
+        room.Time += silence;
+        FoundationCoordinator back = room.Knock(sender: 5, player: "guest2");
+        room.Exchange(sender: 5, guest: back);
+        Held(session: session, binding: binding).ShouldBe(expected: state);
+        if (silence <= 2000)
+        {
+            (back.Closed, back.End.Reason).ShouldBe(expected: (true, SessionReason.Connected));
+            room.Host.Update(elapsedMilliseconds: 0);
+            Held(session: session, binding: binding).ShouldBe(expected: state);
+            return;
+        }
+
+        (back.Closed, back.Snapshot).ShouldBe(expected: (false, null));
+        long revision = session.Snapshot.Revision;
+        room.Receive(sender: 5);
+        session.Snapshot.Revision.ShouldBe(expected: revision + 2, customMessage: "the change and the step of time");
+        CheckBack(room: room, back: back, sender: 5, survivor: "survivor-02", kind: EntryKind.Returned);
+        room.Host.Link.Peers.Keys.ShouldBe(expected: [5]);
+        room.Host.Events.ShouldContain(expected: "departed:" + binding + ":connection-replaced",
+                comparer: StringComparer.Ordinal);
+        back.Snapshot.ShouldNotBeNull().Participants.Single(predicate: row => StringComparer.Ordinal.Equals(
+                x: row.BindingId, y: back.BindingId)).Slot.ShouldBe(expected: 2);
+        Things(session: session, survivor: "survivor-02").ShouldContain(expected: "IT-10 2");
+        session.Intents.ContainsKey(key: binding).ShouldBeFalse();
+    }
+
+    /// <summary>
+    /// The computer of the host stood still for 3 s, so every guest looks silent. The first message of the newcomer
+    /// arrives before a sign of life of the player who is there: in the same update, behind 64 others, or one update
+    /// later. The newcomer reads that the profile is connected, and the player keeps survivor, things and movement.
+    /// </summary>
+    [Theory]
+    [InlineData("same")]
+    [InlineData("many")]
+    [InlineData("later")]
+    public void Return_AfterAStallOfTheHost_LeavesTheLivingPlayer(string arrival)
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        FoundationCoordinator old = room.Join(sender: 2);
+        FoundationSession session = Walking(room: room, sender: 2, old: old);
+        string state = Held(session: session, binding: old.BindingId);
+        room.Time += 3000;
+        FoundationCoordinator back = room.Knock(sender: 5, player: "guest2");
+        back.Update(elapsedMilliseconds: 0);
+        Deliver(room: room, sender: 5);
+        for (int other = 0; arrival is "many" && other < 64; other++)
+        {
+            room.HostPort.Enqueue(sender: 9, envelope: new FoundationEnvelope(kind: "ping", sessionId: "none"));
+        }
+
+        if (arrival is "later")
+        {
+            room.Host.Update(elapsedMilliseconds: 0);
+        }
+
+        old.Update(elapsedMilliseconds: 500);
+        Deliver(room: room, sender: 2);
+        for (int update = 0; update < 3; update++)
+        {
+            room.Host.Update(elapsedMilliseconds: 0);
+        }
+
+        room.Send(sender: 5, guest: back);
+        back.End.Reason.ShouldBe(expected: SessionReason.Connected);
+        Held(session: session, binding: old.BindingId).ShouldBe(expected: state);
+    }
+
+    /// <summary>In a full session of four the way back works too, and the other three keep their survivors.</summary>
+    [Fact]
+    public void Return_FullSession_ReplacesOnlyTheOwnConnection()
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        foreach (int sender in new[] { 2, 3, 4 })
+        {
+            _ = room.Join(sender: sender);
+        }
+
+        FoundationSession session = room.Host.Session.ShouldNotBeNull();
+        ControlLease[] others = [.. session.Population.Leases.Where(
+                predicate: lease => lease.PlayerId is not "guest3")];
+        others.Length.ShouldBe(expected: 3);
+        room.Time += 2001;
+        FoundationCoordinator back = room.Knock(sender: 5, player: "guest3");
+        room.Exchange(sender: 5, guest: back);
+        CheckBack(room: room, back: back, sender: 5, survivor: "survivor-03", kind: EntryKind.Returned);
+        session.Population.Leases.Where(predicate: lease => lease.PlayerId is not "guest3").ShouldBe(expected: others);
+        session.Population.Leases.Length.ShouldBe(expected: 4);
+    }
+
+    /// <summary>
+    /// The survivor of the silent player is dead, or the old connection reaches the limit for a loss before the new one
+    /// is judged. Then the rules for a player who was away hold.
+    /// </summary>
+    [Theory]
+    [InlineData("dead", "survivor-03", EntryKind.AssignedDead)]
+    [InlineData("lost", "survivor-02", EntryKind.Returned)]
+    public void Return_NothingToKeep_FollowsTheRulesForAnAbsence(string scene, string survivor, EntryKind kind)
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        _ = room.Join(sender: 2);
+        FoundationSession session = room.Host.Session.ShouldNotBeNull();
+        if (scene is "dead")
+        {
+            CampDefeatTests.Slay(session: session, victims: "survivor-02");
+        }
+
+        room.Time += scene is "dead" ? 2001 : 10_000;
+        FoundationCoordinator back = room.Knock(sender: 5, player: "guest2");
+        room.Exchange(sender: 5, guest: back);
+        session.Snapshot.Participants.Length.ShouldBe(expected: scene is "dead" ? 2 : 1);
+        CheckBack(room: room, back: back, sender: 5, survivor: survivor, kind: kind);
+        session.Snapshot.Participants.Length.ShouldBe(expected: 2);
+    }
+
+    /// <summary>
+    /// A new connection can get the number of the old one. Its player keeps the survivor too, whether its first message
+    /// comes at once or later, and it reads nothing that was meant for the old connection.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Return_SameSenderOtherConnection_KeepsTheSurvivor(bool atOnce)
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        string old = room.Join(sender: 2).BindingId;
+        FoundationSession session = room.Host.Session.ShouldNotBeNull();
+        room.HostPort.PeerGenerations[key: 2] = "second";
+        room.HostPort.Sent.Clear();
+        room.HostPort.WireSent.Clear();
+        room.Time += 2001;
+        FoundationCoordinator back = room.Knock(sender: 2, player: "guest2");
+        if (!atOnce)
+        {
+            room.Host.Update(elapsedMilliseconds: 20);
+            session.Population.FindLivingControl(bindingId: old).ShouldNotBeNull();
+        }
+
+        room.Exchange(sender: 2, guest: back, elapsed: 20);
+        room.HostPort.Sent.ShouldBeEmpty();
+        CheckBack(room: room, back: back, sender: 2, survivor: "survivor-02", kind: EntryKind.Returned);
+        room.HostPort.Sent[index: 0].Envelope.Kind.ShouldBe(expected: "baseline");
+        room.HostPort.Sent.ShouldAllBe(elementPredicate: packet => packet.Envelope.BindingId != old
+                && (packet.Envelope.Snapshot == null || packet.Envelope.Snapshot.Participants.All(
+                        predicate: row => row.BindingId != old)));
+    }
+
+    /// <summary>
+    /// Another player on the number of the old connection retires it as before. A player who gives up, or whose
+    /// connection is gone, before the host has judged its way back changes nothing.
+    /// </summary>
+    [Fact]
+    public void Return_GivenUpOrSomebodyElse_IsNoReturn()
+    {
+        foreach (bool cancelled in new[] { true, false })
+        {
+            var room = new SurvivorsPublicationTests.Room();
+            FoundationCoordinator old = room.Join(sender: 2);
+            FoundationSession session = Walking(room: room, sender: 2, old: old);
+            string state = Held(session: session, binding: old.BindingId);
+            room.Time += 2001;
+            FoundationCoordinator back = room.Knock(sender: 5, player: "guest2");
+            room.Exchange(sender: 5, guest: back);
+            if (cancelled)
+            {
+                back.RequestClose();
+                Deliver(room: room, sender: 5);
+            }
+            else
+            {
+                room.HostPort.PeerGenerations[key: 5] = "";
+            }
+
+            room.HostPort.Sent.Clear();
+            for (int update = 0; update < 3; update++)
+            {
+                room.Host.Update(elapsedMilliseconds: 0);
+            }
+
+            Held(session: session, binding: old.BindingId).ShouldBe(expected: state);
+            room.HostPort.Sent.ShouldNotContain(elementPredicate: packet => packet.Peer == 5);
+        }
+
+        var other = new SurvivorsPublicationTests.Room();
+        _ = other.Join(sender: 2);
+        other.HostPort.PeerGenerations[key: 2] = "second";
+        FoundationCoordinator stranger = other.Knock(sender: 2, player: "stranger");
+        CheckBack(room: other, back: stranger, sender: 2, survivor: "survivor-02", kind: EntryKind.Assigned);
+        other.Host.Session.ShouldNotBeNull().Snapshot.Participants.Length.ShouldBe(expected: 2);
+    }
+
+    /// <summary>
+    /// A changed client asks for the place of a silent player and at once for one of its own. It gets one place, and
+    /// the first request is forgotten.
+    /// </summary>
+    [Fact]
+    public void Return_TwoRequestsOfOneConnection_GiveOnePlace()
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        FoundationCoordinator old = room.Join(sender: 2);
+        room.Time += 2001;
+        foreach (string player in new[] { "guest2", "other" })
+        {
+            room.HostPort.Enqueue(sender: 5, envelope: new FoundationEnvelope(kind: "hello", playerId: player,
+                    label: "Guest", attemptId: player));
+        }
+
+        for (int update = 0; update < 3; update++)
+        {
+            room.Host.Update(elapsedMilliseconds: 0);
+        }
+
+        room.Host.Link.Peers[key: 5].PlayerId.ShouldBe(expected: "other");
+        room.Host.Link.Peers[key: 2].BindingId.ShouldBe(expected: old.BindingId);
+    }
+
+    /// <summary>Nobody gets in with the profile of the host, however long the host does nothing.</summary>
+    [Fact]
+    public void Return_ProfileOfTheHost_IsAlwaysRefused()
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        room.Time += 60_000;
+        FoundationCoordinator back = room.Knock(sender: 5, player: "host");
+        room.Exchange(sender: 5, guest: back);
+        back.End.Reason.ShouldBe(expected: SessionReason.Connected);
+        room.Host.Snapshot.ShouldNotBeNull().Participants.ShouldHaveSingleItem();
+    }
+
+    /// <summary>
+    /// A guest builds its world for more than two seconds before it is ready. Its signs of life count, so nobody
+    /// replaces it. Without them its place is taken, and they do not make the time to join longer.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Return_GuestThatStillLoads_IsNotSilentWhileItPings(bool pings)
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        FoundationCoordinator old = room.Knock(sender: 2);
+        room.Exchange(sender: 2, guest: old);
+        room.GuestPort(sender: 2).Sent.Last().Envelope.Kind.ShouldBe(expected: "ack");
+        room.GuestPort(sender: 2).WireSent.Clear();
+        room.Time += 2000;
+        if (pings)
+        {
+            old.Update(elapsedMilliseconds: 500);
+            room.GuestPort(sender: 2).Sent.Last().Envelope.Kind.ShouldBe(expected: "ping");
+            Deliver(room: room, sender: 2);
+            room.Host.Update(elapsedMilliseconds: 0);
+        }
+
+        room.Time += 1;
+        FoundationCoordinator back = room.Knock(sender: 5, player: "guest2");
+        for (int update = 0; update < 3; update++)
+        {
+            room.Exchange(sender: 5, guest: back);
+        }
+
+        (back.End.Reason, back.Ready).ShouldBe(expected: pings ? (SessionReason.Connected, false)
+                : (SessionReason.None, true));
+        if (pings)
+        {
+            room.Time = 29_999;
+            room.Host.Update(elapsedMilliseconds: 0);
+            room.Host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 2);
+            room.Time = 30_000;
+            room.Host.Update(elapsedMilliseconds: 0);
+            room.Host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
+        }
+    }
+
+    /// <summary>
     /// A first message with an unknown word for the entry, or with a name of the run that is empty or too long, is an
     /// invalid message. So is another kind of message with one of the two.
     /// </summary>
@@ -358,6 +716,52 @@ public sealed class SessionReturnTests
     {
         return (SurvivorsMeleeTests.Survivor(session: session, id: "survivor-02").PositionSubunitsExact,
                 CampRolesTests.Root(session: session).Camp.People.ActivityOf(survivorId: "survivor-02"));
+    }
+
+    /// <summary>Gives a guest two rations and lets it hold the key for right.</summary>
+    private static FoundationSession Walking(SurvivorsPublicationTests.Room room, int sender, FoundationCoordinator old)
+    {
+        FoundationSession session = room.Host.Session.ShouldNotBeNull();
+        Feed(session: session, survivor: Own(guest: old));
+        (string survivor, long generation, _) = room.Host.ReadBoundRunControl(sender: sender).ShouldNotBeNull();
+        room.Host.DispatchBoundRunAction(sender: sender, key: (survivor, generation, 1), kind: "move",
+                request: JsonSerializer.SerializeToElement(value: new { Direction = 1, Sprint = false, Jump = false }))
+                .status.ShouldBe(expected: "Accepted");
+        return session;
+    }
+
+    /// <summary>Describes what a present player holds: its survivor, its things and its key.</summary>
+    private static string Held(FoundationSession session, string binding)
+    {
+        ControlLease lease = session.Population.FindLivingControl(bindingId: binding).ShouldNotBeNull();
+        (long generation, FoundationHeldIntent intent) = session.Intents[key: binding];
+        intent.Direction.ShouldBe(expected: 1);
+        return FormattableString.Invariant(formattable:
+                $"{lease.SurvivorId} {lease.Generation} {generation} {intent.Sequence}\n")
+                + Things(session: session, survivor: lease.SurvivorId);
+    }
+
+    /// <summary>Puts what a guest has sent into the queue of the host.</summary>
+    private static void Deliver(SurvivorsPublicationTests.Room room, int sender)
+    {
+        room.GuestPort(sender: sender).WireSent.ForEach(action: packet => room.HostPort.Raw(sender: sender,
+                payload: packet.Payload));
+        room.GuestPort(sender: sender).WireSent.Clear();
+    }
+
+    /// <summary>Lets a returning player finish its way in, and checks what it got.</summary>
+    private static void CheckBack(SurvivorsPublicationTests.Room room, FoundationCoordinator back, int sender,
+            string survivor, EntryKind kind)
+    {
+        for (int pulse = 0; pulse < 3; pulse++)
+        {
+            room.Exchange(sender: sender, guest: back);
+        }
+
+        back.Ready.ShouldBeTrue();
+        (Own(guest: back), back.Entry).ShouldBe(expected: (survivor, kind));
+        room.Host.Session.ShouldNotBeNull().Population.FindLivingControl(bindingId: back.BindingId).ShouldNotBeNull()
+                .SurvivorId.ShouldBe(expected: survivor);
     }
 
     private static string Repeat(string text, int count)

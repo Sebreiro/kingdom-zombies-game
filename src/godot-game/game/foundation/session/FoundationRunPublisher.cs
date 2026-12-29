@@ -24,7 +24,8 @@ internal sealed class FoundationRunPublisher
 
     /// <summary>
     /// Sends the public state to every guest. Without a guest it does nothing: the state of each guest starts with its
-    /// own baseline, so a guest that joins later misses nothing.
+    /// own baseline, so a guest that joins later misses nothing. A guest whose connection is gone gets nothing, because
+    /// its number can belong to a new connection.
     /// </summary>
     internal void BroadcastState()
     {
@@ -35,7 +36,10 @@ internal sealed class FoundationRunPublisher
 
         foreach ((int sender, FoundationPeerBinding peer) in Link.Peers)
         {
-            SendRunState(sender: sender, peer: peer);
+            if (Link.Attached(sender: sender, peer: peer))
+            {
+                SendRunState(sender: sender, peer: peer);
+            }
         }
     }
 

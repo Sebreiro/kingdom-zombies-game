@@ -41,9 +41,14 @@ public sealed class FoundationLanLifecycleTests
         ProofProtocol.Record(id: "core.lifecycle", diagnostic: "30000_10000_TRIPLETS_RESPONSE_FIRST_LIFETIME_FENCES");
     }
 
-    /// <summary>Provider loss has no replacement identity and uses the configured response deadline.</summary>
-    [Fact]
-    public void Lifetime_ProviderDisconnect_PreservesExactResponseDeadline()
+    /// <summary>
+    /// A lost connection uses the configured response deadline. The same holds when its number belongs to a new
+    /// connection that has not said anything yet: the survivor waits for its player and stands still.
+    /// </summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("second")]
+    public void Lifetime_ProviderDisconnect_PreservesExactResponseDeadline(string connection)
     {
         (FoundationCoordinator host, FoundationHarnessConnection port, FoundationEnvelope baseline,
                 FoundationScenarioClock clock) = Pending();
@@ -62,7 +67,7 @@ public sealed class FoundationLanLifecycleTests
         host.Update(elapsedMilliseconds: 100);
         long moved = host.Snapshot.ShouldNotBeNull().Participants[1].Actor.PositionSubunits;
         moved.ShouldBe(expected: -7700);
-        port.PeerGenerations[2] = "";
+        port.PeerGenerations[2] = connection;
         clock.Now = 9999;
         host.Update(elapsedMilliseconds: 25);
         host.Snapshot?.Participants.Length.ShouldBe(expected: 2);

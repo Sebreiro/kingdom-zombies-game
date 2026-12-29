@@ -38,23 +38,20 @@ internal sealed class FoundationHostAdmission
     /// </summary>
     internal void ReceiveHost(int sender, FoundationEnvelope envelope)
     {
-        RetireReplacedConnection(sender: sender);
+        RetireReplacedConnection(sender: sender, playerId: envelope.PlayerId);
         if (envelope.Kind is "hello")
         {
             Admit(sender: sender, envelope: envelope);
             return;
         }
 
-        if (envelope.Kind is "cancel" && Link.Peers.TryGetValue(key: sender,
-                value: out FoundationPeerBinding? pending) && !pending.Ready
-                && StringComparer.Ordinal.Equals(x: envelope.AttemptId, y: pending.Baseline.AttemptId)
-                && StringComparer.Ordinal.Equals(x: envelope.PlayerId, y: pending.PlayerId))
+        if (envelope.Kind is "cancel" && Cancel(sender: sender, envelope: envelope))
         {
-            Lifetime.RemovePeer(sender: sender, peer: pending, reason: "cancelled");
             return;
         }
 
         if (!Link.Peers.TryGetValue(key: sender, value: out FoundationPeerBinding? peer)
+                || !Link.Attached(sender: sender, peer: peer)
                 || !StringComparer.Ordinal.Equals(x: envelope.SessionId, y: Session?.Snapshot.SessionId)
                 || !FoundationPeerLink.Bound(envelope: envelope, peer: peer))
         {
@@ -84,7 +81,7 @@ internal sealed class FoundationHostAdmission
         {
             Lifetime.RemovePeer(sender: sender, peer: peer, reason: "left");
         }
-        else if (envelope.Kind is "ping" && peer.Ready && envelope.Sequence > peer.HeartbeatSequence)
+        else if (envelope.Kind is "ping" && envelope.Sequence > peer.HeartbeatSequence)
         {
             peer.HeartbeatSequence = envelope.Sequence;
             peer.LastResponse = Link.Now();
@@ -108,6 +105,40 @@ internal sealed class FoundationHostAdmission
         Link.RecordEvent(value: "admission-rejected:" + SessionRefusal.Code(reason: reason));
     }
 
+    /// <summary>
+    /// Judges the players who came back while their old connection was silent. The coordinator calls it when it has
+    /// read everything that has arrived, because after a standstill of this computer every guest looks silent. A
+    /// broken message is not counted, so the first call after the first message of a player only marks it, and the next
+    /// one decides.
+    /// </summary>
+    internal void SettleReturns()
+    {
+        foreach ((int sender, (FoundationEnvelope hello, string generation, bool seen)) in _returns.ToArray())
+        {
+            if (Session is null || !StringComparer.Ordinal.Equals(x: generation,
+                    y: Link.Connection?.PeerGeneration(peer: sender)))
+            {
+                _returns.Remove(key: sender);
+            }
+            else if (!seen)
+            {
+                _returns[key: sender] = (hello, generation, true);
+            }
+            else
+            {
+                _returns.Remove(key: sender);
+                if (SilentPeer(playerId: hello.PlayerId) is { } old)
+                {
+                    TakeOver(sender: sender, hello: hello, old: old);
+                }
+                else
+                {
+                    Admit(sender: sender, envelope: hello);
+                }
+            }
+        }
+    }
+
     internal void ExpireAdmissions(long now)
     {
         foreach ((int sender, FoundationAdmissionHistory history) in _admissions.ToArray())
@@ -127,20 +158,46 @@ internal sealed class FoundationHostAdmission
 
     private readonly FoundationCoordinator _owner;
     private readonly Dictionary<int, FoundationAdmissionHistory> _admissions = [];
+
+    /// <summary>The players who came back over a silent connection, at most one for each sender.</summary>
+    private readonly Dictionary<int, (FoundationEnvelope hello, string generation, bool seen)> _returns = [];
     private FoundationSession? Session => _owner.Session;
     private FoundationPeerLink Link => _owner.Link;
     private FoundationRunRouter Router => _owner.Router;
     private FoundationRunPublisher Publisher => _owner.Publisher;
     private FoundationConnectionLifetime Lifetime => _owner.Lifetime;
 
-    private void RetireReplacedConnection(int sender)
+    /// <summary>
+    /// Removes a guest whose number went to the connection of another player. The same player keeps its survivor, and
+    /// the rules for a silent connection decide.
+    /// </summary>
+    private void RetireReplacedConnection(int sender, string playerId)
     {
         if (Link.Peers.TryGetValue(key: sender, value: out FoundationPeerBinding? obsolete)
-                && !StringComparer.Ordinal.Equals(x: obsolete.ConnectionGeneration,
-                        y: Link.Connection?.PeerGeneration(peer: sender)))
+                && !Link.Attached(sender: sender, peer: obsolete)
+                && !StringComparer.Ordinal.Equals(x: obsolete.PlayerId, y: playerId))
         {
             Lifetime.RemovePeer(sender: sender, peer: obsolete, reason: "connection-replaced");
         }
+    }
+
+    /// <summary>Forgets a player who gives up its attempt. False means that there was none to forget.</summary>
+    private bool Cancel(int sender, FoundationEnvelope envelope)
+    {
+        if (_returns.Remove(key: sender))
+        {
+            return true;
+        }
+
+        if (!Link.Peers.TryGetValue(key: sender, value: out FoundationPeerBinding? pending) || pending.Ready
+                || !StringComparer.Ordinal.Equals(x: envelope.AttemptId, y: pending.Baseline.AttemptId)
+                || !StringComparer.Ordinal.Equals(x: envelope.PlayerId, y: pending.PlayerId))
+        {
+            return false;
+        }
+
+        Lifetime.RemovePeer(sender: sender, peer: pending, reason: "cancelled");
+        return true;
     }
 
     private void Admit(int sender, FoundationEnvelope envelope)
@@ -150,7 +207,8 @@ internal sealed class FoundationHostAdmission
             return;
         }
 
-        if (Link.Peers.TryGetValue(key: sender, value: out FoundationPeerBinding? previous))
+        if (Link.Peers.TryGetValue(key: sender, value: out FoundationPeerBinding? previous)
+                && Link.Attached(sender: sender, peer: previous))
         {
             if (StringComparer.Ordinal.Equals(x: previous.PlayerId, y: envelope.PlayerId)
                     && StringComparer.Ordinal.Equals(x: previous.Baseline.AttemptId, y: envelope.AttemptId))
@@ -189,11 +247,60 @@ internal sealed class FoundationHostAdmission
         if (Session.Snapshot.Participants.Any(predicate: p => StringComparer.Ordinal.Equals(
                 x: p.Actor.PlayerId, y: envelope.PlayerId)))
         {
-            Refuse(sender: sender, hello: envelope, reason: SessionReason.Connected);
+            if (SilentPeer(playerId: envelope.PlayerId) is null)
+            {
+                Refuse(sender: sender, hello: envelope, reason: SessionReason.Connected);
+            }
+            else if (!_returns.TryGetValue(key: sender, value: out (FoundationEnvelope hello, string generation,
+                    bool seen) kept) || !StringComparer.Ordinal.Equals(x: kept.generation, y: history.Generation)
+                    || !StringComparer.Ordinal.Equals(x: kept.hello.AttemptId, y: envelope.AttemptId))
+            {
+                _returns[key: sender] = (envelope, history.Generation, false);
+            }
+
             return;
         }
 
         Reserve(sender: sender, envelope: envelope);
+    }
+
+    /// <summary>
+    /// Finds the connection of a player that has been silent for longer than the limit. A player whose connection still
+    /// answers, and the host itself, have none.
+    /// </summary>
+    private (int sender, FoundationPeerBinding peer)? SilentPeer(string playerId)
+    {
+        foreach ((int sender, FoundationPeerBinding peer) in Link.Peers)
+        {
+            if (StringComparer.Ordinal.Equals(x: peer.PlayerId, y: playerId)
+                    && Link.Now() - peer.LastResponse > FoundationConnectionLifetime.SilentMilliseconds)
+            {
+                return (sender, peer);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Puts a player in the place of its own silent connection. The survivor moves first, so it is free at no moment.
+    /// Only when there is none to move does the player come in like one who was away.
+    /// </summary>
+    private void TakeOver(int sender, FoundationEnvelope hello, (int sender, FoundationPeerBinding peer) old)
+    {
+        string binding = Guid.NewGuid().ToString(format: "N");
+        string actor = Guid.NewGuid().ToString(format: "N");
+        bool moved = Session is { } session && SessionEntry.Replace(session: session, oldBindingId: old.peer.BindingId,
+                bindingId: binding, actorId: actor, label: hello.Label);
+        Lifetime.RemovePeer(sender: old.sender, peer: old.peer, reason: "connection-replaced");
+        if (moved)
+        {
+            Offer(sender: sender, hello: hello, binding: binding, actor: actor);
+        }
+        else
+        {
+            Reserve(sender: sender, envelope: hello);
+        }
     }
 
     private void Reserve(int sender, FoundationEnvelope envelope)
@@ -208,15 +315,23 @@ internal sealed class FoundationHostAdmission
             return;
         }
 
+        Offer(sender: sender, hello: envelope, binding: binding, actor: actor);
+    }
+
+    /// <summary>Gives a guest that has its place in the run the first message about it.</summary>
+    private void Offer(int sender, FoundationEnvelope hello, string binding, string actor)
+    {
+        _returns.Remove(key: sender);
         FoundationSnapshot state = Publisher.HostPublication();
         var baseline = new FoundationEnvelope(kind: "baseline", sessionId: state.SessionId,
-                playerId: envelope.PlayerId, actorId: actor, bindingId: binding, revision: state.Revision,
-                snapshot: state, attemptId: envelope.AttemptId, sessionName: JoinedState.Shorten(name: SessionName),
-                entry: JoinedState.Word(entry: SessionEntry.Of(session: Session, bindingId: binding)));
-        Link.Peers.Add(key: sender, value: new FoundationPeerBinding(bindingId: binding, playerId: envelope.PlayerId,
+                playerId: hello.PlayerId, actorId: actor, bindingId: binding, revision: state.Revision,
+                snapshot: state, attemptId: hello.AttemptId, sessionName: JoinedState.Shorten(name: SessionName),
+                entry: JoinedState.Word(entry: Session is { } session
+                        ? SessionEntry.Of(session: session, bindingId: binding) : null));
+        Link.Peers.Add(key: sender, value: new FoundationPeerBinding(bindingId: binding, playerId: hello.PlayerId,
                 actorId: actor, baselineRevision: state.Revision, baseline: baseline, startedAt: Link.Now(),
                 connectionGeneration: Link.Connection?.PeerGeneration(peer: sender) ?? ""));
-        AdmissionHistory(sender: sender).Outcomes.Add(key: envelope.AttemptId, value: baseline);
+        AdmissionHistory(sender: sender).Outcomes.Add(key: hello.AttemptId, value: baseline);
         Link.Send(peer: sender, envelope: baseline);
         Link.RecordEvent(value: "baseline-offered:" + binding);
     }

@@ -63,8 +63,17 @@ internal sealed class FoundationPeerLink
     internal FoundationPeerBinding? CurrentReadyPeer(int sender)
     {
         return _peers.TryGetValue(key: sender, value: out FoundationPeerBinding? peer) && peer.Ready
-                && peer.ConnectionGeneration.Length > 0 && StringComparer.Ordinal.Equals(
-                        x: peer.ConnectionGeneration, y: _connection?.PeerGeneration(peer: sender)) ? peer : null;
+                && Attached(sender: sender, peer: peer) ? peer : null;
+    }
+
+    /// <summary>
+    /// Gets whether the connection of a guest is still the one it joined with. A new connection can get the number of
+    /// an old one.
+    /// </summary>
+    internal bool Attached(int sender, FoundationPeerBinding peer)
+    {
+        return peer.ConnectionGeneration.Length > 0 && StringComparer.Ordinal.Equals(x: peer.ConnectionGeneration,
+                y: _connection?.PeerGeneration(peer: sender));
     }
 
     internal static bool Bound(FoundationEnvelope envelope, FoundationPeerBinding peer)

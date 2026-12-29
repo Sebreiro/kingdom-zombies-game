@@ -286,6 +286,8 @@ internal sealed class FoundationCoordinator
                         keyComparer: StringComparer.Ordinal), feedback: Requests.RunReceipt);
     }
 
+    /// <summary>The most messages of one update. With fewer everything that has arrived is read.</summary>
+    private const int MostPackets = 64;
     private readonly FoundationPeerLink _link;
     private readonly FoundationRunRequests _requests;
     private readonly FoundationRunRouter _router;
@@ -305,7 +307,8 @@ internal sealed class FoundationCoordinator
     private void Receive()
     {
         long lifetime = Lifetime.Epoch;
-        foreach (ConnectionPacket packet in Link.Connection?.Poll(maximumPackets: 64) ?? [])
+        IReadOnlyList<ConnectionPacket> packets = Link.Connection?.Poll(maximumPackets: MostPackets) ?? [];
+        foreach (ConnectionPacket packet in packets)
         {
             if (!_active || lifetime != Lifetime.Epoch
                     || !StringComparer.Ordinal.Equals(x: packet.Generation, y: Link.Generation)
@@ -341,6 +344,11 @@ internal sealed class FoundationCoordinator
                 Link.RejectedPackets++;
                 Link.RecordEvent(value: "packet-rejected:invalid");
             }
+        }
+
+        if (packets.Count < MostPackets)
+        {
+            Admission.SettleReturns();
         }
 
         Router.FinishRespawnPoll();

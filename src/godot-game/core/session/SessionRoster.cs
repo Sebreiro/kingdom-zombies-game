@@ -54,18 +54,55 @@ internal sealed class SessionRoster
                 return false;
             }
 
-            RunSurvivor survivor = population.ForLease(lease: population.Leases[^1]);
-            var actor = new FoundationActorState(sessionId: sessionId, playerId: playerId, actorId: actorId,
-                    positionSubunits: survivor.PositionSubunits, facing: survivor.Facing, elapsedMilliseconds: 0);
-            var participant = new FoundationParticipantState(bindingId: bindingId, label: label, slot: slot,
-                    ready: false, actor: actor);
+            ControlLease lease = population.Leases[^1];
+            FoundationParticipantState participant = Seat(lease: lease, survivor: population.ForLease(lease: lease),
+                    actorId: actorId, label: label);
             if (!_owner.Revisions.TryPublish(participants: current.Snapshot.Participants.Add(item: participant),
                     population: population))
             {
                 return false;
             }
 
-            _entries[key: bindingId] = Judge(population: current.Population, known: known, given: survivor.Id);
+            _entries[key: bindingId] = Judge(population: current.Population, known: known, given: lease.SurvivorId);
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Moves the survivor of a silent player to its new connection, see <see cref="SessionEntry.Replace"/>. The lease
+    /// has no gap, so nothing else ends what the old connection held: the bag closes and the bow goes down here.
+    /// </summary>
+    internal bool Replace(string oldBindingId, string bindingId, string actorId, string label)
+    {
+        lock (Gate)
+        {
+            RunPublication current = Publication;
+            FoundationParticipantState? old = Find(snapshot: current.Snapshot, bindingId: oldBindingId);
+            ControlLease? held = current.Population.FindLivingControl(bindingId: oldBindingId);
+            if (!Active || current.Campaign.Ended || old is null || held is null || oldBindingId is "local")
+            {
+                return false;
+            }
+
+            RunSurvivor survivor = current.Population.ForLease(lease: held);
+            RunSurvivor calm = RunPosture.WithBag(survivor: survivor, open: false, now: current.ElapsedMilliseconds)
+                    with
+            { Draw = null };
+            RunPopulation? population = current.Population.Release(bindingId: oldBindingId)
+                    .Replace(previous: survivor, current: calm).Reserve(sessionId: current.Snapshot.SessionId,
+                            playerId: old.Actor.PlayerId, bindingId: bindingId, slot: old.Slot,
+                            survivorId: survivor.Id);
+            if (population?.Leases[^1] is not { } lease
+                    || !StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: survivor.Id)
+                    || !_owner.Revisions.TryPublish(participants: current.Snapshot.Participants.Replace(oldValue: old,
+                            newValue: Seat(lease: lease, survivor: calm, actorId: actorId, label: label)),
+                            population: population))
+            {
+                return false;
+            }
+
+            Forget(bindingId: oldBindingId);
+            _entries[key: bindingId] = EntryKind.Returned;
             return true;
         }
     }
@@ -233,6 +270,16 @@ internal sealed class SessionRoster
             ref _owner.RespawnReceipts;
     private RunPublication Publication => _owner.Publication;
     private bool Active { get => _owner.Active; set => _owner.Active = value; }
+
+    /// <summary>Gives the place of a player that has just come in. It stands where its survivor stands.</summary>
+    private static FoundationParticipantState Seat(ControlLease lease, RunSurvivor survivor, string actorId,
+            string label)
+    {
+        return new FoundationParticipantState(bindingId: lease.BindingId, label: label, slot: lease.Slot, ready: false,
+                actor: new FoundationActorState(sessionId: lease.SessionId, playerId: lease.PlayerId, actorId: actorId,
+                        positionSubunits: survivor.PositionSubunits, facing: survivor.Facing,
+                        elapsedMilliseconds: 0));
+    }
 
     /// <summary>
     /// Compares the survivor that a player gets with the one that the run remembers for it. A survivor that is no
