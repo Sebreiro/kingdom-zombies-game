@@ -134,7 +134,17 @@ internal sealed class LoadModel
         KeepFocus();
     }
 
-    /// <summary>Shows why the selected save was not loaded. A file that is gone only leaves the list.</summary>
+    /// <summary>Takes presses again after a load that opened no run. The focus stays on the pressed button.</summary>
+    internal void Release()
+    {
+        _waits = false;
+        KeepFocus();
+    }
+
+    /// <summary>
+    /// Shows why the selected save was not loaded. The same save can fail again, so the list gets the focus. A file
+    /// that is gone only leaves the list.
+    /// </summary>
     internal void Refuse(SaveReason reason)
     {
         if (Save is not { } save)
@@ -142,9 +152,9 @@ internal sealed class LoadModel
             return;
         }
 
+        Focus = LoadFocus.Saves;
         if (reason is SaveReason.Gone)
         {
-            Focus = LoadFocus.Saves;
             Deleted(entry: save, reason: reason);
             return;
         }

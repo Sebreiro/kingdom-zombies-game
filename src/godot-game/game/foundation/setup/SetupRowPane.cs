@@ -11,51 +11,58 @@ namespace KingdomZombies.Foundation.Setup;
 /// </summary>
 internal sealed class SetupRowPane
 {
-    /// <summary>
-    /// <paramref name="type"/> gets each change of the field, and <paramref name="look"/> is called when the field
-    /// gets the focus.
-    /// </summary>
-    internal SetupRowPane(VBoxContainer parent, string name, string label, string unit, FoundationCampCopy copy,
-            MainThreadGateway gateway, Action<string> type, Action look)
+    /// <summary><paramref name="hold"/> gets the press of a step button, up or down, or null at its end.</summary>
+    internal SetupRowPane(VBoxContainer parent, string name, (string label, string unit) texts,
+            FoundationCampCopy copy, MainThreadGateway gateway, Action<bool?> hold)
     {
         gateway.RequireThread();
         _gateway = gateway;
         _row = Row(parent: parent, name: name, gateway: gateway);
-        AddText(name: "Label", text: label, size: 20, width: 224);
-        Lower = AddStep(name: "Minus", copy: copy, label: label);
-        Field = new LineEdit
-        {
-            Name = "Field",
-            Alignment = HorizontalAlignment.Right,
-            MaxLength = 8,
-            SelectAllOnFocus = true,
-            KeepEditingOnTextSubmit = true,
-            ContextMenuEnabled = false,
-        };
-        Field.AddThemeFontSizeOverride(name: "font_size", fontSize: 20);
-        Field.TextChanged += text => type(obj: text);
-        Field.FocusEntered += look;
-        Place(control: Field, width: 104, height: Button);
-        Raise = AddStep(name: "Plus", copy: copy, label: label);
-        AddText(name: "Unit", text: unit, size: 16, width: 48);
+        AddText(name: "Label", size: 20, width: 224).Text = texts.label;
+        _lower = AddStep(name: "Minus", copy: copy, label: texts.label, hold: hold);
+        Field = AddField();
+        _value = AddText(name: "Value", size: 20, width: Button + 8 + FieldWidth);
+        _value.HorizontalAlignment = HorizontalAlignment.Right;
+        _raise = AddStep(name: "Plus", copy: copy, label: texts.label, hold: hold);
+        _gap = AddText(name: "Gap", size: 20, width: Button);
+        AddText(name: "Unit", size: 16, width: 48).Text = texts.unit;
+        var lines = new VBoxContainer { Name = "Lines" };
+        lines.AddThemeConstantOverride(name: "separation", constant: 0);
+        Place(control: lines, width: RangeWidth, height: 0);
+        _range = StartLook.Text(name: "Range", size: 16, gateway: gateway, color: StylePalette.StartQuiet);
+        _changed = StartLook.Text(name: "Changed", size: 16, gateway: gateway, color: StylePalette.StartAccent);
+        lines.AddChild(node: _range);
+        lines.AddChild(node: _changed);
     }
 
     /// <summary>Gets the field of the value.</summary>
     internal LineEdit Field { get; }
 
-    /// <summary>Gets the button for one step down.</summary>
-    internal Button Lower { get; }
-
-    /// <summary>Gets the button for one step up.</summary>
-    internal Button Raise { get; }
-
-    /// <summary>Writes the row. A text that the player types stays under the caret.</summary>
-    internal void Show(SetupRow row, bool enabled)
+    /// <summary>
+    /// Writes the row. A text that the player types stays under the caret. Locked, the value is a plain text at the
+    /// same place.
+    /// </summary>
+    internal void Show(SetupRow row, bool locked)
     {
         _gateway.RequireThread();
-        Field.Editable = enabled;
-        Lower.Disabled = true;
-        Raise.Disabled = true;
+        Field.Visible = !locked;
+        _lower.Visible = !locked;
+        _raise.Visible = !locked;
+        _value.Visible = locked;
+        _gap.Visible = locked;
+        _value.Text = row.Text;
+        _range.Text = row.Range;
+        _changed.Text = row.Changed;
+        _changed.Visible = row.Changed.Length > 0;
+        Field.Editable = row.Enabled;
+        _lower.Disabled = !row.Lower;
+        _raise.Disabled = !row.Raise;
+        if (row.Wrong != _wrong)
+        {
+            _wrong = row.Wrong;
+            StartLook.Mark(field: Field, wrong: _wrong, gateway: _gateway);
+        }
+
         if (!StringComparer.Ordinal.Equals(x: Field.Text, y: row.Text))
         {
             int caret = Field.CaretColumn;
@@ -66,8 +73,17 @@ internal sealed class SetupRowPane
 
     private const int Height = 56;
     private const int Button = 48;
+    private const int FieldWidth = 104;
+    private const int RangeWidth = 208;
     private readonly MainThreadGateway _gateway;
     private readonly HBoxContainer _row;
+    private readonly Button _lower;
+    private readonly Button _raise;
+    private readonly Label _value;
+    private readonly Label _gap;
+    private readonly Label _range;
+    private readonly Label _changed;
+    private bool _wrong;
 
     private static HBoxContainer Row(VBoxContainer parent, string name, MainThreadGateway gateway)
     {
@@ -86,19 +102,37 @@ internal sealed class SetupRowPane
         _row.AddChild(node: control);
     }
 
-    private void AddText(string name, string text, int size, int width)
+    private LineEdit AddField()
+    {
+        _gateway.RequireThread();
+        var field = new LineEdit
+        {
+            Name = "Field",
+            Alignment = HorizontalAlignment.Right,
+            MaxLength = 8,
+            SelectAllOnFocus = true,
+            KeepEditingOnTextSubmit = true,
+            ContextMenuEnabled = false,
+        };
+        field.AddThemeFontSizeOverride(name: "font_size", fontSize: 20);
+        Place(control: field, width: FieldWidth, height: Button);
+        return field;
+    }
+
+    private Label AddText(string name, int size, int width)
     {
         _gateway.RequireThread();
         Label label = StartLook.Text(name: name, size: size, gateway: _gateway);
-        label.Text = text;
         Place(control: label, width: width, height: 0);
+        return label;
     }
 
     /// <summary>Adds a button with only a sign on it. A screen reader says what it does.</summary>
-    private Button AddStep(string name, FoundationCampCopy copy, string label)
+    private Button AddStep(string name, FoundationCampCopy copy, string label, Action<bool?> hold)
     {
         _gateway.RequireThread();
-        string id = name is "Plus" ? "run-settings.increase" : "run-settings.decrease";
+        bool up = name is "Plus";
+        string id = up ? "run-settings.increase" : "run-settings.decrease";
         var button = new Button
         {
             Name = name,
@@ -107,6 +141,8 @@ internal sealed class SetupRowPane
             AccessibilityName = copy.Format(id: id + "-name", arguments:
                     [CampCopyArgument.Label(name: "name", value: label)]),
         };
+        button.ButtonDown += () => hold(obj: up);
+        button.ButtonUp += () => hold(obj: null);
         Place(control: button, width: Button, height: Button);
         return button;
     }

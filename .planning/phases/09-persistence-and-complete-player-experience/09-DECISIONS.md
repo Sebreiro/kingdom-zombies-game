@@ -448,3 +448,14 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** leave such a range out of the test; give the page more columns; use the form `follows` that the campaign tables already have
 - **Chosen:** The lowest number is 0 when 0 loads, and the text `follows` names the gap. A range that depends on another field may be inside the measured one, has a `follows` text, and names that field in its relationships. The test checks both.
 - **Follow-up:** none
+
+## U-53: A loaded host whose network fails stays on the locked form
+
+- Step: 09-11, task 3, the locked form
+- Kind: approval point
+- Question or problem: the plan and UI 16 send every failed start of a loaded run back to the Load screen with "was not loaded: ...". UI 15 and the design page want the network sentence, the values and Start again when a hosted start cannot open its port. For a hosted run that is loaded, both rules apply.
+- Options:
+  1. Always go back to the Load screen. The text then says that the content of the save is wrong, which is false.
+  2. Stay on the locked form with the network sentence. Every other failure goes by the table of the plan.
+- Chosen: option 2. The save is not at fault, no reason of `load.failed` fits a port that is in use, and the player can press Start again at once. The network failure is known by the `ENET_ERROR:` text of the connection service.
+- Follow-up: the recovery line of 09-16 gets the same behaviour, because it opens the same form.

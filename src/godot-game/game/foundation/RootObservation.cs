@@ -83,7 +83,8 @@ internal static class RootObservation
                     startY = root.GetNode<Button>(path: "Menu/Start").GetGlobalRect().GetCenter().Y,
                     quitX = root.GetNode<Button>(path: "Menu/Quit").GetGlobalRect().GetCenter().X,
                     quitY = root.GetNode<Button>(path: "Menu/Quit").GetGlobalRect().GetCenter().Y,
-                    errorVisible = root.GetNode<Control>(path: "Menu/Error").Visible,
+                    errorVisible = root.GetNode<Control>(path: "Menu/Error").Visible
+                            || root.GetNodeOrNull<Control>(path: "Setup/Side/Error")?.IsVisibleInTree() == true,
                     menuVisible = root.GetNode<Control>(path: "Menu").Visible,
                     cameraX = coordinator?.LocalActor is not null
                             && root.GetNodeOrNull<Node2D>(path: "World") is { } world

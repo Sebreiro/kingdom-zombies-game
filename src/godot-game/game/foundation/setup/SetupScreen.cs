@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 using Godot;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Foundation.Camp;
@@ -15,29 +16,29 @@ namespace KingdomZombies.Foundation.Setup;
 /// </summary>
 internal sealed class SetupScreen
 {
-    /// <summary><paramref name="back"/> leaves the screen.</summary>
-    internal SetupScreen(RunTools tools, Action back)
+    internal SetupScreen(RunTools tools, SetupVisit visit)
     {
         tools.Gateway.RequireThread();
         _tools = tools;
         _copy = tools.Scene.Copy;
-        _back = back;
+        _visit = visit;
+        _hold = new SetupHold(step: (row, up) => visit.Model?.Step(row: row, up: up) == true);
         _screen = Cover(tools: tools);
         _title = AddText(name: "Title", size: 32, place: new Rect2(x: 80, y: 24, width: 1120, height: 48));
         Label label = AddText(name: "NameLabel", size: 16, place: new Rect2(x: 80, y: 80, width: 736, height: 24));
         label.Text = _copy.Text(id: "run-settings.name");
         _name = AddName();
+        _fixed = AddText(name: "NameText", size: 20, place: new Rect2(x: 80, y: 104, width: 736, height: 48));
+        _fixed.VerticalAlignment = VerticalAlignment.Center;
         _hosted = AddText(name: "Hosted", size: 16, place: new Rect2(x: 832, y: 104, width: 368, height: 48));
         _hosted.Text = _copy.Text(id: "run-settings.hosted");
         AddRows();
+        (_error, _help) = AddSide();
         AddButton(target: SetupFocus.Start, text: "run-settings.start", left: 80, width: 240);
         AddButton(target: SetupFocus.Reset, text: "run-settings.reset", left: 336, width: 240);
         AddButton(target: SetupFocus.Back, text: "run-settings.back", left: 1056, width: 144);
         StartLook.Fill(button: _buttons[SetupFocus.Start], gateway: tools.Gateway);
     }
-
-    /// <summary>Gets or sets what the screen shows. Without a model it is hidden.</summary>
-    internal SetupModel? Model { get; set; }
 
     /// <summary>
     /// Uses a key while the screen shows. What a field needs for its text goes on to the field, and the mouse goes on
@@ -46,15 +47,14 @@ internal sealed class SetupScreen
     internal bool Route(InputEvent input)
     {
         _tools.Gateway.RequireThread();
-        if (Model is not { } model || input is not InputEventKey key)
+        if (_visit.Model is not { } model || input is not InputEventKey key)
         {
             return false;
         }
 
         RunMenuKey? command = FoundationRunMenu.Command(key: key);
-        bool field = model.Focus is not (SetupFocus.Start or SetupFocus.Reset or SetupFocus.Back);
-        if (field && (key.Keycode is Key.Space || command is null or RunMenuKey.Clear or RunMenuKey.Lower
-                or RunMenuKey.Raise))
+        if (IsField(target: model.Focus) && (key.Keycode is Key.Space
+                || command is null or RunMenuKey.Clear or RunMenuKey.Lower or RunMenuKey.Raise))
         {
             return false;
         }
@@ -67,7 +67,7 @@ internal sealed class SetupScreen
         if (key.Pressed && command is { } used && (key.Echo ? used is not (RunMenuKey.Accept or RunMenuKey.Escape)
                 : _tools.Input.FreshPress) && model.Press(key: used))
         {
-            _back();
+            _visit.Back();
         }
 
         return true;
@@ -77,51 +77,59 @@ internal sealed class SetupScreen
     internal void Show()
     {
         _tools.Gateway.RequireThread();
-        _screen.Visible = Model is not null;
-        if (Model is not { } model)
+        _screen.Visible = _visit.Model is not null;
+        if (_visit.Model is not { } model)
         {
+            _hold.Release();
             return;
         }
 
-        _title.Text = _copy.Text(id: model.Hosted ? "run-settings.title.new-hosted" : "run-settings.title.new-solo");
+        _hold.Tick(now: checked((long)Time.GetTicksMsec()));
+        _title.Text = _copy.Text(id: model.Title);
         _hosted.Visible = model.Hosted;
-        _name.Editable = !model.Starting;
-        if (!StringComparer.Ordinal.Equals(x: _name.Text, y: model.Form.Name))
-        {
-            _name.Text = model.Form.Name;
-        }
-
+        ShowName(model: model);
         foreach (SetupRow row in model.Rows)
         {
-            _rows[row.Setting].Show(row: row, enabled: !model.Starting);
+            _rows[row.Setting].Show(row: row, locked: model.Locked);
         }
 
+        SetupSide side = model.Side;
+        _error.Show(side: side.Error ? side : null);
+        _help.Show(side: side.Error ? null : side);
         _buttons[SetupFocus.Start].Disabled = !model.CanStart;
         _buttons[SetupFocus.Start].Text = _copy.Text(id: model.Starting ? "run-settings.starting"
                 : "run-settings.start");
-        _buttons[SetupFocus.Reset].Disabled = true;
+        _buttons[SetupFocus.Reset].Disabled = model.Starting || !model.Form.Touched;
+        _buttons[SetupFocus.Reset].Visible = !model.Locked;
         _buttons[SetupFocus.Back].Disabled = model.Starting;
         TakeFocus(model: model);
     }
 
     private const int HalfWidth = 640;
     private const int LongestText = 1000;
-    private static readonly ImmutableArray<(RunSetting setting, string id, string? unit, string? group)> _texts =
+    private static readonly ImmutableArray<(RunSetting setting, string? unit, string? group)> _texts =
     [
-        (RunSetting.StartNight, "start-night", null, "start"),
-        (RunSetting.DayLength, "day-length", "minutes", "day"),
-        (RunSetting.NightLength, "night-length", "minutes", null),
-        (RunSetting.StageDays, "stage-days", "days", "zombies"),
-        (RunSetting.NightWaves, "night-waves", "percent", null),
-        (RunSetting.RetaliationWaves, "retaliation-waves", "percent", null),
+        (RunSetting.StartNight, null, "start"),
+        (RunSetting.DayLength, "minutes", "day"),
+        (RunSetting.NightLength, "minutes", null),
+        (RunSetting.StageDays, "days", "zombies"),
+        (RunSetting.NightWaves, "percent", null),
+        (RunSetting.RetaliationWaves, "percent", null),
     ];
     private readonly RunTools _tools;
     private readonly FoundationCampCopy _copy;
-    private readonly Action _back;
+    private readonly SetupVisit _visit;
+    private readonly SetupHold _hold;
     private readonly Control _screen;
     private readonly Label _title;
     private readonly Label _hosted;
     private readonly LineEdit _name;
+
+    /// <summary>The name in the locked form.</summary>
+    private readonly Label _fixed;
+    private readonly SetupSidePane _error;
+    private readonly SetupSidePane _help;
+    private bool _wrongName;
     private readonly Dictionary<RunSetting, SetupRowPane> _rows = [];
     private readonly Dictionary<SetupFocus, Button> _buttons = [];
 
@@ -139,6 +147,32 @@ internal sealed class SetupScreen
         return Enum.Parse<RunSetting>(value: target.ToString());
     }
 
+    private static bool IsField(SetupFocus target)
+    {
+        return target is not (SetupFocus.Start or SetupFocus.Reset or SetupFocus.Back);
+    }
+
+    /// <summary>Writes the name. A text that the player types stays under the caret.</summary>
+    private void ShowName(SetupModel model)
+    {
+        _tools.Gateway.RequireThread();
+        bool wrong = model.Errors.Any(predicate: row => row.field is SetupFocus.Name);
+        _name.Visible = !model.Locked;
+        _fixed.Visible = model.Locked;
+        _fixed.Text = model.Form.Name;
+        _name.Editable = !model.Starting;
+        if (wrong != _wrongName)
+        {
+            _wrongName = wrong;
+            StartLook.Mark(field: _name, wrong: wrong, gateway: _tools.Gateway);
+        }
+
+        if (!StringComparer.Ordinal.Equals(x: _name.Text, y: model.Form.Name))
+        {
+            _name.Text = model.Form.Name;
+        }
+    }
+
     /// <summary>Gives the focus of the engine to the control that the model names.</summary>
     private void TakeFocus(SetupModel model)
     {
@@ -150,12 +184,18 @@ internal sealed class SetupScreen
             target.GrabFocus();
         }
 
-        if (target is LineEdit { Editable: true } field && !field.IsEditing())
+        if (target is LineEdit { Editable: true } field && field.IsEditing() != model.Editing)
         {
-            field.Edit();
+            if (model.Editing)
+            {
+                field.Edit();
+            }
+            else
+            {
+                field.Unedit();
+            }
         }
     }
-
 
     /// <summary>Adds the headings and the rows in an area that scrolls when a text needs more room.</summary>
     private void AddRows()
@@ -171,7 +211,7 @@ internal sealed class SetupScreen
         var rows = new VBoxContainer { Name = "List", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         rows.AddThemeConstantOverride(name: "separation", constant: 0);
         scroll.AddChild(node: rows);
-        foreach ((RunSetting setting, string id, string? unit, string? group) in _texts)
+        foreach ((RunSetting setting, string? unit, string? group) in _texts)
         {
             if (group is not null)
             {
@@ -180,12 +220,53 @@ internal sealed class SetupScreen
                 rows.AddChild(node: heading);
             }
 
-            SetupFocus target = Enum.Parse<SetupFocus>(value: setting.ToString());
-            _rows[setting] = new SetupRowPane(parent: rows, name: setting.ToString(),
-                    label: _copy.Text(id: "run-settings." + id), unit: unit is null ? ""
-                            : _copy.Text(id: "run-settings.unit." + unit), copy: _copy, gateway: _tools.Gateway,
-                    type: text => Model?.Form.Type(row: setting, text: text), look: () => Model?.Look(target: target));
+            var row = new SetupRowPane(parent: rows, name: setting.ToString(),
+                    texts: (_copy.Text(id: "run-settings." + SetupRow.Id(setting: setting)),
+                            unit is null ? "" : _copy.Text(id: "run-settings.unit." + unit)),
+                    copy: _copy, gateway: _tools.Gateway, hold: up => Hold(row: setting, up: up));
+            Listen(field: row.Field, target: SetupModel.Field(row: setting),
+                    type: text => _visit.Model?.Type(row: setting, text: text));
+            _rows[setting] = row;
         }
+    }
+
+    /// <summary>Tells the model what the player types into a field and when it gets the focus or a click.</summary>
+    private void Listen(LineEdit field, SetupFocus target, Action<string> type)
+    {
+        _tools.Gateway.RequireThread();
+        field.TextChanged += text => type(obj: text);
+        field.FocusEntered += () => _visit.Model?.Look(target: target);
+        field.EditingToggled += on =>
+        {
+            if (on)
+            {
+                _visit.Model?.Look(target: target);
+            }
+        };
+    }
+
+    /// <summary>Starts or ends the repeated steps of a row.</summary>
+    private void Hold(RunSetting row, bool? up)
+    {
+        if (up is { } way)
+        {
+            _hold.Press(row: row, up: way, now: checked((long)Time.GetTicksMsec()));
+        }
+        else
+        {
+            _hold.Release();
+        }
+    }
+
+    /// <summary>Adds the panel beside the values. An error and the help have a scroll place of their own.</summary>
+    private (SetupSidePane error, SetupSidePane help) AddSide()
+    {
+        _tools.Gateway.RequireThread();
+        var side = new Panel { Name = "Side", MouseFilter = Control.MouseFilterEnum.Pass };
+        side.AddThemeStyleboxOverride(name: "panel", stylebox: new StyleBoxFlat { BgColor = StylePalette.StartRow });
+        Place(control: side, place: new Rect2(x: 832, y: 168, width: 368, height: 464));
+        return (new SetupSidePane(parent: side, name: "Error", copy: _copy, gateway: _tools.Gateway),
+                new SetupSidePane(parent: side, name: "Help", copy: _copy, gateway: _tools.Gateway));
     }
 
     /// <summary>Puts a control at its place in a view of 1280 x 720. A wider window keeps it in the middle.</summary>
@@ -206,8 +287,7 @@ internal sealed class SetupScreen
         _tools.Gateway.RequireThread();
         var name = new LineEdit { Name = "Name", MaxLength = LongestText, KeepEditingOnTextSubmit = true };
         name.AddThemeFontSizeOverride(name: "font_size", fontSize: 20);
-        name.TextChanged += text => Model?.Form.Rename(text: text);
-        name.FocusEntered += () => Model?.Look(target: SetupFocus.Name);
+        Listen(field: name, target: SetupFocus.Name, type: text => _visit.Model?.Rename(text: text));
         Place(control: name, place: new Rect2(x: 80, y: 104, width: 736, height: 48));
         return name;
     }
@@ -227,12 +307,12 @@ internal sealed class SetupScreen
         button.AddThemeFontSizeOverride(name: "font_size", fontSize: 24);
         button.Pressed += () =>
         {
-            if (Model?.Click(target: target) == true)
+            if (_visit.Model?.Click(target: target) == true)
             {
-                _back();
+                _visit.Back();
             }
         };
-        button.FocusEntered += () => Model?.Look(target: target);
+        button.FocusEntered += () => _visit.Model?.Look(target: target);
         Place(control: button, place: new Rect2(x: left, y: 648, width: width, height: 48));
         _buttons[target] = button;
     }

@@ -54,6 +54,31 @@ internal static class StartLook
         return box;
     }
 
+    /// <summary>Gives a field the border of a wrong value, or its usual look again.</summary>
+    internal static void Mark(LineEdit field, bool wrong, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        if (!wrong)
+        {
+            field.RemoveThemeStyleboxOverride(name: "normal");
+            field.RemoveThemeColorOverride(name: "font_color");
+            return;
+        }
+
+        var box = new StyleBoxFlat
+        {
+            BgColor = StylePalette.StartRowSelected,
+            BorderColor = StylePalette.WarningTint,
+            ContentMarginLeft = 8,
+            ContentMarginRight = 8,
+            ContentMarginTop = 4,
+            ContentMarginBottom = 4,
+        };
+        box.SetBorderWidthAll(width: ErrorLine);
+        field.AddThemeStyleboxOverride(name: "normal", stylebox: box);
+        field.AddThemeColorOverride(name: "font_color", color: StylePalette.WarningTint);
+    }
+
     /// <summary>Makes a text of a start screen that wraps in its place.</summary>
     internal static Label Text(string name, int size, MainThreadGateway gateway, Color? color = null)
     {
@@ -70,4 +95,5 @@ internal static class StartLook
     }
 
     private const int Line = 4;
+    private const int ErrorLine = 2;
 }

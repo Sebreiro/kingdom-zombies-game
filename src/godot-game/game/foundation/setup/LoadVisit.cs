@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Foundation.Saves;
 
@@ -33,10 +34,20 @@ internal sealed class LoadVisit
         _saves.List(done: Answer<RunListing>(take: Model.Take));
     }
 
+    /// <summary>Hides the screen. It keeps its list, so <see cref="Return"/> shows the same selection.</summary>
     internal void Close()
     {
         Shown = false;
         _number++;
+    }
+
+
+    /// <summary>Shows the screen again as it was. The list is not read again.</summary>
+    internal void Return()
+    {
+        Shown = true;
+        _number++;
+        Model.Release();
     }
 
     /// <summary>Does what a key or a click asked for.</summary>
@@ -62,22 +73,28 @@ internal sealed class LoadVisit
     }
 
     /// <summary>
-    /// Reads a save. The run comes only while the visit of now goes on, and a failure shows on the screen.
+    /// Reads a save. The run comes only while the visit of now goes on. A failure goes to <paramref name="fail"/>
+    /// with the error of a wrong rule file, and without it the screen shows the reason.
     /// </summary>
-    internal void Read(SaveEntry entry, Action<SavedRun> start)
+    internal void Read(SaveEntry entry, Action<SavedRun> start, Action<SaveReason, InvalidDataException?>? fail = null)
     {
-        Action<(SavedRun? run, SaveReason reason)> answer = Answer<(SavedRun? run, SaveReason reason)>(take: result =>
-        {
-            if (result.run is { } run)
-            {
-                start(obj: run);
-            }
-            else
-            {
-                Model.Refuse(reason: result.reason);
-            }
-        });
-        _saves.Load(entry: entry, done: (run, reason, _) => answer(obj: (run, reason)));
+        Action<(SavedRun? run, SaveReason reason, InvalidDataException? error)> answer = Answer(
+                take: ((SavedRun? run, SaveReason reason, InvalidDataException? error) result) =>
+                {
+                    if (result.run is { } run)
+                    {
+                        start(obj: run);
+                    }
+                    else if (fail is not null)
+                    {
+                        fail(arg1: result.reason, arg2: result.error);
+                    }
+                    else
+                    {
+                        Model.Refuse(reason: result.reason);
+                    }
+                });
+        _saves.Load(entry: entry, done: (run, reason, error) => answer(obj: (run, reason, error)));
     }
 
     private readonly SaveService _saves;

@@ -102,7 +102,7 @@ public sealed class LoadModelTests
         model.Refuse(reason: SaveReason.UnknownContent);
         const string Text = "Manual save · Day 4 was not loaded: It needs content that this game does not have.";
         (model.Message, model.Reason, model.Saves[0].Second, model.Focus).ShouldBe(expected:
-                (Text, SaveReason.UnknownContent, row, LoadFocus.Hosted));
+                (Text, SaveReason.UnknownContent, row, LoadFocus.Saves));
         model.Click(target: LoadFocus.Saves, row: 0);
         model.Message.ShouldBe(expected: Text);
         model.Click(target: LoadFocus.Solo, row: 0).ShouldBe(expected: LoadAction.Solo);

@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using Godot;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Saves;
@@ -15,57 +14,41 @@ namespace KingdomZombies.Foundation.Setup;
 internal sealed class StartScreen
 {
     /// <summary>
-    /// <paramref name="load"/> loads a save, alone or as a host. <paramref name="back"/> leaves,
-    /// <paramref name="begin"/> opens a run, and <paramref name="fail"/> takes the mode and the error of a run that
-    /// could not open.
+    /// <paramref name="load"/> loads a save that the Load screen gives, alone or as a host. <paramref name="begin"/>
+    /// opens a run and reports a failure to <see cref="Fail"/>. <paramref name="home"/> shows the main menu with a
+    /// message, on New solo run or on the button that was used last.
     /// </summary>
-    internal StartScreen(RunTools tools, SaveService saves, Action<SaveEntry, bool> load, Action back,
-            Action<OpenRun, RunDocuments?, SavedRun?> begin, Action<bool, Exception> fail)
+    internal StartScreen(RunTools tools, SaveService saves, Action<SaveEntry, bool> load,
+            Action<OpenRun, RunDocuments?, SavedRun?> begin, Action<bool, string> home)
     {
         tools.Gateway.RequireThread();
         _tools = tools;
-        _begin = begin;
-        _fail = fail;
-        _setup = new SetupScreen(tools: tools, back: back);
-        _load = new LoadScreen(tools: tools, saves: saves, load: load, back: back);
+        _load = new LoadScreen(tools: tools, saves: saves, load: load, back: () => home(arg1: false, arg2: ""));
+        _visit = new SetupVisit(copy: tools.Scene.Copy, text: _load.Text, load: _load.Visit,
+                files: () => RootResources.Files(gateway: tools.Gateway), begin: begin, home: home,
+                log: text => GD.Print(what: text));
+        _setup = new SetupScreen(tools: tools, visit: _visit);
     }
 
     /// <summary>Gets the name of the screen that shows, or null.</summary>
-    internal string? Shown => _setup.Model is not null ? "Setup" : _load.Visit.Shown ? "Load" : null;
+    internal string? Shown => _visit.Model is not null ? "Setup" : _load.Visit.Shown ? "Load" : null;
 
     /// <summary>Gets what names a save. The run menu calls it by the same name as the list.</summary>
     internal SaveText Text => _load.Text;
-
-    /// <summary>Gets the visit of the Load screen.</summary>
-    internal LoadVisit Visit => _load.Visit;
 
     /// <summary>Describes the screen that shows for the frame record. The other one is null.</summary>
     internal (LoadObservation? load, SetupReport? setup) Describe()
     {
         return (load: _load.Visit.Shown ? new LoadObservation(model: _load.Visit.Model) : null,
-                setup: _setup.Model is { } model ? new SetupReport(model: model) : null);
+                setup: _visit.Model is { } model ? new SetupReport(model: model) : null);
     }
 
-    /// <summary>
-    /// Opens the settings of a new run. Its buttons take a press in the same frame. The values come from the files of
-    /// this moment.
-    /// </summary>
+    /// <summary>Opens the settings of a new run. Its buttons take a press in the same frame.</summary>
     internal void OpenNew(bool hosted, string profile)
     {
         _tools.Gateway.RequireThread();
-        try
-        {
-            _setup.Model = new SetupModel(copy: _tools.Scene.Copy, hosted: hosted, profile: profile,
-                    documents: RootResources.Documents(gateway: _tools.Gateway));
-        }
-        catch (InvalidDataException error)
-        {
-            _fail(arg1: hosted, arg2: error);
-            return;
-        }
-
         _tools.Input.Clear();
-        _tools.Root.GetNode<Control>(path: "Menu").Visible = false;
+        _visit.New(hosted: hosted, profile: profile);
         Show();
     }
 
@@ -74,8 +57,20 @@ internal sealed class StartScreen
     {
         _tools.Gateway.RequireThread();
         _tools.Input.Clear();
-        _tools.Root.GetNode<Control>(path: "Menu").Visible = false;
         _load.Visit.Open(now: checked((long)Time.GetTicksMsec()));
+        Show();
+    }
+
+    /// <summary>Reads a save and shows its values before its run opens.</summary>
+    internal void Load(SaveEntry entry, bool hosted, SetupOpener opener)
+    {
+        _visit.Load(entry: entry, hosted: hosted, opener: opener);
+    }
+
+    /// <summary>Takes the error of a run that did not open.</summary>
+    internal void Fail(Exception error)
+    {
+        _visit.Fail(error: error);
         Show();
     }
 
@@ -88,26 +83,14 @@ internal sealed class StartScreen
     /// <summary>Opens the run after a press of Start, and draws the present state. It runs once per frame.</summary>
     internal void Step()
     {
-        _tools.Gateway.RequireThread();
-        if (_setup.Model is { } model && model.Due())
-        {
-            Start(model: model);
-        }
-
+        _visit.Step();
         Show();
-    }
-
-    /// <summary>Draws the present state.</summary>
-    internal void Show()
-    {
-        _setup.Show();
-        _load.Show();
     }
 
     /// <summary>Hides every screen.</summary>
     internal void Close()
     {
-        _setup.Model = null;
+        _visit.Close();
         _load.Visit.Close();
         Show();
     }
@@ -115,32 +98,18 @@ internal sealed class StartScreen
     private readonly RunTools _tools;
     private readonly LoadScreen _load;
     private readonly SetupScreen _setup;
-    private readonly Action<OpenRun, RunDocuments?, SavedRun?> _begin;
-    private readonly Action<bool, Exception> _fail;
+    private readonly SetupVisit _visit;
 
-    /// <summary>
-    /// Reads the files again, writes the values of the host into them and opens the run with exactly this set. It asks
-    /// no session that still closes, because the run gets its own exit save.
-    /// </summary>
-    private void Start(SetupModel model)
+    /// <summary>Draws the present state. The main menu never shows behind a screen.</summary>
+    private void Show()
     {
         _tools.Gateway.RequireThread();
-        try
+        if (Shown is not null)
         {
-            RunDocuments documents = RootResources.Documents(gateway: _tools.Gateway);
-            RunSettings settings = model.Form.Settings
-                    ?? throw new InvalidOperationException(message: "RUN_SETTING_NUMBER");
-            _begin(arg1: new OpenRun
-            {
-                RunId = Guid.NewGuid().ToString(format: "N"),
-                Name = OpenRun.Fit(name: model.Form.Name),
-                Hosted = model.Hosted,
-                Settings = settings,
-            }, arg2: settings.Apply(documents: documents), arg3: null);
+            _tools.Root.GetNode<Control>(path: "Menu").Visible = false;
         }
-        catch (InvalidDataException error)
-        {
-            _fail(arg1: model.Hosted, arg2: error);
-        }
+
+        _setup.Show();
+        _load.Show();
     }
 }
