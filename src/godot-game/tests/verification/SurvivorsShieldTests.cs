@@ -330,6 +330,105 @@ public sealed class SurvivorsShieldTests
     }
 
     /// <summary>
+    /// Two arrows that arrive in one step are stopped one after the other. A shield with the durability and a survivor
+    /// with the stamina for both stop both. When the first stop breaks the shield or takes the last stamina, the
+    /// second arrow hits.
+    /// </summary>
+    [Theory]
+    [InlineData(100, 100, 2)]
+    [InlineData(1, 100, 1)]
+    [InlineData(100, 5, 1)]
+    public void Arrows_TwoInOneStep_AreStoppedOneAfterTheOther(int condition, int stamina, int stopped)
+    {
+        FoundationSession session = Archer();
+        InventoryItem shield = SurvivorsMeleeTests.Equip(session: session, id: Shield, slot: "left-hand",
+                condition: condition);
+        Face(session: session, side: 1);
+        Fire(session: session, sequence: 1);
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            JsonObject combat = root["Combat"].ShouldNotBeNull().AsObject();
+            JsonArray arrows = combat["Arrows"].ShouldNotBeNull().AsArray();
+            JsonObject second = arrows.Single().ShouldNotBeNull().DeepClone().AsObject();
+            second["Id"] = 2;
+            arrows.Add(item: second);
+            combat["LastArrowId"] = 2;
+        });
+        Combat(session: session).Arrows.Length.ShouldBe(expected: 2);
+        Guard(session: session, hand: CombatHand.Left, raised: true).ShouldBe(expected: CombatStatus.Accepted);
+        RunPublication root = CampSeamTests.Root(session: session);
+        RunSurvivor ready = SurvivorsMeleeTests.Survivor(session: session) with
+        {
+            Stamina = stamina,
+            LastStaminaSpend = 200,
+        };
+        session.Revisions.TryPublish(participants: root.Snapshot.Participants, population: root.Population.Replace(
+                previous: SurvivorsMeleeTests.Survivor(session: session), current: ready)).ShouldBeTrue();
+        session.Step(elapsedMilliseconds: 300);
+        RunSurvivor survivor = SurvivorsMeleeTests.Survivor(session: session);
+        (survivor.Health, survivor.Stamina, survivor.LeftShieldUp).ShouldBe(expected: (stopped == 2 ? 100 : 78,
+                stamina - 5 * stopped, condition > stopped));
+        session.Inventory.Find(itemId: shield.Id)?.Condition.ShouldBe(expected: condition - stopped);
+        ProjectileMark[] marks = [.. Combat(session: session).Marks];
+        marks.Length.ShouldBe(expected: 2);
+        marks.Count(predicate: mark => mark.Stopped).ShouldBe(expected: stopped);
+    }
+
+    /// <summary>
+    /// An arrow that falls straight down flies against no side: the raised shield does not stop it, whichever way the
+    /// survivor looks, and pays nothing.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void Arrow_FromStraightAbove_Hits(int side)
+    {
+        FoundationSession session = Archer();
+        InventoryItem shield = SurvivorsMeleeTests.Equip(session: session, id: Shield, slot: "left-hand");
+        Face(session: session, side: side);
+        Fire(session: session, sequence: 1);
+        decimal place = SurvivorsMeleeTests.Survivor(session: session).PositionSubunitsExact;
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            JsonObject row = root["Combat"].ShouldNotBeNull()["Arrows"].ShouldNotBeNull().AsArray().Single()
+                    .ShouldNotBeNull().AsObject();
+            row["Position"] = new JsonObject { ["X"] = place, ["Y"] = 4000 };
+            row["Velocity"] = new JsonObject { ["X"] = 0, ["Y"] = -20 };
+        });
+        Guard(session: session, hand: CombatHand.Left, raised: true).ShouldBe(expected: CombatStatus.Accepted);
+        session.Step(elapsedMilliseconds: 300);
+        RunSurvivor survivor = SurvivorsMeleeTests.Survivor(session: session);
+        (survivor.Health, survivor.Stamina, survivor.LeftShieldUp).ShouldBe(expected: (78, 100, true));
+        session.Inventory.Find(itemId: shield.Id)?.Condition.ShouldBe(expected: 100);
+        ProjectileMark mark = Combat(session: session).Marks.ShouldHaveSingleItem();
+        (mark.Stopped, mark.TargetId, mark.Velocity.x).ShouldBe(expected: (false, SurvivorsMeleeTests.Owner, 0));
+    }
+
+    /// <summary>A spit from behind hits as an arrow from behind does, and the shield pays nothing.</summary>
+    [Fact]
+    public void Spit_FromBehind_Hits()
+    {
+        FoundationSession session = Archer();
+        InventoryItem shield = SurvivorsMeleeTests.Equip(session: session, id: Shield, slot: "right-hand");
+        Face(session: session, side: -1);
+        Fire(session: session, sequence: 1);
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            JsonObject row = root["Combat"].ShouldNotBeNull()["Arrows"].ShouldNotBeNull().AsArray().Single()
+                    .ShouldNotBeNull().AsObject();
+            row["Type"] = (int)ProjectileType.Spit;
+            row["Damage"] = 12;
+        });
+        Guard(session: session, hand: CombatHand.Right, raised: true).ShouldBe(expected: CombatStatus.Accepted);
+        session.Step(elapsedMilliseconds: 300);
+        RunSurvivor survivor = SurvivorsMeleeTests.Survivor(session: session);
+        (survivor.Health, survivor.Stamina, survivor.RightShieldUp).ShouldBe(expected: (88, 100, true));
+        session.Inventory.Find(itemId: shield.Id)?.Condition.ShouldBe(expected: 100);
+        ProjectileMark mark = Combat(session: session).Marks.ShouldHaveSingleItem();
+        (mark.Stopped, mark.Type).ShouldBe(expected: (false, ProjectileType.Spit));
+    }
+
+    /// <summary>
     /// A character without a player holds a shield that works up while a living enemy is at most 16 u away along the
     /// ground, and down otherwise. A strike of its other hand does not lower it. The same holds for a hostile body, and
     /// such a shield stops the arrow of a player.
