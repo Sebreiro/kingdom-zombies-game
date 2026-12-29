@@ -522,3 +522,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** a longer limit; repeat the test; start the short limit only when the stand-in is known
 - **Chosen:** the test waits until the observer has the `set_pid` frame, and then the 150 ms start. With the same delay of 200 ms it passes. It is as exact as before: when the observer forgets an expired request on purpose, the test fails with "the reset request receives its own response", actual 1 and expected 2. The whole file passed 10 times in a row with 218 tests each.
 - **Follow-up:** none
+
+## U-61: Escape leaves the LAN screen while the address field takes letters
+
+- **Step:** execute, repair after 09-12
+- **Kind:** design
+- **Question or problem:** since 09-12 the LAN screen opens with the focus in the address field when no session is known, as the UI contract says. The field takes letters at once. The first Escape then only ended the typing, and the player saw no change. The row `persistence.headless.list` waited there for the main menu.
+- **Options:** open the field without typing, so the player presses Enter before he writes; two presses of Escape; one Escape leaves the screen
+- **Chosen:** one Escape leaves the screen. The contract says that Escape goes back one step on a start screen, and the player can still write an address without another key. The name field of the main menu stays as it is: there Escape ends the typing.
+- **Follow-up:** none

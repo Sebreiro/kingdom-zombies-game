@@ -82,7 +82,8 @@ public sealed partial class FoundationRoot : Control
 
     /// <summary>
     /// Records every delivered key before routing, including keys the inventory workspace consumes, then consumes
-    /// native key events through the same route used by player controls.
+    /// native key events through the same route used by player controls. Escape ends the typing in a field first,
+    /// except on the LAN screen: it opens with its address field ready for letters, so Escape leaves it at once.
     /// </summary>
     public override void _Input(InputEvent @event)
     {
@@ -124,7 +125,8 @@ public sealed partial class FoundationRoot : Control
         }
         if (key.Keycode == Key.Escape && _input.FreshPress && !key.Echo
                 && GetViewport().GuiGetFocusOwner() is not TextEdit
-                && !(GetViewport().GuiGetFocusOwner() is LineEdit edit && edit.IsEditing()))
+                && (GetNode<Control>(path: "Browser").Visible
+                        || !(GetViewport().GuiGetFocusOwner() is LineEdit edit && edit.IsEditing())))
         {
             if (!_scene.OpenMenu())
             {
