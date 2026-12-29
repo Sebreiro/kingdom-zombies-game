@@ -206,3 +206,11 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Chosen:** A plain value. The readers throw `InvalidDataException` with the present message, and `DefinitionFault` travels as part of its inner exception. No present catch and no present test changes. `SaveFault` is new and has no old users, so it derives from `Exception`.
 - **Follow-up:** none
 
+## U-24: The name of the save error
+- **Step:** plan (check, round 2)
+- **Kind:** architecture
+- **Question or problem:** `SaveFault` is a public exception, and the code rules demand that such a name ends with `Exception` (CA1710).
+- **Options:** suppress the rule at the class; rename the class
+- **Chosen:** The class is called `SaveException`. U-22 and U-23 mean this class where they say `SaveFault`.
+- **Follow-up:** none
+

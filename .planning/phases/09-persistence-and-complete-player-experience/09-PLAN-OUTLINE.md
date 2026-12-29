@@ -279,8 +279,8 @@ public static class SaveContainer            // 04
 {   public const int MaximumFileBytes = 32 * 1024 * 1024;  public const int MaximumBodyBytes = 64 * 1024 * 1024;
     public static byte[] Write(SaveHeader header, SavedRun run);           // fills the three body fields itself
     public static (SaveHeader? header, SaveReason reason) Check(ReadOnlyMemory<byte> file);  // whole file, never throws
-    public static SavedRun Read(ReadOnlyMemory<byte> file, SaveConversions? conversions = null); }  // throws SaveFault
-public sealed class SaveFault : Exception { public SaveReason Reason { get; } }  // neither an IOException nor an InvalidDataException
+    public static SavedRun Read(ReadOnlyMemory<byte> file, SaveConversions? conversions = null); }  // throws SaveException
+public sealed class SaveException : Exception { public SaveReason Reason { get; } }  // neither an IOException nor an InvalidDataException
 public sealed class SaveConversions;         // 04 creates it with no step, 09 gives it steps
 ```
 
@@ -311,9 +311,9 @@ public sealed class SaveConversions;         // 04 creates it with no step, 09 g
 
 ```csharp
 internal SaveStore(string directory, Action<string, string>? publish = null, Action<string>? hold = null);
-internal SaveEntry Write(SaveHeader header, SavedRun run);     // chooses the sequence, writes, then applies retention. Throws SaveFault
+internal SaveEntry Write(SaveHeader header, SavedRun run);     // chooses the sequence, writes, then applies retention. Throws SaveException
 internal RunListing List();                                    // checks whole files. Never throws
-internal SavedRun Read(SaveEntry entry);                       // throws SaveFault
+internal SavedRun Read(SaveEntry entry);                       // throws SaveException
 internal SaveReason Delete(SaveEntry entry);                   // None also when the file is already gone
 internal SaveReason DeleteRun(string runId);                   // None when nothing is left
 ```
@@ -765,7 +765,7 @@ The counts are in [09-PATTERNS.md](09-PATTERNS.md), section 3. Limits: 500 lines
 ### 09-04 Save files and store
 
 - **Tasks:** (1) One save is written to a folder and read back as an equal run. (2) Container, header, all limits and reasons, refusal of another mark. (3) `SaveStore`: names, sequence, retention, exit slot, delete, leftovers, list. (4) `SaveHold`, `SaveDirectory`, `Release`, and tests with every kind of bad file.
-- **Files:** `core/saves/{SaveContainer, SaveHeader, SaveKind, SaveReason, SaveFault, SaveConversions}.cs`, `F/saves/{SaveStore, SaveEntry, RunEntry, RunListing}.cs`, `F/automation/SaveHold.cs`, `F/{LocalFile, RootPlaces}.cs`, `V/{SaveFileTests, SaveStoreTests}.cs`.
+- **Files:** `core/saves/{SaveContainer, SaveHeader, SaveKind, SaveReason, SaveException, SaveConversions}.cs`, `F/saves/{SaveStore, SaveEntry, RunEntry, RunListing}.cs`, `F/automation/SaveHold.cs`, `F/{LocalFile, RootPlaces}.cs`, `V/{SaveFileTests, SaveStoreTests}.cs`.
 - **Owns:** R6, R2 as a rule, R4 as facts. E-02, E-04, E-05, E-06, E-10, E-11, E-12, E-13, E-18, E-19, E-20.
 - **Respects:** D-05, D-06, D-07, D-09, U-16 (Rec-3, Rec-17, Rec-21).
 - **Reversibility:** the file form is `one-way` and settled by D-06. No checkpoint.
