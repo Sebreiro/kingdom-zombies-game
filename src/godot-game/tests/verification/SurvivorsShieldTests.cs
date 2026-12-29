@@ -623,6 +623,72 @@ public sealed class SurvivorsShieldTests
     }
 
     /// <summary>
+    /// A survivor that passes to a waiting player in the moment its own player leaves comes with its string let down
+    /// and its bag closed: the new player holds nothing that it never began.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Posture_OfASurvivorThatGoesToAWaitingPlayer_Ends(bool bag)
+    {
+        FoundationSession session = CampDefeatTests.Away();
+        ItemActionController guest = SurvivorsDeathTests.Join(session: session);
+        _ = SurvivorsDeathTests.Join(session: session, binding: "third");
+        string freed = session.Population.FindLivingControl(bindingId: "guest").ShouldNotBeNull().SurvivorId;
+        CampDefeatTests.Slay(session: session, victims: [.. CampDefeatTests.People(session: session).Where(
+                predicate: id => id is not SurvivorsMeleeTests.Owner && !StringComparer.Ordinal.Equals(x: id,
+                        y: freed))]);
+        session.Step(elapsedMilliseconds: (long)session.Definitions.RespawnDelay);
+        long death = session.ReadSuccession(bindingId: "third").ShouldNotBeNull().DeathGeneration
+                .GetValueOrDefault();
+        session.RequestRespawns(requests: [new SuccessionRequest(sessionId: "combat", bindingId: "third",
+                deathGeneration: death, sequence: 1)]).Single().Status.ShouldBe(expected: SuccessionStatus.Waiting);
+        if (bag)
+        {
+            session.Postures.Bag(controller: guest, open: true).ShouldBeTrue();
+        }
+        else
+        {
+            _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand", owner: freed);
+            _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand", owner: freed,
+                    quantity: 9);
+            session.Postures.Draw(controller: guest, sequence: 1, drawn: true, aim: new CombatAim(x: 10_000,
+                    y: SurvivorsMeleeTests.LevelAim)).ShouldBe(expected: CombatStatus.Accepted);
+        }
+
+        RunSurvivor held = SurvivorsMeleeTests.Survivor(session: session, id: freed);
+        (held.BagOpen, held.Draw is not null).ShouldBe(expected: (bag, !bag));
+        session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
+        session.Population.FindLivingControl(bindingId: "third").ShouldNotBeNull().SurvivorId.ShouldBe(
+                expected: freed);
+        RunSurvivor passed = SurvivorsMeleeTests.Survivor(session: session, id: freed);
+        (passed.BagOpen, passed.Draw).ShouldBe(expected: (false, null));
+    }
+
+    /// <summary>
+    /// The host lowers the shields of a survivor that opens its bag, as an opened bag lets the string down. Raising a
+    /// shield closes the bag again.
+    /// </summary>
+    [Fact]
+    public void Bag_Opened_LowersTheShields()
+    {
+        FoundationSession session = SurvivorsMeleeTests.Start();
+        _ = SurvivorsMeleeTests.Equip(session: session, id: Shield, slot: "left-hand");
+        _ = SurvivorsMeleeTests.Equip(session: session, id: Shield, slot: "right-hand");
+        Guard(session: session, hand: CombatHand.Left, raised: true).ShouldBe(expected: CombatStatus.Accepted);
+        Guard(session: session, hand: CombatHand.Right, raised: true).ShouldBe(expected: CombatStatus.Accepted);
+        Up(session: session).ShouldBe(expected: (true, true));
+        session.Postures.Bag(controller: SurvivorsMeleeTests.Control(), open: true).ShouldBeTrue();
+        Up(session: session).ShouldBe(expected: (false, false));
+        Seen(session: session).LeftShieldUp.ShouldBeFalse();
+        Seen(session: session).RightShieldUp.ShouldBeFalse();
+        SurvivorsMeleeTests.Survivor(session: session).BagOpen.ShouldBeTrue();
+        Guard(session: session, hand: CombatHand.Left, raised: true).ShouldBe(expected: CombatStatus.Accepted);
+        Up(session: session).ShouldBe(expected: (true, false));
+        SurvivorsMeleeTests.Survivor(session: session).BagOpen.ShouldBeFalse();
+    }
+
+    /// <summary>
     /// A raised shield is not saved: the file of a run with a shield up is the file of the same run with it down, but
     /// for the number of the revision, and a loaded run has every shield down.
     /// </summary>
