@@ -39,11 +39,6 @@ public sealed partial class FoundationRoot : Control
             VariationEmbolden = 0.8f,
         };
         title.AddThemeFontOverride(name: "font", font: headingFont);
-        GetNode<Button>(path: "Menu/Start").Pressed += Start;
-        GetNode<Button>(path: "Menu/Quit").Pressed += Quit;
-        GetNode<Button>(path: "Menu/Host").Pressed += Host;
-        GetNode<Button>(path: "Menu/Sound").Pressed += _scene.OpenSound;
-        GetNode<Button>(path: "Menu/Controls").Pressed += _scene.OpenControls;
         string profileDirectory = RootPlaces.ProfileDirectory();
         _scene.Restore(directory: profileDirectory);
         _services = new FoundationServices(identity: new LocalProfileService(directory: profileDirectory),
@@ -57,7 +52,7 @@ public sealed partial class FoundationRoot : Control
             Runtime = _runtime,
             Diagnostics = _diagnostics,
         }, services: _services, saves: Saves());
-        GetNode<Button>(path: "Menu/Join").Pressed += _flow.Browse;
+        _flow.Home.Attach();
         GetNode<Button>(path: "Browser/JoinAddress").Pressed += _flow.JoinAddress;
         _flow.Menu.Attach();
         _diagnostics.Attach(root: this, gateway: _gateway);
@@ -161,14 +156,9 @@ public sealed partial class FoundationRoot : Control
         _flow?.Close();
         _diagnostics.Detach();
         _input.Clear();
-        GetNode<Button>(path: "Menu/Start").Pressed -= Start;
-        GetNode<Button>(path: "Menu/Quit").Pressed -= Quit;
-        GetNode<Button>(path: "Menu/Host").Pressed -= Host;
-        GetNode<Button>(path: "Menu/Sound").Pressed -= _scene.OpenSound;
-        GetNode<Button>(path: "Menu/Controls").Pressed -= _scene.OpenControls;
         if (_flow is not null)
         {
-            GetNode<Button>(path: "Menu/Join").Pressed -= _flow.Browse;
+            _flow.Home.Detach();
             GetNode<Button>(path: "Browser/JoinAddress").Pressed -= _flow.JoinAddress;
             _flow.Menu.Detach();
         }
@@ -208,24 +198,6 @@ public sealed partial class FoundationRoot : Control
                 modified: RootPlaces.Modified), release: RootPlaces.Release(),
                 unixSeconds: () => (long)Time.GetUnixTimeFromSystem(),
                 log: text => GD.Print(what: "Saves: " + text));
-    }
-
-    private void Start()
-    {
-        _gateway.RequireThread();
-        _flow?.NewRun(hosted: false);
-    }
-
-    private void Host()
-    {
-        _gateway.RequireThread();
-        _flow?.NewRun(hosted: true);
-    }
-
-    private void Quit()
-    {
-        _gateway.RequireThread();
-        _flow?.Leave(target: ExitTarget.Quit);
     }
 
     /// <summary>Presses the button with the focus for a key that no part of a run took.</summary>

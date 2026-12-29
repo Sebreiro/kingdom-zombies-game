@@ -32,6 +32,15 @@ internal sealed class RunFlow
                     _coordinator = value;
                 },
                 input: tools.Input);
+        Home = new MenuHomePane(root: tools.Root, gateway: tools.Gateway, entries:
+        [
+            ("Start", () => NewRun(hosted: false)),
+            ("Host", () => NewRun(hosted: true)),
+            ("Join", Browse),
+            ("Sound", tools.Scene.OpenSound),
+            ("Controls", tools.Scene.OpenControls),
+            ("Quit", () => Leave(target: ExitTarget.Quit)),
+        ]);
         _stage = new RunStage(tools: tools, menu: Menu);
         _choice = new OutcomeChoice(leave: ReturnToMenu, start: NewRun);
     }
@@ -44,6 +53,9 @@ internal sealed class RunFlow
 
     /// <summary>Gets the main menu and the join screen.</summary>
     internal FoundationMenu Menu { get; }
+
+    /// <summary>Gets the entries of the main menu.</summary>
+    internal MenuHomePane Home { get; }
 
     /// <summary>Gets whether a chosen new run waits, so that no click and no key may reach a button.</summary>
     internal bool HoldsInput => _choice.Waits;
@@ -251,10 +263,7 @@ internal sealed class RunFlow
         _tools.Input.SetContext(gameplay: false);
         _tools.Runtime.Remainder = 0;
         _stage.Clear();
-        _tools.Root.GetNode<Control>(path: "Menu").Visible = true;
-        _tools.Root.GetNode<Button>(path: "Menu/Start").Disabled = false;
-        _tools.Root.GetNode<Button>(path: "Menu/Quit").Disabled = false;
-        _tools.Root.GetNode<Button>(path: "Menu/Start").GrabFocus();
+        Home.Show();
     }
 
     /// <summary>Moves the run on by the time of one frame, shows it and names a hosted one to the network.</summary>
@@ -308,7 +317,7 @@ internal sealed class RunFlow
     private void Fail(bool hosted, Exception error)
     {
         ReturnToMenu();
-        Complain(text: hosted
+        Home.Say(text: hosted
                 ? "Could not host a session. Check your network and try Host session again."
                 : "Could not start the scene. Try Start again.");
         GD.Print(what: "Recoverable scene entry: " + error.Message);
@@ -325,17 +334,11 @@ internal sealed class RunFlow
         else
         {
             ReturnToMenu();
-            Complain(text: OutcomeState.Farewell(reason: reason, defeatDay: Menu.DefeatDay,
+            Home.Say(text: OutcomeState.Farewell(reason: reason, defeatDay: Menu.DefeatDay,
                     copy: _tools.Scene.Copy));
         }
 
         _tools.Runtime.Feedback = reason;
-    }
-
-    private void Complain(string text)
-    {
-        _tools.Root.GetNode<Label>(path: "Menu/Error").Text = text;
-        _tools.Root.GetNode<Control>(path: "Menu/Error").Visible = true;
     }
 
     /// <summary>Describes the shown screen and the saves of the run for the frame record.</summary>
