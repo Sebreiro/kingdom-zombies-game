@@ -386,7 +386,7 @@ internal void Retry();  internal void Stay();  internal void LeaveUnsaved();  in
 ```
 
 - Only `RunExit` calls `RequestClose`, and only in `Leaving`. `RequestClose` closes the session at once, so nothing can be saved after it.
-- `Leaving` waits until the coordinator is closed, at most 1.5 s.
+- For the target `Menu` the state goes from `Saving` to `Done` in the step of the close. `NewRun`, `Load` and `Quit` wait in `Leaving` until every session is closed, at most 1.5 s, and `Quit` also waits for the save worker.
 - `Ask` in `Saving` or `Failed` changes nothing (U-15). `Defeat` in `Saving` lets the file finish and ends in `Idle`.
 - `AutoAcceptQuit` is set to false in `FoundationRoot`, never in the project file, because the inspection hub shares it.
 
@@ -563,7 +563,7 @@ The rows of the target selector go into the present block `campaign` of the reco
 | `persistence.headless.lan.return` | 3 | same | 13 |
 | `persistence.headless.lan.join` | 4 | same | 14, notices 24 |
 | `persistence.headless.lan.loss` | 5 | same | 15 |
-| `persistence.solo.screens`, `.play-on`, `.surfaces`, `.surfaces-large` | `persistence.solo` 1, 2 and `persistence.solo.expanded` 1, 2 | `S/persistence-solo.cjs` | 21 |
+| `persistence.solo.screens`, `.play-on`, `.surfaces`, `.surfaces-large` | `persistence.solo` 1, 2, `persistence.solo.expanded` 1 and `persistence.solo.large` 1 | `S/persistence-solo.cjs` | 21 |
 | `persistence.lan.join`, `.return`, `.loss`, and three planned `.four-player` rows of owner 11 | `persistence.lan`, `persistence.lan.four-player` | `S/persistence-lan.cjs` | 21 |
 | 29 hub rows | `persistence.inspection.data`, `persistence.inspection.audio` | `S/persistence-inspection.cjs` | 20 |
 
