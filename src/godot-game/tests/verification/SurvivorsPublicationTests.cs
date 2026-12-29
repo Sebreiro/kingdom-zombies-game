@@ -40,7 +40,7 @@ public sealed class SurvivorsPublicationTests
     {
         var hello = new FoundationEnvelope(kind: "hello", playerId: "peer", label: "Guest");
         FoundationProtocol.Decode(bytes: FoundationProtocol.Encode(envelope: hello)).ProtocolVersion
-                .ShouldBe(expected: 8);
+                .ShouldBe(expected: 9);
     }
 
     /// <summary>Real oversized wire parts keep roster and world paired while private death fencing proceeds.</summary>

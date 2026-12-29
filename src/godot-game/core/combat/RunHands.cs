@@ -1,0 +1,144 @@
+using System;
+using System.Collections.Immutable;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
+
+namespace KingdomZombies.Core.Combat;
+
+/// <summary>
+/// The rules of a hand that a player uses on its own: its name in a request and in the public view, its own attack
+/// interval, and what a strike leaves on the survivor. An attack without a hand is the attack of the whole body, as
+/// every character without a player makes it.
+/// </summary>
+internal static class RunHands
+{
+    /// <summary>
+    /// The time a drawn blow needs to land. A hand that strikes before the blow of the other hand has landed joins it,
+    /// and everybody sees one blow of both hands that began with the first hand; a later strike is a blow of its own.
+    /// </summary>
+    internal const long TogetherMilliseconds = 50;
+
+    /// <summary>Gets the hand that a request names, or null for a name that is none.</summary>
+    internal static CombatHand? Named(string name)
+    {
+        return name switch
+        {
+            "left" => CombatHand.Left,
+            "right" => CombatHand.Right,
+            _ => null,
+        };
+    }
+
+    /// <summary>Gets the name of the striking hand in the public view; null for an attack of the whole body.</summary>
+    internal static string? Name(CombatHand? hand)
+    {
+        return hand switch
+        {
+            CombatHand.Left => "left",
+            CombatHand.Right => "right",
+            CombatHand.Both => "both",
+            _ => null,
+        };
+    }
+
+    /// <summary>
+    /// Gets the number of the running strike among the melee strikes of its hand, which everybody sees; null for an
+    /// attack of the whole body. A blow of both hands has the number of the hand that struck first, whose blow
+    /// already shows.
+    /// </summary>
+    internal static int? Turn(RunSurvivor actor)
+    {
+        return actor.StrikeHand switch
+        {
+            CombatHand.Left => actor.LeftStrike?.Turn,
+            CombatHand.Right => actor.RightStrike?.Turn,
+            CombatHand.Both when actor.LeftStrike is { } left && actor.RightStrike is { } right
+                    => left.At <= right.At ? left.Turn : right.Turn,
+            _ => null,
+        };
+    }
+
+    /// <summary>
+    /// Finds the bow that an attack shoots and the thing in the other hand. The whole body shoots a bow in either
+    /// hand; one hand shoots only the bow that it holds itself.
+    /// </summary>
+    internal static (InventoryItem bow, InventoryItem? other)? Bow(RunInventory inventory, string survivorId,
+            CombatHand? hand)
+    {
+        if (hand is null)
+        {
+            return RunBowDraw.Held(inventory: inventory, survivorId: survivorId);
+        }
+
+        InventoryItem? left = inventory.Equipped(survivorId: survivorId, slot: "left-hand");
+        InventoryItem? right = inventory.Equipped(survivorId: survivorId, slot: "right-hand");
+        (InventoryItem? own, InventoryItem? other) = hand is CombatHand.Left ? (left, right) : (right, left);
+        return own is { DefinitionId: "IT-07" } ? (own, other) : null;
+    }
+
+    /// <summary>
+    /// Is true while the hand cannot attack yet. A hand waits for its own interval, and for the interval of the last
+    /// attack when the whole body made it. The whole body waits for every hand.
+    /// </summary>
+    internal static bool Cooling(RunSurvivor attacker, CombatHand? hand, decimal now)
+    {
+        bool left = now < attacker.LeftStrike?.ReadyAt;
+        bool right = now < attacker.RightStrike?.ReadyAt;
+        bool body = now < attacker.AttackAvailableAt;
+        return hand switch
+        {
+            CombatHand.Left => left || attacker.StrikeHand is null && body,
+            CombatHand.Right => right || attacker.StrikeHand is null && body,
+            _ => left || right || body,
+        };
+    }
+
+    /// <summary>
+    /// Says why no hand of an attack can strike: a broken weapon, or something that is no weapon. The whole body has a
+    /// broken weapon only when both hands hold something broken, because a free hand would punch.
+    /// </summary>
+    internal static CombatStatus Refusal(ImmutableDictionary<string, AttackDefinition> weapons, InventoryItem? left,
+            InventoryItem? right, CombatHand? hand)
+    {
+        if (hand is null)
+        {
+            return left is { Condition: 0 } && right is { Condition: 0 } ? CombatStatus.BrokenWeapon
+                    : CombatStatus.HandsBusy;
+        }
+
+        return (hand is CombatHand.Left ? left : right) is { Condition: 0 } held
+                && weapons.ContainsKey(key: held.DefinitionId) ? CombatStatus.BrokenWeapon : CombatStatus.HandsBusy;
+    }
+
+    /// <summary>
+    /// Notes whose attack the paid survivor just began. An attack of the whole body forgets the hands. A hand keeps its
+    /// own interval; when the other hand began a melee blow at most <see cref="TogetherMilliseconds"/> earlier, both
+    /// count as one blow, which began with the first hand and lasts until the later hand is ready.
+    /// </summary>
+    internal static RunSurvivor Struck(RunSurvivor before, RunSurvivor paid, CombatHand? hand)
+    {
+        if (hand is not (CombatHand.Left or CombatHand.Right) || paid.StrikeAt is not { } at
+                || paid.AttackAvailableAt is not { } ready)
+        {
+            return paid.StrikeHand is null && paid.LeftStrike is null && paid.RightStrike is null ? paid
+                    : paid with { StrikeHand = null, LeftStrike = null, RightStrike = null };
+        }
+
+        bool left = hand is CombatHand.Left;
+        int turn = (left ? before.LeftStrike : before.RightStrike)?.Turn ?? 0;
+        var own = new HandStrike(at: at, readyAt: ready, turn: paid.Strikes == before.Strikes ? turn
+                : unchecked(turn + 1));
+        HandStrike? other = left ? before.RightStrike : before.LeftStrike;
+        HandStrike? joined = other is not null && paid.StrikeAim is null && before.StrikeAim is null
+                && before.StrikeHand == (left ? CombatHand.Right : CombatHand.Left) && before.StrikeAt == other.At
+                && at - other.At <= TogetherMilliseconds ? other : null;
+        return paid with
+        {
+            StrikeHand = joined is null ? hand : CombatHand.Both,
+            LeftStrike = left ? own : before.LeftStrike,
+            RightStrike = left ? before.RightStrike : own,
+            StrikeAt = joined?.At ?? at,
+            AttackAvailableAt = joined is null ? ready : Math.Max(val1: ready, val2: joined.ReadyAt),
+        };
+    }
+}

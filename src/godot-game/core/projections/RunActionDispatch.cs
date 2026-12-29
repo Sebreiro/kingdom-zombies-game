@@ -92,13 +92,14 @@ internal static class RunActionDispatch
     private static (string status, bool replayed) Attack(FoundationSession session,
             ItemActionController controller, long sequence, AttackData input)
     {
-        if (input.AimX.HasValue != input.AimY.HasValue)
+        CombatHand? hand = input.Hand is null ? null : RunHands.Named(name: input.Hand);
+        if (input.AimX.HasValue != input.AimY.HasValue || input.Hand is not null && hand is null)
         {
             return ("InvalidAction", false);
         }
 
         CombatAim? aim = input.AimX is { } x && input.AimY is { } y ? new CombatAim(x: x, y: y) : null;
-        CombatOutcome outcome = session.Attack(controller: controller, sequence: sequence, aim: aim);
+        CombatOutcome outcome = session.Attack(controller: controller, sequence: sequence, aim: aim, hand: hand);
         return (outcome.Status.ToString(), outcome.Replayed);
     }
 
@@ -295,6 +296,9 @@ internal static class RunActionDispatch
     {
         public required double? AimX { get; init; }
         public required double? AimY { get; init; }
+
+        // "left" or "right" for the attack of one hand; nothing for the attack of the whole body.
+        public string? Hand { get; init; }
     }
 
     private sealed class DrawData

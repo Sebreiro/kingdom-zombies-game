@@ -141,6 +141,8 @@ internal static class ViewProjections
             StrikeAt = striking ? actor.StrikeAt : null,
             StrikeUntil = striking ? actor.AttackAvailableAt : null,
             Strike = actor.Strikes,
+            StrikeHand = striking ? RunHands.Name(hand: actor.StrikeHand) : null,
+            StrikeTurn = striking ? RunHands.Turn(actor: actor) : null,
             AimX = aim?.X,
             AimY = aim?.Y,
             DrawAt = actor.Draw?.StartedAt,
