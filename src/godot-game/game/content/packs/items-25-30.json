@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "items-25-31",
+  "id": "items-25-30",
   "version": 1,
   "kind": "vector-item-icons",
   "generator": "src/godot-game/tools/character-rig/generate.cjs",
@@ -8,8 +8,8 @@
   "atlas": {
     "path": "assets/characters/rig/icons.svg",
     "width": 1024,
-    "height": 660,
-    "sha256": "1ed94e461da6b3c1748df0e8a4c8c6bd042f14b0aa3846fdcfaa0f694f321424"
+    "height": 592,
+    "sha256": "52a028c1d03e82a93e89cf18b2e8ef926604c72760be64f2e82ccb35f8405053"
   },
   "items": [
     {
@@ -77,17 +77,6 @@
         3
       ],
       "canonicalIcon": "IT_30_master"
-    },
-    {
-      "id": "IT-31",
-      "name": "Wooden shield",
-      "nameKey": "item.IT-31.name",
-      "descriptionKey": "item.IT-31.description",
-      "inventoryFootprint": [
-        2,
-        2
-      ],
-      "canonicalIcon": "IT_31_master"
     }
   ],
   "parts": [
@@ -95,7 +84,7 @@
       "key": "IT_25_master",
       "item": "IT-25",
       "atlasRect": [
-        208,
+        72,
         460,
         64,
         128
@@ -115,7 +104,7 @@
       "key": "IT_27_master",
       "item": "IT-27",
       "atlasRect": [
-        276,
+        140,
         460,
         64,
         128
@@ -125,7 +114,7 @@
       "key": "IT_28_master",
       "item": "IT-28",
       "atlasRect": [
-        948,
+        812,
         460,
         64,
         64
@@ -135,8 +124,8 @@
       "key": "IT_29_master",
       "item": "IT-29",
       "atlasRect": [
-        4,
-        592,
+        880,
+        460,
         64,
         64
       ]
@@ -149,16 +138,6 @@
         264,
         128,
         192
-      ]
-    },
-    {
-      "key": "IT_31_master",
-      "item": "IT-31",
-      "atlasRect": [
-        736,
-        264,
-        128,
-        128
       ]
     }
   ],
