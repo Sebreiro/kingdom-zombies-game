@@ -146,7 +146,6 @@ public sealed class CampBenchPanelTests
                     ("Bow", "3 wood", "Make 1 × Bow · 3 wood", true, false),
                     ("Arrows", "1 wood", "Make 10 × Arrows · 1 wood", true, false),
                     ("Wooden club", "2 wood", "Make 1 × Wooden club · 2 wood", true, false),
-                    ("Wooden shield", "3 wood", "Make 1 × Wooden shield · 3 wood", true, false),
                 ]);
         CampWindowTerms terms = bench.Products[0].Terms.ShouldNotBeNull();
         (terms.Kind, terms.Subject, terms.Price, terms.Request.GetRawText()).ShouldBe(expected: ("camp-craft",
@@ -192,7 +191,7 @@ public sealed class CampBenchPanelTests
         [
             ("Ready_IT-26", "IT-26", "× 1", "Ready: 1 × Axe"), ("Ready_IT-25", null, "", ""),
             ("Ready_IT-07", null, "", ""), ("Ready_IT-02", "IT-02", "× 20", "Ready: 20 × Arrows"),
-            ("Ready_IT-04", null, "", ""), ("Ready_IT-31", null, "", ""),
+            ("Ready_IT-04", null, "", ""),
         ]);
         bench.Shelf.ShouldAllBe(elementPredicate: cell => !cell.Enabled);
     }
