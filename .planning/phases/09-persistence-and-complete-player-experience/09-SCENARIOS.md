@@ -155,7 +155,7 @@ The plan that turns a row on writes its measured seconds here. The allowance of 
 | battle | 61.5, 62.9, 65.4 | 100 |
 | list | 36.3, 33.1, 32.1 | 60 |
 | saves | 31.9, 29.7, 32.1 | 60 |
-| exit | 41.2, 38.5 | 60 |
+| exit | 41.2, 38.5, 38.7 | 60 |
 | settings | open | open |
 | killed | open | open |
 | lan.compatibility | open | open |
