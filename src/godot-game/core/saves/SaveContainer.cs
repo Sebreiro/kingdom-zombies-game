@@ -57,21 +57,27 @@ public static class SaveContainer
 
     /// <summary>
     /// Checks a whole file without opening the run. It gives the facts, as far as the file shows them, and what is
-    /// wrong. It never throws.
+    /// wrong. An older format is good when <paramref name="conversions"/>, or without them
+    /// <see cref="SaveConversions.Shipped"/>, has every step from it to the present one. It never throws.
     /// </summary>
-    public static (SaveHeader? header, SaveReason reason) Check(ReadOnlyMemory<byte> file)
+    public static (SaveHeader? header, SaveReason reason) Check(ReadOnlyMemory<byte> file,
+            SaveConversions? conversions = null)
     {
-        (SaveHeader? header, SaveReason reason, _) = Inspect(file: file);
+        (SaveHeader? header, SaveReason reason, _) = Inspect(file: file,
+                conversions: conversions ?? SaveConversions.Shipped);
         return (header, reason);
     }
 
     /// <summary>
-    /// Reads the run of a file with every check of a load. A file that is wrong is refused with a
-    /// <see cref="SaveException"/>. When a reader of the content refused it, its exception is the inner one.
+    /// Reads the run of a file with every check of a load. The content of an older format goes through the steps of
+    /// <paramref name="conversions"/> first and is then checked like any other; the file itself stays as it is. A file
+    /// that is wrong is refused with a <see cref="SaveException"/>. When a reader of the content refused it, its
+    /// exception is the inner one.
     /// </summary>
     public static SavedRun Read(ReadOnlyMemory<byte> file, SaveConversions? conversions = null)
     {
-        (SaveHeader? header, SaveReason reason, string problem) = Inspect(file: file);
+        SaveConversions steps = conversions ?? SaveConversions.Shipped;
+        (SaveHeader? header, SaveReason reason, string problem) = Inspect(file: file, conversions: steps);
         if (header is null || reason is not SaveReason.None)
         {
             throw Refusal(problem: problem, reason: reason);
@@ -81,7 +87,9 @@ public static class SaveContainer
         {
             using var body = new MemoryStream();
             Unpack(packed: file[^header.BodyLength..], limit: header.BodyLimit, body: body);
-            var run = SavedRun.FromBody(json: body.GetBuffer().AsMemory(start: 0, length: header.BodyLimit));
+            var run = SavedRun.FromBody(json: header.Format == Format
+                    ? body.GetBuffer().AsMemory(start: 0, length: header.BodyLimit)
+                    : Converted(conversions: steps, format: header.Format, body: body.ToArray()));
             _ = RunSnapshotCodec.Decode(data: RunSnapshotCodec.Encode(document: run.Run),
                     definitions: run.Documents.Definitions);
             return run;
@@ -136,7 +144,8 @@ public static class SaveContainer
     /// Checks the parts of a file in their order and stops at the first one that is wrong. A length in the file is
     /// compared with the size of the file before anything is read there.
     /// </summary>
-    private static (SaveHeader? header, SaveReason reason, string problem) Inspect(ReadOnlyMemory<byte> file)
+    private static (SaveHeader? header, SaveReason reason, string problem) Inspect(ReadOnlyMemory<byte> file,
+            SaveConversions conversions)
     {
         if (Start(bytes: file.Span) is { } start)
         {
@@ -156,7 +165,8 @@ public static class SaveContainer
             return (null, SaveReason.Changed, "SAVE_HEADER_CHECK");
         }
 
-        (SaveHeader? header, SaveReason reason, string problem) = SaveHeaderText.Read(json: text);
+        (SaveHeader? header, SaveReason reason, string problem) = SaveHeaderText.Read(json: text,
+                conversions: conversions);
         if (header is null || reason is not SaveReason.None)
         {
             return (header, reason, problem);
@@ -198,6 +208,15 @@ public static class SaveContainer
         }
 
         return length > bytes.Length - StartBytes ? (SaveReason.Cut, HeaderCut) : null;
+    }
+
+    /// <summary>Gives the content of an older format in the present form. The limit of its size holds here too.
+    /// </summary>
+    private static byte[] Converted(SaveConversions conversions, int format, byte[] body)
+    {
+        byte[] present = conversions.Convert(format: format, body: body);
+        return present.Length <= MaximumBodyBytes ? present
+                : throw Refusal(problem: BodySize, reason: SaveReason.Changed);
     }
 
     private static SaveException Refusal(string problem, SaveReason reason)

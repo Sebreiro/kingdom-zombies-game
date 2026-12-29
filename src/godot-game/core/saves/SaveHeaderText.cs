@@ -43,17 +43,19 @@ internal static class SaveHeaderText
     }
 
     /// <summary>
-    /// Reads a header of any release. It gives the facts, or null when the text has no version, and what is wrong with
-    /// them. A field that cannot be read, or that lies outside its limits, is 0, false or empty in the facts.
+    /// Reads a header of any release. It gives the facts, or null when nobody can read the version, and what is wrong
+    /// with them. A field that cannot be read, or that lies outside its limits, is 0, false or empty in the facts.
+    /// Another release is named before a step of <paramref name="conversions"/> is looked for.
     /// </summary>
-    internal static (SaveHeader? header, SaveReason reason, string problem) Read(ReadOnlyMemory<byte> json)
+    internal static (SaveHeader? header, SaveReason reason, string problem) Read(ReadOnlyMemory<byte> json,
+            SaveConversions conversions)
     {
         try
         {
             using var document = JsonDocument.Parse(utf8Json: json,
                     options: new JsonDocumentOptions { AllowDuplicateProperties = false });
             JsonElement root = document.RootElement;
-            if (root.ValueKind is not JsonValueKind.Object || Whole(root: root, name: "format", minimum: 1,
+            if (root.ValueKind is not JsonValueKind.Object || Whole(root: root, name: "format", minimum: 0,
                     maximum: int.MaxValue) is not { } format || Whole(root: root, name: "compatibility", minimum: 1,
                             maximum: int.MaxValue) is not { } compatibility)
             {
@@ -62,10 +64,19 @@ internal static class SaveHeaderText
 
             (SaveHeader facts, string? wrong) = Facts(root: root);
             SaveHeader header = facts with { Format = (int)format, Compatibility = (int)compatibility };
-            return compatibility != SaveContainer.Compatibility || format > SaveContainer.Format
-                    ? (header, SaveReason.Release, FormattableString.Invariant(
-                            formattable: $"SAVE_RELEASE {format} {compatibility}"))
-                    : wrong is null ? (header, SaveReason.None, "") : (header, SaveReason.Changed, Field + wrong);
+            if (compatibility != SaveContainer.Compatibility || format > SaveContainer.Format)
+            {
+                return (header, SaveReason.Release, FormattableString.Invariant(
+                        formattable: $"SAVE_RELEASE {format} {compatibility}"));
+            }
+
+            if (!conversions.Covers(format: header.Format))
+            {
+                return (null, SaveReason.Changed, FormattableString.Invariant(
+                        formattable: $"SAVE_HEADER_FORMAT {format}"));
+            }
+
+            return wrong is null ? (header, SaveReason.None, "") : (header, SaveReason.Changed, Field + wrong);
         }
         catch (Exception error) when (error is JsonException or InvalidOperationException)
         {
