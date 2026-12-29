@@ -1,50 +1,9 @@
 {
   "id": "DT-09",
   "version": 1,
-  "mapResource": "content/world/map.json",
-  "units": "u",
-  "pixelsPerUnit": 8,
   "edges": [
     -320,
     320
-  ],
-  "terrain": [
-    {
-      "id": "ground",
-      "from": -320,
-      "to": 320,
-      "height": 0,
-      "collisionPolygon": [
-        [
-          -320,
-          0
-        ],
-        [
-          320,
-          0
-        ],
-        [
-          320,
-          6
-        ],
-        [
-          -320,
-          6
-        ]
-      ],
-      "navigation": [
-        [
-          -320,
-          0
-        ],
-        [
-          320,
-          0
-        ]
-      ],
-      "art": "ground",
-      "artTileWidth": 16
-    }
   ],
   "portals": [
     {
@@ -260,8 +219,7 @@
         4,
         5
       ],
-      "factionBlocker": "zombie",
-      "artBoundsDoNotCollide": true
+      "factionBlocker": "zombie"
     },
     {
       "id": "left.wall.2",
@@ -276,8 +234,7 @@
         4,
         5
       ],
-      "factionBlocker": "zombie",
-      "artBoundsDoNotCollide": true
+      "factionBlocker": "zombie"
     },
     {
       "id": "left.wall.3",
@@ -294,8 +251,7 @@
         4,
         5
       ],
-      "factionBlocker": "zombie",
-      "artBoundsDoNotCollide": true
+      "factionBlocker": "zombie"
     },
     {
       "id": "left.wall.4",
@@ -313,8 +269,7 @@
         4,
         5
       ],
-      "factionBlocker": "zombie",
-      "artBoundsDoNotCollide": true
+      "factionBlocker": "zombie"
     },
     {
       "id": "right.wall.1",
@@ -329,8 +284,7 @@
         4,
         5
       ],
-      "factionBlocker": "zombie",
-      "artBoundsDoNotCollide": true
+      "factionBlocker": "zombie"
     },
     {
       "id": "right.wall.2",
@@ -345,8 +299,7 @@
         4,
         5
       ],
-      "factionBlocker": "zombie",
-      "artBoundsDoNotCollide": true
+      "factionBlocker": "zombie"
     },
     {
       "id": "right.wall.3",
@@ -363,8 +316,7 @@
         4,
         5
       ],
-      "factionBlocker": "zombie",
-      "artBoundsDoNotCollide": true
+      "factionBlocker": "zombie"
     },
     {
       "id": "right.wall.4",
@@ -382,8 +334,7 @@
         4,
         5
       ],
-      "factionBlocker": "zombie",
-      "artBoundsDoNotCollide": true
+      "factionBlocker": "zombie"
     }
   ],
   "towers": [
@@ -400,8 +351,7 @@
         2,
         6
       ],
-      "factionBlocker": null,
-      "artBoundsDoNotCollide": true
+      "factionBlocker": null
     },
     {
       "id": "left.tower.2",
@@ -416,8 +366,7 @@
         2,
         6
       ],
-      "factionBlocker": null,
-      "artBoundsDoNotCollide": true
+      "factionBlocker": null
     },
     {
       "id": "left.tower.3",
@@ -434,8 +383,7 @@
         2,
         6
       ],
-      "factionBlocker": null,
-      "artBoundsDoNotCollide": true
+      "factionBlocker": null
     },
     {
       "id": "left.tower.4",
@@ -453,8 +401,7 @@
         2,
         6
       ],
-      "factionBlocker": null,
-      "artBoundsDoNotCollide": true
+      "factionBlocker": null
     },
     {
       "id": "right.tower.1",
@@ -469,8 +416,7 @@
         2,
         6
       ],
-      "factionBlocker": null,
-      "artBoundsDoNotCollide": true
+      "factionBlocker": null
     },
     {
       "id": "right.tower.2",
@@ -485,8 +431,7 @@
         2,
         6
       ],
-      "factionBlocker": null,
-      "artBoundsDoNotCollide": true
+      "factionBlocker": null
     },
     {
       "id": "right.tower.3",
@@ -503,8 +448,7 @@
         2,
         6
       ],
-      "factionBlocker": null,
-      "artBoundsDoNotCollide": true
+      "factionBlocker": null
     },
     {
       "id": "right.tower.4",
@@ -522,8 +466,7 @@
         2,
         6
       ],
-      "factionBlocker": null,
-      "artBoundsDoNotCollide": true
+      "factionBlocker": null
     }
   ],
   "clearings": [
@@ -716,14 +659,7 @@
       "x": -10,
       "dawnStock": 8,
       "interactionRadius": 3,
-      "clearingRemoves": false,
-      "artBase": "berry-base",
-      "stockLayers": [
-        "berry-stock-0",
-        "berry-stock-1",
-        "berry-stock-2",
-        "berry-stock-3"
-      ]
+      "clearingRemoves": false
     },
     {
       "id": "left.berry.2",
@@ -732,14 +668,7 @@
       "x": -50,
       "dawnStock": 8,
       "interactionRadius": 3,
-      "clearingRemoves": false,
-      "artBase": "berry-base",
-      "stockLayers": [
-        "berry-stock-0",
-        "berry-stock-1",
-        "berry-stock-2",
-        "berry-stock-3"
-      ]
+      "clearingRemoves": false
     },
     {
       "id": "left.fruit.1",
@@ -748,12 +677,7 @@
       "x": -16,
       "dawnStock": 6,
       "interactionRadius": 3,
-      "clearingRemoves": false,
-      "artBase": "fruit-base",
-      "stockLayers": [
-        "fruit-stock",
-        "fruit-front-stock"
-      ]
+      "clearingRemoves": false
     },
     {
       "id": "right.berry.1",
@@ -762,14 +686,7 @@
       "x": 10,
       "dawnStock": 8,
       "interactionRadius": 3,
-      "clearingRemoves": false,
-      "artBase": "berry-base",
-      "stockLayers": [
-        "berry-stock-0",
-        "berry-stock-1",
-        "berry-stock-2",
-        "berry-stock-3"
-      ]
+      "clearingRemoves": false
     },
     {
       "id": "right.berry.2",
@@ -778,14 +695,7 @@
       "x": 50,
       "dawnStock": 8,
       "interactionRadius": 3,
-      "clearingRemoves": false,
-      "artBase": "berry-base",
-      "stockLayers": [
-        "berry-stock-0",
-        "berry-stock-1",
-        "berry-stock-2",
-        "berry-stock-3"
-      ]
+      "clearingRemoves": false
     },
     {
       "id": "right.fruit.1",
@@ -794,12 +704,7 @@
       "x": 16,
       "dawnStock": 6,
       "interactionRadius": 3,
-      "clearingRemoves": false,
-      "artBase": "fruit-base",
-      "stockLayers": [
-        "fruit-stock",
-        "fruit-front-stock"
-      ]
+      "clearingRemoves": false
     }
   ],
   "wildlifeZones": [
@@ -811,10 +716,7 @@
       "batch": {
         "rabbit": 2,
         "deer": 1
-      },
-      "placement": "vary-within-authored-zone",
-      "retainExisting": true,
-      "visibleBorder": false
+      }
     },
     {
       "id": "left.wildlife.2",
@@ -824,10 +726,7 @@
       "batch": {
         "rabbit": 2,
         "deer": 1
-      },
-      "placement": "vary-within-authored-zone",
-      "retainExisting": true,
-      "visibleBorder": false
+      }
     },
     {
       "id": "left.wildlife.3",
@@ -837,10 +736,7 @@
       "batch": {
         "rabbit": 2,
         "deer": 1
-      },
-      "placement": "vary-within-authored-zone",
-      "retainExisting": true,
-      "visibleBorder": false
+      }
     },
     {
       "id": "right.wildlife.1",
@@ -850,10 +746,7 @@
       "batch": {
         "rabbit": 2,
         "deer": 1
-      },
-      "placement": "vary-within-authored-zone",
-      "retainExisting": true,
-      "visibleBorder": false
+      }
     },
     {
       "id": "right.wildlife.2",
@@ -863,10 +756,7 @@
       "batch": {
         "rabbit": 2,
         "deer": 1
-      },
-      "placement": "vary-within-authored-zone",
-      "retainExisting": true,
-      "visibleBorder": false
+      }
     },
     {
       "id": "right.wildlife.3",
@@ -876,135 +766,23 @@
       "batch": {
         "rabbit": 2,
         "deer": 1
-      },
-      "placement": "vary-within-authored-zone",
-      "retainExisting": true,
-      "visibleBorder": false
-    }
-  ],
-  "rallies": [
-    {
-      "id": "left.rally",
-      "side": "left",
-      "borderSource": "outermost-completed-living-wall",
-      "fallbackBorder": -12,
-      "offsetInward": 5,
-      "offsetAppliesTo": "living-wall-only",
-      "noWallPosition": "beside-main-refuge",
-      "interactionRadius": 3,
-      "states": [
-        "idle",
-        "ready",
-        "launching",
-        "assault-active",
-        "recalling",
-        "returning",
-        "no-target",
-        "insufficient-squad"
-      ]
-    },
-    {
-      "id": "right.rally",
-      "side": "right",
-      "borderSource": "outermost-completed-living-wall",
-      "fallbackBorder": 12,
-      "offsetInward": -5,
-      "offsetAppliesTo": "living-wall-only",
-      "noWallPosition": "beside-main-refuge",
-      "interactionRadius": 3,
-      "states": [
-        "idle",
-        "ready",
-        "launching",
-        "assault-active",
-        "recalling",
-        "returning",
-        "no-target",
-        "insufficient-squad"
-      ]
-    }
-  ],
-  "interaction": {
-    "targetKinds": [
-      "character",
-      "corpse",
-      "site",
-      "plant",
-      "stash",
-      "rally"
-    ],
-    "selection": {
-      "steady": true,
-      "outlinePixels": 1,
-      "markerPixels": 3,
-      "color": [
-        0.95,
-        0.94,
-        0.85,
-        1
-      ]
-    },
-    "overlapSample": [
-      {
-        "id": "corpse.same-x",
-        "kind": "corpse",
-        "x": 0,
-        "label": "Corpse"
-      },
-      {
-        "id": "stash.same-x",
-        "kind": "stash",
-        "x": 0,
-        "label": "Stash"
       }
-    ],
-    "selectorUsesStableId": true,
-    "panelOcclusion": "outside-clipped-world-viewport"
-  },
+    }
+  ],
   "reveal": {
-    "radiusUnits": 24,
-    "shared": true,
-    "perPlayerCamera": true,
-    "preserveKnownTerrain": true,
-    "unknownPortalsVisible": false,
-    "liveEnemiesThroughUnexplored": false,
-    "teammateIdentity": [
-      "color",
-      "player-number"
-    ],
-    "saveAndLateJoin": [
-      "exploration",
-      "known-portal-destruction",
-      "known-defenses"
-    ]
+    "radiusUnits": 24
   },
   "rules": {
-    "authored": [
-      "terrain",
-      "sites",
-      "plants",
-      "portal-positions"
-    ],
-    "variable": [
-      "loot",
-      "wildlife-within-zones",
-      "attack-composition"
-    ],
-    "mandatoryNpcPlatformingGaps": false,
-    "designUnit": "approximately-standing-survivor-width-not-engine-or-pixel-prescription",
     "firstSitePairs": "available-without-clearing",
     "outerSites": "associated-clearing-and-all-intervening-portals-destroyed",
     "forestBlocksWalking": false,
     "clearingCreatesWood": false,
     "clearingRemovesPlants": false,
-    "activePortal": "uncrossable-survivor-boundary-all-jump-heights",
-    "zombiePortal": "own-faction-passable",
-    "destroyedPortal": "permanent-passable-site"
+    "activePortal": "uncrossable-survivor-boundary-all-jump-heights"
   },
   "boundaries": {
     "source": "outermost-completed-living-wall-per-side",
     "towerExpands": false,
-    "wallLoss": "next-living-inner-wall-or-main-refuge",
     "refugeUnits": 12,
     "oldWallsRemain": true
   }

@@ -125,7 +125,13 @@ const RETIRED_FIELDS={
   'work/purchaserDeathDisconnect','work/repairUnit','work/replacement','work/resumeInterrupted',
   'work/specialistPriority','work/warriorPriority'],
  'food-wildlife':['consumption/quickSlots','sale/carriedFood','sale/competition','sale/location','sale/quantity',
-  'wildlife/corpseHauling','wildlife/dangerSource','wildlife/meat']};
+  'wildlife/corpseHauling','wildlife/dangerSource','wildlife/meat'],
+ 'map-sites':['boundaries/wallLoss','interaction','mapResource','pixelsPerUnit','plants/*/artBase','plants/*/stockLayers','rallies',
+  'reveal/liveEnemiesThroughUnexplored','reveal/perPlayerCamera','reveal/preserveKnownTerrain','reveal/saveAndLateJoin',
+  'reveal/shared','reveal/teammateIdentity','reveal/unknownPortalsVisible','rules/authored','rules/designUnit',
+  'rules/destroyedPortal','rules/mandatoryNpcPlatformingGaps','rules/variable','rules/zombiePortal','terrain',
+  'towers/*/artBoundsDoNotCollide','units','walls/*/artBoundsDoNotCollide','wildlifeZones/*/placement',
+  'wildlifeZones/*/retainExisting','wildlifeZones/*/visibleBorder']};
 function isRetired(name,p){return (RETIRED_FIELDS[name]??[]).some(key=>new RegExp('^/'+key.replaceAll('*','\\d+')+'$').test(p));}
 // The path of the first retired member at this place or below it.
 function retiredIn(name,value,p){if(isRetired(name,p))return p;if(value===null||typeof value!=='object')return undefined;

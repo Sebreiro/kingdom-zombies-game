@@ -24,6 +24,7 @@ This page is the list that U-06 asks for, and the handover between the two agent
 | `inventory.json` | 85 | 29 |
 | `jobs.json` | 302 | 204 |
 | `food-wildlife.json` | 97 | 89 |
+| `map-sites.json` | 826 | 636 |
 
 ## Each field that nothing read
 
@@ -66,3 +67,12 @@ The effect test found these. The cases are those of U-06: **rule** is a sentence
 | `food-wildlife.json` | `sale.location`, `sale.carriedFood`, `sale.quantity`, `sale.competition` | rule | removed |
 | `food-wildlife.json` | `wildlife.dangerSource`, `wildlife.meat`, `wildlife.corpseHauling` | rule | removed |
 | `food-wildlife.json` | `food[].name` | stays | a text of `en.json` has it |
+| `map-sites.json` | `terrain` | copy | removed. It repeats `edges`; the ground of the picture stands in `world/map.json` |
+| `map-sites.json` | `rallies` | copy | removed, both rows. The distance is `army.rallyInsideWallUnits` of `jobs.json`, and the check of `world/map.json` compares with that value now |
+| `map-sites.json` | `interaction` | art | removed. Its two labels are also a source in `world/map.json`, so no text loses its last source |
+| `map-sites.json` | `mapResource`, `units`, `pixelsPerUnit`, `plants[].artBase`, `plants[].stockLayers` | art | removed. `world/map.json` owns them, and `CampGuardTests` reads the scale from there |
+| `map-sites.json` | `walls[].artBoundsDoNotCollide`, `towers[].artBoundsDoNotCollide` | rule | removed. The note stays in `world/map.json` |
+| `map-sites.json` | `reveal`: all but `radiusUnits` | rule | removed, seven members |
+| `map-sites.json` | `rules`: `authored`, `variable`, `mandatoryNpcPlatformingGaps`, `designUnit`, `zombiePortal`, `destroyedPortal` | rule | removed |
+| `map-sites.json` | `boundaries.wallLoss` | rule | removed |
+| `map-sites.json` | `wildlifeZones[].placement`, `retainExisting`, `visibleBorder` | rule | removed |

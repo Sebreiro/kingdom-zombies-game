@@ -19,7 +19,7 @@ namespace KingdomZombies.Core.Camp.Guards;
 internal static class GuardGeometry
 {
     /// <summary>
-    /// Authored art pixels per world unit: the DT-09 <c>pixelsPerUnit</c>, equal to 07-08's
+    /// Authored art pixels per world unit: the <c>pixelsPerUnit</c> of world/map.json, equal to 07-08's
     /// FoundationSpectator.PixelsPerUnit divided by its AuthoredArtScale; the Tier-1 pin keeps them equal (C-07).
     /// </summary>
     internal const long AuthoredPixelsPerUnit = 8;
