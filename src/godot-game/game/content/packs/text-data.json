@@ -134,11 +134,11 @@
     },
     {
       "path": "content/schema/fields-foundation.json",
-      "sha256": "055a35df6c0d7e7057270e42a2d95cbcd5d5e7191abb843411ba9a00bb892245"
+      "sha256": "5df65286251c5c0ebd03409867b98dbeaa6cc9079503d4f78724d3ab6416ca5d"
     },
     {
       "path": "content/schema/fields-items-combat.json",
-      "sha256": "0c733c4a0de09390d32d3036842f802f9433693420379f44eda8b75f24e6be89"
+      "sha256": "69c1a45677e8b7160153ff1c77ab5707e60b4948ae4def1711e2f7bc7bef1029"
     },
     {
       "path": "content/schema/fields-world.json",
