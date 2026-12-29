@@ -65,9 +65,17 @@ internal sealed class SessionRoster
                 return false;
             }
 
-            _entries[key: bindingId] = StringComparer.Ordinal.Equals(x: survivor.Id, y: known) ? EntryKind.Returned
-                    : EntryKind.Assigned;
+            _entries[key: bindingId] = Judge(population: current.Population, known: known, given: survivor.Id);
             return true;
+        }
+    }
+
+    /// <summary>Keeps what the player got who opened a saved run.</summary>
+    internal void Welcome(string bindingId, EntryKind kind)
+    {
+        lock (Gate)
+        {
+            _entries[key: bindingId] = kind;
         }
     }
 
@@ -225,6 +233,27 @@ internal sealed class SessionRoster
             ref _owner.RespawnReceipts;
     private RunPublication Publication => _owner.Publication;
     private bool Active { get => _owner.Active; set => _owner.Active = value; }
+
+    /// <summary>
+    /// Compares the survivor that a player gets with the one that the run remembers for it. A survivor that is no
+    /// longer on the side of the camp counts as dead.
+    /// </summary>
+    private static EntryKind Judge(RunPopulation population, string? known, string given)
+    {
+        if (known is null)
+        {
+            return EntryKind.Assigned;
+        }
+
+        if (StringComparer.Ordinal.Equals(x: known, y: given))
+        {
+            return EntryKind.Returned;
+        }
+
+        return population.Survivors.Any(predicate: survivor => survivor.EligibleForControl
+                && StringComparer.Ordinal.Equals(x: survivor.Id, y: known)) ? EntryKind.AssignedTaken
+                : EntryKind.AssignedDead;
+    }
 
     /// <summary>Drops everything that a binding asked for, so nothing of it can reach the run any more.</summary>
     private void Forget(string bindingId)

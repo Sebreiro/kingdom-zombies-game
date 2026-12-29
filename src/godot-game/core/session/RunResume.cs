@@ -38,6 +38,9 @@ public static class RunResume
             }
 
             TakeSurvivor(session: session, survivorId: survivor);
+            session.Roster.Welcome(bindingId: Host, kind: Judge(session: session, own: survivor,
+                    same: saved.Run.Participants.Any(predicate: row => IsHost(binding: row.BindingId)
+                            && StringComparer.Ordinal.Equals(x: row.PlayerId, y: playerId))));
             return LastSequence(session: session) <= HighestSequence ? session
                     : throw new InvalidDataException(message: "SAVED_RUN_SEQUENCE");
         }
@@ -121,6 +124,17 @@ public static class RunResume
     /// the saved run, so nothing of it stays.
     /// </summary>
     private const string ReplacedSecret = "resume";
+
+    /// <summary>
+    /// Says whether the player who loads the run is back with a survivor of its own: the host of the save with its
+    /// living one, or another player with the one that the run remembers. Everybody else got one from the run.
+    /// </summary>
+    private static EntryKind Judge(FoundationSession session, string? own, bool same)
+    {
+        string? living = session.Population.FindLivingControl(bindingId: Host)?.SurvivorId;
+        return living is not null && (same || StringComparer.Ordinal.Equals(x: living, y: own)) ? EntryKind.Returned
+                : EntryKind.Assigned;
+    }
 
     private static bool IsHost(string binding)
     {
