@@ -193,6 +193,41 @@ function createSession(context, start = spawn) {
   }
   return {input,capture,leaveRun,reset,close,game,inputs,get exited(){return exited;},get exitCode(){return exitCode;},get log(){return log;}};
 }
+/**
+ * Starts runs through the shared start step. `start(press, again, answer)`: press gives the input at the button of the
+ * menu, again the one at Start of the settings. answer(state) says that the start has ended, for a run by its actor.
+ * `settled(answer, name)` waits for that alone. The pictures of these waits are no evidence.
+ */
+function starter(context, session) {
+  const ran = state => state.actors > 0;
+  let state;
+  async function until(check, name) {
+    const deadline = Date.now() + (context.budget?.(12000) ?? 12000);
+    while (Date.now() < deadline) {
+      state = (await session.capture('run-or-settings')).state;
+      const found = check();
+      if (found) return found;
+    }
+    throw new Error('RUN_START ' + name);
+  }
+  const settled = (answer = ran, name = 'the end of the start') => until(() => answer(state), name);
+  async function start(press, again, answer = ran) {
+    await startRun({
+      activate: control => (control === 'Setup/Start' ? again() : press()),
+      record: () => ({ready:answer(state), persistence:{Screen:state.actors === 0 && !answer(state)
+        && state.startFocused === false && state.focusedControl === 'Start' ? 'Setup' : null}}),
+      wait: until,
+    });
+    // The run opens a frame after the press, so the end of the start is waited for too.
+    await settled(answer);
+  }
+  return {start,settled};
+}
+/** Whether a failed start stays on the settings of the run, with its error and the focus on Start, and opens no run. */
+function recoverable(state) {
+  return state.actors === 0 && state.errorVisible === true && state.focusedControl === 'Start'
+    && state.startFocused === false && state.menuVisible === false;
+}
 async function tracer(context, scenario, session, logStart = session.log.length) {
   const { input } = session, width = 1280, height = 720;
   const images = [], observations = [];
@@ -201,26 +236,7 @@ async function tracer(context, scenario, session, logStart = session.log.length)
     images.push(captured.image); observations.push(captured.state);
     return captured.state;
   }
-  // Starts a run through the shared start step. press gives the input at the button of the menu, again the one at Start
-  // of the settings. answer(state) says that the start has ended, for a run by its actor. The pictures of this wait
-  // are no evidence.
-  async function start(press, again, answer = state => state.actors > 0) {
-    let state;
-    await startRun({
-      activate: control => (control === 'Setup/Start' ? again() : press()),
-      record: () => ({ready:answer(state), persistence:{Screen:state.actors === 0 && state.startFocused === false
-        && state.focusedControl === 'Start' ? 'Setup' : null}}),
-      async wait(check, name) {
-        const deadline = Date.now() + (context.budget?.(12000) ?? 12000);
-        while (Date.now() < deadline) {
-          state = (await session.capture('run-or-settings')).state;
-          const found = check();
-          if (found) return found;
-        }
-        throw new Error('RUN_START ' + name);
-      },
-    });
-  }
+  const {start,settled} = starter(context,session);
   try {
     await input('probe');
     const menu = await observe('launch-menu'); requireTrue(menu.actors === 0 && menu.startFocused, 'LAUNCH_MENU');
@@ -240,9 +256,10 @@ async function tracer(context, scenario, session, logStart = session.log.length)
         await input('mouse-down',menu.startX,menu.startY); await observe('start-pressed'); await input('mouse-up',menu.startX,menu.startY);
       }, enter, state => state.errorVisible);
       const error=await observe('recoverable-error');
-      requireTrue(error.actors===0 && error.errorVisible && error.startFocused && error.menuVisible,'RECOVERABLE_MENU');
-    }
-    await start(scenario === 'rendered.menu' ? enter : () => input('click', menu.startX, menu.startY), enter);
+      requireTrue(recoverable(error),'RECOVERABLE_MENU');
+      // The settings are still open, so the retry is one press there.
+      await enter(); await settled();
+    } else await start(() => input('click', menu.startX, menu.startY), enter);
     const initial = await observe('initial-scene'); requireTrue(initial.actors === 1 && initial.actor.PositionSubunits === -8000, 'START_ONE_ACTOR');
     requireTrue(!initial.errorVisible,'RETRY_ERROR_CLEARED');
     const intervals = [];
@@ -500,4 +517,4 @@ async function runScenarios(context,items,session) {
   return results;
 }
 module.exports = { tracer, rendered, runScenarios, portalFaces, closeSession, ownedInput, decodePng, command, killTree, validateResources,
-  createSession, prepareRenderedProject };
+  createSession, prepareRenderedProject, starter, recoverable };

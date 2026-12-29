@@ -176,7 +176,8 @@ function exitSave(state, folder, runId) {
 
 async function loadHosted(state, peer, save) {
   await session.openLoad(state, peer);
-  const first = await session.load(state, peer, save, {hosted: save.header.kind === 'exit'});
+  const first = await session.loadRun(state, peer, {hosted: save.header.kind === 'exit', runId: save.runId,
+    sequence: save.sequence});
   const late = elapsedOf(first) - save.body.run.Elapsed;
   assert(late >= 0 && late <= WaitMs, 'the loaded run is ' + late + ' ms late');
   return first;
@@ -341,7 +342,7 @@ async function run(state) {
 
   const fresh = await session.again(state, 'solo');
   await session.openLoad(state, fresh);
-  const alone = await session.load(state, fresh, last);
+  const alone = await session.loadRun(state, fresh, {runId: last.runId, sequence: last.sequence});
   assert.equal(await session.roleOf(state, fresh), 'Solo', 'the loaded run is alone');
   await native.endRun(state, fresh);
   const defeats = [await fallDuringTheSave(state, folder), await closeAfterTheFall(state, folder)];

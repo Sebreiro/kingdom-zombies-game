@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {startRun, privateFolders} = require('./run-start.cjs');
+const {openStart, startRun, privateFolders} = require('./run-start.cjs');
 
 const settings = {ready: false, persistence: {Screen: 'Setup'}};
 const run = {ready: true};
@@ -92,6 +92,15 @@ test('StartRun_FailedWait_IsNotCaughtAndNothingFollows', async () => {
 test('StartRun_Result_IsTheOneOfTheLastPress', async () => {
   assert.equal(await startRun(recorded([run])), 'result of Menu/Start');
   assert.equal(await startRun(recorded([settings])), 'result of Setup/Start');
+});
+
+test('OpenStart_Settings_AreShownWithoutAStart', async () => {
+  for (const [record, found] of [[settings, 'settings'], [run, 'run']]) {
+    const driver = recorded([record]);
+    assert.deepEqual(await openStart(driver, {hosted: true}), {found, pressed: 'result of Menu/Host',
+      button: 'Menu/Host'});
+    assert.deepEqual(presses(driver), ['press Menu/Host']);
+  }
 });
 
 const names = ['APPDATA', 'LOCALAPPDATA', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'KZ_PROFILE_ROOT'];

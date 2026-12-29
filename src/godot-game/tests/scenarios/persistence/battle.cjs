@@ -101,7 +101,7 @@ async function loadChecked(state, peer, save, hosted) {
   const newest = saves.map(({file}) => readSave(file).header).reduce((a, b) => b.savedAt >= a.savedAt ? b : a);
   const [Row, Run] = [saveRow(save.header), runRow(newest, saves.length)];
   assert.deepEqual({Row: Load.Row, Run: Load.Run}, {Row, Run}, 'the rows of save ' + save.sequence);
-  const first = await session.load(state, peer, save, {hosted});
+  const first = await session.loadRun(state, peer, {hosted, runId: save.runId, sequence: save.sequence});
   assert.equal(resumed({save, first}), null, 'the first record of the loaded world');
   assert.deepEqual([await session.roleOf(state, peer), await session.portTaken(state.port)],
     hosted ? ['Host', true] : ['Solo', false], 'the role and the port of the loaded run');
@@ -195,7 +195,7 @@ async function battle(state) {
     const went = await fifty(state, peer);
     await native.endRun(state, peer);
     await session.openLoad(state, peer);
-    const first = await session.load(state, peer, save);
+    const first = await session.loadRun(state, peer, {runId: save.runId, sequence: save.sequence});
     assert.equal(elapsedOf(first), save.body.run.Elapsed, 'the time stands after the load');
     const came = await fifty(state, peer);
     const wounded = woundedOf(row);

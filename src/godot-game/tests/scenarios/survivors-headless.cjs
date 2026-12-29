@@ -139,6 +139,21 @@ async function leaveWorkspace(peer, state, deadline) {
   await network.stop(peer, state, deadline);
 }
 
+/**
+ * The first native error of a process as text, or null. A case that makes the engine fail on purpose names each line
+ * in `peer.expectedErrors` before. Each name stands for exactly one line, and a named line that never came is wrong too.
+ */
+function nativeError(peer) {
+  const rows = peer.output.split(/\r?\n/);
+  for (const line of peer.expectedErrors ?? []) {
+    const at = rows.indexOf(line);
+    if (at < 0) return peer.role + ' never wrote ' + line;
+    rows.splice(at, 1);
+  }
+  const at = rows.findIndex(row => /(?:SCRIPT ERROR:|ERROR:|Unhandled exception|FATAL)/.test(row));
+  return at < 0 ? null : peer.role + ' native error ' + rows.slice(at).join('\n').slice(0, 1600);
+}
+
 async function close(state, stop = leaveWorkspace) {
   const errors = [];
   for (const peer of [...state.peers].reverse()) {
@@ -148,8 +163,8 @@ async function close(state, stop = leaveWorkspace) {
   for (const peer of state.peers) {
     try {
       await network.cleanup(peer);
-      assert(!/(?:SCRIPT ERROR:|ERROR:|Unhandled exception|FATAL)/.test(peer.output),
-        peer.role + ' native error ' + peer.output.slice(0, 1600));
+      const error = nativeError(peer);
+      assert(!error, error);
     } catch (error) { errors.push(error.message); }
   }
   assert.deepEqual(errors, []);
@@ -957,7 +972,7 @@ module.exports = {open, reset, close: state => close(state), endFiles, cases: tr
   'survivors.headless.lifecycle': lifecycle,
   'survivors.headless.bow-draw': bowDraw,
   'survivors.headless.lan-privacy': lanPrivacy,
-}), helpers: {endFiles, open, close, ended, key, current, actor, own, nearby, external, item, wait, observe, launch, seed,
-  enter, join, evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, soundsStarted,
+}), helpers: {endFiles, open, close, nativeError, ended, key, current, actor, own, nearby, external, item, wait,
+  observe, launch, seed, enter, join, evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, soundsStarted,
   profileNames, runConfig, receipt, receiptsAfter, contiguous, recordsAfter, framesAfter, begin, tracked}};
 

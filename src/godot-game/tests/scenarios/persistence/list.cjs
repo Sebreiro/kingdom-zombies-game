@@ -7,6 +7,8 @@ const assert = require('node:assert/strict');
 const {spawn} = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const network = require('../../../tools/lan-checks/network.cjs');
+const {startRun} = require('../../../tools/lan-checks/run-start.cjs');
 const {helpers: native} = require('../survivors-headless.cjs');
 const {helpers: camp} = require('../camp-headless.cjs');
 const {helpers: campaign} = require('../campaign-headless.cjs');
@@ -295,11 +297,16 @@ const opened = {
 };
 
 // Each entry of the main menu, once with the keys alone and once with the mouse. The focus comes back to the entry that
-// opened a screen, so the keys go on from there, at first from Load game. A run leads back to New solo run. Quit comes
-// last.
+// opened a screen, so the keys go on from there, at first from Load game. A run leads back to New solo run. Its settings
+// open with the focus on Start, so Enter alone starts it. Quit comes last.
 async function entries(state, peer) {
   const used = [];
-  const check = async (entry, way) => {
+  const check = async (entry, way, act, onStart) => {
+    if (entry === 'Start' || entry === 'Host') {
+      await startRun({activate: control => control === 'Setup/Start' ? onStart() : act(),
+        record: () => session.newest(peer), wait: (reached, name) => network.waitFor([peer], Date.now() + 15_000,
+          reached, 'solo ' + name)}, {hosted: entry === 'Host'});
+    } else await act();
     await session.seen(state, peer, opened[entry], entry + ' by ' + way);
     if (entry === 'Start' || entry === 'Host') {
       assert.equal(await session.roleOf(state, peer), entry === 'Host' ? 'Host' : 'Solo', entry);
@@ -310,13 +317,17 @@ async function entries(state, peer) {
   };
   for (const [entry, way] of [['Start', ['up']], ['Load', ['down']], ['Join', ['right']],
     ['Settings', ['left', 'down']], ['Host', ['up', 'up', 'right']]]) {
-    for (const name of way) await press(state, peer, name);
-    await press(state, peer, 'enter');
-    await check(entry, 'keys');
+    const enter = () => press(state, peer, 'enter');
+    await check(entry, 'keys', async () => {
+      for (const name of way) await press(state, peer, name);
+      await enter();
+    }, async () => {
+      assert.equal(session.newest(peer).persistence.Setup.Focused, 'Start', 'the focus of the settings');
+      await enter();
+    });
   }
   for (const entry of Object.keys(opened)) {
-    await click(state, peer, 'Menu/' + entry);
-    await check(entry, 'mouse');
+    await check(entry, 'mouse', () => click(state, peer, 'Menu/' + entry), () => click(state, peer, 'Setup/Start'));
   }
   return used;
 }

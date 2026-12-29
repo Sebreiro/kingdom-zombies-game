@@ -28,8 +28,8 @@ const fill = (state, peer, control, text) => network.input(peer, state, Date.now
 function retire(state, peer) {
   state.peers = state.peers.filter(entry => entry !== peer);
   (state.launches ??= []).push(peer);
-  assert(!/(?:SCRIPT ERROR:|ERROR:|Unhandled exception|FATAL)/.test(peer.output),
-    peer.role + ' native error ' + peer.output.slice(0, 1600));
+  const error = native.nativeError(peer);
+  assert(!error, error);
 }
 
 /**
@@ -167,11 +167,27 @@ async function openLoad(state, peer) {
 const select = (state, peer, save) => selectSave(code => press(state, peer, code), () => newest(peer),
   {runId: save.runId, sequence: save.sequence});
 
-/** Goes on with a named save of the open Load screen and gives the first record of its world. */
-async function load(state, peer, save, {hosted = false} = {}) {
-  await select(state, peer, save);
-  const read = native.recordsAfter(peer, newest(peer));
+/**
+ * Opens the locked settings of a named save of the open Load screen and gives them. It never takes the selected row,
+ * because after a Leave the newest save is the one of the exit.
+ */
+async function openLocked(state, peer, {hosted = false, runId, sequence} = {}) {
+  if (typeof runId !== 'string' || !runId || !Number.isSafeInteger(sequence)) {
+    throw new Error('LOAD_RUN_SAVE ' + runId + ' ' + sequence);
+  }
+  await select(state, peer, {runId, sequence});
   await network.activate(peer, state, Date.now() + 5000, hosted ? 'Load/Hosted' : 'Load/Solo');
+  const form = await seen(state, peer, row => row.persistence.Screen === 'Setup', 'the locked settings of the save');
+  const {Locked, CanStart} = form.persistence.Setup;
+  if (Locked !== true || CanStart !== true) throw new Error('LOAD_RUN_FORM ' + JSON.stringify({Locked, CanStart}));
+  return form.persistence.Setup;
+}
+
+/** Loads a named save of the open Load screen through its locked settings and gives the first record of its world. */
+async function loadRun(state, peer, save) {
+  await openLocked(state, peer, save);
+  const read = native.recordsAfter(peer, newest(peer));
+  await network.activate(peer, state, Date.now() + 5000, 'Setup/Start');
   let first = null;
   await seen(state, peer, () => first ??= read().find(row => row.ready && row.survivors?.World), 'the loaded world');
   assert.equal(first.persistence.Screen, 'World', 'LOAD_SCREEN');
@@ -195,4 +211,4 @@ async function portTaken(port) {
 }
 
 module.exports = {newest, again, gone, restart, quitByMouse, closeWindow, lose, fill, savesOf, seen, press, keys,
-  saveGame, holdTime, roleOf, openLoad, select, load, portTaken};
+  saveGame, holdTime, roleOf, openLoad, select, openLocked, loadRun, portTaken};

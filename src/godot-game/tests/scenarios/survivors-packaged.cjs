@@ -212,7 +212,7 @@ func leave_run(scene: Node) -> bool:
     print("PACKAGED_EXIT_SAVES " + JSON.stringify(saves))
     return saves.size() == 1
 
-# Loads the only save of this process, alone.
+# Loads the only save of this process, alone. The locked settings of its run show first.
 func load_run(scene: Node) -> bool:
     (scene.get_node("Menu/Load") as Button).pressed.emit()
     if not await wait_until(func() -> bool: return shows(scene, "Load/Saves/Rows/0"), 5_000):
@@ -221,7 +221,21 @@ func load_run(scene: Node) -> bool:
     if solo.disabled:
         return false
     solo.pressed.emit()
+    if not await wait_until(func() -> bool: return shows(scene, "Setup/Start"), 5_000):
+        return false
+    (scene.get_node("Setup/Start") as Button).pressed.emit()
     return await wait_until(func() -> bool: return shows_world(scene), 5_000)
+
+# A start that failed stays on the settings with its error, and no run opens. Back leads to the main menu. Start is off
+# from the frame of its press until the start has ended.
+func leave_failed_start(scene: Node) -> bool:
+    await get_tree().process_frame
+    var ended := func() -> bool: return shows(scene, "Setup/Side/Error") \\
+            and not (scene.get_node("Setup/Start") as Button).disabled
+    if not await wait_until(ended, 5_000) or scene.has_node("World"):
+        return false
+    (scene.get_node("Setup/Back") as Button).pressed.emit()
+    return await wait_until(func() -> bool: return shows(scene, "Menu") and not shows(scene, "Setup"), 5_000)
 
 func shows_world(scene: Node) -> bool:
     var appearance := scene.get_node_or_null("World/RunAppearance") as Node2D
@@ -279,7 +293,7 @@ func run_probe() -> void:
         if not await leave_run(scene):
             fail("the loaded run did not save itself before the menu")
             return
-    elif not menu.get_node("Error").visible:
+    elif not await leave_failed_start(scene):
         fail("required resource rejection was not visible")
         return
     var output := OS.get_environment("KZ_LAN_OUTPUT")

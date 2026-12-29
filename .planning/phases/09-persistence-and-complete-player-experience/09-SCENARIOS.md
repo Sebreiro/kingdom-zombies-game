@@ -22,6 +22,8 @@ They exist only in a debug build and only in the owned folder of a test run.
 | Name | What it gives |
 | --- | --- |
 | Start | Every driver starts a run with `startRun` of [run-start.cjs](../../../src/godot-game/tools/lan-checks/run-start.cjs). It presses New solo run or New hosted run and, when the settings of the run open, Start there. It never tries twice |
+| Load | `loadRun` of [persistence-session.cjs](../../../src/godot-game/tests/scenarios/persistence-session.cjs) loads a named save from the open Load screen: it selects the save, presses Load solo or Load hosted, waits for the locked settings and presses Start there, each once. A form that is not locked is an error |
+| Expected engine error | A case that makes the engine fail on purpose names each line in `expectedErrors` of its process before. Each name stands for exactly one line. Every other error still fails the row, and so does a named line that never comes |
 | Action `fixture-step` | Moves a run by 1 to 180,000 ms. It works in each run of a solo player or a host, also in an ordinary or a loaded one. A guest is refused. All other fixture actions of Phase 8 still need a run that a fixture started |
 | Action `fixture-hold` | `{action: "fixture-hold", Held}` stops the time of the frames for the run, or lets it go on. `holdTime` sends it. While it stands, only `fixture-step` moves the world, so two runs can take exactly the same steps. The game keeps it over the end of a run, so the row lets the time go on at its end, also after an error |
 | Action `text` | `{action: "text", control, text}` writes a text into a named field, which tells its change as if a player typed. `fill` sends it. A field that is missing, hidden or not editable fails with `DRIVER_CONTROL` and its name. It works with and without a window |
@@ -90,9 +92,22 @@ Turned on by plan 09-08.
 
 Turned on by plan 09-11.
 
-- **Setup:** The private copy with the delivered configuration. No run exists when the settings open.
-- **Actions:** Read all values, set the first attack to night 4, start, and pass nights 1 to 4. Save, leave, change a delivered value in the copy and load the named save. Break one value of one file, press New solo run and put the file back.
-- **Expected:** The form shows the values of the files. Nights 1 to 3 have no regular wave, night 4 has the first one. The loaded run shows its stored values with every control disabled, and the edited value does not reach it. The broken file is named with field, value and reason. No run and no session opens.
+- **Setup:** The private copy with the delivered configuration. No run is open.
+- **Actions:**
+  1. Press New solo run and read all values. Type start night 31, then an empty name. Correct both: start night 4, night waves 10 percent, name "Case camp".
+  2. Start and pass nights 1 to 4 with `fixture-step`, the last one until 95 s after nightfall.
+  3. Save and leave. Write `daylightSeconds` 300 into `time.json` of the copy.
+  4. Open the locked form of the manual save, press arrows, a digit and Tab, and go back. Load that save and leave it. Press New solo run and go back.
+  5. Write a text in the place of the day length and press New hosted run. Correct the file to 300, press Start, pass one day and leave.
+  6. Hold the UDP port of the host. Press New hosted run, set a name and 5 days between stages, and press Start. Free the port, press Start again, and leave.
+- **Expected:**
+  - The form shows the shipped values with the focus on Start. Start night 31 is named with `time.json`, field, value and reason, and Start is off. The empty name has its reason.
+  - Nights 1 to 3 have no regular wave and no zombie of one. Night 4 has one wave at each side with one zombie.
+  - The folder has this manual save and one exit save besides the dawn saves. The save has no address of a player.
+  - The locked form shows the values of the save, and no key changes one. The loaded run has the day and night that 600 s of daylight give. A new form shows a day of 5 minutes.
+  - The wrong file is named with field, value and reason. Its row is empty and off, and five rows show their values. The corrected file opens a run whose first night comes after 300 s.
+  - The host without its port stays on the form with the network reason, its name and its values. For 2.5 s this computer hears of no session with that port. After the second Start it hears of one with the name of the run.
+  - No error of the form shows a path. The file of the copy has its old hash at the end.
 
 ### 6. `persistence.headless.killed`
 
@@ -156,7 +171,7 @@ The plan that turns a row on writes its measured seconds here. The allowance of 
 | list | 36.3, 33.1, 32.1 | 60 |
 | saves | 31.9, 29.7, 32.1 | 60 |
 | exit | 41.2, 38.5, 38.7 | 60 |
-| settings | open | open |
+| settings | 22.3, 21.8, 21.9 | 60 |
 | killed | open | open |
 | lan.compatibility | open | open |
 | lan.host | open | open |

@@ -10,7 +10,7 @@ const path = require('node:path');
 const network = require('../../tools/lan-checks/network.cjs');
 const terminal = require('../../tools/lan-checks/terminal.cjs');
 const {helpers: native} = require('./survivors-headless.cjs');
-const {again, gone, restart, lose, fill, savesOf} = require('./persistence-session.cjs');
+const session = require('./persistence-session.cjs');
 const {loadCatalog} = require('../../tools/game-tests/catalog.cjs');
 const solo = require('./persistence-headless.cjs');
 const {readSave, writeSave, unlike, saveRow, runRow, timeText, hashes} = require('./persistence-records.cjs');
@@ -18,7 +18,9 @@ const {resumed, sameBattle} = require('./persistence/battle.cjs');
 const {listed, removed} = require('./persistence/list.cjs');
 const {fiveDawns} = require('./persistence/saves.cjs');
 const {waysOut} = require('./persistence/exit.cjs');
+const {firstWave, lockedForm, fourParts, silent, clockFits} = require('./persistence/settings.cjs');
 const lan = require('./persistence-headless-lan.cjs');
+const {again, gone, restart, lose, fill, savesOf} = session;
 
 // A group with one or more running roles whose processes only write down what happens to them.
 function group(t, roles, {exit = {code: 0, signal: null}, output = ''} = {}) {
@@ -103,6 +105,17 @@ test('Restart_ProcessThatEndsWithAnError_Fails', async t => {
 test('Restart_NativeErrorOfTheEndedProcess_IsNotLost', async t => {
   const {state} = group(t, ['solo'], {output: 'SCRIPT ERROR: broken'});
   await assert.rejects(restart(state, 'solo'), /solo native error SCRIPT ERROR: broken/);
+});
+
+test('NativeError_NamedLine_CountsOnceAndEveryOtherOneIsAnError', () => {
+  const line = "ERROR: Couldn't create an ENet host.";
+  const found = (output, ...expectedErrors) => native.nativeError({role: 'solo', output, expectedErrors});
+  assert.equal(native.nativeError({role: 'solo', output: 'Godot Engine\r\n'}), null);
+  assert.equal(found('Godot Engine\r\n' + line + '\r\n   at: _create\r\n', line), null);
+  assert.equal(found('Godot Engine\r\n' + line + '\n'), 'solo native error ' + line + '\n');
+  assert.equal(found([line, line].join('\r\n'), line), 'solo native error ' + line);
+  assert.equal(found([line, 'SCRIPT ERROR: broken'].join('\r\n'), line), 'solo native error SCRIPT ERROR: broken');
+  assert.equal(found('Godot Engine', line), 'solo never wrote ' + line);
 });
 
 test('Lose_KilledProcess_IsNoPeerAndCanStartAgain', async t => {
@@ -454,4 +467,140 @@ test('Gone_ProcessThatWasAskedToEnd_IsNoPeerWithoutANewStart', async t => {
   guest.exit = {code: 0, signal: null};
   await gone(state, guest);
   assert.deepEqual([calls, state.peers, state.launches], [['cleanup guest-1'], [host], [guest]]);
+});
+
+// A game that only shows a Load screen with one run of two saves, the newer one selected, and writes a record every few
+// milliseconds. `form` is what the settings say after a press on Load.
+function loadScreen(t, form = {Locked: true, CanStart: true}) {
+  const runId = 'b'.repeat(32);
+  const directory = folder(t);
+  const peer = {role: 'solo', directory, exit: null, error: null};
+  const presses = [];
+  let frame = 0;
+  let sequence = 2;
+  let screen = 'Load';
+  const record = () => ({frame: ++frame, ready: screen === 'World',
+    survivors: screen === 'World' ? {World: {Elapsed: 1}} : null, persistence: {Screen: screen,
+      RunId: screen === 'World' ? runId : null, Setup: screen === 'Setup' ? form : null,
+      Load: screen === 'Load' ? {Runs: 1, Saves: 2, Selected: {RunId: runId, Sequence: sequence}} : null}});
+  const write = () => fs.appendFileSync(path.join(directory, 'frames.ndjson'), JSON.stringify(record()) + '\n');
+  write();
+  const timer = setInterval(write, 5);
+  t.after(() => clearInterval(timer));
+  const {keys} = session;
+  t.mock.method(network, 'key', async (given, state, deadline, code, pressed) => {
+    if (pressed && code === keys.down) sequence = 1;
+    if (pressed && code === 4194320) sequence = 2;
+  });
+  t.mock.method(network, 'activate', async (given, state, deadline, control) => {
+    presses.push(control + ' ' + sequence);
+    screen = control === 'Setup/Start' ? 'World' : 'Setup';
+  });
+  return {state: {peers: [peer]}, peer, runId, presses};
+}
+
+test('LoadRun_NamedSave_PressesLoadAndStartOnce', async t => {
+  for (const [hosted, sequence, button] of [[false, 1, 'Load/Solo'], [true, 2, 'Load/Hosted'],
+    [undefined, 1, 'Load/Solo']]) {
+    const {state, peer, runId, presses} = loadScreen(t);
+    const first = await session.loadRun(state, peer, {hosted, runId, sequence});
+    assert.deepEqual(presses, [button + ' ' + sequence, 'Setup/Start ' + sequence]);
+    assert.deepEqual([first.ready, first.persistence.RunId], [true, runId]);
+    t.mock.restoreAll();
+  }
+});
+
+test('LoadRun_FormThatIsNotLocked_IsAnError', async t => {
+  for (const form of [{Locked: false, CanStart: true}, {Locked: true, CanStart: false}]) {
+    const {state, peer, runId, presses} = loadScreen(t, form);
+    await assert.rejects(session.loadRun(state, peer, {runId, sequence: 2}), /^Error: LOAD_RUN_FORM /);
+    assert.deepEqual(presses, ['Load/Solo 2']);
+    t.mock.restoreAll();
+  }
+});
+
+test('LoadRun_NoNamedSave_IsAnErrorBeforeAnyPress', async t => {
+  const {state, peer, runId, presses} = loadScreen(t);
+  for (const save of [undefined, {}, {runId}, {sequence: 1}, {runId: '', sequence: 1}, {runId, sequence: '1'}]) {
+    await assert.rejects(session.loadRun(state, peer, save), /^Error: LOAD_RUN_SAVE /);
+  }
+  assert.deepEqual(presses, []);
+});
+
+const sixValues = {StartNight: '4', DayLength: '10', NightLength: '5', StageDays: '3', NightWaves: '10',
+  RetaliationWaves: '100'};
+
+test('FirstWave_ChosenNight_PassesAndEachOtherRunIsNamed', () => {
+  const portals = [{Id: 'left', X: -9, DestroyedAt: null}, {Id: 'right', X: 9, DestroyedAt: null}];
+  const wave = (day, side, at) => ({Id: 'wave.regular.' + day + '.' + side, Kind: 'Regular', SourceId: side,
+    TriggeredAt: at, Inputs: {Count: 1, Stage: 0, WindowMs: 90_000}});
+  const night = day => ({day, firstNight: 4, nightfall: day * 1000, from: day * 1000 - 100, to: day * 1000 + 100,
+    expected: {Count: 1, Stage: 0, WindowMs: 90_000}, portals,
+    waves: day < 4 ? [] : ['left', 'right'].map(side => wave(day, side, day * 1000))});
+  const good = () => ({firstNight: 4, nights: [1, 2, 3, 4].map(night),
+    zombies: ['left', 'right'].map(side => ({Id: 'zombie-' + side, WaveId: 'wave.regular.4.' + side}))});
+  assert.equal(firstWave(good()), null);
+  const bad = change => { const sample = good(); change(sample); return firstWave(sample); };
+  assert.equal(bad(run => { run.nights[2].waves = [wave(3, 'left', 3000)]; }), 'night 3 has wave.regular.3.left');
+  assert.equal(bad(run => { run.nights[3].waves = []; }), 'night 4 has 0 waves at left');
+  assert.equal(bad(run => { run.nights.splice(2, 1); }), 'the nights are 1,2,4 and not 1,2,3,4');
+  assert.equal(bad(run => { run.nights[1].to = 1990; }), 'seen from 1900 to 1990, without night 2');
+  assert.equal(bad(run => { run.nights[2].firstNight = 2; }), 'night 3 is judged for a first wave in night 2');
+  assert.equal(bad(run => { run.zombies.push({Id: 'zombie-3', WaveId: 'wave.regular.4.left'}); }),
+    'wave.regular.4.left has 2 zombies');
+  assert.equal(bad(run => { run.zombies.push({Id: 'zombie-3', WaveId: 'wave.regular.3.left'}); }),
+    'zombie-3 came with wave.regular.3.left');
+  assert.equal(bad(run => { run.zombies = []; }), 'sample.zombies is empty');
+});
+
+test('LockedForm_SavedValues_PassAndEachOtherFormIsNamed', () => {
+  const save = {header: {runName: 'Case camp'}, body: {settings: {startNight: 4, daySeconds: 600, nightSeconds: 300,
+    stageDays: 3, nightWavePercent: 10, retaliationPercent: 100}}};
+  const setup = {Locked: true, CanStart: true, Name: 'Case camp', Values: sixValues};
+  assert.equal(lockedForm({setup, save}), null);
+  assert.equal(lockedForm({setup: {...setup, Values: {...sixValues, DayLength: '5'}}, save}),
+    'DayLength is 5 and not 10');
+  assert.equal(lockedForm({setup: {...setup, Locked: false}, save}), 'the form is not locked');
+  assert.equal(lockedForm({setup: {...setup, CanStart: false}, save}), 'the save cannot start');
+  assert.equal(lockedForm({setup: {...setup, Name: 'Other'}, save}), 'the name is Other');
+  assert.equal(lockedForm({setup: {...setup, Values: {}}, save}), 'sample.setup.Values.StartNight is missing');
+});
+
+test('FourParts_FileFieldValueReason_PassAndAFolderIsRefused', () => {
+  const wanted = {file: 'time.json', field: 'daylightSeconds', label: 'daylightSeconds', value: 'five',
+    reason: 'config.reason.number', text: 'Must be a number.'};
+  const roots = ['D:\\runs\\one'];
+  const side = ['File: time.json', 'Field: daylightSeconds', 'Value: five', 'Reason: Must be a number.', 'A note.'];
+  const errors = [{File: 'time.json', Field: 'daylightSeconds', Value: 'five', Reason: 'config.reason.number'}];
+  const good = {side, errors, roots, wanted};
+  assert.equal(fourParts(good), null);
+  assert.match(fourParts({...good, side: ['File: D:/runs/one/time.json', ...side.slice(1)]}),
+    /^the text shows the path/);
+  assert.match(fourParts({...good, side: [...side, 'See /home/me/time.json']}), /^the text shows the path/);
+  assert.equal(fourParts({...good, side: side.slice(0, 3)}),
+    'line 3 is undefined and not Reason: Must be a number.');
+  assert.equal(fourParts({...good, errors: [{...errors[0], Value: 'six'}]}),
+    'the error is time.json | daylightSeconds | six | config.reason.number and not '
+    + 'time.json | daylightSeconds | five | config.reason.number');
+  assert.equal(fourParts({...good, errors: []}), 'sample.errors is empty');
+});
+
+test('Silent_NoSession_PassesAndAnAnnouncedOneIsRefused', () => {
+  const other = {Port: 9, SessionName: 'Another camp'};
+  const heard = (nowMilliseconds, ...discoveryRows) => ({nowMilliseconds, ready: false, discoveryRows});
+  const good = [heard(0, other), heard(1000), heard(2500, other)];
+  const judge = rows => silent({port: 7, ms: 2500, rows});
+  assert.equal(judge(good), null);
+  assert.equal(judge([good[0], heard(1000, other, {Port: 7, SessionName: 'Case camp'}), good[2]]),
+    'the session Case camp is announced');
+  assert.equal(judge(good.slice(0, 2)), 'heard only for 1000 ms');
+  assert.equal(judge([good[0], {...good[1], ready: true}, good[2]]), 'a run opened');
+  assert.equal(judge([]), 'sample.rows is empty');
+});
+
+test('ClockFits_LengthsOfTheSave_PassAndThoseOfTheFileDoNot', () => {
+  const sample = {elapsed: 3_400_000, dayMs: 600_000, nightMs: 300_000, clock: {Day: 4, Night: true}};
+  assert.equal(clockFits(sample), null);
+  assert.equal(clockFits({...sample, dayMs: 300_000}), 'day 4 night and not 6 night');
+  assert.equal(clockFits({...sample, clock: {Day: 4, Night: false}}), 'day 4 and not 4 night');
 });

@@ -952,6 +952,7 @@ async function defeatCase(state) {
 
   const {drawFrame} = run.last(peer);
   await run.choose(state, peer, entry => entry.path === paths.defeatNew);
+  await run.choose(state, peer, run.named('Setup/Start'));
   await after(peer, (row, draw) => row.ready && !row.campaign?.Outcome?.Screen && !!row.hud
     && !!row.survivors && !!reading.of(row).world, 'the new run', drawFrame);
   const fresh = await outcome(state, peer, 'defeat-new-run', (row, draw) => !found(draw, paths.defeat)

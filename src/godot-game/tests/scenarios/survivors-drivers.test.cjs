@@ -2406,3 +2406,62 @@ test('PackagedProbe_Leave_WaitsForTheMenuAndLoadsTheExitSave', () => {
   assert(!steps.includes('KEY_ESCAPE'), 'only leave_run leaves');
   assert.deepEqual(exitSaves('x\r\nPACKAGED_EXIT_SAVES ["a"]\nPACKAGED_EXIT_SAVES []\n'), [['a'], []]);
 });
+
+// A failed start stays on the settings of the run. The probe leaves them with Back, and only then the main menu can
+// take the Quit of the driver. A load shows the locked settings before its world.
+test('PackagedProbe_FailedStartAndLoad_GoThroughTheSettings', () => {
+  const {gameplayProbe} = require('./survivors-packaged.cjs').helpers;
+  const part = (from, to) => gameplayProbe.slice(gameplayProbe.indexOf(from), gameplayProbe.indexOf(to));
+  const inOrder = (text, steps) => steps.reduce((after, step) => {
+    const at = text.indexOf(step, after);
+    assert(at >= after, 'missing or too early: ' + step);
+    return at + step.length;
+  }, 0);
+  inOrder(part('func load_run(', 'func leave_failed_start('), ['solo.pressed.emit()', 'shows(scene, "Setup/Start"), 5_000',
+    '(scene.get_node("Setup/Start") as Button).pressed.emit()', 'shows_world(scene), 5_000']);
+  const failed = part('func leave_failed_start(', 'func shows_world(');
+  inOrder(failed, ['await get_tree().process_frame', 'shows(scene, "Setup/Side/Error")',
+    'not (scene.get_node("Setup/Start") as Button).disabled', 'scene.has_node("World")',
+    '(scene.get_node("Setup/Back") as Button).pressed.emit()', 'shows(scene, "Menu") and not shows(scene, "Setup")']);
+  const probe = gameplayProbe.slice(gameplayProbe.indexOf('func run_probe('));
+  inOrder(probe, ['elif not await leave_failed_start(scene):', 'fail("required resource rejection was not visible")',
+    'menu.get_node("Quit").pressed.emit()']);
+  assert(!gameplayProbe.includes('menu.get_node("Error")'), 'the main menu shows no failed start');
+});
+
+// The window driver of one player: a picture of the game for each capture, one after the other.
+function pictures(...states) {
+  const menu = {actors: 0, startFocused: true, focusedControl: 'Start', menuVisible: true, errorVisible: false};
+  const queue = states.map(state => ({...menu, ...state}));
+  const session = {captures: 0, async capture() {
+    session.captures++;
+    return {state: queue.length > 1 ? queue.shift() : queue[0]};
+  }};
+  return session;
+}
+const settingsShown = {startFocused: false, menuVisible: false};
+
+test('RenderedStart_Settings_GetOnePressAndTheRunIsWaitedFor', async () => {
+  const {starter} = require('../../tools/gameplay-checks/rendered.cjs');
+  const steps = [];
+  const session = pictures({}, settingsShown, settingsShown, {...settingsShown, actors: 1, focusedControl: null});
+  await starter({}, session).start(() => steps.push('menu'), () => steps.push('settings'));
+  assert.deepEqual([steps, session.captures], [['menu', 'settings'], 4]);
+
+  const failed = [];
+  const broken = pictures(settingsShown, settingsShown, {...settingsShown, errorVisible: true});
+  await starter({}, broken).start(() => failed.push('menu'), () => failed.push('settings'), state => state.errorVisible);
+  assert.deepEqual([failed, broken.captures], [['menu', 'settings'], 3]);
+
+  await assert.rejects(starter({budget: () => 20}, pictures(settingsShown)).settled(), /^Error: RUN_START the end of the start$/);
+});
+
+test('RenderedMenu_FailedStart_StaysOnTheSettingsWithTheFocusOnStart', () => {
+  const {recoverable} = require('../../tools/gameplay-checks/rendered.cjs');
+  const good = {actors: 0, errorVisible: true, focusedControl: 'Start', startFocused: false, menuVisible: false};
+  assert.equal(recoverable(good), true);
+  for (const change of [{actors: 1}, {errorVisible: false}, {focusedControl: 'Back'}, {startFocused: true},
+    {menuVisible: true}, {menuVisible: undefined}]) {
+    assert.equal(recoverable({...good, ...change}), false, JSON.stringify(change));
+  }
+});

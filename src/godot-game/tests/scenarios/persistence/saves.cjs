@@ -228,7 +228,7 @@ async function loadDawn(state, peer) {
   await native.endRun(state, peer);
   const before = hashes(folder);
   await session.openLoad(state, peer);
-  const first = await session.load(state, peer, {runId, sequence: newest.sequence});
+  const first = await session.loadRun(state, peer, {runId, sequence: newest.sequence});
   assert.equal(first.survivors.World.Clock.Day, header.day, 'the day of the loaded autosave');
   const late = elapsedOf(first) - body.run.Elapsed;
   assert(late >= 0 && late <= HeldForMs, 'the loaded run is ' + late + ' ms late');

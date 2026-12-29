@@ -4594,7 +4594,6 @@
       "runGroup": "persistence.headless",
       "order": 5,
       "owner": 9,
-      "status": "planned",
       "tier": 2,
       "title": "Change the settings of a new run and find them locked in its save",
       "requirements": [
@@ -4614,19 +4613,22 @@
       ],
       "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/persistence-headless.cjs",
-      "setup": "Open the settings with New solo run on a private copy of the game. No run exists yet.",
+      "setup": "Open the settings with New solo run on a private copy of the game. No run is open.",
       "actions": [
-        "Read every value, set the first attack to night 4, start, and pass nights 1 to 4 with fixture-step.",
-        "Save, leave, change a delivered value in the private copy, and load the save.",
-        "Break one value of one configuration file, press New solo run, and put the file back."
+        "Read every value, try start night 31 and an empty name, then set start night 4, night waves of 10 percent and a name, start, and pass nights 1 to 4 with fixture-step.",
+        "Save, leave, set the day length to 5 minutes in the private copy, look at the locked form of the manual save, load it, and open a new form.",
+        "Write a text in the place of the day length, press New hosted run, correct the file and press Start.",
+        "Hold the port of the host, press Start in a new hosted form with a name and a changed value, free the port and press Start again."
       ],
-      "expected": "The form shows the values of the delivered files. No regular wave starts in nights 1 to 3 and the first one comes in night 4. The loaded run shows its stored values, every control of the form is disabled, and the edited value does not reach it. The broken file is named with field, value and reason, and no run and no session opens.",
-      "reset": "Leave the run through resetRun in the same solo process. The case ends in a run or in the main menu.",
+      "expected": "The form shows the values of the delivered files, and each wrong value is named with file, field, value and reason. No regular wave comes in nights 1 to 3. Night 4 has one zombie at each selected portal. The locked form shows the values of the save and no key changes them. The loaded run keeps its day of 10 minutes, and a new run takes the edited 5. The wrong file leaves its row empty, and the corrected one opens the run. A host without its port stays on the form with the network reason and all values, no session is announced, and the free port gives a session with the run name. No error shows a path and the save has no address.",
+      "reset": "The case puts the edited file back and proves its hash, also after an error. It ends in the main menu.",
       "roles": [
         "solo"
       ],
       "evidence": [
         "current scoped observations",
+        "the values and errors of the form",
+        "campaign audit of the nights",
         "save files with their hashes",
         "fixture-step log",
         "owned process and terminal records"

@@ -16,18 +16,26 @@ function shown(record) {
 }
 
 /**
- * Presses New hosted or New solo and, when the settings of the run open, Start there. before(driver) changes the
- * settings first. Returns what the last press returned. There is no second try and no fixed wait. Whether the fresh
- * run really stands is the check of the caller.
+ * Presses New hosted or New solo and waits for what opens. Gives what it found, 'settings' or 'run', and what the press
+ * returned. A driver that looks at the settings without a start uses only this.
  */
-async function startRun(driver, {hosted = false, before = null} = {}) {
+async function openStart(driver, {hosted = false} = {}) {
   const button = hosted ? 'Menu/Host' : 'Menu/Start';
   const pressed = await driver.activate(button);
   const check = () => {
     const record = driver.record();
     return typeof record?.then === 'function' ? record.then(shown) : shown(record);
   };
-  const found = await driver.wait(check, 'a run or its settings after ' + button);
+  return {found: await driver.wait(check, 'a run or its settings after ' + button), pressed, button};
+}
+
+/**
+ * Presses New hosted or New solo and, when the settings of the run open, Start there. before(driver) changes the
+ * settings first. Returns what the last press returned. There is no second try and no fixed wait. Whether the fresh
+ * run really stands is the check of the caller.
+ */
+async function startRun(driver, {hosted = false, before = null} = {}) {
+  const {found, pressed, button} = await openStart(driver, {hosted});
   if (found === 'settings') {
     if (before) await before(driver);
     return driver.activate('Setup/Start');
@@ -64,4 +72,4 @@ function privateFolders(directory, profileRoot = null) {
     XDG_CACHE_HOME: userData, KZ_PROFILE_ROOT: profiles};
 }
 
-module.exports = {startRun, privateFolders};
+module.exports = {openStart, startRun, privateFolders};
