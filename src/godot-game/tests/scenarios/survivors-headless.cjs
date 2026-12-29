@@ -690,7 +690,7 @@ const guard = (state, peer, side, pressed) => inject(state, peer, {action: 'clic
   button: 'right'});
 const worn = row => item(row, 'own', 'IT-31');
 
-// Raises the shield with the held button of its hand toward a side and lets the bowman on the right shoot once. Gives
+// Raises the shield with the held button of its hand toward a side and lets the bowman on the left shoot once. Gives
 // the row with the raised shield, the row with the end of the arrow at the survivor and every row between them.
 async function volley(state, peer, side) {
   const control = current(peer).survivors.control;
@@ -709,7 +709,7 @@ async function volley(state, peer, side) {
   const mark = ended.survivors.World.Impacts.find(entry => entry.TargetId === control
     && entry.At > raised.survivors.World.Elapsed);
   assert.equal(mark.Type, 'Arrow');
-  assert(mark.VelocityX < 0, 'the arrow flies to the left');
+  assert(mark.VelocityX > 0, 'the arrow flies to the right');
   assert.equal(actor(ended).LeftShieldUp, true, 'the shield stays up while the button is held');
   assert.deepEqual(ended.survivors.World.Arrows, [], 'no arrow flies on');
   assert.equal(ended.survivors.World.Loot.length, raised.survivors.World.Loot.length, 'no arrow lies on the ground');
@@ -730,8 +730,13 @@ async function shield(state) {
   assert(rule.staminaCost > 0 && rule.wear > 0, 'the shield has a cost and a wear');
   assert.equal(actor(first).LeftShieldUp, false);
   assert.deepEqual([first.hud.left, first.hud.right, first.hud.Load], ['1', '1', 'Normal']);
-  assert(actor(first, 'fixture.bow').X > actor(first).X, 'the bowman stands on the right');
-  const front = await volley(state, peer, 1);
+  assert(actor(first, 'fixture.bow').X < actor(first).X, 'the bowman stands on the left');
+  // A character without a player holds its shield up while an enemy is near: the survivor stands 1.4 u away.
+  const bearer = actor(first, 'fixture.melee-b');
+  assert.deepEqual([bearer.LeftShieldUp, bearer.RightShieldUp, bearer.Equipment.find(entry => entry.Slot
+    === 'left-hand')?.DefinitionId], [true, false, 'IT-31'], 'the hostile with a shield holds it up near its enemy');
+  assert.equal(actor(first, 'fixture.melee-a').LeftShieldUp, false, 'a club is no shield');
+  const front = await volley(state, peer, -1);
   assert.equal(front.raised.hud.Stamina, first.hud.Stamina, 'raising the shield costs no stamina');
   assert.equal(worn(front.raised).Condition, worn(first).Condition, 'raising the shield wears nothing');
   assert.equal(front.mark.Kind, 'Shield', 'the arrow from the front ends at the shield');
@@ -744,18 +749,18 @@ async function shield(state) {
     'the stopped arrow sounds like wood');
   // The other hand strikes beside the raised shield.
   for (const pressed of [true, false])
-    await inject(state, peer, {action: 'click-world', ...guardPoint[1], pressed, button: 'left'});
+    await inject(state, peer, {action: 'click-world', ...guardPoint[-1], pressed, button: 'left'});
   const struck = await observe(state, peer, row => actor(row).StrikeHand === 'right', 'the club hand strikes');
   assert.equal(actor(struck).LeftShieldUp, true, 'the shield stays up beside the strike of the other hand');
-  const down = await lower(state, peer, 1);
-  const back = await volley(state, peer, -1);
+  const down = await lower(state, peer, -1);
+  const back = await volley(state, peer, 1);
   assert.equal(back.mark.Kind, 'Survivor', 'the arrow from behind hits the survivor');
   assert(back.ended.hud.Health < first.hud.Health, 'the arrow from behind does damage');
   assert(Number.isFinite(actor(back.ended).FlinchAt), 'the hit shows its reaction');
   assert.equal(worn(back.ended).Condition, worn(front.ended).Condition, 'a shield that stops nothing wears nothing');
   assert(back.rows.every((row, index) => index === 0 || row.hud.Stamina >= back.rows[index - 1].hud.Stamina),
     'a shield that stops nothing costs no stamina');
-  const rest = await lower(state, peer, -1);
+  const rest = await lower(state, peer, 1);
   return evidence(state, 'survivors.headless.shield', [peer], {first, raised: front.raised, stopped: front.ended,
     struck, down, turned: back.raised, hit: back.ended, rest});
 }

@@ -20,7 +20,7 @@ namespace KingdomZombies.Core.Combat;
 /// rules, so their results count for rule acceptance, while zombie behavior belongs to Phase 8. fixture-attack names
 /// the Phase 6 hostiles in every fixture mode and the camp stand-ins only in camp modes, where the ranged stand-in may
 /// aim at a named survivor. The shield mode gives the survivor of the player a shield in the left hand and a club in
-/// the right, and puts the bowman close on free ground.
+/// the right, puts the bowman close on free ground and gives the second melee stand-in a shield.
 /// </summary>
 internal static class RunCombatFixture
 {
@@ -60,10 +60,10 @@ internal static class RunCombatFixture
                 fixtureMode: mode);
         Require(applied: session.TryAddHostile(id: First, position: -7110, facing: -1,
                 health: definitions.MaximumHealth));
-        Require(applied: session.TryAddHostile(id: Second, position: -7110, facing: -1,
-                health: definitions.MaximumHealth));
-        Require(applied: session.TryAddHostile(id: Bowman, position: mode is "shield" ? NearBowman : 4500,
+        Require(applied: session.TryAddHostile(id: Second, position: mode is "shield" ? ShieldBearer : -7110,
                 facing: -1, health: definitions.MaximumHealth));
+        Require(applied: session.TryAddHostile(id: Bowman, position: mode is "shield" ? NearBowman : 4500,
+                facing: mode is "shield" ? 1 : -1, health: definitions.MaximumHealth));
         Require(applied: session.TryEditInventory(edit: (inventory, _, _) => Kit(inventory: inventory,
                 definitions: definitions, mode: mode)));
         if (mode is "life" or "far")
@@ -138,10 +138,16 @@ internal static class RunCombatFixture
     private const int WireExtraLooseItems = 4096;
 
     /// <summary>
-    /// The place of the bowman in the shield mode: 2 u to the right of the survivor of the player, before the raised
-    /// terrain and the walls, so its arrow flies over free ground.
+    /// The place of the bowman in the shield mode: 2 u to the left of the survivor of the player, on the side without
+    /// the other stand-ins, the raised terrain and the walls, so its arrow flies over free ground.
     /// </summary>
-    private const int NearBowman = -6000;
+    private const int NearBowman = -10000;
+
+    /// <summary>
+    /// The place of the second melee stand-in in the shield mode, where it holds a shield: apart from the first one,
+    /// 1.4 u from the survivor of the player, who is its enemy within the range of the shield.
+    /// </summary>
+    private const int ShieldBearer = -6600;
 
     private static RunWorld World(WorldRanges ranges, bool wire)
     {
@@ -193,6 +199,12 @@ internal static class RunCombatFixture
                 id: "IT-23");
         _ = Equip(inventory: ref inventory, definitions: definitions, owner: Owner, slot: "body-armor", id: "IT-19");
         _ = Equip(inventory: ref inventory, definitions: definitions, owner: First, slot: "left-hand", id: "IT-04");
+        if (mode is "shield")
+        {
+            _ = Equip(inventory: ref inventory, definitions: definitions, owner: Second, slot: "left-hand",
+                    id: "IT-31");
+        }
+
         _ = Equip(inventory: ref inventory, definitions: definitions, owner: Bowman, slot: "left-hand", id: "IT-07");
         _ = Equip(inventory: ref inventory, definitions: definitions, owner: Bowman, slot: "right-hand", id: "IT-02",
                 quantity: 3);
