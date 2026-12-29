@@ -132,8 +132,8 @@ async function saveGame(state, peer) {
   const before = await seen(state, peer, row => row.runMenu.Focused === 'Save', 'Save game');
   await press(state, peer, keys.enter);
   const done = await seen(state, peer, row => row.persistence.Save.Number > before.persistence.Save.Number
-    && row.persistence.Save.Stage !== 'Saving', 'the end of the save');
-  assert.deepEqual([done.persistence.Save.Stage, done.persistence.Save.Kind], ['Done', 'Manual'], 'SAVE_GAME');
+    && row.persistence.Save.Progress !== 'Saving', 'the end of the save');
+  assert.deepEqual([done.persistence.Save.Progress, done.persistence.Save.Type], ['Done', 'Manual'], 'SAVE_GAME');
   await press(state, peer, keys.escape);
   await seen(state, peer, row => !row.runMenu.Open, 'the closed run menu');
   const added = savesIn(folder).filter(entry => entry.kind === 'manual' && !known.includes(entry.sequence));

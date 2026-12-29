@@ -32,7 +32,7 @@ const elapsedOf = row => row.survivors.World.Elapsed;
 const folderOf = (state, peer) => path.join(session.savesOf(state, peer.role),
   session.newest(peer).persistence.RunId);
 const nameOf = save => path.basename(save.file);
-const kinds = row => row.persistence.Notices.map(({Kind}) => Kind);
+const kinds = row => row.persistence.Notices.map(({Type}) => Type);
 
 /**
  * Null when five dawns left what they must, else what is wrong. A dawn has its `day`, the time `at` which it comes, the
@@ -83,8 +83,8 @@ function told(dawn, rows, save) {
 
 // How long the player reads that the game saves, and how long the save itself takes.
 function lengths(rows) {
-  const first = rows.findIndex(row => row.persistence.Save.Stage === 'Saving');
-  const done = rows.findIndex((row, index) => index > first && row.persistence.Save.Stage !== 'Saving');
+  const first = rows.findIndex(row => row.persistence.Save.Progress === 'Saving');
+  const done = rows.findIndex((row, index) => index > first && row.persistence.Save.Progress !== 'Saving');
   const shown = rows.findIndex(row => kinds(row).includes('Saved'));
   const time = index => rows[index]?.nowMilliseconds - rows[first]?.nowMilliseconds;
   return {saveMs: time(done), noticeMs: time(shown)};
@@ -106,7 +106,7 @@ async function crossDawn(state, peer, dawn) {
   }, 'the notice of autosave ' + dawn);
   const added = savesIn(folder).filter(save => !known.includes(nameOf(save)));
   assert.equal(added.length, 1, 'dawn ' + dawn + ' wrote ' + added.length + ' saves');
-  const notices = rows.flatMap(row => row.persistence.Notices).map(({Kind, Text, Place}) => [Kind, Text, Place].join());
+  const notices = rows.flatMap(row => row.persistence.Notices).map(({Type, Text, Place}) => [Type, Text, Place].join());
   assert.deepEqual([...new Set(notices)], ['Saving,Saving…,Stack', 'Saved,Autosaved,Stack'], 'the notices of dawn '
     + dawn);
   return {...told(dawn, rows, added[0]), ...lengths(rows)};
@@ -234,7 +234,7 @@ async function loadDawn(state, peer) {
   assert(late >= 0 && late <= HeldForMs, 'the loaded run is ' + late + ' ms late');
   const last = await session.seen(state, peer, row => elapsedOf(row) >= elapsedOf(first) + HeldForMs,
     'play after the load');
-  assert.deepEqual([last.persistence.Save.Stage, kinds(last)], ['Idle', []], 'no save after the load');
+  assert.deepEqual([last.persistence.Save.Progress, kinds(last)], ['Idle', []], 'no save after the load');
   assert.deepEqual(hashes(folder), before, 'a loaded autosave writes nothing');
   return {day: header.day, sequence: newest.sequence, late};
 }

@@ -220,14 +220,14 @@ async function verifyControls(peer, subject, deadline, tap, click, shown) {
 // Save game writes one file of the run while the world goes on; the menu and the focus stay where they are.
 async function verifySave(peer, tap, shown, elapsed) {
   await tap('down');
-  const before = await shown('Main', 'Save', 'Down reaches Save game', row => row.persistence.Save.Stage === 'Idle');
+  const before = await shown('Main', 'Save', 'Down reaches Save game', row => row.persistence.Save.Progress === 'Idle');
   assert.equal(before.persistence.Screen, 'World', 'PERSISTENCE_SCREEN_WORLD');
   assert.match(before.persistence.RunId, /^[0-9a-f]{32}$/, 'PERSISTENCE_RUN_ID');
   assert.equal(before.persistence.RunName, before.profile.DisplayName + "'s camp", 'PERSISTENCE_RUN_NAME');
   const pressedAt = Date.now();
   await tap('enter');
   const done = await shown('Main', 'Save', 'the save is finished and the menu stays open', row =>
-    row.persistence.Save.Stage === 'Done' && row.persistence.Save.Kind === 'Manual'
+    row.persistence.Save.Progress === 'Done' && row.persistence.Save.Type === 'Manual'
       && row.persistence.Save.Number === before.persistence.Save.Number + 1);
   const seconds = (Date.now() - pressedAt) / 1000;
   await shown('Main', 'Save', 'the frames after the save', row => row.frame >= done.frame + 10);

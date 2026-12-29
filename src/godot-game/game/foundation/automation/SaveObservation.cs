@@ -8,16 +8,16 @@ internal sealed record SaveObservation
 {
     internal SaveObservation(SaveReport report)
     {
-        Stage = report.Stage.ToString();
-        Kind = report.Kind?.ToString();
+        Progress = report.Stage.ToString();
+        Type = report.Kind?.ToString();
         Reason = report.Reason.ToString();
         Number = report.Number;
     }
 
     [JsonInclude]
-    internal string Stage { get; init; }
+    internal string Progress { get; init; }
     [JsonInclude]
-    internal string? Kind { get; init; }
+    internal string? Type { get; init; }
     [JsonInclude]
     internal string Reason { get; init; }
     [JsonInclude]

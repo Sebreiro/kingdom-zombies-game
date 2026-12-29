@@ -8,13 +8,13 @@ internal sealed record NoticeObservation
 {
     internal NoticeObservation(NoticeRow row, NoticePlace place)
     {
-        Kind = row.Kind.ToString();
+        Type = row.Kind.ToString();
         Text = row.Text;
         Place = place.ToString();
     }
 
     [JsonInclude]
-    internal string Kind { get; init; }
+    internal string Type { get; init; }
     [JsonInclude]
     internal string Text { get; init; }
     [JsonInclude]

@@ -406,7 +406,7 @@ test('FiveDawns_ThreeAutosavesAndBothManual_PassAndEachOtherRecordIsNamed', () =
 
 // A whole row of ways out: one save behind another with a guest, one Retry, a closed window and two defeats.
 function waysOutSample() {
-  const row = (State, Kind, Stage, menu = {}) => ({persistence: {Exit: {State}, Save: {Kind, Stage}},
+  const row = (State, Type, Progress, menu = {}) => ({persistence: {Exit: {State}, Save: {Type, Progress}},
     runMenu: {Open: State === 'Saving', Page: 'Saving', Role: 'Host', ...menu}});
   const rows = () => [row('Idle', null, 'Idle'), row('Saving', 'Manual', 'Saving'), row('Saving', 'Exit', 'Saving'),
     row('Leaving', 'Exit', 'Done'), row('Done', null, 'Idle')];
@@ -431,7 +431,7 @@ test('WaysOut_EveryWayInItsOrder_PassesAndEachOtherRecordIsNamed', () => {
     [row => { row.closed.rows = row.closed.rows.slice(4); }, /window shows no save and no end/],
     [row => { row.ways[0].rows[2].persistence.Exit.State = 'Leaving'; }, /leave closed the run before its save/],
     [row => { row.ways[1].rows[1].persistence.Exit.State = 'Done'; }, /retry closed the run before its save/],
-    [row => { row.ways[0].rows[3].persistence.Save.Stage = 'Failed'; }, /leave closed the run before its save/],
+    [row => { row.ways[0].rows[3].persistence.Save.Progress = 'Failed'; }, /leave closed the run before its save/],
     [row => { row.closed.after['a/00000002-exit.kzsave'] = 'two'; }, /window left 2 exit saves/],
     [row => { row.closed.after = {...row.closed.before}; }, /window wrote no new exit save/],
     [row => { row.closed.rows[1].runMenu.Role = 'Guest'; }, /window named the role Guest and not Host/],
@@ -441,7 +441,7 @@ test('WaysOut_EveryWayInItsOrder_PassesAndEachOtherRecordIsNamed', () => {
     [row => { delete row.ways[0].after['b/00000001-exit.kzsave']; }, /leave changed b\/00000001-exit/],
     [row => { row.ways[0].added = 1; }, /leave added 0 other saves/],
     [row => { row.held.looks[2].guest = false; }, /the guest was gone before the exit save was complete/],
-    [row => { row.held.rows[1].persistence.Save.Kind = 'Exit'; }, /never waited behind the manual save/],
+    [row => { row.held.rows[1].persistence.Save.Type = 'Exit'; }, /never waited behind the manual save/],
     [row => { row.held.looks[1].now = 999; }, /the exit save was not held/],
     [row => { row.held.looks[1].saved = true; }, /went on its way while its save was held/],
     [row => { row.held.looks[1].state = 'Leaving'; }, /went on its way while its save was held/],

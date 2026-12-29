@@ -42,7 +42,7 @@ function wayFault({name, runId, rows, before, after, added = 0, role}) {
   const asked = rows.findIndex(({persistence: {Exit}}) => Exit.State !== rows[0].persistence.Exit.State);
   const left = rows.findIndex((row, index) => index >= asked && exitIs('Leaving', 'Done')(row));
   if (asked < 0 || left < 0 || !rows.some(exitIs('Saving'))) return name + ' shows no save and no end';
-  const saved = rows.findIndex(({persistence: {Save}}) => Save.Kind === 'Exit' && Save.Stage === 'Done');
+  const saved = rows.findIndex(({persistence: {Save}}) => Save.Type === 'Exit' && Save.Progress === 'Done');
   if (saved < asked || saved > left) return name + ' closed the run before its save was complete';
   const pages = rows.filter(isPage('Saving'));
   if (!pages.length) return name + ' never showed the page of the save';
@@ -62,8 +62,8 @@ function wayFault({name, runId, rows, before, after, added = 0, role}) {
 // The exit save waits behind a manual one and is held itself. Each look has read the folder before the guest.
 function heldFault({rows, looks}) {
   if (!rows?.length || !looks?.length) return 'no save was held';
-  if (!rows.some(({persistence: {Save, Exit}}) => Exit.State === 'Saving' && Save.Kind === 'Manual'
-    && Save.Stage === 'Saving')) return 'the exit save never waited behind the manual save';
+  if (!rows.some(({persistence: {Save, Exit}}) => Exit.State === 'Saving' && Save.Type === 'Manual'
+    && Save.Progress === 'Saving')) return 'the exit save never waited behind the manual save';
   const held = looks.filter(look => look.held);
   if (!(held.at(-1)?.now - held[0]?.now >= WaitMs)) return 'the exit save was not held';
   if (held.some(({saved, state, kind}) => saved || state !== 'Saving' || kind !== 'Exit')) {
@@ -203,15 +203,15 @@ async function leaveBehindASave(state, peer, folder) {
     const read = native.recordsAfter(peer, session.newest(peer));
     await ask(state, peer);
     await session.seen(state, peer, exitIs('Saving'), 'the exit save waits');
-    assert.equal(session.newest(peer).persistence.Save.Kind, 'Manual', 'the manual save is still held');
+    assert.equal(session.newest(peer).persistence.Save.Type, 'Manual', 'the manual save is still held');
     tell(peer, 'save.go');
-    await session.seen(state, peer, row => row.persistence.Save.Kind === 'Exit' && answered(peer), 'the held exit save');
+    await session.seen(state, peer, row => row.persistence.Save.Type === 'Exit' && answered(peer), 'the held exit save');
     const looks = [];
     const look = held => {
       const saved = exitNames(folder, runId).length > 0;
       const {persistence: {Exit, Save}} = session.newest(peer);
       const row = session.newest(guest);
-      looks.push({held, saved, state: Exit.State, kind: Save.Kind, guest: row.ready === true && !row.error,
+      looks.push({held, saved, state: Exit.State, kind: Save.Type, guest: row.ready === true && !row.error,
         clock: row.survivors?.World?.Elapsed ?? null, now: Date.now()});
       return looks.at(-1);
     };
@@ -302,10 +302,10 @@ async function fallDuringTheSave(state, folder) {
   try {
     await fall(state, peer);
     const closed = await pressMainMenu(state, peer);
-    assert.deepEqual([closed.persistence.Screen, closed.persistence.Save.Stage, exitNames(folder, runId).length,
+    assert.deepEqual([closed.persistence.Screen, closed.persistence.Save.Progress, exitNames(folder, runId).length,
       answered(peer)], ['Defeat', 'Saving', 0, true], 'the buttons wait for the file');
     tell(peer, 'save.go');
-    await session.seen(state, peer, row => row.persistence.Save.Stage !== 'Saving', 'the end of the held save');
+    await session.seen(state, peer, row => row.persistence.Save.Progress !== 'Saving', 'the end of the held save');
     const {header, body} = exitSave(state, folder, runId);
     assert.deepEqual([header.result, body.run.Campaign.Outcome.DefeatAt], ['in-progress', null],
       'the save is from before the defeat');
