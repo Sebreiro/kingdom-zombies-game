@@ -132,7 +132,7 @@ internal static class RoleDuty
     /// <summary>
     /// Applies the role effects in the post-tick action phase: every unleased ordinary survivor with a pending
     /// job change that is Depositing within stash reach deposits its cargo through
-    /// <see cref="RunCampPolicy.Deposit"/> and then its obsolete role gear through <see cref="RunStash.Deposit"/>,
+    /// <see cref="CampDeposit.Deposit"/> and then its obsolete role gear through <see cref="RunStash.Deposit"/>,
     /// both in ascending item ID; a change that owes nothing more is cleared. Then every unleased Defending
     /// warrior gets its approach intent toward the nearest local hostile, and while the alarm of the bell is active
     /// every unleased Defending survivor does, whatever its job is. The same instances come back when nothing
@@ -304,7 +304,7 @@ internal static class RoleDuty
         if (activity.Kind == CampActivityKind.Depositing
                 && RunCampSupplies.AtStash(world: bundle.World, survivor: survivor))
         {
-            (bundle, activity) = RunCampPolicy.Deposit(candidate: bundle, definitions: definitions,
+            (bundle, activity) = CampDeposit.Deposit(candidate: bundle, definitions: definitions,
                     activity: activity);
             bundle = DepositGear(bundle: bundle, definitions: definitions, survivor: survivor,
                     activity: activity);

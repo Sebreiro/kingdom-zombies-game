@@ -74,7 +74,7 @@ internal static class HandGoods
             return bundle;
         }
 
-        (CampBundle free, CampActivity left) = RunCampPolicy.Deposit(candidate: bundle, definitions: definitions,
+        (CampBundle free, CampActivity left) = CampDeposit.Deposit(candidate: bundle, definitions: definitions,
                 activity: activity);
         return ReferenceEquals(objA: left, objB: activity) ? bundle : free.WithCamp(camp: free.Camp.WithPeople(
                 people: free.Camp.People.WithActivity(activity: left)));

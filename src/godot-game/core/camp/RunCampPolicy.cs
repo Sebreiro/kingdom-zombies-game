@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using KingdomZombies.Core.Camp.Clock;
@@ -10,7 +9,6 @@ using KingdomZombies.Core.Camp.Territory;
 using KingdomZombies.Core.Campaign.Army;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
-using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
@@ -84,51 +82,6 @@ internal static class RunCampPolicy
         decimal offset = targetX - x;
         return Math.Abs(value: offset) <= reachSubunits
                 || !RunCampTerritory.Passable(world: world, fromX: x, toX: targetX) ? 0 : Math.Sign(value: offset);
-    }
-
-    /// <summary>
-    /// Deposits the cargo the survivor still carries into the stash, stack-first, only within stash reach: items go
-    /// in ascending ID order, but what lies inside another cargo item goes before it. A deposited or no-longer-carried
-    /// ID leaves the cargo and an unfit item stays carried and listed. The same instances come back when nothing
-    /// changes.
-    /// </summary>
-    internal static (CampBundle candidate, CampActivity activity) Deposit(CampBundle candidate,
-            RunDefinitions definitions, CampActivity activity)
-    {
-        RunSurvivor? survivor = candidate.Population.Survivors.FirstOrDefault(predicate: row =>
-                StringComparer.Ordinal.Equals(x: row.Id, y: activity.SurvivorId));
-        if (survivor is null || !RunCampSupplies.AtStash(world: candidate.World, survivor: survivor))
-        {
-            return (candidate, activity);
-        }
-
-        RunInventory inventory = candidate.Inventory;
-        ImmutableArray<long>.Builder kept = ImmutableArray.CreateBuilder<long>();
-        foreach (long id in StoreCarry.InsideFirst(inventory: inventory, items: activity.Cargo))
-        {
-            ItemPath? path = inventory.PathTo(itemId: id);
-            if (path is null || !path.IsCarriedBy(survivorId: survivor.Id))
-            {
-                continue;
-            }
-
-            RunInventory? deposited = RunStash.Deposit(inventory: inventory, definitions: definitions, expected: path);
-            if (deposited is null)
-            {
-                kept.Add(item: id);
-            }
-            else
-            {
-                inventory = deposited;
-            }
-        }
-
-        CampActivity next = kept.Count == activity.Cargo.Length ? activity : new CampActivity(
-                survivorId: activity.SurvivorId, kind: activity.Kind, targetId: activity.TargetId,
-                stage: activity.Stage, reason: activity.Reason, cargo: [.. kept.Order()],
-                decidedAt: activity.DecidedAt);
-        return (ReferenceEquals(objA: inventory, objB: candidate.Inventory) ? candidate
-                : candidate.WithInventory(inventory: inventory), next);
     }
 
     /// <summary>

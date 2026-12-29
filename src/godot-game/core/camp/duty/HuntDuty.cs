@@ -204,7 +204,7 @@ internal static class HuntDuty
 
             if (RunCampSupplies.AtStash(world: _bundle.World, survivor: _survivor))
             {
-                (CampBundle deposited, CampActivity left) = RunCampPolicy.Deposit(
+                (CampBundle deposited, CampActivity left) = CampDeposit.Deposit(
                         candidate: _bundle, definitions: _definitions, activity: activity);
                 _bundle = deposited;
                 return left.Cargo.IsEmpty ? Next(activity: left, continuing: false) ?? Idle(activity: left)
