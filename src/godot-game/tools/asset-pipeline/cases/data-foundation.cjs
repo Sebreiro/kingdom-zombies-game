@@ -314,7 +314,7 @@ function itemsSource(docs,text){const expectedItems=roster(text),observations=[]
  ['inventory','/privateControlledInventories',i.privateControlledInventories,true,'5.1','Other player-controlled inventories are private to their controllers.'],
  ['inventory','/dragPolicy',i.dragPolicy,'preview-until-valid-commit-preserve-on-close','5.1','Dragging previews a move; the actual transfer happens only when a valid destination accepts it.']];
  for(const args of checks)policy(...args);
- for(const item of items.definitions){if(!attackRows.some(x=>x[0]===item.name)&&!armorRows.some(x=>x[0]===item.name))exact('items','/definitions/'+items.definitions.indexOf(item)+'/conditionMaximum',item.conditionMaximum,null,'4.3 ordinary clothes bags belts do not wear;5.3 non-equipment');}
+ for(const item of items.definitions){if(!attackRows.some(x=>x[0]===item.name)&&!armorRows.some(x=>x[0]===item.name)&&!shieldRows.some(x=>x[0]===item.name))exact('items','/definitions/'+items.definitions.indexOf(item)+'/conditionMaximum',item.conditionMaximum,null,'4.3 ordinary clothes bags belts do not wear;5.3 non-equipment');}
  // H24 compares both exact numeric identities and independent round-trip/display representations.
  const precision=expectedItems.map(x=>({id:x.id,authored:x.weightKilograms,serialized:JSON.stringify(x.weightKilograms),display:Number(x.weightKilograms).toFixed(2),footprint:x.footprint,maxStack:x.maxStack}));
  for(const x of precision)check(JSON.parse(x.serialized)===x.authored,'H24',x.id,x,'PRECISION');
