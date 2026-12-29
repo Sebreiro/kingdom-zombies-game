@@ -49,12 +49,17 @@ internal sealed class FoundationSpectator
     internal bool CanDrive { get; private set; }
     internal bool Visible { get; private set; }
     internal bool CanRespawn => Visible && _deathEpoch > 0 && _deathStatus is "Ready" && _pending is null;
+
+    /// <summary>
+    /// Gets whether this player never had a survivor and gets the next free one. There is nothing to press.
+    /// </summary>
+    internal bool Waiting => Visible && _waiting;
     internal bool Pending => _pending.HasValue;
     internal string Status => Pending && _deathStatus is not "Waiting" ? "Requesting survivor…"
             : _deathStatus switch
             {
                 "Early" => "Respawn available shortly",
-                "Waiting" or "Defeated" => "Waiting for a survivor",
+                "Waiting" or "Defeated" => Copy.Text(id: "spectator.waiting"),
                 _ => "",
             };
     internal long DeathEpoch => _deathEpoch;
@@ -111,7 +116,7 @@ internal sealed class FoundationSpectator
         }
         else
         {
-            ObserveDead(readback: readback, data: data, binding: binding, center: center);
+            ObserveDead(readback: readback, data: data, binding: binding, now: now, center: center);
         }
     }
 
@@ -123,6 +128,7 @@ internal sealed class FoundationSpectator
         _generation = 0;
         _deathEpoch = 0;
         _deathStatus = "";
+        _waiting = false;
         _held = 0;
         _pending = null;
         _handover = null;
@@ -202,6 +208,9 @@ internal sealed class FoundationSpectator
     private long _generation;
     private long _deathEpoch;
     private string _deathStatus = "";
+
+    /// <summary>Whether the card belongs to a player who never had a survivor.</summary>
+    private bool _waiting;
     private double _held;
     private long? _pending;
     private (double from, double to, long at)? _handover;
@@ -217,7 +226,7 @@ internal sealed class FoundationSpectator
         }
 
         Camera = null;
-        if (view.Epoch != _generation && _deathEpoch > 0)
+        if (view.Epoch != _generation && (_deathEpoch > 0 || _waiting))
         {
             if (Pose(world: readback.World, binding: binding, survivor: survivor) is not { } target)
             {
@@ -230,11 +239,13 @@ internal sealed class FoundationSpectator
 
         if (view.Epoch != _generation)
         {
-            _notice.Announce(kind: _generation > 0 || _deathEpoch > 0 ? EntryKind.Assigned : entry);
+            _notice.Announce(kind: _generation > 0 || _deathEpoch > 0 || entry is EntryKind.Waiting
+                    ? EntryKind.Assigned : entry);
         }
 
         _generation = view.Epoch;
         _deathEpoch = 0;
+        _waiting = false;
         _pending = null;
         CanDrive = true;
         Visible = false;
@@ -245,14 +256,17 @@ internal sealed class FoundationSpectator
         AdvanceHandover(now: now);
     }
 
-    private void ObserveDead(FoundationRunReadback readback, JsonElement data, string binding, double center)
+    private void ObserveDead(FoundationRunReadback readback, JsonElement data, string binding, long now, double center)
     {
         long death = data.GetProperty(propertyName: "DeathGeneration").GetInt64();
-        if (_deathStatus.Length == 0 || death != _deathEpoch)
+        if (death == 0 ? !_waiting : death != _deathEpoch)
         {
-            StartDeath(data: data, epoch: death, center: center);
+            long? stand = death > 0 ? null : readback.Roster.Participants.FirstOrDefault(predicate: player =>
+                    StringComparer.Ordinal.Equals(x: player.BindingId, y: binding))?.Actor.PositionSubunits;
+            StartDeath(data: data, epoch: death, center: stand * PixelsPerUnit / 1000d ?? center);
         }
 
+        _notice.Observe(world: readback.World, survivor: "", now: now);
         CanDrive = false;
         Visible = true;
         _deathStatus = Text(value: data, field: "Status");
@@ -274,9 +288,11 @@ internal sealed class FoundationSpectator
     private void StartDeath(JsonElement data, long epoch, double center)
     {
         _deathEpoch = epoch;
+        _waiting = epoch == 0;
         _pending = null;
         _handover = null;
         _notice.Clear();
+        _notice.Announce(kind: _waiting ? EntryKind.Waiting : null);
         Followed = null;
         FollowNotice = "";
         _held = Number(data: data, field: "DeathX") is { } death ? Clamp(value: Pixels(contact: death))

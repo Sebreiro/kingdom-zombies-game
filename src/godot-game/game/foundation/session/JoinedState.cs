@@ -28,6 +28,7 @@ internal sealed record JoinedState
             EntryKind.Assigned => "assigned",
             EntryKind.AssignedDead => "dead",
             EntryKind.AssignedTaken => "taken",
+            EntryKind.Waiting => "waiting",
             _ => "",
         };
     }
@@ -41,6 +42,7 @@ internal sealed record JoinedState
             "assigned" => EntryKind.Assigned,
             "dead" => EntryKind.AssignedDead,
             "taken" => EntryKind.AssignedTaken,
+            "waiting" => EntryKind.Waiting,
             _ => null,
         };
     }

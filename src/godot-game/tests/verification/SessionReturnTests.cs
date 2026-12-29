@@ -628,6 +628,7 @@ public sealed class SessionReturnTests
             "You now control Survivor 7.",
             "You now control Survivor 7. Your old survivor is dead.",
             "You now control Survivor 7. Another player has your old survivor.",
+            "No free survivor. You are spectating.",
         ]);
     }
 
@@ -710,6 +711,7 @@ public sealed class SessionReturnTests
         foreach ((string name, string entry) in new[]
         {
             ("Old Mill", "returned"), ("Old Mill", "assigned"), ("Old Mill", "dead"), ("Old Mill", "taken"),
+            ("Old Mill", "waiting"),
             (Repeat(text: Four, count: 40), "assigned"),
         })
         {
@@ -721,7 +723,7 @@ public sealed class SessionReturnTests
         const string Wide = "e\u0301\u0302";
         foreach ((string name, string entry) in new[]
         {
-            ("Old Mill", ""), ("Old Mill", "Returned"), ("Old Mill", "waiting"), ("", "assigned"), (" ", "assigned"),
+            ("Old Mill", ""), ("Old Mill", "Returned"), ("Old Mill", "Waiting"), ("", "assigned"), (" ", "assigned"),
             (Repeat(text: Wide, count: 32) + "a", "assigned"), (Repeat(text: "a", count: 41), "assigned"),
         })
         {

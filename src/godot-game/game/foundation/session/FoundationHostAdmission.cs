@@ -23,7 +23,8 @@ internal sealed class FoundationHostAdmission
 
     /// <summary>
     /// Gets what the session list says about joining the own session. "Available" means that the next guest gets a
-    /// place. A lost run is never "Full", because nobody can join it later either.
+    /// place, with a survivor or as a spectator who waits for one. A lost run is never "Full", because nobody can join
+    /// it later either.
     /// </summary>
     internal string Availability => Session switch
     {

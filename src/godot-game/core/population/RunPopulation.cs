@@ -120,6 +120,17 @@ internal sealed class RunPopulation
                 issuedBindings: IssuedBindings.Add(item: bindingId), lastControlGeneration: generation);
     }
 
+    /// <summary>
+    /// Gives out a binding without a survivor, for a player who waits for one. Null means that it cannot be used.
+    /// </summary>
+    internal RunPopulation? Issue(string bindingId)
+    {
+        return string.IsNullOrWhiteSpace(value: bindingId) || IssuedBindings.Contains(item: bindingId) ? null
+                : new RunPopulation(survivors: Survivors, leases: Leases,
+                        issuedBindings: IssuedBindings.Add(item: bindingId),
+                        lastControlGeneration: LastControlGeneration);
+    }
+
     internal RunPopulation Release(string bindingId)
     {
         return new RunPopulation(survivors: Survivors, leases: Leases.RemoveAll(match: lease =>

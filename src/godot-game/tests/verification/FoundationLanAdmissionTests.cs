@@ -52,7 +52,7 @@ public sealed class FoundationLanAdmissionTests
 
     /// <summary>
     /// The session list says "Available" exactly while the host gives a new guest a place: also after a victory, but
-    /// not with four players, without a free survivor, or after a defeat.
+    /// not with four players or after a defeat. Without a free survivor the guest gets a place and watches.
     /// </summary>
     [Theory]
     [InlineData("open", "Available")]
@@ -60,7 +60,7 @@ public sealed class FoundationLanAdmissionTests
     [InlineData("defeat", "Unavailable")]
     [InlineData("four players", "Full")]
     [InlineData("four players and defeat", "Unavailable")]
-    [InlineData("no free survivor", "Unavailable")]
+    [InlineData("no free survivor", "Available")]
     public void Availability_EachState_SaysWhetherAGuestGetsAPlace(string state, string expected)
     {
         var room = new SurvivorsPublicationTests.Room(read: SurvivorsLoadTests.Resource, fixture: state is "victory"

@@ -44,8 +44,8 @@ public sealed class FoundationSession
     public RunDocuments Documents { get; }
 
     /// <summary>
-    /// Gets whether a new participant gets a place now: the run is not lost, and a player number and a living survivor
-    /// without a player are free.
+    /// Gets whether a new participant gets a place now: the run is not lost and a player number is free. When no
+    /// survivor is free, the participant watches and gets the next one.
     /// </summary>
     public bool HasPlace => !Ended && Roster.HasPlace;
 
@@ -125,7 +125,8 @@ public sealed class FoundationSession
     }
 
     /// <summary>
-    /// Reserves a distinct participant without making its actor controllable. Nobody can join a run that has ended.
+    /// Reserves a distinct participant without making its actor controllable. Nobody can join a run that has ended. A
+    /// participant without a free survivor waits for the next one.
     /// </summary>
     public bool AddParticipant(string bindingId, string playerId, string actorId, string label)
     {

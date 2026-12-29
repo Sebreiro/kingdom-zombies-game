@@ -14,4 +14,7 @@ public enum EntryKind
 
     /// <summary>Another survivor, because somebody else controls the one of the last visit.</summary>
     AssignedTaken,
+
+    /// <summary>None yet, because nobody was free. The player watches and gets the next free survivor.</summary>
+    Waiting,
 }

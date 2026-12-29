@@ -23,47 +23,38 @@ internal sealed class SessionRoster
         _owner = owner;
     }
 
-    /// <summary>Gets whether a player number and a living survivor without a player are free.</summary>
-    internal bool HasPlace => Active && Publication is { } current
-            && current.Snapshot.Participants.Length < current.Definitions.PlayerLimit
-            && !current.Population.Candidates().IsEmpty;
+    /// <summary>Gets whether a player number is free. Without a free survivor the new player watches first.</summary>
+    internal bool HasPlace => Active && !IsFull;
 
     /// <summary>Gets whether all player numbers are taken.</summary>
     internal bool IsFull => Publication is { } current
             && current.Snapshot.Participants.Length >= current.Definitions.PlayerLimit;
 
+    /// <summary>
+    /// Lets a player in, in one revision. It gets a free survivor or waits for one. False means that the run is lost
+    /// or closed, no player number is free, or the binding or the player is already there.
+    /// </summary>
     internal bool AddParticipant(string bindingId, string playerId, string actorId, string label)
     {
         lock (Gate)
         {
             RunPublication current = Publication;
-            if (!Active || current.Snapshot.Participants.Length >= current.Definitions.PlayerLimit)
+            if (!HasPlace || current.Campaign.Ended || current.Snapshot.Participants.Any(predicate: participant =>
+                    StringComparer.Ordinal.Equals(x: participant.Actor.PlayerId, y: playerId)))
             {
                 return false;
             }
 
-            int slot = Enumerable.Range(start: 1, count: current.Definitions.PlayerLimit)
-                    .First(predicate: candidate => !current.Snapshot.Participants.Any(
-                            predicate: participant => participant.Slot == candidate));
-            string sessionId = current.Snapshot.SessionId;
-            string? known = _owner.Persistence.Links.Find(player: playerId);
-            RunPopulation? population = current.Population.Reserve(sessionId: sessionId, playerId: playerId,
-                    bindingId: bindingId, slot: slot, survivorId: known);
-            if (population is null)
+            var seat = SessionSeat.Find(current: current, known: _owner.Persistence.Links.Find(player: playerId),
+                    playerId: playerId, bindingId: bindingId, actorId: actorId, label: label);
+            if (seat is null || !_owner.Revisions.TryPublish(
+                    participants: current.Snapshot.Participants.Add(item: seat.Participant),
+                    population: seat.Population, succession: seat.Succession))
             {
                 return false;
             }
 
-            ControlLease lease = population.Leases[^1];
-            FoundationParticipantState participant = Seat(lease: lease, survivor: population.ForLease(lease: lease),
-                    actorId: actorId, label: label);
-            if (!_owner.Revisions.TryPublish(participants: current.Snapshot.Participants.Add(item: participant),
-                    population: population))
-            {
-                return false;
-            }
-
-            _entries[key: bindingId] = Judge(population: current.Population, known: known, given: lease.SurvivorId);
+            _entries[key: bindingId] = seat.Kind;
             return true;
         }
     }
@@ -95,7 +86,7 @@ internal sealed class SessionRoster
             if (population?.Leases[^1] is not { } lease
                     || !StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: survivor.Id)
                     || !_owner.Revisions.TryPublish(participants: current.Snapshot.Participants.Replace(oldValue: old,
-                            newValue: Seat(lease: lease, survivor: calm, actorId: actorId, label: label)),
+                            newValue: SessionSeat.Of(lease: lease, survivor: calm, actorId: actorId, label: label)),
                             population: population))
             {
                 return false;
@@ -270,37 +261,6 @@ internal sealed class SessionRoster
             ref _owner.RespawnReceipts;
     private RunPublication Publication => _owner.Publication;
     private bool Active { get => _owner.Active; set => _owner.Active = value; }
-
-    /// <summary>Gives the place of a player that has just come in. It stands where its survivor stands.</summary>
-    private static FoundationParticipantState Seat(ControlLease lease, RunSurvivor survivor, string actorId,
-            string label)
-    {
-        return new FoundationParticipantState(bindingId: lease.BindingId, label: label, slot: lease.Slot, ready: false,
-                actor: new FoundationActorState(sessionId: lease.SessionId, playerId: lease.PlayerId, actorId: actorId,
-                        positionSubunits: survivor.PositionSubunits, facing: survivor.Facing,
-                        elapsedMilliseconds: 0));
-    }
-
-    /// <summary>
-    /// Compares the survivor that a player gets with the one that the run remembers for it. A survivor that is no
-    /// longer on the side of the camp counts as dead.
-    /// </summary>
-    private static EntryKind Judge(RunPopulation population, string? known, string given)
-    {
-        if (known is null)
-        {
-            return EntryKind.Assigned;
-        }
-
-        if (StringComparer.Ordinal.Equals(x: known, y: given))
-        {
-            return EntryKind.Returned;
-        }
-
-        return population.Survivors.Any(predicate: survivor => survivor.EligibleForControl
-                && StringComparer.Ordinal.Equals(x: survivor.Id, y: known)) ? EntryKind.AssignedTaken
-                : EntryKind.AssignedDead;
-    }
 
     /// <summary>Drops everything that a binding asked for, so nothing of it can reach the run any more.</summary>
     private void Forget(string bindingId)

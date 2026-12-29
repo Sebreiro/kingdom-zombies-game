@@ -6,7 +6,10 @@ using KingdomZombies.Core.Session;
 
 namespace KingdomZombies.Core.Population;
 
-/// <summary>Orders explicit post-death requests and leases untouched existing survivors.</summary>
+/// <summary>
+/// Orders the players who wait, after a death by their request and without a survivor from their join, and leases
+/// untouched existing survivors.
+/// </summary>
 internal static class RunSuccession
 {
     internal static SuccessionState Start(string secret)
@@ -68,9 +71,7 @@ internal static class RunSuccession
         IRandomInput? random = null;
         foreach (SuccessionWait ticket in state.Waiting.OrderBy(keySelector: ticket => (ticket.At, ticket.Slot)))
         {
-            FoundationParticipantState? participant = Find(participants: participants, binding: ticket.BindingId);
-            LootDeath? death = LatestDeath(loot: loot, binding: ticket.BindingId);
-            if (participant is null || death?.Lease is not { } retired || retired.Generation != ticket.Epoch
+            if (Claim(participants: participants, loot: loot, ticket: ticket) is not var (participant, retired)
                     || population.FindLivingControl(bindingId: ticket.BindingId) is not null
                     || Defeated(population: population))
             {
@@ -157,6 +158,28 @@ internal static class RunSuccession
         }
 
         return results.MoveToImmutable();
+    }
+
+    /// <summary>
+    /// Gets who waits with a ticket, and the control that the new one follows. A player who never had a survivor needs
+    /// no death and can still load the world; its control has the number 0. Null drops the ticket: the player left, or
+    /// the ticket belongs to an older death.
+    /// </summary>
+    private static (FoundationParticipantState participant, ControlLease retired)? Claim(
+            ImmutableArray<FoundationParticipantState> participants, LootState loot, SuccessionWait ticket)
+    {
+        if (ticket.Epoch == SuccessionWait.NeverControlled)
+        {
+            FoundationParticipantState? watcher = participants.FirstOrDefault(predicate: participant =>
+                    StringComparer.Ordinal.Equals(x: participant.BindingId, y: ticket.BindingId));
+            return watcher is null ? null : (watcher, new ControlLease(sessionId: watcher.Actor.SessionId,
+                    playerId: watcher.Actor.PlayerId, bindingId: watcher.BindingId, slot: watcher.Slot,
+                    survivorId: "", generation: SuccessionWait.NeverControlled));
+        }
+
+        return Find(participants: participants, binding: ticket.BindingId) is { } dead
+                && LatestDeath(loot: loot, binding: ticket.BindingId)?.Lease is { } retired
+                && retired.Generation == ticket.Epoch ? (dead, retired) : null;
     }
 
     private static (SuccessionAttempt attempt, SuccessionWait? ticket) Check(RunPublication current,
