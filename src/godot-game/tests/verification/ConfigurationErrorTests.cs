@@ -1,6 +1,11 @@
 using System;
+using System.Collections.Immutable;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Session;
@@ -16,6 +21,9 @@ namespace KingdomZombies.Verification.Tests;
 [Trait("Tier", "1")]
 public sealed class ConfigurationErrorTests
 {
+    /// <summary>Gets the name of each file.</summary>
+    public static TheoryData<string> Files => [.. RunDocuments.Paths.Select(selector: Name)];
+
     /// <summary>A night of 0 seconds is refused with its four parts, alone and at the start of a session.</summary>
     [Fact]
     public void TimeFile_NightOfZero_HasFourParts()
@@ -82,7 +90,194 @@ public sealed class ConfigurationErrorTests
                 message: "read", innerException: error))).ShouldBeSameAs(expected: fault);
     }
 
+    /// <summary>
+    /// Each field of a file gets wrong values. Each refusal names the field that has the wrong value, this value, and a
+    /// reason with everything that its text needs. A wrong value can make a value of another file wrong. The
+    /// refusal then names this other file.
+    /// </summary>
+    [Theory]
+    [MemberData(memberName: nameof(Files))]
+    public void Sweep_EveryField_NamesFileFieldValueAndReason(string file)
+    {
+        (_, _, ImmutableArray<string> wrong) = _sweeps[key: file].Value;
+        wrong.ShouldBeEmpty(customMessage: string.Join(separator: '\n', values: wrong));
+    }
+
+    /// <summary>The sweep finds refused values in each file, so it cannot pass without any work.</summary>
+    [Fact]
+    public void Sweep_CountsItsWork()
+    {
+        _sweeps.Count.ShouldBe(expected: 17);
+        ITestOutputHelper output = TestContext.Current.TestOutputHelper.ShouldNotBeNull();
+        foreach ((string file, Lazy<(int refused, int loaded, ImmutableArray<string> wrong)> sweep) in _sweeps)
+        {
+            output.WriteLine(message: string.Create(provider: CultureInfo.InvariantCulture,
+                    handler: $"{file}: {sweep.Value.refused} refused, {sweep.Value.loaded} still load"));
+            sweep.Value.refused.ShouldBeGreaterThan(expected: 0, customMessage: file);
+        }
+    }
+
+    /// <summary>
+    /// The whole list of rules without a better reason. Each other reason would tell a host something wrong here: these
+    /// texts are longer than 0 and at most 128 characters long, no field gives their limit, and they stand there once.
+    /// </summary>
+    [Fact]
+    public void Other_StandsOnlyForTheseIds()
+    {
+        string name = "\"" + "".PadRight(totalWidth: 126, paddingChar: 'x') + "\"";
+        (string why, string field, (string file, string field, string raw)[] edits)[] rules =
+        [
+            ("A text with a control character has the right length, and no reason names a single character.",
+                "wildlifeZones.0.id", [("map-sites.json", "wildlifeZones.0.id", "\"left\\u0001zone\"")]),
+            ("The game puts the name of the animal behind the ID of the zone, so no field gives the limit.",
+                "wildlifeZones.0.id", [("map-sites.json", "wildlifeZones.0.id", name)]),
+            ("The game joins the IDs of two portals for a wave, so the limit depends on each other portal.",
+                "portals.0.id", [("map-sites.json", "portals.0.id", name)]),
+            ("The game puts the ID of the main building before the place, and this ID stands in no file.",
+                "mainAttachments.attachments.0.id", [("structures.json", "tiers.2.socketRefs.0", name),
+                    ("towers.json", "mainAttachments.attachments.0.id", name)]),
+        ];
+        foreach ((string why, string field, (string file, string field, string raw)[] edits) in rules)
+        {
+            DefinitionFault fault = DefinitionFault.Of(error: Refusal(edits: edits)).ShouldNotBeNull(
+                    customMessage: why);
+            (fault.File, fault.Field, fault.Reason).ShouldBe(expected: (edits[^1].file, field, DefinitionReason.Other),
+                    customMessage: why);
+        }
+    }
+
     private const string Time = "content/config/time.json";
+    private static readonly ImmutableSortedDictionary<string, Lazy<(int refused, int loaded,
+            ImmutableArray<string> wrong)>> _sweeps = RunDocuments.Paths.ToImmutableSortedDictionary(
+                    keySelector: Name, elementSelector: path => new Lazy<(int, int, ImmutableArray<string>)>(
+                            valueFactory: () => Sweep(path: path)), keyComparer: StringComparer.Ordinal);
+    private static readonly JsonSerializerOptions _plain = new()
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    private static string Shipped(string path)
+    {
+        return Encoding.UTF8.GetString(bytes: SurvivorsLoadTests.Resource(path: path,
+                limit: RunDocuments.MaximumDocumentBytes));
+    }
+
+    private static string Name(string path)
+    {
+        return path["content/config/".Length..];
+    }
+
+    private static (int refused, int loaded, ImmutableArray<string> wrong) Sweep(string path)
+    {
+        string json = Shipped(path: path);
+        int refused = 0;
+        int loaded = 0;
+        ImmutableArray<string>.Builder wrong = ImmutableArray.CreateBuilder<string>();
+        foreach (string field in ConfigurationMutation.Fields(json: json))
+        {
+            foreach (string? raw in Values(value: ConfigurationMutation.At(json: json, path: field)))
+            {
+                string changed = raw is null ? ConfigurationMutation.Without(json: json, path: field)
+                        : ConfigurationMutation.With(json: json, path: field, raw: raw);
+                if (Refusal(path: path, json: changed) is not { } error)
+                {
+                    loaded++;
+                    continue;
+                }
+
+                refused++;
+                if (Defect(path: path, json: changed, error: error) is { } defect)
+                {
+                    wrong.Add(item: field + " = " + (raw ?? "nothing") + ": " + defect);
+                }
+            }
+        }
+
+        return (refused, loaded, wrong.ToImmutable());
+    }
+
+    /// <summary>Gets the wrong values for a field, written as JSON. Null stands for a missing field.</summary>
+    private static ImmutableArray<string?> Values(JsonNode? value)
+    {
+        ImmutableArray<string?> always = ["{}", null, "null"];
+        return value switch
+        {
+            JsonArray { Count: > 0 } rows => [.. always, "[]", new JsonArray(items: [.. rows.Prepend(
+                    element: rows[index: 0]).Select(selector: row => row?.DeepClone())]).ToJsonString()],
+            JsonArray => [.. always, "[]"],
+            JsonValue plain when plain.TryGetValue(value: out bool flag) => [.. always, flag ? "false" : "true"],
+            JsonValue plain when plain.TryGetValue(value: out decimal number) => [.. always, "-1000001", "1000000001",
+                (number + 0.0001m).ToString(provider: CultureInfo.InvariantCulture)],
+            JsonValue => [.. always, "\"\"", "\"no-such-name\"", "\"" + "".PadRight(totalWidth: 129,
+                    paddingChar: 'x') + "\""],
+            _ => always,
+        };
+    }
+
+    private static Exception? Refusal(string path, string json)
+    {
+        byte[] bytes = Encoding.UTF8.GetBytes(s: json);
+        return Record.Exception(testCode: () => RunDocuments.Read(read: (name, limit) =>
+                StringComparer.Ordinal.Equals(x: name, y: path) ? bytes
+                        : SurvivorsLoadTests.Resource(path: name, limit: limit)));
+    }
+
+    private static Exception? Refusal(params (string file, string field, string raw)[] edits)
+    {
+        return Record.Exception(testCode: () => RunDocuments.Read(read: (path, _) => Encoding.UTF8.GetBytes(
+                s: edits.Where(predicate: edit => StringComparer.Ordinal.Equals(x: edit.file, y: Name(path: path)))
+                        .Aggregate(seed: Shipped(path: path), func: (json, edit) => ConfigurationMutation.With(
+                                json: json, path: edit.field, raw: edit.raw)))));
+    }
+
+    /// <summary>
+    /// Says what is wrong with a refusal, or gives null when it names the right thing. No part has a slash, except the
+    /// right value of a few fields that is itself a name with a slash, like <c>content/config/time.json</c>. A host
+    /// must see the whole text to repair such a field, so only the exact value of the shipped file is allowed.
+    /// </summary>
+    private static string? Defect(string path, string json, Exception error)
+    {
+        if (error is not InvalidDataException || DefinitionFault.Of(error: error) is not { } fault)
+        {
+            return "no fault in " + error;
+        }
+
+        string named = RunDocuments.Paths.First(predicate: other => error.Message.StartsWith(
+                value: "RUN_DEFINITION_INVALID " + other + ": ", comparisonType: StringComparison.Ordinal));
+        string shipped = Shipped(path: named);
+        bool own = StringComparer.Ordinal.Equals(x: named, y: path);
+        json = own ? json : shipped;
+        bool stands = ConfigurationMutation.Has(json: json, path: fault.Field, value: out JsonNode? value);
+        string? shown = stands ? Shown(value: value) : null;
+        int dot = fault.Field.LastIndexOf(value: '.');
+        bool parent = ConfigurationMutation.Has(json: json, path: dot < 0 ? "" : fault.Field[..dot], value: out _);
+        bool parts = fault.Reason switch
+        {
+            DefinitionReason.WholeRange or DefinitionReason.Range => fault.Minimum < fault.Maximum,
+            DefinitionReason.Step => fault.Step is not null,
+            DefinitionReason.Relation or DefinitionReason.Fixed => fault.Other is { Length: > 0 },
+            _ => true,
+        };
+
+        bool whole = fault.Reason is DefinitionReason.Fixed && ConfigurationMutation.Has(json: shipped,
+                path: fault.Field, value: out JsonNode? right) && StringComparer.Ordinal.Equals(x: Shown(value: right),
+                        y: fault.Other);
+        string told = fault.File + fault.Field + (whole ? "" : fault.Other);
+        bool correct = StringComparer.Ordinal.Equals(x: fault.File, y: Name(path: named))
+                && (own || fault.Reason is DefinitionReason.Unknown || fault.Other is { } other
+                        && other.StartsWith(value: Name(path: path) + ": ", comparisonType: StringComparison.Ordinal))
+                && StringComparer.Ordinal.Equals(x: fault.Value, y: shown) && parent && parts
+                && fault.Reason is not DefinitionReason.Other && told.IndexOfAny(anyOf: ['/', '\\']) < 0
+                && !told.Contains(value: "res:", comparisonType: StringComparison.Ordinal);
+        return correct ? null : fault + " for " + error.Message;
+    }
+
+    private static string Shown(JsonNode? value)
+    {
+        string text = value is JsonValue plain && plain.TryGetValue(value: out string? words)
+                ? words.Length == 0 ? "\"\"" : words : value?.ToJsonString(options: _plain) ?? "null";
+        return text.Length > 64 ? text[..64] : text;
+    }
 
     /// <summary>Gives the shipped files with an edit of one of them.</summary>
     private static Func<string, int, byte[]?> Changed(string path, Action<JsonNode> edit)

@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
+using static KingdomZombies.Core.Content.FieldRules;
 using static KingdomZombies.Core.Content.JsonFields;
 
 namespace KingdomZombies.Core.Content;
@@ -21,21 +23,17 @@ internal static class InventoryDefinitionsReader
         JsonElement ranges = Field(parent: root, field: "ranges");
         JsonElement cleanup = Field(parent: root, field: "cleanup");
         GridSize grid = ReadSize(value: Field(parent: stash, field: "pageGrid"), field: "stash.pageGrid");
-        Require(condition: Text(parent: stash, field: "pageLimit") is "unlimited"
-                && Flag(parent: stash, field: "tierIndependent")
-                && !Flag(parent: stash, field: "remoteAccess"), field: "stash");
-        Require(condition: Integer(parent: nesting, field: "rootContainerLevel", minimum: 1, maximum: 1) == 1
-                && !Flag(parent: nesting, field: "cyclesAllowed"), field: "nesting");
-        Require(condition: Flag(parent: quickSlots, field: "referencesOnly")
-                && Flag(parent: quickSlots, field: "foodOnly")
-                && Flag(parent: quickSlots, field: "invalidateWhenRemovedConsumedOrLost")
-                && !Flag(parent: quickSlots, field: "substituteSimilarStack"), field: "quickSlots");
+        Expect(parent: stash, field: "stash", ("pageLimit", "unlimited"), ("tierIndependent", true),
+                ("remoteAccess", false));
+        Expect(parent: nesting, field: "nesting", ("rootContainerLevel", 1), ("cyclesAllowed", false));
+        Expect(parent: quickSlots, field: "quickSlots", ("referencesOnly", true), ("foodOnly", true),
+                ("invalidateWhenRemovedConsumedOrLost", true), ("substituteSimilarStack", false));
         int local = Integer(parent: ranges, field: "npcUnits", minimum: 1, maximum: 1000);
         Require(condition: local == Integer(parent: ranges, field: "corpseUnits", minimum: 1, maximum: 1000),
-                field: "ranges.corpseUnits");
-        Require(condition: !Flag(parent: cleanup, field: "nonemptyExpires")
-                && Flag(parent: cleanup, field: "addingItemCancels")
-                && !Flag(parent: cleanup, field: "cosmeticsDeleteLoot"), field: "cleanup");
+                field: "ranges.corpseUnits", place: Field(parent: ranges, field: "corpseUnits"),
+                cause: FaultCause.Relation(other: Field(parent: ranges, field: "npcUnits")));
+        Expect(parent: cleanup, field: "cleanup", ("nonemptyExpires", false), ("addingItemCancels", true),
+                ("cosmeticsDeleteLoot", false));
         return new InventorySettings(stashGrid: grid, maximumContainerLevels: Integer(parent: nesting,
                 field: "maximumLevels", minimum: 1, maximum: int.MaxValue),
                 quickSlotCount: Integer(parent: quickSlots, field: "count", minimum: 4, maximum: 4),
@@ -47,16 +45,17 @@ internal static class InventoryDefinitionsReader
     internal static ImmutableDictionary<string, ItemDefinition> ReadItems(JsonElement root, GridSize stash)
     {
         JsonElement definitions = JsonFields.Array(parent: root, field: "definitions");
-        Require(condition: definitions.GetArrayLength() == _itemSlots.Length, field: "definitions");
+        Require(condition: definitions.GetArrayLength() == _itemSlots.Length, field: "definitions",
+                place: definitions, cause: FaultCause.Entries);
         Dictionary<string, JsonElement> rows = IndexById(rows: definitions, field: "id");
         ImmutableDictionary<string, ItemDefinition>.Builder items =
                 ImmutableDictionary.CreateBuilder<string, ItemDefinition>(keyComparer: StringComparer.Ordinal);
         for (int index = 0; index < _itemSlots.Length; index++)
         {
-            string id = FormattableString.Invariant(formattable: $"IT-{index + 1:D2}");
+            string id = _itemIds[index];
             if (!rows.TryGetValue(key: id, value: out JsonElement row))
             {
-                throw Invalid(field: id);
+                throw Absent(id: id, rows: definitions, field: "id", known: _itemIds);
             }
 
             try
@@ -78,15 +77,19 @@ internal static class InventoryDefinitionsReader
         "gloves", "boots", "headwear", "body-armor", "body-armor", "belt", null, "backpack", "backpack",
         "either-logical-hand", "either-logical-hand", null, null, null, "cloak"];
 
+    private static readonly ImmutableArray<string> _itemIds = [.. Enumerable.Range(start: 1,
+            count: _itemSlots.Length).Select(selector: number => FormattableString.Invariant(
+                    formattable: $"IT-{number:D2}"))];
+
     private static ItemDefinition ReadItem(JsonElement row, string id, string? slot, GridSize stash)
     {
         GridSize footprint = ReadSize(value: Field(parent: row, field: "footprint"), field: "footprint");
         bool rotatable = Flag(parent: row, field: "rotatable");
         Require(condition: footprint.Width <= stash.Width && footprint.Height <= stash.Height
                 || rotatable && footprint.Height <= stash.Width && footprint.Width <= stash.Height,
-                field: "footprint");
-        Require(condition: StringComparer.Ordinal.Equals(x: NullableText(parent: row, field: "slot"), y: slot),
-                field: "slot");
+                field: "footprint", place: Field(parent: row, field: "footprint"),
+                cause: FaultCause.Relation(other: "inventory.json: stash.pageGrid"));
+        Expect(parent: row, field: "slot", ("slot", slot));
         int maxStack = Integer(parent: row, field: "maxStack", minimum: 1, maximum: 10000);
         decimal kilograms = Number(parent: row, field: "weightKilograms", minimum: 0.000001m, maximum: 1000);
         JsonElement storageValue = Field(parent: row, field: "storage");
@@ -94,8 +97,10 @@ internal static class InventoryDefinitionsReader
                 ? null : ReadSize(value: storageValue, field: "storage");
         decimal? maximumCondition = OptionalCondition(row: row, id: id);
         Require(condition: storage.HasValue == (id is "IT-11" or "IT-12" or "IT-13" or "IT-21" or "IT-22" or
-                "IT-23" or "IT-24"), field: "storage");
-        Require(condition: maxStack == 1 || slot is null && storage is null || id is "IT-02", field: "maxStack");
+                "IT-23" or "IT-24"), field: "storage", place: storageValue,
+                cause: storage.HasValue ? FaultCause.Fixed(expected: "null") : FaultCause.Entries);
+        Require(condition: maxStack == 1 || slot is null && storage is null || id is "IT-02", field: "maxStack",
+                place: Field(parent: row, field: "maxStack"), cause: FaultCause.Fixed(expected: "1"));
         return new ItemDefinition(id: id, footprint: footprint, maxStack: maxStack, weightKilograms: kilograms,
                 rotatable: rotatable, slot: slot, storage: storage, maximumCondition: maximumCondition,
                 appearance: ReadAppearance(row: row, id: id));
@@ -106,9 +111,10 @@ internal static class InventoryDefinitionsReader
         JsonElement value = Field(parent: row, field: "appearance");
         string? fitFile = NullableText(parent: value, field: "fitFile");
         string? fitItem = NullableText(parent: value, field: "fitItem");
-        Require(condition: StringComparer.Ordinal.Equals(x: Text(parent: value, field: "item"), y: id)
-                && (fitFile is null && fitItem is null || fitFile is not null
-                        && StringComparer.Ordinal.Equals(x: fitItem, y: id)), field: "appearance");
+        Expect(parent: value, field: "appearance", ("item", id));
+        Require(condition: StringComparer.Ordinal.Equals(x: fitItem, y: fitFile is null ? null : id),
+                field: "appearance", place: Field(parent: value, field: "fitItem"),
+                cause: FaultCause.Relation(other: Field(parent: value, field: "fitFile")));
         return new ItemAppearance(pack: Text(parent: value, field: "pack"),
                 canonicalIcon: Text(parent: value, field: "canonicalIcon"), fitFile: fitFile, fitItem: fitItem);
     }
@@ -122,13 +128,15 @@ internal static class InventoryDefinitionsReader
             return Number(parent: row, field: "conditionMaximum", minimum: 1, maximum: 10000);
         }
 
-        Require(condition: condition.ValueKind is JsonValueKind.Null, field: "conditionMaximum");
+        Require(condition: condition.ValueKind is JsonValueKind.Null, field: "conditionMaximum",
+                place: condition, cause: FaultCause.Fixed(expected: "null"));
         return null;
     }
 
     private static GridSize ReadSize(JsonElement value, string field)
     {
-        Require(condition: value.ValueKind is JsonValueKind.Array && value.GetArrayLength() == 2, field: field);
+        Require(condition: value.ValueKind is JsonValueKind.Array && value.GetArrayLength() == 2, field: field,
+                place: value, cause: FaultCause.Entries);
         return new GridSize(width: ReadInteger(value: value[0], field: field, minimum: 1, maximum: 64),
                 height: ReadInteger(value: value[1], field: field, minimum: 1, maximum: 64));
     }

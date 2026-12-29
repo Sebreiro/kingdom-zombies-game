@@ -360,3 +360,35 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** drop that part of the test; look at the memory itself
 - **Chosen:** The test compares the memory of the session before and after the restore. It was run once without `ForgetTrials` and failed. The memory is still cleared, because an earlier clock would keep an old answer for longer than the decision interval.
 - **Follow-up:** none
+
+## U-42: A right value that has a slash in it
+- **Step:** execute 09-10
+- **Kind:** technical
+- **Question or problem:** Plan 09-10 says that `Other` of a refusal never has a slash. It also says that `Other` is the expected value for a fixed text. The expected value of eight fields has a slash itself, for example `content/config/time.json` in `regular.openingGraceRef`. Both cannot hold.
+- **Options:** cut the folder; show the exact text; give no expected value
+- **Chosen:** The exact text, because a host has to type it. It is a name inside the game files and no path of the computer, so N-02 holds. The test allows a slash only when the text equals the value of the shipped file.
+- **Follow-up:** none
+
+## U-43: The lower limit that a host sees for "above 0"
+- **Step:** execute 09-10
+- **Kind:** technical
+- **Question or problem:** Some fractions must be above 0 or below 1. The text for a range names two numbers that are both allowed, so it cannot say "above 0".
+- **Options:** a new reason; show 0; show 0.001 and 0.999
+- **Chosen:** The text shows 0.001 and 0.999. The check itself did not change, so a smaller fraction such as 0.0005 in an old save still loads.
+- **Follow-up:** none
+
+## U-44: The rules that keep the reason `Other`
+- **Step:** execute 09-10
+- **Kind:** technical
+- **Question or problem:** Four rules for IDs of the map and the towers fit no exact reason: a control character in an ID, and three IDs that get too long because the game joins them with another ID.
+- **Options:** new reasons with new texts; a reason that is nearly right; `Other`
+- **Chosen:** `Other`, with the text "This value is not allowed." File, field and value are still exact. Each other reason would tell the host something wrong. The test holds the four cases as a full list.
+- **Follow-up:** none
+
+## U-45: An old word in a field that is still used
+- **Step:** execute 09-10
+- **Kind:** technical
+- **Question or problem:** The plan gives `Retired` for a field or a text of an older version. The text of this reason is "This field is not used any more. Remove it." For an old word in `regular.source`, `retaliation.sources` or `rally.shortage` this is wrong: the field must stay, and without it the next error comes.
+- **Options:** `Retired` as planned; `Fixed` with the word to use
+- **Chosen:** `Fixed` with the word to use. `Retired` stays for old fields and for the old list entry `warnings`, which really have to go.
+- **Follow-up:** none

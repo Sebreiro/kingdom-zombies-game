@@ -7,6 +7,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using KingdomZombies.Core.Content;
+using static KingdomZombies.Core.Content.FieldRules;
 using static KingdomZombies.Core.Content.JsonFields;
 
 namespace KingdomZombies.Core.Camp.Definitions;
@@ -22,8 +23,7 @@ internal static class CampStructuresReader
             SiteMap sites)
     {
         JsonElement repair = Field(parent: root, field: "repair");
-        decimal fraction = Number(parent: repair, field: "fraction", minimum: 0, maximum: 1);
-        Require(condition: fraction > 0, field: "fraction");
+        decimal fraction = Fraction(parent: repair, field: "fraction");
         int minimumFee = Integer(parent: repair, field: "minimumFee", minimum: 1, maximum: 100000);
         int startingValuation = Integer(parent: repair, field: "startingMainValuation", minimum: 1, maximum: 100000);
         CheckRepair(repair: repair);
@@ -31,10 +31,10 @@ internal static class CampStructuresReader
         CheckSettings(value: Field(parent: root, field: "settings"));
         JsonElement rows = JsonFields.Array(parent: root, field: "tiers");
         Dictionary<string, JsonElement> indexed = IndexById(rows: rows, field: "structureId");
-        Require(condition: indexed.Count == 9, field: "tiers");
+        Require(condition: indexed.Count == 9, field: "tiers", place: rows, cause: FaultCause.Entries);
         var typed = new Dictionary<string, StructureTier>(comparer: StringComparer.Ordinal);
         var rules = new TierRules(fraction: fraction, minimumFee: minimumFee, startingValuation: startingValuation,
-                places: jobs.Recruitment.PlacesByMainTier);
+                places: jobs.Recruitment.PlacesByMainTier, rows: indexed);
         foreach (StructureKind kind in (ReadOnlySpan<StructureKind>)
                 [StructureKind.Main, StructureKind.Wall, StructureKind.Tower])
         {
@@ -42,14 +42,15 @@ internal static class CampStructuresReader
             for (int tier = 1; tier <= 3; tier++)
             {
                 string id = TierId(kind: kind, tier: tier);
-                previous = ReadTier(row: FieldFrom(rows: indexed, id: id), id: id, kind: kind, tier: tier,
+                previous = ReadTier(row: FieldFrom(rows: indexed, id: id, list: rows, field: "structureId",
+                        known: _tierIds), id: id, kind: kind, tier: tier,
                         previous: previous, rules: rules);
                 typed.Add(key: id, value: previous);
             }
         }
 
         Require(condition: typed.ContainsKey(key: TierId(kind: StructureKind.Main, tier: opening.InitialMainTier)),
-                field: "initialMainTier");
+                field: "initialMainTier", place: rows, cause: FaultCause.Entries);
         return new StructureSettings(tiers: [.. rows.EnumerateArray().Select(selector: row =>
                 typed[Text(parent: row, field: "structureId")])],
                 clearingPrices: ReadClearingPrices(rows: JsonFields.Array(parent: root, field: "clearingPrices"),
@@ -83,6 +84,10 @@ internal static class CampStructuresReader
         "separateDestroyed", "separateDisabled", "separateRepaired", "separateRebuilt", "separateInventory",
         "separateCorpse", "separateLoot",
     ];
+    private static readonly ImmutableArray<string> _towerIds = ["tower-1", "tower-2", "tower-3"];
+    private static readonly ImmutableArray<string> _tierIds =
+            ["main-1", "main-2", "main-3", "wall-1", "wall-2", "wall-3", .. _towerIds];
+
     private static string TierId(StructureKind kind, int tier)
     {
         string name = kind switch
@@ -111,32 +116,44 @@ internal static class CampStructuresReader
             StructureTier? previous, TierRules rules)
     {
         bool main = kind is StructureKind.Main;
-        Require(condition: StringComparer.Ordinal.Equals(x: Text(parent: row, field: "kind"),
-                y: id[..id.IndexOf(value: '-', comparisonType: StringComparison.Ordinal)]), field: "kind");
+        RequireText(parent: row, field: "kind",
+                expected: id[..id.IndexOf(value: '-', comparisonType: StringComparison.Ordinal)]);
         _ = Integer(parent: row, field: "tier", minimum: tier, maximum: tier);
-        Require(condition: StringComparer.Ordinal.Equals(x: NullableText(parent: row, field: "previousTier"),
-                y: previous?.Id), field: "previousTier");
-        int required = Integer(parent: row, field: "requiredCompletedMainTier", minimum: 0, maximum: 3);
-        Require(condition: required == (main ? tier - 1 : tier), field: "requiredCompletedMainTier");
+        Expect(parent: row, field: "previousTier", ("previousTier", previous?.Id));
+        int required = main ? tier - 1 : tier;
+        _ = Integer(parent: row, field: "requiredCompletedMainTier", minimum: required, maximum: required);
         decimal health = Number(parent: row, field: "maximumHealth", minimum: 0.001m, maximum: 100000);
-        Require(condition: previous is null || health > previous.MaximumHealth, field: "maximumHealth");
+        if (previous is not null)
+        {
+            Require(condition: health > previous.MaximumHealth, field: "maximumHealth",
+                    place: Field(parent: row, field: "maximumHealth"),
+                    cause: FaultCause.Relation(other: Field(parent: rules.Rows[key: previous.Id],
+                            field: "maximumHealth")));
+        }
+
         bool free = main && tier == 1;
         int price = Integer(parent: row, field: "price", minimum: free ? 0 : 1, maximum: free ? 0 : 100000);
         RequireText(parent: row, field: "priceKind",
                 expected: free ? "starting-free" : tier == 1 ? "new-build" : "incremental-upgrade");
-        decimal work = Milliseconds(root: row, name: "workerSeconds", minimum: free ? 0 : 0.001m);
-        Require(condition: !free || work == 0, field: "workerSeconds");
+        decimal work = free ? Number(parent: row, field: "workerSeconds", minimum: 0, maximum: 0)
+                : Milliseconds(root: row, name: "workerSeconds", minimum: 0.001m);
         int valuation = Integer(parent: row, field: "fullValuation", minimum: 1, maximum: 1000000);
         Require(condition: valuation == (free ? rules.StartingValuation
-                : checked((previous?.FullValuation ?? 0) + price)), field: "fullValuation");
+                : checked((previous?.FullValuation ?? 0) + price)), field: "fullValuation",
+                place: Field(parent: row, field: "fullValuation"),
+                cause: free ? FaultCause.Relation(other: "repair.startingMainValuation")
+                        : FaultCause.Relation(other: Field(parent: row, field: "price")));
         int fee = Integer(parent: row, field: "repairFee", minimum: 1, maximum: 1000000);
         Require(condition: fee == Math.Max(val1: rules.MinimumFee, val2: (int)Math.Ceiling(
-                d: rules.Fraction * valuation)), field: "repairFee");
+                d: rules.Fraction * valuation)), field: "repairFee", place: Field(parent: row, field: "repairFee"),
+                cause: FaultCause.Relation(other: Field(parent: row, field: "fullValuation")));
         ReadRebuild(row: row, main: main, valuation: valuation, work: work, price: out int? rebuildPrice,
                 rebuildWork: out decimal? rebuildWork);
-        RequireSame(condition: Integer(parent: row, field: "places", minimum: 0, maximum: 10000)
-                == (main ? rules.Places[tier - 1] : 0), field: "places",
-                authority: "content/config/jobs.json recruitment.placesByMainTier");
+        const string Places = "content/config/jobs.json recruitment.placesByMainTier";
+        Require(condition: Integer(parent: row, field: "places", minimum: 0, maximum: 10000)
+                == (main ? rules.Places[tier - 1] : 0), field: "places != " + Places,
+                place: Field(parent: row, field: "places"),
+                cause: main ? FaultCause.Same(authority: Places) : FaultCause.Fixed(expected: "0"));
         string guard = Text(parent: row, field: "guardProfileRef");
         return new StructureTier(id: id, kind: kind, tier: tier, maximumHealth: health, price: price,
                 workerMilliseconds: work, rebuildPrice: rebuildPrice, rebuildWorkerMilliseconds: rebuildWork,
@@ -157,13 +174,14 @@ internal static class CampStructuresReader
                 && collision.TryGetProperty(propertyName: "rect", value: out _);
         if (kind is StructureKind.Main)
         {
-            Require(condition: !present, field: Name);
+            Require(condition: !present, field: Name, place: collision, cause: FaultCause.Entries);
             return null;
         }
 
-        Require(condition: present, field: Name);
+        Require(condition: present, field: Name, place: collision, cause: FaultCause.Entries);
         JsonElement rect = collision.GetProperty(propertyName: "rect");
-        Require(condition: rect.ValueKind is JsonValueKind.Array && rect.GetArrayLength() == 4, field: Name);
+        Require(condition: rect.ValueKind is JsonValueKind.Array && rect.GetArrayLength() == 4, field: Name,
+                place: rect, cause: FaultCause.Entries);
         return new PixelRect(x: ReadInteger(value: rect[0], field: Name, minimum: 0, maximum: 4096),
                 y: ReadInteger(value: rect[1], field: Name, minimum: 0, maximum: 4096),
                 width: ReadInteger(value: rect[2], field: Name, minimum: 1, maximum: 4096),
@@ -175,31 +193,39 @@ internal static class CampStructuresReader
     {
         if (main)
         {
-            Require(condition: Field(parent: row, field: "rebuildPrice").ValueKind is JsonValueKind.Null,
-                    field: "rebuildPrice");
-            Require(condition: Field(parent: row, field: "rebuildWorkerSeconds").ValueKind is JsonValueKind.Null,
-                    field: "rebuildWorkerSeconds");
+            foreach (string field in (ReadOnlySpan<string>)["rebuildPrice", "rebuildWorkerSeconds"])
+            {
+                JsonElement empty = Field(parent: row, field: field);
+                Require(condition: empty.ValueKind is JsonValueKind.Null, field: field, place: empty,
+                        cause: FaultCause.Fixed(expected: "null"));
+            }
+
             price = null;
             rebuildWork = null;
             return;
         }
 
         price = Integer(parent: row, field: "rebuildPrice", minimum: 1, maximum: 1000000);
-        Require(condition: price == valuation, field: "rebuildPrice");
+        Require(condition: price == valuation, field: "rebuildPrice",
+                place: Field(parent: row, field: "rebuildPrice"),
+                cause: FaultCause.Relation(other: Field(parent: row, field: "fullValuation")));
         rebuildWork = Milliseconds(root: row, name: "rebuildWorkerSeconds", minimum: 0.001m);
-        Require(condition: rebuildWork == work, field: "rebuildWorkerSeconds");
+        Require(condition: rebuildWork == work, field: "rebuildWorkerSeconds",
+                place: Field(parent: row, field: "rebuildWorkerSeconds"),
+                cause: FaultCause.Relation(other: Field(parent: row, field: "workerSeconds")));
     }
 
     private static decimal ReadConstruction(JsonElement value, JobSettings jobs)
     {
-        decimal unfinished = Number(parent: value, field: "unfinishedHealthFraction", minimum: 0, maximum: 1);
-        Require(condition: unfinished is > 0 and < 1, field: "unfinishedHealthFraction");
+        decimal unfinished = Fraction(parent: value, field: "unfinishedHealthFraction", one: false);
         RequireSame(condition: Integer(parent: value, field: "maximumWorkers", minimum: 1, maximum: 100)
                 == jobs.Work.MaximumWorkers, field: "construction.maximumWorkers",
-                authority: "content/config/jobs.json work.maximumWorkers");
+                authority: "content/config/jobs.json work.maximumWorkers",
+                place: Field(parent: value, field: "maximumWorkers"));
         RequireSame(condition: StringComparer.Ordinal.Equals(x: Text(parent: value, field: "workerRole"),
                 y: jobs.Work.WorkerRole), field: "construction.workerRole",
-                authority: "content/config/jobs.json work.workerRole");
+                authority: "content/config/jobs.json work.workerRole",
+                place: Field(parent: value, field: "workerRole"));
         RequireFlag(parent: value, field: "oneOrderPerSite", expected: true);
         RequireText(parent: value, field: "concurrentPayment", expected: "atomic-single-order-single-charge");
         RequireText(parent: value, field: "unit", expected: "worker-seconds");
@@ -241,16 +267,22 @@ internal static class CampStructuresReader
                 ordinal: Integer(parent: row, field: "ordinal", minimum: 1, maximum: 100),
                 price: Integer(parent: row, field: "price", minimum: 1, maximum: 100000),
                 workerMilliseconds: Milliseconds(root: row, name: "workerSeconds", minimum: 0.001m)))];
-        Require(condition: prices.Select(selector: price => price.Ordinal).SequenceEqual(
-                second: Enumerable.Range(start: 1, count: prices.Length)), field: "clearingPrices");
+        foreach ((int index, ClearingPrice price) in prices.Index())
+        {
+            Require(condition: price.Ordinal == index + 1, field: "clearingPrices",
+                    place: Field(parent: rows[index], field: "ordinal"), cause: FaultCause.Fixed(
+                            expected: (index + 1).ToString(provider: CultureInfo.InvariantCulture)));
+        }
+
+        var map = FaultCause.Relation(other: "map-sites.json: clearings");
         foreach (MapSide side in (ReadOnlySpan<MapSide>)[MapSide.Left, MapSide.Right])
         {
             Require(condition: sites.Clearings.Count(predicate: clearing => clearing.Side == side)
-                    == prices.Length, field: "clearingPrices");
+                    == prices.Length, field: "clearingPrices", place: rows, cause: map);
         }
 
         Require(condition: sites.Clearings.All(predicate: clearing => clearing.Ordinal <= prices.Length),
-                field: "clearingPrices");
+                field: "clearingPrices", place: rows, cause: map);
         return prices;
     }
 
@@ -264,13 +296,14 @@ internal static class CampStructuresReader
                 damage: Number(parent: row, field: "damagePerArcher", minimum: 0, maximum: 10000),
                 intervalMilliseconds: Milliseconds(root: row, name: "intervalSeconds", minimum: 0.001m)))];
         Require(condition: profiles.Select(selector: profile => profile.Tier).Order().SequenceEqual(
-                second: [1, 2, 3]), field: "profiles.tier");
-        foreach (GuardProfile profile in profiles)
+                second: [1, 2, 3]), field: "profiles.tier", place: rows, cause: FaultCause.Entries);
+        foreach ((int index, GuardProfile profile) in profiles.Index())
         {
             RequireSame(condition: StringComparer.Ordinal.Equals(x: profile.Id, y: structures.Tier(
                     kind: StructureKind.Tower, tier: profile.Tier).GuardProfileId), field: "profiles.profileId",
                     authority: "content/config/structures.json " + TierId(kind: StructureKind.Tower,
-                            tier: profile.Tier) + ".guardProfileRef");
+                            tier: profile.Tier) + ".guardProfileRef",
+                    place: Field(parent: rows[index], field: "profileId"));
         }
 
         return profiles;
@@ -294,28 +327,28 @@ internal static class CampStructuresReader
             StructureSettings structures, ImmutableArray<GuardProfile> profiles)
     {
         Dictionary<string, JsonElement> indexed = IndexById(rows: rows, field: "structureId");
-        Require(condition: indexed.Count == 3, field: "sockets");
+        Require(condition: indexed.Count == 3, field: "sockets", place: rows, cause: FaultCause.Entries);
         ImmutableDictionary<string, ImmutableArray<GuardSocket>>.Builder sockets =
                 ImmutableDictionary.CreateBuilder<string, ImmutableArray<GuardSocket>>(
                         keyComparer: StringComparer.Ordinal);
-        foreach (GuardProfile profile in profiles)
+        foreach ((int index, GuardProfile profile) in profiles.Index())
         {
             StructureTier tower = structures.Tier(kind: StructureKind.Tower, tier: profile.Tier);
-            ImmutableArray<GuardSocket> row = [.. JsonFields.Array(parent: FieldFrom(rows: indexed, id: tower.Id),
-                    field: "sockets").EnumerateArray().Select(selector: socket => new GuardSocket(
-                            id: Text(parent: socket, field: "id"),
-                            positionPixels: ReadPoint(value: Field(parent: socket, field: "position"),
-                                    field: "position"),
-                            phase: ReadPhase(parent: socket),
-                            facing: ReadFacing(parent: socket),
-                            projectileOriginPixels: ReadPoint(value: Field(parent: socket,
-                                    field: "projectileOrigin"), field: "projectileOrigin")))];
-            Require(condition: row.Length == profile.Archers, field: tower.Id + ".sockets != profile archers");
+            JsonElement list = JsonFields.Array(parent: FieldFrom(rows: indexed, id: tower.Id, list: rows,
+                    field: "structureId", known: _towerIds), field: "sockets");
+            ImmutableArray<GuardSocket> row = [.. list.EnumerateArray().Select(selector: ReadSocket)];
+            string archers = string.Create(provider: CultureInfo.InvariantCulture,
+                    handler: $"profiles.{index}.archers");
+            Require(condition: row.Length == profile.Archers, field: tower.Id + ".sockets != profile archers",
+                    place: list, cause: FaultCause.Relation(other: archers));
             Require(condition: row.Select(selector: socket => socket.Id).Distinct(comparer: StringComparer.Ordinal)
-                    .Count() == row.Length, field: tower.Id + ".sockets.id");
+                    .Count() == row.Length, field: tower.Id + ".sockets.id",
+                    place: Repeated(values: [.. list.EnumerateArray().Select(selector: socket => Field(parent: socket,
+                            field: "id"))]), cause: FaultCause.Twice);
             RequireSame(condition: row.Select(selector: socket => socket.Id).SequenceEqual(second: tower.SocketIds,
                     comparer: StringComparer.Ordinal), field: "resources.sockets." + tower.Id,
-                    authority: "content/config/structures.json " + tower.Id + ".socketRefs");
+                    authority: "content/config/structures.json " + tower.Id + ".socketRefs",
+                    place: Mismatch(rows: list, field: "id", expected: tower.SocketIds));
             sockets.Add(key: tower.Id, value: row);
         }
 
@@ -331,19 +364,31 @@ internal static class CampStructuresReader
                 .EnumerateArray().Select(selector: row => ReadAttachment(row: row, main: main))];
         RequireSame(condition: attachments.Select(selector: attachment => attachment.Id).SequenceEqual(
                 second: main.SocketIds, comparer: StringComparer.Ordinal), field: "mainAttachments.attachments",
-                authority: "content/config/structures.json " + main.Id + ".socketRefs");
+                authority: "content/config/structures.json " + main.Id + ".socketRefs",
+                place: Mismatch(rows: Field(parent: value, field: "attachments"), field: "id",
+                        expected: main.SocketIds));
         int profileTier = Integer(parent: value, field: "attackProfileTier", minimum: 1, maximum: 3);
-        GuardProfile profile = profiles.Single(predicate: candidate => candidate.Tier == profileTier);
-        RequireSame(condition: Subunits(parent: value, field: "rangeUnits", minimum: 1, maximum: 1000)
-                == profile.RangeSubunits && Number(parent: value, field: "damagePerArcher", minimum: 0,
-                        maximum: 10000) == profile.Damage
-                && Milliseconds(root: value, name: "intervalSeconds", minimum: 0.001m) == profile.IntervalMilliseconds,
-                field: "mainAttachments.attackProfileTier", authority: "profiles " + profile.Id);
+        (int index, GuardProfile profile) = profiles.Index().Single(predicate: candidate =>
+                candidate.Item.Tier == profileTier);
+        const string Attack = "mainAttachments.attackProfileTier != profiles ";
+        JsonElement chosen = Field(parent: value, field: "attackProfileTier");
+        Require(condition: Subunits(parent: value, field: "rangeUnits", minimum: 1, maximum: 1000)
+                == profile.RangeSubunits, field: Attack + profile.Id, place: chosen,
+                cause: FaultCause.Relation(other: Field(parent: value, field: "rangeUnits")));
+        Require(condition: Number(parent: value, field: "damagePerArcher", minimum: 0, maximum: 10000)
+                == profile.Damage, field: Attack + profile.Id, place: chosen,
+                cause: FaultCause.Relation(other: Field(parent: value, field: "damagePerArcher")));
+        Require(condition: Milliseconds(root: value, name: "intervalSeconds", minimum: 0.001m)
+                == profile.IntervalMilliseconds, field: Attack + profile.Id, place: chosen,
+                cause: FaultCause.Relation(other: Field(parent: value, field: "intervalSeconds")));
         int archers = Integer(parent: value, field: "archersPerAttachment", minimum: 1, maximum: 10);
-        RequireSame(condition: archers == profile.Archers, field: "mainAttachments.archersPerAttachment",
-                authority: "profiles " + profile.Id + " archers");
+        JsonElement each = Field(parent: value, field: "archersPerAttachment");
+        Require(condition: archers == profile.Archers, field: "mainAttachments.archersPerAttachment != profiles "
+                + profile.Id + " archers", place: each, cause: FaultCause.Relation(other: string.Create(
+                        provider: CultureInfo.InvariantCulture, handler: $"profiles.{index}.archers")));
         Require(condition: Integer(parent: value, field: "totalArchers", minimum: 1, maximum: 100)
-                == checked(attachments.Length * archers), field: "totalArchers");
+                == checked(attachments.Length * archers), field: "totalArchers",
+                place: Field(parent: value, field: "totalArchers"), cause: FaultCause.Relation(other: each));
         RequireFlag(parent: value, field: "shareMainHealth", expected: true);
         foreach (string separate in _separateFlags)
         {
@@ -356,29 +401,39 @@ internal static class CampStructuresReader
     private static GuardAttachment ReadAttachment(JsonElement row, StructureTier main)
     {
         Require(condition: StringComparer.Ordinal.Equals(x: Text(parent: row, field: "guard"),
-                y: main.GuardProfileId), field: "guard");
+                y: main.GuardProfileId), field: "guard", place: Field(parent: row, field: "guard"),
+                cause: FaultCause.Relation(other: "structures.json: " + main.Id + ".guardProfileRef"));
         return new GuardAttachment(id: Text(parent: row, field: "id"),
                 positionPixels: ReadPoint(value: Field(parent: row, field: "position"), field: "position"),
                 phase: ReadPhase(parent: row));
     }
 
+    private static GuardSocket ReadSocket(JsonElement socket)
+    {
+        return new GuardSocket(id: Text(parent: socket, field: "id"),
+                positionPixels: ReadPoint(value: Field(parent: socket, field: "position"), field: "position"),
+                phase: ReadPhase(parent: socket), facing: ReadFacing(parent: socket),
+                projectileOriginPixels: ReadPoint(value: Field(parent: socket, field: "projectileOrigin"),
+                        field: "projectileOrigin"));
+    }
+
     private static decimal ReadPhase(JsonElement parent)
     {
-        decimal phase = Number(parent: parent, field: "phase", minimum: 0, maximum: 1);
-        Require(condition: phase < 1, field: "phase");
-        return phase;
+        return Fraction(parent: parent, field: "phase", zero: true, one: false);
     }
 
     private static int ReadFacing(JsonElement parent)
     {
         int facing = Integer(parent: parent, field: "facing", minimum: -1, maximum: 1);
-        Require(condition: facing != 0, field: "facing");
+        Require(condition: facing != 0, field: "facing", place: Field(parent: parent, field: "facing"),
+                cause: FaultCause.Fixed(expected: "-1 or 1"));
         return facing;
     }
 
     private static PixelPoint ReadPoint(JsonElement value, string field)
     {
-        Require(condition: value.ValueKind is JsonValueKind.Array && value.GetArrayLength() == 2, field: field);
+        Require(condition: value.ValueKind is JsonValueKind.Array && value.GetArrayLength() == 2, field: field,
+                place: value, cause: FaultCause.Entries);
         return new PixelPoint(x: ReadInteger(value: value[0], field: field, minimum: -10000, maximum: 10000),
                 y: ReadInteger(value: value[1], field: field, minimum: -10000, maximum: 10000));
     }
@@ -386,17 +441,20 @@ internal static class CampStructuresReader
     [StructLayout(layoutKind: LayoutKind.Auto)]
     private readonly record struct TierRules
     {
-        internal TierRules(decimal fraction, int minimumFee, int startingValuation, ImmutableArray<int> places)
+        internal TierRules(decimal fraction, int minimumFee, int startingValuation, ImmutableArray<int> places,
+                Dictionary<string, JsonElement> rows)
         {
             Fraction = fraction;
             MinimumFee = minimumFee;
             StartingValuation = startingValuation;
             Places = places;
+            Rows = rows;
         }
 
         internal decimal Fraction { get; }
         internal int MinimumFee { get; }
         internal int StartingValuation { get; }
         internal ImmutableArray<int> Places { get; }
+        internal Dictionary<string, JsonElement> Rows { get; }
     }
 }

@@ -6,6 +6,7 @@ using System.Text.Json;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using static KingdomZombies.Core.Camp.Definitions.CampBuildingsReader;
+using static KingdomZombies.Core.Content.FieldRules;
 using static KingdomZombies.Core.Content.JsonFields;
 
 namespace KingdomZombies.Core.Camp.Definitions;
@@ -40,11 +41,13 @@ internal static class CampBuildingRulesReader
     {
         JsonElement block = Field(parent: root, field: "workshop");
         RequireMembers(value: block, field: "workshop", allowed: _workshopMembers);
+        JsonElement store = Field(parent: root, field: "tiers").EnumerateArray().First(predicate: row => Text(
+                parent: row, field: "structureId") is "workshop-1").GetProperty(propertyName: "woodStore");
         return Scoped(scope: "workshop", read: () => (
                 Integer(parent: block, field: "queueLimit", minimum: 1, maximum: MaximumRows),
                 Integer(parent: block, field: "woodPerTrip", minimum: 1, maximum: MaximumAmount),
                 ReadRecipes(rows: JsonFields.Array(parent: block, field: "recipes"), items: items,
-                        woodStore: woodStore)));
+                        woodStore: woodStore, store: store)));
     }
 
     internal static AlarmSettings ReadAlarm(JsonElement root, RunCombatDefinitions combat)
@@ -92,37 +95,52 @@ internal static class CampBuildingRulesReader
     ];
 
     private static ImmutableArray<WorkshopRecipe> ReadRecipes(JsonElement rows,
-            ImmutableDictionary<string, ItemDefinition> items, int woodStore)
+            ImmutableDictionary<string, ItemDefinition> items, int woodStore, JsonElement store)
     {
-        Require(condition: rows.GetArrayLength() is >= 1 and <= MaximumRows, field: "recipes");
+        Require(condition: rows.GetArrayLength() is >= 1 and <= MaximumRows, field: "recipes", place: rows,
+                cause: FaultCause.Entries);
         var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
         return [.. rows.EnumerateArray().Select(selector: row => ReadRecipe(row: row, items: items, seen: seen,
-                woodStore: woodStore))];
+                woodStore: woodStore, store: store))];
     }
 
     private static WorkshopRecipe ReadRecipe(JsonElement row, ImmutableDictionary<string, ItemDefinition> items,
-            HashSet<string> seen, int woodStore)
+            HashSet<string> seen, int woodStore, JsonElement store)
     {
         string id = Scoped(scope: "recipes", read: () => Text(parent: row, field: "product"));
         string scope = "recipes." + id;
         RequireMembers(value: row, field: scope, allowed: _recipeMembers);
-        Require(condition: items.ContainsKey(key: id) && seen.Add(item: id), field: scope + ".product");
-        return Scoped(scope: scope, read: () => new WorkshopRecipe(productId: id,
-                quantity: Integer(parent: row, field: "quantity", minimum: 1, maximum: MaximumAmount),
-                wood: Integer(parent: row, field: "wood", minimum: 1,
-                        maximum: Math.Min(val1: MaximumAmount, val2: woodStore)),
-                milliseconds: Milliseconds(root: row, name: "seconds", minimum: 0.001m)));
+        CheckItem(items: items, seen: seen, item: Field(parent: row, field: "product"), field: scope + ".product");
+        return Scoped(scope: scope, read: () =>
+        {
+            int quantity = Integer(parent: row, field: "quantity", minimum: 1, maximum: MaximumAmount);
+            NotAbove(value: Field(parent: row, field: "wood"), field: "wood", limit: woodStore,
+                    cause: FaultCause.Relation(other: store));
+            return new WorkshopRecipe(productId: id, quantity: quantity, wood: Integer(parent: row, field: "wood",
+                    minimum: 1, maximum: Math.Min(val1: MaximumAmount, val2: woodStore)),
+                    milliseconds: Milliseconds(root: row, name: "seconds", minimum: 0.001m));
+        });
+    }
+
+    /// <summary>Accepts an item that exists and that no earlier row of the list has.</summary>
+    private static void CheckItem(ImmutableDictionary<string, ItemDefinition> items, HashSet<string> seen,
+            JsonElement item, string field)
+    {
+        string id = ReadText(value: item, field: field);
+        Require(condition: items.ContainsKey(key: id), field: field, place: item, cause: FaultCause.Unknown);
+        Require(condition: seen.Add(item: id), field: field, place: item, cause: FaultCause.Twice);
     }
 
     private static AlarmSettings ReadAlarmBlock(JsonElement block, RunCombatDefinitions combat)
     {
         ImmutableArray<string> melee = ReadOutfit(parent: block, field: "borrowMelee");
-        Require(condition: melee.Length is >= 1 and <= MaximumRows
-                && melee.Distinct(comparer: StringComparer.Ordinal).Count() == melee.Length
-                && melee.All(predicate: item => IsWeapon(combat: combat, item: item, melee: true)),
-                field: "borrowMelee");
+        JsonElement list = Field(parent: block, field: "borrowMelee");
+        Require(condition: melee.Length is >= 1 and <= MaximumRows, field: "borrowMelee", place: list,
+                cause: FaultCause.Entries);
+        Names(list: list, field: "borrowMelee", known: item => IsWeapon(combat: combat, item: item, melee: true));
         string bow = Text(parent: block, field: "borrowBow");
-        Require(condition: IsWeapon(combat: combat, item: bow, melee: false), field: "borrowBow");
+        Require(condition: IsWeapon(combat: combat, item: bow, melee: false), field: "borrowBow",
+                place: Field(parent: block, field: "borrowBow"), cause: FaultCause.Unknown);
         return new AlarmSettings(
                 calmMilliseconds: Milliseconds(root: block, name: "calmSeconds", minimum: 0.001m),
                 threatRangeSubunits: Subunits(parent: block, field: "threatRangeUnits", minimum: 1,
@@ -142,9 +160,12 @@ internal static class CampBuildingRulesReader
     {
         long nearest = Subunits(parent: block, field: "minimumUnits", minimum: 1, maximum: MaximumUnits);
         long farthest = Subunits(parent: block, field: "maximumUnits", minimum: 1, maximum: MaximumUnits);
-        Require(condition: farthest >= nearest, field: "maximumUnits");
+        Require(condition: farthest >= nearest, field: "maximumUnits",
+                place: Field(parent: block, field: "maximumUnits"),
+                cause: FaultCause.Relation(other: Field(parent: block, field: "minimumUnits")));
         JsonElement rows = JsonFields.Array(parent: block, field: "finds");
-        Require(condition: rows.GetArrayLength() is >= 1 and <= MaximumRows, field: "finds");
+        Require(condition: rows.GetArrayLength() is >= 1 and <= MaximumRows, field: "finds", place: rows,
+                cause: FaultCause.Entries);
         var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
         return new ForageSettings(
                 searchMilliseconds: Milliseconds(root: block, name: "searchSeconds", minimum: 0.001m),
@@ -160,11 +181,15 @@ internal static class CampBuildingRulesReader
         string id = Scoped(scope: "finds", read: () => Text(parent: row, field: "item"));
         string scope = "finds." + id;
         RequireMembers(value: row, field: scope, allowed: _findMembers);
-        Require(condition: items.ContainsKey(key: id) && seen.Add(item: id), field: scope + ".item");
-        int least = Scoped(scope: scope, read: () => Integer(parent: row, field: "minimum", minimum: 1,
-                maximum: MaximumAmount));
-        return Scoped(scope: scope, read: () => new ForageFind(itemId: id, minimum: least,
-                maximum: Integer(parent: row, field: "maximum", minimum: least, maximum: MaximumAmount),
-                weight: Integer(parent: row, field: "weight", minimum: 1, maximum: MaximumAmount)));
+        CheckItem(items: items, seen: seen, item: Field(parent: row, field: "item"), field: scope + ".item");
+        return Scoped(scope: scope, read: () =>
+        {
+            int least = Integer(parent: row, field: "minimum", minimum: 1, maximum: MaximumAmount);
+            NotBelow(value: Field(parent: row, field: "maximum"), field: "maximum", limit: least,
+                    cause: FaultCause.Relation(other: Field(parent: row, field: "minimum")));
+            return new ForageFind(itemId: id, minimum: least,
+                    maximum: Integer(parent: row, field: "maximum", minimum: least, maximum: MaximumAmount),
+                    weight: Integer(parent: row, field: "weight", minimum: 1, maximum: MaximumAmount));
+        });
     }
 }

@@ -9,6 +9,7 @@ using KingdomZombies.Core.Camp.Resources;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Campaign.Definitions;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Camp.Definitions;
@@ -31,7 +32,8 @@ internal static class MapIdReader
         {
             string id = CampaignFields.Word(parent: row, field: Field);
             string? reason = id.Any(predicate: char.IsControl) ? "must not hold a control character" : Kept(id: id);
-            return reason is null ? id : throw CampaignFields.Refuse(parent: row, field: Field, reason: reason);
+            return reason is null ? id : throw CampaignFields.Refuse(parent: row, field: Field, reason: reason,
+                    cause: id.Any(predicate: char.IsControl) ? FaultCause.Unnamed : FaultCause.Twice);
         });
     }
 
@@ -51,7 +53,8 @@ internal static class MapIdReader
             {
                 throw CampaignFields.Refuse(field: Prefix(list: Zones, index: index) + "." + Field, value: id,
                         reason: "is too long: the ID of a dead animal has it in it, and a saved run holds IDs of at "
-                                + "most 128 characters");
+                                + "most 128 characters", place: rows[index].GetProperty(propertyName: Field),
+                        cause: FaultCause.Unnamed);
             }
         }
 
@@ -62,29 +65,36 @@ internal static class MapIdReader
     /// Refuses an archer place whose ID gets too long with the ID of the building that holds it, and two places of
     /// different buildings that get one ID.
     /// </summary>
-    internal static GuardSettings CheckArchers(GuardSettings guards, SiteMap sites)
+    internal static GuardSettings CheckArchers(JsonElement root, GuardSettings guards, SiteMap sites)
     {
-        string[] sockets = [.. guards.Sockets.OrderBy(keySelector: pair => pair.Key, comparer: StringComparer.Ordinal)
-                .SelectMany(selector: pair => pair.Value).Select(selector: socket => socket.Id)];
-        foreach (StructureSite tower in sites.Towers)
+        JsonElement[] sockets = [.. root.GetProperty(propertyName: "resources").GetProperty(propertyName: "sockets")
+                .EnumerateArray().OrderBy(keySelector: row => row.GetProperty(propertyName: "structureId").GetString(),
+                        comparer: StringComparer.Ordinal).SelectMany(selector: row => row.GetProperty(
+                                propertyName: "sockets").EnumerateArray()).Select(selector: Place)];
+        JsonElement[] attachments = [.. root.GetProperty(propertyName: "mainAttachments").GetProperty(
+                propertyName: "attachments").EnumerateArray().Select(selector: Place)];
+        foreach ((int index, StructureSite tower) in sites.Towers.Index())
         {
             CheckArchers(list: "resources.sockets", places: sockets, building: tower.Id,
-                    named: "the tower " + tower.Id + " of content/config/map-sites.json");
+                    named: "the tower " + tower.Id + " of content/config/map-sites.json",
+                    cause: FaultCause.Relation(other: "map-sites.json: " + Prefix(list: "towers", index: index)
+                            + "." + Field));
         }
 
-        CheckArchers(list: "mainAttachments.attachments", places: [.. guards.MainAttachments.Attachments.Select(
-                selector: place => place.Id)], building: RunCampSites.MainId, named: "the main building");
+        CheckArchers(list: "mainAttachments.attachments", places: attachments, building: RunCampSites.MainId,
+                named: "the main building", cause: FaultCause.Unnamed);
         var posts = new Dictionary<string, string>(comparer: StringComparer.Ordinal);
-        foreach ((string building, string place) in sites.Towers.SelectMany(collectionSelector: _ => sockets.Distinct(
-                comparer: StringComparer.Ordinal), resultSelector: (tower, place) => (tower.Id, place)).Concat(
-                        second: guards.MainAttachments.Attachments.Select(selector: place => (RunCampSites.MainId,
-                                place.Id))))
+        foreach ((string building, JsonElement place) in sites.Towers.SelectMany(collectionSelector: _ =>
+                sockets.DistinctBy(keySelector: socket => socket.GetString(), comparer: StringComparer.Ordinal),
+                resultSelector: (tower, place) => (tower.Id, place)).Concat(second: attachments.Select(
+                        selector: place => (RunCampSites.MainId, place))))
         {
-            string id = RunCampGuards.SlotId(structureId: building, socketId: place);
+            string id = RunCampGuards.SlotId(structureId: building, socketId: place.GetString() ?? "");
             if (!posts.TryAdd(key: id, value: building))
             {
                 throw CampaignFields.Refuse(field: "resources.sockets", value: id, reason: "is the ID of an archer on "
-                        + posts[id] + " and of one on " + building + " of content/config/map-sites.json");
+                        + posts[id] + " and of one on " + building + " of content/config/map-sites.json",
+                        place: place, cause: FaultCause.Twice);
             }
         }
 
@@ -97,14 +107,23 @@ internal static class MapIdReader
     /// <summary>The highest number of animals of one kind that the loader accepts for one zone and day.</summary>
     private const int MostAnimals = 100;
 
-    private static void CheckArchers(string list, string[] places, string building, string named)
+    private static void CheckArchers(string list, JsonElement[] places, string building, string named,
+            FaultCause cause)
     {
-        if (places.FirstOrDefault(predicate: place => !RunCamp.ValidId(id: RunCampGuards.SlotId(
-                structureId: building, socketId: place))) is { } refused)
+        foreach (JsonElement place in places)
         {
-            throw CampaignFields.Refuse(field: list, value: refused, reason: "makes the ID of an archer longer than "
-                    + "128 characters on " + named);
+            string id = place.GetString() ?? "";
+            if (!RunCamp.ValidId(id: RunCampGuards.SlotId(structureId: building, socketId: id)))
+            {
+                throw CampaignFields.Refuse(field: list, value: id, reason: "makes the ID of an archer longer than "
+                        + "128 characters on " + named, place: place, cause: cause);
+            }
         }
+    }
+
+    private static JsonElement Place(JsonElement row)
+    {
+        return row.GetProperty(propertyName: Field);
     }
 
     private static string Prefix(string list, int index)

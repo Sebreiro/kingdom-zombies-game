@@ -47,7 +47,7 @@ internal sealed record FieldFault
             Minimum = _cause.Minimum,
             Maximum = _cause.Maximum,
             Step = _cause.Step,
-            Other = _cause.Other,
+            Other = _cause.Partner is { } partner ? FieldPath.Of(root: root, element: partner) : _cause.Other,
         };
     }
 

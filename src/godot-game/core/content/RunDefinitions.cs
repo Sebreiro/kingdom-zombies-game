@@ -11,6 +11,7 @@ using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.World;
 using static KingdomZombies.Core.Content.DefinitionReader;
+using static KingdomZombies.Core.Content.FieldRules;
 using static KingdomZombies.Core.Content.JsonFields;
 
 namespace KingdomZombies.Core.Content;
@@ -165,7 +166,7 @@ internal sealed class RunDefinitions
                 parse: root => CampStructuresReader.ReadStructures(root: root, opening: opening, jobs: jobs,
                         sites: sites));
         GuardSettings guards = Read(path: TowersPath, id: "DT-11", read: read,
-                parse: root => MapIdReader.CheckArchers(guards: CampStructuresReader.ReadGuards(root: root,
+                parse: root => MapIdReader.CheckArchers(root: root, guards: CampStructuresReader.ReadGuards(root: root,
                         structures: structures), sites: sites));
         BuildingSettings buildings = Read(path: BuildingsPath, id: "buildings", read: read,
                 parse: root => CampBuildingsReader.ReadBuildings(root: root, items: items, combat: combat,
@@ -197,8 +198,10 @@ internal sealed class RunDefinitions
 
     private static SurvivorSettings ReadSurvivors(JsonElement root)
     {
-        Require(condition: ReadOutfit(parent: Field(parent: root, field: "appearance"), field: "outfitRefs")
-                .SequenceEqual(second: _outfit, comparer: StringComparer.Ordinal), field: "appearance.outfitRefs");
+        JsonElement appearance = Field(parent: root, field: "appearance");
+        Require(condition: ReadOutfit(parent: appearance, field: "outfitRefs").SequenceEqual(second: _outfit,
+                comparer: StringComparer.Ordinal), field: "appearance.outfitRefs",
+                place: Field(parent: appearance, field: "outfitRefs"), cause: FaultCause.Entries);
         return new SurvivorSettings(
                 maximumHealth: Number(parent: root, field: "maximumHealth", minimum: 1, maximum: 10000),
                 maximumStamina: Number(parent: root, field: "maximumStamina", minimum: 1, maximum: 10000),
@@ -210,8 +213,13 @@ internal sealed class RunDefinitions
     private static LocomotionSettings ReadLocomotion(JsonElement root)
     {
         decimal walk = Number(parent: root, field: "walkSpeedUnitsPerSecond", minimum: 0.001m, maximum: 1000);
+        var limit = FaultCause.Relation(other: Field(parent: root, field: "walkSpeedUnitsPerSecond"));
+        NotBelow(value: Field(parent: root, field: "sprintSpeedUnitsPerSecond"),
+                field: "sprintSpeedUnitsPerSecond", limit: walk, cause: limit);
         decimal sprint = Number(parent: root, field: "sprintSpeedUnitsPerSecond", minimum: walk, maximum: 1000);
         _ = Number(parent: root, field: "walkStaminaCost", minimum: 0, maximum: 0);
+        NotAbove(value: Field(parent: root, field: "backwardSpeedUnitsPerSecond"),
+                field: "backwardSpeedUnitsPerSecond", limit: walk, cause: limit);
         return new LocomotionSettings(walkSpeed: walk, sprintSpeed: sprint,
                 backwardSpeed: Number(parent: root, field: "backwardSpeedUnitsPerSecond", minimum: 0.001m,
                         maximum: walk),
@@ -228,11 +236,12 @@ internal sealed class RunDefinitions
         JsonElement load = Field(parent: root, field: "load");
         decimal soft = Number(parent: load, field: "softKilograms", minimum: 0, maximum: 10000);
         decimal severe = Number(parent: load, field: "severeKilograms", minimum: 0.001m, maximum: 10000);
-        Require(condition: severe > soft, field: "load.severeKilograms");
-        Require(condition: Text(parent: load, field: "curve") is "linear-between-thresholds-clamped"
-                && !Flag(parent: load, field: "severeSprintAllowed")
-                && !Flag(parent: load, field: "severeJumpAllowed") && Flag(parent: load, field: "walkingAlwaysAllowed")
-                && Flag(parent: load, field: "countNestedAndEquippedExactlyOnce"), field: "load");
+        Require(condition: severe > soft, field: "load.severeKilograms",
+                place: Field(parent: load, field: "severeKilograms"),
+                cause: FaultCause.Relation(other: Field(parent: load, field: "softKilograms")));
+        Expect(parent: load, field: "load", ("curve", "linear-between-thresholds-clamped"),
+                ("severeSprintAllowed", false), ("severeJumpAllowed", false), ("walkingAlwaysAllowed", true),
+                ("countNestedAndEquippedExactlyOnce", true));
         return new LocomotionLoadCurve(soft: soft, severe: severe,
                 minimumSpeed: Number(parent: load, field: "minimumSpeedMultiplier", minimum: 0.001m, maximum: 1),
                 maximumCost: Number(parent: load, field: "maximumActionCostMultiplier", minimum: 1, maximum: 100));
@@ -240,13 +249,10 @@ internal sealed class RunDefinitions
 
     private static VitalsSettings ReadVitals(JsonElement root)
     {
-        JsonElement rest = Field(parent: root, field: "safeRest");
-        Require(condition: Flag(parent: rest, field: "insideCamp") && !Flag(parent: rest, field: "sprinting")
-                && !Flag(parent: rest, field: "jumping") && !Flag(parent: rest, field: "attacking")
-                && Flag(parent: rest, field: "ordinaryWalkingAllowed"), field: "safeRest");
-        Require(condition: Flag(parent: root, field: "staminaRecoveryDuringCombat")
-                && Flag(parent: root, field: "spendingRestartsRegenerationDelay")
-                && Flag(parent: root, field: "requireSufficientStamina"), field: "staminaRecovery");
+        Expect(parent: Field(parent: root, field: "safeRest"), field: "safeRest", ("insideCamp", true),
+                ("sprinting", false), ("jumping", false), ("attacking", false), ("ordinaryWalkingAllowed", true));
+        Expect(parent: root, field: "staminaRecovery", ("staminaRecoveryDuringCombat", true),
+                ("spendingRestartsRegenerationDelay", true), ("requireSufficientStamina", true));
         _ = Number(parent: root, field: "unsafeHealthRegenerationPerSecond", minimum: 0, maximum: 0);
         return new VitalsSettings(
                 staminaPerSecond: Number(parent: root, field: "staminaRegenerationPerSecond", minimum: 0,
@@ -261,15 +267,15 @@ internal sealed class RunDefinitions
     private static ImmutableDictionary<string, FoodNutrition> ReadFood(JsonElement root,
             ImmutableDictionary<string, ItemDefinition> items)
     {
-        Dictionary<string, JsonElement> rows = IndexById(rows: JsonFields.Array(parent: root, field: "food"),
-                field: "itemRef");
-        Require(condition: rows.Count == 4, field: "food");
+        JsonElement list = JsonFields.Array(parent: root, field: "food");
+        Dictionary<string, JsonElement> rows = IndexById(rows: list, field: "itemRef");
+        Require(condition: rows.Count == 4, field: "food", place: list, cause: FaultCause.Entries);
         ImmutableDictionary<string, FoodNutrition>.Builder food =
                 ImmutableDictionary.CreateBuilder<string, FoodNutrition>(keyComparer: StringComparer.Ordinal);
         foreach ((string id, JsonElement row) in rows)
         {
             Require(condition: items.TryGetValue(key: id, value: out ItemDefinition? item) && item.IsFood,
-                    field: "food." + id);
+                    field: "food." + id, place: Field(parent: row, field: "itemRef"), cause: FaultCause.Unknown);
             food.Add(key: id, value: new FoodNutrition(
                     health: Number(parent: row, field: "health", minimum: 0, maximum: 10000),
                     stamina: Number(parent: row, field: "stamina", minimum: 0, maximum: 10000)));
@@ -284,18 +290,20 @@ internal sealed class RunDefinitions
         int players = Integer(parent: root, field: "playerLimit", minimum: 4, maximum: 4);
         string role = Text(parent: root, field: "initialUncontrolledRole");
         ImmutableArray<string> outfit = ReadOutfit(parent: root, field: "startingOutfit");
-        Require(condition: role is "unassigned" && outfit.SequenceEqual(second: _outfit,
-                comparer: StringComparer.Ordinal), field: "startingOutfit");
-        Require(condition: Text(parent: root, field: "startingPersonalSupplies") is "outfit-only"
-                && Flag(parent: root, field: "stashPerRunNotPerPlayer")
-                && !Flag(parent: root, field: "recruitsReplenishStash"), field: "startingPersonalSupplies");
+        Expect(parent: root, field: "startingOutfit", ("initialUncontrolledRole", "unassigned"));
+        Require(condition: outfit.SequenceEqual(second: _outfit, comparer: StringComparer.Ordinal),
+                field: "startingOutfit", place: Field(parent: root, field: "startingOutfit"),
+                cause: FaultCause.Entries);
+        Expect(parent: root, field: "startingPersonalSupplies", ("startingPersonalSupplies", "outfit-only"),
+                ("stashPerRunNotPerPlayer", true), ("recruitsReplenishStash", false));
         JsonElement stash = JsonFields.Array(parent: root, field: "initialStash");
-        Require(condition: stash.GetArrayLength() <= items.Count, field: "initialStash");
+        Require(condition: stash.GetArrayLength() <= items.Count, field: "initialStash", place: stash,
+                cause: FaultCause.Entries);
         var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
         ImmutableArray<StartingStack> stacks = [.. stash.EnumerateArray().Select(selector: row =>
                 ReadStartingStack(row: row, items: items, seen: seen))];
         Require(condition: stacks.Sum(selector: stack => stack.Count) <= MaximumStartingStacks,
-                field: "initialStash.stacks");
+                field: "initialStash.stacks", place: stash, cause: FaultCause.Entries);
         return new StartSettings(survivorCount: survivors, playerLimit: players, role: role, outfit: outfit,
                 stash: stacks, respawnDelay: ReadRespawnDelay(root: root));
     }
@@ -319,10 +327,9 @@ internal sealed class RunDefinitions
     private static decimal ReadRespawnDelay(JsonElement root)
     {
         JsonElement rule = Field(parent: root, field: "succession");
-        Require(condition: Text(parent: rule, field: "selection") is "random-eligible-uncontrolled-recruit"
-                && Text(parent: rule, field: "waitingOrder") is "fifo"
-                && Flag(parent: rule, field: "preserveActualState") && !Flag(parent: rule, field: "crownConsumesSlot")
-                && !Flag(parent: rule, field: "crownBecomesLoot"), field: "succession");
+        Expect(parent: rule, field: "succession", ("selection", "random-eligible-uncontrolled-recruit"),
+                ("waitingOrder", "fifo"), ("preserveActualState", true), ("crownConsumesSlot", false),
+                ("crownBecomesLoot", false));
         return Milliseconds(root: rule, name: "delaySeconds", minimum: 0.001m);
     }
 
@@ -330,18 +337,26 @@ internal sealed class RunDefinitions
             HashSet<string> seen)
     {
         string id = Text(parent: row, field: "item");
+        JsonElement item = Field(parent: row, field: "item");
         if (!seen.Add(item: id) || !items.TryGetValue(key: id, value: out ItemDefinition? definition))
         {
-            throw Invalid(field: "initialStash." + id);
+            throw FieldFault.At(message: "initialStash." + id, value: item,
+                    cause: items.ContainsKey(key: id) ? FaultCause.Twice : FaultCause.Unknown);
         }
 
+        NotAbove(value: Field(parent: row, field: "stackQuantity"), field: "stackQuantity", limit: definition.MaxStack,
+                cause: FaultCause.Relation(other: "items.json: " + id + ".maxStack"));
         int quantity = Integer(parent: row, field: "stackQuantity", minimum: 1, maximum: definition.MaxStack);
         int count = Integer(parent: row, field: "stacks", minimum: 1, maximum: MaximumStartingStacks);
+        var product = FaultCause.Relation(other: Field(parent: row, field: "stackQuantity"));
+        NotAbove(value: Field(parent: row, field: "quantity"), field: "quantity", limit: definition.MaxStack * count,
+                cause: product);
         int total = Integer(parent: row, field: "quantity", minimum: 1, maximum: definition.MaxStack * count);
-        string condition = Text(parent: row, field: "condition");
-        Require(condition: total == quantity * count && StringComparer.Ordinal.Equals(x: condition,
-                y: definition.MaximumCondition.HasValue ? "full" : "not-applicable")
-                && Text(parent: row, field: "contents") is "empty", field: "initialStash." + id);
+        _ = Text(parent: row, field: "condition");
+        Require(condition: total == quantity * count, field: "initialStash." + id,
+                place: Field(parent: row, field: "quantity"), cause: product);
+        Expect(parent: row, field: "initialStash." + id,
+                ("condition", definition.MaximumCondition.HasValue ? "full" : "not-applicable"), ("contents", "empty"));
         return new StartingStack(itemId: id, quantity: quantity, count: count);
     }
 }

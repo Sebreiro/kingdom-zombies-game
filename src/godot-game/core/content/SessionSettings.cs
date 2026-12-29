@@ -67,7 +67,8 @@ public sealed record SessionSettings
     private static bool ReadTriggers(JsonElement saves)
     {
         const string Field = "autosaveTriggers";
-        InvalidDataException refused = Refuse(parent: saves, field: Field, reason: "must be [\"dawn\"] or []");
+        InvalidDataException refused = Refuse(parent: saves, field: Field, reason: "must be [\"dawn\"] or []",
+                cause: FaultCause.Entries);
         if (Find(parent: saves, field: Field) is not { ValueKind: JsonValueKind.Array } triggers)
         {
             throw refused;
@@ -108,13 +109,18 @@ public sealed record SessionSettings
         {
             decimal minimum = read(arg1: row, arg2: "minimum");
             decimal maximum = read(arg1: row, arg2: "maximum");
-            return minimum > maximum ? throw Refuse(parent: row, field: "minimum",
-                    reason: "must be at most the maximum") : new HostRange
-                    {
-                        Minimum = minimum,
-                        Maximum = maximum,
-                        Step = read(arg1: row, arg2: "step"),
-                    };
+            if (minimum > maximum)
+            {
+                throw Refuse(parent: row, field: "minimum", reason: "must be at most the maximum",
+                        cause: FaultCause.Relation(other: row.GetProperty(propertyName: "maximum")));
+            }
+
+            return new HostRange
+            {
+                Minimum = minimum,
+                Maximum = maximum,
+                Step = read(arg1: row, arg2: "step"),
+            };
         });
     }
 }

@@ -41,14 +41,25 @@ internal static class FieldPath
         return string.Join(separator: '.', values: steps);
     }
 
-    /// <summary>Gets a text without its quotes, an empty one with them, and every other value as JSON.</summary>
+    /// <summary>
+    /// Gets a text without its quotes, an empty one with them, and every other value as JSON. A text with half a
+    /// character cannot be read, so it stays as it stands in the file.
+    /// </summary>
     internal static string Show(JsonElement element)
     {
-        if (element.ValueKind is JsonValueKind.String)
+        try
         {
-            return element.GetString() is { Length: > 0 } text ? text : "\"\"";
+            return element.ValueKind is JsonValueKind.String
+                    ? element.GetString() is { Length: > 0 } text ? text : "\"\"" : Compact(element: element);
         }
+        catch (InvalidOperationException)
+        {
+            return element.GetRawText();
+        }
+    }
 
+    private static string Compact(JsonElement element)
+    {
         var buffer = new ArrayBufferWriter<byte>();
         using (var writer = new Utf8JsonWriter(bufferWriter: buffer, options: new JsonWriterOptions
         {

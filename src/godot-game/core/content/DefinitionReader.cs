@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.Json;
-using static KingdomZombies.Core.Content.JsonFields;
+using static KingdomZombies.Core.Content.FieldRules;
 
 namespace KingdomZombies.Core.Content;
 
@@ -21,7 +21,7 @@ internal static class DefinitionReader
             byte[]? bytes = read(arg1: path, arg2: RunDefinitions.MaximumDocumentBytes);
             if (bytes is null || bytes.Length == 0 || bytes.Length > RunDefinitions.MaximumDocumentBytes)
             {
-                throw Invalid(field: "bytes");
+                throw new InvalidDataException(message: "bytes");
             }
 
             _ = _utf8.GetCharCount(bytes: bytes);
@@ -44,8 +44,7 @@ internal static class DefinitionReader
         try
         {
             CheckUniqueProperties(value: root);
-            Require(condition: StringComparer.Ordinal.Equals(x: Text(parent: root, field: "id"), y: id)
-                    && Integer(parent: root, field: "version", minimum: 1, maximum: 1) == 1, field: "header");
+            Expect(parent: root, field: "header", ("id", id), ("version", 1));
             return parse(arg: root);
         }
         catch (InvalidDataException error) when (FieldFault.Of(error: error) is not null)
@@ -81,7 +80,8 @@ internal static class DefinitionReader
             var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
             foreach (JsonProperty property in value.EnumerateObject())
             {
-                Require(condition: seen.Add(item: property.Name), field: property.Name);
+                Require(condition: seen.Add(item: property.Name), field: property.Name, place: property.Value,
+                        cause: FaultCause.Twice);
                 CheckUniqueProperties(value: property.Value);
             }
         }
