@@ -13,7 +13,7 @@ const OWN = ['src/godot-game/core/population/AppearanceState.cs', 'src/godot-gam
   'tools/phase4/cases/corpses.cjs', 'src/godot-game/inspection/CrowdPreview.cs',
   'src/godot-game/content/fixtures/crowds.json', 'src/godot-game/content/packs/player-identities.json',
   'src/godot-game/assets/characters/identity-wildlife.png', 'src/godot-game/content/packs/ui-identity.json',
-  'src/godot-game/content/packs/items-25-31.json', 'src/godot-game/assets/characters/rig/icons.svg',
+  'src/godot-game/content/packs/items-25-30.json', 'src/godot-game/assets/characters/rig/icons.svg',
   'src/godot-game/inspection/rig/RigFigure.cs', 'src/godot-game/inspection/rig/RigScenes.cs'];
 const FULL = {torso: 'IT-13', headwear: 'IT-18', backpack: 'IT-24', left: 'IT-03', right: 'IT-04'};
 
@@ -135,7 +135,7 @@ public sealed partial class AppearanceHarness : Node
  private static bool VisibleSame(Image a,Image b){if(a.GetSize()!=b.GetSize())return false;for(int y=0;y<a.GetHeight();y++)for(int x=0;x<a.GetWidth();x++){var p=a.GetPixel(x,y);var q=b.GetPixel(x,y);if(p.A!=q.A||(p.A>0&&(p.R!=q.R||p.G!=q.G||p.B!=q.B)))return false;}return true;}
  private static bool Icon(Sprite2D sprite){
   string item=sprite.GetMeta("item").AsString();int number=int.Parse(item[3..],System.Globalization.CultureInfo.InvariantCulture);
-  var pack=Read("content/packs/items-"+(number<=10?"01-10":number<=24?"11-24":"25-31")+".json");string atlas=pack.GetProperty("atlas").GetProperty("path").GetString()!;
+  var pack=Read("content/packs/items-"+(number<=10?"01-10":number<=24?"11-24":"25-30")+".json");string atlas=pack.GetProperty("atlas").GetProperty("path").GetString()!;
   string key=pack.GetProperty("items").EnumerateArray().Single(x=>x.GetProperty("id").GetString()==item).GetProperty("canonicalIcon").GetString()!;
   if(!atlas.EndsWith(".svg",StringComparison.Ordinal))return sprite.Scale==Vector2.One&&Pixels(sprite,pack,atlas,key);
   // The engine rasterizes the vector sheet, so its icon is proven by the sheet, the cell and the size on screen.

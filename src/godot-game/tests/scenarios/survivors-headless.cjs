@@ -683,88 +683,6 @@ async function refill(state, peer) {
   return observe(state, peer, row => actor(row)?.ArrowReady, 'arrows in the hand');
 }
 
-// The shield fixture holds its shield in the left hand, whose button is the right mouse button, and a club in the
-// right hand. The pointer on a side of the survivor turns it there.
-const guardPoint = {1: {x: 1000, y: 454}, [-1]: {x: 280, y: 454}};
-const guard = (state, peer, side, pressed) => inject(state, peer, {action: 'click-world', ...guardPoint[side], pressed,
-  button: 'right'});
-const worn = row => item(row, 'own', 'IT-31');
-
-// Raises the shield with the held button of its hand toward a side and lets the bowman on the left shoot once. Gives
-// the row with the raised shield, the row with the end of the arrow at the survivor and every row between them.
-async function volley(state, peer, side) {
-  const control = current(peer).survivors.control;
-  await observe(state, peer, row => actor(row, 'fixture.bow')?.StrikeAt === null && !actor(row).LeftShieldUp,
-    'the bowman is ready and the shield is down');
-  await guard(state, peer, side, true);
-  const raised = await observe(state, peer, row => actor(row).LeftShieldUp && row.hud?.left === 'Raised',
-    'the held button raises the shield');
-  assert.equal(actor(raised).Facing, side, 'the survivor with the raised shield looks at the pointer');
-  assert.equal(actor(raised).RightShieldUp, false);
-  assert.equal(raised.hud.right, '1', 'the tile of the other hand shows its club');
-  const frames = framesAfter(peer, raised);
-  await inject(state, peer, {action: 'fixture-attack', Target: 'fixture.bow'});
-  const ended = await observe(state, peer, row => frames().length > 0 && row.survivors.World.Impacts.some(entry =>
-    entry.TargetId === control && entry.At > raised.survivors.World.Elapsed), 'the arrow ends at the survivor');
-  const mark = ended.survivors.World.Impacts.find(entry => entry.TargetId === control
-    && entry.At > raised.survivors.World.Elapsed);
-  assert.equal(mark.Type, 'Arrow');
-  assert(mark.VelocityX > 0, 'the arrow flies to the right');
-  assert.equal(actor(ended).LeftShieldUp, true, 'the shield stays up while the button is held');
-  assert.deepEqual(ended.survivors.World.Arrows, [], 'no arrow flies on');
-  assert.equal(ended.survivors.World.Loot.length, raised.survivors.World.Loot.length, 'no arrow lies on the ground');
-  const rows = [raised, ...frames()].filter(row => row.hud);
-  return {raised, ended, mark, rows};
-}
-
-async function lower(state, peer, side) {
-  await guard(state, peer, side, false);
-  return observe(state, peer, row => !actor(row).LeftShieldUp && row.hud?.left === '1',
-    'the released button lowers the shield');
-}
-
-async function shield(state) {
-  const {peer, first} = await enter(state, 'solo', 'shield');
-  const rules = JSON.parse(fs.readFileSync(path.join(state.root, 'src/godot-game/game/content/config/combat.json')));
-  const rule = rules.shields.find(entry => entry.itemRef === 'IT-31');
-  assert(rule.staminaCost > 0 && rule.wear > 0, 'the shield has a cost and a wear');
-  assert.equal(actor(first).LeftShieldUp, false);
-  assert.deepEqual([first.hud.left, first.hud.right, first.hud.Load], ['1', '1', 'Normal']);
-  assert(actor(first, 'fixture.bow').X < actor(first).X, 'the bowman stands on the left');
-  // A character without a player holds its shield up while an enemy is near: the survivor stands 1.4 u away.
-  const bearer = actor(first, 'fixture.melee-b');
-  assert.deepEqual([bearer.LeftShieldUp, bearer.RightShieldUp, bearer.Equipment.find(entry => entry.Slot
-    === 'left-hand')?.DefinitionId], [true, false, 'IT-31'], 'the hostile with a shield holds it up near its enemy');
-  assert.equal(actor(first, 'fixture.melee-a').LeftShieldUp, false, 'a club is no shield');
-  const front = await volley(state, peer, -1);
-  assert.equal(front.raised.hud.Stamina, first.hud.Stamina, 'raising the shield costs no stamina');
-  assert.equal(worn(front.raised).Condition, worn(first).Condition, 'raising the shield wears nothing');
-  assert.equal(front.mark.Kind, 'Shield', 'the arrow from the front ends at the shield');
-  assert.equal(front.ended.hud.Health, first.hud.Health, 'a stopped arrow does no damage');
-  assert.equal(actor(front.ended).FlinchAt, null, 'a stopped arrow causes no hit reaction');
-  assert.equal(Math.min(...front.rows.map(row => row.hud.Stamina)), first.hud.Stamina - rule.staminaCost,
-    'the stop costs the stamina of the shield');
-  assert.equal(worn(front.ended).Condition, worn(first).Condition - rule.wear, 'the stop wears the shield');
-  await hear(state, peer, front.raised, 'arrow-' + front.mark.Id, [/^arrow\.hit\.wood$/],
-    'the stopped arrow sounds like wood');
-  // The other hand strikes beside the raised shield.
-  for (const pressed of [true, false])
-    await inject(state, peer, {action: 'click-world', ...guardPoint[-1], pressed, button: 'left'});
-  const struck = await observe(state, peer, row => actor(row).StrikeHand === 'right', 'the club hand strikes');
-  assert.equal(actor(struck).LeftShieldUp, true, 'the shield stays up beside the strike of the other hand');
-  const down = await lower(state, peer, -1);
-  const back = await volley(state, peer, 1);
-  assert.equal(back.mark.Kind, 'Survivor', 'the arrow from behind hits the survivor');
-  assert(back.ended.hud.Health < first.hud.Health, 'the arrow from behind does damage');
-  assert(Number.isFinite(actor(back.ended).FlinchAt), 'the hit shows its reaction');
-  assert.equal(worn(back.ended).Condition, worn(front.ended).Condition, 'a shield that stops nothing wears nothing');
-  assert(back.rows.every((row, index) => index === 0 || row.hud.Stamina >= back.rows[index - 1].hud.Stamina),
-    'a shield that stops nothing costs no stamina');
-  const rest = await lower(state, peer, 1);
-  return evidence(state, 'survivors.headless.shield', [peer], {first, raised: front.raised, stopped: front.ended,
-    struck, down, turned: back.raised, hit: back.ended, rest});
-}
-
 async function lifecycle(state) {
   const {peer, first} = await enter(state, 'solo', 'life');
   await inject(state, peer, {action: 'fixture-attack', Target: 'fixture.melee-a'});
@@ -1041,7 +959,6 @@ module.exports = {open, reset, close: state => close(state), endFiles, cases: tr
   'survivors.headless.combat': combat,
   'survivors.headless.lifecycle': lifecycle,
   'survivors.headless.bow-draw': bowDraw,
-  'survivors.headless.shield': shield,
   'survivors.headless.lan-privacy': lanPrivacy,
 }), helpers: {endFiles, open, close, ended, key, current, actor, own, nearby, external, item, wait, observe, launch, seed,
   evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, soundsStarted, profileNames, runConfig,
