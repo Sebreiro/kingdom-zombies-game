@@ -63,6 +63,22 @@ internal sealed record RunSurvivor
     /// </summary>
     internal HandStrike? RightStrike { get; init; }
 
+    /// <summary>
+    /// Gets whether the player who leads the survivor holds the shield of the left hand up. A character without a
+    /// player never has it set: <see cref="RunShields"/> tells when that one holds its shield up. A run on disk does
+    /// not hold it.
+    /// </summary>
+    internal bool LeftShieldUp { get; init; }
+
+    /// <summary>
+    /// Gets whether the player who leads the survivor holds the shield of the right hand up. A run on disk does not
+    /// hold it.
+    /// </summary>
+    internal bool RightShieldUp { get; init; }
+
+    /// <summary>Gets whether the player holds at least one shield up; such a survivor does not sprint.</summary>
+    internal bool ShieldUp => LeftShieldUp || RightShieldUp;
+
     /// <summary>Gets when the bag was last opened or closed, or null when that never happened.</summary>
     internal decimal? BagAt { get; init; }
 

@@ -7,8 +7,8 @@ using KingdomZombies.Core.Population;
 namespace KingdomZombies.Core.Session;
 
 /// <summary>
-/// Accepts the postures a player holds on one <see cref="FoundationSession"/> under its lock: the drawn bow, the open
-/// bag and the side a held movement looks at.
+/// Accepts the postures a player holds on one <see cref="FoundationSession"/> under its lock: the drawn bow, the
+/// raised shield, the open bag and the side a held movement looks at.
 /// </summary>
 internal sealed class SessionPostures
 {
@@ -61,6 +61,33 @@ internal sealed class SessionPostures
         }
     }
 
+    /// <summary>
+    /// Raises or lowers the shield of one hand of the controlled survivor; lowering without a hand lowers both.
+    /// Repeating a request changes nothing. <see cref="RunShields.Hold"/> names the answers.
+    /// </summary>
+    internal CombatStatus Guard(ItemActionController controller, long sequence, CombatHand? hand, bool raised)
+    {
+        lock (Gate)
+        {
+            RunPublication current = _owner.Publication;
+            if (_owner.Commands.CurrentControl(current: current, controller: controller) is not { } lease)
+            {
+                return CombatStatus.AccessLost;
+            }
+
+            if (sequence <= 0)
+            {
+                return CombatStatus.StaleRequest;
+            }
+
+            RunSurvivor survivor = current.Population.ForLease(lease: lease);
+            (CombatStatus status, RunSurvivor? held) = RunShields.Hold(current: current, survivor: survivor,
+                    hand: hand, raised: raised);
+            return held is null || Publish(current: current, before: survivor, after: held) ? status
+                    : CombatStatus.Rejected;
+        }
+    }
+
     /// <summary>Opens or closes the bag of the controlled survivor; false when the control is gone.</summary>
     internal bool Bag(ItemActionController controller, bool open)
     {
@@ -99,8 +126,8 @@ internal sealed class SessionPostures
     }
 
     /// <summary>
-    /// Lets the string down and closes the bag of a binding that cannot answer now. After the end of the run it changes
-    /// nothing.
+    /// Lets the string down, lowers the shields and closes the bag of a binding that cannot answer now. After the end
+    /// of the run it changes nothing.
     /// </summary>
     internal void Rest(string bindingId)
     {
@@ -112,7 +139,12 @@ internal sealed class SessionPostures
                 RunSurvivor survivor = current.Population.ForLease(lease: lease);
                 RunSurvivor closed = RunPosture.WithBag(survivor: survivor, open: false,
                         now: current.ElapsedMilliseconds);
-                _ = Publish(current: current, before: survivor, after: closed with { Draw = null });
+                _ = Publish(current: current, before: survivor, after: closed with
+                {
+                    Draw = null,
+                    LeftShieldUp = false,
+                    RightShieldUp = false,
+                });
             }
         }
     }

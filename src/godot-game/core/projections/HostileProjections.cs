@@ -154,8 +154,10 @@ internal static class HostileProjections
             RunSurvivor row = rows[at];
             (decimal x, decimal y) = RunCombat.Contact(world: root.World, survivor: row);
             places[at] = Steps(value: x);
-            (looks[at], bool ready) = Look(items: worn[key: row.Id]);
-            bits[at] = Bits(row: row, movement: Movement(row: row, now: now), ready: ready);
+            (looks[at], InventoryItem? left, InventoryItem? right) = Look(items: worn[key: row.Id]);
+            bits[at] = Bits(row: row, movement: Movement(row: row, now: now),
+                    ready: Ready(left: left, right: right), shields: RunShields.Raised(population: root.Population,
+                            rules: root.Definitions.Combat, survivor: row, left: left, right: right));
             AddHeight(heights: heights, root: root, index: at, y: y);
             if (row.StrikeAt is { } since && row.AttackAvailableAt is { } until && until > now)
             {
@@ -190,8 +192,8 @@ internal static class HostileProjections
         for (int at = 0; at < rows.Length; at++)
         {
             (LootDeath death, RunSurvivor zombie) = rows[at];
-            (looks[at], bool ready) = Look(items: worn[key: death.CorpseId]);
-            bits[at] = Bits(row: zombie, movement: 0, ready: ready);
+            (looks[at], InventoryItem? left, InventoryItem? right) = Look(items: worn[key: death.CorpseId]);
+            bits[at] = Bits(row: zombie, movement: 0, ready: Ready(left: left, right: right));
             AddHeight(heights: heights, root: root, index: at, y: death.Contact.Y);
         }
 
@@ -231,23 +233,33 @@ internal static class HostileProjections
         };
     }
 
-    /// <summary>Packs the facing, the movement, the archetype and a ready arrow into one number.</summary>
-    private static int Bits(RunSurvivor row, int movement, bool ready)
+    /// <summary>
+    /// Packs the facing, the movement, the archetype, a ready arrow and the raised shields of the left and of the
+    /// right hand into one number. A corpse has no shield up.
+    /// </summary>
+    private static int Bits(RunSurvivor row, int movement, bool ready, (bool left, bool right) shields = default)
     {
         int archetype = ProgressionReader.ArchetypeIds.IndexOf(item: row.Role, startIndex: 0,
                 count: ProgressionReader.ArchetypeIds.Length, equalityComparer: StringComparer.Ordinal);
-        return (row.Facing > 0 ? 1 : 0) | (movement << 1) | (archetype << 3) | (ready ? 1 << 6 : 0);
+        return (row.Facing > 0 ? 1 : 0) | (movement << 1) | (archetype << 3) | (ready ? 1 << 6 : 0)
+                | (shields.left ? 1 << 7 : 0) | (shields.right ? 1 << 8 : 0);
+    }
+
+    /// <summary>Is true when one hand holds a bow and the other one arrows.</summary>
+    private static bool Ready(InventoryItem? left, InventoryItem? right)
+    {
+        return (left?.DefinitionId, right?.DefinitionId) is ("IT-07", "IT-02") or ("IT-02", "IT-07");
     }
 
     /// <summary>
-    /// Gets the letters of the worn and held items in the order of the slots, and whether a bow has an arrow beside
-    /// it. An item without a letter is left out: it must not stop the picture of everything else.
+    /// Gets the letters of the worn and held items in the order of the slots, and the things in the two hands. An
+    /// item without a letter is left out: it must not stop the picture of everything else.
     /// </summary>
-    private static (string look, bool ready) Look(IEnumerable<InventoryItem> items)
+    private static (string look, InventoryItem? left, InventoryItem? right) Look(IEnumerable<InventoryItem> items)
     {
         string?[] letters = new string?[_slots.Length];
-        string left = "";
-        string right = "";
+        InventoryItem? left = null;
+        InventoryItem? right = null;
         foreach (InventoryItem item in items)
         {
             string slot = item.Location switch
@@ -256,8 +268,8 @@ internal static class HostileProjections
                 CorpseEquipment body => body.Slot,
                 _ => "",
             };
-            left = slot is "left-hand" ? item.DefinitionId : left;
-            right = slot is "right-hand" ? item.DefinitionId : right;
+            left = slot is "left-hand" ? item : left;
+            right = slot is "right-hand" ? item : right;
             if (_codes.TryGetValue(key: (slot, item.DefinitionId),
                     value: out (int order, string whole, string broken) code))
             {
@@ -265,6 +277,6 @@ internal static class HostileProjections
             }
         }
 
-        return (string.Concat(values: letters), (left, right) is ("IT-07", "IT-02") or ("IT-02", "IT-07"));
+        return (string.Concat(values: letters), left, right);
     }
 }
