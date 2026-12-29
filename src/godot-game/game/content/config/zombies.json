@@ -37,9 +37,7 @@
     ],
     "compatibleWeapons": "all-archetypes-including-bows-actual-item-damage-times-archetype-multiplier",
     "ammunition": "physical-arrow-hand-and-carried-reserves",
-    "armor": "actual-equipped-condition-and-common-combat-rules",
-    "skin": "related-muted-undead-tones-subtle-variation",
-    "equipmentAppearance": "actual-equipped-items-no-skin-tint"
+    "armor": "actual-equipped-condition-and-common-combat-rules"
   },
   "archetypes": [
     {

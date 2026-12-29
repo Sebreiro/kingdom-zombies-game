@@ -142,7 +142,8 @@ const RETIRED_FIELDS={
   'tiers/*/collision/source','tiers/*/frame','tiers/*/material','tiers/*/obligationRef','tiers/*/states',
   'tiers/*/workAnchor','tiers/*/collision/factionBlocker'],
  towers:['intrinsic/partOfTower','intrinsic/suppliedByPrice','mainAttachments/attachments/*/health','resources/defenseAssembly',
-  'resources/guardPack','resources/mainAssembly']};
+  'resources/guardPack','resources/mainAssembly'],
+ zombies:['common/equipmentAppearance','common/skin']};
 function isRetired(name,p){return (RETIRED_FIELDS[name]??[]).some(key=>new RegExp('^/'+key.replaceAll('*','\\d+')+'$').test(p));}
 // The path of the first retired member at this place or below it.
 function retiredIn(name,value,p){if(isRetired(name,p))return p;if(value===null||typeof value!=='object')return undefined;

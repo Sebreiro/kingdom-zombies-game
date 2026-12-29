@@ -99,9 +99,7 @@
               ],
               "compatibleWeapons": "all-archetypes-including-bows-actual-item-damage-times-archetype-multiplier",
               "ammunition": "physical-arrow-hand-and-carried-reserves",
-              "armor": "actual-equipped-condition-and-common-combat-rules",
-              "skin": "related-muted-undead-tones-subtle-variation",
-              "equipmentAppearance": "actual-equipped-items-no-skin-tint"
+              "armor": "actual-equipped-condition-and-common-combat-rules"
             },
             "archetypes": [
               {
@@ -333,9 +331,7 @@
             ],
             "compatibleWeapons": "all-archetypes-including-bows-actual-item-damage-times-archetype-multiplier",
             "ammunition": "physical-arrow-hand-and-carried-reserves",
-            "armor": "actual-equipped-condition-and-common-combat-rules",
-            "skin": "related-muted-undead-tones-subtle-variation",
-            "equipmentAppearance": "actual-equipped-items-no-skin-tint"
+            "armor": "actual-equipped-condition-and-common-combat-rules"
           },
           "allowed": {},
           "dependencies": [
@@ -1162,52 +1158,6 @@
           "allowed": {
             "choices": [
               "actual-equipped-condition-and-common-combat-rules"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#9.1",
-            "src/godot-game/content/config/zombies.json/common"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "9.1",
-            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "zombies:/common/skin",
-          "path": "/common/skin",
-          "type": "string",
-          "meaning": "zombies /common/skin; explicit source baseline or policy: related-muted-undead-tones-subtle-variation",
-          "unit": "ordinal-policy-or-identity",
-          "default": "related-muted-undead-tones-subtle-variation",
-          "allowed": {
-            "choices": [
-              "related-muted-undead-tones-subtle-variation"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#9.1",
-            "src/godot-game/content/config/zombies.json/common"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "9.1",
-            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "zombies:/common/equipmentAppearance",
-          "path": "/common/equipmentAppearance",
-          "type": "string",
-          "meaning": "zombies /common/equipmentAppearance; explicit source baseline or policy: actual-equipped-items-no-skin-tint",
-          "unit": "ordinal-policy-or-identity",
-          "default": "actual-equipped-items-no-skin-tint",
-          "allowed": {
-            "choices": [
-              "actual-equipped-items-no-skin-tint"
             ]
           },
           "dependencies": [

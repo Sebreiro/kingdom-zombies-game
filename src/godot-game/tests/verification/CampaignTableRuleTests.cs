@@ -318,7 +318,7 @@ public sealed class CampaignTableRuleTests
     {
         string[] described = path switch
         {
-            Zombies => ["archetypes.label", "common.equipmentAppearance", "common.skin"],
+            Zombies => ["archetypes.label"],
             Loot => ["generation.continuingSources", "generation.exceptions"],
             _ => [],
         };
