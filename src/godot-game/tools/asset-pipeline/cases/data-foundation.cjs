@@ -101,7 +101,9 @@ const RETIRED_FIELDS={
  run:['activeZombieCap','playerLimit','defaultMap','livingPortals','outcomes','succession/reconnectPreviousPriority'],
  time:['regularWavesPerLivingPortalPerNight'],
  survivors:['controls','foodRecoveryTiming','appearance/bodyIds','appearance/crown','appearance/pack'],
- items:['definitions/*/nameKey','definitions/*/handlingSound','definitions/*/breakSound']};
+ items:['definitions/*/nameKey','definitions/*/handlingSound','definitions/*/breakSound'],
+ combat:['attacks/*/releaseSound','attacks/*/impactSound','bleeding','cosmeticAcid','criticalHits','headshots','penetration',
+  'handRules/fallback','handRules/npcZombieAutoRefill']};
 function isRetired(name,p){return (RETIRED_FIELDS[name]??[]).some(key=>new RegExp('^/'+key.replaceAll('*','\\d+')+'$').test(p));}
 // The path of the first retired member at this place or below it.
 function retiredIn(name,value,p){if(isRetired(name,p))return p;if(value===null||typeof value!=='object')return undefined;
@@ -297,8 +299,7 @@ function itemsSource(docs,text){const expectedItems=roster(text),observations=[]
  ['combat','/armorWearSource',c.armorWearSource,'same-raw-hit-no-extra-damage','4.3','Armor wear is calculated from the same raw hit, without increasing the damage dealt.'],
  ['combat','/armorAppliesPerHit',c.armorAppliesPerHit,true,'4.2','Armor applies to each hit separately.'],
  ['combat','/friendlyDamageMultiplier',c.friendlyDamageMultiplier,0,'4.2','Friendly attacks cause no allied damage.'],
- ['combat','/handRules',c.handRules,{emptyHandsAttack:'survivor.fists',dualOneHanded:true,dualInterval:'maximum-of-both',dualStamina:'sum-of-both',dualTargets:'independent-per-weapon-may-share-target',targetsPerWeaponSwing:1,bowOtherHand:'IT-02',playerAutoRefill:false,npcZombieAutoRefill:true,actualArrowsConsumed:true,fallback:'usable-carried-weapon-or-fists'},'4.2','With two one-handed weapons, one input swings both together.'],
- ['combat','/cosmeticAcid',c.cosmeticAcid,{damagePerSecond:0,durabilityLoss:0,slowdownFraction:0,blocksMovement:false,statusEffect:false},'4.2','It causes no damage, status effect, slowdown, durability loss, or movement obstruction.'],
+ ['combat','/handRules',c.handRules,{emptyHandsAttack:'survivor.fists',dualOneHanded:true,dualInterval:'maximum-of-both',dualStamina:'sum-of-both',dualTargets:'independent-per-weapon-may-share-target',targetsPerWeaponSwing:1,bowOtherHand:'IT-02',playerAutoRefill:false,actualArrowsConsumed:true},'4.2','With two one-handed weapons, one input swings both together.'],
  ['inventory','/stash/pageLimit',i.stash.pageLimit,'unlimited','5.4','unlimited aggregate space through new pages'],
  ['inventory','/stash/tierIndependent',i.stash.tierIndependent,true,'5.4','independent of building tier.'],
  ['inventory','/stash/remoteAccess',i.stash.remoteAccess,false,'5.4','There is no remote stash access.'],

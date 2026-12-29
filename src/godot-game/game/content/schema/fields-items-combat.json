@@ -14175,9 +14175,7 @@
                 "intervalSeconds": 0.7,
                 "reachUnits": 1,
                 "staminaCost": 3,
-                "projectile": null,
-                "releaseSound": "AU-03",
-                "impactSound": "AU-04"
+                "projectile": null
               },
               {
                 "attackId": "weapon.knife",
@@ -14186,9 +14184,7 @@
                 "intervalSeconds": 0.5,
                 "reachUnits": 1.1,
                 "staminaCost": 4,
-                "projectile": null,
-                "releaseSound": "AU-03",
-                "impactSound": "AU-04"
+                "projectile": null
               },
               {
                 "attackId": "weapon.club",
@@ -14197,9 +14193,7 @@
                 "intervalSeconds": 0.9,
                 "reachUnits": 1.4,
                 "staminaCost": 7,
-                "projectile": null,
-                "releaseSound": "AU-03",
-                "impactSound": "AU-04"
+                "projectile": null
               },
               {
                 "attackId": "weapon.machete",
@@ -14208,9 +14202,7 @@
                 "intervalSeconds": 0.75,
                 "reachUnits": 1.5,
                 "staminaCost": 8,
-                "projectile": null,
-                "releaseSound": "AU-03",
-                "impactSound": "AU-04"
+                "projectile": null
               },
               {
                 "attackId": "weapon.bat",
@@ -14219,9 +14211,7 @@
                 "intervalSeconds": 1.1,
                 "reachUnits": 1.6,
                 "staminaCost": 10,
-                "projectile": null,
-                "releaseSound": "AU-03",
-                "impactSound": "AU-04"
+                "projectile": null
               },
               {
                 "attackId": "weapon.bow",
@@ -14230,9 +14220,7 @@
                 "intervalSeconds": 1.2,
                 "reachUnits": null,
                 "staminaCost": 6,
-                "projectile": "arrow",
-                "releaseSound": "AU-06",
-                "impactSound": "AU-07"
+                "projectile": "arrow"
               },
               {
                 "attackId": "spitter.spit",
@@ -14241,9 +14229,7 @@
                 "intervalSeconds": 3,
                 "reachUnits": 16,
                 "staminaCost": 6,
-                "projectile": "spit",
-                "releaseSound": "AU-08",
-                "impactSound": "AU-04"
+                "projectile": "spit"
               },
               {
                 "attackId": "weapon.hammer",
@@ -14252,9 +14238,7 @@
                 "intervalSeconds": 0.8,
                 "reachUnits": 1.1,
                 "staminaCost": 5,
-                "projectile": null,
-                "releaseSound": "AU-03",
-                "impactSound": "AU-04"
+                "projectile": null
               },
               {
                 "attackId": "weapon.axe",
@@ -14263,9 +14247,7 @@
                 "intervalSeconds": 1,
                 "reachUnits": 1.4,
                 "staminaCost": 8,
-                "projectile": null,
-                "releaseSound": "AU-03",
-                "impactSound": "AU-04"
+                "projectile": null
               }
             ],
             "bowDraw": {
@@ -14326,10 +14308,6 @@
             "armorWearSource": "same-raw-hit-no-extra-damage",
             "armorAppliesPerHit": true,
             "friendlyDamageMultiplier": 0,
-            "criticalHits": false,
-            "headshots": false,
-            "penetration": false,
-            "bleeding": false,
             "durability": {
               "meleeLossPerSuccessfulStrike": 1,
               "bowLossPerShot": 1,
@@ -14348,20 +14326,11 @@
               "targetsPerWeaponSwing": 1,
               "bowOtherHand": "IT-02",
               "playerAutoRefill": false,
-              "npcZombieAutoRefill": true,
-              "actualArrowsConsumed": true,
-              "fallback": "usable-carried-weapon-or-fists"
+              "actualArrowsConsumed": true
             },
             "contactLimits": {
               "structure": 6,
               "survivor": 3
-            },
-            "cosmeticAcid": {
-              "damagePerSecond": 0,
-              "durabilityLoss": 0,
-              "slowdownFraction": 0,
-              "blocksMovement": false,
-              "statusEffect": false
             }
           },
           "allowed": {
@@ -14435,9 +14404,7 @@
               "intervalSeconds": 0.7,
               "reachUnits": 1,
               "staminaCost": 3,
-              "projectile": null,
-              "releaseSound": "AU-03",
-              "impactSound": "AU-04"
+              "projectile": null
             },
             {
               "attackId": "weapon.knife",
@@ -14446,9 +14413,7 @@
               "intervalSeconds": 0.5,
               "reachUnits": 1.1,
               "staminaCost": 4,
-              "projectile": null,
-              "releaseSound": "AU-03",
-              "impactSound": "AU-04"
+              "projectile": null
             },
             {
               "attackId": "weapon.club",
@@ -14457,9 +14422,7 @@
               "intervalSeconds": 0.9,
               "reachUnits": 1.4,
               "staminaCost": 7,
-              "projectile": null,
-              "releaseSound": "AU-03",
-              "impactSound": "AU-04"
+              "projectile": null
             },
             {
               "attackId": "weapon.machete",
@@ -14468,9 +14431,7 @@
               "intervalSeconds": 0.75,
               "reachUnits": 1.5,
               "staminaCost": 8,
-              "projectile": null,
-              "releaseSound": "AU-03",
-              "impactSound": "AU-04"
+              "projectile": null
             },
             {
               "attackId": "weapon.bat",
@@ -14479,9 +14440,7 @@
               "intervalSeconds": 1.1,
               "reachUnits": 1.6,
               "staminaCost": 10,
-              "projectile": null,
-              "releaseSound": "AU-03",
-              "impactSound": "AU-04"
+              "projectile": null
             },
             {
               "attackId": "weapon.bow",
@@ -14490,9 +14449,7 @@
               "intervalSeconds": 1.2,
               "reachUnits": null,
               "staminaCost": 6,
-              "projectile": "arrow",
-              "releaseSound": "AU-06",
-              "impactSound": "AU-07"
+              "projectile": "arrow"
             },
             {
               "attackId": "spitter.spit",
@@ -14501,9 +14458,7 @@
               "intervalSeconds": 3,
               "reachUnits": 16,
               "staminaCost": 6,
-              "projectile": "spit",
-              "releaseSound": "AU-08",
-              "impactSound": "AU-04"
+              "projectile": "spit"
             },
             {
               "attackId": "weapon.hammer",
@@ -14512,9 +14467,7 @@
               "intervalSeconds": 0.8,
               "reachUnits": 1.1,
               "staminaCost": 5,
-              "projectile": null,
-              "releaseSound": "AU-03",
-              "impactSound": "AU-04"
+              "projectile": null
             },
             {
               "attackId": "weapon.axe",
@@ -14523,9 +14476,7 @@
               "intervalSeconds": 1,
               "reachUnits": 1.4,
               "staminaCost": 8,
-              "projectile": null,
-              "releaseSound": "AU-03",
-              "impactSound": "AU-04"
+              "projectile": null
             }
           ],
           "allowed": {
@@ -14555,9 +14506,7 @@
             "intervalSeconds": 0.7,
             "reachUnits": 1,
             "staminaCost": 3,
-            "projectile": null,
-            "releaseSound": "AU-03",
-            "impactSound": "AU-04"
+            "projectile": null
           },
           "allowed": {
             "additionalFields": false
@@ -14715,42 +14664,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "combat.attacks.0.releaseSound",
-          "path": "/attacks/0/releaseSound",
-          "type": "string",
-          "meaning": "Required attack/release event obligation",
-          "unit": "sound-obligation",
-          "default": "AU-03",
-          "allowed": {},
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "combat.attacks.0.impactSound",
-          "path": "/attacks/0/impactSound",
-          "type": "string",
-          "meaning": "Required hit-event obligation",
-          "unit": "sound-obligation",
-          "default": "AU-04",
-          "allowed": {},
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
           "id": "combat.attacks.1",
           "path": "/attacks/1",
           "type": "object",
@@ -14763,9 +14676,7 @@
             "intervalSeconds": 0.5,
             "reachUnits": 1.1,
             "staminaCost": 4,
-            "projectile": null,
-            "releaseSound": "AU-03",
-            "impactSound": "AU-04"
+            "projectile": null
           },
           "allowed": {
             "additionalFields": false
@@ -14924,42 +14835,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "combat.attacks.1.releaseSound",
-          "path": "/attacks/1/releaseSound",
-          "type": "string",
-          "meaning": "Required attack/release event obligation",
-          "unit": "sound-obligation",
-          "default": "AU-03",
-          "allowed": {},
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "combat.attacks.1.impactSound",
-          "path": "/attacks/1/impactSound",
-          "type": "string",
-          "meaning": "Required hit-event obligation",
-          "unit": "sound-obligation",
-          "default": "AU-04",
-          "allowed": {},
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
           "id": "combat.attacks.2",
           "path": "/attacks/2",
           "type": "object",
@@ -14972,9 +14847,7 @@
             "intervalSeconds": 0.9,
             "reachUnits": 1.4,
             "staminaCost": 7,
-            "projectile": null,
-            "releaseSound": "AU-03",
-            "impactSound": "AU-04"
+            "projectile": null
           },
           "allowed": {
             "additionalFields": false
@@ -15133,42 +15006,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "combat.attacks.2.releaseSound",
-          "path": "/attacks/2/releaseSound",
-          "type": "string",
-          "meaning": "Required attack/release event obligation",
-          "unit": "sound-obligation",
-          "default": "AU-03",
-          "allowed": {},
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "combat.attacks.2.impactSound",
-          "path": "/attacks/2/impactSound",
-          "type": "string",
-          "meaning": "Required hit-event obligation",
-          "unit": "sound-obligation",
-          "default": "AU-04",
-          "allowed": {},
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
           "id": "combat.attacks.3",
           "path": "/attacks/3",
           "type": "object",
@@ -15181,9 +15018,7 @@
             "intervalSeconds": 0.75,
             "reachUnits": 1.5,
             "staminaCost": 8,
-            "projectile": null,
-            "releaseSound": "AU-03",
-            "impactSound": "AU-04"
+            "projectile": null
           },
           "allowed": {
             "additionalFields": false
@@ -15342,42 +15177,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "combat.attacks.3.releaseSound",
-          "path": "/attacks/3/releaseSound",
-          "type": "string",
-          "meaning": "Required attack/release event obligation",
-          "unit": "sound-obligation",
-          "default": "AU-03",
-          "allowed": {},
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "combat.attacks.3.impactSound",
-          "path": "/attacks/3/impactSound",
-          "type": "string",
-          "meaning": "Required hit-event obligation",
-          "unit": "sound-obligation",
-          "default": "AU-04",
-          "allowed": {},
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
           "id": "combat.attacks.4",
           "path": "/attacks/4",
           "type": "object",
@@ -15390,9 +15189,7 @@
             "intervalSeconds": 1.1,
             "reachUnits": 1.6,
             "staminaCost": 10,
-            "projectile": null,
-            "releaseSound": "AU-03",
-            "impactSound": "AU-04"
+            "projectile": null
           },
           "allowed": {
             "additionalFields": false
@@ -15551,42 +15348,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "combat.attacks.4.releaseSound",
-          "path": "/attacks/4/releaseSound",
-          "type": "string",
-          "meaning": "Required attack/release event obligation",
-          "unit": "sound-obligation",
-          "default": "AU-03",
-          "allowed": {},
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "combat.attacks.4.impactSound",
-          "path": "/attacks/4/impactSound",
-          "type": "string",
-          "meaning": "Required hit-event obligation",
-          "unit": "sound-obligation",
-          "default": "AU-04",
-          "allowed": {},
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
           "id": "combat.attacks.5",
           "path": "/attacks/5",
           "type": "object",
@@ -15599,9 +15360,7 @@
             "intervalSeconds": 1.2,
             "reachUnits": null,
             "staminaCost": 6,
-            "projectile": "arrow",
-            "releaseSound": "AU-06",
-            "impactSound": "AU-07"
+            "projectile": "arrow"
           },
           "allowed": {
             "additionalFields": false
@@ -15760,42 +15519,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "combat.attacks.5.releaseSound",
-          "path": "/attacks/5/releaseSound",
-          "type": "string",
-          "meaning": "Required attack/release event obligation",
-          "unit": "sound-obligation",
-          "default": "AU-06",
-          "allowed": {},
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "combat.attacks.5.impactSound",
-          "path": "/attacks/5/impactSound",
-          "type": "string",
-          "meaning": "Required hit-event obligation",
-          "unit": "sound-obligation",
-          "default": "AU-07",
-          "allowed": {},
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
           "id": "combat.attacks.6",
           "path": "/attacks/6",
           "type": "object",
@@ -15808,9 +15531,7 @@
             "intervalSeconds": 3,
             "reachUnits": 16,
             "staminaCost": 6,
-            "projectile": "spit",
-            "releaseSound": "AU-08",
-            "impactSound": "AU-04"
+            "projectile": "spit"
           },
           "allowed": {
             "additionalFields": false
@@ -15974,42 +15695,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "combat.attacks.6.releaseSound",
-          "path": "/attacks/6/releaseSound",
-          "type": "string",
-          "meaning": "Required attack/release event obligation",
-          "unit": "sound-obligation",
-          "default": "AU-08",
-          "allowed": {},
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "combat.attacks.6.impactSound",
-          "path": "/attacks/6/impactSound",
-          "type": "string",
-          "meaning": "Required hit-event obligation",
-          "unit": "sound-obligation",
-          "default": "AU-04",
-          "allowed": {},
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
           "id": "combat.attacks.7",
           "path": "/attacks/7",
           "type": "object",
@@ -16022,9 +15707,7 @@
             "intervalSeconds": 0.8,
             "reachUnits": 1.1,
             "staminaCost": 5,
-            "projectile": null,
-            "releaseSound": "AU-03",
-            "impactSound": "AU-04"
+            "projectile": null
           },
           "allowed": {
             "additionalFields": false
@@ -16184,42 +15867,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "combat.attacks.7.releaseSound",
-          "path": "/attacks/7/releaseSound",
-          "type": "string",
-          "meaning": "Required attack/release event obligation",
-          "unit": "sound-obligation",
-          "default": "AU-03",
-          "allowed": {},
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "combat.attacks.7.impactSound",
-          "path": "/attacks/7/impactSound",
-          "type": "string",
-          "meaning": "Required hit-event obligation",
-          "unit": "sound-obligation",
-          "default": "AU-04",
-          "allowed": {},
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
           "id": "combat.attacks.8",
           "path": "/attacks/8",
           "type": "object",
@@ -16232,9 +15879,7 @@
             "intervalSeconds": 1,
             "reachUnits": 1.4,
             "staminaCost": 8,
-            "projectile": null,
-            "releaseSound": "AU-03",
-            "impactSound": "AU-04"
+            "projectile": null
           },
           "allowed": {
             "additionalFields": false
@@ -16392,42 +16037,6 @@
             "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "combat.attacks.8.releaseSound",
-          "path": "/attacks/8/releaseSound",
-          "type": "string",
-          "meaning": "Required attack/release event obligation",
-          "unit": "sound-obligation",
-          "default": "AU-03",
-          "allowed": {},
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "combat.attacks.8.impactSound",
-          "path": "/attacks/8/impactSound",
-          "type": "string",
-          "meaning": "Required hit-event obligation",
-          "unit": "sound-obligation",
-          "default": "AU-04",
-          "allowed": {},
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
-          },
-          "referenceKind": "sound-obligation"
         },
         {
           "id": "combat.bowDraw",
@@ -17588,94 +17197,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "combat.criticalHits",
-          "path": "/criticalHits",
-          "type": "boolean",
-          "meaning": "Critical hit system is outside baseline",
-          "unit": "boolean",
-          "default": false,
-          "allowed": {
-            "choices": [
-              false
-            ]
-          },
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "Melee weapons lose one durability per successful weapon strike; bows lose one per shot. A dual attack wears each weapon that successfully hits. No critical hits, headshots, penetration, or bleeding are required in 0.1."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "combat.headshots",
-          "path": "/headshots",
-          "type": "boolean",
-          "meaning": "Headshot damage is outside baseline",
-          "unit": "boolean",
-          "default": false,
-          "allowed": {
-            "choices": [
-              false
-            ]
-          },
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "Melee weapons lose one durability per successful weapon strike; bows lose one per shot. A dual attack wears each weapon that successfully hits. No critical hits, headshots, penetration, or bleeding are required in 0.1."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "combat.penetration",
-          "path": "/penetration",
-          "type": "boolean",
-          "meaning": "Projectile penetration is outside baseline",
-          "unit": "boolean",
-          "default": false,
-          "allowed": {
-            "choices": [
-              false
-            ]
-          },
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "Melee weapons lose one durability per successful weapon strike; bows lose one per shot. A dual attack wears each weapon that successfully hits. No critical hits, headshots, penetration, or bleeding are required in 0.1."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "combat.bleeding",
-          "path": "/bleeding",
-          "type": "boolean",
-          "meaning": "Bleeding is outside baseline",
-          "unit": "boolean",
-          "default": false,
-          "allowed": {
-            "choices": [
-              false
-            ]
-          },
-          "dependencies": [
-            "Source section 4.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.3",
-            "evidence": "Melee weapons lose one durability per successful weapon strike; bows lose one per shot. A dual attack wears each weapon that successfully hits. No critical hits, headshots, penetration, or bleeding are required in 0.1."
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "combat.durability",
           "path": "/durability",
           "type": "object",
@@ -17872,9 +17393,7 @@
             "targetsPerWeaponSwing": 1,
             "bowOtherHand": "IT-02",
             "playerAutoRefill": false,
-            "npcZombieAutoRefill": true,
-            "actualArrowsConsumed": true,
-            "fallback": "usable-carried-weapon-or-fists"
+            "actualArrowsConsumed": true
           },
           "allowed": {
             "additionalFields": false
@@ -18066,28 +17585,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "combat.handRules.npcZombieAutoRefill",
-          "path": "/handRules/npcZombieAutoRefill",
-          "type": "boolean",
-          "meaning": "Ordinary NPCs/zombies transfer real reserve stacks",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
-          },
-          "dependencies": [
-            "Source section 4.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.2",
-            "evidence": "- Melee attacks strike in the facing direction. Bows follow the mouse and fire manually."
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "combat.handRules.actualArrowsConsumed",
           "path": "/handRules/actualArrowsConsumed",
           "type": "boolean",
@@ -18097,28 +17594,6 @@
           "allowed": {
             "choices": [
               true
-            ]
-          },
-          "dependencies": [
-            "Source section 4.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.2",
-            "evidence": "- Melee attacks strike in the facing direction. Bows follow the mouse and fire manually."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "combat.handRules.fallback",
-          "path": "/handRules/fallback",
-          "type": "string",
-          "meaning": "Use usable carried weapon or fists; NPC safe stash restock is separate",
-          "unit": "policy",
-          "default": "usable-carried-weapon-or-fists",
-          "allowed": {
-            "choices": [
-              "usable-carried-weapon-or-fists"
             ]
           },
           "dependencies": [
@@ -18187,142 +17662,6 @@
             "minimum": 1,
             "maximum": 1000,
             "integer": true
-          },
-          "dependencies": [
-            "Source section 4.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.2",
-            "evidence": "- Melee attacks strike in the facing direction. Bows follow the mouse and fire manually."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "combat.cosmeticAcid",
-          "path": "/cosmeticAcid",
-          "type": "object",
-          "meaning": "Bloater acid remains strictly visual",
-          "unit": "policy",
-          "default": {
-            "damagePerSecond": 0,
-            "durabilityLoss": 0,
-            "slowdownFraction": 0,
-            "blocksMovement": false,
-            "statusEffect": false
-          },
-          "allowed": {
-            "additionalFields": false
-          },
-          "dependencies": [
-            "Source section 4.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.2",
-            "evidence": "- Melee attacks strike in the facing direction. Bows follow the mouse and fire manually."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "combat.cosmeticAcid.damagePerSecond",
-          "path": "/cosmeticAcid/damagePerSecond",
-          "type": "number",
-          "meaning": "Cosmetic acid deals no damage",
-          "unit": "health/second",
-          "default": 0,
-          "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": false
-          },
-          "dependencies": [
-            "Source section 4.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.2",
-            "evidence": "- Melee attacks strike in the facing direction. Bows follow the mouse and fire manually."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "combat.cosmeticAcid.durabilityLoss",
-          "path": "/cosmeticAcid/durabilityLoss",
-          "type": "number",
-          "meaning": "Cosmetic acid cannot wear equipment",
-          "unit": "durability",
-          "default": 0,
-          "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
-          },
-          "dependencies": [
-            "Source section 4.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.2",
-            "evidence": "- Melee attacks strike in the facing direction. Bows follow the mouse and fire manually."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "combat.cosmeticAcid.slowdownFraction",
-          "path": "/cosmeticAcid/slowdownFraction",
-          "type": "number",
-          "meaning": "Cosmetic acid cannot slow movement",
-          "unit": "ratio",
-          "default": 0,
-          "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
-          },
-          "dependencies": [
-            "Source section 4.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.2",
-            "evidence": "- Melee attacks strike in the facing direction. Bows follow the mouse and fire manually."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "combat.cosmeticAcid.blocksMovement",
-          "path": "/cosmeticAcid/blocksMovement",
-          "type": "boolean",
-          "meaning": "Cosmetic acid cannot obstruct movement",
-          "unit": "boolean",
-          "default": false,
-          "allowed": {
-            "choices": [
-              false
-            ]
-          },
-          "dependencies": [
-            "Source section 4.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.2",
-            "evidence": "- Melee attacks strike in the facing direction. Bows follow the mouse and fire manually."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "combat.cosmeticAcid.statusEffect",
-          "path": "/cosmeticAcid/statusEffect",
-          "type": "boolean",
-          "meaning": "Cosmetic acid cannot apply status",
-          "unit": "boolean",
-          "default": false,
-          "allowed": {
-            "choices": [
-              false
-            ]
           },
           "dependencies": [
             "Source section 4.2"

@@ -311,16 +311,16 @@ public sealed class CampaignTableRuleTests
     [InlineData(Loot)]
     [InlineData(Progression)]
     [InlineData(Portals)]
-    [InlineData(Combat, "/attacks/6/", "attacks.releaseSound", "attacks.impactSound")]
+    [InlineData(Combat, "/attacks/6/")]
     [InlineData(Combat, "/projectiles/1/")]
     [InlineData(Combat, "/contactLimits/")]
-    public void EveryField_IsReadAndNamed(string path, string part = "/", params string[] sounds)
+    public void EveryField_IsReadAndNamed(string path, string part = "/")
     {
         string[] described = path switch
         {
             Zombies => ["archetypes.label", "common.equipmentAppearance", "common.skin"],
             Loot => ["generation.continuingSources", "generation.exceptions"],
-            _ => sounds,
+            _ => [],
         };
         var unread = new SortedSet<string>(comparer: StringComparer.Ordinal);
         foreach (string field in Fields(node: Table(path: path), at: "").Where(predicate: field =>

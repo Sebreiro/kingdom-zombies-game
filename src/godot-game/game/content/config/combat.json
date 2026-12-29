@@ -9,9 +9,7 @@
       "intervalSeconds": 0.7,
       "reachUnits": 1,
       "staminaCost": 3,
-      "projectile": null,
-      "releaseSound": "AU-03",
-      "impactSound": "AU-04"
+      "projectile": null
     },
     {
       "attackId": "weapon.knife",
@@ -20,9 +18,7 @@
       "intervalSeconds": 0.5,
       "reachUnits": 1.1,
       "staminaCost": 4,
-      "projectile": null,
-      "releaseSound": "AU-03",
-      "impactSound": "AU-04"
+      "projectile": null
     },
     {
       "attackId": "weapon.club",
@@ -31,9 +27,7 @@
       "intervalSeconds": 0.9,
       "reachUnits": 1.4,
       "staminaCost": 7,
-      "projectile": null,
-      "releaseSound": "AU-03",
-      "impactSound": "AU-04"
+      "projectile": null
     },
     {
       "attackId": "weapon.machete",
@@ -42,9 +36,7 @@
       "intervalSeconds": 0.75,
       "reachUnits": 1.5,
       "staminaCost": 8,
-      "projectile": null,
-      "releaseSound": "AU-03",
-      "impactSound": "AU-04"
+      "projectile": null
     },
     {
       "attackId": "weapon.bat",
@@ -53,9 +45,7 @@
       "intervalSeconds": 1.1,
       "reachUnits": 1.6,
       "staminaCost": 10,
-      "projectile": null,
-      "releaseSound": "AU-03",
-      "impactSound": "AU-04"
+      "projectile": null
     },
     {
       "attackId": "weapon.bow",
@@ -64,9 +54,7 @@
       "intervalSeconds": 1.2,
       "reachUnits": null,
       "staminaCost": 6,
-      "projectile": "arrow",
-      "releaseSound": "AU-06",
-      "impactSound": "AU-07"
+      "projectile": "arrow"
     },
     {
       "attackId": "spitter.spit",
@@ -75,9 +63,7 @@
       "intervalSeconds": 3,
       "reachUnits": 16,
       "staminaCost": 6,
-      "projectile": "spit",
-      "releaseSound": "AU-08",
-      "impactSound": "AU-04"
+      "projectile": "spit"
     },
     {
       "attackId": "weapon.hammer",
@@ -86,9 +72,7 @@
       "intervalSeconds": 0.8,
       "reachUnits": 1.1,
       "staminaCost": 5,
-      "projectile": null,
-      "releaseSound": "AU-03",
-      "impactSound": "AU-04"
+      "projectile": null
     },
     {
       "attackId": "weapon.axe",
@@ -97,9 +81,7 @@
       "intervalSeconds": 1,
       "reachUnits": 1.4,
       "staminaCost": 8,
-      "projectile": null,
-      "releaseSound": "AU-03",
-      "impactSound": "AU-04"
+      "projectile": null
     }
   ],
   "bowDraw": {
@@ -160,10 +142,6 @@
   "armorWearSource": "same-raw-hit-no-extra-damage",
   "armorAppliesPerHit": true,
   "friendlyDamageMultiplier": 0,
-  "criticalHits": false,
-  "headshots": false,
-  "penetration": false,
-  "bleeding": false,
   "durability": {
     "meleeLossPerSuccessfulStrike": 1,
     "bowLossPerShot": 1,
@@ -182,19 +160,10 @@
     "targetsPerWeaponSwing": 1,
     "bowOtherHand": "IT-02",
     "playerAutoRefill": false,
-    "npcZombieAutoRefill": true,
-    "actualArrowsConsumed": true,
-    "fallback": "usable-carried-weapon-or-fists"
+    "actualArrowsConsumed": true
   },
   "contactLimits": {
     "structure": 6,
     "survivor": 3
-  },
-  "cosmeticAcid": {
-    "damagePerSecond": 0,
-    "durabilityLoss": 0,
-    "slowdownFraction": 0,
-    "blocksMovement": false,
-    "statusEffect": false
   }
 }

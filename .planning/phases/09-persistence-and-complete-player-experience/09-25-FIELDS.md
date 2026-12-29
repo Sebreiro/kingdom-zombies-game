@@ -20,6 +20,7 @@ This page is the list that U-06 asks for, and the handover between the two agent
 | `run.json` | 247 | 236 |
 | `survivors.json` | 77 | 46 |
 | `items.json` | 678 | 588 |
+| `combat.json` | 177 | 147 |
 
 ## Each field that nothing read
 
@@ -40,3 +41,8 @@ The effect test found these. The cases are those of U-06: **rule** is a sentence
 | `items.json` | `definitions[].handlingSound`, `definitions[].breakSound` | copy | removed, 60 values. The game takes its sounds from `content/audio/events.json` |
 | `items.json` | `definitions[].name` | stays | a text of `en.json` has it, and `FoundationInventoryArt` shows it |
 | `items.json` | `definitions[].descriptionKey` | stays | `InventoryScenes` of the inspection hub shows it. The core does not read it |
+| `combat.json` | `attacks[].releaseSound`, `attacks[].impactSound` | copy | removed. The game takes its sounds from `content/audio/events.json`. `bow-work.cjs` compares the clip file with its own two ids |
+| `combat.json` | `cosmeticAcid` | rule | removed, five members |
+| `combat.json` | `criticalHits`, `headshots`, `penetration`, `bleeding` | rule | removed. Each says that the game does not have this |
+| `combat.json` | `handRules.fallback`, `handRules.npcZombieAutoRefill` | rule | removed |
+| `combat.json` | `projectiles[].targetRangeUnits` | stays | the spit reads it. The arrow has `null` there, so the test needs one row of a list with an effect |
