@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Automation;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Style;
@@ -95,6 +96,24 @@ internal sealed class MenuBrowserPane
         Button? row = _rows.Find(match: button => StringComparer.Ordinal.Equals(x: button.GetMeta(
                 name: "session").AsString(), y: _services.Browser.SelectedId)) ?? _rows.FirstOrDefault();
         (row ?? _root.GetNode<Control>(path: "Browser/Address")).GrabFocus();
+    }
+
+    /// <summary>Describes the screen for the frame record.</summary>
+    internal BrowserObservation Describe()
+    {
+        _gateway.RequireThread();
+        Label[][] lines = [.. _rows.Select(selector: row => row.FindChildren(pattern: "*", type: "Label",
+                recursive: true, owned: false).OfType<Label>().ToArray())];
+        return new BrowserObservation
+        {
+            Focused = _root.GetViewport().GuiGetFocusOwner()?.Name.ToString() ?? "",
+            Discovery = _root.GetNode<Label>(path: "Browser/Discovery").Text,
+            Feedback = _root.GetNode<Label>(path: "Browser/Feedback").Text,
+            CanJoin = !_root.GetNode<Button>(path: "Browser/Footer/JoinSession").Disabled,
+            Rows = [.. lines.Select(selector: row => row.Select(selector: line => line.Text).ToArray())],
+            Whole = lines.All(predicate: row => row.All(predicate: line => line.GetVisibleLineCount()
+                    == line.GetLineCount())),
+        };
     }
 
     internal void HideDetail()

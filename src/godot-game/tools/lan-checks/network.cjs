@@ -41,6 +41,13 @@ async function prepareProject(context){
   requireTrue(!result.stderr.trim()&&!/ERROR:|Failed to load|Error importing/.test(result.stdout),'GAME_IMPORT_LOG');
   return project;
 }
+// A second game beside the imported one, in the same run folder, so it goes away with it. change(project) makes it differ.
+function copyProject(context,name,change){
+  const project=path.join(context.directory,name);
+  requireTrue(context.project&&!fs.existsSync(project),'PROJECT_COPY '+name);
+  fs.cpSync(context.project,project,{recursive:true});change(project);
+  return project;
+}
 // Rendered peers tile a 2x2 grid of 1280x720 client areas, in physical desktop pixels, so no owned peer window
 // covers another (Run 2a R2a-5 to R2a-8). Each origin leaves room above for a caption scaled up to 300 percent and
 // beside for the frame, so the grid needs a desktop of at least 2700x1780 physical pixels (the development desktop
@@ -471,4 +478,4 @@ async function observed(context,item){
     frames:ref(path.join(directory,peer.role,'frames.ndjson'))}))};
 }
 module.exports={WINDOW_SLOTS,WINDOW_DESKTOP,windowSlot,windowPosition,slotBounds,requireSlotsFit,claimWindowSlot,tracer,observed,frames,coherent,holdStart,idleWindow,allocatePort,launch,waitFor,input,key,activate,actor,cleanup,leave,stop,
-  matchingRoster,prepareProject,startGame};
+  matchingRoster,prepareProject,copyProject,startGame};

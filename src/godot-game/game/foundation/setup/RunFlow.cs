@@ -408,6 +408,7 @@ internal sealed class RunFlow
                 save: _saves.Report, exit: _exit, notices: _tools.Scene.Notices, open: Screens.Describe())
         {
             End = new EndObservation(refusal: _tools.Runtime.End),
+            Browser = Menu.Describe(),
             Sessions = SessionObservation.Of(services: _services),
         };
     }

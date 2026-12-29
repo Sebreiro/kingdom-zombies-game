@@ -954,7 +954,7 @@ public sealed class CampaignDefinitionsTests
             long rejected = room.Host.RejectedPackets;
             room.Host.PendingPublication = true;
             room.Exchange(sender: 2, guest: guest);
-            (room.Host.RejectedPackets - rejected).ShouldBe(expected: early ? 0 : 4);
+            (room.Host.RejectedPackets - rejected).ShouldBe(expected: early ? 0 : 5);
             ShownStage(guest: guest).ShouldBe(expected: 1);
         }
 

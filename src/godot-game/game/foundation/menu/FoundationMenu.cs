@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Automation;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Multiplayer.Abstractions;
@@ -145,6 +146,13 @@ internal sealed class FoundationMenu
                 _root.GetNode<Label>(path: "Browser/Feedback").Text = "Receiving session state…";
             }
         }
+    }
+
+    /// <summary>Describes the LAN screen for the frame record, or gives null while it does not show.</summary>
+    internal BrowserObservation? Describe()
+    {
+        _gateway.RequireThread();
+        return _root.GetNode<Control>(path: "Browser").Visible ? _browserPane.Describe() : null;
     }
 
     internal void Attempt(string origin)

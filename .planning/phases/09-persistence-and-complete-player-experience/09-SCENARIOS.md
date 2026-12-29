@@ -127,17 +127,31 @@ The run group is `persistence.headless.lan`, the driver [persistence-headless-la
 
 Turned on by plan 09-12.
 
-- **Setup:** A second copy of the imported game in the run folder, with one counted hash of its content index changed. Guest 1 starts from this copy. The row uses the host and two guests.
-- **Actions:** The host starts a named run. Both guests read their list. Guest 1 joins by address, then guest 2 joins from the list.
-- **Expected:** Guest 1 sees the session with the reason for other content and a disabled Join session. Its join by address ends with the same reason, before it gets a survivor or a snapshot. Guest 2 sees the five facts of the session and joins.
+- **Setup:** A second copy of the imported game in the run folder, with the hash of `content/animation/bow.json` changed in its content index. A rule table would not do, because the host sends its own rules. An extra player `guest-5` starts from this copy and ends with the row, so no later row meets it. The host and `guest-1` use the normal game.
+- **Actions:**
+  1. Before a host runs, `guest-5` opens the list and presses Join address with an empty address, with spaces, with a word and with a port that does not exist.
+  2. The host starts a run whose name has 40 Chinese characters. `guest-5` chooses its row, then joins by address.
+  3. `guest-1` opens the list, chooses the row and presses Join session.
+- **Expected:**
+  - The empty list says what to do. Each wrong address has its text, the focus goes to the address, and no connection starts.
+  - `guest-5` sees the session with the reason for other content, and Join session is off. Its join by address ends with the same reason and host version 9. No record of it has a snapshot, a survivor or a world. The host has one player all the time and notes `admission-rejected:content`.
+  - `guest-1` sees run name, host, address, 1 of 4, progress and state. The long name shows whole. The join works.
+  - No record and no log line of both has a path of the host.
 
 ### 2. `persistence.headless.lan.host`
 
 Turned on by plan 09-12.
 
-- **Setup:** A named hosted run. Three guests join one after another, and a fifth player waits outside.
-- **Actions:** Read the player count in the list of a waiting player. The fifth player joins by address. Open the run menu of a guest, give a camp action from a guest, and save on the host while the guests walk.
-- **Expected:** The list counts 1 of 4, 3 of 4 and full. The fifth join is refused as full. The menu of a guest has no Save entry, and the save folder is unchanged until the host saves. The camp action is accepted. Host time grows on all peers during the save. The new save passes `addresses`.
+- **Setup:** A named hosted run. An extra player `guest-4` has the list open before the host starts. Three guests join one after another.
+- **Actions:**
+  1. `guest-4` reads the row with one, three and four players, and then joins by address.
+  2. `guest-1` goes through its run menu with Down. It sends `save`, `load` and `settings` as actions, each twice. Then it rings the bell of the main building.
+  3. The host saves with Save game while each guest holds a key to walk. Then the host leaves.
+- **Expected:**
+  - The list counts 1 of 4, 3 of 4 and 4 of 4. Only the last one is full, with Join session off. The join by address ends with the reason for a full session.
+  - The menu of a guest has Resume, Sound, Controls, Leave and Quit, and no Save. The host refuses all six crafted requests, and the bell rings after them. The hashes of the save folder are the same until the host saves.
+  - The save adds one file with the highest sequence. Host time grows on all four computers meanwhile, and each guest walks. The manual save and the exit save pass `addresses`.
+  - Each guest reads that the host ended the session. No record and no log line of the four other players has a path of the host.
 
 ### 3. `persistence.headless.lan.return`
 
@@ -175,8 +189,8 @@ The plan that turns a row on writes its measured seconds here. The allowance of 
 | exit | 41.2, 38.5, 38.7 | 60 |
 | settings | 31.2, 31.1, 31.0 | 60 |
 | killed | open | open |
-| lan.compatibility | open | open |
-| lan.host | open | open |
+| lan.compatibility | 8.9, 8.8, 9.4, 10.4 | 60 |
+| lan.host | 35.0, 16.0, 21.7, 17.6 | 60 |
 | lan.return | open | open |
 | lan.join | open | open |
 | lan.loss | open | open |

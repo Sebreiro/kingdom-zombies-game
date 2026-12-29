@@ -332,7 +332,10 @@ internal static class FoundationAutomation
         return null;
     }
 
-    /// <summary>Null when refused; else the allocated run-action sequence, or 0 for any workspace request.</summary>
+    /// <summary>
+    /// Null when refused; else the allocated run-action sequence, or 0 for any workspace request. The kinds save, load
+    /// and settings do not exist. A test sends them as a changed guest would, to see that the host refuses them.
+    /// </summary>
     private static long? SubmitSurvivors(FoundationCoordinator coordinator, string action, JsonElement request)
     {
         if (action is "survivors-workspace")
@@ -344,7 +347,7 @@ internal static class FoundationAutomation
 
         string? kind = request.GetProperty(propertyName: "kind").GetString();
         return kind is "select" or "browse" or "quick" or "place" or "merge" or "drop" or "assign" or "food" or "close"
-                or "respawn"
+                or "respawn" or "save" or "load" or "settings"
                 || kind is not null && FoundationCampProtocol.ActionKinds.Contains(item: kind,
                         equalityComparer: StringComparer.Ordinal)
                 ? coordinator.SubmitRunAction(kind: kind, request: request.GetProperty(propertyName: "request"))

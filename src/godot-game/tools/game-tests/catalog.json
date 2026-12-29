@@ -4686,7 +4686,6 @@
       "runGroup": "persistence.headless.lan",
       "order": 1,
       "owner": 9,
-      "status": "planned",
       "tier": 2,
       "title": "Refuse a guest with other content before it controls anything",
       "requirements": [
@@ -4732,7 +4731,6 @@
       "runGroup": "persistence.headless.lan",
       "order": 2,
       "owner": 9,
-      "status": "planned",
       "tier": 2,
       "title": "Let only the host save while the guests play on",
       "requirements": [

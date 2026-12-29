@@ -28,6 +28,10 @@ internal sealed class FoundationHostAdmission
         _ => "Unavailable",
     };
 
+    /// <summary>
+    /// Takes one message of a guest. What only a host may send is counted and dropped. A late confirmation or sign of
+    /// life is no fault of the guest.
+    /// </summary>
     internal void ReceiveHost(int sender, FoundationEnvelope envelope)
     {
         RetireReplacedConnection(sender: sender);
@@ -80,6 +84,11 @@ internal sealed class FoundationHostAdmission
         {
             peer.HeartbeatSequence = envelope.Sequence;
             peer.LastResponse = Link.Now();
+        }
+        else if (envelope.Kind is not ("ack" or "ping" or "cancel" or "end-ack"))
+        {
+            Link.RejectedPackets++;
+            Link.RecordEvent(value: "packet-rejected:host-only");
         }
     }
 

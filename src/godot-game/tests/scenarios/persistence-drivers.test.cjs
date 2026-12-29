@@ -19,6 +19,9 @@ const {listed, removed} = require('./persistence/list.cjs');
 const {fiveDawns} = require('./persistence/saves.cjs');
 const {waysOut} = require('./persistence/exit.cjs');
 const {firstWave, lockedForm, fourParts, silent, clockFits} = require('./persistence/settings.cjs');
+const {refused, open} = require('./persistence/compatibility.cjs');
+const {counted, onlyHostSaves} = require('./persistence/host.cjs');
+const {guestTexts, ownRow} = require('./persistence-lan.cjs');
 const lan = require('./persistence-headless-lan.cjs');
 const {again, gone, restart, lose, fill, savesOf} = session;
 
@@ -603,4 +606,108 @@ test('ClockFits_LengthsOfTheSave_PassAndThoseOfTheFileDoNot', () => {
   assert.equal(clockFits(sample), null);
   assert.equal(clockFits({...sample, dayMs: 300_000}), 'day 4 night and not 6 night');
   assert.equal(clockFits({...sample, clock: {Day: 4, Night: false}}), 'day 4 and not 4 night');
+});
+
+// Changes one copy of a good sample and judges it.
+const changed = (judge, good) => change => {
+  const sample = structuredClone(good);
+  change(sample);
+  return judge(sample);
+};
+
+test('Refused_OtherContent_PassesAndEachLeakIsNamed', () => {
+  const text = 'The host has different game content. Use the same game build as the host.';
+  const good = {row: {State: 'Content', texts: ['Case camp', 'Incompatible: other game content']},
+    screen: {Feedback: text, CanJoin: false}, end: {Reason: 'Content', HostProtocol: 9, HostRelease: '0.1.0'},
+    after: {Feedback: text, Focused: 'JoinAddress'}, frames: 100, got: 0, hosts: [1],
+    noted: ['admission-rejected:content']};
+  assert.equal(refused(good), null);
+  const bad = changed(refused, good);
+  assert.equal(bad(sample => { sample.row.State = 'Release'; }), 'the list says Release');
+  assert.equal(bad(sample => { sample.row.texts.pop(); }), 'the row reads Case camp');
+  assert.equal(bad(sample => { sample.screen.CanJoin = true; }), 'Join session works');
+  assert.equal(bad(sample => { sample.end.Reason = 'Release'; }), 'the join ended with Release of version 9');
+  assert.equal(bad(sample => { sample.end.HostProtocol = 8; }), 'the join ended with Content of version 8');
+  assert.equal(bad(sample => { sample.after.Feedback = 'Failed.'; }), 'after the join the player reads Failed.');
+  assert.equal(bad(sample => { sample.after.Focused = 'Cancel'; }), 'after the join the focus is on Cancel');
+  assert.equal(bad(sample => { sample.got = 1; }), '1 records of the guest have a part of the run');
+  assert.equal(bad(sample => { sample.frames = 0; }), 'no record of the guest was read');
+  assert.equal(bad(sample => { sample.hosts.push(2); }), 'the host had 2 players');
+  assert.equal(bad(sample => { sample.noted = ['admission-rejected:release']; }),
+    'the host did not note the part that differs');
+});
+
+test('Open_FiveFactsOfASession_PassAndEachOtherOneIsNamed', () => {
+  const good = {row: {Name: 'Case camp', Host: 'Host', Address: '10.0.0.2', Players: 1, Limit: 4, State: '',
+    texts: ['Case camp', 'Host · 10.0.0.2:4242', '1/4 players · In progress', 'Can join']},
+  screen: {CanJoin: true, Whole: true}, name: 'Case camp', host: 'Host'};
+  assert.equal(open(good), null);
+  const bad = changed(open, good);
+  assert.equal(bad(sample => { sample.row.State = 'Content'; }), 'the list says Content');
+  assert.equal(bad(sample => { sample.row.Name = 'Other'; }), 'the row names Other of Host');
+  assert.equal(bad(sample => { sample.row.Limit = 3; }), 'the row counts 1 of 3');
+  assert.equal(bad(sample => { sample.row.texts[1] = 'Host'; }), 'line 2 reads Host');
+  assert.equal(bad(sample => { sample.row.texts[2] = '1/4 players'; }), 'line 3 reads 1/4 players');
+  assert.equal(bad(sample => { sample.screen.Whole = false; }), 'a text of the list is cut');
+  assert.equal(bad(sample => { sample.screen.CanJoin = false; }), 'Join session is off');
+});
+
+test('Counted_OneThreeAndFour_PassAndEachWrongRowIsNamed', () => {
+  const look = (Players, State, last, CanJoin) => ({Players, Limit: 4, State, CanJoin,
+    texts: ['Case camp', Players + '/4 players · In progress', last]});
+  const good = {looks: [look(1, '', 'Can join', true), look(3, '', 'Can join', true), look(4, 'Full', 'Full', false)]};
+  assert.equal(counted(good), null);
+  const bad = changed(counted, good);
+  assert.equal(bad(sample => { sample.looks.splice(1, 1); }), 'the list counted 1,4');
+  assert.equal(bad(sample => { sample.looks[2].State = ''; }),
+    '4 players say open: Case camp | 4/4 players · In progress | Full');
+  assert.equal(bad(sample => { sample.looks[2].CanJoin = true; }), 'Join session is on with 4 players');
+  assert.equal(bad(sample => { sample.looks[0].CanJoin = false; }), 'Join session is off with 1 players');
+  assert.equal(bad(sample => { sample.looks[1].texts[1] = '2/4 players · In progress'; }),
+    'the row reads Case camp | 2/4 players · In progress | Can join');
+});
+
+test('OnlyHostSaves_OneNewFile_PassesAndEachOtherChangeIsNamed', () => {
+  const clock = (role, walked) => ({role, from: 1000, to: 1100, walked});
+  const good = {start: {'run/00000001-exit.kzsave': 'a'}, before: {'run/00000001-exit.kzsave': 'a'},
+    after: {'run/00000001-exit.kzsave': 'a', 'run/00000002-manual.kzsave': 'b'}, added: 'run/00000002-manual.kzsave',
+    entries: ['Resume', 'Sound', 'Controls', 'Leave', 'Quit'], refused: 6,
+    clocks: [clock('host', 0), clock('guest-1', 40), clock('guest-2', 40), clock('guest-3', 40)]};
+  assert.equal(onlyHostSaves(good), null);
+  const bad = changed(onlyHostSaves, good);
+  assert.equal(bad(sample => { sample.refused = 5; }), 'the host refused 5 crafted requests');
+  assert.equal(bad(sample => { sample.before['run/00000003-manual.kzsave'] = 'c'; }),
+    'the save folder changed before the host saved');
+  assert.equal(bad(sample => { sample.entries.splice(1, 0, 'Save'); }),
+    'the menu of a guest has Resume,Save,Sound,Controls,Leave,Quit');
+  assert.equal(bad(sample => { sample.after['run/00000001-exit.kzsave'] = 'z'; }),
+    'the save of the host changed run/00000001-exit.kzsave');
+  assert.equal(bad(sample => { sample.after['run/00000003-manual.kzsave'] = 'c'; }), 'the host added '
+    + 'run/00000002-manual.kzsave,run/00000003-manual.kzsave and not run/00000002-manual.kzsave');
+  assert.equal(bad(sample => { sample.clocks[2].to = 1000; }), 'the clock of guest-2 stood');
+  assert.equal(bad(sample => { sample.clocks[3].walked = 0; }), 'guest-3 did not walk');
+  assert.equal(bad(sample => { sample.clocks.pop(); }), 'there are 3 clocks');
+});
+
+test('GuestTexts_PathOfTheHost_IsFoundInARecordAndInTheLog', t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-persistence-drivers-'));
+  t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
+  const peer = {role: 'guest-1', directory};
+  const write = (record, log) => {
+    fs.writeFileSync(path.join(directory, 'frames.ndjson'), JSON.stringify(record) + '\n');
+    fs.writeFileSync(path.join(directory, 'console.log'),
+      'Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org\n\n' + log + '\n');
+    return guestTexts(peer, ['D:\\runs\\one\\host']);
+  };
+  assert.deepEqual(write({error: ''}, 'ready'), {count: 2, fault: null});
+  assert.match(write({error: 'D:\\runs\\one\\host\\saves'}, 'ready').fault, /^guest-1 frames\.ndjson line 1: /);
+  assert.match(write({error: ''}, 'ERROR: D:/runs/one/host/saves').fault, /^guest-1 console\.log line 2: /);
+});
+
+test('OwnRow_OtherSessionsInTheList_AreNotTheHost', () => {
+  const row = {discoveryRows: [{Port: 9}, {Port: 7}], persistence: {Sessions: [{Name: 'Other'}, {Name: 'Case camp'}],
+    Browser: {Rows: [['Other'], ['Case camp']]}}};
+  assert.deepEqual(ownRow(row, 7), {index: 1, Name: 'Case camp', texts: ['Case camp']});
+  assert.equal(ownRow(row, 8), null);
+  assert.equal(ownRow({discoveryRows: [], persistence: {Sessions: [], Browser: null}}, 7), null);
 });

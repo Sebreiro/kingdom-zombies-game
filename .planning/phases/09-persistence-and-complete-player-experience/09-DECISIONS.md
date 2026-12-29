@@ -504,3 +504,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** use the delivered limits; use the limits of the save; refuse the hosted start and name file and field
 - **Chosen:** refuse the hosted start. The specification forbids a silent replacement of a value. The save stays as it is, and the same run can start alone, because a run without a network does not read this file.
 - **Follow-up:** none
+
+## U-59: A test guest may send save, load and settings
+
+- **Step:** execute 09-12, task 4
+- **Kind:** test
+- **Question or problem:** the plan proves the refusal of crafted requests with a C# test, which has no save folder. The criterion asks for equal hashes of the save folder of the host around these requests. The input of the test games only sent known actions.
+- **Options:** let the row read the hashes without crafted requests; write a second network client in Node; let the input of the test games send the three names too
+- **Chosen:** the input sends `save`, `load` and `settings` too. It exists only in a game without a window that a test started, and not in an exported build. The host refuses them as it refuses every unknown action, so the row proves the way of a changed guest with real processes and real files.
+- **Follow-up:** none
