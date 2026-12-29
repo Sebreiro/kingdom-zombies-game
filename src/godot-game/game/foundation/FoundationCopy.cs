@@ -34,7 +34,7 @@ internal static class FoundationCopy
         }
         if (reason.StartsWith(value: "The host ended", comparisonType: StringComparison.Ordinal))
         {
-            return "The host ended the session. Choose Start, Host session or Join LAN to play again.";
+            return "The host ended the session.";
         }
 
         return reason;

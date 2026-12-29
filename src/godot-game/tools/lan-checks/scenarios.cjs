@@ -395,7 +395,7 @@ async function quitRestart(input,peer){
     const focused=control=>latest(peer)?.controls.some(row=>row.path==='Menu/'+control&&row.visible&&row.focused);
     await focus(input,peer);
     await r.until([peer],()=>focused('Start'),'restarted browser Start focus');
-    for(const control of ['Host','Join','Quit']){
+    for(const control of ['Host','Load','Join','Settings','Quit']){
       const drawFrame=latest(peer).drawFrame;
       await tap(input,peer,9);
       await r.until([peer],()=>latest(peer)?.drawFrame>drawFrame&&focused(control),'restarted browser '+control+' focus');

@@ -4283,7 +4283,11 @@ const fields = ['Primary', 'Secondary'];
 async function setKeys(state, peer, keys = null) {
   if (keys) state.changedKeys = peer;
   const menu = (predicate, label) => seen(state, peer, row => row.runMenu && predicate(row.runMenu), label);
-  await network.activate(peer, state, Date.now() + 5000, 'Menu/Controls');
+  await network.activate(peer, state, Date.now() + 5000, 'Menu/Settings');
+  await menu(({Page, Focused}) => Page === 'Settings' && Focused === 'Sound', 'the settings page');
+  await camp.helpers.tap(state, peer, DownKey);
+  await menu(({Focused}) => Focused === 'Controls', 'the way to the controls');
+  await camp.helpers.tap(state, peer, key.enter);
   await menu(({Page}) => Page === 'Controls', 'the controls page');
   const upTo = async (at, label) => {
     for (let step = 0; step < 20 && !at(newest(peer).runMenu); step++) {
@@ -4311,6 +4315,8 @@ async function setKeys(state, peer, keys = null) {
       && menuKeys.every(([action]) => Bindings[action][1] === null), 'the shipped buttons');
   }
   const {runMenu: {Bindings}} = newest(peer);
+  await camp.helpers.tap(state, peer, key.escape);
+  await menu(({Page, Focused}) => Page === 'Settings' && Focused === 'Controls', 'the settings again');
   await camp.helpers.tap(state, peer, key.escape);
   await menu(({Open}) => !Open, 'the start menu');
   if (!keys) state.changedKeys = null;

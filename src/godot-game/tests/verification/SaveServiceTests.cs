@@ -508,6 +508,7 @@ public sealed class SaveServiceTests
             Seen = 0,
             Name = bench.Run.Name,
             Address = RunAdvert.Reachable(all: addresses, port: 47778),
+            Profile = null,
         };
         string shown = RunMenuCopy.HostNote(facts: facts);
         bench.Settle();

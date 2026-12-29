@@ -20,6 +20,9 @@ internal sealed class MenuProfilePane
         _services = services;
     }
 
+    /// <summary>Gets whether a profile is chosen. Without one nothing can start.</summary>
+    internal bool Chosen => _services.Identity.Selected is not null;
+
     internal bool CommitName()
     {
         _gateway.RequireThread();

@@ -410,7 +410,8 @@ public sealed class OutcomeCardTests
 
             OutcomeView lost = OutcomeState.Of(frame: frame(arg: Lost(main: true, people: false)), copy: _english);
             (lost.Card, lost.Screen).ShouldBe(expected: (false, true), customMessage: role);
-            lost.Buttons.ShouldBe(expected: owner ? [OutcomeButton.NewRun, OutcomeButton.MainMenu]
+            lost.Buttons.ShouldBe(expected: owner
+                    ? [OutcomeButton.NewRun, OutcomeButton.LoadSave, OutcomeButton.MainMenu]
                     : [OutcomeButton.MainMenu], customMessage: role);
             lost.Note.ShouldBe(expected: role is "solo" ? null : owner
                     ? "Each choice ends this session for every player." : "Only the host can start a new run.",
@@ -465,6 +466,10 @@ public sealed class OutcomeCardTests
         guard.ShouldBe(expected: (1000, true, true));
         OutcomeState.Request(view: screen, button: OutcomeButton.NewRun, open: guard.open).ShouldBe(
                 expected: CampaignRequest.NewRun);
+        OutcomeState.Request(view: screen, button: OutcomeButton.LoadSave, open: guard.open).ShouldBe(
+                expected: CampaignRequest.LoadSave);
+        OutcomeState.Request(view: screen, button: OutcomeButton.LoadSave, open: false).ShouldBe(
+                expected: CampaignRequest.None);
         OutcomeState.Request(view: screen, button: OutcomeButton.MainMenu, open: guard.open).ShouldBe(
                 expected: CampaignRequest.MainMenu);
         OutcomeState.Request(view: screen, button: OutcomeButton.Continue, open: guard.open).ShouldBe(
@@ -497,6 +502,25 @@ public sealed class OutcomeCardTests
     }
 
     /// <summary>
+    /// The three buttons of an owner stand side by side with 168 px each. When one text needs more, all three stack at
+    /// the full width.
+    /// </summary>
+    [Fact]
+    public void Layout_DefeatWithThreeButtons_StandsInOneRow()
+    {
+        var beside = OutcomeLayout.Defeat(lines: [1, 1, 1, 1, 1, 1, 1], causes: 2, buttons: [104, 168, 120]);
+        beside.Frame.ShouldBe(expected: new InventoryModelRect(x: 344, y: 204, width: 592, height: 312));
+        beside.Buttons.ShouldBe(expected: [new InventoryModelRect(x: 24, y: 240, width: 168, height: 48),
+            new InventoryModelRect(x: 208, y: 240, width: 168, height: 48),
+            new InventoryModelRect(x: 392, y: 240, width: 168, height: 48)]);
+        var stacked = OutcomeLayout.Defeat(lines: [1, 1, 1, 1], causes: 1, buttons: [104, 168.5, 120]);
+        stacked.Buttons.ShouldBe(expected: [new InventoryModelRect(x: 24, y: 168, width: 544, height: 48),
+            new InventoryModelRect(x: 24, y: 232, width: 544, height: 48),
+            new InventoryModelRect(x: 24, y: 296, width: 544, height: 48)]);
+        OutcomeState.TextId(button: OutcomeButton.LoadSave).ShouldBe(expected: "outcome.load");
+    }
+
+    /// <summary>
     /// New run leaves in the frame of the request and starts nothing in it. It starts once, in the same mode, when the
     /// old session is closed, and never when the player began something else in between.
     /// </summary>
@@ -507,7 +531,8 @@ public sealed class OutcomeCardTests
         {
             int left = 0;
             List<bool> started = [];
-            var choice = new OutcomeChoice(leave: () => left++, start: started.Add);
+            var choice = new OutcomeChoice(leave: () => left++, start: started.Add,
+                    load: () => throw new InvalidOperationException(message: "the Load screen"));
             choice.Step(request: CampaignRequest.NewRun, hosting: hosting, closed: true, busy: true);
             (left, started.Count).ShouldBe(expected: (1, 0));
             for (int frame = 0; frame < 5; frame++)
@@ -531,6 +556,29 @@ public sealed class OutcomeCardTests
     }
 
     /// <summary>
+    /// Load save waits like New run until the old session is closed. Then the Load screen opens once, and never after
+    /// the player began something else.
+    /// </summary>
+    [Fact]
+    public void Request_LoadSave_OpensTheListAfterTheOldRunClosed()
+    {
+        (int left, int loaded) = (0, 0);
+        var choice = new OutcomeChoice(leave: () => left++, load: () => loaded++,
+                start: _ => throw new InvalidOperationException(message: "a new run"));
+        choice.Step(request: CampaignRequest.LoadSave, hosting: true, closed: true, busy: true);
+        (left, loaded, choice.Waits).ShouldBe(expected: (1, 0, true));
+        choice.Step(request: CampaignRequest.None, hosting: false, closed: false, busy: false);
+        (loaded, choice.Waits).ShouldBe(expected: (0, true));
+        choice.Step(request: CampaignRequest.None, hosting: false, closed: true, busy: false);
+        choice.Step(request: CampaignRequest.None, hosting: false, closed: true, busy: false);
+        (left, loaded, choice.Waits).ShouldBe(expected: (1, 1, false));
+        choice.Step(request: CampaignRequest.LoadSave, hosting: false, closed: true, busy: true);
+        choice.Step(request: CampaignRequest.None, hosting: false, closed: true, busy: true);
+        choice.Step(request: CampaignRequest.None, hosting: false, closed: true, busy: false);
+        (left, loaded, choice.Waits).ShouldBe(expected: (2, 1, false));
+    }
+
+    /// <summary>
     /// The place of New run on the defeat screen crosses a button of the start menu, and the start menu shows while the
     /// old session closes. So a second click would press that button and the new run would never start (U-94). Until
     /// the new run starts, the choice says that it waits, and the scene root lets no click and no key through.
@@ -538,12 +586,12 @@ public sealed class OutcomeCardTests
     [Fact]
     public void Request_NewRun_WaitsWithoutInput()
     {
-        var defeat = OutcomeLayout.Defeat(lines: [1, 1, 1, 1, 1, 1, 1], causes: 2, buttons: [104, 104]);
+        var defeat = OutcomeLayout.Defeat(lines: [1, 1, 1, 1], causes: 1, buttons: [104, 104, 104]);
         InventoryModelRect place = defeat.Buttons[index: 0];
         InventoryModelRect newRun = place with { X = place.X + defeat.Frame.X, Y = place.Y + defeat.Frame.Y };
-        MenuButton(name: "Join").Intersects(other: newRun).ShouldBeTrue();
+        MenuButton(name: "Settings").Intersects(other: newRun).ShouldBeTrue();
 
-        var choice = new OutcomeChoice(leave: () => { }, start: _ => { });
+        var choice = new OutcomeChoice(leave: () => { }, start: _ => { }, load: () => { });
         choice.Waits.ShouldBeFalse();
         choice.Step(request: CampaignRequest.NewRun, hosting: true, closed: true, busy: true);
         choice.Waits.ShouldBeTrue();
@@ -561,7 +609,7 @@ public sealed class OutcomeCardTests
     {
         int left = 0;
         int started = 0;
-        var choice = new OutcomeChoice(leave: () => left++, start: _ => started++);
+        var choice = new OutcomeChoice(leave: () => left++, start: _ => started++, load: () => started++);
         choice.Step(request: CampaignRequest.None, hosting: true, closed: true, busy: true);
         choice.Step(request: CampaignRequest.None, hosting: true, closed: true, busy: false);
         (left, started).ShouldBe(expected: (0, 0));
@@ -583,6 +631,7 @@ public sealed class OutcomeCardTests
         foreach (bool defeated in new[] { true, false })
         {
             OutcomeChoice.AsksFirst(request: CampaignRequest.NewRun, defeated: defeated).ShouldBeFalse();
+            OutcomeChoice.AsksFirst(request: CampaignRequest.LoadSave, defeated: defeated).ShouldBeFalse();
             OutcomeChoice.AsksFirst(request: CampaignRequest.None, defeated: defeated).ShouldBeFalse();
         }
     }
@@ -608,7 +657,7 @@ public sealed class OutcomeCardTests
     public void HostLeft_WithoutADefeat_KeepsTheDeliveredText()
     {
         OutcomeState.Farewell(reason: HostEnded, defeatDay: null, copy: null).ShouldBe(
-                expected: "The host ended the session. Choose Start, Host session or Join LAN to play again.");
+                expected: "The host ended the session.");
         foreach (string reason in new[] { "Connection lost.", "Join timed out.", "Full: no place.", "Something else" })
         {
             OutcomeState.Farewell(reason: reason, defeatDay: 7, copy: _english).ShouldBe(

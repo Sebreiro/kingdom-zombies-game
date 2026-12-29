@@ -6,9 +6,10 @@ test('the inherited keyboard procedure follows the actual native scene neighbors
   let current='Start',shift=false,observations=0;
   async function send(action,key){
     if(key==='Shift_L'){shift=action==='down';return;}
-    assert.equal(action,'tap');const property=key==='Tab'?(shift?'focus_previous':'focus_next'):key==='Down'?'focus_neighbor_bottom':'focus_neighbor_top';
+    assert.equal(action,'tap');const property=key==='Tab'?(shift?'focus_previous':'focus_next')
+      :'focus_neighbor_'+{Up:'top',Down:'bottom',Left:'left',Right:'right'}[key];
     const neighbor=nodes.get(current).match(new RegExp(property+' = NodePath\\("\\.\\./([^"/]+)"\\)'));assert.ok(neighbor,current+'/'+property);current=neighbor[1];
   }
   await require('../gameplay-checks/menu-navigation.cjs').check(send,async()=>{observations++;return {focusedControl:current};},(value,label)=>assert.ok(value,label));
-  assert.equal(current,'Start');assert.equal(shift,false);assert.equal(observations,26);
+  assert.equal(current,'Start');assert.equal(shift,false);assert.equal(observations,31);
 });

@@ -107,7 +107,7 @@ internal sealed class RunMenuPanel : IDisposable
             _overlay.MoveToFront();
         }
 
-        _title.Text = RunMenuCopy.Title(page: page, role: role);
+        _title.Text = RunMenuCopy.Title(page: page, role: role, copy: facts.Copy);
         WriteNote(model: model, page: page, role: role, sound: sound, facts: facts);
         _keys.Text = RunMenuCopy.Keys(page: page);
         foreach ((RunMenuPage group, Control rows) in _groups)
@@ -119,7 +119,7 @@ internal sealed class RunMenuPanel : IDisposable
         {
             _controlsPane.Show(page: model.Controls, card: _card);
         }
-        else if (page is RunMenuPage.Main)
+        else if (page is RunMenuPage.Main or RunMenuPage.Settings)
         {
             _mainPane.Show(model: model, role: role, facts: facts, card: _card, now: now);
         }
@@ -165,10 +165,17 @@ internal sealed class RunMenuPanel : IDisposable
     private readonly Dictionary<RunMenuEntry, Control> _controls = [];
     private readonly Dictionary<RunMenuEntry, (Panel focus, Label name, Label percent)> _rows = [];
 
-    /// <summary>Both confirmations use the same two controls.</summary>
+    /// <summary>
+    /// Both confirmations use the same two controls, and the settings page shows some buttons of the main page.
+    /// </summary>
     private static RunMenuPage Shared(RunMenuPage page)
     {
-        return page is RunMenuPage.Quit ? RunMenuPage.Leave : page;
+        return page switch
+        {
+            RunMenuPage.Quit => RunMenuPage.Leave,
+            RunMenuPage.Settings => RunMenuPage.Main,
+            _ => page,
+        };
     }
 
     /// <summary>Gets the control that has the focus of the model.</summary>
@@ -177,7 +184,8 @@ internal sealed class RunMenuPanel : IDisposable
         return model.Page switch
         {
             RunMenuPage.Controls => _controlsPane.Target(spot: model.Controls.Spot),
-            RunMenuPage.Main when _mainPane.Owns(entry: model.Focused) => _mainPane.Target(entry: model.Focused),
+            RunMenuPage.Main or RunMenuPage.Settings when _mainPane.Owns(entry: model.Focused) =>
+                _mainPane.Target(entry: model.Focused),
             _ => _controls[model.Focused],
         };
     }
@@ -198,7 +206,7 @@ internal sealed class RunMenuPanel : IDisposable
                     saveFailed: controls.Settings.SaveFailed, unset: unset),
             RunMenuPage.Sound when sound.SaveFailed => RunMenuCopy.SaveFailed,
             RunMenuPage.Main when role is RunMenuRole.Host => RunMenuCopy.HostNote(facts: facts),
-            _ => RunMenuCopy.Note(page: page, role: role),
+            _ => RunMenuCopy.Note(page: page, role: role, facts: facts),
         };
         int spacing = page is RunMenuPage.Main ? HostSpacing : TextSpacing;
         if (_note.GetThemeConstant(name: LineSpacing) != spacing)

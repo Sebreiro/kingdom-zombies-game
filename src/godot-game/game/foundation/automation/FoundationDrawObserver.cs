@@ -68,8 +68,8 @@ internal sealed class FoundationDrawObserver
     private Node2D? _world;
     private bool _crosshair;
     private string? _checkpoint;
-    private static readonly string[] _controlPaths = ["Menu/Start", "Menu/Host", "Menu/Join", "Menu/Quit",
-        "Menu/Sound", "Menu/Controls", "Menu/Profiles", "Menu/Name", "Menu/NewProfile", "Menu/Error",
+    private static readonly string[] _controlPaths = ["Menu/Start", "Menu/Host", "Menu/Load", "Menu/Join",
+        "Menu/Settings", "Menu/Quit", "Menu/Profiles", "Menu/Name", "Menu/NewProfile", "Menu/Error",
         "Browser/Refresh", "Browser/Address", "Browser/JoinAddress", "Browser/Footer/JoinSession",
         "Browser/Footer/Cancel", "Browser/Footer/Back", "Browser/Feedback", "Browser/Discovery", "Browser/Detail",
         "Browser/Summary", "Browser/Scroll", "Roster/Header", "Roster/Player1", "Roster/Player2", "Roster/Player3",

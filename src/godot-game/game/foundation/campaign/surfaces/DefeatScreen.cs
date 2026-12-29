@@ -91,6 +91,7 @@ internal sealed class DefeatScreen : IDisposable
 
     private const int Layer = 59;
     private const int TitleSize = 32;
+    private const int ButtonSize = 20;
 
     /// <summary>How much of the steel covers what lies below.</summary>
     private const float Opacity = 0.98f;
@@ -125,6 +126,11 @@ internal sealed class DefeatScreen : IDisposable
     {
         _context.Gateway.RequireThread();
         _rows.Fill(parent: screen, view: view, titleSize: TitleSize);
+        foreach (Button button in _rows.Buttons)
+        {
+            button.AddThemeFontSizeOverride(name: "font_size", fontSize: ButtonSize);
+        }
+
         ImmutableArray<int> lines = _rows.Wrap(width: OutcomeLayout.DefeatInner);
         var places = OutcomeLayout.Defeat(lines: lines, causes: view.Causes.Length, buttons: _rows.ButtonWidths);
         InventoryModelRect at = ViewPlaces.Middle(frame: places.Frame, view: _size);

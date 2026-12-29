@@ -11,7 +11,7 @@ namespace KingdomZombies.Foundation.Menu;
 /// Runs the in-run menu over the world and its panels. Escape opens it when no panel is open; the world keeps
 /// running (section 3.2) but takes no input, because the menu wraps the panels as one input workspace. It uses every
 /// key itself before the engine's controls see one, so the arrows, Tab, Enter and Escape always act on the model. The
-/// start menu opens its sound page or its controls page alone, and the victory card the leave question. A field of the
+/// start menu opens its settings page first, and the victory card the leave question. A field of the
 /// controls page that waits for its new button gets the next key or mouse button before anything else.
 /// </summary>
 internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
@@ -67,20 +67,15 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     }
 
     /// <summary>
-    /// Opens one page alone: the controls page, or the sound page, over the start menu, whose music the sound page
-    /// changes at once, and the leave question in a run, for a player who leaves from the victory card.
+    /// Opens the menu on another first page: the settings page over the start menu, or the leave question in a run, for
+    /// a player who leaves from the victory card.
     /// </summary>
     internal void OpenAlone(RunMenuPage page)
     {
         _gateway.RequireThread();
         if (page is RunMenuPage.Leave ? _coordinator()?.Ready == true : _coordinator() is null)
         {
-            Begin(show: page switch
-            {
-                RunMenuPage.Controls => _model.ShowControls,
-                RunMenuPage.Leave => _model.ShowLeave,
-                _ => _model.ShowSound,
-            });
+            Begin(show: page is RunMenuPage.Leave ? _model.ShowLeave : _model.ShowSettings);
         }
     }
 

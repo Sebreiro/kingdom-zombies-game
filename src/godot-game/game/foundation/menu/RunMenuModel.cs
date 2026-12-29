@@ -8,8 +8,8 @@ namespace KingdomZombies.Foundation.Menu;
 /// <summary>
 /// Decides the in-run menu without the engine: the open page, the focused entry, what each key and each click does,
 /// and when the volumes are saved. Saving the run changes neither the page nor the focus. Leaving and quitting always
-/// need a second, separate confirmation whose first focus is the harmless entry. The start menu shows the sound page or
-/// the controls page alone.
+/// need a second, separate confirmation whose first focus is the harmless entry. In the start menu
+/// the first page has only the ways to the sound and to the controls.
 /// </summary>
 internal sealed class RunMenuModel
 {
@@ -47,6 +47,7 @@ internal sealed class RunMenuModel
         {
             RunMenuPage.Main => [RunMenuEntry.Resume, RunMenuEntry.Save, RunMenuEntry.Sound, RunMenuEntry.Controls,
                 RunMenuEntry.Leave, RunMenuEntry.Quit],
+            RunMenuPage.Settings => [RunMenuEntry.Sound, RunMenuEntry.Controls, RunMenuEntry.Back],
             RunMenuPage.Sound => [RunMenuEntry.Master, RunMenuEntry.Effects, RunMenuEntry.Ambience,
                 RunMenuEntry.Music, RunMenuEntry.Mute, RunMenuEntry.Reset, RunMenuEntry.Back],
             RunMenuPage.Controls => [RunMenuEntry.Binding, RunMenuEntry.Reset, RunMenuEntry.Back],
@@ -83,32 +84,25 @@ internal sealed class RunMenuModel
     /// </summary>
     internal void Show(bool saves, long seen)
     {
-        _alone = false;
+        _first = RunMenuPage.Main;
         _saves = saves;
         Seen = seen;
         _refusedAt = null;
         Go(page: RunMenuPage.Main, focus: RunMenuEntry.Resume);
     }
 
-    /// <summary>Opens only the sound page, from the start menu; leaving the page closes the menu.</summary>
-    internal void ShowSound()
+    /// <summary>Opens the settings page from the start menu. Leaving it closes the menu.</summary>
+    internal void ShowSettings()
     {
-        _alone = true;
-        Go(page: RunMenuPage.Sound, focus: RunMenuEntry.Master);
+        _first = RunMenuPage.Settings;
+        Go(page: RunMenuPage.Settings, focus: RunMenuEntry.Sound);
     }
 
     /// <summary>Opens only the leave question, from the victory card; staying closes the menu.</summary>
     internal void ShowLeave()
     {
-        _alone = true;
+        _first = RunMenuPage.Leave;
         Go(page: RunMenuPage.Leave, focus: RunMenuEntry.Stay);
-    }
-
-    /// <summary>Opens only the controls page, from the start menu; leaving the page closes the menu.</summary>
-    internal void ShowControls()
-    {
-        _alone = true;
-        Go(page: RunMenuPage.Controls, focus: RunMenuEntry.Binding);
     }
 
     internal void Close()
@@ -251,7 +245,9 @@ internal sealed class RunMenuModel
     private const int RefusalTime = 3000;
     private readonly SoundSettings _sound;
     private RunMenuEntry _focused;
-    private bool _alone;
+
+    /// <summary>The page that opened with the menu. Leaving it closes the menu.</summary>
+    private RunMenuPage _first;
     private bool _saves;
 
     /// <summary>When the last press on Save was refused in this visit, or null.</summary>
@@ -296,27 +292,31 @@ internal sealed class RunMenuModel
     /// </summary>
     private void Return()
     {
-        switch (Page)
+        if (Page is RunMenuPage.Controls && Controls.Listening)
         {
-            case RunMenuPage.Sound when !_alone:
-                _sound.Save();
-                Go(page: RunMenuPage.Main, focus: RunMenuEntry.Sound);
-                break;
-            case RunMenuPage.Controls when Controls.Listening:
-                Controls.Cancel();
-                break;
-            case RunMenuPage.Controls when !_alone:
-                Go(page: RunMenuPage.Main, focus: RunMenuEntry.Controls);
-                break;
-            case RunMenuPage.Leave when !_alone:
-                Go(page: RunMenuPage.Main, focus: RunMenuEntry.Leave);
-                break;
-            case RunMenuPage.Quit:
-                Go(page: RunMenuPage.Main, focus: RunMenuEntry.Quit);
-                break;
-            default:
-                Close();
-                break;
+            Controls.Cancel();
+            return;
         }
+
+        RunMenuEntry? opener = Page switch
+        {
+            RunMenuPage.Sound => RunMenuEntry.Sound,
+            RunMenuPage.Controls => RunMenuEntry.Controls,
+            RunMenuPage.Leave => RunMenuEntry.Leave,
+            RunMenuPage.Quit => RunMenuEntry.Quit,
+            _ => null,
+        };
+        if (Page == _first || opener is not { } focus)
+        {
+            Close();
+            return;
+        }
+
+        if (Page is RunMenuPage.Sound)
+        {
+            _sound.Save();
+        }
+
+        Go(page: _first, focus: focus);
     }
 }

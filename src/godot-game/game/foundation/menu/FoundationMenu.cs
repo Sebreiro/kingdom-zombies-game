@@ -28,6 +28,9 @@ internal sealed class FoundationMenu
         _browserPane = new MenuBrowserPane(root: root, gateway: gateway, services: services, input: input);
     }
 
+    /// <summary>Gets the profile controls of the main menu.</summary>
+    internal MenuProfilePane Profile => _profilePane;
+
     internal string? RequestedAddress { get; private set; }
     internal string RequestedSessionId { get; private set; } = "";
 
@@ -205,10 +208,6 @@ internal sealed class FoundationMenu
         {
             Back();
         }
-        else
-        {
-            _back();
-        }
     }
 
     private readonly Control _root;
@@ -253,9 +252,7 @@ internal sealed class FoundationMenu
 
     private void Back()
     {
-        _gateway.RequireThread();
         _back();
-        _root.GetNode<Control>(path: "Menu/Join").GrabFocus();
     }
 
     private void Submit(string address, string expectedSessionId = "")

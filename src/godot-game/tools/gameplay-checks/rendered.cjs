@@ -367,7 +367,7 @@ async function tracer(context, scenario, session, logStart = session.log.length)
       return {...validateResources(context),contentIds:[ids.FixtureId,ids.GroundId,ids.BuildingId,ids.PlayerContentId],observations,images,intervals,pid:session.game.pid,width,height};
     }
     if (scenario === 'rendered.quit') {
-      for(const control of ['Host','Join','Quit']){
+      for(const control of ['Host','Load','Join','Settings','Quit']){
         await send('tap','Tab');requireTrue((await observe('quit-keyboard-'+control.toLowerCase())).focusedControl===control,'QUIT_KEYBOARD_FOCUS '+control);
       }
       await send('tap','space');

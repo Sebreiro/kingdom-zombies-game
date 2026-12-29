@@ -135,17 +135,20 @@ internal sealed record OutcomeLayout
     private const int ButtonHeight = 48;
     private const int ButtonGap = 16;
 
+    /// <summary>The width of each of three buttons in one row.</summary>
+    private const int ThirdWidth = 168;
+
     /// <summary>
-    /// Places the buttons side by side at half the width each. If one of them needs more, they stack at the full width.
-    /// With <paramref name="wide"/> a single button has the full width too.
+    /// Places two buttons side by side at half the width each, and three at their own fixed width. If one of them needs
+    /// more, they stack at the full width. With <paramref name="wide"/> a single button has the full width too.
     /// </summary>
     private static ImmutableArray<InventoryModelRect> Row(ImmutableArray<double> needs, int left, int top, int width,
             bool wide)
     {
-        int half = (width - ButtonGap) / 2;
-        bool beside = needs.All(predicate: need => need <= half) && !(wide && needs.Length == 1);
+        int share = needs.Length > 2 ? ThirdWidth : (width - ButtonGap) / 2;
+        bool beside = needs.All(predicate: need => need <= share) && !(wide && needs.Length == 1);
         return [.. needs.Select(selector: (_, index) => beside
-                ? new InventoryModelRect(x: left + (index * (half + ButtonGap)), y: top, width: half,
+                ? new InventoryModelRect(x: left + (index * (share + ButtonGap)), y: top, width: share,
                         height: ButtonHeight)
                 : new InventoryModelRect(x: left, y: top + (index * (ButtonHeight + ButtonGap)), width: width,
                         height: ButtonHeight))];

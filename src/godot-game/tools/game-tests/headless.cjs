@@ -106,8 +106,8 @@ function verifyBuses(row, label) {
   }
 }
 
-// The start menu's Sound button opens the sound page alone: its volumes act at once, and Escape saves them and goes back
-// to the button.
+// Settings of the start menu leads to the sound page: its volumes act at once, and Escape saves them and goes back to
+// the settings and then to the button.
 async function verifyStartSound(peer, subject, deadline, awaitRow) {
   const tap = async name => {
     await key(peer, subject, deadline, GODOT_KEYS[name], true);
@@ -115,9 +115,13 @@ async function verifyStartSound(peer, subject, deadline, awaitRow) {
   };
   const file = path.join(peer.profileRoot, 'preferences.json');
   const before = fs.readFileSync(file, 'utf8');
-  await activate(peer, subject, deadline, 'Menu/Sound');
+  const settings = async (focused, label, after = 0) => awaitRow(row => !row.ready && row.runMenu.Page === 'Settings'
+    && row.runMenu.Focused === focused && row.frame > after, label);
+  await activate(peer, subject, deadline, 'Menu/Settings');
+  await settings('Sound', 'the start menu opens the settings');
+  await tap('enter');
   const opened = await awaitRow(row => !row.ready && row.runMenu.Page === 'Sound' && row.runMenu.Focused === 'Master',
-    'the start menu opens the sound page');
+    'the settings open the sound page');
   assert.equal(opened.runMenu.Role, null, 'START_SOUND_HAS_NO_RUN');
   assert.equal(fs.readFileSync(file, 'utf8'), before, 'START_SOUND_KEEPS_THE_FILE');
   await tap('left');
@@ -125,17 +129,25 @@ async function verifyStartSound(peer, subject, deadline, awaitRow) {
     'Left lowers the volume in the start menu');
   verifyBuses(quieter, 'START_SOUND_VOLUME');
   await tap('escape');
+  await settings('Sound', 'Escape returns to the settings', quieter.frame);
+  await tap('escape');
   const closed = await awaitRow(row => !row.ready && !row.runMenu.Open && row.frame > quieter.frame,
     'Escape returns to the start menu');
   assert.equal(closed.snapshot, null, 'START_SOUND_STARTS_NO_RUN');
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).sound.masterPercent, 85, 'START_SOUND_SAVED');
-  // Enter with no control named reaches the focused one: the page gave the focus back to the button that opened it.
+  // Enter with no control named reaches the focused one: the card gave the focus back to the button that opened it.
   await tap('enter');
-  await awaitRow(row => row.runMenu.Page === 'Sound' && row.frame > closed.frame, 'the Sound button has the focus again');
+  const again = await settings('Sound', 'the Settings button has the focus again', closed.frame);
+  await tap('enter');
+  await awaitRow(row => row.runMenu.Page === 'Sound' && row.frame > again.frame, 'the sound page opens again');
   await tap('right');
   await awaitRow(row => row.runMenu.Master === 90, 'Right raises the volume again');
   await tap('up');
-  const last = await awaitRow(row => row.runMenu.Focused === 'Back', 'Up reaches Back');
+  const page = await awaitRow(row => row.runMenu.Page === 'Sound' && row.runMenu.Focused === 'Back', 'Up reaches Back');
+  await tap('enter');
+  await settings('Sound', 'Back returns to the settings', page.frame);
+  await tap('up');
+  const last = await settings('Back', 'Up reaches Back of the settings');
   await tap('enter');
   const back = await awaitRow(row => !row.ready && !row.runMenu.Open && row.frame > last.frame,
     'Back returns to the start menu');

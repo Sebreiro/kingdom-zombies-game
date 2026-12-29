@@ -12,11 +12,12 @@ internal static class RunMenuCopy
 {
     internal const string SaveFailed = "These volumes could not be saved. They stay in use until you close the game.";
 
-    internal static string Title(RunMenuPage page, RunMenuRole role)
+    internal static string Title(RunMenuPage page, RunMenuRole role, FoundationCampCopy copy)
     {
         return (page, role) switch
         {
             (RunMenuPage.Main, _) => "Menu",
+            (RunMenuPage.Settings, _) => copy.Text(id: "menu.settings.title"),
             (RunMenuPage.Sound, _) => "Sound",
             (RunMenuPage.Controls, _) => "Controls",
             (RunMenuPage.Quit, _) => "Quit the game?",
@@ -31,7 +32,7 @@ internal static class RunMenuCopy
     /// Gets the line under the title. The confirmations say what is lost: a solo or hosted run ends for good, and a
     /// guest only leaves the others, if the host can still be reached.
     /// </summary>
-    internal static string Note(RunMenuPage page, RunMenuRole role)
+    internal static string Note(RunMenuPage page, RunMenuRole role, RunMenuFacts facts)
     {
         string loss = role switch
         {
@@ -43,6 +44,8 @@ internal static class RunMenuCopy
         };
         return page switch
         {
+            RunMenuPage.Settings => facts.Copy.Format(id: "menu.settings.note", arguments:
+                    [CampCopyArgument.Label(name: "name", value: facts.Profile ?? "")]),
             RunMenuPage.Main => "The world keeps running while this menu is open.",
             RunMenuPage.Sound => "The volumes are saved on this computer.",
             RunMenuPage.Controls => ControlCopy.Idle,
@@ -122,7 +125,8 @@ internal static class RunMenuCopy
             RunMenuPage.Main => "Up / Down: choose. Enter: select. Esc: resume.",
             RunMenuPage.Sound => "Up / Down: choose. Left / Right: change. Esc: back.",
             RunMenuPage.Controls => "Arrows: choose. Enter: change. Delete: clear. Esc: back.",
-            RunMenuPage.Leave or RunMenuPage.Quit => "Up / Down: choose. Enter: select. Esc: back.",
+            RunMenuPage.Settings or RunMenuPage.Leave or RunMenuPage.Quit =>
+                "Up / Down: choose. Enter: select. Esc: back.",
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
         };
     }

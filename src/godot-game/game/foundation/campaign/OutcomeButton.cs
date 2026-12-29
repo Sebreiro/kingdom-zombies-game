@@ -6,4 +6,5 @@ internal enum OutcomeButton
     Continue,
     MainMenu,
     NewRun,
+    LoadSave,
 }

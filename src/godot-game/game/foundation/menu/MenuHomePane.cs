@@ -1,22 +1,45 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Menu;
 
 /// <summary>
-/// Owns the buttons of the main menu that lead out of it. What they do comes from the owner of the run.
+/// Owns the entries of the main menu that lead out of it, its texts and its message line. What the entries do comes
+/// from the owner of the run. The focus comes back to the entry that opened a screen.
 /// </summary>
 internal sealed class MenuHomePane
 {
     /// <summary>Each entry is the name of a button below Menu with what a press on it does.</summary>
-    internal MenuHomePane(Control root, MainThreadGateway gateway, ImmutableArray<(string name, Action use)> entries)
+    internal MenuHomePane(Control root, MainThreadGateway gateway, FoundationCampCopy copy, MenuProfilePane profile,
+            ImmutableArray<(string name, Action use)> entries)
     {
+        gateway.RequireThread();
         _root = root;
         _gateway = gateway;
-        _entries = entries;
+        _profile = profile;
+        _entries = [.. entries.Select(selector: entry => (entry.name, new Action(() => Use(name: entry.name,
+                use: entry.use))))];
+        foreach ((string name, string id) in _texts)
+        {
+            Control control = root.GetNode<Control>(path: "Menu/" + name);
+            string text = copy.Text(id: "menu.main." + id);
+            if (control is Button button)
+            {
+                button.Text = text;
+            }
+            else if (control is Label label)
+            {
+                label.Text = text;
+            }
+        }
+
+        StartLook.Fill(button: root.GetNode<Button>(path: "Menu/" + First), gateway: gateway);
     }
 
     internal void Attach()
@@ -40,26 +63,83 @@ internal sealed class MenuHomePane
         _attached.Clear();
     }
 
-    /// <summary>Shows the main menu with the focus on a new solo run.</summary>
-    internal void Show()
+    /// <summary>
+    /// Shows the main menu with the focus on the entry that opened the last screen, or on a new solo run after
+    /// <paramref name="played"/>.
+    /// </summary>
+    internal void Show(bool played)
     {
         _gateway.RequireThread();
+        _opener = played ? First : _opener;
         _root.GetNode<Control>(path: "Menu").Visible = true;
-        _root.GetNode<Button>(path: "Menu/Start").Disabled = false;
-        _root.GetNode<Button>(path: "Menu/Quit").Disabled = false;
-        _root.GetNode<Button>(path: "Menu/Start").GrabFocus();
+        Refresh();
+        Button opener = _root.GetNode<Button>(path: "Menu/" + _opener);
+        if (!opener.Disabled)
+        {
+            opener.GrabFocus();
+        }
     }
 
-    /// <summary>Shows a message below the entries.</summary>
+    /// <summary>
+    /// Lets the entries follow the chosen profile. Without one only Quit works, the message line asks for a profile and
+    /// the list of the profiles gets the focus.
+    /// </summary>
+    internal void Refresh()
+    {
+        _gateway.RequireThread();
+        if (!_root.GetNode<Control>(path: "Menu").Visible)
+        {
+            return;
+        }
+
+        bool chosen = _profile.Chosen;
+        foreach ((string name, _) in _entries)
+        {
+            _root.GetNode<Button>(path: "Menu/" + name).Disabled = !chosen && name is not "Quit";
+        }
+
+        if (chosen)
+        {
+            return;
+        }
+
+        if (_root.GetNode<Label>(path: "Menu/Error").Text.Length == 0)
+        {
+            Say(text: _profile.Summary());
+        }
+
+        if (_root.GetViewport().GuiGetFocusOwner() is null or Button { Disabled: true })
+        {
+            _root.GetNode<Control>(path: "Menu/Profiles").GrabFocus();
+        }
+    }
+
+    /// <summary>Shows a message below the entries. It goes with the next press of an entry.</summary>
     internal void Say(string text)
     {
         _gateway.RequireThread();
         _root.GetNode<Label>(path: "Menu/Error").Text = text;
-        _root.GetNode<Control>(path: "Menu/Error").Visible = true;
+        _root.GetNode<Control>(path: "Menu/Error").Visible = text.Length > 0;
     }
 
+    private const string First = "Start";
+    private static readonly (string name, string id)[] _texts =
+    [
+        ("Title", "title"), ("ProfileLabel", "profile"), ("NameLabel", "name"), ("NewProfile", "new-profile"),
+        ("Start", "new-solo"), ("Host", "new-hosted"), ("Load", "load"), ("Join", "join"), ("Settings", "settings"),
+        ("Quit", "quit"),
+    ];
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
+    private readonly MenuProfilePane _profile;
     private readonly ImmutableArray<(string name, Action use)> _entries;
     private readonly List<(string name, Action use)> _attached = [];
+    private string _opener = First;
+
+    private void Use(string name, Action use)
+    {
+        _opener = name;
+        Say(text: "");
+        use();
+    }
 }

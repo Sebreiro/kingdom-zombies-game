@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
@@ -7,8 +8,8 @@ using KingdomZombies.Proofs;
 namespace KingdomZombies.Foundation.Menu;
 
 /// <summary>
-/// Draws the main page inside the card of the menu: one button for each entry that the page can have, and under Save
-/// game what happened to the save. A button shows only while the model lists its entry. The buttons and the line lie in
+/// Draws the main page and the settings page inside the card of the menu: one button for each entry that they can have,
+/// and under Save game what happened to the save. A button shows only while the model lists its entry. They all lie in
 /// one scroll area, which moves only when the card would be too high and follows the focus. It decides nothing.
 /// </summary>
 internal sealed class RunMenuMainPane
@@ -29,7 +30,8 @@ internal sealed class RunMenuMainPane
         _scroll.AddChild(node: room);
         _rows = Rows(parent: room);
         _state = State();
-        foreach (RunMenuEntry entry in RunMenuModel.EntriesOf(page: RunMenuPage.Main))
+        foreach (RunMenuEntry entry in RunMenuModel.EntriesOf(page: RunMenuPage.Main).Union(
+                second: RunMenuModel.EntriesOf(page: RunMenuPage.Settings)))
         {
             AddButton(entry: entry);
         }

@@ -49,6 +49,7 @@ internal static class OutcomeState
         {
             OutcomeButton.MainMenu => CampaignRequest.MainMenu,
             OutcomeButton.NewRun => CampaignRequest.NewRun,
+            OutcomeButton.LoadSave => CampaignRequest.LoadSave,
             _ => CampaignRequest.None,
         };
     }
@@ -85,6 +86,7 @@ internal static class OutcomeState
         {
             OutcomeButton.Continue => "outcome.continue",
             OutcomeButton.NewRun => "outcome.new",
+            OutcomeButton.LoadSave => "outcome.load",
             _ => "outcome.main-menu",
         };
     }
@@ -92,7 +94,7 @@ internal static class OutcomeState
     /// <summary>How long the buttons of the defeat screen wait.</summary>
     private const long GuardTime = 500;
 
-    /// <summary>The screen names each true cause and an earlier victory. A guest cannot start a new run.</summary>
+    /// <summary>The screen names each true cause and an earlier victory. Only the owner of the run can go on.</summary>
     private static OutcomeView Defeat(OutcomeRow outcome, CampaignViewFrame frame, FoundationCampCopy copy)
     {
         (bool real, string name, string text)[] causes =
@@ -114,7 +116,8 @@ internal static class OutcomeState
                 .. causes.Select(selector: cause => copy.Text(id: cause.text)), .. earlier, .. next],
             Note = !frame.Lan ? null : copy.Text(id: frame.Hosting ? "campaign.defeat.host-note"
                     : "campaign.defeat.guest-note"),
-            Buttons = frame.Hosting ? [OutcomeButton.NewRun, OutcomeButton.MainMenu] : [OutcomeButton.MainMenu],
+            Buttons = frame.Hosting ? [OutcomeButton.NewRun, OutcomeButton.LoadSave, OutcomeButton.MainMenu]
+                    : [OutcomeButton.MainMenu],
             Day = outcome.DefeatDay,
             Causes = [.. causes.Select(selector: cause => cause.name)],
             EarlierVictoryDay = outcome.VictoryAt is null ? null : outcome.VictoryDay,

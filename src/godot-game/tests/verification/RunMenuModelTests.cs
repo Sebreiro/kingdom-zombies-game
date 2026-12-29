@@ -298,11 +298,11 @@ public sealed class RunMenuModelTests
     }
 
     /// <summary>
-    /// The start menu shows the sound page alone: Back and Escape close it, save the volumes and never show the pages
-    /// of a run; in a run the same page leads back to the first one.
+    /// The start menu shows the settings page. Its sound page saves the volumes, leads back there by Back and by Escape
+    /// and never shows the pages of a run; in a run the same page leads back to the first one.
     /// </summary>
     [Fact]
-    public void RunMenu_SoundPageAlone_ClosesInsteadOfGoingBack()
+    public void RunMenu_SoundFromTheSettings_GoesBackToThem()
     {
         string directory = System.IO.Path.Combine(path1: WorkspacePaths.Temp(purpose: "run-menu"),
                 path2: Guid.NewGuid().ToString(format: "N"));
@@ -313,13 +313,18 @@ public sealed class RunMenuModelTests
         foreach (RunMenuKey[] leave in new RunMenuKey[][] { [RunMenuKey.Escape], [RunMenuKey.Previous,
             RunMenuKey.Accept] })
         {
-            menu.ShowSound();
+            menu.ShowSettings();
+            (menu.Page, menu.Focused).ShouldBe(expected: (RunMenuPage.Settings, RunMenuEntry.Sound));
+            menu.Entries.ShouldBe(expected: [RunMenuEntry.Sound, RunMenuEntry.Controls, RunMenuEntry.Back]);
+            Press(menu: menu, keys: [RunMenuKey.Accept]).ShouldBe(expected: RunMenuAction.None);
             menu.Page.ShouldBe(expected: RunMenuPage.Sound);
             menu.Focused.ShouldBe(expected: RunMenuEntry.Master);
             Press(menu: menu, keys: [RunMenuKey.Lower]).ShouldBe(expected: RunMenuAction.None);
             Press(menu: menu, keys: leave).ShouldBe(expected: RunMenuAction.None);
-            menu.Open.ShouldBeFalse();
+            (menu.Page, menu.Focused).ShouldBe(expected: (RunMenuPage.Settings, RunMenuEntry.Sound));
             file.Read(defaults: _defaults).ShouldBe(expected: sound.Current);
+            Press(menu: menu, keys: leave).ShouldBe(expected: RunMenuAction.None);
+            menu.Open.ShouldBeFalse();
         }
 
         sound.Current.Master.ShouldBe(expected: 70);
@@ -367,7 +372,7 @@ public sealed class RunMenuModelTests
         [
             () => menu.Show(saves: true, seen: 0), () => Show(menu: menu, page: RunMenuPage.Sound),
             () => Show(menu: menu, page: RunMenuPage.Leave),
-            () => Show(menu: menu, page: RunMenuPage.Quit), menu.ShowSound, menu.ShowLeave,
+            () => Show(menu: menu, page: RunMenuPage.Quit), menu.ShowSettings, menu.ShowLeave,
         ];
         int percent = 10;
         foreach (Action open in pages)
@@ -412,8 +417,13 @@ public sealed class RunMenuModelTests
     [Fact]
     public void RunMenuCopy_EveryPageAndRole_SaysWhatIsLost()
     {
+        RunMenuFacts facts = Facts(report: new SaveReport(), name: null) with { Profile = "Ada" };
+        RunMenuCopy.Title(page: RunMenuPage.Settings, role: RunMenuRole.Guest, copy: _copy).ShouldBe(
+                expected: "Settings");
+        RunMenuCopy.Note(page: RunMenuPage.Settings, role: RunMenuRole.Guest, facts: facts).ShouldBe(
+                expected: "These settings belong to the profile \"Ada\".");
         string[] losses = [.. Enum.GetValues<RunMenuRole>().Select(selector: role => RunMenuCopy.Note(
-                page: RunMenuPage.Leave, role: role))];
+                page: RunMenuPage.Leave, role: role, facts: facts))];
         losses.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 4);
         losses[(int)RunMenuRole.Solo].ShouldContain(expected: "progress is lost");
         losses[(int)RunMenuRole.Host].ShouldContain(expected: "every player");
@@ -427,8 +437,8 @@ public sealed class RunMenuModelTests
         {
             foreach (RunMenuPage page in Enum.GetValues<RunMenuPage>())
             {
-                RunMenuCopy.Title(page: page, role: role).ShouldNotBeNullOrWhiteSpace();
-                RunMenuCopy.Note(page: page, role: role).ShouldNotBeNullOrWhiteSpace();
+                RunMenuCopy.Title(page: page, role: role, copy: _copy).ShouldNotBeNullOrWhiteSpace();
+                RunMenuCopy.Note(page: page, role: role, facts: facts).ShouldNotBeNullOrWhiteSpace();
                 RunMenuCopy.Keys(page: page).ShouldNotBeNullOrWhiteSpace();
                 string[] entries = [.. RunMenuModel.EntriesOf(page: page).Select(selector: entry =>
                         RunMenuCopy.Entry(entry: entry, page: page, role: role, muted: false, copy: _copy))];
@@ -444,7 +454,15 @@ public sealed class RunMenuModelTests
 
     private static RunMenuFacts Facts(SaveReport report, string? name)
     {
-        return new RunMenuFacts { Copy = _copy, Save = report, Seen = 0, Name = name, Address = null };
+        return new RunMenuFacts
+        {
+            Copy = _copy,
+            Save = report,
+            Seen = 0,
+            Name = name,
+            Address = null,
+            Profile = null,
+        };
     }
 
     private static bool Allowed(RunMenuModel menu)
@@ -473,7 +491,11 @@ public sealed class RunMenuModelTests
     private static void Show(RunMenuModel menu, RunMenuPage page)
     {
         menu.Show(saves: true, seen: 0);
-        if (page is not RunMenuPage.Main)
+        if (page is RunMenuPage.Settings)
+        {
+            menu.ShowSettings();
+        }
+        else if (page is not RunMenuPage.Main)
         {
             _ = menu.Activate(entry: Enum.Parse<RunMenuEntry>(value: page.ToString()), now: 0);
         }

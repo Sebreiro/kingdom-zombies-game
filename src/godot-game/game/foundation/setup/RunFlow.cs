@@ -36,18 +36,18 @@ internal sealed class RunFlow
         Join = new RunJoin(tools: tools, services: services, menu: Menu, busy: () => _coordinator is not null,
                 take: value => _coordinator = value);
         LoadList = new LoadScreen(tools: tools, saves: saves, load: Load, back: ReturnToMenu);
-        Home = new MenuHomePane(root: tools.Root, gateway: tools.Gateway, entries:
+        Home = new MenuHomePane(root: tools.Root, gateway: tools.Gateway, copy: tools.Scene.Copy, profile: Menu.Profile,
+                entries:
         [
             ("Start", () => NewRun(hosted: false)),
             ("Host", () => NewRun(hosted: true)),
             ("Load", OpenLoad),
             ("Join", Join.Browse),
-            ("Sound", tools.Scene.OpenSound),
-            ("Controls", tools.Scene.OpenControls),
+            ("Settings", tools.Scene.OpenSettings),
             ("Quit", () => Leave(target: ExitTarget.Quit)),
         ]);
         _stage = new RunStage(tools: tools, menu: Menu);
-        _choice = new OutcomeChoice(leave: ReturnToMenu, start: NewRun);
+        _choice = new OutcomeChoice(leave: ReturnToMenu, start: NewRun, load: OpenLoad);
     }
 
     /// <summary>Gets the present session, or null in the menus.</summary>
@@ -197,6 +197,7 @@ internal sealed class RunFlow
             Seen = _saves.Report.Number,
             Name = Current?.Name,
             Address = Current?.Hosted == true ? _address : null,
+            Profile = _services.Identity.Selected?.DisplayName,
         };
     }
 
@@ -253,6 +254,7 @@ internal sealed class RunFlow
     internal void ReturnToMenu()
     {
         _tools.Gateway.RequireThread();
+        bool played = _coordinator is not null;
         _tools.Scene.Reset();
         Current = null;
         LoadList.Visit.Close();
@@ -263,7 +265,7 @@ internal sealed class RunFlow
         _tools.Input.SetContext(gameplay: false);
         _tools.Runtime.Remainder = 0;
         _stage.Clear();
-        Home.Show();
+        Home.Show(played: played);
     }
 
     /// <summary>Moves the run on by the time of one frame, shows it and names a hosted one to the network.</summary>
@@ -288,6 +290,7 @@ internal sealed class RunFlow
         }
 
         LoadList.Show();
+        Home.Refresh();
         Advertise();
         _tools.Diagnostics.Persistence = Describe();
     }
@@ -333,8 +336,8 @@ internal sealed class RunFlow
     {
         ReturnToMenu();
         Home.Say(text: hosted
-                ? "Could not host a session. Check your network and try Host session again."
-                : "Could not start the scene. Try Start again.");
+                ? "Could not host a session. Check your network and try again."
+                : "Could not start the scene. Try again.");
         GD.Print(what: "Recoverable scene entry: " + error.Message);
     }
 

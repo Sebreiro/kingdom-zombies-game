@@ -129,14 +129,9 @@ internal sealed class RootScene : IDisposable
         return _runMenu.TryOpen();
     }
 
-    internal void OpenControls()
+    internal void OpenSettings()
     {
-        _runMenu.OpenAlone(page: RunMenuPage.Controls);
-    }
-
-    internal void OpenSound()
-    {
-        _runMenu.OpenAlone(page: RunMenuPage.Sound);
+        _runMenu.OpenAlone(page: RunMenuPage.Settings);
     }
 
     internal void ProjectCues(Control root, Node2D world, FoundationCoordinator coordinator,

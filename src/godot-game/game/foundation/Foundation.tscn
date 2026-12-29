@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://foundation/FoundationRoot.cs" id="1"]
 
@@ -21,14 +21,6 @@ expand_margin_left = 4.0
 expand_margin_top = 4.0
 expand_margin_right = 4.0
 expand_margin_bottom = 4.0
-
-[sub_resource type="StyleBoxFlat" id="Start"]
-bg_color = Color(0.208, 0.263, 0.247, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.941, 0.769, 0.416, 1)
 
 [sub_resource type="StyleBoxFlat" id="Hover"]
 bg_color = Color(0.267, 0.333, 0.31, 1)
@@ -64,6 +56,7 @@ content_margin_bottom = 4.0
 [sub_resource type="Theme" id="Theme"]
 default_font_size = 24
 Button/colors/font_color = Color(0.957, 0.949, 0.91, 1)
+Button/colors/font_disabled_color = Color(0.722, 0.741, 0.698, 1)
 Button/styles/normal = SubResource("Button")
 Button/styles/focus = SubResource("Focus")
 Button/styles/hover = SubResource("Hover")
@@ -118,153 +111,127 @@ offset_top = 0.0
 offset_right = 640.0
 offset_bottom = 48.0
 theme_override_font_sizes/font_size = 32
-text = "KingdomZombies"
 horizontal_alignment = 1
-
-[node name="TitleGap" type="Control" parent="Menu"]
-offset_left = 0.0
-offset_top = 48.0
-offset_right = 640.0
-offset_bottom = 80.0
-mouse_filter = 2
 
 [node name="ProfileLabel" type="Label" parent="Menu"]
 offset_left = 0.0
-offset_top = 80.0
+offset_top = 56.0
 offset_right = 640.0
-offset_bottom = 104.0
+offset_bottom = 80.0
 theme_override_font_sizes/font_size = 16
-text = "Local profile"
 
 [node name="Profiles" type="OptionButton" parent="Menu"]
 focus_next = NodePath("../Name")
-focus_previous = NodePath("../Controls")
+focus_previous = NodePath("../Quit")
 offset_left = 0.0
-offset_top = 112.0
+offset_top = 80.0
 offset_right = 640.0
-offset_bottom = 160.0
+offset_bottom = 128.0
 fit_to_longest_item = false
 clip_text = true
 
 [node name="NameLabel" type="Label" parent="Menu"]
 offset_left = 0.0
-offset_top = 168.0
+offset_top = 136.0
 offset_right = 640.0
-offset_bottom = 192.0
+offset_bottom = 160.0
 theme_override_font_sizes/font_size = 16
-text = "Display name"
 
 [node name="Name" type="LineEdit" parent="Menu"]
 focus_next = NodePath("../NewProfile")
 focus_previous = NodePath("../Profiles")
 offset_left = 0.0
-offset_top = 200.0
+offset_top = 160.0
 offset_right = 480.0
-offset_bottom = 248.0
+offset_bottom = 208.0
 keep_editing_on_text_submit = true
 
 [node name="NewProfile" type="Button" parent="Menu"]
 focus_next = NodePath("../Start")
 focus_previous = NodePath("../Name")
 offset_left = 496.0
-offset_top = 200.0
+offset_top = 160.0
 offset_right = 640.0
-offset_bottom = 248.0
-size_flags_horizontal = 8
-text = "New profile"
-
-[node name="ActionGap" type="Control" parent="Menu"]
-offset_left = 0.0
-offset_top = 248.0
-offset_right = 640.0
-offset_bottom = 264.0
-mouse_filter = 2
+offset_bottom = 208.0
+theme_override_font_sizes/font_size = 20
 
 [node name="Start" type="Button" parent="Menu"]
-offset_left = 200.0
-offset_top = 280.0
-offset_right = 440.0
-offset_bottom = 328.0
-size_flags_horizontal = 4
-text = "Start"
-theme_override_styles/normal = SubResource("Start")
-focus_neighbor_top = NodePath("../Quit")
-focus_neighbor_bottom = NodePath("../Host")
+focus_neighbor_top = NodePath("../Settings")
+focus_neighbor_bottom = NodePath("../Load")
+focus_neighbor_left = NodePath("../Host")
+focus_neighbor_right = NodePath("../Host")
 focus_next = NodePath("../Host")
 focus_previous = NodePath("../NewProfile")
+offset_left = 0.0
+offset_top = 240.0
+offset_right = 312.0
+offset_bottom = 288.0
 
 [node name="Host" type="Button" parent="Menu"]
-focus_neighbor_top = NodePath("../Start")
+focus_neighbor_top = NodePath("../Quit")
 focus_neighbor_bottom = NodePath("../Join")
-focus_next = NodePath("../Join")
+focus_neighbor_left = NodePath("../Start")
+focus_neighbor_right = NodePath("../Start")
+focus_next = NodePath("../Load")
 focus_previous = NodePath("../Start")
-offset_left = 200.0
-offset_top = 344.0
-offset_right = 440.0
-offset_bottom = 392.0
-size_flags_horizontal = 4
-text = "Host session"
+offset_left = 328.0
+offset_top = 240.0
+offset_right = 640.0
+offset_bottom = 288.0
 
 [node name="Load" type="Button" parent="Menu"]
-offset_left = 456.0
-offset_top = 344.0
-offset_right = 640.0
-offset_bottom = 392.0
-text = "Load game"
+focus_neighbor_top = NodePath("../Start")
+focus_neighbor_bottom = NodePath("../Settings")
+focus_neighbor_left = NodePath("../Join")
+focus_neighbor_right = NodePath("../Join")
+focus_next = NodePath("../Join")
+focus_previous = NodePath("../Host")
+offset_left = 0.0
+offset_top = 304.0
+offset_right = 312.0
+offset_bottom = 352.0
 
 [node name="Join" type="Button" parent="Menu"]
 focus_neighbor_top = NodePath("../Host")
 focus_neighbor_bottom = NodePath("../Quit")
+focus_neighbor_left = NodePath("../Load")
+focus_neighbor_right = NodePath("../Load")
+focus_next = NodePath("../Settings")
+focus_previous = NodePath("../Load")
+offset_left = 328.0
+offset_top = 304.0
+offset_right = 640.0
+offset_bottom = 352.0
+
+[node name="Settings" type="Button" parent="Menu"]
+focus_neighbor_top = NodePath("../Load")
+focus_neighbor_bottom = NodePath("../Start")
+focus_neighbor_left = NodePath("../Quit")
+focus_neighbor_right = NodePath("../Quit")
 focus_next = NodePath("../Quit")
-focus_previous = NodePath("../Host")
-offset_left = 200.0
-offset_top = 408.0
-offset_right = 440.0
-offset_bottom = 456.0
-size_flags_horizontal = 4
-text = "Join LAN"
+focus_previous = NodePath("../Join")
+offset_left = 0.0
+offset_top = 368.0
+offset_right = 312.0
+offset_bottom = 416.0
 
 [node name="Quit" type="Button" parent="Menu"]
 focus_neighbor_top = NodePath("../Join")
-focus_neighbor_bottom = NodePath("../Sound")
-focus_previous = NodePath("../Join")
-offset_left = 200.0
-offset_top = 472.0
-offset_right = 440.0
-offset_bottom = 520.0
-size_flags_horizontal = 4
-text = "Quit"
-focus_next = NodePath("../Sound")
-
-[node name="Sound" type="Button" parent="Menu"]
-focus_neighbor_top = NodePath("../Quit")
-focus_neighbor_right = NodePath("../Controls")
-focus_previous = NodePath("../Quit")
-offset_left = 72.0
-offset_top = 536.0
-offset_right = 312.0
-offset_bottom = 584.0
-size_flags_horizontal = 4
-text = "Sound"
-focus_next = NodePath("../Controls")
-
-[node name="Controls" type="Button" parent="Menu"]
-focus_neighbor_left = NodePath("../Sound")
-focus_neighbor_top = NodePath("../Quit")
-focus_previous = NodePath("../Sound")
-offset_left = 328.0
-offset_top = 536.0
-offset_right = 568.0
-offset_bottom = 584.0
-size_flags_horizontal = 4
-text = "Controls"
+focus_neighbor_bottom = NodePath("../Host")
+focus_neighbor_left = NodePath("../Settings")
+focus_neighbor_right = NodePath("../Settings")
 focus_next = NodePath("../Profiles")
+focus_previous = NodePath("../Settings")
+offset_left = 328.0
+offset_top = 368.0
+offset_right = 640.0
+offset_bottom = 416.0
 
 [node name="Error" type="Label" parent="Menu"]
 offset_left = 0.0
-offset_top = 592.0
+offset_top = 584.0
 offset_right = 640.0
-offset_bottom = 664.0
+offset_bottom = 672.0
 theme_override_font_sizes/font_size = 16
 text = ""
 horizontal_alignment = 1

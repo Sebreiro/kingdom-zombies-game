@@ -4,6 +4,9 @@ namespace KingdomZombies.Foundation.Menu;
 internal enum RunMenuPage
 {
     Main,
+
+    /// <summary>The way to the sound and to the controls from the start menu.</summary>
+    Settings,
     Sound,
     Controls,
     Leave,

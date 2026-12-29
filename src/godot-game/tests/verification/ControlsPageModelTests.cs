@@ -124,20 +124,23 @@ public sealed class ControlsPageModelTests
         menu.Focused.ShouldBe(expected: RunMenuEntry.Reset);
     }
 
-    /// <summary>From the start menu the page stands alone: Back and Escape close the menu.</summary>
+    /// <summary>From the settings of the start menu Back and Escape lead back to them, and then out.</summary>
     [Fact]
-    public void ControlsPage_Alone_ClosesInsteadOfGoingBack()
+    public void ControlsPage_FromTheSettings_GoesBackToThem()
     {
         RunMenuModel menu = Menu();
         foreach (RunMenuKey[] leave in new RunMenuKey[][] { [RunMenuKey.Escape], [RunMenuKey.Previous,
             RunMenuKey.Accept] })
         {
-            menu.ShowControls();
+            menu.ShowSettings();
+            Press(menu: menu, keys: [RunMenuKey.Next, RunMenuKey.Accept]);
             menu.Page.ShouldBe(expected: RunMenuPage.Controls);
             menu.Controls.Spot.Name.ShouldBe(expected: "MoveLeftPrimary");
             Press(menu: menu, keys: [RunMenuKey.Accept, RunMenuKey.Escape]);
             menu.Open.ShouldBeTrue();
             Press(menu: menu, keys: leave);
+            (menu.Page, menu.Focused).ShouldBe(expected: (RunMenuPage.Settings, RunMenuEntry.Controls));
+            Press(menu: menu, keys: [RunMenuKey.Escape]);
             menu.Open.ShouldBeFalse();
         }
     }

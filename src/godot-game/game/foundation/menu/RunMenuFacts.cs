@@ -20,4 +20,7 @@ internal sealed record RunMenuFacts
 
     /// <summary>Gets the addresses at which other players reach this host, or null when nobody can join here.</summary>
     internal required string? Address { get; init; }
+
+    /// <summary>Gets the name of the active profile, or null when there is none.</summary>
+    internal required string? Profile { get; init; }
 }
