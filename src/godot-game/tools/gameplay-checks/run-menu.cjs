@@ -16,11 +16,15 @@ const ACTIONS = ['MoveLeft', 'MoveRight', 'Sprint', 'Jump', 'Attack', 'Interact'
   'Split', 'Food1', 'Food2', 'Food3', 'Food4', 'Map'];
 /** The names of the menu's controls, which an observation reports as the focused control. */
 const CONTROLS = Object.freeze(['Resume', 'Save', 'Sound', 'Controls', 'Leave', 'Quit', 'Master', 'Effects', 'Ambience',
-  'Music', 'Mute', 'Reset', 'Back', 'Stay', 'Confirm', ...ACTIONS.flatMap(action => [action + 'Primary', action + 'Secondary'])]);
+  'Music', 'Mute', 'Reset', 'Back', 'Stay', 'Confirm', 'Retry', 'ReturnToPlay', 'LeaveUnsaved',
+  ...ACTIONS.flatMap(action => [action + 'Primary', action + 'Secondary'])]);
 
 const shows = (page, focused) => menu => menu?.Open === true && menu.Page === page && menu.Focused === focused;
 
-/** Each key and the menu state it must reach. The confirmation starts on its harmless entry. */
+/**
+ * Each key and the menu state it must reach. The confirmation starts on its harmless entry. The menu closes only after
+ * the exit save of an own run.
+ */
 const LEAVE_STEPS = Object.freeze([
   {key: 'escape', state: 'Main/Resume', reached: shows('Main', 'Resume')},
   {key: 'up', state: 'Main/Quit', reached: shows('Main', 'Quit')},

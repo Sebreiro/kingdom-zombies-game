@@ -2387,3 +2387,18 @@ test('PackagedProbe_SettingsOfTheRun_StartInTheSameFrame', () => {
   assert.match(between, /if settings_start and settings_start\.is_visible_in_tree\(\):/);
   assert.doesNotMatch(between, /await|timer/);
 });
+
+// A build without debug code saves on the way out and loads that save. The probe looks at the folder only after the
+// menu shows, because the save ends before it.
+test('PackagedProbe_Leave_WaitsForTheMenuAndLoadsTheExitSave', () => {
+  const {gameplayProbe, exitSaves} = require('./survivors-packaged.cjs').helpers;
+  const leave = gameplayProbe.slice(gameplayProbe.indexOf('func leave_run('), gameplayProbe.indexOf('func load_run('));
+  assert(leave.includes('[' + runMenu.LEAVE_STEPS.map(step => 'KEY_' + step.key.toUpperCase()).join(', ') + ']'));
+  assert(leave.indexOf('shows(scene, "Menu"), 5_000') < leave.indexOf('var saves := exit_saves()'));
+  assert.match(leave, /return saves\.size\(\) == 1/);
+  const steps = gameplayProbe.slice(gameplayProbe.indexOf('func run_probe('));
+  const order = [...steps.matchAll(/await (leave_run|load_run)\(scene\)/g)].map(([, name]) => name);
+  assert.deepEqual(order, ['leave_run', 'load_run', 'leave_run']);
+  assert(!steps.includes('KEY_ESCAPE'), 'only leave_run leaves');
+  assert.deepEqual(exitSaves('x\r\nPACKAGED_EXIT_SAVES ["a"]\nPACKAGED_EXIT_SAVES []\n'), [['a'], []]);
+});

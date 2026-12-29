@@ -958,6 +958,6 @@ module.exports = {open, reset, close: state => close(state), endFiles, cases: tr
   'survivors.headless.bow-draw': bowDraw,
   'survivors.headless.lan-privacy': lanPrivacy,
 }), helpers: {endFiles, open, close, ended, key, current, actor, own, nearby, external, item, wait, observe, launch, seed,
-  enter, evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, soundsStarted, profileNames, runConfig,
-  receipt, receiptsAfter, contiguous, recordsAfter, framesAfter, begin, tracked}};
+  enter, join, evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, soundsStarted,
+  profileNames, runConfig, receipt, receiptsAfter, contiguous, recordsAfter, framesAfter, begin, tracked}};
 

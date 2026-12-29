@@ -3,7 +3,6 @@
 // Save, leave, load and go on, alone and as a host, and a battle that goes on from its saved moment.
 
 const assert = require('node:assert/strict');
-const dgram = require('node:dgram');
 const path = require('node:path');
 const network = require('../../../tools/lan-checks/network.cjs');
 const {helpers: native} = require('../survivors-headless.cjs');
@@ -88,21 +87,6 @@ function sameBattle({saved, went, came, wounded, span}) {
   return difference(went, came, '');
 }
 
-// Whether a program holds a port. The game listens on both kinds of addresses, and Windows tells that only to a socket
-// that wants both too. A PC without the newer kind is asked for the older one.
-const bound = (type, address, port) => new Promise(resolve => {
-  const socket = dgram.createSocket(type);
-  socket.once('error', error => resolve(error.code));
-  socket.bind({port, address, exclusive: true}, () => socket.close(() => resolve('free')));
-});
-
-async function portTaken(port) {
-  let answer = await bound('udp6', '::', port);
-  if (answer !== 'free' && answer !== 'EADDRINUSE') answer = await bound('udp4', '0.0.0.0', port);
-  assert(answer === 'free' || answer === 'EADDRINUSE', 'PORT_PROBE ' + answer);
-  return answer === 'EADDRINUSE';
-}
-
 const playOn = async (state, peer) => {
   const from = elapsedOf(session.newest(peer));
   return session.seen(state, peer, row => elapsedOf(row) >= from + PlayMs, 'three seconds of play');
@@ -119,7 +103,7 @@ async function loadChecked(state, peer, save, hosted) {
   assert.deepEqual({Row: Load.Row, Run: Load.Run}, {Row, Run}, 'the rows of save ' + save.sequence);
   const first = await session.load(state, peer, save, {hosted});
   assert.equal(resumed({save, first}), null, 'the first record of the loaded world');
-  assert.deepEqual([await session.roleOf(state, peer), await portTaken(state.port)],
+  assert.deepEqual([await session.roleOf(state, peer), await session.portTaken(state.port)],
     hosted ? ['Host', true] : ['Solo', false], 'the role and the port of the loaded run');
   return {first, Row, Run};
 }

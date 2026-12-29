@@ -4,6 +4,7 @@
 // start of one process in the middle of a row. Importing this file starts no process.
 
 const assert = require('node:assert/strict');
+const dgram = require('node:dgram');
 const fs = require('node:fs');
 const path = require('node:path');
 const network = require('../../tools/lan-checks/network.cjs');
@@ -50,30 +51,45 @@ async function again(state, role) {
   return peer;
 }
 
+/** Waits until a process that was asked to end has ended with code 0, and takes it out of the running ones. */
+async function gone(state, peer, exitMs = 10_000) {
+  const deadline = Date.now() + exitMs;
+  while (!peer.exit && Date.now() < deadline) await delay(25);
+  assert(peer.exit, 'RESTART_EXIT ' + peer.role + ' did not end within ' + exitMs + ' ms');
+  assert.equal(peer.exit.code, 0, 'RESTART_EXIT ' + peer.role + ' ' + JSON.stringify(peer.exit));
+  await network.cleanup(peer);
+  retire(state, peer);
+}
+
 /** Leaves an open run, ends the process of a role with an ordinary Quit and starts it again. `quit` presses the button. */
 async function restart(state, role, exitMs = 10_000, quit = network.stop) {
   const peer = state.peers.find(entry => entry.role === role);
   assert(peer, role + ' does not run');
   await native.endRun(state, peer);
   await quit(peer, state, Date.now() + 7000);
-  const deadline = Date.now() + exitMs;
-  while (!peer.exit && Date.now() < deadline) await delay(25);
-  assert(peer.exit, 'RESTART_EXIT ' + role + ' did not end within ' + exitMs + ' ms');
-  assert.equal(peer.exit.code, 0, 'RESTART_EXIT ' + role + ' ' + JSON.stringify(peer.exit));
-  await network.cleanup(peer);
-  retire(state, peer);
+  await gone(state, peer, exitMs);
   return again(state, role);
 }
 
-/** Presses Quit of the main menu with the mouse. The process ends inside the press, so nobody waits for its answer. */
+// The last request to a process. It can end inside that request, so nobody waits for its answer.
+function lastInput(peer, state, request) {
+  terminal.requestQuit(peer);
+  const file = path.join(peer.directory, 'input.request');
+  fs.writeFileSync(file + '.tmp', JSON.stringify({nonce: state.nonce, sequence: ++peer.sequence, ...request}));
+  fs.renameSync(file + '.tmp', file);
+}
+
+/** Presses Quit of the main menu with the mouse. */
 async function quitByMouse(peer, state, deadline) {
   const click = {action: 'click-control', control: 'Menu/Quit'};
   await network.input(peer, state, deadline, {...click, pressed: true});
-  terminal.requestQuit(peer);
-  const file = path.join(peer.directory, 'input.request');
-  fs.writeFileSync(file + '.tmp', JSON.stringify({nonce: state.nonce, sequence: ++peer.sequence, ...click,
-    pressed: false}));
-  fs.renameSync(file + '.tmp', file);
+  lastInput(peer, state, {...click, pressed: false});
+}
+
+/** Closes the window of a game, as a player does with its cross, and waits until the process has ended by itself. */
+async function closeWindow(state, peer) {
+  lastInput(peer, state, {action: 'close-window'});
+  await gone(state, peer);
 }
 
 /**
@@ -163,5 +179,20 @@ async function load(state, peer, save, {hosted = false} = {}) {
   return first;
 }
 
-module.exports = {newest, again, restart, quitByMouse, lose, fill, savesOf, seen, press, saveGame, holdTime,
-  roleOf, openLoad, select, load};
+// Whether a program holds a port. The game listens on both kinds of addresses, and Windows tells that only to a socket
+// that wants both too. A PC without the newer kind is asked for the older one.
+const bound = (type, address, port) => new Promise(resolve => {
+  const socket = dgram.createSocket(type);
+  socket.once('error', error => resolve(error.code));
+  socket.bind({port, address, exclusive: true}, () => socket.close(() => resolve('free')));
+});
+
+async function portTaken(port) {
+  let answer = await bound('udp6', '::', port);
+  if (answer !== 'free' && answer !== 'EADDRINUSE') answer = await bound('udp4', '0.0.0.0', port);
+  assert(answer === 'free' || answer === 'EADDRINUSE', 'PORT_PROBE ' + answer);
+  return answer === 'EADDRINUSE';
+}
+
+module.exports = {newest, again, gone, restart, quitByMouse, closeWindow, lose, fill, savesOf, seen, press, keys,
+  saveGame, holdTime, roleOf, openLoad, select, load, portTaken};

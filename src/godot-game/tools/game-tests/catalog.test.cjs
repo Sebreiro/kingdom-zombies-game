@@ -812,7 +812,7 @@ const persistenceContract = {
   battle: [1, ['SAVE-01', 'SAVE-03'], ['A-41'], ['solo']],
   list: [2, ['SAVE-02', 'SAVE-04', 'SAVE-07', 'SAVE-08', 'DATA-04', 'UX-04'], ['A-44'], ['solo']],
   saves: [3, ['SAVE-01', 'SAVE-02', 'WORLD-04'], ['A-30'], ['solo']],
-  exit: [4, ['SAVE-01', 'SAVE-05'], ['A-40'], ['solo']],
+  exit: [4, ['SAVE-01', 'SAVE-05'], ['A-40'], ['solo', 'guest-1']],
   settings: [5, ['DATA-01', 'DATA-02', 'DATA-03', 'SAVE-06'], ['A-42'], ['solo']],
   killed: [6, ['SAVE-04'], ['A-44'], ['solo']],
   'lan.compatibility': [1, ['SESSION-01'], ['A-38'], ['host', 'guest-1', 'guest-2']],

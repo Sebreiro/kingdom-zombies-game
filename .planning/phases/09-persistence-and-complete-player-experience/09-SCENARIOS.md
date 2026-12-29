@@ -25,6 +25,7 @@ They exist only in a debug build and only in the owned folder of a test run.
 | Action `fixture-step` | Moves a run by 1 to 180,000 ms. It works in each run of a solo player or a host, also in an ordinary or a loaded one. A guest is refused. All other fixture actions of Phase 8 still need a run that a fixture started |
 | Action `fixture-hold` | `{action: "fixture-hold", Held}` stops the time of the frames for the run, or lets it go on. `holdTime` sends it. While it stands, only `fixture-step` moves the world, so two runs can take exactly the same steps. The game keeps it over the end of a run, so the row lets the time go on at its end, also after an error |
 | Action `text` | `{action: "text", control, text}` writes a text into a named field, which tells its change as if a player typed. `fill` sends it. A field that is missing, hidden or not editable fails with `DRIVER_CONTROL` and its name. It works with and without a window |
+| Action `close-window` | `{action: "close-window"}` does what the engine does when a player presses the cross of the window. `closeWindow` sends it as the last request and waits until the process has ended with code 0. A row that expects the game to go on sends it like any other action |
 
 ## End and new start of a process
 
@@ -33,6 +34,7 @@ They exist only in a debug build and only in the owned folder of a test run.
 | Step | What it does |
 | --- | --- |
 | `restart` | Leaves an open run, ends the process with the ordinary Quit within 10 s and exit code 0, and starts the role again |
+| `gone` | Waits until a process that was asked to end has ended within 10 s with exit code 0, and takes it out of the running ones. `restart` and `closeWindow` use it, and a guest that leaves a row early ends with it |
 | `lose` | Kills the process on purpose, like a crash or a power cut. `terminal.cjs` accepts a kill only from a case that it names, so the plan of such a row adds its case there |
 | `again` | Starts a role whose process has ended. The port and the profile folder stay, so the saves stay too. The new process writes to `restart-<n>/<role>` in the folder of the group |
 
@@ -50,7 +52,7 @@ An ended process stays in the records of the group, and its last output is searc
 
 ## Rows for one player
 
-The group is `persistence.headless`, the driver [persistence-headless.cjs](../../../src/godot-game/tests/scenarios/persistence-headless.cjs). One solo process runs the rows in this order. Each case is a file of its own in the folder `persistence` beside the driver.
+The group is `persistence.headless`, the driver [persistence-headless.cjs](../../../src/godot-game/tests/scenarios/persistence-headless.cjs). One solo process runs the rows in this order. Only `exit` starts one guest, for one of its steps. Each case is a file of its own in the folder `persistence` beside the driver.
 
 ### 1. `persistence.headless.battle`
 
@@ -66,7 +68,7 @@ Turned on by plan 09-06.
 
 - **Setup:** A prepared save folder: three good saves of one run, one cut in the middle, one empty, one with a changed byte, one of compatibility 2 with release 1.0.0, one with an unknown item, a second run of the same name, and a run with a name of 40 Chinese characters.
 - **Actions:** Read all rows with keys only. Press Load solo on the save with the unknown item. Delete one save, first Keep and then Delete; a file that is already gone; a file that is held open; a whole run; at last everything. Bring a run to its defeat, press Load save, and go back.
-- **Expected:** The newest run and save stand first. Each good row shows its six facts, each bad one its reason, and no bad row can be loaded. The unknown item opens no run, and its ID stands in no frame record. The hashes are unchanged until the first delete. Each delete removes exactly what it names; the held file stays with its reason. The empty list disables Load solo. The defeat writes no save.
+- **Expected:** The newest run and save stand first. Each good row shows its six facts, each bad one its reason, and no bad row can be loaded. The unknown item opens no run, and its ID stands in no frame record. The hashes are unchanged until the first delete. Each delete removes exactly what it names; the held file stays with its reason. The empty list disables Load solo. Each run that an entry of the main menu started leaves one exit save. The defeat writes no save.
 
 ### 3. `persistence.headless.saves`
 
@@ -80,9 +82,9 @@ Turned on by plan 09-07.
 
 Turned on by plan 09-08.
 
-- **Setup:** A run with one manual save. The fault is a file named `saves` in the place of the save folder.
-- **Actions:** Leave with a working folder. Leave with the fault: try again, return to play, leave again with the folder put back, and once leave without saving. Close the window during a run and start the process again. Bring a run to its defeat.
-- **Expected:** The main menu shows only after the exit save is complete on the disk. The failed save names its reason and offers three choices, each of which does its one thing. The run goes on for at least 1,000 ms while the choices show. Leaving without saving changes no hash. The closed window ends the process with code 0 after one exit save. The defeat writes no exit save.
+- **Setup:** A hosted run with one manual save. `guest-1` joins for the first way out and quits after it. The fault is a file named `saves` in the place of the save folder. The two defeats use the debug setup `camp` in new runs of one player, because a loaded run takes no arrow of the stand-in.
+- **Actions:** Hold a second manual save after half of its bytes, leave, and hold the exit save that waits behind it for at least 1,000 ms. Load the exit save hosted. Leave with the fault: try again, ask to close the window, return to play and walk, leave again, put the folder back and try again. Load that save, and leave once without saving. Load it again, play 2 s and close the window. Start the process again and load the save alone. Let a camp fall while its exit save is held, and close the window on the defeat screen of another one.
+- **Expected:** The main menu shows only after the exit save is complete on the disk, and there is one exit save. The guest plays on until the file is there, and then reads that the host ended the session. The failed save names its reason and offers three choices, each of which does its one thing. The run goes on for at least 1,000 ms while the choices show, its port stays open, and a request to close the window changes nothing. Leaving without saving changes no hash. The closed window ends the process with code 0 after one exit save of a later moment, and its page names the role Host. The buttons of the defeat screen wait for the held file, which is from before the defeat. The defeat itself writes no save.
 
 ### 5. `persistence.headless.settings`
 
@@ -153,7 +155,7 @@ The plan that turns a row on writes its measured seconds here. The allowance of 
 | battle | 61.5, 62.9, 65.4 | 100 |
 | list | 36.3, 33.1, 32.1 | 60 |
 | saves | 31.9, 29.7, 32.1 | 60 |
-| exit | open | open |
+| exit | 41.2, 38.5 | 60 |
 | settings | open | open |
 | killed | open | open |
 | lan.compatibility | open | open |

@@ -320,3 +320,11 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** every closed menu counts; only a menu whose main page was shown counts
 - **Chosen:** Only the main page counts. A player who answers Stay to the question of the victory card still sees the failure. After Dismiss the line of an open menu is empty too, so the line and the notice never tell different things.
 - **Follow-up:** none
+
+## U-37: How a camp falls in the row exit
+- **Step:** execute 09-08
+- **Kind:** design
+- **Question or problem:** The plan wants a loaded run to come to its defeat in the way of the row `list`. That way shoots the main building with a stand-in, and only a run that a fixture started takes such a hit. A loaded run is no such run.
+- **Options:** let a loaded run take the hits of a test too; wait until a natural attack takes the camp; take new runs with the setup `camp`
+- **Chosen:** The row loads the save of the closed window alone and leaves it. Then two new runs with the setup `camp` fall, one while its exit save is held and one before the window closes. The way out and the save do not know how a run began, so the proof is the same. The setups for tests get no new right.
+- **Follow-up:** none

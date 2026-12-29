@@ -4550,7 +4550,6 @@
       "runGroup": "persistence.headless",
       "order": 4,
       "owner": 9,
-      "status": "planned",
       "tier": 2,
       "title": "Leave with a full save, a failed save and a closed window",
       "requirements": [
@@ -4577,7 +4576,8 @@
       "expected": "The main menu shows only after the exit save is complete on the disk. The failed save shows its reason and three choices, and each one does its one thing while the run goes on. Leaving without saving changes no hash. The closed window ends the process with code 0 after one exit save. A defeat writes no exit save.",
       "reset": "Leave the run through resetRun in the same solo process. The case ends in a run or in the main menu.",
       "roles": [
-        "solo"
+        "solo",
+        "guest-1"
       ],
       "evidence": [
         "current scoped observations",

@@ -8,6 +8,7 @@ const runMenu = require('./run-menu.cjs');
 const { startRun, privateFolders } = require('../lan-checks/run-start.cjs');
 const MENU_KEYS = process.platform === 'win32' ? runMenu.WINDOWS_KEYS : runMenu.LINUX_KEYS;
 const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
+const LEAVE_LIMIT_MS = 5000;
 function requireTrue(value, message) { if (!value) throw new Error(message); }
 // The active survivor-barrier faces of the nearest DT-09 portal per side, in subunits: the right portal's minimum
 // face and the left portal's maximum face (+99 000 and -99 000 for DT-09).
@@ -157,10 +158,15 @@ function createSession(context, start = spawn) {
       statePath:requestId+'.json',stateSha256:crypto.createHash('sha256').update(fs.readFileSync(target)).digest('hex'),
       sha256:crypto.createHash('sha256').update(fs.readFileSync(path.join(directory,requestId+'.png'))).digest('hex'),...decodePng(path.join(directory,requestId+'.png'),width,height)}};
   }
-  /** Leaves the run through the in-run menu; confirmAction 'down' keeps the confirming Enter held. */
+  /**
+   * Leaves the run through the in-run menu; confirmAction 'down' keeps the confirming Enter held. The run saves itself
+   * first, so this waits until a picture shows no actor. After the limit the caller judges what it sees.
+   */
   async function leaveRun(confirmAction = 'tap') {
     await runMenu.leaveRun({keys:MENU_KEYS,tap:code => input('tap',0,0,code),
       confirm:code => input(confirmAction,0,0,code)});
+    const deadline = Date.now() + LEAVE_LIMIT_MS;
+    while ((await capture('leaving')).state.actors > 0 && Date.now() < deadline) await delay(50);
   }
   async function reset() {
     requireTrue(!exited,'GAME_PROCESS_LOST');

@@ -10,13 +10,14 @@ const path = require('node:path');
 const network = require('../../tools/lan-checks/network.cjs');
 const terminal = require('../../tools/lan-checks/terminal.cjs');
 const {helpers: native} = require('./survivors-headless.cjs');
-const {again, restart, lose, fill, savesOf} = require('./persistence-session.cjs');
+const {again, gone, restart, lose, fill, savesOf} = require('./persistence-session.cjs');
 const {loadCatalog} = require('../../tools/game-tests/catalog.cjs');
 const solo = require('./persistence-headless.cjs');
 const {readSave, writeSave, unlike, saveRow, runRow, timeText, hashes} = require('./persistence-records.cjs');
 const {resumed, sameBattle} = require('./persistence/battle.cjs');
 const {listed, removed} = require('./persistence/list.cjs');
 const {fiveDawns} = require('./persistence/saves.cjs');
+const {waysOut} = require('./persistence/exit.cjs');
 const lan = require('./persistence-headless-lan.cjs');
 
 // A group with one or more running roles whose processes only write down what happens to them.
@@ -197,7 +198,7 @@ test('Build_Budget_SumsSessionCasesAndResets', async () => {
 });
 
 test('Drivers_Contract_IsTheOneOfTheRunner', () => {
-  assert.deepEqual([solo.sessionAllowanceMs, solo.resetAllowanceMs, solo.roles], [60_000, 20_000, ['solo']]);
+  assert.deepEqual([solo.sessionAllowanceMs, solo.resetAllowanceMs, solo.roles], [60_000, 20_000, ['solo', 'guest-1']]);
   assert.deepEqual([lan.sessionAllowanceMs, lan.resetAllowanceMs, lan.roles],
     [120_000, 40_000, ['host', 'guest-1', 'guest-2', 'guest-3']]);
   for (const driver of Object.values(drivers)) {
@@ -385,4 +386,72 @@ test('FiveDawns_ThreeAutosavesAndBothManual_PassAndEachOtherRecordIsNamed', () =
     assert.match(fiveDawns(row), fault);
   }
   assert.match(fiveDawns({}), /there are undefined dawns/);
+});
+
+// A whole row of ways out: one save behind another with a guest, one Retry, a closed window and two defeats.
+function waysOutSample() {
+  const row = (State, Kind, Stage, menu = {}) => ({persistence: {Exit: {State}, Save: {Kind, Stage}},
+    runMenu: {Open: State === 'Saving', Page: 'Saving', Role: 'Host', ...menu}});
+  const rows = () => [row('Idle', null, 'Idle'), row('Saving', 'Manual', 'Saving'), row('Saving', 'Exit', 'Saving'),
+    row('Leaving', 'Exit', 'Done'), row('Done', null, 'Idle')];
+  const other = {'b/00000001-exit.kzsave': 'another run'};
+  const old = {...other, 'a/00000001-manual.kzsave': 'one', 'a/00000002-exit.kzsave': 'two'};
+  const left = {...other, 'a/00000001-manual.kzsave': 'one', 'a/00000003-exit.kzsave': 'three'};
+  const way = name => ({name, runId: 'a', role: 'Host', rows: rows(), before: {...old}, after: {...left}});
+  const look = (held, saved, now) => ({held, saved, now, state: 'Saving', kind: 'Exit', guest: !saved, clock: now});
+  const failure = () => ({reason: 'Folder', ran: 1000, taken: true, before: {...old}, after: {...old}});
+  const defeat = name => ({way: name, before: {...left}, after: {...left}});
+  return {ways: [way('leave'), way('retry')], failures: [failure(), failure()], closed: {...way('window'), later: 2000},
+    held: {rows: rows(), looks: [look(true, false, 0), look(true, false, 1000), look(false, false, 1020),
+      look(false, true, 1040)]}, defeats: [defeat('a held save'), defeat('a closed window')]};
+}
+
+test('WaysOut_EveryWayInItsOrder_PassesAndEachOtherRecordIsNamed', () => {
+  assert.equal(waysOut(waysOutSample()), null);
+  const second = waysOutSample();
+  second.closed.rows[0].persistence.Exit.State = 'Done';
+  assert.equal(waysOut(second), null, 'the end of the way out before still stands in the first record');
+  for (const [spoil, fault] of [
+    [row => { row.closed.rows = row.closed.rows.slice(4); }, /window shows no save and no end/],
+    [row => { row.ways[0].rows[2].persistence.Exit.State = 'Leaving'; }, /leave closed the run before its save/],
+    [row => { row.ways[1].rows[1].persistence.Exit.State = 'Done'; }, /retry closed the run before its save/],
+    [row => { row.ways[0].rows[3].persistence.Save.Stage = 'Failed'; }, /leave closed the run before its save/],
+    [row => { row.closed.after['a/00000002-exit.kzsave'] = 'two'; }, /window left 2 exit saves/],
+    [row => { row.closed.after = {...row.closed.before}; }, /window wrote no new exit save/],
+    [row => { row.closed.rows[1].runMenu.Role = 'Guest'; }, /window named the role Guest and not Host/],
+    [row => { for (const {runMenu} of row.closed.rows) runMenu.Open = false; }, /window never showed the page/],
+    [row => { row.closed.later = 0; }, /saved no later moment/],
+    [row => { row.ways[0].after['a/00000001-manual.kzsave'] = 'other'; }, /leave changed a\/00000001-manual/],
+    [row => { delete row.ways[0].after['b/00000001-exit.kzsave']; }, /leave changed b\/00000001-exit/],
+    [row => { row.ways[0].added = 1; }, /leave added 0 other saves/],
+    [row => { row.held.looks[2].guest = false; }, /the guest was gone before the exit save was complete/],
+    [row => { row.held.rows[1].persistence.Save.Kind = 'Exit'; }, /never waited behind the manual save/],
+    [row => { row.held.looks[1].now = 999; }, /the exit save was not held/],
+    [row => { row.held.looks[1].saved = true; }, /went on its way while its save was held/],
+    [row => { row.held.looks[1].state = 'Leaving'; }, /went on its way while its save was held/],
+    [row => { row.held.looks[1].clock = 0; }, /the clock of the guest stood/],
+    [row => { row.held.looks.pop(); }, /no look saw the exit save/],
+    [row => { row.failures[1].reason = 'None'; }, /a failed save has no reason/],
+    [row => { row.failures[1].ran = 999; }, /the clock stood while the choices showed/],
+    [row => { row.failures[0].taken = false; }, /the port was closed/],
+    [row => { row.failures[0].after = {}; }, /a failed save changed the folder/],
+    [row => { row.defeats[1].after['a/00000004-exit.kzsave'] = 'four'; }, /a closed window wrote a\/00000004-exit/],
+    [row => { row.defeats.pop(); }, /there are 1 defeats/],
+    [row => { row.failures = []; }, /no save failed/],
+    [row => { delete row.closed; }, /no window was closed/],
+    [row => { delete row.held; }, /no save was held/],
+    [row => { row.ways = []; }, /there is no full way out/]]) {
+    const row = waysOutSample();
+    spoil(row);
+    assert.match(waysOut(row) ?? 'null', fault);
+  }
+});
+
+test('Gone_ProcessThatWasAskedToEnd_IsNoPeerWithoutANewStart', async t => {
+  const {state, calls} = group(t, ['solo', 'guest-1']);
+  const [host, guest] = state.peers;
+  await assert.rejects(gone(state, guest, 60), /RESTART_EXIT guest-1 did not end within 60 ms/);
+  guest.exit = {code: 0, signal: null};
+  await gone(state, guest);
+  assert.deepEqual([calls, state.peers, state.launches], [['cleanup guest-1'], [host], [guest]]);
 });

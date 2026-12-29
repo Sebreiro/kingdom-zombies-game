@@ -22,6 +22,8 @@ const UnknownItem = 'IT-999';
 const Base = 1_790_000_000;
 // The defeat screen takes no press in its first half second, so that nobody leaves it with a blow of the fight.
 const GuardMs = 500;
+// New solo run and New hosted run, each once with the keys and once with the mouse.
+const EntryRuns = 4;
 
 const [first, twin, long] = ['a', 'b', 'c'].map(letter => letter.repeat(32));
 const longName = '\u5e9f\u571f'.repeat(20);
@@ -319,8 +321,8 @@ async function entries(state, peer) {
   return used;
 }
 
-// A lost main building ends the run. The arrows of the stand-in are those of the campaign row.
-async function lostRun(state) {
+/** Starts a run whose main building stands only for one more arrow. */
+async function nearlyLost(state) {
   const {peer} = await campaign.enterCampaign(state, 'solo', 'camp');
   const content = campaign.campaignContent(state.root);
   await campaign.gather(state, peer);
@@ -328,6 +330,11 @@ async function lostRun(state) {
   const needed = Math.ceil(camp.tierOf(content, 'main-1').maximumHealth / camp.bowDamage(content));
   await camp.volley(state, peer, 'main', needed - 1, campaign.clearForMain, 'the main building');
   await campaign.pass(state, peer, 500, 'the last arrows fly');
+  return peer;
+}
+
+/** Takes the main building. That ends the run, and the defeat screen shows with the time of its guard over. */
+async function fall(state, peer) {
   let ended = false;
   for (let shot = 0; !ended && shot < 5; shot++) {
     await camp.waitCamp(state, peer, campaign.clearForMain, 'nobody before the main building', {limitMs: 30_000});
@@ -339,6 +346,9 @@ async function lostRun(state) {
     row => row.persistence.Screen === 'Defeat' && row.campaign?.Outcome?.Screen, 'the defeat screen');
   await session.seen(state, peer, row => row.nowMilliseconds > shown + GuardMs, 'the buttons of the defeat screen');
 }
+
+// A lost main building ends the run. The arrows of the stand-in are those of the campaign row.
+const lostRun = async state => fall(state, await nearlyLost(state));
 
 async function run(state) {
   const {peer} = await native.enter(state, 'solo');
@@ -371,12 +381,16 @@ async function run(state) {
   await press(state, peer, 'escape');
   await menu(state, peer);
   const used = await entries(state, peer);
+  // The list was empty, so these are the exit saves of the runs that the entries started: two alone and two hosted.
+  const left = records.hashes(folder);
+  assert(Object.keys(left).length === EntryRuns && Object.keys(left).every(file => file.endsWith('/00000001-exit.kzsave')),
+    'each left run wrote one exit save: ' + Object.keys(left));
 
   await lostRun(state);
   await click(state, peer, 'DefeatScreen/LoadSave');
   const lost = await session.seen(state, peer, row => row.persistence.Load?.Reading === false,
     'the list after the defeat');
-  assert.deepEqual([lost.persistence.Load.Runs, records.hashes(folder)], [0, {}], 'a lost run writes no save');
+  assert.deepEqual([lost.persistence.Load.Runs, records.hashes(folder)], [EntryRuns, left], 'a lost run writes no save');
   await press(state, peer, 'escape');
   await menu(state, peer);
   await session.restart(state, 'solo', undefined, session.quitByMouse);
@@ -384,4 +398,4 @@ async function run(state) {
     entries: [...used, 'Quit by mouse']});
 }
 
-module.exports = {run, allowanceMs, listed, removed};
+module.exports = {run, allowanceMs, listed, removed, nearlyLost, fall};
