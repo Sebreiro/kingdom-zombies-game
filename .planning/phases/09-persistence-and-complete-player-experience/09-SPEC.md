@@ -397,6 +397,64 @@ Negative criteria (from the must-not check):
 | ordering | R27 | ⛔ dismissed | Document edits; no ordered output |
 | precision | R27 | ⛔ dismissed | Document edits; no numbers are computed |
 
+The same edges in the form that the edge check of the tests reads:
+
+| Edge | Category | Requirement | Status | Criterion |
+| --- | --- | --- | --- | --- |
+| E001 | empty | R01 | resolved | A save in the first second of day 1 is valid and loads |
+| E002 | idempotency | R01 | resolved | Two manual saves in a row give two separate saves, both loadable |
+| E003 | concurrency | R01 | resolved | A save requested while another runs is refused with "Saving in progress"; a dawn autosave due during a manual save runs right after it |
+| E004 | adjacency | R02 | resolved | The oldest autosave is removed only after the fourth is fully written |
+| E005 | empty | R02 | resolved | A run with fewer than three autosaves removes none |
+| E006 | ordering | R02 | resolved | The oldest autosave is chosen by the save's sequence in the run, not by the computer clock |
+| E007 | idempotency | R03 | resolved | Retry can be chosen repeatedly; each failure returns to the same three choices |
+| E008 | concurrency | R03 | resolved | Guests are disconnected only after the exit save succeeded or the host chose to leave without saving; closing the window takes the same path |
+| E009 | empty | R04 | resolved | With no saves the list shows "No saved runs" and nothing can be loaded |
+| E010 | encoding | R04 | resolved | A run name with non-Latin letters is listed as typed; two runs with the same name are listed apart |
+| E011 | ordering | R04 | resolved | Saves are listed newest first; equal times are ordered by sequence |
+| E012 | idempotency | R04 | resolved | Deleting a save whose file is already gone removes the row without an error |
+| E013 | concurrency | R04 | resolved | One unreadable file is listed as damaged and the other saves are still listed |
+| E014 | empty | R05 | resolved | A run with an empty stash, no corpses and no guests saves and loads |
+| E015 | encoding | R05 | resolved | Display names and run names with non-Latin letters are equal after load |
+| E016 | idempotency | R05 | resolved | Load, save, load again gives the same state as the first load |
+| E017 | concurrency | R05 | resolved | A save taken during item transfers holds each item exactly once |
+| E018 | empty | R06 | resolved | An empty (zero-length) save file is listed as damaged and refused |
+| E019 | idempotency | R06 | resolved | Loading a damaged save twice gives the same error and changes no file |
+| E020 | concurrency | R06 | resolved | After the game process is killed during a save, every earlier save loads and no partly written file is listed as valid (held-out test) |
+| E021 | idempotency | R07 | resolved | Loading the same save twice after file edits gives the same stored values both times |
+| E022 | idempotency | R08 | resolved | Loading an older-format save does not change its file; a second load gives the same result |
+| E023 | adjacency | R09 | resolved | Each value accepts its smallest and largest allowed value and refuses one step outside |
+| E024 | empty | R09 | resolved | An empty run name or an empty number field disables Start and shows the reason |
+| E025 | encoding | R09 | resolved | The run name accepts 1 to 40 characters after trimming spaces and refuses 41 |
+| E026 | empty | R11 | resolved | A missing or empty configuration file is refused with its file name |
+| E027 | boundary | R12 | resolved | A session with 4 of 4 shows "Full" and refuses a fifth player; 3 of 4 can be joined |
+| E028 | adjacency | R12 | resolved | Two sessions with the same name are both listed and told apart by host address |
+| E029 | empty | R12 | resolved | With no session found the list says so and the manual address still works; an empty address is refused with a reason |
+| E030 | encoding | R12 | resolved | A session name of 40 non-Latin characters is shown whole |
+| E031 | ordering | R12 | resolved | The list order is the same on every refresh while the sessions do not change |
+| E032 | unclassified | R13 | resolved | Two players joining in the same moment never get the same survivor |
+| E033 | idempotency | R14 | resolved | Leaving and returning three times gives the same survivor with unchanged belongings each time |
+| E034 | concurrency | R14 | resolved | A player returning while another join is taking the survivor gets a different survivor or spectates |
+| E035 | idempotency | R15 | resolved | A repeated guest save request is rejected every time |
+| E036 | empty | R16 | resolved | A run that was never saved leaves nothing in the Load list after host loss, and no error |
+| E037 | idempotency | R16 | resolved | A guest sees the host-loss message once |
+| E038 | concurrency | R16 | resolved | A guest who was still joining when the host was lost gets the same message and the menu |
+| E039 | unclassified | R17 | resolved | The refusal reason names the part that differs (protocol, release or content) |
+| E040 | adjacency | R18 | resolved | A save captured in the dawn step loads with that day's events done and none repeated |
+| E041 | idempotency | R18 | resolved | Loading the same dawn save twice gives the same day state |
+| E042 | concurrency | R18 | resolved | A late join during the dawn step repeats no dawn event |
+| E043 | idempotency | R19 | resolved | Walking over explored ground again changes no explored span |
+| E044 | concurrency | R19 | resolved | Ground explored by two players in the same moment is all recorded |
+| E045 | concurrency | R20 | resolved | While the host has a menu open and a guest fights, both clocks advance equally |
+| E046 | adjacency | R21 | resolved | Two targets at exactly the same distance both appear in the selector, in a fixed order |
+| E047 | empty | R21 | resolved | Escape with no panel open opens the in-run menu |
+| E048 | ordering | R21 | resolved | The selector order does not change while the targets do not change |
+| E049 | empty | R22 | resolved | Every list screen shows a text when its list is empty |
+| E050 | unclassified | R23 | resolved | Two profiles on one computer keep separate sound and binding files |
+| E051 | empty | R24 | resolved | A missing catalog key fails the catalog test and never shows as empty text |
+| E052 | encoding | R24 | resolved | The catalog is read as UTF-8 and non-Latin replacement strings show correctly |
+| E053 | unclassified | R25 | resolved | With master volume 0 each of the three warnings is shown |
+
 ## Prohibitions (must-NOT)
 
 **Coverage:** 2/2 applicable prohibitions resolved · 0 unresolved (2 more dismissed with a reason)

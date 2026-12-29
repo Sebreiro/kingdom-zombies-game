@@ -227,9 +227,9 @@ Source: Spec §§5.6, 11; A-30, A-40–A-44.
 - [ ] **SAVE-03**: A save captures coherent character, inventory, corpse, work, world, wave, random, outcome, exploration, and player-association state without healing, rerolls, or repeated events.
 - [ ] **SAVE-04**: Failed, interrupted, corrupt, or unknown-content save operations give actionable errors and preserve the last valid/original data.
 - [ ] **SAVE-05**: The host can retry, return to play, or explicitly leave without saving when an exit save fails.
-- [ ] **SAVE-06**: Current host configuration applies only on new-run start/load while preserving old payments, work/event commitments, fractional time, possessions, and existing populations.
-- [ ] **SAVE-07**: Players can inspect and extract belongings from saved legacy layouts without forced stash movement, deletion, or whole-save rejection solely for layout changes.
-- [ ] **SAVE-08**: Legacy transfers use current destination rules, preserve unresolved saved layouts, and reject illegal actions without losing the source item.
+- [ ] **SAVE-06**: A run keeps the configuration it was started with. Every save stores it, a loaded run uses it, and changed files count for new runs only. Payments, work/event commitments, fractional time, possessions, and existing populations are preserved.
+- [ ] **SAVE-07**: Players can inspect and extract belongings from legacy layouts from saves of an older format without forced stash movement, deletion, or whole-save rejection solely for layout changes.
+- [ ] **SAVE-08**: Legacy transfers use current destination rules, preserve unresolved layouts from saves of an older format, and reject illegal actions without losing the source item.
 
 ### Designer configuration
 
@@ -238,7 +238,7 @@ Source: Spec §12; asset domains DT-01–DT-18; A-42–A-44.
 - [ ] **DATA-01**: Designers can edit all specified balance/content domains in separate files with a complete shipped baseline and stable identifiers.
 - [ ] **DATA-02**: Designers can find each field's purpose, unit, default, allowed values, and relationships in maintained documentation.
 - [ ] **DATA-03**: Invalid configuration is rejected before start/load with file, field, value, and reason, including missing content and presentation references.
-- [ ] **DATA-04**: Each player's display, audio, and binding preferences remain independent of shared host gameplay settings.
+- [ ] **DATA-04**: Each player's audio and binding preferences belong to the player's profile and remain independent of shared host gameplay settings and of saves.
 
 ### Interface, audio, and translation readiness
 
@@ -248,7 +248,7 @@ Source: Spec §13; A-24, A-45, A-46.
 - [ ] **UX-02**: Panels consume their input, close in the specified order, handle overlapping targets, and prevent background attacks or purchases.
 - [ ] **UX-03**: Spectators can follow teammates and inspect permitted shared status without mutating the camp or revealing unexplored territory.
 - [ ] **UX-04**: Players can remap all essential actions, restore defaults, and retain their bindings between sessions.
-- [ ] **UX-05**: Players can use the required window/resolution/UI-scale settings with readable layouts at 1280x720 and 1920x1080.
+- [ ] **UX-05**: Players have readable layouts at 1280x720 and 1920x1080, without a setting for window mode, resolution, or interface scale.
 - [ ] **UX-06**: Players hear the required integrated effects/ambience and receive visible critical warnings even when audio is muted.
 - [ ] **UX-07**: All required text ships in an English catalog with layouts tested using longer replacement strings and without gameplay text embedded solely in artwork.
 

@@ -813,8 +813,8 @@ The fixed 0.1 feature contract—such as cooperative play, the supported four-pl
 | Zombie loot | Guarantees, optional rolls, quality equipment pools, condition, quantities, containers |
 | Zombie progression | **Its own separate file:** interval, stages, regular/retaliation counts, variant weights, quality progression |
 | Portals and assaults | Health, defender profiles, defender delay, cooldowns, spawn durations, squad size/mix, prices, recall parameters |
-| Sessions and saves | Participant limit within supported scope, timeouts, save retention and feedback |
-| Presentation | Camera/minimap parameters, effect lifetimes, sound assignments, UI sizing, feedback thresholds |
+| Sessions and saves | Participant limit within supported scope, time until a connection counts as lost, time to join, kept autosaves, save at dawn, ranges of the run settings |
+| Presentation | Width and smoothing of the view, largest number of sounds at one time and of one effect. Default volumes and buttons stand in the file of the local preferences |
 | Translation catalog | English names, descriptions, menus, prompts, warnings, errors, and outcomes; future locale entries |
 
 Related domains may refer to stable content identifiers. Zombie progression must remain independently editable from zombie base stats and unrelated settings.
@@ -845,7 +845,7 @@ Local display, audio, and key-binding preferences are player settings. They do n
 | Surface | Required information and actions |
 | --- | --- |
 | Main menu | New solo/hosted run, LAN list, manual joining, load saved run, settings, controls, exit |
-| Host/lobby | Session name/address information, participants, capacity, start/resume, join/compatibility status |
+| Run settings and hosting | Run name, the six values with their ranges, start, errors with file, field, value and reason. The LAN list shows session name, host, participants, capacity and compatibility |
 | HUD | Health, stamina, carried money, weight state, selected/held equipment, arrow count, quick slots, day, daylight or night, stage, warnings |
 | Main-building people menu | Buy survivor, fireside/total population limits, role counts, individual role assignment, equipment-waiting and activity status |
 | Food-sale menu | Stash food quantities, selected sale amount, unit/total price, resulting stash money |
@@ -859,7 +859,7 @@ Local display, audio, and key-binding preferences are player settings. They do n
 | Save/load | Run name, day, result/status, save time, manual/autosave identity, compatibility/error feedback |
 | Victory / defeat | Victory card over the live world and any open panel: outcome, remaining danger, Continue and Main menu. Defeat screen: day, every cause that applies, an earlier victory, load/new-run/menu choices |
 
-**Proposed supporting rules:** interface panels capture their mouse clicks so moving an item cannot fire a weapon or buy something behind the panel. Escape closes the current panel before opening the in-run menu. External inventory access closes when the target is no longer in range or valid. Closing a panel never drops a pending drag. Damage, approaching night, retaliation, and disconnection have visible feedback even when a panel is open.
+**Proposed supporting rules:** interface panels capture their mouse clicks so moving an item cannot fire a weapon or buy something behind the panel. Escape closes the current panel before opening the in-run menu. External inventory access closes when the target is no longer in range or valid. Closing a panel never drops a pending drag. Damage, approaching night, and disconnection have visible feedback even when a panel is open.
 
 Spectators cannot buy, move items, assign jobs, or deal damage without a controlled survivor. They may follow living teammates and view shared map/status information, without revealing unexplored territory.
 
@@ -999,11 +999,11 @@ The reference-PC performance target is separate from verifying that the game fun
 | A-39 | Disconnect/reconnect a guest, including after its former survivor dies/is controlled | Survivor becomes an NPC with gear; reconnect restores it only if available, otherwise normal succession/spectating; no stolen control |
 | A-40 | Close host normally; separately lose its connection unexpectedly | Everyone exits the session; normal exit saves; unexpected loss uses the last successful save; there is no host transfer |
 | A-41 | Save/resume mid-battle with worn gear, nested bags, work, corpses, wave ready times, and queues | All relevant state continues without healing, rerolls, double payments, repeated waves, or lost belongings |
-| A-42 | Change host values, then load with guests using different local settings | Host values govern the new session; saved commitments remain consistent; guests agree; no live reload occurs mid-session |
-| A-43 | Shrink grids/stacks/nesting limits, load an old inventory, and extract items | Old layout remains visible/removable; new placements use current rules; no forced stash transfer, deletion, or rejection solely for layout incompatibility |
+| A-42 | Change values in the files, then load a run with guests who have other files | The stored values of the run govern the session and all guests agree; a new run uses the changed files; nothing reloads during a session |
+| A-43 | Load a save of an older format with a layout that does not fit any more, and extract items | Old layout remains visible/removable; new placements use current rules; no forced stash transfer, deletion, or rejection solely for layout incompatibility |
 | A-44 | Load with an unknown required item or interrupt a save | Actionable error and preserved prior save; no silent item substitution or corrupted replacement of the last good save |
 | A-45 | Explore separately, succeed to another character, save, and late join | Independent cameras work; shared explored map and known portal/defense state remain consistent |
-| A-46 | Rebind controls, mute sound, scale UI, and substitute longer catalog text | Essential actions remain usable; critical warnings, which do not include retaliation, remain visible; translations do not require gameplay changes or obscure controls |
+| A-46 | Rebind controls, mute sound, and substitute longer catalog text | Essential actions remain usable; critical warnings, which do not include retaliation, remain visible; translations do not require gameplay changes or obscure controls |
 | A-47 | Run complete solo/four-player campaigns and the reference performance/endurance tests | Pass the release gates, record observed pacing and hardware/results, and retain full required systems throughout |
 
 ## 15. Supplied references and inspected material
@@ -1071,7 +1071,7 @@ Requested by the creator. It changes how characters look and how close the camer
 
 - **Characters.** The survivor and the seven zombie archetypes are drawn as detailed vector figures in a realistic style and animated by a skeleton with blended, interpolated motion. This replaces "pixel-art" for characters in the Presentation row of section 1 and in section 13.3. The current figures are generated placeholders; hand-drawn art replaces them later on the same skeleton contract.
 - **Other art.** Buildings, the map, wildlife, effects, item icons and the interface keep their pixel art.
-- **Camera.** The default camera shows 32 u horizontally at 16:9. This replaces "80 u" in section 13.2. Smoothing and map bounds are unchanged. The `camera.horizontalUnits` value of the presentation configuration still records 80; the game does not read it yet, and it changes when the game starts reading the presentation configuration.
+- **Camera.** The default camera shows 32 u horizontally at 16:9. This replaces "80 u" in section 13.2. Smoothing and map bounds are unchanged. The `camera.horizontalUnits` value of the presentation configuration holds this value since phase 9.
 - **Unchanged.** Visible equipped clothing, armor and weapons on every body, logical left and right hands on either facing, the bow's aim range, attack and release moments, corpses that keep their remaining equipment, and the crown rules.
 
 ### 17.2 Arrows leave from bow height (2026-12-20, quick 261220-r7k)
@@ -1114,7 +1114,7 @@ Requested by the creator.
 - **Opening the own inventory.** The survivor swings the backpack to the front and opens it, or searches the pockets without one, and the window appears after about 0.55 seconds. Moving, attacking or being closed by the player ends it. The world continues. Stash, corpse, NPC and site windows still open immediately (acceptance scenario A-24).
 - **Character motion.** Survivors and zombies have distinct motion for standing, walking, running, walking backward, turning, stopping from a run, jumping, landing, exhaustion, guard after a fight, different strikes of the right and the left hand, drawing and releasing the bow, searching the bag, eating, reaching, being hit and dying. This extends the list in section 13.3. With one attack button the two hands take turns; a single weapon is used by the hand that holds it, and two weapons still strike together.
 - **Sound.** Every character action has a sound, positioned where it happens. Day, night and danger have ambient music. This replaces "No music in 0.1" in section 1, "music" in the exclusions of section 1.2 and "Music ... not required" in section 13.4. All character sounds and the music are generated by a tool in the repository and contain no recorded material. The limits on concurrent sounds in section 13.4 apply. There is a fourth volume for music; master, effects, ambience and music default to 80/80/60/50%.
-- **In-run menu.** Escape in a run closes the open panel first and otherwise opens the in-run menu, which continues the game, opens the sound settings, or leaves the run. Escape no longer leaves the run by itself. The menu does not pause the world (section 3.2). The sound settings are saved locally. The start menu opens the same sound settings, because its music plays there too.
+- **In-run menu.** Escape in a run closes the open panel first and otherwise opens the in-run menu, which continues the game, opens the sound settings, or leaves the run. Escape no longer leaves the run by itself. The menu does not pause the world (section 3.2). The sound settings belong to the profile of the player. The start menu opens the same sound settings, because its music plays there too.
 
 ### 17.6 In-game screens in the Last camp style (2026-12-22, quick 261222-i0x)
 
@@ -1129,7 +1129,7 @@ Requested by the creator. It changes how the screens inside a run look and where
 - **Survivor.** The survivor between the equipment slots is drawn in full colour and wears the current clothing, armor and bags. This replaces "Character silhouette" in the Inventory row of section 13.1.
 - **Names of nearby inventories.** The stash is always "Camp stash". A survivor has the number of the People tab, for example "Survivor 7". Corpses and loot piles are numbered in the order the player first sees their names, for example "Corpse 1" and "Loot pile 2"; two players can have different numbers for the same pile. A name stays the same while the list changes, two inventories never share one, and no name shows an internal id.
 - **Unchanged.** Item rules, transfers, controls, all other wording, keyboard focus order, saves and network data. The stash filter of section 13.1 is still later work.
-- **Open.** At an interface scale of 150% in a 1280×720 window the three panels do not fit. The game has no interface scale setting yet; Phase 9 adds it and solves this case.
+- **Open, dropped on 2026-12-28.** At an interface scale of 150% in a 1280×720 window the three panels do not fit. The game gets no interface scale setting, so this case cannot happen ([section 17.13](#1713-saves-run-settings-and-frozen-configuration-2026-12-29-phase-9)).
 
 ### 17.7 Zombie campaign rules (2026-12-22, phase 8)
 
@@ -1263,7 +1263,7 @@ Requested by the creator. It changes how the player gives commands, and one item
 - **Fixed inputs.** Escape, the keys inside menus, plain clicks, double clicks and drags, and the right-click menu cannot be changed. Combinations of keys cannot be assigned.
 - **One button, one meaning.** A new button is taken away from every other action that listens in the same place, so a press never means two things. An action of the world and an action of the inventory can share a button, as Sprint and splitting share Shift. A mouse button given to a world action works only while no window is open.
 - **Safety.** A field can be cleared. The page names every action without a button, and "Reset to defaults" restores all of them. The menu always opens with Escape, so the page can always be reached. This is how section 13.2's "Rebinding cannot make an essential action permanently inaccessible" is met.
-- **Saving.** The controls are saved at once on this computer in their own file, separate from saves and from the host. A missing or damaged file gives the defaults.
+- **Saving.** The controls are saved at once in the profile of the player, separate from saves and from the host. A missing or damaged file gives the defaults.
 - **Hints.** The texts on the screen that name a key show the current one.
 
 ### 17.11 Cloth that moves: a cloak, flags and washing (2026-12-27, quick 261227-c1k)

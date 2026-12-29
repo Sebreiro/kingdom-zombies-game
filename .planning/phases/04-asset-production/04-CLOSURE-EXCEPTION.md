@@ -41,7 +41,7 @@ None of the following is recorded as passed. Their saved procedures stay in the 
 | Rendered Phase 4 cases | 18 IDs in real 1280×720 windows with physical input. G1-hub: `heldout.H01`, `heldout.H12`, `heldout.H13`, `heldout.H15`, `heldout.H21`, `UIH.HUB-NAV.error`, `UIH.HUB-REGISTER.partial`, `UIH.CHARACTER-PREVIEW.populated`, `UIH.WORLD-ITEM-PREVIEW.populated`, `UIH.UI-TEXT-STATUS.long-text`, `UIH.AUDIO-AUDITION.populated`, `UIH.UI-FIXTURE-PREVIEW.populated`, `rendered.hub-navigation`, `rendered.audio-audition`. G2-packaged: `heldout.H27`, `heldout.H28`, `heldout.H31`, `rendered.packaged-relaunch` | Phase 5 |
 | Inherited rendered regressions | 9 Phase 2 (G3-solo) and 12 Phase 3 (G3-lan) rendered cases selected as affected | Phase 5 |
 | Named judgments | P1–P4 for AC-21 to AC-24: restrained blood and no dismemberment, honest origin and status, KingdomZombies identity, truthful mechanic presentation | Phase 5, on its rendered images |
-| Named listening | 95 verdicts: 88 samples, 5 loops, and the live D-31 and D-32 mixes | Phase 9, with audio settings |
+| Named listening | 95 verdicts: 88 samples, 5 loops, and the live D-31 and D-32 mixes | Phase 10. The creator moved it from Phase 9 on 2026-12-28 |
 | Completion reconciliation | `04-COMPLETION.json`, `--verify-completion` and the final `acceptance.artifacts` pass over rendered results | Phase 5 imports the open IDs; no completion index is written |
 | Driver declaration | `04-RUNS.json` with calibrated physical drivers; never authored | Phase 5 |
 
