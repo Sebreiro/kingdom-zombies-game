@@ -56,7 +56,7 @@ function fieldUnit(name,p,key,type){
  if(/Units$/.test(key))return 'u';
  return 'count';
 }
-function sectionIds(names){return [...new Set([...names.flatMap(name=>Object.values(SECTIONS[name])),...(names.some(base.usesCurrentRules)?[base.CURRENT_SECTION]:[])])];}
+function sectionIds(names){return [...new Set([...names.flatMap(name=>Object.values(SECTIONS[name])),...base.currentSections(names)])];}
 function makeSchema(docs,text){const ids=sectionIds(Object.keys(docs));return {id:docs.jobs?'fields-economy':'fields-world',version:1,sourceDocument:SPEC,sourceScope:'Exact current section bytes; unrelated future-phase WIP is outside authority',sourceSections:ids.map(id=>({id,sha256:hash(section(text,id)),text:section(text,id)})),files:Object.entries(docs).map(([name,data])=>fieldsFor(name,data,text))};}
 function validate(docs,schema,text,expected){const refs=referenceSets(),count=validateSet(docs,schema,refs);
  check(require('node:util').isDeepStrictEqual(schema.files.map(x=>x.path),Object.keys(expected).map(x=>BASE+'config/'+x+'.json')),'schema','/files',schema.files.map(x=>x.path),'DOMAIN_INVENTORY');

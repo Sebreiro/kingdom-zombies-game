@@ -84,5 +84,30 @@
     "/rally/archerFiringUnits": {"minimum": 0.001, "maximum": 55.803, "integer": false, "follows": "The highest value is how far an arrow flies, which follows from /projectiles/0 of content/config/combat.json. Change /army/archerFiringUnits of content/config/jobs.json too."},
     "/rally/rebalanceSeconds": {"minimum": 0.001, "maximum": 600, "integer": false, "follows": "Change /army/rebalanceIntervalSeconds of content/config/jobs.json too: both tables hold the same value."},
     "/rally/failedCharge": {"minimum": 0, "maximum": 0, "integer": true}
+  },
+  "session-save.json": {
+    "/version": {"minimum": 1, "maximum": 1, "integer": true},
+    "/session/participantLimit": {"minimum": 1, "maximum": 4, "integer": true, "follows": "Change /playerLimit of content/config/run.json too: both tables hold the same value."},
+    "/session/connectionLossSeconds": {"minimum": 3, "maximum": 60, "integer": true},
+    "/session/joinTimeoutSeconds": {"minimum": 5, "maximum": 120, "integer": true},
+    "/saves/autosavesPerRun": {"minimum": 1, "maximum": 100, "integer": true},
+    "/hostSettings/startNight/minimum": {"minimum": 1, "maximum": 1000, "integer": true, "follows": "It is at most /hostSettings/startNight/maximum."},
+    "/hostSettings/startNight/maximum": {"minimum": 1, "maximum": 1000, "integer": true, "follows": "It is at least /hostSettings/startNight/minimum."},
+    "/hostSettings/startNight/step": {"minimum": 1, "maximum": 1000, "integer": true},
+    "/hostSettings/dayMinutes/minimum": {"minimum": 0.5, "maximum": 30, "integer": false, "follows": "It is at most /hostSettings/dayMinutes/maximum."},
+    "/hostSettings/dayMinutes/maximum": {"minimum": 0.5, "maximum": 30, "integer": false, "follows": "It is at least /hostSettings/dayMinutes/minimum."},
+    "/hostSettings/dayMinutes/step": {"minimum": 0.5, "maximum": 30, "integer": false},
+    "/hostSettings/nightMinutes/minimum": {"minimum": 0.5, "maximum": 30, "integer": false, "follows": "It is at most /hostSettings/nightMinutes/maximum."},
+    "/hostSettings/nightMinutes/maximum": {"minimum": 0.5, "maximum": 30, "integer": false, "follows": "It is at least /hostSettings/nightMinutes/minimum."},
+    "/hostSettings/nightMinutes/step": {"minimum": 0.5, "maximum": 30, "integer": false},
+    "/hostSettings/stageDays/minimum": {"minimum": 1, "maximum": 1000, "integer": true, "follows": "It is at most /hostSettings/stageDays/maximum."},
+    "/hostSettings/stageDays/maximum": {"minimum": 1, "maximum": 1000, "integer": true, "follows": "It is at least /hostSettings/stageDays/minimum."},
+    "/hostSettings/stageDays/step": {"minimum": 1, "maximum": 1000, "integer": true},
+    "/hostSettings/nightWavePercent/minimum": {"minimum": 1, "maximum": 1000, "integer": true, "follows": "It is at most /hostSettings/nightWavePercent/maximum."},
+    "/hostSettings/nightWavePercent/maximum": {"minimum": 1, "maximum": 1000, "integer": true, "follows": "It is at least /hostSettings/nightWavePercent/minimum."},
+    "/hostSettings/nightWavePercent/step": {"minimum": 1, "maximum": 1000, "integer": true},
+    "/hostSettings/retaliationWavePercent/minimum": {"minimum": 1, "maximum": 1000, "integer": true, "follows": "It is at most /hostSettings/retaliationWavePercent/maximum."},
+    "/hostSettings/retaliationWavePercent/maximum": {"minimum": 1, "maximum": 1000, "integer": true, "follows": "It is at least /hostSettings/retaliationWavePercent/minimum."},
+    "/hostSettings/retaliationWavePercent/step": {"minimum": 1, "maximum": 1000, "integer": true}
   }
 }
