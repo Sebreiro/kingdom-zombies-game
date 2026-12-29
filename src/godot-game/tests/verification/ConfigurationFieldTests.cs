@@ -27,6 +27,7 @@ public sealed class ConfigurationFieldTests
     [
         "run.json", "time.json", "survivors.json", "items.json", "combat.json", "inventory.json", "jobs.json",
         "food-wildlife.json", "map-sites.json", "structures.json", "towers.json", "zombies.json",
+        "zombie-loot.json",
     ];
 
     /// <summary>

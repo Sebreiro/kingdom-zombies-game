@@ -316,12 +316,7 @@ public sealed class CampaignTableRuleTests
     [InlineData(Combat, "/contactLimits/")]
     public void EveryField_IsReadAndNamed(string path, string part = "/")
     {
-        string[] described = path switch
-        {
-            Zombies => ["archetypes.label"],
-            Loot => ["generation.continuingSources", "generation.exceptions"],
-            _ => [],
-        };
+        string[] described = path is Zombies ? ["archetypes.label"] : [];
         var unread = new SortedSet<string>(comparer: StringComparer.Ordinal);
         foreach (string field in Fields(node: Table(path: path), at: "").Where(predicate: field =>
                 field is not "/id" and not "/version" && field.StartsWith(value: part,

@@ -28,6 +28,7 @@ This page is the list that U-06 asks for, and the handover between the two agent
 | `structures.json` | 430 | 259 |
 | `towers.json` | 151 | 144 |
 | `zombies.json` | 158 | 156 |
+| `zombie-loot.json` | 271 | 265 |
 
 ## Each field that nothing read
 
@@ -90,3 +91,4 @@ The effect test found these. The cases are those of U-06: **rule** is a sentence
 | `towers.json` | `resources.mainAssembly`, `resources.defenseAssembly`, `resources.guardPack` | art | removed. `resources.sockets` stays |
 | `zombies.json` | `common.skin`, `common.equipmentAppearance` | art | removed. The rig has the tones |
 | `zombies.json` | `archetypes[].label` | stays | a text of `en.json` has it |
+| `zombie-loot.json` | `generation.continuingSources`, `generation.exceptions` | rule | removed, two lists with two rows each |

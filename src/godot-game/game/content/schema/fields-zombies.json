@@ -4077,15 +4077,7 @@
               "condition": "quality-minimum-through-100-percent",
               "capacityPolicy": "actual-slots-grids-stacks-rotation-load-and-compatible-hands",
               "shop": false,
-              "crafting": false,
-              "continuingSources": [
-                "zombie-loot",
-                "purchased-recruit-basic-outfit"
-              ],
-              "exceptions": [
-                "initial-stash",
-                "built-in-structural-tower-equipment"
-              ]
+              "crafting": false
             },
             "weaponPool": [
               "fists",
@@ -4476,15 +4468,7 @@
             "condition": "quality-minimum-through-100-percent",
             "capacityPolicy": "actual-slots-grids-stacks-rotation-load-and-compatible-hands",
             "shop": false,
-            "crafting": false,
-            "continuingSources": [
-              "zombie-loot",
-              "purchased-recruit-basic-outfit"
-            ],
-            "exceptions": [
-              "initial-stash",
-              "built-in-structural-tower-equipment"
-            ]
+            "crafting": false
           },
           "allowed": {},
           "dependencies": [
@@ -4808,148 +4792,6 @@
           "allowed": {
             "choices": [
               false
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#9.2",
-            "src/godot-game/content/config/zombie-loot.json/generation"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "9.2",
-            "evidence": "Every zombie starts with money and at least one wearable clothing item. The proposed guaranteed clothing is trousers, which also provide a legal pocket grid for money. Loot exists before death. The generation process must place all mandatory items legally before considering optional items."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "zombie-loot:/generation/continuingSources",
-          "path": "/generation/continuingSources",
-          "type": "array",
-          "meaning": "zombie-loot /generation/continuingSources; complete editable ordered authoring structure",
-          "unit": "ordered-list",
-          "default": [
-            "zombie-loot",
-            "purchased-recruit-basic-outfit"
-          ],
-          "allowed": {
-            "minItems": 2,
-            "maxItems": 2
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#9.2",
-            "src/godot-game/content/config/zombie-loot.json/generation"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "9.2",
-            "evidence": "Every zombie starts with money and at least one wearable clothing item. The proposed guaranteed clothing is trousers, which also provide a legal pocket grid for money. Loot exists before death. The generation process must place all mandatory items legally before considering optional items."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "zombie-loot:/generation/continuingSources/0",
-          "path": "/generation/continuingSources/0",
-          "type": "string",
-          "meaning": "zombie-loot /generation/continuingSources/0; explicit source baseline or policy: zombie-loot",
-          "unit": "ordinal-policy-or-identity",
-          "default": "zombie-loot",
-          "allowed": {
-            "choices": [
-              "zombie-loot"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#9.2",
-            "src/godot-game/content/config/zombie-loot.json/generation"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "9.2",
-            "evidence": "Every zombie starts with money and at least one wearable clothing item. The proposed guaranteed clothing is trousers, which also provide a legal pocket grid for money. Loot exists before death. The generation process must place all mandatory items legally before considering optional items."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "zombie-loot:/generation/continuingSources/1",
-          "path": "/generation/continuingSources/1",
-          "type": "string",
-          "meaning": "zombie-loot /generation/continuingSources/1; explicit source baseline or policy: purchased-recruit-basic-outfit",
-          "unit": "ordinal-policy-or-identity",
-          "default": "purchased-recruit-basic-outfit",
-          "allowed": {
-            "choices": [
-              "purchased-recruit-basic-outfit"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#9.2",
-            "src/godot-game/content/config/zombie-loot.json/generation"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "9.2",
-            "evidence": "Every zombie starts with money and at least one wearable clothing item. The proposed guaranteed clothing is trousers, which also provide a legal pocket grid for money. Loot exists before death. The generation process must place all mandatory items legally before considering optional items."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "zombie-loot:/generation/exceptions",
-          "path": "/generation/exceptions",
-          "type": "array",
-          "meaning": "zombie-loot /generation/exceptions; complete editable ordered authoring structure",
-          "unit": "ordered-list",
-          "default": [
-            "initial-stash",
-            "built-in-structural-tower-equipment"
-          ],
-          "allowed": {
-            "minItems": 2,
-            "maxItems": 2
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#9.2",
-            "src/godot-game/content/config/zombie-loot.json/generation"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "9.2",
-            "evidence": "Every zombie starts with money and at least one wearable clothing item. The proposed guaranteed clothing is trousers, which also provide a legal pocket grid for money. Loot exists before death. The generation process must place all mandatory items legally before considering optional items."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "zombie-loot:/generation/exceptions/0",
-          "path": "/generation/exceptions/0",
-          "type": "string",
-          "meaning": "zombie-loot /generation/exceptions/0; explicit source baseline or policy: initial-stash",
-          "unit": "ordinal-policy-or-identity",
-          "default": "initial-stash",
-          "allowed": {
-            "choices": [
-              "initial-stash"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#9.2",
-            "src/godot-game/content/config/zombie-loot.json/generation"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "9.2",
-            "evidence": "Every zombie starts with money and at least one wearable clothing item. The proposed guaranteed clothing is trousers, which also provide a legal pocket grid for money. Loot exists before death. The generation process must place all mandatory items legally before considering optional items."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "zombie-loot:/generation/exceptions/1",
-          "path": "/generation/exceptions/1",
-          "type": "string",
-          "meaning": "zombie-loot /generation/exceptions/1; explicit source baseline or policy: built-in-structural-tower-equipment",
-          "unit": "ordinal-policy-or-identity",
-          "default": "built-in-structural-tower-equipment",
-          "allowed": {
-            "choices": [
-              "built-in-structural-tower-equipment"
             ]
           },
           "dependencies": [
