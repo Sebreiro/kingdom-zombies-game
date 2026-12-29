@@ -229,8 +229,8 @@
     },
     {
       "path": "src/godot-game/content/ui/camp-panels.json",
-      "bytes": 69029,
-      "sha256": "a941dc200a2b7da0d9a1798349a64ddabf81233dfda5b2c780ee41c2838244e4"
+      "bytes": 69048,
+      "sha256": "53dda4d3aa2faf22f368937808ff62e12b7b44269a799512136e0d76bdbd32b5"
     },
     {
       "path": "src/godot-game/content/ui/map-spectator-warnings.json",
@@ -316,7 +316,7 @@
   },
   "textPackBinding": {
     "path": "content/packs/text-data.json",
-    "sha256": "24d82a5d65298ae33e4f0e81beecff9b6e115223de0a783cedab6029aac5d2d3"
+    "sha256": "ca83e0cbaa636898196da726254498427e034cb6d41570b215c214cf147a1c39"
   },
   "runtimeInclusion": "The exporter verifies exact indexed runtime bytes alongside Godot's imported resources, the independent register and the packaged inspection guide.",
   "futureExecutableGates": {

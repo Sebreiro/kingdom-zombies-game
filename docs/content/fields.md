@@ -8869,7 +8869,7 @@ Source SHA256: `e21c933b36bacd5f81206b33f7a9680bedd89bd5e580b12f5004ab212895d1f4
 
 ### src/godot-game/content/packs/ui-camp.json
 
-Source SHA256: `df260645578370836afb02e798862ecfd6aae931ac4b9f25c8bc0d4e8de10c39`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `f27966fd40be45c80ec9a285c9a2d1c3c1f2ab3e23686202d0bd50ca7560c126`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -8886,7 +8886,7 @@ Source SHA256: `df260645578370836afb02e798862ecfd6aae931ac4b9f25c8bc0d4e8de10c39
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/path` | string | "content/ui/camp-panels.json" |
-| `/bindings/*/sha256` | string | "a941dc200a2b7da0d9a1798349a64ddabf81233dfda5b2c780ee41c2838244e4" |
+| `/bindings/*/sha256` | string | "53dda4d3aa2faf22f368937808ff62e12b7b44269a799512136e0d76bdbd32b5" |
 | `/completedObligations` | array | complete children below |
 | `/visualReview` | null | null |
 
@@ -9404,7 +9404,7 @@ Source SHA256: `e53d88ea001b147df2655c502541bb9754cd8cab4bc10ebf66b4871272a9e426
 
 ### src/godot-game/content/ui/camp-panels.json
 
-Source SHA256: `a941dc200a2b7da0d9a1798349a64ddabf81233dfda5b2c780ee41c2838244e4`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `53dda4d3aa2faf22f368937808ff62e12b7b44269a799512136e0d76bdbd32b5`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |

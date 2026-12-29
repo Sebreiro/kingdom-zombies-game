@@ -7717,8 +7717,8 @@
         },
         {
           "path": "src/godot-game/content/ui/camp-panels.json",
-          "bytes": 69029,
-          "sha256": "a941dc200a2b7da0d9a1798349a64ddabf81233dfda5b2c780ee41c2838244e4"
+          "bytes": 69048,
+          "sha256": "53dda4d3aa2faf22f368937808ff62e12b7b44269a799512136e0d76bdbd32b5"
         },
         {
           "path": "src/godot-game/content/ui/map-spectator-warnings.json",
