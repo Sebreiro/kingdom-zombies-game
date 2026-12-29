@@ -175,3 +175,26 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
   - The rows of the inspection hub are judged by what a program can measure, never by ear.
 - **Follow-up:** issue 53 stays open with its fourth point, the transparent deer, which is a picture file and not part of this phase
 
+## U-21: One test window in full size
+- **Step:** plan (09-21)
+- **Kind:** test
+- **Question or problem:** The rule for local tests says that each game window has 1280x720. R22 asks that the screens also work at 1920x1080.
+- **Options:** pictures only; one test row with a large window; all rows in both sizes
+- **Chosen:** One row, `persistence.solo.surfaces-large`, uses 1920x1080, alone on the desktop and in its own group. All other rows keep 1280x720. The scenario page names the exception.
+- **Follow-up:** none
+
+## U-22: What the check of the plans changed
+- **Step:** plan (check, round 1)
+- **Kind:** design
+- **Question or problem:** Five independent checks found six blockers and about 30 weaker points in the 26 plans.
+- **Options:** as named in the plans
+- **Chosen:** Those a player or a later developer can notice:
+  - A new save is read back from the disk before older saves may be deleted. If the read refuses it, the save counts as failed and nothing is deleted.
+  - Each stored list of values has fixed numbers, guarded by a test. New values go at the end. A newer .NET runtime needs a conversion step for older saves. Both are in the written rules for later releases (D-06).
+  - The notice about a silent host starts after 2 seconds without a message, or when the connection is gone. The guest leaves only at the limit of the session file.
+  - A run that begins while the last session is still closing gets its own exit save.
+  - When the exit save is done, a waiting dawn save of the same run is dropped, because the exit save is newer.
+  - `ranges.siteUnits` and `ranges.rallyUnits` are removed, because other files already hold these distances.
+  - After a failed load the focus is on the list of saves.
+- **Follow-up:** none
+
