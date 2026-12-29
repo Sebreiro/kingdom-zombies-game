@@ -166,9 +166,9 @@ public sealed class RunResumeTests
         FoundationSession kept = Open(session: session);
         foreach (FoundationSession run in new[] { opened, kept })
         {
-            for (int second = 0; second < 900; second++)
+            for (int step = 0; step < 180; step++)
             {
-                run.Step(elapsedMilliseconds: 1000);
+                run.Step(elapsedMilliseconds: 5000);
             }
         }
 
