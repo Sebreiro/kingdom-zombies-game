@@ -328,3 +328,11 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** let a loaded run take the hits of a test too; wait until a natural attack takes the camp; take new runs with the setup `camp`
 - **Chosen:** The row loads the save of the closed window alone and leaves it. Then two new runs with the setup `camp` fall, one while its exit save is held and one before the window closes. The way out and the save do not know how a run began, so the proof is the same. The setups for tests get no new right.
 - **Follow-up:** none
+
+## U-38: The place of the target selector over the lower ground line
+- **Step:** execute (merge of pull request 62)
+- **Kind:** design
+- **Question or problem:** Pull request 62 put the ground line 84 px lower on the screen, at y 624, and the rally prompt into the sky, at y 140 to 260. The selector of plan 09-17 was to end at y 512 and to begin at about y 224 with five rows. So it would cover a part of the prompt and stand far above the ground.
+- **Options:** keep y 512 and hide the prompt; move the selector down by the same 84 px; show fewer rows
+- **Chosen:** The selector ends at y 596. That is 28 px above the ground line, as before. With five rows it begins at about y 308, so it clears the prompt and the entry notice, and it ends above the bottom row at y 654. The UI contract and plan 09-17 say so now.
+- **Follow-up:** none

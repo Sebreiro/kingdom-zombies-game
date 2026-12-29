@@ -538,7 +538,7 @@ Rules for longer text, which the expanded catalog needs (its texts are more than
 | Notice stack in play | x 984 to 1256, from y 12 or below the player roster |
 | Notices over the inventory and the camp window | x 456 to 1256, y 692 to 716 |
 | Entry notice | x 424 to 856, y 141 to 183 |
-| Target selector | x 200 to 520, or x 656 to 976 when the survivor stands left of the middle. Bottom at y 512, grows up |
+| Target selector | x 200 to 520, or x 656 to 976 when the survivor stands left of the middle. Bottom at y 596, grows up (U-38) |
 | Defeat card | x 344 to 936, centred in height |
 
 At 1920×1080 the view is scaled by 1.5, because the project stretches the canvas. The layout is the same. A window with another shape gives more room, and centred surfaces stay centred.
@@ -1060,7 +1060,7 @@ If there are only targets of this last row, the delivered list opens at once.
 
 **Order.** Main building, rally, sites from left to right and then by ID, people and items nearby. Distance has no part in it. So two targets at the same distance have a fixed order (E-46), and the order stays while the targets stay (E-48).
 
-**Layout.** A `Surface`, 320 px wide, bottom edge at y 512, 16 px padding. Title 20 px, then rows of 44 px with 16 px text that wraps. At most five rows, then it scrolls. With five rows it is about 288 px high and starts at about y 224, below the entry notice. It is drawn above the victory card.
+**Layout.** A `Surface`, 320 px wide, bottom edge at y 596 (U-38), 16 px padding. Title 20 px, then rows of 44 px with 16 px text that wraps. At most five rows, then it scrolls. With five rows it is about 288 px high and starts at about y 308, below the entry notice and the rally prompt (y 140 to 260). It is drawn above the victory card.
 
 **The own survivor stays visible.** The camera keeps the survivor near x 640. Figure and label take up to 48 px on each side.
 
