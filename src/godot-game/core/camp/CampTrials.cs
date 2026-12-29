@@ -21,10 +21,9 @@ namespace KingdomZombies.Core.Camp;
 /// </para>
 /// <para>
 /// This memory changes no decision: a trial that would run again gives the same answer. So it is no part of the run, it
-/// is not saved, and a restored run starts with an empty one, also when the session goes on with it. An answer also
-/// depends on the saved rules of old things (<see cref="RunSavedLayout"/>). They stay the same as long as a run goes
-/// on, and only a restore brings others, so an answer does not list them. Each session owns one memory and hands it on
-/// with <see cref="CampInterval.Trials"/>.
+/// is not saved, and a restored run starts with an empty one, also when the session goes on with it. An answer depends
+/// on the things alone, also for things of an older save (<see cref="RunSavedLayout"/>), because each edit is judged by
+/// the present rules. Each session owns one memory and hands it on with <see cref="CampInterval.Trials"/>.
 /// </para>
 /// <para>
 /// Each answer holds a whole inventory. So the first question of a step drops every answer that nobody asked for in the

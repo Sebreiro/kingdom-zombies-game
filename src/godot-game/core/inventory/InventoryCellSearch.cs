@@ -16,9 +16,10 @@ internal static class InventoryCellSearch
         ILookup<int, StashCell> pages = inventory.Items
                 .Select(selector: item => item.Location).OfType<StashCell>()
                 .ToLookup(keySelector: cell => cell.Page);
+        GridSize room = StashRoom(inventory: inventory);
         for (int page = 0; page < inventory.StashPageCount; page++)
         {
-            StashCell? cell = FindOnPage(bounds: inventory.StashGrid, occupied: pages[page],
+            StashCell? cell = FindOnPage(bounds: room, occupied: pages[page],
                     definition: definition, page: page);
             if (cell is not null)
             {
@@ -26,8 +27,28 @@ internal static class InventoryCellSearch
             }
         }
 
-        return inventory.StashPageCount < int.MaxValue ? FindOnPage(bounds: inventory.StashGrid, occupied: [],
+        return inventory.StashPageCount < int.MaxValue ? FindOnPage(bounds: room, occupied: [],
                 definition: definition, page: inventory.StashPageCount) : null;
+    }
+
+    /// <summary>
+    /// Gets the grid of a stash page for a new placement. After the load of an older save it can be smaller than the
+    /// page, because a thing outside of the present grid still lies there.
+    /// </summary>
+    internal static GridSize StashRoom(RunInventory inventory)
+    {
+        return inventory.SavedLayout?.StashRoom(inventory: inventory) ?? inventory.StashGrid;
+    }
+
+    /// <summary>
+    /// Gets the grid of the container for a new placement of this kind of thing. Null when the thing is no container,
+    /// or when the present rules let nothing more into a container of an older save.
+    /// </summary>
+    internal static GridSize? RoomIn(RunInventory inventory, InventoryItem container, ItemDefinition definition)
+    {
+        return inventory.SavedLayout is { } saved
+                ? saved.RoomIn(inventory: inventory, container: container, definition: definition)
+                : container.StorageGrid;
     }
 
     internal static ContainerCell? FindCarriedCell(RunInventory inventory,
@@ -38,10 +59,11 @@ internal static class InventoryCellSearch
                 .ToLookup(keySelector: cell => cell.ContainerId);
         foreach (InventoryItem container in containers)
         {
-            if (container.StorageGrid is { } bounds && FindCell(bounds: bounds, occupied: grids[container.Id],
-                    definition: definition, cellAt: (x, y, rotated) => RunItemTransfer.Container(
-                            definition: definition, containerId: container.Id, x: x, y: y, rotated: rotated))
-                    is ContainerCell cell)
+            if (RoomIn(inventory: inventory, container: container, definition: definition) is { } bounds
+                    && FindCell(bounds: bounds, occupied: grids[container.Id],
+                            definition: definition, cellAt: (x, y, rotated) => RunItemTransfer.Container(
+                                    definition: definition, containerId: container.Id, x: x, y: y, rotated: rotated))
+                            is ContainerCell cell)
             {
                 return cell;
             }

@@ -132,7 +132,7 @@ internal sealed class SessionRevisions
 
     /// <summary>
     /// Gives the session an empty memory of the camp trials. Each run that replaces the current one needs it: a saved
-    /// run can bring other rules for the same things (<see cref="RunSavedLayout"/>) and an earlier clock.
+    /// run can bring an earlier clock, and then an old answer would stay for longer than the decision interval.
     /// </summary>
     internal void ForgetTrials()
     {
@@ -144,8 +144,8 @@ internal sealed class SessionRevisions
         return RunInventoryRules.KeepsIdentities(current: current.Inventory, candidate: candidate)
                 && RunInventoryRules.IsValid(inventory: candidate, definitions: current.Definitions,
                         population: population)
-                && (current.Inventory.SavedLayout?.AllowsContinuation(before: current.Inventory, after: candidate,
-                        definitions: current.Definitions) ?? true);
+                && (current.Inventory.SavedLayout?.AllowsContinuation(before: current.Inventory, after: candidate)
+                        ?? true);
     }
 
     /// <summary>

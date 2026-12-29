@@ -13,6 +13,7 @@ internal static class RunInventoryRules
     internal static bool IsValid(RunInventory inventory, RunDefinitions definitions, RunPopulation population)
     {
         if (inventory.Items.IsDefault || !RunSavedLayout.ValidSize(size: inventory.StashGrid)
+                || inventory.SavedLayout is { Refused: true }
                 || inventory.SavedLayout is null && inventory.StashGrid != definitions.StashGrid
                 || inventory.StashPageCount <= 0 || inventory.NextItemId <= 0)
         {
@@ -82,6 +83,10 @@ internal static class RunInventoryRules
                 && cell.Y <= bounds.Height - cell.Footprint.Height;
     }
 
+    /// <summary>
+    /// Is true when each known item is still the same thing. Its storage may change once: from the one of an older save
+    /// to the present one, after somebody has emptied it (<see cref="RunSavedLayout"/>).
+    /// </summary>
     internal static bool KeepsIdentities(RunInventory current, RunInventory candidate)
     {
         if (candidate.Items.IsDefault || candidate.NextItemId < current.NextItemId)
@@ -93,7 +98,8 @@ internal static class RunInventoryRules
         {
             if (item.Id < current.NextItemId && (current.Find(itemId: item.Id) is not { } old
                     || !StringComparer.Ordinal.Equals(x: old.DefinitionId, y: item.DefinitionId)
-                    || old.StorageGrid != item.StorageGrid))
+                    || old.StorageGrid != item.StorageGrid
+                            && current.SavedLayout?.HasPresentStorage(item: item) != true))
             {
                 return false;
             }

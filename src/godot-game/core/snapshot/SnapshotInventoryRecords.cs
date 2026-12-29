@@ -35,8 +35,8 @@ internal static class SnapshotInventoryRecords
     }
 
     /// <summary>
-    /// Restores the items. A run whose things all follow the present rules gets no saved rules, so it goes on like a
-    /// new one.
+    /// Restores the items. A thing that follows the present rule gets no mark, also when the save says that it is an
+    /// old one. A run whose things all follow the present rules gets no saved rules, so it goes on like a new one.
     /// </summary>
     internal static RunInventory RestoreInventory(SnapshotInventoryData row, RunDefinitions definitions)
     {
@@ -53,8 +53,11 @@ internal static class SnapshotInventoryRecords
 
             ItemDefinition original = RestoreLayout(row: item.Layout, current: current);
             RunSavedLayout.Validate(item: original);
-            layouts.Add(key: item.Id, value: (original, item.Layout.Legacy
-                    || RunSavedLayout.IsDifferent(saved: original, current: current)));
+            if (RunSavedLayout.IsDifferent(saved: original, current: current))
+            {
+                layouts.Add(key: item.Id, value: (original, true));
+            }
+
             items.Add(item: new InventoryItem(id: item.Id, definitionId: item.DefinitionId, quantity: item.Quantity,
                     condition: item.Condition, location: Restore(row: item.Location), storageGrid:
                     item.Storage is { } storage ? Restore(row: storage) : null));
@@ -66,11 +69,10 @@ internal static class SnapshotInventoryRecords
         }
 
         GridSize stash = Restore(row: row.StashGrid);
-        bool oldStash = row.LegacyStash || stash != definitions.StashGrid;
-        bool old = oldStash || row.MaximumContainerLevels != definitions.MaximumContainerLevels
-                || layouts.Values.Any(predicate: layout => layout.legacy);
+        bool oldStash = stash != definitions.StashGrid;
+        bool old = oldStash || row.MaximumContainerLevels > definitions.MaximumContainerLevels || layouts.Count > 0;
         RunSavedLayout? saved = old ? new RunSavedLayout(maximumContainerLevels: row.MaximumContainerLevels,
-                legacyStash: oldStash, items: layouts.ToImmutable()) : null;
+                legacyStash: oldStash, items: layouts.ToImmutable(), definitions: definitions) : null;
         return new RunInventory(items: items.MoveToImmutable(), stashGrid: stash,
                 stashPageCount: row.StashPageCount, nextItemId: row.NextItemId, savedLayout: saved,
                 quickReferences: row.QuickReferences.ToImmutableDictionary(

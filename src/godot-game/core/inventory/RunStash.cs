@@ -63,8 +63,10 @@ internal static class RunStash
 
         StashCell? cell = FindStashCell(inventory: merged,
                 definition: definitions.Items[source.DefinitionId]);
-        return cell is null ? null : Store(inventory: merged, items: merged.Items.Replace(oldValue: remainder,
-                newValue: remainder with { Location = cell }), cell: cell, nextItemId: merged.NextItemId);
+        RunInventory? stored = cell is null ? null : Store(inventory: merged, items: merged.Items.Replace(
+                oldValue: remainder, newValue: remainder with { Location = cell }), cell: cell,
+                nextItemId: merged.NextItemId);
+        return stored?.SavedLayout is { Refused: true } ? null : stored;
     }
 
     /// <summary>
@@ -228,9 +230,9 @@ internal static class RunStash
 
     /// <summary>
     /// Is true when <see cref="PlaceNewCarried"/> would place one new unit, without a new inventory. The inventory must
-    /// be valid. Then one unit in a free cell or on a stack below its limit keeps it valid, so only two rules remain to
-    /// ask here: the limit that a saved layout keeps for its own stack, and the depth of an item that is a container
-    /// itself. It finds the same container as the placement, but it reads only what the survivor carries.
+    /// be valid. Then one unit in a free cell or on a stack below its limit keeps it valid, so only one rule remains to
+    /// ask here: the depth of an item that is a container itself. It finds the same container as the placement, but it
+    /// reads only what the survivor carries.
     /// </summary>
     internal static bool FitsNewCarried(RunInventory inventory, RunDefinitions definitions,
             RunPopulation population, string survivorId, string definitionId, ImmutableArray<long>? topUp = null)
@@ -247,17 +249,18 @@ internal static class RunStash
                 && HasRoom(target: item, rule: rule)).MinBy(keySelector: item => item.Id);
         if (stack is not null)
         {
-            return stack.Quantity < (inventory.SavedLayout?.RuleFor(item: stack, current: rule) ?? rule).MaxStack;
+            return true;
         }
 
         ContainerCell[] occupied = [.. carried.Select(selector: item => item.Location).OfType<ContainerCell>()];
         InventoryItem? container = inventory.NextItemId == long.MaxValue ? null : carried
                 .Where(predicate: item => item.StorageGrid.HasValue).OrderBy(keySelector: item => item.Id)
-                .FirstOrDefault(predicate: item => FindCell(bounds: item.StorageGrid.GetValueOrDefault(),
-                        occupied: occupied, definition: rule, cellAt: (x, y, rotated) => RunItemTransfer.Container(
-                                definition: rule, containerId: item.Id, x: x, y: y, rotated: rotated)) is not null);
+                .FirstOrDefault(predicate: item => RoomIn(inventory: inventory, container: item, definition: rule)
+                        is { } bounds && FindCell(bounds: bounds, occupied: occupied, definition: rule,
+                                cellAt: (x, y, rotated) => RunItemTransfer.Container(definition: rule,
+                                        containerId: item.Id, x: x, y: y, rotated: rotated)) is not null);
         return container is not null && (rule.Storage is null || inventory.PathTo(itemId: container.Id)?.Items.Length
-                < (inventory.SavedLayout?.MaximumContainerLevels ?? definitions.MaximumContainerLevels));
+                < definitions.MaximumContainerLevels);
     }
 
     /// <summary>Creates one item in an empty slot of a living survivor that accepts it.</summary>
@@ -366,8 +369,7 @@ internal static class RunStash
     private static RunInventory Store(RunInventory inventory, ImmutableArray<InventoryItem> items,
             StashCell cell, long nextItemId)
     {
-        return new RunInventory(items: items, stashGrid: inventory.StashGrid,
-                stashPageCount: Math.Max(val1: inventory.StashPageCount, val2: checked(cell.Page + 1)),
-                nextItemId: nextItemId, quickReferences: inventory.QuickReferences, savedLayout: inventory.SavedLayout);
+        return inventory.WithItems(items: items, nextItemId: nextItemId, stashPageCount: Math.Max(
+                val1: inventory.StashPageCount, val2: checked(cell.Page + 1)));
     }
 }

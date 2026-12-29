@@ -425,8 +425,8 @@ public sealed class CampaignCostTests
     [InlineData("food in the deepest container", true)]
     [InlineData("container in the deepest container", false)]
     [InlineData("container above a higher saved limit", true)]
-    [InlineData("container at a lower saved limit", false)]
-    [InlineData("saved stack at its old limit", false)]
+    [InlineData("container at a lower saved limit", true)]
+    [InlineData("saved stack at its old limit", true)]
     public void CampaignCost_NewUnit_FitsLikeARealPlacement(string name, bool expected)
     {
         RunPublication root = Root(session: Opened());
@@ -1599,8 +1599,8 @@ public sealed class CampaignCostTests
                         ? long.MaxValue : 100,
                 savedLayout: SavedLevels(definitions: definitions, name: name) is { } limit ? new RunSavedLayout(
                         maximumContainerLevels: limit, legacyStash: false,
-                        items: ImmutableDictionary<long, (ItemDefinition definition, bool legacy)>.Empty.Add(
-                                key: 3, value: (saved, true))) : null);
+                        definitions: definitions, items: ImmutableDictionary<long, (ItemDefinition definition,
+                                bool legacy)>.Empty.Add(key: 3, value: (saved, true))) : null);
     }
 
     /// <summary>

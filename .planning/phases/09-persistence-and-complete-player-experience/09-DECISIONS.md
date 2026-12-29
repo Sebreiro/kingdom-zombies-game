@@ -336,3 +336,27 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** keep y 512 and hide the prompt; move the selector down by the same 84 px; show fewer rows
 - **Chosen:** The selector ends at y 596. That is 28 px above the ground line, as before. With five rows it begins at about y 308, so it clears the prompt and the entry notice, and it ends above the bottom row at y 654. The UI contract and plan 09-17 say so now.
 - **Follow-up:** none
+
+## U-39: One line of an older test about the saved rules
+- **Step:** execute 09-09
+- **Kind:** technical
+- **Question or problem:** Plan 09-09 says that the saved layout holds only the things that do not follow the present rules, and that no test outside of its list may change. The test `Restore_NothingOld_HasNoSavedLayout` of plan 09-03 counts an entry for each thing of the run. Both cannot hold.
+- **Options:** keep an entry for each thing; change the line of the test
+- **Chosen:** The layout holds only the old things, so "no entry" means "no layout". The test now expects exactly one entry, the one of the changed bow, and it still compares the saved bytes. No behavior that a player can see is behind the old line.
+- **Follow-up:** none
+
+## U-40: When an old container may change its size
+- **Step:** execute 09-09
+- **Kind:** technical
+- **Question or problem:** The plan lets the size of a container change between two states only when the container is empty in the later one. In one step a worker can empty an old backpack and another one can fill it again. Then the later state is legal, but the check would stop the run, which is the fault of issue 39 again.
+- **Options:** keep the demand; ask only for the mark before and the present size after
+- **Chosen:** The check asks for the mark before and the present size after. That the container was empty is proved at the edit itself, because only an empty container gets the present size.
+- **Follow-up:** none
+
+## U-41: How a test sees that a restore forgets the camp trials
+- **Step:** execute 09-09
+- **Kind:** technical
+- **Question or problem:** Each edit is now judged by the present rules, so a remembered answer is always the answer of a new trial. No run can show any more that the memory was cleared, also not with a lower present limit, which the plan names as the other way. The test must still fail without `ForgetTrials`.
+- **Options:** drop that part of the test; look at the memory itself
+- **Chosen:** The test compares the memory of the session before and after the restore. It was run once without `ForgetTrials` and failed. The memory is still cleared, because an earlier clock would keep an old answer for longer than the decision interval.
+- **Follow-up:** none

@@ -370,8 +370,8 @@ public sealed class RunResumeTests
         restored.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: run.ToJsonString()), error: out error)
                 .ShouldBeTrue(customMessage: error);
         RunSavedLayout saved = restored.Inventory.SavedLayout.ShouldNotBeNull();
-        saved.Items.Where(predicate: row => row.Value.legacy).ShouldHaveSingleItem().Key.ShouldBe(expected: bow.Id);
-        saved.Items.Count.ShouldBe(expected: session.Inventory.Items.Length);
+        saved.Items.ShouldHaveSingleItem().Key.ShouldBe(expected: bow.Id);
+        saved.Items[bow.Id].legacy.ShouldBeTrue();
         layout["Legacy"] = true;
         Capture(session: restored).ToJsonString().ShouldBe(expected: run.ToJsonString());
     }
