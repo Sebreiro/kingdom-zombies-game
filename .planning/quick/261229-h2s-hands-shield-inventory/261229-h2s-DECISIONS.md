@@ -32,7 +32,7 @@ Rule: docs/workflow/unattended-decisions.md
 - **Kind:** design
 - **Question or problem:** What the shield is, how it blocks, what it costs and where it comes from
 - **Options:** always active when held; active only while its button is held
-- **Chosen:** Item IT-31, 2×2 cells, 2 kg, durability 100, for either hand. While the button of its hand is held it is up. A raised shield stops every arrow and spit of an enemy that would hit the survivor and flies against the side the survivor faces. Each stop costs 5 stamina and 1 durability; without the stamina, or with a broken shield, the projectile hits as before. A survivor with a raised shield does not sprint. The other hand can strike meanwhile. The workshop makes a shield from 3 wood in 60 seconds, and the starting stash holds five, like the other gear.
+- **Chosen:** Item IT-31, 2×2 cells, 2 kg, durability 100, for either hand. While the button of its hand is held it is up. A raised shield stops every arrow and spit that would hit the survivor and flies against the side the survivor faces. The rule does not ask who shot. Arrows of the own side fly through a survivor (section 4.2), so they never meet the shield. Each stop costs 5 stamina and 1 durability; without the stamina, or with a broken shield, the projectile hits as before. A survivor with a raised shield does not sprint. The other hand can strike meanwhile. The workshop makes a shield from 3 wood in 60 seconds, and the starting stash holds five, like the other gear.
 - **Follow-up:** balance review by the creator
 
 ## U-05: A shield stops spit as well, and no melee strike
@@ -40,7 +40,7 @@ Rule: docs/workflow/unattended-decisions.md
 - **Kind:** scope
 - **Question or problem:** The creator named arrows only
 - **Options:** arrows only; all projectiles; melee too
-- **Chosen:** All projectiles of enemies: arrows and spit. Melee strikes are not stopped; that would change the balance of every fight and was not asked for.
+- **Chosen:** All projectiles that would hit the survivor: arrows and spit. The rule does not ask who shot; only projectiles of the other side can hit. Melee strikes are not stopped; that would change the balance of every fight and was not asked for.
 - **Follow-up:** the creator may ask for melee blocking later
 
 ## U-06: Characters without a player raise a shield by themselves
@@ -80,7 +80,7 @@ Rule: docs/workflow/unattended-decisions.md
 - **Kind:** design
 - **Question or problem:** Two buttons pressed at the same moment gave two strikes that began a few milliseconds apart, and the picture and the sound of one cut off the other
 - **Options:** show only the later strike; count strikes that begin close together as one blow
-- **Chosen:** A hand that begins a melee strike at most 50 ms after the other hand joins it. Everybody sees and hears one blow of both hands that began with the first hand, and both hands wait for the longer interval. Hands that stay held together keep striking together at that interval, as one input did before.
+- **Chosen:** A hand that begins a melee strike at most 50 ms after the other hand joins it. Everybody sees and hears one blow of both hands that began with the first hand. The joined blow is for the picture and the sound only: each hand waits only for its own interval, so two held hands with different weapons drift apart.
 - **Follow-up:** none
 
 ## U-11: A weapon keeps its interval when it changes the hand
@@ -138,3 +138,107 @@ Rule: docs/workflow/unattended-decisions.md
 - **Options:** a new sound file; a wood impact sound that exists
 - **Chosen:** A wood impact sound that exists. No new sound file.
 - **Follow-up:** the creator can ask for a sound of its own
+
+## U-18: The raised state belongs to the item
+- **Step:** shield rule
+- **Kind:** design
+- **Question or problem:** What happens to a raised shield that moves to the other hand or is swapped for another one
+- **Options:** the hand is up, whatever shield it holds; only the item that was raised is up
+- **Chosen:** Only the item. A shield that comes into a hand is down until the player raises it.
+- **Follow-up:** none
+
+## U-19: A raised shield closes the bag, and a panel lowers the shield
+- **Step:** shield rule
+- **Kind:** design
+- **Question or problem:** Whether a player can hold a shield up with an open bag or panel
+- **Options:** allow both together; one ends the other
+- **Chosen:** One ends the other, as for a drawn bow. Raising closes an open bag, and an opening panel lowers the shield.
+- **Follow-up:** none
+
+## U-20: Holding a shield up counts as fighting
+- **Step:** shield rule
+- **Kind:** design
+- **Question or problem:** Which side a survivor with a raised shield faces, and what the sprint button does
+- **Options:** turn into the direction of the walk; face the pointer as in a fight
+- **Chosen:** It faces the pointer, so the player chooses the side that the shield covers. The sprint button gives a walk.
+- **Follow-up:** none
+
+## U-21: "Cancel shot" leaves the shield up
+- **Step:** shield rule
+- **Kind:** design
+- **Question or problem:** Whether the key that cancels a shot also lowers a shield
+- **Options:** lower the shield too; only the bow
+- **Chosen:** Only the bow. A shield comes down with the release of its own button.
+- **Follow-up:** none
+
+## U-22: The client asks again while the host and the button disagree
+- **Step:** shield rule
+- **Kind:** design
+- **Question or problem:** A request can be lost or refused for a moment, for example after a break of the connection, and then the shield does not follow the button
+- **Options:** ask once; ask in every frame; ask again after the time of an answer
+- **Chosen:** The client asks again every 500 ms, to raise the shield that a held button wants up and to lower the one that no button holds.
+- **Follow-up:** none
+
+## U-23: Words for a raised and a broken shield
+- **Step:** shield rule
+- **Kind:** design
+- **Question or problem:** What the HUD says about a shield
+- **Options:** a picture; words
+- **Chosen:** The hand tile and its tooltip say "Raised". The button of a broken shield gives the notice "Shield broken. It cannot be raised."
+- **Follow-up:** none
+
+## U-24: No notice for an attack by a shield hand
+- **Step:** shield rule
+- **Kind:** design
+- **Question or problem:** What a player reads when the hand with the shield is asked to attack
+- **Options:** "That hand holds no weapon."; nothing
+- **Chosen:** Nothing. The button of a shield hand asks for the shield and never for an attack, so no such notice appears. The host refuses an attack that names the hand, at no cost.
+- **Follow-up:** none
+
+## U-25: The shield of a character without a player is worked out at each read
+- **Step:** shield rule
+- **Kind:** design
+- **Question or problem:** Where the raised state of a recruit or a zombie comes from
+- **Options:** store it and update it in each step; work it out from the people of the moment
+- **Chosen:** Work it out. Nothing is stored or saved, and the picture and the rule cannot disagree. The rule is the same for hostile characters. An enemy inside a building does not count.
+- **Follow-up:** none
+
+## U-26: No fighting stance with a lowered or broken shield
+- **Step:** shield rule
+- **Kind:** bug
+- **Question or problem:** The stance after a blow lifts both hands, so a lowered shield looked raised
+- **Options:** leave it; no stance for such a character
+- **Chosen:** No stance for a character that holds a shield which is down or broken.
+- **Follow-up:** none
+
+## U-27: The scenario `survivors.headless.shield` proves the shield
+- **Step:** shield rule
+- **Kind:** scope
+- **Question or problem:** Which requirement and group the new scenario belongs to
+- **Options:** a requirement of its own; COMBAT-02
+- **Chosen:** It is row 7 of the headless group of Phase 6 and belongs to COMBAT-02, the requirement about the two hands.
+- **Follow-up:** none
+
+## U-28: The test mode `shield` puts the bowman on the free left side
+- **Step:** shield rule
+- **Kind:** design
+- **Question or problem:** The existing test modes have no shield, and terrain and figures stand on the right side of the survivor
+- **Options:** change an existing mode; a mode of its own
+- **Chosen:** A mode of its own. The bowman stands 2 u to the left, where nothing blocks the arrow, and a hostile figure with a shield stands on the right.
+- **Follow-up:** none
+
+## U-29: A held hand repeats by the private status
+- **Step:** review
+- **Kind:** bug
+- **Question or problem:** The held button waited for the interval in the public row. After a joined blow that row shows the longer interval, and a guest whose view never showed the strike would stop striking
+- **Options:** keep the public row; read the last strike of each hand from the private status
+- **Chosen:** The private status. It has the begin and the end of the interval of each hand, so each held hand follows its own.
+- **Follow-up:** none
+
+## U-30: A stopped spit keeps its sound
+- **Step:** shield rule
+- **Kind:** design
+- **Question or problem:** U-17 gives a stop the sound of wood, and a spit is no arrow
+- **Options:** the sound of wood for both; the own sound of the spit
+- **Chosen:** The own sound of the spit. Only a stopped arrow sounds like wood.
+- **Follow-up:** none
