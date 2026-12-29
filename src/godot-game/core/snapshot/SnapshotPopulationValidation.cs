@@ -64,6 +64,18 @@ internal static class SnapshotPopulationValidation
         }
     }
 
+    /// <summary>
+    /// Checks which survivor each player had last. The survivor can be dead: such an entry gives nobody a survivor.
+    /// </summary>
+    internal static void ValidateLinks(SnapshotLinkData[] links, Dictionary<string, RunSurvivor> survivors)
+    {
+        var players = new HashSet<string>(comparer: StringComparer.Ordinal);
+        Require(valid: links.Length <= SessionLinks.Maximum && links.All(predicate: row => ValidId(id: row.PlayerId)
+                && players.Add(item: row.PlayerId)
+                && survivors.TryGetValue(key: row.SurvivorId, value: out RunSurvivor? survivor)
+                && !survivor.Hostile), problem: "LINKS");
+    }
+
     internal static bool MatchesParticipant(FoundationParticipantState participant, ControlLease lease)
     {
         return StringComparer.Ordinal.Equals(x: participant.BindingId, y: lease.BindingId)

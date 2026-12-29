@@ -25,4 +25,5 @@ internal sealed record RunSnapshotDocument
     public required CampData Camp { get; init; }
     public required SnapshotCampReceiptData[] CampReceipts { get; init; }
     public required CampaignData Campaign { get; init; }
+    public required SnapshotLinkData[] Links { get; init; }
 }

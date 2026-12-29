@@ -45,6 +45,7 @@ public sealed class CampDefinitionsTests
             "content/config/structures.json", "content/config/towers.json", "content/config/buildings.json",
             "content/config/zombies.json", "content/config/zombie-loot.json",
             "content/config/zombie-progression.json", "content/config/portals-assaults.json",
+            "content/config/session-save.json",
         ]);
     }
 

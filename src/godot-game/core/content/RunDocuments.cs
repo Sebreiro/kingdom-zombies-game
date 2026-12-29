@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Immutable;
 using System.IO;
+using System.Linq;
 
 namespace KingdomZombies.Core.Content;
 
@@ -14,8 +15,18 @@ public sealed class RunDocuments
     /// <summary>The largest size of one file in bytes.</summary>
     public const int MaximumDocumentBytes = RunDefinitions.MaximumDocumentBytes;
 
+    /// <summary>The path of the file with the limits of a session.</summary>
+    public const string SessionPath = "content/config/session-save.json";
+
     /// <summary>Gets the resource path of each file, in the order in which they are read and checked.</summary>
     public static ImmutableArray<string> Paths => RunDefinitions.DocumentPaths;
+
+    /// <summary>Gets the paths of the files with the rules of the game: all but the session file.</summary>
+    public static ImmutableArray<string> RulePaths { get; } = [.. RunDefinitions.DocumentPaths.Where(
+            predicate: path => !StringComparer.Ordinal.Equals(x: path, y: SessionPath))];
+
+    /// <summary>Gets the values of the session file.</summary>
+    public SessionSettings Session => Definitions.Session;
 
     /// <summary>
     /// Reads each file once with the function, which gets a path and the largest size, and checks the whole set. The

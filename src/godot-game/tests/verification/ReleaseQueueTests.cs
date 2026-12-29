@@ -474,7 +474,8 @@ public sealed class ReleaseQueueTests
     internal static byte[] Bytes(RunPublication root)
     {
         return RunSnapshotCodec.Encode(document: RunSnapshotCodec.Capture(root: root, intents: [], foodReceipts: [],
-                attackReceipts: [], respawnReceipts: [], itemReceipts: [], campReceipts: []));
+                attackReceipts: [], respawnReceipts: [], itemReceipts: [], campReceipts: [],
+                links: []));
     }
 
     /// <summary>Reads a snapshot, after an edit and with other tables when they are given.</summary>

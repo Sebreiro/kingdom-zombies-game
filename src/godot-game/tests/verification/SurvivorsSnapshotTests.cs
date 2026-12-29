@@ -148,15 +148,15 @@ public sealed class SurvivorsSnapshotTests
         FoundationSession session = SurvivorsInventoryTests.Start();
         byte[] baseline = session.CaptureRunSnapshot();
         byte[] duplicate = Encoding.UTF8.GetBytes(s:
-                Encoding.UTF8.GetString(bytes: baseline).Insert(startIndex: 1, value: "\"Version\":2,"));
+                Encoding.UTF8.GetString(bytes: baseline).Insert(startIndex: 1, value: "\"Version\":3,"));
         AssertRejected(session: session, data: duplicate, baseline: baseline);
         CheckMalformedCandidates(session: session, baseline: baseline);
         CheckProjectileAndFoodReplay();
     }
 
     /// <summary>
-    /// A run is saved with version 2. A saved document of version 1, from before the camp buildings, is refused with
-    /// the version code and changes nothing.
+    /// A run is saved with version 3. A saved document of version 1, from before the camp buildings, and one of version
+    /// 2, from before the saves on disk, are refused with the version code and change nothing.
     /// </summary>
     [Fact]
     public void SavedRun_VersionOne_IsRefused()
@@ -164,12 +164,15 @@ public sealed class SurvivorsSnapshotTests
         FoundationSession session = SurvivorsInventoryTests.Start();
         byte[] baseline = session.CaptureRunSnapshot();
         JsonObject saved = JsonNode.Parse(utf8Json: baseline).ShouldNotBeNull().AsObject();
-        saved["Version"].ShouldNotBeNull().GetValue<int>().ShouldBe(expected: 2);
-        saved["Version"] = 1;
-        byte[] old = Encoding.UTF8.GetBytes(s: saved.ToJsonString());
-        AssertRejected(session: session, data: old, baseline: baseline);
-        session.TryRestoreRunSnapshot(data: old, error: out string? error).ShouldBeFalse();
-        error.ShouldNotBeNull().ShouldContain(expected: "RUN_SNAPSHOT_VERSION_OR_CLOCK");
+        saved["Version"].ShouldNotBeNull().GetValue<int>().ShouldBe(expected: 3);
+        foreach (int version in new[] { 1, 2 })
+        {
+            saved["Version"] = version;
+            byte[] old = Encoding.UTF8.GetBytes(s: saved.ToJsonString());
+            AssertRejected(session: session, data: old, baseline: baseline);
+            session.TryRestoreRunSnapshot(data: old, error: out string? error).ShouldBeFalse();
+            error.ShouldNotBeNull().ShouldContain(expected: "RUN_SNAPSHOT_VERSION_OR_CLOCK");
+        }
     }
 
     /// <summary>Stored order keys, receipts and random progress continue across reordered records.</summary>
@@ -277,7 +280,7 @@ public sealed class SurvivorsSnapshotTests
 
     private static void CheckMalformedCandidates(FoundationSession session, byte[] baseline)
     {
-        RejectEdit(session: session, baseline: baseline, edit: root => root["Version"] = 3);
+        RejectEdit(session: session, baseline: baseline, edit: root => root["Version"] = 4);
         RejectEdit(session: session, baseline: baseline, edit: root => root["Elapsed"] = -1);
         RejectEdit(session: session, baseline: baseline, edit: root => root["Extra"] = 1);
         RejectEdit(session: session, baseline: baseline, edit: root => _ = root.Remove(propertyName: "Succession"));

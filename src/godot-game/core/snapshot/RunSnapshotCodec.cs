@@ -21,8 +21,9 @@ namespace KingdomZombies.Core.Snapshot;
 /// <see cref="SnapshotPopulationRecords"/>, <see cref="SnapshotInventoryRecords"/> and
 /// <see cref="SnapshotCombatRecords"/>. The population and shared checks live in
 /// <see cref="SnapshotPopulationValidation"/>, the loot, combat, succession and receipt checks in
-/// <see cref="SnapshotHistoryValidation"/>. Version 2 is the first one with the camp buildings of amendment 17.9 and
-/// with the campaign; a document of any other version is refused, and none is converted.
+/// <see cref="SnapshotHistoryValidation"/>. Version 3 is the first one that a save on disk holds and
+/// the first one with the survivor of each player; a document of any other version is refused, and none is converted
+/// here.
 /// </summary>
 internal static class RunSnapshotCodec
 {
@@ -87,7 +88,7 @@ internal static class RunSnapshotCodec
     internal static RunSnapshotDocument Capture(RunPublication root, SnapshotIntentData[] intents,
             SnapshotFoodReceiptData[] foodReceipts, SnapshotAttackReceiptData[] attackReceipts,
             SnapshotRespawnReceiptData[] respawnReceipts, SnapshotItemReceiptData[] itemReceipts,
-            SnapshotCampReceiptData[] campReceipts)
+            SnapshotCampReceiptData[] campReceipts, SnapshotLinkData[] links)
     {
         return new RunSnapshotDocument
         {
@@ -111,10 +112,11 @@ internal static class RunSnapshotCodec
             Camp = RunCamp.Capture(camp: root.Camp),
             CampReceipts = campReceipts,
             Campaign = RunCampaign.Capture(campaign: root.Campaign),
+            Links = links,
         };
     }
 
-    private const int Version = 2;
+    private const int Version = 3;
     private static readonly JsonSerializerOptions _options = new()
     {
         AllowDuplicateProperties = false,
@@ -158,6 +160,7 @@ internal static class RunSnapshotCodec
         RunCamp.Validate(root: root);
         CampaignChecks.Validate(root: root);
         ValidateReceipts(root: root, document: document, survivors: survivors);
+        ValidateLinks(links: document.Links, survivors: survivors);
         Require(valid: ReferenceEquals(objA: root.Inventory, objB: RunQuickReferences.Invalidate(
                 inventory: root.Inventory, definitions: root.Definitions)), problem: "QUICK_REFERENCES");
     }

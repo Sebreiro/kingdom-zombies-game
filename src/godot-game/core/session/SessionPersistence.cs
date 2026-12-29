@@ -24,6 +24,9 @@ internal sealed class SessionPersistence
         _owner = owner;
     }
 
+    /// <summary>Gets or sets which survivor each player of the run had last. It is written under the lock.</summary>
+    internal SessionLinks Links { get; set; } = SessionLinks.Empty;
+
     internal byte[] CaptureRunSnapshot()
     {
         return RunSnapshotCodec.Encode(document: Pin()());
@@ -132,9 +135,11 @@ internal sealed class SessionPersistence
                     Kind = entry.Value.kind, Status = entry.Value.status,
                 })];
         SnapshotItemReceiptData[] items = _owner.ItemActions.CaptureReceipts();
+        SnapshotLinkData[] links = Links.Capture();
         RunPublication root = Publication;
         return () => RunSnapshotCodec.Capture(root: root, intents: intents, foodReceipts: food,
-                attackReceipts: attacks, respawnReceipts: respawns, itemReceipts: items, campReceipts: camp);
+                attackReceipts: attacks, respawnReceipts: respawns, itemReceipts: items, campReceipts: camp,
+                links: links);
     }
 
     private void InstallRunDocument(RunSnapshotDocument document, RunPublication candidate)
@@ -164,6 +169,7 @@ internal sealed class SessionPersistence
         CampRequests = camp;
         AttackRequests = attacks;
         RespawnReceipts = respawns;
+        Links = SessionLinks.Restore(rows: document.Links);
         _owner.Revisions.ForgetTrials();
         Publication = candidate;
     }

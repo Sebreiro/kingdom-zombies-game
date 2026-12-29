@@ -28,7 +28,7 @@ internal sealed class RunDefinitions
             ImmutableDictionary<string, ItemDefinition> items,
             ImmutableDictionary<string, FoodNutrition>? food = null,
             RunCombatDefinitions? combat = null, RunCampDefinitions? camp = null,
-            RunCampaignDefinitions? campaign = null)
+            RunCampaignDefinitions? campaign = null, SessionSettings? session = null)
     {
         SurvivorCount = start.SurvivorCount;
         PlayerLimit = start.PlayerLimit;
@@ -45,6 +45,7 @@ internal sealed class RunDefinitions
         Combat = combat ?? Default.Combat;
         Camp = camp ?? Default.Camp;
         Campaign = campaign ?? Default.Campaign;
+        Session = session ?? Default.Session;
         StashGrid = inventory.StashGrid;
         MaximumContainerLevels = inventory.MaximumContainerLevels;
         QuickSlotCount = inventory.QuickSlotCount;
@@ -62,6 +63,7 @@ internal sealed class RunDefinitions
     [
         InventoryPath, SurvivorsPath, ItemsPath, RunPath, CombatPath, FoodPath, TimePath, JobsPath, MapSitesPath,
         StructuresPath, TowersPath, BuildingsPath, ZombiesPath, ZombieLootPath, ZombieProgressionPath, PortalsPath,
+        RunDocuments.SessionPath,
     ];
     internal static RunDefinitions Default => _embedded.Value;
     internal int SurvivorCount { get; }
@@ -79,6 +81,7 @@ internal sealed class RunDefinitions
     internal RunCombatDefinitions Combat { get; }
     internal RunCampDefinitions Camp { get; }
     internal RunCampaignDefinitions Campaign { get; }
+    internal SessionSettings Session { get; }
     internal GridSize StashGrid { get; }
     internal int MaximumContainerLevels { get; }
     internal int QuickSlotCount { get; }
@@ -108,24 +111,43 @@ internal sealed class RunDefinitions
                 parse: root => (CampJobsReader.ReadJobs(root: root, opening: opening, start: start,
                         survivors: survivors, inventory: inventory, items: items, combat: combat),
                         CampaignFields.Section(parent: root, field: "army", read: section => section.Clone())));
-        SiteMap sites = Read(path: MapSitesPath, id: "DT-09", read: read,
-                parse: root => CampWorldReader.ReadSites(root: root, food: campFood, wildlife: wildlife,
-                        survivors: survivors));
-        StructureSettings structures = Read(path: StructuresPath, id: "DT-10", read: read,
-                parse: root => CampStructuresReader.ReadStructures(root: root, opening: opening, jobs: jobs,
-                        sites: sites));
-        GuardSettings guards = Read(path: TowersPath, id: "DT-11", read: read,
-                parse: root => MapIdReader.CheckArchers(guards: CampStructuresReader.ReadGuards(root: root,
-                        structures: structures), sites: sites));
-        BuildingSettings buildings = Read(path: BuildingsPath, id: "buildings", read: read,
-                parse: root => CampBuildingsReader.ReadBuildings(root: root, items: items, combat: combat,
-                        sites: sites, structures: structures));
-        var camp = new RunCampDefinitions(opening: opening, time: time, jobs: jobs, food: campFood,
-                wildlife: wildlife, sites: sites, structures: structures, guards: guards, buildings: buildings);
+        RunCampDefinitions camp = ReadCamp(read: read, opening: opening, time: time, jobs: jobs, food: campFood,
+                wildlife: wildlife, survivors: survivors, items: items, combat: combat);
         return new RunDefinitions(start: start, survivors: survivors, inventory: inventory, items: items,
                 food: food, combat: combat, camp: camp, campaign: ReadCampaign(read: read, items: items,
-                        combat: combat, spit: spit, schedule: schedule, sites: sites, army: army,
-                        heaviest: survivors.Locomotion.Load.MaximumCost));
+                        combat: combat, spit: spit, schedule: schedule, sites: camp.Sites, army: army,
+                        heaviest: survivors.Locomotion.Load.MaximumCost), session: SessionSettings.Read(read: read));
+    }
+
+    /// <summary>
+    /// Reads one file and checks its size, its encoding, its depth, its names, its ID and its version, before the
+    /// function reads the fields.
+    /// </summary>
+    internal static T Read<T>(string path, string id, Func<string, int, byte[]?> read, Func<JsonElement, T> parse)
+    {
+        try
+        {
+            byte[]? bytes = read(arg1: path, arg2: MaximumDocumentBytes);
+            if (bytes is null || bytes.Length == 0 || bytes.Length > MaximumDocumentBytes)
+            {
+                throw Invalid(field: "bytes");
+            }
+
+            _ = _utf8.GetCharCount(bytes: bytes);
+            using var document = JsonDocument.Parse(utf8Json: bytes,
+                    options: new JsonDocumentOptions { MaxDepth = 16 });
+            JsonElement root = document.RootElement;
+            CheckUniqueProperties(value: root);
+            Require(condition: StringComparer.Ordinal.Equals(x: Text(parent: root, field: "id"), y: id)
+                    && Integer(parent: root, field: "version", minimum: 1, maximum: 1) == 1, field: "header");
+            return parse(arg: root);
+        }
+        catch (Exception error) when (error is JsonException or InvalidDataException or IOException
+                or DecoderFallbackException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            throw new InvalidDataException(message: "RUN_DEFINITION_INVALID " + path + ": " + error.Message,
+                    innerException: error);
+        }
     }
 
     /// <summary>Reads one file of the set that is built into the game.</summary>
@@ -162,6 +184,29 @@ internal sealed class RunDefinitions
     private static readonly ImmutableArray<string> _outfit = ["IT-11", "IT-12", "IT-17"];
     private static readonly UTF8Encoding _utf8 = new(encoderShouldEmitUTF8Identifier: false,
             throwOnInvalidBytes: true);
+
+    /// <summary>Reads the sites, structures, towers and buildings, and joins the rules of the camp.</summary>
+    private static RunCampDefinitions ReadCamp(Func<string, int, byte[]?> read, OpeningSettings opening,
+            TimeSettings time, JobSettings jobs, FoodSettings food, WildlifeSettings wildlife,
+            SurvivorSettings survivors, ImmutableDictionary<string, ItemDefinition> items,
+            RunCombatDefinitions combat)
+    {
+        SiteMap sites = Read(path: MapSitesPath, id: "DT-09", read: read,
+                parse: root => CampWorldReader.ReadSites(root: root, food: food, wildlife: wildlife,
+                        survivors: survivors));
+        StructureSettings structures = Read(path: StructuresPath, id: "DT-10", read: read,
+                parse: root => CampStructuresReader.ReadStructures(root: root, opening: opening, jobs: jobs,
+                        sites: sites));
+        GuardSettings guards = Read(path: TowersPath, id: "DT-11", read: read,
+                parse: root => MapIdReader.CheckArchers(guards: CampStructuresReader.ReadGuards(root: root,
+                        structures: structures), sites: sites));
+        BuildingSettings buildings = Read(path: BuildingsPath, id: "buildings", read: read,
+                parse: root => CampBuildingsReader.ReadBuildings(root: root, items: items, combat: combat,
+                        sites: sites, structures: structures));
+        return new RunCampDefinitions(opening: opening, time: time, jobs: jobs, food: food,
+                wildlife: wildlife, sites: sites, structures: structures, guards: guards, buildings: buildings);
+    }
+
     private static RunCampaignDefinitions ReadCampaign(Func<string, int, byte[]?> read,
             ImmutableDictionary<string, ItemDefinition> items, RunCombatDefinitions combat, SpitSettings spit,
             (int originDay, int intervalDays, int firstNight, int waves) schedule, SiteMap sites, JsonElement army,
@@ -181,33 +226,6 @@ internal sealed class RunDefinitions
                         progression: progression, arrow: combat.Arrow));
         return new RunCampaignDefinitions(progression: progression, zombies: zombies, loot: loot,
                 portals: portals, assault: assault);
-    }
-
-    private static T Read<T>(string path, string id, Func<string, int, byte[]?> read, Func<JsonElement, T> parse)
-    {
-        try
-        {
-            byte[]? bytes = read(arg1: path, arg2: MaximumDocumentBytes);
-            if (bytes is null || bytes.Length == 0 || bytes.Length > MaximumDocumentBytes)
-            {
-                throw Invalid(field: "bytes");
-            }
-
-            _ = _utf8.GetCharCount(bytes: bytes);
-            using var document = JsonDocument.Parse(utf8Json: bytes,
-                    options: new JsonDocumentOptions { MaxDepth = 16 });
-            JsonElement root = document.RootElement;
-            CheckUniqueProperties(value: root);
-            Require(condition: StringComparer.Ordinal.Equals(x: Text(parent: root, field: "id"), y: id)
-                    && Integer(parent: root, field: "version", minimum: 1, maximum: 1) == 1, field: "header");
-            return parse(arg: root);
-        }
-        catch (Exception error) when (error is JsonException or InvalidDataException or IOException
-                or DecoderFallbackException or UnauthorizedAccessException or InvalidOperationException)
-        {
-            throw new InvalidDataException(message: "RUN_DEFINITION_INVALID " + path + ": " + error.Message,
-                    innerException: error);
-        }
     }
 
     private static void CheckUniqueProperties(JsonElement value)

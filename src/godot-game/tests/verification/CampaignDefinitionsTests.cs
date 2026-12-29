@@ -535,13 +535,13 @@ public sealed class CampaignDefinitionsTests
                 expected: "stages.3.qualityRef, value \"Q9\", must be a quality of content/config/zombie-loot.json");
     }
 
-    /// <summary>The game reads sixteen tables, and each fits the limit of one document.</summary>
+    /// <summary>The game reads seventeen files, and each fits the limit of one document.</summary>
     [Fact]
-    public void CampaignTables_AllSixteenDocuments_FitTheLimit()
+    public void CampaignTables_AllSeventeenDocuments_FitTheLimit()
     {
         (ImmutableArray<string> paths, int maximumBytes) = FoundationSession.RequiredRunResources;
-        paths.Length.ShouldBe(expected: 16);
-        paths.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 16);
+        paths.Length.ShouldBe(expected: 17);
+        paths.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 17);
         maximumBytes.ShouldBe(expected: 65536);
         foreach (string path in paths)
         {
