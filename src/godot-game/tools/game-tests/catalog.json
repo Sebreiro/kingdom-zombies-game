@@ -4780,7 +4780,6 @@
       "runGroup": "persistence.headless.lan",
       "order": 3,
       "owner": 9,
-      "status": "planned",
       "tier": 2,
       "title": "Give a returning player the same survivor and the same items",
       "requirements": [

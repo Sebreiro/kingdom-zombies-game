@@ -154,7 +154,7 @@ public sealed class SurvivorsUiStateTests
     public void Phase06_E126_SpectatorFollowsOnlyExplicitLivingTeammates()
     {
         FoundationSession session = SurvivorsMeleeTests.Start();
-        var state = new FoundationSpectator();
+        var state = new FoundationSpectator(copy: CampClockTests.Copy());
         state.Observe(readback: Readback(session: session), binding: "local", now: 0, center: -128, span: 1280);
         KillPlayer(session: session);
         state.Observe(readback: Readback(session: session), binding: "local", now: 1, center: -128, span: 1280);
@@ -190,7 +190,7 @@ public sealed class SurvivorsUiStateTests
     public void Phase06_E128_SpectatorWaitsForExplicitCurrentTransfer()
     {
         FoundationSession session = SurvivorsMeleeTests.Start();
-        var state = new FoundationSpectator();
+        var state = new FoundationSpectator(copy: CampClockTests.Copy());
         FoundationRunReadback old = Readback(session: session);
         state.Observe(readback: old, binding: "local", now: 0, center: -128, span: 1280);
         KillPlayer(session: session);
@@ -218,8 +218,11 @@ public sealed class SurvivorsUiStateTests
         state.CanDrive.ShouldBeTrue();
         state.Visible.ShouldBeFalse();
         state.Pending.ShouldBeFalse();
-        state.TransferNotice.ShouldContain(expected: assigned.View.ShouldNotBeNull().SurvivorId.ShouldNotBeNull());
-        state.Observe(readback: Readback(session: session), binding: "local", now: 3003, center: -128, span: 1280);
+        string sentence = Control(survivor: assigned.View.ShouldNotBeNull().SurvivorId.ShouldNotBeNull());
+        state.TransferNotice.ShouldBe(expected: sentence);
+        state.Observe(readback: Readback(session: session), binding: "local", now: 5002, center: -128, span: 1280);
+        state.TransferNotice.ShouldBe(expected: sentence);
+        state.Observe(readback: Readback(session: session), binding: "local", now: 5003, center: -128, span: 1280);
         state.TransferNotice.ShouldBeEmpty();
     }
 
@@ -229,7 +232,7 @@ public sealed class SurvivorsUiStateTests
     {
         FoundationSession session = SurvivorsSuccessionTests.Start(count: 2);
         Join(session: session, ordinal: 2);
-        var state = new FoundationSpectator();
+        var state = new FoundationSpectator(copy: CampClockTests.Copy());
         state.Observe(readback: Readback(session: session), binding: "local", now: 0, center: -128, span: 1280);
         KillPlayer(session: session);
         session.Step(elapsedMilliseconds: 1000);
@@ -247,7 +250,7 @@ public sealed class SurvivorsUiStateTests
         state.Observe(readback: Readback(session: session), binding: "local", now: 1002, center: -128, span: 1280);
         state.CanDrive.ShouldBeTrue();
         state.Visible.ShouldBeFalse();
-        state.TransferNotice.ShouldContain(expected: teammate.Survivor);
+        state.TransferNotice.ShouldBe(expected: Control(survivor: teammate.Survivor));
     }
 
     /// <summary>Only a nearby handover through previously shown bounds uses the quarter-second tween.</summary>
@@ -258,7 +261,7 @@ public sealed class SurvivorsUiStateTests
     public void SpectatorCamera_UnknownOrDistantView_Cuts(int elapsed, bool known, bool smooth)
     {
         FoundationSession session = SurvivorsMeleeTests.Start();
-        var state = new FoundationSpectator();
+        var state = new FoundationSpectator(copy: CampClockTests.Copy());
         state.Observe(readback: Readback(session: session), binding: "local", now: 0, center: -128, span: 1280);
         if (known)
         {
@@ -304,13 +307,20 @@ public sealed class SurvivorsUiStateTests
         SpectatorFocus.Takes(shown: shown, held: held).ShouldBe(expected: takes);
     }
 
-    private static FoundationRunReadback Readback(FoundationSession session,
+    /// <summary>Reads what the game of the host has on its screen.</summary>
+    internal static FoundationRunReadback Readback(FoundationSession session,
             (long sequence, string status, bool replayed)? receipt = null)
     {
         (FoundationSnapshot roster, JsonElement world) = session.ReadRunPublic().ShouldNotBeNull();
         return new FoundationRunReadback(roster: roster, world: world,
                 views: ImmutableDictionary<string, FoundationRunView>.Empty.Add(key: "status",
                         value: Scope(session: session, scope: "status")), feedback: receipt);
+    }
+
+    /// <summary>Gets the sentence after a respawn, with the shown name of a survivor.</summary>
+    private static string Control(string survivor)
+    {
+        return "You now control Survivor " + RunPopulation.Ordinal(id: survivor) + ".";
     }
 
     private static SuccessionOutcome Respawn(FoundationSession session, long sequence)

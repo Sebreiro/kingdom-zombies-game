@@ -38,6 +38,26 @@ internal sealed class InventoryTargetLabels
         return name + " " + number.ToString(provider: CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// Reads the number the People tab shows for a survivor. A new survivor can be in the nearby list before the world
+    /// has its row; the number is then read from the end of its id, which holds the same one.
+    /// </summary>
+    internal static long? Ordinal(string id, JsonElement? world)
+    {
+        if (world is { ValueKind: JsonValueKind.Object } data && data.TryGetProperty(propertyName: "People",
+                value: out JsonElement people) && people.ValueKind is JsonValueKind.Array)
+        {
+            foreach (JsonElement row in people.EnumerateArray().Where(predicate: row => StringComparer.Ordinal.Equals(
+                    x: row.GetProperty(propertyName: "Id").GetString(), y: id)))
+            {
+                return row.GetProperty(propertyName: "Ordinal").GetInt64();
+            }
+        }
+
+        return long.TryParse(s: id.AsSpan(start: id.LastIndexOf(value: '-') + 1), style: NumberStyles.None,
+                provider: CultureInfo.InvariantCulture, result: out long number) && number > 0 ? number : null;
+    }
+
     private readonly Dictionary<(string kind, string id), long> _numbers = [];
     private string _session = "";
 
@@ -58,25 +78,5 @@ internal sealed class InventoryTargetLabels
         }
 
         return number;
-    }
-
-    /// <summary>
-    /// Reads the number the People tab shows for a survivor. A new survivor can be in the nearby list before the world
-    /// has its row; the number is then read from the end of its id, which holds the same one.
-    /// </summary>
-    private static long? Ordinal(string id, JsonElement? world)
-    {
-        if (world is { ValueKind: JsonValueKind.Object } data && data.TryGetProperty(propertyName: "People",
-                value: out JsonElement people) && people.ValueKind is JsonValueKind.Array)
-        {
-            foreach (JsonElement row in people.EnumerateArray().Where(predicate: row => StringComparer.Ordinal.Equals(
-                    x: row.GetProperty(propertyName: "Id").GetString(), y: id)))
-            {
-                return row.GetProperty(propertyName: "Ordinal").GetInt64();
-            }
-        }
-
-        return long.TryParse(s: id.AsSpan(start: id.LastIndexOf(value: '-') + 1), style: NumberStyles.None,
-                provider: CultureInfo.InvariantCulture, result: out long number) && number > 0 ? number : null;
     }
 }

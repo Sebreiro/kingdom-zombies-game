@@ -349,7 +349,7 @@ test('SettledView_PendingOrClipped_Rejected', async t => {
       control('SpectatorCard/Heading', 'Spectating', {y: 100}),
       control('SpectatorCard/FollowStatus', 'Following P2 · Guest 1', {y: 200}),
       control('SpectatorCard/Respawn', 'Respawn', {y: 300}),
-      control('ControlTransferred', 'Control transferred · survivor.4', {y: 400})]});
+      control('ControlTransferred', 'You now control Survivor 4.', {y: 400})]});
     assert.equal(run.settledView(layered()), true);
     for (const target of ['Hint', 'Roster/Header', 'Roster/Player1', 'SpectatorCard/FollowStatus',
       'SpectatorCard/Respawn', 'ControlTransferred']) {
@@ -623,7 +623,7 @@ const status = bottom => lettered('SpectatorCard/RespawnStatus', 'Respawn availa
   {left: 228, top: 446, right: 408, bottom});
 const worldHelp = bottom => lettered('Hint', 'Move: A / D or Left / Right arrows.', 636, 36, 926, bottom,
   {left: 640, top: 39, right: 922, bottom: bottom - 3});
-const transferred = top => lettered('ControlTransferred', 'Control transferred · survivor-04', 424, top, 856, top + 42,
+const transferred = top => lettered('ControlTransferred', 'You now control Survivor 4.', 424, top, 856, top + 42,
   {left: 424, top: top + 12, right: 856, bottom: top + 30});
 
 test('SettledView_CoveredNotice_Rejected', async t => {
@@ -1534,7 +1534,7 @@ test('Succession_RespawnGateAndHandover_FollowTheirRules', async t => {
       null);
     assert.equal(lan.respawnGate([deadFrame(1, 1200, true)], 'survivor-01'), null, 'no disabled frame observed');
   });
-  const notice = (frame, Camera, Smoothing) => ({frame, spectator: {TransferNotice: 'Control transferred · s-05',
+  const notice = (frame, Camera, Smoothing) => ({frame, spectator: {TransferNotice: 'You now control Survivor 5.',
     Camera, Smoothing}});
   await t.test('a successor within a quarter span hands over smoothly', () => {
     assert.deepEqual(lan.handover([notice(1, -110, true), notice(2, -119, true), notice(3, null, false)], -110, -128),

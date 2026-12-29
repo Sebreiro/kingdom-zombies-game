@@ -7,7 +7,7 @@
 const {helpers: {build}, open, reset, close, endFiles} = require('./persistence-headless.cjs');
 
 /** The finished rows, in the order of the catalog. The names of this driver: compatibility, host, return, join, loss. */
-const active = ['compatibility', 'host'];
+const active = ['compatibility', 'host', 'return'];
 
 const sessionAllowanceMs = 120_000;
 const resetAllowanceMs = 40_000;

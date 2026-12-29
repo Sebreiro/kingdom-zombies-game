@@ -41,6 +41,24 @@ async function extra(state, role, project = state.project) {
   return {peer, screen: await openBrowser(state, peer)};
 }
 
+/**
+ * Starts a second game with the profile of a role that runs. Its files go to the folder `second`. A row ends it with
+ * `dismiss`.
+ */
+async function second(state, role) {
+  const directory = path.join(state.directory, 'second');
+  fs.mkdirSync(directory);
+  const peer = network.launch({...state, directory}, role, state.port, path.dirname(session.savesOf(state, role)));
+  state.peers.push(peer);
+  try {
+    await seen(state, peer, row => row.pid === peer.pid && row.profile?.PlayerId === peer.profile, 'the menu');
+  } catch (error) {
+    await dismiss(state, peer).catch(() => {});
+    throw error;
+  }
+  return peer;
+}
+
 async function dismiss(state, peer) {
   await network.stop(peer, state, Date.now() + 7000);
   await session.gone(state, peer);
@@ -102,5 +120,5 @@ function guestTexts(peer, roots) {
   return {count, fault: null};
 }
 
-module.exports = {activate, browserOf, openBrowser, extra, dismiss, ownRow, listed, choose, askAddress, host,
+module.exports = {activate, browserOf, openBrowser, extra, second, dismiss, ownRow, listed, choose, askAddress, host,
   knownAddresses, guestTexts};

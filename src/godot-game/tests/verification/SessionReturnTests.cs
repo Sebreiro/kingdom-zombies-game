@@ -11,7 +11,9 @@ using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
+using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Notices;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
@@ -613,6 +615,85 @@ public sealed class SessionReturnTests
             room.Host.Update(elapsedMilliseconds: 0);
             room.Host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
         }
+    }
+
+    /// <summary>Each entry has its sentence with the shown name of the survivor.</summary>
+    [Fact]
+    public void EntryText_EachKind_NamesTheSurvivor()
+    {
+        Enum.GetValues<EntryKind>().Select(selector: kind => EntryText.Of(copy: CampClockTests.Copy(), kind: kind,
+                ordinal: 7)).ShouldBe(expected:
+        [
+            "You are back as Survivor 7.",
+            "You now control Survivor 7.",
+            "You now control Survivor 7. Your old survivor is dead.",
+            "You now control Survivor 7. Another player has your old survivor.",
+        ]);
+    }
+
+    /// <summary>
+    /// The first control after a join or a load shows why the player has this survivor, for 4 s from the first frame
+    /// with a world. A respawn later only says who it is now. A new run says nothing.
+    /// </summary>
+    [Fact]
+    public void Notice_FirstControl_StandsFourSeconds()
+    {
+        FoundationSession session = SurvivorsMeleeTests.Start();
+        var state = new FoundationSpectator(copy: CampClockTests.Copy());
+        FoundationRunReadback seen = SurvivorsUiStateTests.Readback(session: session);
+        var blind = new FoundationRunReadback(roster: seen.Roster, world: null, views: seen.Views, feedback: null);
+        void Look(FoundationRunReadback readback, long now, string expected, EntryKind? entry = EntryKind.AssignedDead)
+        {
+            state.Observe(readback: readback, binding: "local", now: now, center: -128, span: 1280, entry: entry);
+            (state.CanDrive, state.TransferNotice, state.Smoothing).ShouldBe(expected: (true, expected, false));
+        }
+
+        const string Sentence = "You now control Survivor 1. Your old survivor is dead.";
+        Look(readback: blind, now: 0, expected: "");
+        Look(readback: blind, now: 3000, expected: "");
+        Look(readback: seen, now: 5000, expected: Sentence);
+        Look(readback: seen, now: 6000, expected: Sentence);
+        Look(readback: blind, now: 7000, expected: Sentence);
+        Look(readback: seen, now: 8999, expected: Sentence);
+        Look(readback: seen, now: 9000, expected: "");
+        Look(readback: seen, now: 9001, expected: "");
+        state.Clear();
+        Look(readback: seen, now: 9100, expected: "You are back as Survivor 1.", entry: EntryKind.Returned);
+        state.Clear();
+        Look(readback: seen, now: 9200, expected: "", entry: null);
+    }
+
+    /// <summary>
+    /// The host of a save was dead and takes its first survivor after the load. It is not back, and the notice of a
+    /// respawn never tells again how the player came in.
+    /// </summary>
+    [Fact]
+    public void Notice_RespawnAfterAnEntry_NamesOnlyTheSurvivor()
+    {
+        FoundationSession session = CampDefeatTests.Away();
+        var state = new FoundationSpectator(copy: CampClockTests.Copy());
+        void Look(long now, EntryKind entry)
+        {
+            state.Observe(readback: SurvivorsUiStateTests.Readback(session: session), binding: "local", now: now,
+                    center: -128, span: 1280, entry: entry);
+        }
+
+        Look(now: 0, entry: EntryKind.Returned);
+        state.TransferNotice.ShouldBe(expected: "You are back as Survivor 1.");
+        CampDefeatTests.Slay(session: session, victims: "survivor-01");
+        Look(now: 100, entry: EntryKind.Returned);
+        (state.Visible, state.TransferNotice).ShouldBe(expected: (true, ""));
+        session.Step(elapsedMilliseconds: (long)session.Definitions.RespawnDelay);
+        session.RequestRespawns(requests: [new SuccessionRequest(sessionId: "combat", bindingId: "local",
+                deathGeneration: 1, sequence: 1)]).ShouldHaveSingleItem().Status.ShouldBe(
+                        expected: SuccessionStatus.Assigned);
+        Look(now: 1100, entry: EntryKind.Returned);
+        string next = session.Population.FindLivingControl(bindingId: "local").ShouldNotBeNull().SurvivorId;
+        state.TransferNotice.ShouldBe(expected: "You now control Survivor " + RunPopulation.Ordinal(id: next) + ".");
+        Look(now: 5099, entry: EntryKind.Returned);
+        state.TransferNotice.ShouldNotBeEmpty();
+        Look(now: 5100, entry: EntryKind.Returned);
+        state.TransferNotice.ShouldBeEmpty();
     }
 
     /// <summary>

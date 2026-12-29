@@ -134,7 +134,7 @@ internal sealed class FoundationDiagnostics
             sounds = sounds?.Invoke(),
             campaign = Campaign?.With(wire: WireReport.Of(coordinator: coordinator, nowMilliseconds: nowMilliseconds)),
             campaignContinue = Continued(),
-            persistence = Persistence,
+            persistence = Persistence?.With(coordinator: coordinator, spectator: spectator),
         });
         WriteRecord(output: output, coordinator: coordinator, nowMilliseconds: nowMilliseconds, compose: compose);
     }

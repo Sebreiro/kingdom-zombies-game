@@ -531,3 +531,30 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** open the field without typing, so the player presses Enter before he writes; two presses of Escape; one Escape leaves the screen
 - **Chosen:** one Escape leaves the screen. The contract says that Escape goes back one step on a start screen, and the player can still write an address without another key. The name field of the main menu stays as it is: there Escape ends the typing.
 - **Follow-up:** none
+
+## U-62: What `SessionEntry.Of` says when nobody came in
+
+- **Step:** execute 09-13
+- **Kind:** design
+- **Question or problem:** the plan gives `SessionEntry.Of` a plain `EntryKind`. The host of a new run did not come into anything, and a player who has left has no entry.
+- **Options:** a fifth kind; an error; null
+- **Chosen:** null for both. A new run then shows no sentence, as the plan wants, and no reader has to know a kind that no text belongs to.
+- **Follow-up:** 09-14 adds the waiting player, who has an entry without a survivor.
+
+## U-63: The run name in the first message to a guest is short
+
+- **Step:** execute 09-13
+- **Kind:** design
+- **Question or problem:** a run name can hold 40 letters, and one letter can be many bytes. The first message has a fixed size limit, and a name over it would end each join.
+- **Options:** refuse such a name on the settings screen; a higher limit; cut the name for the guests only
+- **Chosen:** the guests get at most 40 letters and 160 bytes, cut between letters. The host, its saves and the list keep the whole name. A run without a name uses the label of its host.
+- **Follow-up:** none
+
+## U-64: Which sentence stands after a death
+
+- **Step:** execute 09-13
+- **Kind:** design
+- **Question or problem:** a player can load or join a run in which its own survivor is dead and nobody was free. It sees the card with Respawn first. The first control after it is then also the first one of this entry.
+- **Options:** the sentence of the entry; the sentence of a respawn
+- **Chosen:** the sentence of a respawn, "You now control Survivor 5." The player has seen the death on the card and pressed Respawn itself, so nothing needs an explanation. The sentence of the entry stands only when the control is the first thing the player gets.
+- **Follow-up:** none

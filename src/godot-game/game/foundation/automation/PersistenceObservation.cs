@@ -1,8 +1,10 @@
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json.Serialization;
+using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Notices;
 using KingdomZombies.Foundation.Saves;
+using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Setup;
 
 namespace KingdomZombies.Foundation.Automation;
@@ -50,6 +52,10 @@ internal sealed record PersistenceObservation
     [JsonInclude]
     internal required EndObservation End { get; init; }
 
+    /// <summary>Gets what this player got at the entry into the run, or null before the first record.</summary>
+    [JsonInclude]
+    internal EntryObservation? Entry { get; init; }
+
     /// <summary>Gets the state of the LAN screen, or null while it does not show.</summary>
     [JsonInclude]
     internal BrowserObservation? Browser { get; init; }
@@ -65,6 +71,15 @@ internal sealed record PersistenceObservation
     [JsonInclude]
     internal ImmutableArray<NoticeObservation> Notices => [.. _notices.Shown.rows.Select(selector: row =>
             new NoticeObservation(row: row, place: _notices.Shown.place))];
+
+    /// <summary>Adds what the control of this player says, which only the finished frame knows.</summary>
+    internal PersistenceObservation With(FoundationCoordinator? coordinator, FoundationSpectator? spectator)
+    {
+        return this with
+        {
+            Entry = new EntryObservation(entry: coordinator?.Entry, text: spectator?.TransferNotice ?? ""),
+        };
+    }
 
     private readonly NoticeLedger _notices;
 }

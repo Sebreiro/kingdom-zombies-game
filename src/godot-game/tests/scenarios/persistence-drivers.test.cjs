@@ -21,7 +21,9 @@ const {waysOut} = require('./persistence/exit.cjs');
 const {firstWave, lockedForm, fourParts, silent, clockFits} = require('./persistence/settings.cjs');
 const {refused, open} = require('./persistence/compatibility.cjs');
 const {counted, onlyHostSaves} = require('./persistence/host.cjs');
+const {returned, secondRefused} = require('./persistence/return.cjs');
 const {guestTexts, ownRow} = require('./persistence-lan.cjs');
+const {entryText, isControlText} = require('../../tools/lan-checks/entry-text.cjs');
 const lan = require('./persistence-headless-lan.cjs');
 const {again, gone, restart, lose, fill, savesOf} = session;
 
@@ -687,6 +689,66 @@ test('OnlyHostSaves_OneNewFile_PassesAndEachOtherChangeIsNamed', () => {
   assert.equal(bad(sample => { sample.clocks[2].to = 1000; }), 'the clock of guest-2 stood');
   assert.equal(bad(sample => { sample.clocks[3].walked = 0; }), 'guest-3 did not walk');
   assert.equal(bad(sample => { sample.clocks.pop(); }), 'there are 3 clocks');
+});
+
+const roles = ['host', 'guest-1', 'guest-2', 'guest-3'];
+const holding = (role, entry = 'Returned') => ({role, survivor: 'survivor-0' + (roles.indexOf(role) + 1),
+  items: [10 + roles.indexOf(role), 20 + roles.indexOf(role)], entry, shown: 'You are back.', wanted: 'You are back.'});
+
+test('Returned_SameSurvivorAndItems_PassAndEachLossIsNamed', () => {
+  const away = () => ({records: 30, roles: ['Laborer'], driven: 0});
+  const good = {before: roles.map(role => ({...holding(role, role === 'host' ? '' : 'Assigned'), shown: '',
+    wanted: ''})), returns: [1, 2, 3].map(() => ({...holding('guest-1'), away: away()})),
+  after: roles.map(role => holding(role))};
+  assert.equal(returned(good), null);
+  const bad = changed(returned, good);
+  assert.equal(bad(sample => { sample.before[2].survivor = 'survivor-01'; }),
+    'the four players do not have four survivors');
+  assert.equal(bad(sample => { sample.before[0].entry = 'Assigned'; }),
+    'the players came in first as Assigned,Assigned,Assigned,Assigned');
+  assert.equal(bad(sample => { sample.returns.pop(); }), 'there are 2 returns');
+  assert.equal(bad(sample => { sample.returns[1].survivor = 'survivor-05'; }),
+    'guest-1 got survivor-05 and not survivor-02');
+  assert.equal(bad(sample => { sample.returns[2].items = [11]; }), 'guest-1 has the items 11 and not 11,21');
+  assert.equal(bad(sample => { sample.returns[0].entry = 'Assigned'; }), 'guest-1 came in as Assigned');
+  assert.equal(bad(sample => { sample.returns[0].away.records = 0; }), 'the host has no record of absence 1');
+  assert.equal(bad(sample => { sample.returns[1].away.roles.push('Defender'); }),
+    'the survivor changed its role in absence 2: Laborer,Defender');
+  assert.equal(bad(sample => { sample.returns[2].away.driven = 1; }),
+    'somebody controlled the free survivor in absence 3');
+  assert.equal(bad(sample => { sample.after[0].entry = ''; }), 'host came in as nobody');
+  assert.equal(bad(sample => { sample.after[3].shown = 'You now control Survivor 4.'; }),
+    'guest-3 reads "You now control Survivor 4." and not "You are back."');
+  assert.equal(bad(sample => { Object.assign(sample.after[3], {shown: '', wanted: ''}); }),
+    'guest-3 reads "" and not ""');
+  assert.equal(bad(sample => { sample.after.pop(); }), 'after the load there are host,guest-1,guest-2');
+});
+
+test('SecondRefused_ConnectedPlayer_PlaysOnAndEachOtherEndIsNamed', () => {
+  const good = {reason: 'Connected', text: 'This profile is still connected to the session. Try again in a few seconds,'
+    + ' or choose another profile.', focused: 'JoinAddress', got: 0, players: [4], survivors: ['survivor-03'],
+  bindings: ['p2'], from: 100, to: 200, walked: 40};
+  assert.equal(secondRefused(good), null);
+  const bad = changed(secondRefused, good);
+  assert.match(bad(sample => { sample.reason = 'Full'; }), /^the second game reads Full: /);
+  assert.equal(bad(sample => { sample.focused = 'Address'; }), 'the focus is on Address');
+  assert.equal(bad(sample => { sample.got = 2; }), 'the second game got 2 records of the run');
+  assert.equal(bad(sample => { sample.players = [4, 3]; }), 'the host counted 4,3 players');
+  const lost = 'the first game lost its survivor or its connection';
+  assert.equal(bad(sample => { sample.survivors.push('nobody'); }), lost);
+  assert.equal(bad(sample => { sample.bindings.push('p9'); }), lost);
+  assert.equal(bad(sample => { sample.to = 100; }), 'the clock of the first game stood');
+  assert.equal(bad(sample => { sample.walked = 0; }), 'the first game did not walk');
+});
+
+test('EntryText_Record_NamesTheSurvivorByItsNumber', () => {
+  const row = {survivors: {control: 'survivor-07', World: {People: [{Id: 'survivor-07', Ordinal: 7}]}}};
+  assert.equal(entryText(row), 'You now control Survivor 7.');
+  assert.equal(entryText(row, 'Returned'), 'You are back as Survivor 7.');
+  assert.equal(entryText({survivors: {control: 'survivor-08', World: row.survivors.World}}), null);
+  assert.throws(() => entryText(row, 'Other'), /ENTRY_KIND Other/);
+  for (const [text, wanted] of [['You now control Survivor 12.', true], ['You now control survivor-07.', false],
+    ['You are back as Survivor 7.', false], ['', false], [undefined, false]]) assert.equal(isControlText(text), wanted);
 });
 
 test('GuestTexts_PathOfTheHost_IsFoundInARecordAndInTheLog', t => {

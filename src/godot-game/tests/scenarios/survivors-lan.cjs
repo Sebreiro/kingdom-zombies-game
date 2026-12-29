@@ -5,6 +5,7 @@ const path = require('node:path');
 const run = require('./survivors-rendered.cjs');
 const {helpers: native} = require('./survivors-headless.cjs');
 const {draws, lines} = require('../../tools/lan-checks/rendered.cjs');
+const {entryText, isControlText} = require('../../tools/lan-checks/entry-text.cjs');
 const {named, within, key, actor, own, nearby, item, external} = run;
 // Rendered LAN on the development PC runs a host and one guest; each case's four-player form is a planned Phase 11
 // variant (06-CONTEXT D-49). The forms share their steps, except where `succession` says otherwise.
@@ -404,7 +405,7 @@ async function succession(state, id) {
   const transfer = await shot(state, host, 'succession-transfer', (row, draw) => transferring().length > 0
     && formed(row, session, count) && row.survivors.epoch > 0 && row.survivors.control !== previous.actor
     && unbound.includes(row.survivors.control) && row.bindingId === previous.binding && row.playerId === previous.player
-    && row.spectator?.TransferNotice === 'Control transferred · ' + row.survivors.control
+    && row.spectator?.TransferNotice && row.spectator.TransferNotice === entryText(row)
     && draw.controls.some(entry => named('ControlTransferred')(entry) && entry.visible
       && entry.text === row.spectator.TransferNotice), respawnFrom.drawFrame);
   const successor = transfer.draw.input.survivors.control;
@@ -474,7 +475,7 @@ function respawnGate(rows, survivor) {
 // greater displacement cuts to it. The camera centers are world pixels, and the 1280 px screen shows 1280 /
 // WorldCamera.Zoom (2.5) = 512 of them. Judged from the committed frames that show the transfer notice.
 function handover(rows, held, target) {
-  const transfer = rows.filter(row => row.spectator?.TransferNotice?.startsWith('Control transferred'));
+  const transfer = rows.filter(row => isControlText(row.spectator?.TransferNotice));
   if (!transfer.length || !Number.isFinite(held) || !Number.isFinite(target)) return null;
   const expected = Math.abs(target - held) <= cameraSpanPixels / 4 ? 'smooth' : 'cut';
   const between = value => value > Math.min(held, target) && value < Math.max(held, target);

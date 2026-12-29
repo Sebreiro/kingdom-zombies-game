@@ -5,6 +5,8 @@ using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Notices;
 using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation.Hud;
@@ -29,11 +31,20 @@ internal sealed class FoundationSpectator
     /// </summary>
     internal const long TravelLimitSubunits = 320_000;
 
+    internal FoundationSpectator(FoundationCampCopy copy)
+    {
+        Copy = copy;
+        _notice = new EntryNotice(copy: copy);
+    }
+
     /// <summary>
     /// The camera centre limit in world pixels: the travel limit minus the half viewport the zoom leaves (4 864).
     /// </summary>
     internal static double CameraLimitPixels => (TravelLimitSubunits * PixelsPerUnit / 1000)
             - (HalfViewportPixels / WorldCamera.Zoom);
+
+    /// <summary>Gets the texts of the game.</summary>
+    internal FoundationCampCopy Copy { get; }
 
     internal bool CanDrive { get; private set; }
     internal bool Visible { get; private set; }
@@ -52,9 +63,16 @@ internal sealed class FoundationSpectator
     internal ImmutableArray<SpectatorTeammate> Teammates { get; private set; } = [];
     internal SpectatorTeammate? Followed { get; private set; }
     internal string FollowNotice { get; private set; } = "";
-    internal string TransferNotice { get; private set; } = "";
 
-    internal void Observe(FoundationRunReadback? readback, string binding, long now, double center, double span)
+    /// <summary>Gets the sentence about the control that this player has just got, or an empty text.</summary>
+    internal string TransferNotice => _notice.Text;
+
+    /// <summary>
+    /// Follows the control of this player. <paramref name="entry"/> is what the player got at the entry into the run,
+    /// or null for the host of a new run.
+    /// </summary>
+    internal void Observe(FoundationRunReadback? readback, string binding, long now, double center, double span,
+            EntryKind? entry = null)
     {
         if (readback is null)
         {
@@ -88,7 +106,8 @@ internal sealed class FoundationSpectator
 
         if (current.Epoch > 0)
         {
-            ObserveLive(readback: readback, view: current, binding: binding, now: now, center: center, span: span);
+            ObserveLive(readback: readback, view: current, binding: binding, now: now, center: center, span: span,
+                    entry: entry);
         }
         else
         {
@@ -107,14 +126,13 @@ internal sealed class FoundationSpectator
         _held = 0;
         _pending = null;
         _handover = null;
-        _transferUntil = 0;
+        _notice.Clear();
         CanDrive = false;
         Visible = false;
         Camera = null;
         Teammates = [];
         Followed = null;
         FollowNotice = "";
-        TransferNotice = "";
         _known.Clear();
     }
 
@@ -176,6 +194,7 @@ internal sealed class FoundationSpectator
         _known.Add(item: (left, right));
     }
 
+    private readonly EntryNotice _notice;
     private readonly List<(double left, double right)> _known = [];
     private string _session = "";
     private long _revision = -1;
@@ -186,10 +205,9 @@ internal sealed class FoundationSpectator
     private double _held;
     private long? _pending;
     private (double from, double to, long at)? _handover;
-    private long _transferUntil;
 
     private void ObserveLive(FoundationRunReadback readback, FoundationRunView view, string binding, long now,
-            double center, double span)
+            double center, double span, EntryKind? entry)
     {
         string survivor = Text(value: view.Header, field: "SurvivorId");
         if (survivor.Length == 0 || view.Epoch < _generation)
@@ -210,6 +228,11 @@ internal sealed class FoundationSpectator
             Transfer(target: target, now: now, center: center, span: span);
         }
 
+        if (view.Epoch != _generation)
+        {
+            _notice.Announce(kind: _generation > 0 || _deathEpoch > 0 ? EntryKind.Assigned : entry);
+        }
+
         _generation = view.Epoch;
         _deathEpoch = 0;
         _pending = null;
@@ -218,7 +241,7 @@ internal sealed class FoundationSpectator
         Teammates = [];
         Followed = null;
         FollowNotice = "";
-        TransferNotice = now < _transferUntil ? "Control transferred · " + survivor : "";
+        _notice.Observe(world: readback.World, survivor: survivor, now: now);
         AdvanceHandover(now: now);
     }
 
@@ -253,8 +276,7 @@ internal sealed class FoundationSpectator
         _deathEpoch = epoch;
         _pending = null;
         _handover = null;
-        _transferUntil = 0;
-        TransferNotice = "";
+        _notice.Clear();
         Followed = null;
         FollowNotice = "";
         _held = Number(data: data, field: "DeathX") is { } death ? Clamp(value: Pixels(contact: death))
@@ -299,8 +321,6 @@ internal sealed class FoundationSpectator
         {
             Camera = to;
         }
-
-        _transferUntil = now + 2000;
     }
 
     private void AdvanceHandover(long now)

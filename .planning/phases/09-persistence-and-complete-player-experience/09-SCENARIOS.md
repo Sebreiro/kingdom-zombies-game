@@ -157,9 +157,16 @@ Turned on by plan 09-12.
 
 Turned on by plan 09-13.
 
-- **Setup:** A hosted run with three guests. Survivor and item IDs of each player are noted.
-- **Actions:** Guest 1 leaves and joins three times. A second process with the profile of guest 2 joins while guest 2 plays. The host saves, leaves and loads this named save as a hosted run, and all three guests join.
-- **Expected:** Each return gives the same survivor, the same item IDs and the entry of a returned player. The second process is refused as already connected, and guest 2 plays on. After the load all four players control the survivors they had, and no survivor has two players.
+- **Setup:** A named hosted run with three guests. Survivor and item IDs of each player are noted. A second game with the profile of `guest-2` starts in the row and ends with it, also after an error.
+- **Actions:**
+  1. `guest-1` leaves through its run menu, stays away for half a second of host time and joins by address. It does this three times.
+  2. The second game joins by address while `guest-2` plays. Then `guest-2` walks.
+  3. The host saves with Save game, notes run ID and sequence of the new file and leaves. It selects exactly this save on the Load screen and loads it as a hosted run. All three guests join, `guest-3` first, so the first free survivor is not the right one.
+- **Expected:**
+  - The first join of each guest says "You now control" with the number of its survivor. The host of the new run has no entry.
+  - Each return gives the same survivor, the same item IDs, the entry `Returned` and the sentence "You are back as" with this survivor. The host has records of each absence. In them nobody controls the survivor, and its role is the same before, during and after.
+  - The second game ends with the reason `Connected`, reads it, keeps the focus on Join address and never gets a record of the run. The host counts four players all the time. `guest-2` keeps its survivor and its connection, and it walks.
+  - The Load screen begins with the exit save. After the load of the named save all four players, also the host, have the survivors and items they had, and each reads that it is back. The named save and the exit save pass `addresses`.
 
 ### 4. `persistence.headless.lan.join`
 
@@ -191,6 +198,6 @@ The plan that turns a row on writes its measured seconds here. The allowance of 
 | killed | open | open |
 | lan.compatibility | 8.9, 8.8, 9.4, 10.4 | 60 |
 | lan.host | 35.0, 16.0, 21.7, 17.6 | 60 |
-| lan.return | open | open |
+| lan.return | 22.1, 21.6 | 60 |
 | lan.join | open | open |
 | lan.loss | open | open |

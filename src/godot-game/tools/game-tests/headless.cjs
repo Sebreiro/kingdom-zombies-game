@@ -7,6 +7,7 @@ const path = require('node:path');
 const { runtime: expectedRuntime } = require('../verification/toolchain.json');
 const { launch, waitFor, frames, activate, actor, key, input, leave, stop, cleanup,
   prepareProject, startGame } = require('../lan-checks/network.cjs');
+const { entryText } = require('../lan-checks/entry-text.cjs');
 const { GODOT_KEYS } = require('../gameplay-checks/run-menu.cjs');
 const { addresses } = require('../../tests/scenarios/persistence-prohibitions.cjs');
 
@@ -600,7 +601,7 @@ async function verifySuccession(peer, subject, deadline, awaitRow) {
     && row.spectator?.CanRespawn, 'Escape closes the map of a spectator');
   await activate(peer, subject, deadline, 'SpectatorCard/Respawn');
   const assigned = await awaitRow(row => !row.spectator?.Visible && row.hud?.Health > 0
-      && row.spectator.TransferNotice.startsWith('Control transferred'),
+      && row.spectator.TransferNotice && row.spectator.TransferNotice === entryText(row),
     'native Respawn commits a real successor and restores the live HUD');
   assert.equal(assigned.bindingId, original.bindingId, 'RESPAWN_PRESERVES_BINDING');
   assert.equal(actor(assigned, peer.profile).ActorId, actor(original, peer.profile).ActorId,

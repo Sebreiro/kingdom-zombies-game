@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
@@ -22,15 +23,17 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _art?.Dispose();
     }
 
-    internal FoundationSpectatorPanel(Control root, MainThreadGateway gateway, Func<FoundationCoordinator?> authority)
+    internal FoundationSpectatorPanel(Control root, MainThreadGateway gateway, FoundationCampCopy copy,
+            Func<FoundationCoordinator?> authority)
     {
+        State = new FoundationSpectator(copy: copy);
         _root = root;
         _gateway = gateway;
         _authority = authority;
         _cover = new SpectatorCardCover(root: root, gateway: gateway);
     }
 
-    internal FoundationSpectator State { get; } = new();
+    internal FoundationSpectator State { get; }
 
     /// <summary>
     /// Gets or sets whether a screen lies over the card. A covered card hides, keeps its state and comes back with
@@ -59,7 +62,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         double span = _root.GetViewportRect().Size.X;
         State.Observe(readback: coordinator.WaitingForHost ? null : readback, binding: coordinator.BindingId,
                 now: now, center: WorldCamera.At(worldOffsetX: world.Position.X, viewportWidth: span),
-                span: span / WorldCamera.Zoom);
+                span: span / WorldCamera.Zoom, entry: coordinator.Entry);
         if (State.Visible || State.TransferNotice.Length > 0)
         {
             Build();
@@ -212,8 +215,8 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _previous.Disabled = State.Teammates.IsEmpty;
         _next.Disabled = State.Teammates.IsEmpty;
         _following.Text = FollowingText();
-        PlaceTransfer(notice: _transfer);
         _transfer.Text = State.TransferNotice;
+        PlaceTransfer(notice: _transfer);
         _transfer.Visible = State.TransferNotice.Length > 0;
         _choices.Show(teammates: State.Teammates, followed: State.Followed);
         if (SpectatorFocus.Takes(shown: _card.Visible, held: _root.GetViewport().GuiGetFocusOwner() is not null))
@@ -232,13 +235,16 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         card.Position = new Vector2(x: at.X, y: at.Y);
     }
 
-    /// <summary>Lays the transfer message under the hint, whose box can grow with its text.</summary>
+    /// <summary>
+    /// Lays the message about the control under the hint, whose box can grow with its text. The message grows down with
+    /// a second line and goes back to one line with the next text.
+    /// </summary>
     private void PlaceTransfer(Label notice)
     {
         _gateway.RequireThread();
         const float Gap = 8;
-        notice.Position = new Vector2(x: notice.Position.X,
-                y: _root.GetNode<Label>(path: "Hint").GetRect().End.Y + Gap);
+        Place(control: notice, at: new Rect2(x: notice.Position.X,
+                y: _root.GetNode<Label>(path: "Hint").GetRect().End.Y + Gap, width: 432, height: 42));
     }
 
     private string FollowingText()
