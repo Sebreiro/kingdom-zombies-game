@@ -399,6 +399,33 @@ public sealed class CharacterSoundTests
     }
 
     /// <summary>
+    /// A hand that joins the blow of the other hand at a portal lands with its own sound, and the first hand is not
+    /// heard again.
+    /// </summary>
+    [Fact]
+    public void Blow_AtAPortal_JoinedByTheOtherHand_LandsOncePerHand()
+    {
+        SoundStage stage = AtThePortal(x: -1_500);
+        double start = stage.Elapsed + 1;
+        stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, x: -1_500, right: "IT-04", left: "IT-03",
+                strikeAt: start, hand: "right");
+        stage.Terrain = Portal(health: 180);
+        _ = stage.Play(milliseconds: 32);
+        stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, x: -1_500, right: "IT-04", left: "IT-03",
+                strikeAt: start, hand: "both");
+        stage.Terrain = Portal(health: 170);
+        _ = stage.Play(milliseconds: 600);
+        double[] blows = [.. stage.Heard.Where(predicate: heard => heard.Play.Cue is "hit.wall.metal")
+                .Select(selector: heard => heard.At - start)];
+        blows.Length.ShouldBe(expected: 2);
+        blows[0].ShouldBeInRange(from: 48, to: 66);
+        blows[1].ShouldBeInRange(from: 188, to: 206);
+        string[] swings = [.. stage.Heard.Select(selector: heard => heard.Play.Cue).Where(predicate: cue =>
+                cue.StartsWith(value: "swing.", comparisonType: StringComparison.Ordinal))];
+        swings.ShouldBe(expected: ["swing.club.right", "swing.knife.left"], ignoreOrder: true);
+    }
+
+    /// <summary>
     /// Nothing at a portal sounds like a blow on it without a survivor who strikes at it from its reach in the moment
     /// in which it loses health. A blow that meets a zombie beside it is heard on the body only.
     /// </summary>

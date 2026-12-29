@@ -46,6 +46,16 @@ internal static class SoundHands
         ];
     }
 
+    /// <summary>
+    /// Gets the hand that struck first when the other hand has just joined its blow: in the frame before the strike
+    /// was the one of that hand alone, and now it counts as a blow of both hands. Null in every other case.
+    /// </summary>
+    internal static string? Joined(EquipmentProjectionSubject actor, EquipmentProjectionSubject? before)
+    {
+        return actor is { StrikeHand: "both", StrikeAt: { } strike } && before is { StrikeHand: "left" or "right" }
+                && before.StrikeAt == strike ? before.StrikeHand : null;
+    }
+
     private const string Fists = "fist";
 
     /// <summary>Gets whether the right fist strikes: the free one, or both by turns.</summary>
