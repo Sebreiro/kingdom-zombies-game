@@ -9,7 +9,8 @@ namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
 /// Draws the item tiles, equipment slots, item rows and quick slots: the background tinted by the kind of item with its
-/// focus frame, and over the icon the short name, the count or the condition number and the condition bar. These texts
+/// focus frame, and over the icon the short name, the count or the condition number and the condition bar. A container
+/// that holds items has an orange plate with their count in its lower left corner; an empty one has none. These texts
 /// are drawn, not labels, because a name may touch the edge of its tile. Paint a button after its icon is added.
 /// </summary>
 internal sealed class InventoryPaneTiles
@@ -74,6 +75,7 @@ internal sealed class InventoryPaneTiles
             Write(target: marks, font: _regular, size: SmallText, text: name,
                     end: new Vector2(x: marks.Size.X - 2, y: NameBaseline), color: StylePalette.ItemName);
             WriteState(marks: marks, item: item, broken: "×");
+            WriteHeld(marks: marks, item: item);
         });
     }
 
@@ -86,7 +88,11 @@ internal sealed class InventoryPaneTiles
         SetBoxes(button: button, tint: item is null ? null : InventoryItemLabels.Tint(definition: item.Definition));
         if (item is not null)
         {
-            AddMarks(button: button, draw: marks => WriteState(marks: marks, item: item, broken: ""));
+            AddMarks(button: button, draw: marks =>
+            {
+                WriteState(marks: marks, item: item, broken: "");
+                WriteHeld(marks: marks, item: item);
+            });
         }
     }
 
@@ -95,7 +101,11 @@ internal sealed class InventoryPaneTiles
     {
         _gateway.RequireThread();
         SetBoxes(button: button, tint: InventoryItemLabels.Tint(definition: item.Definition), row: true);
-        AddMarks(button: button, draw: marks => WriteState(marks: marks, item: item, broken: "× Broken"));
+        AddMarks(button: button, draw: marks =>
+        {
+            WriteState(marks: marks, item: item, broken: "× Broken");
+            WriteHeld(marks: marks, item: item);
+        });
     }
 
     /// <summary>Paints a quick slot with its number, and with the count of its food when some is assigned.</summary>
@@ -119,6 +129,12 @@ internal sealed class InventoryPaneTiles
     private const int CountText = 14;
     private const int Outline = 3;
     private const int NameBaseline = 11;
+    /// <summary>The height of the plate of a container that holds items, and its least width.</summary>
+    private const int PlateSize = 15;
+    /// <summary>The free space from the plate to the left edge of its tile.</summary>
+    private const int PlateLeft = 3;
+    /// <summary>The free space from the plate to the lower edge of its tile, where the condition bar is.</summary>
+    private const int PlateBottom = 7;
     /// <summary>The space of a row left of its name, for the icon.</summary>
     private const int RowIconSpace = 58;
     /// <summary>The space of a row right of its name, for the count or the word "Broken".</summary>
@@ -247,6 +263,29 @@ internal sealed class InventoryPaneTiles
                 color: BandColor(band: band));
         Write(target: marks, font: _regular, size: SmallText, text: InventoryItemLabels.Condition(
                 condition: condition), end: end, color: StylePalette.Text);
+    }
+
+    /// <summary>
+    /// Draws the mark of a container that holds items: an orange plate with a dark edge in the lower left corner, over
+    /// the icon and above the condition bar, with the count of the items directly inside it. The name is at the
+    /// upper edge and the count of a stack or the condition number is at the right end, so the plate hides none of
+    /// them, and its colours read on every tint. An empty container and an item without storage get nothing.
+    /// </summary>
+    private void WriteHeld(Control marks, InventoryModelItem item)
+    {
+        _gateway.RequireThread();
+        if (InventoryItemLabels.Mark(item: item) is not { } text)
+        {
+            return;
+        }
+
+        float wide = MathF.Ceiling(x: _bold.GetStringSize(text: text, fontSize: CountText).X);
+        var plate = new Rect2(x: PlateLeft, y: marks.Size.Y - PlateBottom - PlateSize,
+                width: Math.Max(val1: PlateSize, val2: wide + 6), height: PlateSize);
+        marks.DrawRect(rect: plate.Grow(by: 1), color: _shadow);
+        marks.DrawRect(rect: plate, color: StylePalette.Accent);
+        marks.DrawString(font: _bold, pos: new Vector2(x: plate.Position.X + MathF.Floor(x: (plate.Size.X - wide)
+                / 2), y: plate.End.Y - 3), text: text, fontSize: CountText, modulate: StylePalette.OnAccent);
     }
 
     private void WriteCount(Control marks, int quantity)

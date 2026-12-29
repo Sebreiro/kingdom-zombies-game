@@ -163,7 +163,7 @@ internal sealed class HudPaneActions
         tile.Value.Text = item is null ? quietEmpty ? "" : "empty"
                 : item.Condition == 0 ? "× Broken" : HudState.Number(value: item.Quantity);
         string wear = item is { Condition: { } condition, Maximum: { } maximum }
-                ? "\nCondition " + HudState.Number(value: condition) + " / " + HudState.Number(value: maximum) : "";
+                ? "\nDurability " + HudState.Number(value: condition) + " / " + HudState.Number(value: maximum) : "";
         tile.Box.TooltipText = item is null ? quietEmpty ? "" : tile.Title + " empty"
                 : name + " · " + HudState.Number(value: item.Quantity) + Facts(definition: item.Definition) + wear;
         tile.Condition.Visible = item?.Maximum is > 0;
@@ -179,9 +179,9 @@ internal sealed class HudPaneActions
     }
 
     /// <summary>
-    /// Gets the Damage and Armor lines of an item, each after a line feed, as the inventory details show them: a broken
-    /// item keeps them. The tiles let the mouse through, because the world below them takes the strikes, so this text
-    /// is only for readers of the control.
+    /// Gets the number lines of an item, each after a line feed, as the inventory details show them: the damage, the
+    /// stamina cost and the armor. A broken item keeps them. The tiles let the mouse through, because the world below
+    /// them takes the strikes, so this text is only for readers of the control.
     /// </summary>
     private string Facts(string definition)
     {

@@ -12,7 +12,9 @@ using Tint = KingdomZombies.Foundation.Inventory.InventoryItemTint;
 
 namespace KingdomZombies.Verification.Tests;
 
-/// <summary>Proves the short names, tint groups, condition numbers and cell counts the inventory tiles show.</summary>
+/// <summary>
+/// Proves the short names, tint groups, condition numbers, cell counts and container marks the inventory tiles show.
+/// </summary>
 [Trait("Tier", "1")]
 public sealed class InventoryItemLabelsTests
 {
@@ -52,6 +54,37 @@ public sealed class InventoryItemLabelsTests
                 .ShouldBe(expected: expected);
         Labels.Definitions.Select(selector: Labels.Tint).Distinct().Count().ShouldBe(expected: Enum
                 .GetValues<Tint>().Length);
+    }
+
+    /// <summary>
+    /// A container that holds items has a mark with their count, and "99+" for more than 99. An empty container and
+    /// an item without storage, or with a count that is not known, have none.
+    /// </summary>
+    [Theory]
+    [InlineData(1, "1")]
+    [InlineData(3, "3")]
+    [InlineData(30, "30")]
+    [InlineData(99, "99")]
+    [InlineData(100, "99+")]
+    [InlineData(4096, "99+")]
+    [InlineData(0, null)]
+    [InlineData(-1, null)]
+    [InlineData(null, null)]
+    public void Mark_Container_TellsItsItemsOnlyWhenItHoldsSome(int? contents, string? mark)
+    {
+        Labels.Mark(item: Item(id: "IT-23", width: 2, height: 3) with { Contents = contents }).ShouldBe(
+                expected: mark);
+    }
+
+    /// <summary>The words of the details for what a container holds.</summary>
+    [Theory]
+    [InlineData(0, "nothing")]
+    [InlineData(1, "1 item")]
+    [InlineData(2, "2 items")]
+    [InlineData(30, "30 items")]
+    public void Held_Count_HasItsWords(int count, string words)
+    {
+        Labels.Held(count: count).ShouldBe(expected: words);
     }
 
     /// <summary>An item the table does not know shows its id, so the inventory opens with it.</summary>

@@ -45,4 +45,10 @@ internal sealed record InventoryModelItem
     internal bool Food { get; init; }
     internal bool Rotatable { get; init; }
     internal InventoryModelLocation Location { get; init; }
+
+    /// <summary>
+    /// Gets how many items lie directly inside the item: 0 for an empty container, and null for an item without
+    /// storage or when the count is not known.
+    /// </summary>
+    internal int? Contents { get; init; }
 }

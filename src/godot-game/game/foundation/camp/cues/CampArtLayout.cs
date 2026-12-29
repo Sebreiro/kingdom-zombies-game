@@ -52,7 +52,8 @@ internal static class CampArtLayout
     /// <summary>
     /// Composes one main-buildings.json tier's intact, damage-light and damage-heavy states from its
     /// sourceComposition: the facade, the crates when authored, the fire and the closed chest, the state suffix on the
-    /// facade and the crates. Each layer's bottom-centre keeps its canvas x scaled by the hall factor about the
+    /// facade and the crates. The facade of a tier with separate crates is a hall, so it has a dark inside behind its
+    /// openings; crates have none. Each layer's bottom-centre keeps its canvas x scaled by the hall factor about the
     /// canvas centre, and every layer stands on the ground line (the authored 10 art px facade set-back is dropped).
     /// A tier without separate crates (tier 1, whose facade is the crates) draws its defeated state as the facade's
     /// rubble part placed the same way, so the rubble lies where its crates stood at their scale. A missing or
@@ -75,7 +76,10 @@ internal static class CampArtLayout
         {
             string suffix = state is "intact" ? "" : "-" + state;
             ImmutableArray<CampArtLayer>.Builder layers = ImmutableArray.CreateBuilder<CampArtLayer>();
-            layers.Add(item: Placed(model: model, key: facade + suffix, left: position.X, centre: centre));
+            layers.Add(item: Placed(model: model, key: facade + suffix, left: position.X, centre: centre) with
+            {
+                Inside = crates is not null,
+            });
             if (crates is { } at)
             {
                 layers.Add(item: Placed(model: model, key: "boxes" + suffix, left: at.X, centre: centre));

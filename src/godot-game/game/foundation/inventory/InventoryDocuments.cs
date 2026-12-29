@@ -13,6 +13,7 @@ internal static class InventoryDocuments
 {
     internal const string Items = "content/config/items.json";
     internal const string Combat = "content/config/combat.json";
+    internal const string Food = "content/config/food-wildlife.json";
 
     /// <summary>Gets the table that says where the icon of each item is on the icon sheet.</summary>
     internal static JsonElement Icons(MainThreadGateway gateway)
@@ -38,7 +39,7 @@ internal static class InventoryDocuments
             throw new InvalidDataException(message: "INVENTORY_METADATA_READ " + path);
         }
 
-        return path is Items or Combat ? JsonSerializer.Deserialize<JsonElement>(utf8Json: bytes)
+        return path is Items or Combat or Food ? JsonSerializer.Deserialize<JsonElement>(utf8Json: bytes)
                 : DefinitionReader.Read(bytes: bytes, expectedId: Path.GetFileNameWithoutExtension(path: path));
     }
 }
