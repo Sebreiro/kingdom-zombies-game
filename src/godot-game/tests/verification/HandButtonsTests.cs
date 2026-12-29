@@ -92,6 +92,29 @@ public sealed class HandButtonsTests
     }
 
     /// <summary>
+    /// A slow hand that is held beside a fast one waits for its own interval also when the short strike of the fast
+    /// hand has ended and the view shows no strike at all. It asks the host again only when its own strike is over,
+    /// so the host refuses nothing and the hand goes on striking.
+    /// </summary>
+    [Fact]
+    public void Hand_HeldAfterTheShorterStrikeOfTheOtherHand_WaitsForItsOwnInterval()
+    {
+        var left = new FoundationHandInput(right: false);
+        EquipmentProjectionSubject rest = Subject(left: "IT-04", right: "IT-03");
+        left.Press(aim: (1, 2), actor: rest, now: 0).ShouldBe(expected: ("attack", "left", (1, 2)));
+        left.Hold(held: true, aim: (1, 2), actor: Subject(left: "IT-04", right: "IT-03", strike: (0, 900),
+                hand: "left"), elapsed: 50, now: 50).ShouldBeNull();
+        left.Hold(held: true, aim: (1, 2), actor: Subject(left: "IT-04", right: "IT-03", strike: (100, 600),
+                hand: "right"), elapsed: 300, now: 300).ShouldBeNull();
+        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 600, now: 600).ShouldBeNull();
+        left.Fighting(now: 600).ShouldBeTrue();
+        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 899, now: 899).ShouldBeNull();
+        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 900, now: 900)
+                .ShouldBe(expected: ("attack", "left", (3, 4)));
+        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 916, now: 916).ShouldBeNull();
+    }
+
+    /// <summary>
     /// The cancel button lets the string down without a shot. The button of the bow hand that is still held draws
     /// nothing and shoots nothing until it is pressed anew. A draw that only the host still shows ends too.
     /// </summary>

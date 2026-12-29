@@ -140,7 +140,8 @@ internal sealed class FoundationHandInput
 
     /// <summary>
     /// A refused strike shows no strike, so a tired survivor asks only once per press. The view shows the last strike
-    /// alone: when it is a strike of the other hand, this hand waits for the end of its own one that it saw before.
+    /// alone: when it is a strike of the other hand, or when that one ended early and no strike shows, this hand
+    /// waits for the end of its own strike that it saw before. The host would refuse an earlier one.
     /// </summary>
     private (string kind, string? hand, (decimal x, decimal y)? aim)? Swing(bool held, (decimal x, decimal y)? aim,
             EquipmentProjectionSubject? actor, long elapsed, long now)
@@ -152,23 +153,15 @@ internal sealed class FoundationHandInput
             return null;
         }
 
-        if (actor is { StrikeAt: not null } striking)
+        if (actor is { StrikeAt: not null } striking && (striking.StrikeHand is null or "both"
+                || StringComparer.Ordinal.Equals(x: striking.StrikeHand, y: Name)))
         {
-            if (striking.StrikeHand is null or "both" || StringComparer.Ordinal.Equals(x: striking.StrikeHand,
-                    y: Name))
-            {
-                _struck = true;
-                _until = striking.StrikeUntil;
-                return null;
-            }
-
-            if (elapsed < _until)
-            {
-                return null;
-            }
+            _struck = true;
+            _until = striking.StrikeUntil;
+            return null;
         }
 
-        if (!_struck || aim is null)
+        if (!_struck || aim is null || elapsed < _until)
         {
             return null;
         }
