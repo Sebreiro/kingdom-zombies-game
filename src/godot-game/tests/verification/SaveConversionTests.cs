@@ -11,6 +11,7 @@ using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Saves;
 using Shouldly;
 using Xunit;
 
@@ -169,6 +170,94 @@ public sealed class SaveConversionTests : IDisposable
         SaveContainer.Compatibility.ShouldBe(expected: 1);
     }
 
+    /// <summary>
+    /// A save with another compatibility number lies beside two good ones. The list shows what its header says and that
+    /// another release is needed. Nobody looks at its content, and no try to read it changes a file.
+    /// </summary>
+    [Fact]
+    public void Store_OtherCompatibility_IsListedAndRefused()
+    {
+        RefusedAsRelease(edit: header => header["compatibility"] = 2);
+    }
+
+    /// <summary>
+    /// The same is true for a form of the file that this game does not know yet, also when its header has a field more
+    /// or lacks one.
+    /// </summary>
+    [Fact]
+    public void Store_FormatFromTheFuture_IsListedAndRefused()
+    {
+        RefusedAsRelease(edit: header => (header["format"], header["mood"]) = (2, "calm"));
+        SaveListTests.Clear(folder: _folder);
+        RefusedAsRelease(edit: header =>
+        {
+            header["format"] = 2;
+            header.Remove(propertyName: "night").ShouldBeTrue();
+        });
+    }
+
+    /// <summary>
+    /// A new save gets a higher number than the one of another release. For the limit of the dawn saves that one counts
+    /// like any other: here it is the oldest, so it goes, and all newer ones stay as they are.
+    /// </summary>
+    [Fact]
+    public void Store_ForeignSave_CountsForItsNumber()
+    {
+        int limit = SaveStoreTests.Run.Documents.Session.AutosavesPerRun;
+        string foreign = Foreign(sequence: 3, kind: SaveKind.Dawn);
+        for (int index = 1; index < limit; index++)
+        {
+            SaveListTests.Put(folder: _folder, runId: SaveStoreTests.RunId, sequence: 3 + index, kind: SaveKind.Dawn);
+        }
+
+        string manual = Foreign(sequence: 40, kind: SaveKind.Manual);
+        string[] before = SaveStoreTests.Bytes(folder: _folder);
+        var store = new SaveStore(directory: _folder);
+        store.Write(header: SaveStoreTests.Facts(), run: SaveStoreTests.Run).Sequence.ShouldBe(expected: 41);
+        SaveStoreTests.Bytes(folder: _folder).Intersect(second: before, comparer: StringComparer.Ordinal).ShouldBe(
+                expected: before);
+        store.Write(header: SaveStoreTests.Facts(kind: SaveKind.Dawn), run: SaveStoreTests.Run).Sequence.ShouldBe(
+                expected: 42);
+        File.Exists(path: foreign).ShouldBeFalse();
+        File.Exists(path: manual).ShouldBeTrue();
+        before.Except(second: SaveStoreTests.Bytes(folder: _folder), comparer: StringComparer.Ordinal)
+                .ShouldHaveSingleItem().ShouldContain(expected: Path.GetFileName(path: foreign));
+    }
+
+    /// <summary>A player can delete a save of another release. All other files stay as they are.</summary>
+    [Fact]
+    public void Store_ForeignSave_CanBeDeleted()
+    {
+        SaveListTests.Put(folder: _folder, runId: SaveStoreTests.RunId, sequence: 1);
+        string[] before = SaveStoreTests.Bytes(folder: _folder);
+        string foreign = Foreign(sequence: 2, kind: SaveKind.Manual);
+        var store = new SaveStore(directory: _folder);
+        SaveEntry entry = store.List().Runs.Single().Saves.Single(predicate: save => save.Sequence == 2);
+        store.Delete(entry: entry).ShouldBe(expected: SaveReason.None);
+        File.Exists(path: foreign).ShouldBeFalse();
+        SaveStoreTests.Bytes(folder: _folder).ShouldBe(expected: before);
+    }
+
+    /// <summary>
+    /// Another compatibility is refused before a step is looked for, also with a chain that knows the format of the
+    /// file.
+    /// </summary>
+    [Fact]
+    public void Release_ComesBeforeAStep()
+    {
+        string path = Foreign(sequence: 1, kind: SaveKind.Manual, edit: header =>
+                (header["format"], header["compatibility"]) = (0, 2));
+        string[] before = SaveStoreTests.Bytes(folder: _folder);
+        byte[] file = File.ReadAllBytes(path: path);
+        SaveConversions chain = Steps((0, _ => throw new InvalidDataException(message: "no step may run")));
+        chain.Covers(format: 0).ShouldBeTrue();
+        SaveContainer.Check(file: file, conversions: chain).reason.ShouldBe(expected: SaveReason.Release);
+        SaveException error = Should.Throw<SaveException>(actual: () => SaveContainer.Read(file: file,
+                conversions: chain));
+        (error.Reason, error.Message).ShouldBe(expected: (SaveReason.Release, "SAVE_RELEASE 0 2"));
+        SaveStoreTests.Bytes(folder: _folder).ShouldBe(expected: before);
+    }
+
     /// <summary>Deletes the folder of the test.</summary>
     public void Dispose()
     {
@@ -240,6 +329,53 @@ public sealed class SaveConversionTests : IDisposable
                 = 5;
         files[ItemsPath] = items.ToJsonString();
         return body;
+    }
+
+    /// <summary>Lists and reads a save with this header beside two good ones, twice.</summary>
+    private void RefusedAsRelease(Action<JsonObject> edit)
+    {
+        SaveListTests.Put(folder: _folder, runId: SaveStoreTests.RunId, sequence: 1);
+        SaveListTests.Put(folder: _folder, runId: SaveStoreTests.RunId, sequence: 3);
+        _ = Foreign(sequence: 2, kind: SaveKind.Manual, edit: edit);
+        string[] before = SaveStoreTests.Bytes(folder: _folder);
+        before.Length.ShouldBe(expected: 3);
+        var store = new SaveStore(directory: _folder);
+        for (int time = 0; time < 2; time++)
+        {
+            RunListing listing = store.List();
+            listing.Reason.ShouldBe(expected: SaveReason.None);
+            listing.Runs.Single().Saves.OrderBy(keySelector: save => save.Sequence).Select(selector: save =>
+                    save.Reason).ShouldBe(expected: [SaveReason.None, SaveReason.Release, SaveReason.None]);
+            SaveEntry foreign = listing.Runs.Single().Saves.Single(predicate: save => save.Sequence == 2);
+            SaveHeader header = foreign.Header.ShouldNotBeNull();
+            (header.RunName, header.Day, header.Release).ShouldBe(expected: ("Later summer", 7, "0.2.0"));
+            Should.Throw<SaveException>(actual: () => store.Read(entry: foreign)).Reason.ShouldBe(
+                    expected: SaveReason.Release);
+            SaveStoreTests.Bytes(folder: _folder).ShouldBe(expected: before);
+        }
+    }
+
+    /// <summary>
+    /// Puts a save of the made-up release 0.2.0 into the folder and gives its path. Its content is noise with a right
+    /// check sum. Without an edit it has compatibility 2.
+    /// </summary>
+    private string Foreign(long sequence, SaveKind kind, Action<JsonObject>? edit = null)
+    {
+        SaveListTests.Put(folder: _folder, runId: SaveStoreTests.RunId, sequence: sequence, kind: kind,
+                name: "Later summer");
+        string path = Directory.GetFiles(path: Path.Combine(path1: _folder, path2: SaveStoreTests.RunId),
+                searchPattern: FormattableString.Invariant(formattable: $"{sequence:D8}-*")).Single();
+        JsonObject header = SaveFileTests.Parts(file: File.ReadAllBytes(path: path)).header;
+        byte[] noise = SHA512.HashData(source: Encoding.UTF8.GetBytes(s: path));
+        header["release"] = "0.2.0";
+        header["day"] = 7;
+        header["bodyLength"] = noise.Length;
+        header["bodyLimit"] = 4096;
+        header["bodySha256"] = Convert.ToHexStringLower(inArray: SHA256.HashData(source: noise));
+        (edit ?? (row => row["compatibility"] = 2)).Invoke(obj: header);
+        File.WriteAllBytes(path: path, bytes: SaveFileTests.Joined(header: Encoding.UTF8.GetBytes(
+                s: header.ToJsonString()), packed: noise));
+        return path;
     }
 
     private static JsonObject Files(JsonObject body)
