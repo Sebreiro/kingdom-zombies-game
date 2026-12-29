@@ -69,9 +69,9 @@ public sealed class SaveServiceTests
         (bench.Service.Ended, bench.Service.Report).ShouldBe(expected: (null, report));
     }
 
-    /// <summary>A second press before the first save ended is refused, and nothing is written for it.</summary>
+    /// <summary>E-03: a second press before the first save ended is refused, and nothing is written for it.</summary>
     [Fact]
-    public void Save_SecondManual_IsBusy()
+    public void Phase09_E003_SaveWhileSaving_IsRefused()
     {
         using var bench = new SaveServiceBench();
         List<SaveReason?> second = [];

@@ -155,7 +155,11 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
         _gateway.RequireThread();
         return new RunMenuObservation(model: _model, sound: _sound, buses: SoundBuses.Read(gateway: _gateway),
                 area: _model.Open ? _panel?.Area(model: _model) : null,
-                role: _coordinator() is null ? null : Role());
+                role: _coordinator() is null ? null : Role())
+        {
+            SaveLine = _model.Page is RunMenuPage.Main ? RunMenuCopy.SaveLine(facts: _facts(), seen: _model.Seen,
+                    busy: _model.Busy(now: Now())).text : null,
+        };
     }
 
     /// <summary>

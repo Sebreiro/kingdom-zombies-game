@@ -447,6 +447,11 @@ public sealed class RunMenuModelTests
         }
     }
 
+    internal static RunMenuModel Menu()
+    {
+        return new RunMenuModel(sound: new SoundSettings(defaults: _defaults, apply: _ => { }));
+    }
+
     private static readonly FoundationCampCopy _copy = FoundationCampCopy.Parse(catalog: System.IO.File.ReadAllBytes(
             path: System.IO.Path.Combine(path1: ProofProtocol.Root,
                     path2: "src/godot-game/game/content/text/en.json")), catalogId: "TXT-01");
@@ -469,11 +474,6 @@ public sealed class RunMenuModelTests
     {
         return FoundationInput.WorldAllowed(alive: true, focused: true, popup: false, panel: menu.Open,
                 guiFocused: false);
-    }
-
-    private static RunMenuModel Menu()
-    {
-        return new RunMenuModel(sound: new SoundSettings(defaults: _defaults, apply: _ => { }));
     }
 
     private static RunMenuAction Press(RunMenuModel menu, RunMenuKey[] keys)

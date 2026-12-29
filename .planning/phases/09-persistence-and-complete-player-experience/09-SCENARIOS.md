@@ -72,9 +72,9 @@ Turned on by plan 09-06.
 
 Turned on by plan 09-07.
 
-- **Setup:** The private copy gets a day of 90 s, a night of 30 s and a first attack after night 8, so no attack ends the run. A solo run.
-- **Actions:** Save twice in a row, the second time while the first save still runs. Advance over five dawns and read the folder after each.
-- **Expected:** The clock goes on during each save. The second request is refused and writes no file. Each dawn writes exactly one dawn save. After five dawns the three dawn saves with the highest sequences and every manual save lie in the folder. Saving and then Saved stand in the notices.
+- **Setup:** The private copy gets `daylightSeconds` 90, `nightSeconds` 30, `openingWaveFreeDays` 8 and `firstScheduledNight` 9, so no attack ends the run. A solo run.
+- **Actions:** Save on day 1 and cross the first dawn. Save again, stop this save after half of its bytes, press Save game once more and cross the second dawn before the save goes on. Cross three more dawns and read the folder after each. Then put a file in the place of the folder of the run and cross two dawns: close the run menu after the first failure, press Dismiss with the mouse after the second. Put the folder back, save, leave, and load the dawn save with the highest number.
+- **Expected:** The clock goes on by at least 1,000 ms while the save is stopped. The second press shows `save.busy` and writes no file. The manual save is complete first and the dawn save right after it, with the time of the dawn. Each dawn writes exactly one dawn save. After five dawns the three dawn saves with the highest sequences and both manual saves lie in the folder, and nothing else. Saving and then Autosaved stand in the notices. A failed autosave stays in the notices for more than 10 s of steps and 4.5 s of real time, and the line of the run menu has the same text. It goes away with the menu or with Dismiss, and Dismiss is no blow. The saves of before are unchanged, and the next save works. The loaded run has the day of its save and writes no save in the next 1,000 ms.
 
 ### 4. `persistence.headless.exit`
 
@@ -152,7 +152,7 @@ The plan that turns a row on writes its measured seconds here. The allowance of 
 | --- | --- | --- |
 | battle | 61.5, 62.9, 65.4 | 100 |
 | list | 36.3, 33.1, 32.1 | 60 |
-| saves | open | open |
+| saves | 31.9, 29.7, 32.1 | 60 |
 | exit | open | open |
 | settings | open | open |
 | killed | open | open |

@@ -493,6 +493,22 @@ public sealed class SaveFileTests
         return names.Aggregate(seed: parent, func: (node, name) => node[name].ShouldNotBeNull()).AsArray();
     }
 
+    /// <summary>Finds the first network address below a node: as a text, or by the name of a field.</summary>
+    internal static string? Address(JsonNode? node)
+    {
+        return node switch
+        {
+            JsonObject members => members.Select(selector: member => Matches(text: member.Key,
+                    pattern: "address|endpoint|remote").FirstOrDefault() is not null ? member.Key
+                    : AddressIn(text: member.Key) ?? Address(node: member.Value)).FirstOrDefault(
+                            predicate: found => found is not null),
+            JsonArray rows => rows.Select(selector: Address).FirstOrDefault(predicate: found => found is not null),
+            JsonValue value when value.GetValueKind() is JsonValueKind.String => AddressIn(
+                    text: value.GetValue<string>()),
+            _ => null,
+        };
+    }
+
     private const string TimePath = "content/config/time.json";
     private static readonly string[] _kinds = ["manual", "dawn", "exit"];
     private static readonly Lazy<byte[]> _good = new(valueFactory: () =>
@@ -588,22 +604,6 @@ public sealed class SaveFileTests
         return body["documents"].ShouldNotBeNull().AsObject();
     }
 
-
-    /// <summary>Finds the first network address below a node: as a text, or by the name of a field.</summary>
-    private static string? Address(JsonNode? node)
-    {
-        return node switch
-        {
-            JsonObject members => members.Select(selector: member => Matches(text: member.Key,
-                    pattern: "address|endpoint|remote").FirstOrDefault() is not null ? member.Key
-                    : AddressIn(text: member.Key) ?? Address(node: member.Value)).FirstOrDefault(
-                            predicate: found => found is not null),
-            JsonArray rows => rows.Select(selector: Address).FirstOrDefault(predicate: found => found is not null),
-            JsonValue value when value.GetValueKind() is JsonValueKind.String => AddressIn(
-                    text: value.GetValue<string>()),
-            _ => null,
-        };
-    }
 
     private static string? AddressIn(string text)
     {

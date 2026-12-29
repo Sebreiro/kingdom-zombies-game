@@ -287,7 +287,7 @@ public sealed class CampaignClockTests
     /// Restores the session to 1 s before the dusk or dawn that starts a phase of the given day, as if the run had
     /// come there by play: the earlier boundaries acted, and the camp did its work of that day.
     /// </summary>
-    private static FoundationSession Before(FoundationSession session, long boundary, int day, bool night)
+    internal static FoundationSession Before(FoundationSession session, long boundary, int day, bool night)
     {
         session.Step(elapsedMilliseconds: 1);
         int today = night ? day : day - 1;

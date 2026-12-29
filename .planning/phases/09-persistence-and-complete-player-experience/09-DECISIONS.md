@@ -312,3 +312,11 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** nothing passes a notice that waits; a smaller notice may use the free room
 - **Chosen:** Each notice takes room by its importance, and a smaller one may use what a waiting one leaves free. Only lost connections keep their order: no later one passes an earlier one, so they take turns. The room that is left goes in equal parts to the names that are cut. A failed save takes the place of its "Saving…" at once, because a failure must not wait. A good save waits until the 500 ms are over.
 - **Follow-up:** none
+
+## U-36: When the run menu takes a failed save away
+- **Step:** execute 09-07
+- **Kind:** design
+- **Question or problem:** A failed save goes away when the run menu closes after its line showed it. The victory card opens the same menu on the question about leaving, where that line does not stand.
+- **Options:** every closed menu counts; only a menu whose main page was shown counts
+- **Chosen:** Only the main page counts. A player who answers Stay to the question of the victory card still sees the failure. After Dismiss the line of an open menu is empty too, so the line and the notice never tell different things.
+- **Follow-up:** none

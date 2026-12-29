@@ -16,6 +16,7 @@ const solo = require('./persistence-headless.cjs');
 const {readSave, writeSave, unlike, saveRow, runRow, timeText, hashes} = require('./persistence-records.cjs');
 const {resumed, sameBattle} = require('./persistence/battle.cjs');
 const {listed, removed} = require('./persistence/list.cjs');
+const {fiveDawns} = require('./persistence/saves.cjs');
 const lan = require('./persistence-headless-lan.cjs');
 
 // A group with one or more running roles whose processes only write down what happens to them.
@@ -349,4 +350,39 @@ test('Removed_NamedFiles_AreGoneAndTheRestIsUntouched', t => {
   }
   assert.match(removed({before: {}, after: {}, gone: []}), /no file/);
   assert.deepEqual(hashes(path.join(folder(t), 'none')), {});
+});
+
+function week() {
+  const name = (number, kind) => String(number).padStart(8, '0') + '-' + kind + '.kzsave';
+  const dawns = [2, 4, 5, 6, 7].map((number, index) => ({day: index + 2, at: (index + 1) * 120_000,
+    shown: (index + 1) * 120_000 + 40, saved: (index + 1) * 120_000 + 40, name: name(number, 'dawn')}));
+  const manuals = {[name(1, 'manual')]: 'one', [name(3, 'manual')]: 'two'};
+  const files = {...manuals, ...Object.fromEntries(dawns.slice(-3).map(dawn => [dawn.name, 'sum']))};
+  const hold = {pressed: 220_000, released: 242_000, busy: 'Saving in progress. Try again in a moment.',
+    order: [name(3, 'manual'), name(4, 'dawn')]};
+  return {dawns, manuals, files, hold};
+}
+
+test('FiveDawns_ThreeAutosavesAndBothManual_PassAndEachOtherRecordIsNamed', () => {
+  assert.equal(fiveDawns(week()), null);
+  for (const [spoil, fault] of [
+    [row => { row.files['00000004-dawn.kzsave'] = 'sum'; }, /the folder has .*00000004-dawn/],
+    [row => { row.files['save.tmp'] = 'sum'; }, /the folder has .*save\.tmp/],
+    [row => { delete row.files['00000001-manual.kzsave']; }, /the folder has/],
+    [row => { row.files['00000001-manual.kzsave'] = 'other'; }, /00000001-manual\.kzsave has changed/],
+    [row => { row.dawns[1].saved += 4000; }, /dawn 2 has the time 244040 and not 240040/],
+    [row => { row.dawns[1].shown = row.dawns[1].saved = 239_999; }, /dawn 2 was seen at 239999/],
+    [row => { row.dawns[2].day = 3; }, /dawn 3 has day 3/],
+    [row => { delete row.dawns[0].shown; }, /dawn 1 has no whole record/],
+    [row => { row.dawns.pop(); }, /there are 4 dawns/],
+    [row => { delete row.hold; }, /no save was held/],
+    [row => { row.hold.released = row.hold.pressed + 999; }, /the clock stood/],
+    [row => { row.hold.busy = 'Saving'; }, /the second press showed Saving/],
+    [row => { row.hold.order.reverse(); }, /the held saves came as/],
+    [row => { row.manuals = {}; }, /there are 0 manual saves/]]) {
+    const row = week();
+    spoil(row);
+    assert.match(fiveDawns(row), fault);
+  }
+  assert.match(fiveDawns({}), /there are undefined dawns/);
 });
