@@ -8,8 +8,9 @@ namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
 /// What the inventory tiles show about an item, without the engine: a short name that fits one cell, the group that
-/// tints the tile, the condition as a band, a bar and a whole number, and the used cells of a storage. The full names
-/// come from the item definitions.
+/// tints the tile, the condition as a band, a bar and a whole number, the used cells of a storage and the mark of a
+/// container that holds items. The player reads the condition as "Durability". The full names come from the item
+/// definitions.
 /// </summary>
 internal static class InventoryItemLabels
 {
@@ -54,6 +55,31 @@ internal static class InventoryItemLabels
         return shown.ToString(format: "0", provider: CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// Gets the text of the mark on the icon of a container that holds items: how many lie directly inside it, and
+    /// "99+" for more than 99. An empty container and an item without storage have no mark.
+    /// </summary>
+    internal static string? Mark(InventoryModelItem item)
+    {
+        return item.Contents switch
+        {
+            null or <= 0 => null,
+            > MostMarked => MostMarked.ToString(provider: CultureInfo.InvariantCulture) + "+",
+            { } count => count.ToString(provider: CultureInfo.InvariantCulture),
+        };
+    }
+
+    /// <summary>Gets the words for the items that a container holds: "nothing", "1 item" or "3 items".</summary>
+    internal static string Held(int count)
+    {
+        return count switch
+        {
+            <= 0 => "nothing",
+            1 => "1 item",
+            _ => count.ToString(provider: CultureInfo.InvariantCulture) + " items",
+        };
+    }
+
     /// <summary>Gets the used and all cells of a storage, for example "2 / 4".</summary>
     internal static string Used(InventoryModelGrid grid)
     {
@@ -61,6 +87,9 @@ internal static class InventoryItemLabels
         return used.ToString(provider: CultureInfo.InvariantCulture) + " / "
                 + (grid.Width * grid.Height).ToString(provider: CultureInfo.InvariantCulture);
     }
+
+    /// <summary>The most items that the mark of a container tells as a number.</summary>
+    private const int MostMarked = 99;
 
     private static readonly ImmutableDictionary<string, (string name, InventoryItemTint tint)> _items =
             new Dictionary<string, (string name, InventoryItemTint tint)>(comparer: StringComparer.Ordinal)
