@@ -34,6 +34,10 @@ internal static class SnapshotInventoryRecords
         };
     }
 
+    /// <summary>
+    /// Restores the items. A run whose things all follow the present rules gets no saved rules, so it goes on like a
+    /// new one.
+    /// </summary>
     internal static RunInventory RestoreInventory(SnapshotInventoryData row, RunDefinitions definitions)
     {
         ImmutableArray<InventoryItem>.Builder items =
@@ -62,9 +66,11 @@ internal static class SnapshotInventoryRecords
         }
 
         GridSize stash = Restore(row: row.StashGrid);
-        var saved = new RunSavedLayout(maximumContainerLevels: row.MaximumContainerLevels,
-                legacyStash: row.LegacyStash || stash != definitions.StashGrid,
-                items: layouts.ToImmutable());
+        bool oldStash = row.LegacyStash || stash != definitions.StashGrid;
+        bool old = oldStash || row.MaximumContainerLevels != definitions.MaximumContainerLevels
+                || layouts.Values.Any(predicate: layout => layout.legacy);
+        RunSavedLayout? saved = old ? new RunSavedLayout(maximumContainerLevels: row.MaximumContainerLevels,
+                legacyStash: oldStash, items: layouts.ToImmutable()) : null;
         return new RunInventory(items: items.MoveToImmutable(), stashGrid: stash,
                 stashPageCount: row.StashPageCount, nextItemId: row.NextItemId, savedLayout: saved,
                 quickReferences: row.QuickReferences.ToImmutableDictionary(

@@ -32,12 +32,17 @@ public sealed class SavedRunTests
         SavedRun.FromBody(json: body).ToBody().ShouldBe(expected: body);
     }
 
-    /// <summary>A run that is opened with other IDs names the old session, player and actor nowhere.</summary>
+    /// <summary>
+    /// A run that is opened with other IDs names the old session, player and actor nowhere. Only the list of known
+    /// players has the old host, with the survivor that it had.
+    /// </summary>
     [Fact]
     public void SavedRun_OpenedWithNewIds_HasNoOldId()
     {
         FoundationSession opened = RunResume.Open(saved: SavedRun.FromBody(json: Body(session: Started())),
                 sessionId: "second-session", playerId: "second-player", actorId: "second-actor", label: "Second");
+        opened.Persistence.Links.Capture().ShouldHaveSingleItem().PlayerId.ShouldBe(expected: "first-player");
+        opened.Persistence.Links = SessionLinks.Empty;
         string capture = Encoding.UTF8.GetString(bytes: opened.CaptureRunSnapshot());
         capture.ShouldNotContain(expected: "first-", customMessage: "an old ID is left");
         capture.ShouldContain(expected: "second-session");

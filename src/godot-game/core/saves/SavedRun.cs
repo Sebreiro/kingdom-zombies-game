@@ -51,17 +51,14 @@ public sealed class SavedRun
     /// </summary>
     public static SavedRun FromBody(ReadOnlyMemory<byte> json)
     {
-        using var body = JsonDocument.Parse(utf8Json: json,
-                options: new JsonDocumentOptions { AllowDuplicateProperties = false });
-        JsonElement root = body.RootElement;
-        Dictionary<string, JsonElement> parts = Members(parent: root, names: [DocumentsName, SettingsName, RunName],
-                problem: "SAVED_RUN_BODY");
-        Dictionary<string, JsonElement> files = Members(parent: parts[key: DocumentsName],
-                names: [.. RunDocuments.Paths], problem: "SAVED_RUN_DOCUMENTS");
-        var documents = RunDocuments.Read(read: (path, _) => files[key: path].GetString() is { } text
-                ? _utf8.GetBytes(s: text) : null);
-        return new SavedRun(documents: documents, settings: ReadSettings(parent: parts[key: SettingsName]),
-                run: RunSnapshotCodec.Parse(root: parts[key: RunName]));
+        try
+        {
+            return Read(json: json);
+        }
+        catch (Exception error) when (IsRefusal(error: error))
+        {
+            throw new InvalidDataException(message: error.Message, innerException: error);
+        }
     }
 
     internal SavedRun(RunDocuments documents, RunSettings settings, RunSnapshotDocument run)
@@ -75,6 +72,16 @@ public sealed class SavedRun
     /// <summary>Gets the rows of the run.</summary>
     internal RunSnapshotDocument Run { get; }
 
+    /// <summary>
+    /// Says whether a reader throws this exception for wrong content without a word of its own. An
+    /// <see cref="InvalidDataException"/> already names the problem, so it passes as it is.
+    /// </summary>
+    internal static bool IsRefusal(Exception error)
+    {
+        return error is JsonException or ArgumentException or InvalidOperationException or KeyNotFoundException
+                or OverflowException or FormatException;
+    }
+
     private const string DocumentsName = "documents";
     private const string SettingsName = "settings";
     private const string RunName = "run";
@@ -85,6 +92,21 @@ public sealed class SavedRun
     ];
     private static readonly UTF8Encoding _utf8 = new(encoderShouldEmitUTF8Identifier: false,
             throwOnInvalidBytes: true);
+
+    private static SavedRun Read(ReadOnlyMemory<byte> json)
+    {
+        using var body = JsonDocument.Parse(utf8Json: json,
+                options: new JsonDocumentOptions { AllowDuplicateProperties = false });
+        JsonElement root = body.RootElement;
+        Dictionary<string, JsonElement> parts = Members(parent: root, names: [DocumentsName, SettingsName, RunName],
+                problem: "SAVED_RUN_BODY");
+        Dictionary<string, JsonElement> files = Members(parent: parts[key: DocumentsName],
+                names: [.. RunDocuments.Paths], problem: "SAVED_RUN_DOCUMENTS");
+        var documents = RunDocuments.Read(read: (path, _) => files[key: path].GetString() is { } text
+                ? _utf8.GetBytes(s: text) : null);
+        return new SavedRun(documents: documents, settings: ReadSettings(parent: parts[key: SettingsName]),
+                run: RunSnapshotCodec.Parse(root: parts[key: RunName]));
+    }
 
     private static void WriteSettings(Utf8JsonWriter writer, RunSettings settings)
     {
