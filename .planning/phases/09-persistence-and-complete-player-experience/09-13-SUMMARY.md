@@ -171,7 +171,7 @@ Measured as in 09-05: lines, methods with constructors, instance fields with aut
 | `FoundationGuestReplica` | 303 | 14 | 11 | 30 |
 | `FoundationHostAdmission` | 367 | 13 | 3 | 32 |
 | `SessionRoster` | 326 | 18 | 2 | 51 |
-| `FoundationSpectator` | 409 | 20 | 10 | 29 |
+| `FoundationSpectator` | 409 | 20 | 11 | 29 |
 | `FoundationSpectatorPanel` | 346 | 20 | 14 | 53 |
 | `FoundationDiagnostics` | | | | 82 |
 | `FoundationCoordinator` | | | | 60 |
@@ -254,6 +254,10 @@ The rows ran on `1fe61d33`. The repair after it touches only the helper of the d
 - The replacement of a silent connection between real processes. Tests without the game prove it.
 - The sentences for a dead and for a taken survivor in the running game. Tests prove them.
 - Two computers. All processes ran on one.
+
+## Left on the disk
+
+The output of the 32 test runs of this plan is still in `.local/runs/game-tests`. The cleanup command refused, because another session holds `desktop.lock` for its window tests. It can go when that lock is free.
 
 ## Self-Check: PASSED
 
