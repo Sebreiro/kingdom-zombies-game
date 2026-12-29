@@ -47,7 +47,7 @@ Every command that builds, tests or runs the game needs `KZ_GODOT=<path of the G
 
 - **After every task:** strict build and the test classes of the task, at most 30 s of tests.
 - **After every plan:** strict build, `basic.repository`, the plan's new and directly affected classes, and `node --test` for changed drivers. At most one headless row, when the plan completes that behavior.
-- **After plans 02, 10 and 18:** the bindings check too. The slow content rows run once, in plan 22.
+- **After plans 02, 26, 25 and 18:** the bindings check too. The slow content rows run once, in plan 22.
 - **In plan 22:** `--pr`, the edge census, the content rows, all headless groups, and pictures of every new screen.
 - **In plan 23:** one full pass. Then only failed and affected rows, each with the commit it ran on.
 - **During a run** nobody changes a file of the tree. The runner compares the tree before and after and refuses the run.

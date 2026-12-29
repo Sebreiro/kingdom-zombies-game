@@ -137,3 +137,15 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** wait for it; go on and merge `dev` when it lands
 - **Chosen:** Go on. Fetch `origin/dev` before each plan and merge it as soon as something lands there. Plans that change the specification or the packs check this first. The number of the amendment is the next free one when it is written.
 - **Follow-up:** if it lands after the full test pass, repeat the affected cases
+
+## U-18: The outline of the plans
+- **Step:** plan (outline)
+- **Kind:** scope
+- **Question or problem:** The plans are written at the same time by several agents. What two plans share must be fixed before. Three plans of the research held two kinds of work each.
+- **Options:** 23 plans as in the research; split the three
+- **Chosen:** 26 plans, as [09-PLAN-OUTLINE.md](09-PLAN-OUTLINE.md) says. Its ten decisions in section 11 are taken over. Those with an effect outside the code:
+  - The autosave at dawn can be turned off by an empty list of triggers in `session-save.json`. The save on exit has no switch.
+  - Allowed values in `session-save.json`: time until a connection counts as lost 3 to 60 s, time to join 5 to 120 s, kept autosaves 1 to 100.
+  - A broken `session-save.json` on a computer that wants to join is told on the LAN screen, and no join starts.
+  - The run ID is the identity of a run. Two runs may have the same name and never mix.
+- **Follow-up:** none
