@@ -426,7 +426,8 @@ internal sealed class FoundationCampWorld : IDisposable
 
     /// <summary>
     /// Draws a part's <see cref="CampArtLayout.Layers"/> into a group. A mirrored layer is flipped inside its drawn
-    /// box: the sprite's origin moves to the box's right edge and its art runs leftward from there.
+    /// box: the sprite's origin moves to the box's right edge and its art runs leftward from there. A hall has its
+    /// dark inside behind it.
     /// </summary>
     private void DrawLayers(Node2D group, Art art, CampArtPart part)
     {
@@ -434,9 +435,10 @@ internal sealed class FoundationCampWorld : IDisposable
         foreach (CampArtLayer layer in CampArtLayout.Layers(model: art.Model, part: part))
         {
             double x = layer.Mirrored ? layer.X + layer.Width : layer.X;
-            _ = Sprite(parent: group, texture: _assets.Part(pack: layer.Pack, key: layer.Key),
+            Sprite2D sprite = Sprite(parent: group, texture: _assets.Part(pack: layer.Pack, key: layer.Key),
                     position: new Vector2(x: (float)x, y: (float)layer.Y), facing: layer.Mirrored ? -1 : 1,
                     scale: (float)layer.Scale);
+            _assets.AddInside(layer: layer, facade: sprite);
         }
     }
 
