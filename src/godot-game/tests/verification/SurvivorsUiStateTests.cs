@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -117,6 +118,39 @@ public sealed class SurvivorsUiStateTests
         decimal shade = Live(session: session).FoodShade;
         shade.ShouldBeGreaterThan(expected: 0);
         shade.ShouldBeLessThan(expected: 1);
+    }
+
+    /// <summary>
+    /// The tile of each hand shows the interval of that hand alone: a strike of one hand leaves the other tile clear.
+    /// After an attack of the whole body the tiles of the hands that took part show its interval, as before.
+    /// </summary>
+    [Fact]
+    public void Hud_HandStrike_ShadesTheTileOfThatHand()
+    {
+        FoundationSession session = SurvivorsMeleeTests.Start();
+        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-04", slot: "right-hand");
+        (Live(session: session).LeftShade, Live(session: session).RightShade).ShouldBe(expected: (0, 0));
+        session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 1, hand: CombatHand.Right).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
+        (Live(session: session).LeftShade, Live(session: session).RightShade).ShouldBe(expected: (0, 1));
+        session.Step(elapsedMilliseconds: 450);
+        (Live(session: session).LeftShade, Live(session: session).RightShade).ShouldBe(expected: (0, 0.5m));
+        session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 2, hand: CombatHand.Left).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
+        (Live(session: session).LeftShade, Live(session: session).RightShade).ShouldBe(expected: (1, 0.5m));
+        session.Step(elapsedMilliseconds: 450);
+        FoundationHudState later = Live(session: session);
+        (later.LeftShade, later.RightShade).ShouldBe(expected: (250m / 700, 0));
+        session.Step(elapsedMilliseconds: 300);
+        session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 3).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
+        FoundationHudState whole = Live(session: session);
+        (whole.LeftAttack, whole.RightAttack, whole.LeftShade, whole.RightShade).ShouldBe(
+                expected: (false, true, 0, 1));
+        FoundationHudState.BlockedNotice(kind: "attack", status: "HandsBusy").ShouldBe(
+                expected: "That hand holds no weapon.");
+        FoundationHudState.BlockedNotice(kind: "attack", status: "BrokenWeapon").ShouldBe(
+                expected: "Weapon broken. Free that hand or change weapons.");
     }
 
     /// <summary>

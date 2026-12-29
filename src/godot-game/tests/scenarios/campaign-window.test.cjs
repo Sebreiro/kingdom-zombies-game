@@ -2010,8 +2010,10 @@ test('ControlsShown_MissingCutOrEmptyRow_IsAViolation', async t => {
   }
   assert.match(sourceFile('ControlsPageSpot.cs'), /action\.ToString\(\) \+ Field : Entry\.ToString\(\)/);
   const whole = scroll => window.wholeControlRows(controlsDraw(scroll)).map(({action}) => action);
-  assert.deepEqual([whole(0).at(-1), whole(0).length, whole(20)[0]], ['Rotate', 8, 'MoveRight'], 'a cut row does not count');
-  const judge = (change = () => {}, draws = [controlsDraw(0), controlsDraw(350)]) => {
+  assert.deepEqual([whole(0).at(-1), whole(0).length, whole(20)[0]], ['Interact', 8, 'MoveRight'],
+    'a cut row does not count');
+  // Seventeen rows of 50 px in a view of 400 px: three pictures show every row whole.
+  const judge = (change = () => {}, draws = [controlsDraw(0), controlsDraw(400), controlsDraw(450)]) => {
     for (const draw of draws) {
       change((action, part) => draw.controls.find(entry => entry.path === paths.controlRows + '/' + action + 'Row/Row/'
         + part), draw);
@@ -2019,8 +2021,9 @@ test('ControlsShown_MissingCutOrEmptyRow_IsAViolation', async t => {
     return window.controlsShown(draws);
   };
   assert.equal(judge(), null);
-  assert.match(judge(() => {}, [controlsDraw(0)]), /no picture has the whole row of QuickMove/);
-  assert.match(judge(() => {}, [controlsDraw(0), controlsDraw(330)]), /whole row of Map/, 'the last row is cut');
+  assert.match(judge(() => {}, [controlsDraw(0)]), /no picture has the whole row of Inventory/);
+  assert.match(judge(() => {}, [controlsDraw(0), controlsDraw(400), controlsDraw(430)]), /whole row of Map/,
+    'the last row is cut');
   assert.match(judge(() => {}, []), /no draw/);
   const bad = {
     'no row of the map': [(at, draw) => { draw.controls = draw.controls.filter(({path: name}) => !name.includes('/MapRow/')); },
@@ -2066,8 +2069,8 @@ test('ControlsPages_Scroll_ShowsEveryRow', async t => {
     assert.equal(page, 'Main', 'the menu is where it was');
     return labels.map(label => label.replace('campaign-victory-controls-', ''));
   };
-  await t.test('eight rows fit', async () => assert.deepEqual(await visit(400), ['1', '2']));
-  await t.test('four and a half rows fit', async () => assert.deepEqual(await visit(225), ['1', '2', '3', '4']));
+  await t.test('eight rows fit', async () => assert.deepEqual(await visit(400), ['1', '2', '3']));
+  await t.test('four and a half rows fit', async () => assert.deepEqual(await visit(225), ['1', '2', '3', '4', '5']));
   await t.test('a page that needs too many pictures fails', () => assert.rejects(visit(150), /Controls shows no/));
 });
 

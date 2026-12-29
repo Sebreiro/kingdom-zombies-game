@@ -27,9 +27,6 @@ internal sealed class FoundationInput
     internal bool FreshPress { get; private set; }
     internal bool Gameplay => _gameplay;
 
-    /// <summary>Gets whether an attack button is held since a fresh press in the world.</summary>
-    internal bool AttackHeld => Held(action: ControlAction.Attack);
-
     /// <summary>
     /// Gets who gets a key. A key that works inside menus belongs to the open screen, also when the player gave it to
     /// an action; only the key of the map still closes the open map. For a player who watches the others it belongs to

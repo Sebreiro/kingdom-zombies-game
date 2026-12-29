@@ -48,7 +48,7 @@ internal sealed class CharacterSounds
                     && !ReferenceEquals(objA: actor, objB: before) || before?.BagOpen == true)
             {
                 SoundStrikes.Strike(sheet: _sheet, actor: actor, before: before);
-                SoundStrikes.Hurt(sheet: _sheet, actor: actor, before: before);
+                SoundStrikes.Hurt(sheet: _sheet, actor: actor, before: before, seen: _before);
                 _bows.Hear(sheet: _sheet, actor: actor, before: before);
                 _belongings.Hear(sheet: _sheet, actor: actor, before: before, running: running);
             }
@@ -108,7 +108,7 @@ internal sealed class CharacterSounds
             if (!_corpses.Contains(item: corpse.Id) && primed && corpse.DiedAt is { } died
                     && frame.Elapsed - died < FreshDeathMilliseconds)
             {
-                SoundStrikes.Death(sheet: _sheet, corpse: corpse, age: frame.Elapsed - died);
+                SoundStrikes.Death(sheet: _sheet, corpse: corpse, age: frame.Elapsed - died, seen: _before);
             }
         }
     }

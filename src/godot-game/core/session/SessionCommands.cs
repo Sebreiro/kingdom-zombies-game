@@ -24,7 +24,12 @@ internal sealed class SessionCommands
         _owner = owner;
     }
 
-    internal CombatOutcome Attack(ItemActionController controller, long sequence, CombatAim? aim = null)
+    /// <summary>
+    /// Attacks with the survivor that the controller leads: with the one <paramref name="hand"/>, or with the whole
+    /// body when no hand is named.
+    /// </summary>
+    internal CombatOutcome Attack(ItemActionController controller, long sequence, CombatAim? aim = null,
+            CombatHand? hand = null)
     {
         lock (Gate)
         {
@@ -37,7 +42,7 @@ internal sealed class SessionCommands
 
             CombatOutcome outcome = AcceptAttack(current: current,
                     attacker: current.Population.ForLease(lease: lease), generation: lease.Generation,
-                    sequence: sequence, aim: aim);
+                    sequence: sequence, aim: aim, hand: hand);
             if (outcome is { Status: CombatStatus.Accepted, Replayed: false } && aim is not null)
             {
                 _owner.Postures.Look(lease: lease, side: Publication.Population.ForLease(lease: lease).Facing);
@@ -60,7 +65,8 @@ internal sealed class SessionCommands
                 return new CombatOutcome(status: CombatStatus.AccessLost);
             }
 
-            return AcceptAttack(current: current, attacker: attacker, generation: 0, sequence: sequence, aim: aim);
+            return AcceptAttack(current: current, attacker: attacker, generation: 0, sequence: sequence, aim: aim,
+                    hand: null);
         }
     }
 
@@ -252,7 +258,7 @@ internal sealed class SessionCommands
     private bool Open => _owner.Active && !_owner.Publication.Campaign.Ended;
 
     private CombatOutcome AcceptAttack(RunPublication current, RunSurvivor attacker, long generation,
-            long sequence, CombatAim? aim)
+            long sequence, CombatAim? aim, CombatHand? hand)
     {
         if (sequence <= 0)
         {
@@ -269,7 +275,7 @@ internal sealed class SessionCommands
         }
 
         (CombatStatus status, CombatCandidate? candidate) = RunCombat.Prepare(current: current,
-                attacker: attacker, aim: aim);
+                attacker: attacker, aim: aim, hand: hand);
         if (candidate is not null && !PublishAttack(current: current, candidate: candidate))
         {
             status = CombatStatus.Rejected;

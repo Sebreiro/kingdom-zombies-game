@@ -1328,15 +1328,16 @@ function aimPoint(state, peer, x, height, scale = PointerScale) {
 }
 
 // One arrow of the player: the button goes down, the bow draws to its end and the button goes up. Returns the receipt.
+// The player of these runs holds the bow in the left hand, whose button is the right mouse button.
 async function shoot(state, peer, x, height) {
   const point = aimPoint(state, peer, x, height);
   const mine = row => run.actor(row);
   const sequence = run.last(peer).input.runAction?.sequence ?? 0;
   await run.pointer(state, peer, point);
-  await run.pointer(state, peer, point, 'left', true);
+  await run.pointer(state, peer, point, 'right', true);
   try {
     await after(peer, row => mine(row)?.DrawUntil && reading.of(row).now >= mine(row).DrawUntil, 'the full draw');
-  } finally { await run.pointer(state, peer, point, 'left', false); }
+  } finally { await run.pointer(state, peer, point, 'right', false); }
   const shot = await run.committed(peer, row => row.runAction?.kind === 'attack' && row.runAction.sequence > sequence,
     'the arrow leaves');
   assert.equal(shot.input.runAction.status, 'Accepted', 'the arrow');
@@ -1385,7 +1386,8 @@ function menuKeys(state, peer) {
 // The rows of the controls page in their order, with the words of ControlCopy. The page scrolls, so one draw shows only
 // some of them. A row counts when both of its fields are drawn from edge to edge.
 const controlWords = Object.freeze({MoveLeft: 'Move left', MoveRight: 'Move right', Sprint: 'Sprint', Jump: 'Jump',
-  Attack: 'Attack / shoot', Interact: 'Interact', Inventory: 'Inventory', Rotate: 'Rotate dragged item',
+  RightHand: 'Right hand', LeftHand: 'Left hand', CancelShot: 'Cancel shot', Interact: 'Interact',
+  Inventory: 'Inventory', Rotate: 'Rotate dragged item',
   QuickMove: 'Quick move (hold + click)', Split: 'Split stack (hold + drag)', Food1: 'Quick food 1',
   Food2: 'Quick food 2', Food3: 'Quick food 3', Food4: 'Quick food 4', Map: 'Expand / close map'});
 const controlNames = Object.keys(controlWords);

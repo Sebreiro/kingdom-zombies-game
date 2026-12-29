@@ -31,7 +31,7 @@ using ViewScope = (string scope, long generation, long token, System.Text.Json.J
 
 namespace KingdomZombies.Verification.Tests;
 
-/// <summary>Proves the camp wire contract: commands, public camp world, private camp scope and protocol 8.</summary>
+/// <summary>Proves the camp wire contract: commands, public camp world, private camp scope and protocol 9.</summary>
 [Trait("Tier", "1")]
 public sealed class CampWireTests
 {
@@ -122,9 +122,9 @@ public sealed class CampWireTests
                 .ShouldBe(expected: "InvalidAction");
         string hello = Encoding.UTF8.GetString(bytes: FoundationProtocol.Encode(envelope: new FoundationEnvelope(
                 kind: "hello", playerId: "peer", label: "Guest")));
-        hello.ShouldContain(expected: "\"ProtocolVersion\":8");
-        byte[] old = Encoding.UTF8.GetBytes(s: hello.Replace(oldValue: "\"ProtocolVersion\":8",
-                newValue: "\"ProtocolVersion\":7", comparisonType: StringComparison.Ordinal));
+        hello.ShouldContain(expected: "\"ProtocolVersion\":9");
+        byte[] old = Encoding.UTF8.GetBytes(s: hello.Replace(oldValue: "\"ProtocolVersion\":9",
+                newValue: "\"ProtocolVersion\":8", comparisonType: StringComparison.Ordinal));
         Should.Throw<InvalidDataException>(actual: () => FoundationProtocol.Decode(bytes: old)).Message
                 .ShouldBe(expected: "WIRE_INCOMPATIBLE");
     }

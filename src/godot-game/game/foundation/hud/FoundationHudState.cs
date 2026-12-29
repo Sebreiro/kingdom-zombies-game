@@ -39,7 +39,15 @@ internal sealed class FoundationHudState
     internal bool RightAttack { get; private init; }
     internal int? Ammo { get; private init; }
     internal decimal? FlinchAt { get; private init; }
-    internal decimal AttackShade { get; private init; }
+
+    /// <summary>
+    /// Gets how much of the attack interval of the left hand is left, from 1 to 0: its own strike, or the attack of
+    /// the whole body when the hand took part in it.
+    /// </summary>
+    internal decimal LeftShade { get; private init; }
+
+    /// <summary>Gets how much of the attack interval of the right hand is left, from 1 to 0.</summary>
+    internal decimal RightShade { get; private init; }
     internal decimal FoodShade { get; private init; }
     internal ImmutableArray<HudStateItem?> Food { get; private init; } = [];
     internal string SprintBlock { get; private init; } = "";
@@ -79,6 +87,10 @@ internal sealed class FoundationHudState
         }
 
         long elapsed = header.GetProperty(propertyName: "RootTime").GetInt64();
+        bool leftAttack = hud.GetProperty(propertyName: nameof(LeftAttack)).GetBoolean();
+        bool rightAttack = hud.GetProperty(propertyName: nameof(RightAttack)).GetBoolean();
+        decimal body = Sweep(elapsed: elapsed, from: Optional(value: hud, field: "AttackAt"),
+                due: Optional(value: hud, field: "AttackReady"));
         return new FoundationHudState
         {
             Survivor = survivor,
@@ -99,12 +111,14 @@ internal sealed class FoundationHudState
             Money = hud.GetProperty(propertyName: nameof(Money)).GetInt64(),
             Left = ReadItem(value: hud.GetProperty(propertyName: nameof(Left))),
             Right = ReadItem(value: hud.GetProperty(propertyName: nameof(Right))),
-            LeftAttack = hud.GetProperty(propertyName: nameof(LeftAttack)).GetBoolean(),
-            RightAttack = hud.GetProperty(propertyName: nameof(RightAttack)).GetBoolean(),
+            LeftAttack = leftAttack,
+            RightAttack = rightAttack,
             Ammo = (int?)Optional(value: hud, field: "Ammo"),
             FlinchAt = Optional(value: hud, field: "FlinchAt"),
-            AttackShade = Sweep(elapsed: elapsed, from: Optional(value: hud, field: "AttackAt"),
-                    due: Optional(value: hud, field: "AttackReady")),
+            LeftShade = Math.Max(val1: leftAttack ? body : 0, val2: Sweep(elapsed: elapsed,
+                    from: Optional(value: hud, field: "LeftAt"), due: Optional(value: hud, field: "LeftReady"))),
+            RightShade = Math.Max(val1: rightAttack ? body : 0, val2: Sweep(elapsed: elapsed,
+                    from: Optional(value: hud, field: "RightAt"), due: Optional(value: hud, field: "RightReady"))),
             FoodShade = Sweep(elapsed: elapsed, from: Optional(value: hud, field: "FoodAt"),
                     due: Optional(value: hud, field: "FoodReady")),
             Food = [.. hud.GetProperty(propertyName: nameof(Food)).EnumerateArray().Select(selector: ReadItem)],
@@ -202,8 +216,8 @@ internal sealed class FoundationHudState
         {
             ("attack", "Cooldown") => "Attack cooling down.",
             ("attack", "InsufficientStamina") => "Not enough stamina to attack.",
-            ("attack", "BrokenWeapon") => "Weapon broken. Free a hand or change weapons.",
-            ("attack", "HandsBusy" or "IncompatibleHands") => "Hands incompatible. Check your equipped items.",
+            ("attack", "BrokenWeapon") => "Weapon broken. Free that hand or change weapons.",
+            ("attack", "HandsBusy" or "IncompatibleHands") => "That hand holds no weapon.",
             ("food", "Cooldown") => "Food cooling down.",
             ("food", "StaleFood" or "InvalidFood") => "Food stack unavailable. Assign carried food.",
             ("jump", "Overloaded") => "Too much weight to jump.",

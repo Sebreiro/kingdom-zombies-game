@@ -1126,7 +1126,8 @@ function aimHeight(distance, height, combat) {
 }
 
 // One full shot of the player's bow at a place: the button goes down over the aim, the draw runs to its end and the
-// button goes up. The game answers with the receipt `attack`. Own walls do not stop an own arrow.
+// button goes up. The game answers with the receipt `attack`. Own walls do not stop an own arrow. The player holds the
+// bow in the left hand, whose button is the right mouse button.
 async function shootAt(state, peer, x, height = BodyHeight) {
   const {combat} = campaignContent(state.root);
   const from = reading(peer);
@@ -1135,10 +1136,10 @@ async function shootAt(state, peer, x, height = BodyHeight) {
   const point = {x: 640 + (x - own.X) / SubunitsPerUnit * PixelsPerUnit,
     y: ReleasePixel - (aimHeight(distance, height, combat) - ReleaseHeight) * PixelsPerUnit};
   const mine = row => reading.of(row).world?.Actors.find(actor => actor.Id === own.Id);
-  await inject(state, peer, {action: 'click-world', ...point, pressed: true});
+  await inject(state, peer, {action: 'click-world', ...point, pressed: true, button: 'right'});
   await seen(state, peer, row => mine(row)?.DrawUntil && reading.of(row).now >= mine(row).DrawUntil, 'the full draw');
   const before = newest(peer);
-  await inject(state, peer, {action: 'click-world', ...point, pressed: false});
+  await inject(state, peer, {action: 'click-world', ...point, pressed: false, button: 'right'});
   const result = await receipt(state, peer, 'attack', before, 'shot at ' + x);
   return {status: result.runAction.status, at: reading.of(result).now, from: own.X, x};
 }

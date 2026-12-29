@@ -31,7 +31,8 @@ public sealed class ControlSettingsTests
         File.ReadAllText(path: Stored(directory: directory)).ShouldBe(expected:
                 """
                 {"schema":1,"bindings":{"MoveLeft":[65,4194319],"MoveRight":[null,4194321],
-                "Sprint":[4194325,null],"Jump":[68,null],"Attack":[-1,null],"Interact":[69,null],
+                "Sprint":[4194325,null],"Jump":[68,null],"RightHand":[-1,null],"LeftHand":[-2,null],
+                "CancelShot":[81,null],"Interact":[69,null],
                 "Inventory":[73,null],"Rotate":[82,null],"QuickMove":[4194326,null],"Split":[4194325,null],
                 "Food1":[49,null],"Food2":[50,null],"Food3":[51,null],"Food4":[null,null],"Map":[77,null]}}
                 """.ReplaceLineEndings(replacementText: ""));
@@ -76,6 +77,42 @@ public sealed class ControlSettingsTests
                 field: ControlField.Primary, code: 70).bindings.Clear(action: ControlAction.Food1,
                         field: ControlField.Primary);
         Restored(directory: directory).Current.ShouldBe(expected: expected);
+    }
+
+    /// <summary>
+    /// A file from the time of one attack button keeps that button for the right hand, and the two new actions get
+    /// their shipped buttons that are still free. The name of today wins over the old one, and the next save writes
+    /// only the names of today.
+    /// </summary>
+    [Fact]
+    public void ControlFile_FormerAttackName_IsTheRightHand()
+    {
+        string directory = Folder();
+        File.WriteAllText(path: Stored(directory: directory), contents: """
+                {"schema":1,"bindings":{"MoveLeft":[65,4194319],"MoveRight":[68,4194321],"Sprint":[4194325,null],
+                "Jump":[32,null],"Attack":[70,-3],"Interact":[69,null],"Inventory":[73,null],"Rotate":[82,null],
+                "QuickMove":[4194326,null],"Split":[4194325,null],"Food1":[49,null],"Food2":[50,null],
+                "Food3":[51,null],"Food4":[52,null],"Map":[77,null]}}
+                """);
+        ControlSettings settings = Restored(directory: directory);
+        settings.Current.Of(action: ControlAction.RightHand).ShouldBe(expected: new ControlBinding(primary: 70,
+                secondary: ControlButton.MiddleMouse));
+        settings.Current.Of(action: ControlAction.LeftHand).ShouldBe(expected: new ControlBinding(
+                primary: ControlButton.RightMouse));
+        settings.Current.Of(action: ControlAction.CancelShot).ShouldBe(expected: new ControlBinding(primary: 81));
+        settings.Current.Unset.ShouldBeEmpty();
+        settings.Clear(action: ControlAction.Food4, field: ControlField.Primary);
+        string saved = File.ReadAllText(path: Stored(directory: directory));
+        saved.ShouldContain(expected: "\"RightHand\":[70,-3]");
+        saved.ShouldNotContain(expected: "\"Attack\"");
+        Restored(directory: directory).Current.ShouldBe(expected: settings.Current);
+        File.WriteAllText(path: Stored(directory: directory), contents: """
+                {"schema":1,"bindings":{"Attack":[70,null],"RightHand":[71,null],"Jump":[-2,null],"Sprint":[81,null]}}
+                """);
+        ControlBindings both = Restored(directory: directory).Current;
+        both.Of(action: ControlAction.RightHand).ShouldBe(expected: new ControlBinding(primary: 71));
+        both.InWorld(code: 70).ShouldBeNull();
+        both.Unset.ShouldBe(expected: [ControlAction.LeftHand, ControlAction.CancelShot]);
     }
 
     /// <summary>

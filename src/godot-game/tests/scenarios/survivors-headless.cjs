@@ -382,8 +382,12 @@ function hear(state, peer, before, source, cues, label) {
   }, label);
 }
 
+// The fixture holds its bow in the left hand, whose button is the right mouse button.
+const BowButton = 'right';
+
 async function shot(state, peer) {
-  for (const pressed of [true, false]) await inject(state, peer, {action: 'click-world', x: 760, y: 454, pressed});
+  for (const pressed of [true, false])
+    await inject(state, peer, {action: 'click-world', x: 760, y: 454, pressed, button: BowButton});
 }
 
 async function world(state) {
@@ -587,7 +591,8 @@ async function combat(state) {
 
 // The pointer rests far to the left at the release height of 1.6 u, so each arrow leaves level over free ground.
 const level = {x: 0, y: 560};
-const button = (state, peer, pressed) => inject(state, peer, {action: 'click-world', ...level, pressed});
+const button = (state, peer, pressed) => inject(state, peer, {action: 'click-world', ...level, pressed,
+  button: BowButton});
 const drawing = row => Number.isFinite(actor(row)?.DrawAt);
 
 async function bowDraw(state) {

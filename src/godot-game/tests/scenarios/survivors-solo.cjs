@@ -299,9 +299,10 @@ async function combat(state) {
   const initial = await shot(state, peer, 'combat-ready', (row, draw) => actor(row)?.ArrowReady
     && item(row, 'own', 'IT-02')?.Quantity === 1 && !!row.hud && draw.crosshair);
   const bow = item(initial.draw.input, 'own', 'IT-07');
-  // The real button stays down over the whole draw, and only its release spends the arrow.
+  // The real button stays down over the whole draw, and only its release spends the arrow. The fixture holds its bow
+  // in the left hand, whose button is the right mouse button.
   const pressed = run.last(peer).drawFrame;
-  await run.pointer(state, peer, point, 'left', true);
+  await run.pointer(state, peer, point, 'right', true);
   let drawn, released;
   try {
     drawn = await shot(state, peer, 'combat-drawn', (row, draw) => Number.isFinite(actor(row)?.DrawUntil)
@@ -309,14 +310,14 @@ async function combat(state) {
       && item(row, 'own', 'IT-02')?.Quantity === 1 && draw.crosshair && bowStage(draw) === 'aim', pressed);
   } finally {
     released = run.last(peer).drawFrame;
-    await run.pointer(state, peer, point, 'left', false);
+    await run.pointer(state, peer, point, 'right', false);
   }
   const fired = await shot(state, peer, 'combat-fired', (row, draw) => row.aim && !actor(row)?.ArrowReady
     && actor(row).DrawAt === null && Number.isFinite(actor(row).StrikeAt)
     && !item(row, 'own', 'IT-02') && item(row, 'own', 'IT-07')?.Condition < bow.Condition
     && bowStage(draw) === 'recovery', released);
   await run.committed(peer, row => actor(row)?.StrikeAt === null, 'bow ready to test the empty attempt');
-  await run.click(state, peer, point);
+  await run.click(state, peer, point, 'right');
   const empty = await shot(state, peer, 'combat-empty', (row, draw) => row.runAction?.status === 'EmptyAmmo'
     && !actor(row)?.ArrowReady && item(row, 'own', 'IT-07')?.Condition === item(fired.draw.input, 'own', 'IT-07').Condition
     && actor(row).DrawAt === null && actor(row).StrikeAt === null && row.hud.Ammo === 0 && draw.crosshair && bowStage(draw) === 'aim'
