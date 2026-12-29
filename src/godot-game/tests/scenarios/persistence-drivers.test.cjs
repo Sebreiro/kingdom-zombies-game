@@ -11,6 +11,9 @@ const network = require('../../tools/lan-checks/network.cjs');
 const terminal = require('../../tools/lan-checks/terminal.cjs');
 const {helpers: native} = require('./survivors-headless.cjs');
 const {again, restart, lose, fill, savesOf} = require('./persistence-session.cjs');
+const {loadCatalog} = require('../../tools/game-tests/catalog.cjs');
+const solo = require('./persistence-headless.cjs');
+const lan = require('./persistence-headless-lan.cjs');
 
 // A group with one or more running roles whose processes only write down what happens to them.
 function group(t, roles, {exit = {code: 0, signal: null}, output = ''} = {}) {
@@ -122,4 +125,79 @@ test('Lose_CaseThatNobodyNamed_IsRefused', async t => {
       declaredBefore: '1'}}), /TERMINAL_EXPECTED_LOSS/);
   await assert.rejects(lose(state, peer, 'no.such.case', ''), /EXPECTED_TERMINATION_BEFORE_EXIT/);
   assert.deepEqual(state.peers, [peer]);
+});
+
+const minute = 60_000;
+const drivers = {'persistence.headless': solo, 'persistence.headless.lan': lan};
+
+// Everything that is wrong with the finished rows of the drivers: `required` are the rows of each run group that the
+// catalog runs, and `files` are the names of the files in persistence/.
+function driverFaults(given, required, files) {
+  const faults = [];
+  for (const [group, driver] of Object.entries(given)) {
+    const ids = Object.keys(driver.cases);
+    if (JSON.stringify(ids) !== JSON.stringify(required[group])) faults.push(group + ' has other rows than the catalog');
+    for (const id of ids) {
+      const allowance = driver.caseAllowanceMs[id];
+      if (!Number.isSafeInteger(allowance) || allowance < minute || allowance % 10_000) faults.push(id + ' allowance');
+    }
+    if (ids.length && !(driver.budgetMs(ids) < 60 * minute)) faults.push(group + ' needs an hour or more');
+  }
+  const names = Object.values(given).flatMap(driver => driver.active);
+  for (const name of new Set(names.filter((entry, index) => names.indexOf(entry) !== index))) {
+    faults.push(name + ' has two drivers');
+  }
+  for (const name of files.filter(entry => !names.includes(entry))) faults.push(name + ' has no driver');
+  return faults;
+}
+
+const row = (allowanceMs = minute, run = () => 'ran') => ({run, allowanceMs});
+const built = (prefix, rows) => ({active: Object.keys(rows), ...solo.helpers.build({prefix, names: Object.keys(rows),
+  sessionMs: minute, resetMs: 20_000}, name => rows[name])});
+
+test('Drivers_FinishedRows_AreTheRequiredOnesOfTheCatalog', () => {
+  const {cases} = loadCatalog(path.resolve(__dirname, '../../../..'));
+  const required = Object.fromEntries(Object.keys(drivers).map(group => [group, cases.filter(entry =>
+    entry.runGroup === group && entry.status === 'required').sort((a, b) => a.order - b.order).map(entry => entry.id)]));
+  const folder = path.join(__dirname, 'persistence');
+  const files = fs.existsSync(folder) ? fs.readdirSync(folder).map(name => path.basename(name, '.cjs')) : [];
+  assert.deepEqual(driverFaults(drivers, required, files), []);
+  for (const driver of Object.values(drivers)) {
+    for (const run of Object.values(driver.cases)) assert.equal(typeof run, 'function');
+  }
+});
+
+test('Drivers_BrokenRows_AreFound', () => {
+  const required = {a: ['a.one', 'a.two'], b: ['b.three']};
+  const good = () => ({a: built('a.', {one: row(), two: row(70_000)}), b: built('b.', {three: row()})});
+  const files = ['one', 'two', 'three'];
+  assert.deepEqual(driverFaults(good(), required, files), []);
+  assert.deepEqual(driverFaults(good(), {...required, a: ['a.one']}, files), ['a has other rows than the catalog']);
+  assert.deepEqual(driverFaults(good(), required, [...files, 'four']), ['four has no driver']);
+  for (const allowance of [50_000, 65_000, undefined]) {
+    const wrong = {...good(), b: built('b.', {three: {...row(), allowanceMs: allowance}})};
+    assert.equal(driverFaults(wrong, required, files)[0], 'b.three allowance');
+  }
+  assert.deepEqual(driverFaults({...good(), b: built('b.', {three: row(59 * minute)})}, required, files),
+    ['b needs an hour or more']);
+  assert.deepEqual(driverFaults({...good(), b: built('b.', {one: row()})}, {...required, b: ['b.one']}, files),
+    ['one has two drivers', 'three has no driver']);
+});
+
+test('Build_Budget_SumsSessionCasesAndResets', async () => {
+  const driver = built('a.', {one: row(), two: row(70_000, async (state, context) => [state.case, context])});
+  assert.equal(driver.budgetMs(['a.one', 'a.two']), minute + minute + 70_000 + 2 * 20_000);
+  assert.throws(() => driver.budgetMs([]), /^Error: HEADLESS_BUDGET_SELECTION$/);
+  assert.throws(() => driver.budgetMs(['a.three']), /^Error: HEADLESS_BUDGET_CASE a\.three$/);
+  assert.deepEqual(await driver.cases['a.two']({}, 'context'), ['a.two', 'context']);
+});
+
+test('Drivers_Contract_IsTheOneOfTheRunner', () => {
+  assert.deepEqual([solo.sessionAllowanceMs, solo.resetAllowanceMs, solo.roles], [60_000, 20_000, ['solo']]);
+  assert.deepEqual([lan.sessionAllowanceMs, lan.resetAllowanceMs, lan.roles],
+    [120_000, 40_000, ['host', 'guest-1', 'guest-2', 'guest-3']]);
+  for (const driver of Object.values(drivers)) {
+    for (const name of ['open', 'reset', 'close', 'budgetMs']) assert.equal(typeof driver[name], 'function', name);
+    assert(driver.endFiles.length > 0 && driver.endFiles.every(entry => entry instanceof RegExp));
+  }
 });

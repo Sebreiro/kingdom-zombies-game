@@ -1,0 +1,162 @@
+# Phase 9 saved scenarios
+
+The [specification](09-SPEC.md) defines what saves, settings and sessions do. These scenarios show it in the running game. A fact with an exact limit is proven by a pure test; a scenario shows that the finished game follows the same rule. The [outline](09-PLAN-OUTLINE.md) says which plan builds which part.
+
+Run a finished row with the shared checker, for example `node src/godot-game/tools/game-tests/check.cjs --case ID`. No row of this page opens a window. A row that is still planned cannot be selected: the checker answers `SELECTION_PLANNED`.
+
+## Shared terms
+
+Host time, near step, far step and complete record mean the same as on the [page of Phase 8](../08-zombie-campaign-and-outcomes/08-SCENARIOS.md#shared-terms).
+
+| Term | Meaning |
+| --- | --- |
+| Save folder | `saves` in the profile folder of a role, so `profiles/<role>/saves` in the folder of the group. `savesOf` names it. The game makes it with the first save |
+| Named save | A save that a row takes by run ID, kind and sequence. No row takes the save that happens to be selected, because dawn and exit saves come in between |
+| Hashes | SHA-256 of each file in the save folder. "Unchanged" means that every noted hash is equal and that no file is gone |
+| Known addresses | `127.0.0.1` and the same with the port of the row. All players of a test use them, so the rule for addresses has no exception for them |
+
+## Setups and actions for tests
+
+They exist only in a debug build and only in the owned folder of a test run.
+
+| Name | What it gives |
+| --- | --- |
+| Start | Every driver starts a run with `startRun` of [run-start.cjs](../../../src/godot-game/tools/lan-checks/run-start.cjs). It presses New solo run or New hosted run and, when the settings of the run open, Start there. It never tries twice |
+| Action `fixture-step` | Moves a run by 1 to 180,000 ms. It works in each run of a solo player or a host, also in an ordinary or a loaded one. A guest is refused. All other fixture actions of Phase 8 still need a run that a fixture started |
+| Action `text` | `{action: "text", control, text}` writes a text into a named field, which tells its change as if a player typed. `fill` sends it. A field that is missing, hidden or not editable fails with `DRIVER_CONTROL` and its name. It works with and without a window |
+
+## End and new start of a process
+
+[persistence-session.cjs](../../../src/godot-game/tests/scenarios/persistence-session.cjs) holds these steps for all rows.
+
+| Step | What it does |
+| --- | --- |
+| `restart` | Leaves an open run, ends the process with the ordinary Quit within 10 s and exit code 0, and starts the role again |
+| `lose` | Kills the process on purpose, like a crash or a power cut. `terminal.cjs` accepts a kill only from a case that it names, so the plan of such a row adds its case there |
+| `again` | Starts a role whose process has ended. The port and the profile folder stay, so the saves stay too. The new process writes to `restart-<n>/<role>` in the folder of the group |
+
+An ended process stays in the records of the group, and its last output is searched for native errors. A row that kills a process starts that role again before it ends, because the next row needs it.
+
+## Rules for every row
+
+- **End.** A row ends in a run or in the main menu. The reset of the campaign drivers leaves a run from there and knows no other full screen, for example not the Load list.
+- **Wait.** Every wait has a limit and a name. No row waits for a guessed time.
+- **Judges.** A judge refuses an empty list, a missing record and a missing field. A row that found nothing to judge fails. Expected values come from the content files and from this page.
+- **Addresses.** Each row that writes a save of a hosted run gives the unpacked save and the known addresses to `addresses` of [persistence-prohibitions.cjs](../../../src/godot-game/tests/scenarios/persistence-prohibitions.cjs).
+- **Paths.** Each row with guests gives every text that a guest shows, with the run folder and the profile folder of the host, to `paths` of the same file.
+- **Folders.** Each process has private user data and a private profile folder from `privateFolders`. No row can reach the saves of a real player.
+- **Copies.** A row that changes a file of the private game copy puts the old one back at its end, also after an error, because the rows of a group share the copy.
+
+## Rows for one player
+
+The group is `persistence.headless`, the driver [persistence-headless.cjs](../../../src/godot-game/tests/scenarios/persistence-headless.cjs). One solo process runs the rows in this order. Each case is a file of its own in the folder `persistence` beside the driver.
+
+### 1. `persistence.headless.battle`
+
+Turned on by plan 09-06.
+
+- **Setup:** A fresh profile folder, a solo run. The second part uses the debug setup of the campaign rows that brings zombies to the camp.
+- **Actions:** Save after 3 s, leave and load this named save. Then save in the middle of an attack with at least one wounded survivor, one wounded zombie and one corpse, advance 5,000 ms in 50 steps of 100 ms, load that save and advance the same 50 steps without input.
+- **Expected:** Host time rises between the press of Save and Saved. The first frame after the load has the same run ID, a time not below the saved one and at most 1,000 ms above it, and the survivor at the saved place with the saved health. After the 50 steps both worlds are equal in time, wave, zombies, survivors, tasks, corpses, buildings, stash, money and outcome.
+
+### 2. `persistence.headless.list`
+
+Turned on by plan 09-06.
+
+- **Setup:** A prepared save folder: three good saves of one run, one cut in the middle, one empty, one with a changed byte, one of compatibility 2 with release 1.0.0, one with an unknown item, a second run of the same name, and a run with a name of 40 Chinese characters.
+- **Actions:** Read all rows with keys only. Press Load solo on the save with the unknown item. Delete one save, first Keep and then Delete; a file that is already gone; a file that is held open; a whole run; at last everything. Bring a run to its defeat, press Load save, and go back.
+- **Expected:** The newest run and save stand first. Each good row shows its six facts, each bad one its reason, and no bad row can be loaded. The unknown item opens no run, and its ID stands in no frame record. The hashes are unchanged until the first delete. Each delete removes exactly what it names; the held file stays with its reason. The empty list disables Load solo. The defeat writes no save.
+
+### 3. `persistence.headless.saves`
+
+Turned on by plan 09-07.
+
+- **Setup:** The private copy gets a day of 90 s, a night of 30 s and a first attack after night 8, so no attack ends the run. A solo run.
+- **Actions:** Save twice in a row, the second time while the first save still runs. Advance over five dawns and read the folder after each.
+- **Expected:** The clock goes on during each save. The second request is refused and writes no file. Each dawn writes exactly one dawn save. After five dawns the three dawn saves with the highest sequences and every manual save lie in the folder. Saving and then Saved stand in the notices.
+
+### 4. `persistence.headless.exit`
+
+Turned on by plan 09-08.
+
+- **Setup:** A run with one manual save. The fault is a file named `saves` in the place of the save folder.
+- **Actions:** Leave with a working folder. Leave with the fault: try again, return to play, leave again with the folder put back, and once leave without saving. Close the window during a run and start the process again. Bring a run to its defeat.
+- **Expected:** The main menu shows only after the exit save is complete on the disk. The failed save names its reason and offers three choices, each of which does its one thing. The run goes on for at least 1,000 ms while the choices show. Leaving without saving changes no hash. The closed window ends the process with code 0 after one exit save. The defeat writes no exit save.
+
+### 5. `persistence.headless.settings`
+
+Turned on by plan 09-11.
+
+- **Setup:** The private copy with the delivered configuration. No run exists when the settings open.
+- **Actions:** Read all values, set the first attack to night 4, start, and pass nights 1 to 4. Save, leave, change a delivered value in the copy and load the named save. Break one value of one file, press New solo run and put the file back.
+- **Expected:** The form shows the values of the files. Nights 1 to 3 have no regular wave, night 4 has the first one. The loaded run shows its stored values with every control disabled, and the edited value does not reach it. The broken file is named with field, value and reason. No run and no session opens.
+
+### 6. `persistence.headless.killed`
+
+Turned on by plan 09-16.
+
+- **Setup:** A run with one dawn save and one manual save. The hashes are noted.
+- **Actions:** Hold the next save after half of its bytes, `lose` the process and start it again. Load the last save from the line in the main menu. Hold a save before its move, `lose` the process and start it once more.
+- **Expected:** Both earlier files are unchanged after each kill, and no half file is in the list. The main menu names the run and the day of its newest save, with the focus on New solo run. The loaded run has the time of that save, and then the line is gone.
+
+## Rows for a host and guests
+
+The run group is `persistence.headless.lan`, the driver [persistence-headless-lan.cjs](../../../src/godot-game/tests/scenarios/persistence-headless-lan.cjs). The group of rows is also `persistence.headless`. Four processes with their own profiles share one loopback port, so these rows prove the network path on one computer only.
+
+### 1. `persistence.headless.lan.compatibility`
+
+Turned on by plan 09-12.
+
+- **Setup:** A second copy of the imported game in the run folder, with one counted hash of its content index changed. Guest 1 starts from this copy. The row uses the host and two guests.
+- **Actions:** The host starts a named run. Both guests read their list. Guest 1 joins by address, then guest 2 joins from the list.
+- **Expected:** Guest 1 sees the session with the reason for other content and a disabled Join session. Its join by address ends with the same reason, before it gets a survivor or a snapshot. Guest 2 sees the five facts of the session and joins.
+
+### 2. `persistence.headless.lan.host`
+
+Turned on by plan 09-12.
+
+- **Setup:** A named hosted run. Three guests join one after another, and a fifth player waits outside.
+- **Actions:** Read the player count in the list of a waiting player. The fifth player joins by address. Open the run menu of a guest, give a camp action from a guest, and save on the host while the guests walk.
+- **Expected:** The list counts 1 of 4, 3 of 4 and full. The fifth join is refused as full. The menu of a guest has no Save entry, and the save folder is unchanged until the host saves. The camp action is accepted. Host time grows on all peers during the save. The new save passes `addresses`.
+
+### 3. `persistence.headless.lan.return`
+
+Turned on by plan 09-13.
+
+- **Setup:** A hosted run with three guests. Survivor and item IDs of each player are noted.
+- **Actions:** Guest 1 leaves and joins three times. A second process with the profile of guest 2 joins while guest 2 plays. The host saves, leaves and loads this named save as a hosted run, and all three guests join.
+- **Expected:** Each return gives the same survivor, the same item IDs and the entry of a returned player. The second process is refused as already connected, and guest 2 plays on. After the load all four players control the survivors they had, and no survivor has two players.
+
+### 4. `persistence.headless.lan.join`
+
+Turned on by plan 09-14. Plan 09-24 adds the notices.
+
+- **Setup:** The private copy starts a run with two survivors. The host explores ground before the first guest joins.
+- **Actions:** Guest 1 joins, then guests 2 and 3 in the same moment. The host time passes a dawn. Guest 1 leaves. The host leaves, loads the dawn save as a hosted run, and two guests join.
+- **Expected:** No join changes the number of survivors or the money, food and arrows of the camp, and host time grows during each join. Guest 1 controls the second survivor. The other two watch without a Respawn, and the first in the queue takes the survivor that guest 1 leaves. All peers have equal explored spans, also after the load. No record of a guest has a hidden fact.
+
+### 5. `persistence.headless.lan.loss`
+
+Turned on by plan 09-15.
+
+- **Setup:** A hosted run after one dawn. One guest is still joining when the host is lost.
+- **Actions:** `lose` the host. Read the end message of each guest. Start the host with `again`, load the dawn save as a hosted run and let the guests join.
+- **Expected:** Each guest shows one message about the lost connection and comes to the main menu, also the one that was joining. The dawn save has the hash it had before the kill. The loaded run has its time, and each guest that comes back controls the survivor it had.
+
+## Times
+
+The plan that turns a row on writes its measured seconds here. The allowance of a row is 1.4 times its slowest measured pass, rounded up to 10 s, and at least 60 s. The solo group adds 60 s for the start and 20 s for each reset, the group with guests 120 s and 40 s.
+
+| Row | Measured passes in s | Allowance in s |
+| --- | --- | --- |
+| battle | open | open |
+| list | open | open |
+| saves | open | open |
+| exit | open | open |
+| settings | open | open |
+| killed | open | open |
+| lan.compatibility | open | open |
+| lan.host | open | open |
+| lan.return | open | open |
+| lan.join | open | open |
+| lan.loss | open | open |

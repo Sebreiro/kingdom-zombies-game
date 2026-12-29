@@ -1,0 +1,49 @@
+{
+  "rule": "addresses",
+  "source": "Written by hand after the contract of a save in 09-PLAN-OUTLINE.md, section 2.6, because no save exists yet.",
+  "note": "A release, a clock text, a name with a dot and an ID with a colon are no addresses.",
+  "save": {
+    "header": {
+      "format": 1,
+      "compatibility": 1,
+      "release": "0.1.0",
+      "runId": "5f0c8f4e2b7d4c0f9a1e6d3b8c7a2f10",
+      "runName": "Dr. Zoë: first camp",
+      "kind": "manual",
+      "sequence": 7,
+      "day": 3,
+      "night": false,
+      "result": "in-progress",
+      "savedAt": 1798502400,
+      "bodyLength": 48213,
+      "bodyLimit": 912344,
+      "bodySha256": "9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c"
+    },
+    "body": {
+      "documents": {
+        "content/config/time.json": "{\"clock\":\"07:30\",\"daylightSeconds\":600}"
+      },
+      "settings": {
+        "FirstNight": 4
+      },
+      "run": {
+        "elapsed": 734000,
+        "links": [
+          {
+            "player": "0a1b2c3d4e5f60718293a4b5c6d7e8f9",
+            "name": "J.R. Smith",
+            "survivor": "survivor-02"
+          }
+        ],
+        "waves": [
+          {
+            "id": "wave:regular.4"
+          }
+        ]
+      }
+    }
+  },
+  "known": [
+    "127.0.0.1:27015"
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "groups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.packaged", "nightly.certification", "release.environments", "camp.headless", "camp.solo", "camp.lan", "campaign.headless", "campaign.solo", "campaign.lan"],
-  "runGroups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.lan.four-player", "survivors.packaged", "nightly.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "camp.headless", "camp.headless.lan", "camp.solo", "camp.lan", "camp.lan.four-player", "campaign.headless", "campaign.headless.lan", "campaign.solo", "campaign.solo.expanded", "campaign.lan", "campaign.lan.four-player"],
+  "groups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.packaged", "nightly.certification", "release.environments", "camp.headless", "camp.solo", "camp.lan", "campaign.headless", "campaign.solo", "campaign.lan", "persistence.headless"],
+  "runGroups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.lan.four-player", "survivors.packaged", "nightly.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "camp.headless", "camp.headless.lan", "camp.solo", "camp.lan", "camp.lan.four-player", "campaign.headless", "campaign.headless.lan", "campaign.solo", "campaign.solo.expanded", "campaign.lan", "campaign.lan.four-player", "persistence.headless", "persistence.headless.lan"],
   "cases": [
     {
       "id": "survivors.solo.world",
@@ -4408,12 +4408,529 @@
         "ordinary process terminal records"
       ],
       "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port."
+    },
+    {
+      "id": "persistence.headless.battle",
+      "adapter": "scenario",
+      "group": "persistence.headless",
+      "runGroup": "persistence.headless",
+      "order": 1,
+      "owner": 9,
+      "status": "planned",
+      "tier": 2,
+      "title": "Save in the middle of an attack and play the same span twice",
+      "requirements": [
+        "SAVE-01",
+        "SAVE-03"
+      ],
+      "sourceIds": [
+        "A-41"
+      ],
+      "importance": "High",
+      "rationale": "A load that moves a zombie, heals a wound or draws other loot gives the players another battle than the one they saved.",
+      "tags": [
+        "persistence",
+        "headless"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-headless.cjs",
+      "setup": "Start alone on a fresh profile folder. For the second part bring zombies to the camp with the debug setup of the campaign rows.",
+      "actions": [
+        "Save through the run menu after 3 s, leave, and load this save by its run ID and sequence.",
+        "Save during the attack with at least one wounded survivor, one wounded zombie and one corpse, then advance 5 000 ms in 50 steps of 100 ms.",
+        "Load that save and advance the same 50 steps without input."
+      ],
+      "expected": "The host time rises between the press of Save and Saved. The first frame after the load has the same run ID, at most 1 000 ms more than the saved time, and the survivor at its saved place with its saved health. After the same 50 steps both worlds have equal time, wave, zombies, survivors, tasks, corpses, buildings, stash, money and outcome.",
+      "reset": "Leave the run through resetRun in the same solo process. The case ends in a run or in the main menu.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "save files with their hashes",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "persistence.headless.list",
+      "adapter": "scenario",
+      "group": "persistence.headless",
+      "runGroup": "persistence.headless",
+      "order": 2,
+      "owner": 9,
+      "status": "planned",
+      "tier": 2,
+      "title": "Read, refuse and delete prepared saves in the Load list",
+      "requirements": [
+        "SAVE-02",
+        "SAVE-04",
+        "SAVE-07",
+        "SAVE-08",
+        "DATA-04",
+        "UX-04"
+      ],
+      "sourceIds": [
+        "A-44"
+      ],
+      "importance": "High",
+      "rationale": "A damaged file that starts a run, or a delete that takes a second file with it, destroys hours of play without a way back.",
+      "tags": [
+        "persistence",
+        "headless"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-headless.cjs",
+      "setup": "Write a save folder with three good saves of one run, one cut in the middle, one empty, one with a changed byte, one of compatibility 2, one with an unknown item, a second run of the same name and a run with a name of 40 Chinese characters.",
+      "actions": [
+        "Read every row with keys only and press Load solo on the save with the unknown item.",
+        "Delete one save, first with Keep and then with Delete. Delete a file behind the screen, a file that is held open, and a whole run.",
+        "Bring a run to its defeat and open the list with Load save, then go back to the main menu."
+      ],
+      "expected": "Each row shows its six facts or its reason, newest first, and no bad row can be loaded. The unknown item opens no run and its ID stands in no frame record. Until the first delete all file hashes are equal. Each delete removes exactly the named files, the held file stays with its reason, and an empty list disables Load solo. A defeat writes no save.",
+      "reset": "Leave the run through resetRun in the same solo process. The case ends in a run or in the main menu.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "save files with their hashes",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "persistence.headless.saves",
+      "adapter": "scenario",
+      "group": "persistence.headless",
+      "runGroup": "persistence.headless",
+      "order": 3,
+      "owner": 9,
+      "status": "planned",
+      "tier": 2,
+      "title": "Keep every manual save and the newest three of five dawn saves",
+      "requirements": [
+        "SAVE-01",
+        "SAVE-02",
+        "WORLD-04"
+      ],
+      "sourceIds": [
+        "A-30"
+      ],
+      "importance": "High",
+      "rationale": "A dawn that writes no save, or a cleanup that takes a manual save, loses progress that the player believes to be safe.",
+      "tags": [
+        "persistence",
+        "headless"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-headless.cjs",
+      "setup": "Give the private copy of the game a day of 90 s, a night of 30 s and a first attack after night 8. Start alone.",
+      "actions": [
+        "Save twice in a row through the run menu, the second time while the first save still runs.",
+        "Advance the host time over five dawns with fixture-step and read the folder after each dawn.",
+        "Put the old configuration file back at the end, also after an error."
+      ],
+      "expected": "The clock goes on during every save. A second save during a running one is refused and writes no file. Each dawn writes exactly one dawn save. After five dawns the three dawn saves with the highest sequences and every manual save lie in the folder. Saving and Saved stand in the notices of each save.",
+      "reset": "Leave the run through resetRun in the same solo process. The case ends in a run or in the main menu.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "save files with their hashes",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "persistence.headless.exit",
+      "adapter": "scenario",
+      "group": "persistence.headless",
+      "runGroup": "persistence.headless",
+      "order": 4,
+      "owner": 9,
+      "status": "planned",
+      "tier": 2,
+      "title": "Leave with a full save, a failed save and a closed window",
+      "requirements": [
+        "SAVE-01",
+        "SAVE-05"
+      ],
+      "sourceIds": [
+        "A-40"
+      ],
+      "importance": "High",
+      "rationale": "A run that closes before its save is on the disk is lost, and a player who cannot leave because a save fails is stuck.",
+      "tags": [
+        "persistence",
+        "headless"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-headless.cjs",
+      "setup": "Start on a fresh profile folder and write one manual save. For the fault put a file in the place of the save folder.",
+      "actions": [
+        "Leave through the menu with a working folder.",
+        "Leave with the broken folder: try again, return to play, leave again with the folder put back, and once leave without saving.",
+        "Close the window during a run, start the process again on the same folder, and bring that run to its defeat."
+      ],
+      "expected": "The main menu shows only after the exit save is complete on the disk. The failed save shows its reason and three choices, and each one does its one thing while the run goes on. Leaving without saving changes no hash. The closed window ends the process with code 0 after one exit save. A defeat writes no exit save.",
+      "reset": "Leave the run through resetRun in the same solo process. The case ends in a run or in the main menu.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "save files with their hashes",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "persistence.headless.settings",
+      "adapter": "scenario",
+      "group": "persistence.headless",
+      "runGroup": "persistence.headless",
+      "order": 5,
+      "owner": 9,
+      "status": "planned",
+      "tier": 2,
+      "title": "Change the settings of a new run and find them locked in its save",
+      "requirements": [
+        "DATA-01",
+        "DATA-02",
+        "DATA-03",
+        "SAVE-06"
+      ],
+      "sourceIds": [
+        "A-42"
+      ],
+      "importance": "High",
+      "rationale": "A value that is lost on the way to the run, or an edited file that changes a saved run, breaks the plan the players made for it.",
+      "tags": [
+        "persistence",
+        "headless"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-headless.cjs",
+      "setup": "Open the settings with New solo run on a private copy of the game. No run exists yet.",
+      "actions": [
+        "Read every value, set the first attack to night 4, start, and pass nights 1 to 4 with fixture-step.",
+        "Save, leave, change a delivered value in the private copy, and load the save.",
+        "Break one value of one configuration file, press New solo run, and put the file back."
+      ],
+      "expected": "The form shows the values of the delivered files. No regular wave starts in nights 1 to 3 and the first one comes in night 4. The loaded run shows its stored values, every control of the form is disabled, and the edited value does not reach it. The broken file is named with field, value and reason, and no run and no session opens.",
+      "reset": "Leave the run through resetRun in the same solo process. The case ends in a run or in the main menu.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "save files with their hashes",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "persistence.headless.killed",
+      "adapter": "scenario",
+      "group": "persistence.headless",
+      "runGroup": "persistence.headless",
+      "order": 6,
+      "owner": 9,
+      "status": "planned",
+      "tier": 2,
+      "title": "Kill the game while it saves and go on from the save before",
+      "requirements": [
+        "SAVE-04"
+      ],
+      "sourceIds": [
+        "A-44"
+      ],
+      "importance": "High",
+      "rationale": "A crash during a save must cost the players only that one save, never the ones before it.",
+      "tags": [
+        "persistence",
+        "headless"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-headless.cjs",
+      "setup": "Start alone on a fresh profile folder, pass one dawn and write one manual save. Keep the hashes of both files.",
+      "actions": [
+        "Hold the next save after half of its bytes, kill the process, and start it again on the same folder.",
+        "Load the last save from the line in the main menu.",
+        "Hold a save before its move, kill the process, and start it once more."
+      ],
+      "expected": "Both earlier files are equal after each kill. No half-written file is in the list. The main menu names the run and the day of its newest save, with the focus still on New solo run. The loaded run has the time of that save, and the line is gone after it.",
+      "reset": "Leave the run through resetRun in the same solo process. The case ends in a run or in the main menu.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "save files with their hashes",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "persistence.headless.lan.compatibility",
+      "adapter": "scenario",
+      "group": "persistence.headless",
+      "runGroup": "persistence.headless.lan",
+      "order": 1,
+      "owner": 9,
+      "status": "planned",
+      "tier": 2,
+      "title": "Refuse a guest with other content before it controls anything",
+      "requirements": [
+        "SESSION-01"
+      ],
+      "sourceIds": [
+        "A-38"
+      ],
+      "importance": "High",
+      "rationale": "Two games with different content would show their players two different worlds under one name.",
+      "tags": [
+        "persistence",
+        "headless"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-headless-lan.cjs",
+      "setup": "Make a second copy of the imported game in the run folder and change one counted hash of its content index. Start guest-1 from this copy.",
+      "actions": [
+        "Host a run with a name and read the session lists of both guests.",
+        "Let guest-1 join by address, then let guest-2 join from the list."
+      ],
+      "expected": "The list of guest-1 shows the session with the reason for other content and a disabled Join session. Its join by address ends with the same reason, and it never gets a survivor or a snapshot. The list of guest-2 shows the five facts of the session and its join works. No text of a guest has a path of the host.",
+      "reset": "Return the guests to the menu in reverse order, then the host, reusing the owned processes, profiles and port.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2"
+      ],
+      "freshProcessReason": "Several players need one owned process each and one loopback port, and a solo process cannot show what a guest gets.",
+      "evidence": [
+        "current scoped observations",
+        "convergence records",
+        "save files with their hashes",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "persistence.headless.lan.host",
+      "adapter": "scenario",
+      "group": "persistence.headless",
+      "runGroup": "persistence.headless.lan",
+      "order": 2,
+      "owner": 9,
+      "status": "planned",
+      "tier": 2,
+      "title": "Let only the host save while the guests play on",
+      "requirements": [
+        "SESSION-04",
+        "SAVE-01",
+        "WORLD-07"
+      ],
+      "sourceIds": [
+        "A-28"
+      ],
+      "importance": "High",
+      "rationale": "A guest who can save, load or change settings could end or replace the run of everybody else.",
+      "tags": [
+        "persistence",
+        "headless"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-headless-lan.cjs",
+      "setup": "Host a run with a name. Three guests join one after another, and a fifth player waits outside.",
+      "actions": [
+        "Read the player count in the list of a waiting player after each join, then let the fifth player join by address.",
+        "Open the run menu of a guest, and give a camp action from a guest.",
+        "Save on the host while the guests walk."
+      ],
+      "expected": "The list counts 1 of 4, 3 of 4 and full, and the fifth join is refused as full. The run menu of a guest has no Save entry, and the save folder stays unchanged until the host saves. The camp action of the guest is accepted. Host time grows on all four peers during the save. The new file has no network address.",
+      "reset": "Return the guests to the menu in reverse order, then the host, reusing the owned processes, profiles and port.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "freshProcessReason": "Several players need one owned process each and one loopback port, and a solo process cannot show what a guest gets.",
+      "evidence": [
+        "current scoped observations",
+        "convergence records",
+        "save files with their hashes",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "persistence.headless.lan.return",
+      "adapter": "scenario",
+      "group": "persistence.headless",
+      "runGroup": "persistence.headless.lan",
+      "order": 3,
+      "owner": 9,
+      "status": "planned",
+      "tier": 2,
+      "title": "Give a returning player the same survivor and the same items",
+      "requirements": [
+        "SESSION-05"
+      ],
+      "sourceIds": [
+        "A-39"
+      ],
+      "importance": "High",
+      "rationale": "A player who loses the survivor and its items by a short absence has no reason to come back.",
+      "tags": [
+        "persistence",
+        "headless"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-headless-lan.cjs",
+      "setup": "Host a run and let three guests join. Note survivor and item IDs of each player.",
+      "actions": [
+        "Let guest-1 leave and join three times.",
+        "Start a second process with the profile of guest-2 while guest-2 plays, and let it join.",
+        "Save on the host, leave, load this save as a hosted run and let all three guests join."
+      ],
+      "expected": "Each return gives the same survivor ID, the same item IDs and the entry of a returned player. The survivor stays in the run while nobody controls it. The second process is refused as already connected and guest-2 plays on. After the load all four players control the survivors they had, and no survivor has two players.",
+      "reset": "Return the guests to the menu in reverse order, then the host, reusing the owned processes, profiles and port.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "freshProcessReason": "Several players need one owned process each and one loopback port, and a solo process cannot show what a guest gets.",
+      "evidence": [
+        "current scoped observations",
+        "convergence records",
+        "save files with their hashes",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "persistence.headless.lan.join",
+      "adapter": "scenario",
+      "group": "persistence.headless",
+      "runGroup": "persistence.headless.lan",
+      "order": 4,
+      "owner": 9,
+      "status": "planned",
+      "tier": 2,
+      "title": "Join late, wait for a free survivor and see the same explored map",
+      "requirements": [
+        "SESSION-02",
+        "SESSION-03",
+        "WORLD-04",
+        "WORLD-06",
+        "UX-03"
+      ],
+      "sourceIds": [
+        "A-38",
+        "A-45"
+      ],
+      "importance": "High",
+      "rationale": "A late player who adds a survivor, stops the clock or sees hidden places changes the run for those who are already in it.",
+      "tags": [
+        "persistence",
+        "headless"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-headless-lan.cjs",
+      "setup": "Give the private copy of the game two starting survivors. Host a run and explore ground before the first guest joins.",
+      "actions": [
+        "Let guest-1 join, then guest-2 and guest-3 in the same moment.",
+        "Advance the host time over a dawn, then let guest-1 leave.",
+        "Leave on the host, load the dawn save as a hosted run and let two guests join."
+      ],
+      "expected": "No join changes the number of survivors or the money, food and arrows of the camp, and host time grows during each join. Guest-1 controls the second survivor. The other two watch without a Respawn, and the first of them takes the survivor that guest-1 leaves. All peers have equal explored spans, also after the load. No record of a guest has a hidden fact.",
+      "reset": "Return the guests to the menu in reverse order, then the host, reusing the owned processes, profiles and port.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "freshProcessReason": "Several players need one owned process each and one loopback port, and a solo process cannot show what a guest gets.",
+      "evidence": [
+        "current scoped observations",
+        "convergence records",
+        "save files with their hashes",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "persistence.headless.lan.loss",
+      "adapter": "scenario",
+      "group": "persistence.headless",
+      "runGroup": "persistence.headless.lan",
+      "order": 5,
+      "owner": 9,
+      "status": "planned",
+      "tier": 2,
+      "title": "Lose the host and go on together from the dawn save",
+      "requirements": [
+        "SESSION-06",
+        "SAVE-01"
+      ],
+      "sourceIds": [
+        "A-40"
+      ],
+      "importance": "High",
+      "rationale": "A host that crashes ends the evening for four people if the dawn save or the way back fails.",
+      "tags": [
+        "persistence",
+        "headless"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-headless-lan.cjs",
+      "setup": "Host a run, let guests join and pass one dawn. One guest is still joining when the host is lost.",
+      "actions": [
+        "Kill the process of the host.",
+        "Read the end message of each guest, then start the host again on the same profile folder.",
+        "Load the dawn save as a hosted run and let the guests join."
+      ],
+      "expected": "Each guest shows one message about the lost connection and comes to the main menu, also the one that was joining. No text of a guest has a path of the host. The dawn save is complete with the hash it had before the kill. The loaded run has its time, and each guest that comes back controls the survivor it had.",
+      "reset": "Return the guests to the menu in reverse order, then the host, reusing the owned processes, profiles and port.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "freshProcessReason": "Several players need one owned process each and one loopback port, and a solo process cannot show what a guest gets.",
+      "evidence": [
+        "current scoped observations",
+        "convergence records",
+        "save files with their hashes",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
     }
   ],
   "impact": {
     "survivors": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/assets/characters/rig/", "src/godot-game/tools/character-rig/", "src/godot-game/game/assets/ui/camp/", "src/godot-game/tools/interface-art/", "src/godot-game/game/assets/audio/", "src/godot-game/game/content/audio/", "src/godot-game/tools/character-audio/", "src/godot-game/game/content/config/", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", "src/godot-game/game/export_presets.cfg", "src/godot-game/tools/asset-pipeline/export.cjs", "src/godot-game/tools/asset-pipeline/layout.cjs", "src/godot-game/tools/asset-pipeline/handoff.json", ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md"],
     "camp": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/assets/ui/camp/", "src/godot-game/tools/interface-art/", "src/godot-game/game/content/config/", "src/godot-game/game/content/text/", "src/godot-game/game/content/packs/text-data.json", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md", "src/godot-game/tools/building-art/", "src/godot-game/game/assets/buildings/camp-buildings.svg", "src/godot-game/game/content/packs/camp-buildings.json"],
     "campaign": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/assets/ui/camp/", "src/godot-game/tools/interface-art/", "src/godot-game/game/content/config/", "src/godot-game/game/content/text/", "src/godot-game/game/content/world/", "src/godot-game/game/content/packs/text-data.json", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md", "src/godot-game/tools/building-art/", "src/godot-game/game/assets/buildings/camp-buildings.svg", "src/godot-game/game/content/packs/camp-buildings.json"],
+    "persistence": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/content/config/", "src/godot-game/game/content/text/", "src/godot-game/game/content/world/", "src/godot-game/game/content/packs/text-data.json", "src/godot-game/game/project.godot", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md"],
     "asset-data": ["src/godot-game/game/content/config/", "src/godot-game/game/content/schema/", "specs/0.1/initial-spec.md"],
     "pure": ["src/godot-game/core/", "src/godot-game/tests/verification/", "src/godot-game/multiplayer-abstractions/"],
     "foundation": ["src/godot-game/game/foundation/", "src/godot-game/game/assets/characters/rig/", "src/godot-game/tools/character-rig/", "src/godot-game/game/assets/ui/camp/", "src/godot-game/tools/interface-art/", "src/godot-game/game/assets/audio/", "src/godot-game/game/content/audio/", "src/godot-game/tools/character-audio/", "src/godot-game/game/project.godot", "src/godot-game/game/KingdomZombies.csproj", "src/godot-game/game/export_presets.cfg", "src/godot-game/game/.editorconfig", "src/godot-game/game/GeneratedReportAdapter.cs", "src/godot-game/tools/building-art/", "src/godot-game/game/assets/buildings/camp-buildings.svg", "src/godot-game/game/content/packs/camp-buildings.json"],

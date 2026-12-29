@@ -1,0 +1,10 @@
+{
+  "rule": "paths",
+  "source": "Written by hand after the texts of the saves in 09-UI-SPEC.md, because no guest shows one yet.",
+  "note": "The reason of the host names its folder. The rule answers: the text shows the path \"D:/Games/kz/run-1/profiles/host/saves\"",
+  "text": "The host could not save at 07:30. Day 3, 2/4 players. D:/Games/kz/run-1/profiles/host/saves",
+  "roots": [
+    "D:\\Games\\kz\\run-1",
+    "D:\\Games\\kz\\run-1\\profiles\\host"
+  ]
+}

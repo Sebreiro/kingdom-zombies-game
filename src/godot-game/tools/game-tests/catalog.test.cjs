@@ -799,6 +799,58 @@ test('CampaignCatalog_HeadlessRows_MatchDriversAndContract', () => {
   }
 });
 
+// The rows of the saves. A row is planned until the plan that owns it gives its driver the case, so both states are
+// right, and the required ones are always the cases of the driver.
+const persistenceProcedure = '.planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md';
+const persistenceDrivers = {
+  'persistence.headless': 'src/godot-game/tests/scenarios/persistence-headless.cjs',
+  'persistence.headless.lan': 'src/godot-game/tests/scenarios/persistence-headless-lan.cjs',
+};
+const fourPlayers = ['host', 'guest-1', 'guest-2', 'guest-3'];
+// The place of a row in its group, what it proves and who plays.
+const persistenceContract = {
+  battle: [1, ['SAVE-01', 'SAVE-03'], ['A-41'], ['solo']],
+  list: [2, ['SAVE-02', 'SAVE-04', 'SAVE-07', 'SAVE-08', 'DATA-04', 'UX-04'], ['A-44'], ['solo']],
+  saves: [3, ['SAVE-01', 'SAVE-02', 'WORLD-04'], ['A-30'], ['solo']],
+  exit: [4, ['SAVE-01', 'SAVE-05'], ['A-40'], ['solo']],
+  settings: [5, ['DATA-01', 'DATA-02', 'DATA-03', 'SAVE-06'], ['A-42'], ['solo']],
+  killed: [6, ['SAVE-04'], ['A-44'], ['solo']],
+  'lan.compatibility': [1, ['SESSION-01'], ['A-38'], ['host', 'guest-1', 'guest-2']],
+  'lan.host': [2, ['SESSION-04', 'SAVE-01', 'WORLD-07'], ['A-28'], fourPlayers],
+  'lan.return': [3, ['SESSION-05'], ['A-39'], fourPlayers],
+  'lan.join': [4, ['SESSION-02', 'SESSION-03', 'WORLD-04', 'WORLD-06', 'UX-03'], ['A-38', 'A-45'], fourPlayers],
+  'lan.loss': [5, ['SESSION-06', 'SAVE-01'], ['A-40'], fourPlayers],
+};
+test('PersistenceCatalog_HeadlessRows_MatchDriversAndContract', () => {
+  const catalog = loadCatalog(root);
+  const page = fs.readFileSync(path.join(root, persistenceProcedure), 'utf8');
+  const rows = catalog.cases.filter(row => row.group === 'persistence.headless');
+  assert.deepEqual(ids(rows).sort(), Object.keys(persistenceContract).map(name => 'persistence.headless.' + name).sort());
+  for (const [name, [order, requirements, sourceIds, roles]] of Object.entries(persistenceContract)) {
+    const row = rows.find(entry => entry.id === 'persistence.headless.' + name);
+    const runGroup = name.startsWith('lan.') ? 'persistence.headless.lan' : 'persistence.headless';
+    assert.deepEqual([row.order, row.requirements, row.sourceIds, row.roles, row.runGroup],
+      [order, requirements, sourceIds, roles, runGroup], row.id);
+    assert.deepEqual([row.owner, row.adapter, row.tier, row.needsGameWindow, row.importance, row.phaseEnd, row.procedure,
+      row.driver], [9, 'scenario', 2, false, 'High', true, persistenceProcedure, persistenceDrivers[runGroup]], row.id);
+    assert.deepEqual(row.tags, ['persistence', 'headless'], row.id);
+    assert(typeof row.rationale === 'string' && row.rationale.length > 20, row.id);
+    assert.equal(row.freshProcessReason?.length > 20, runGroup.endsWith('.lan'), row.id);
+    assert(row.requirements.every(id => catalog.requirementOwners.get(id) === 9), row.id + ' proves phase 9');
+    assert(row.sourceIds.every(id => catalog.sources.has(id)), row.id);
+    assert(page.includes('`' + row.id + '`'), row.id + ' stands on the scenario page');
+    assert(['planned', 'required'].includes(row.status), row.id);
+    if (row.status === 'planned') {
+      assert.throws(() => select(catalog, {mode: 'case', value: row.id}), {message: 'SELECTION_PLANNED ' + row.id});
+    }
+  }
+  for (const [runGroup, driver] of Object.entries(persistenceDrivers)) {
+    const required = rows.filter(row => row.runGroup === runGroup && row.status === 'required');
+    assert.deepEqual(ids(required.sort((a, b) => a.order - b.order)), Object.keys(require(path.join(root, driver)).cases),
+      runGroup);
+  }
+});
+
 // The rows with a window: the same page, no phaseEnd, and one owned viewport for each run group.
 const campaignRendered = {
   'campaign.solo': ['src/godot-game/tests/scenarios/campaign-solo.cjs', ['solo'], ['campaign', 'rendered',
