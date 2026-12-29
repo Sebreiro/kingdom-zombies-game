@@ -11,4 +11,7 @@ internal enum RunMenuPage
     Controls,
     Leave,
     Quit,
+
+    /// <summary>The exit save runs. The page has no entries and no key does anything.</summary>
+    Saving,
 }

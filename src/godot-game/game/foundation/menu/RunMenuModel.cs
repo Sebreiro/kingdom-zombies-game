@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Immutable;
 using KingdomZombies.Foundation.Controls;
+using KingdomZombies.Foundation.Setup;
 using KingdomZombies.Foundation.Sound;
 
 namespace KingdomZombies.Foundation.Menu;
@@ -8,8 +9,9 @@ namespace KingdomZombies.Foundation.Menu;
 /// <summary>
 /// Decides the in-run menu without the engine: the open page, the focused entry, what each key and each click does,
 /// and when the volumes are saved. Saving the run changes neither the page nor the focus. Leaving and quitting always
-/// need a second, separate confirmation whose first focus is the harmless entry. In the start menu
-/// the first page has only the ways to the sound and to the controls.
+/// need a second, separate confirmation whose first focus is the harmless entry. Then a run of this player is saved
+/// first, and the page for that follows the way out. In the start menu the first page has only the ways to the sound
+/// and to the controls.
 /// </summary>
 internal sealed class RunMenuModel
 {
@@ -52,6 +54,7 @@ internal sealed class RunMenuModel
                 RunMenuEntry.Music, RunMenuEntry.Mute, RunMenuEntry.Reset, RunMenuEntry.Back],
             RunMenuPage.Controls => [RunMenuEntry.Binding, RunMenuEntry.Reset, RunMenuEntry.Back],
             RunMenuPage.Leave or RunMenuPage.Quit => [RunMenuEntry.Stay, RunMenuEntry.Confirm],
+            RunMenuPage.Saving => [],
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
         };
     }
@@ -98,11 +101,43 @@ internal sealed class RunMenuModel
         Go(page: RunMenuPage.Settings, focus: RunMenuEntry.Sound);
     }
 
-    /// <summary>Opens only the leave question, from the victory card; staying closes the menu.</summary>
-    internal void ShowLeave()
+    /// <summary>
+    /// Opens only the leave question, from the victory card; staying closes the menu. <paramref name="saves"/> tells
+    /// whether the run belongs to this player and is saved before the end.
+    /// </summary>
+    internal void ShowLeave(bool saves)
     {
         _first = RunMenuPage.Leave;
+        _saves = saves;
         Go(page: RunMenuPage.Leave, focus: RunMenuEntry.Stay);
+    }
+
+    /// <summary>
+    /// Keeps the page equal to the way out of the run, once per frame. It opens and closes only the pages of the way
+    /// out. The page for the save stays until the session is closed off, and for a game that ends until its end. True
+    /// means that the page changed.
+    /// </summary>
+    internal bool Follow(ExitState state, ExitTarget target)
+    {
+        RunMenuPage? wanted = state switch
+        {
+            ExitState.Saving => RunMenuPage.Saving,
+            ExitState.Leaving or ExitState.Done when target is ExitTarget.Quit && Page is RunMenuPage.Saving => Page,
+            _ => null,
+        };
+        if (Page == wanted || (wanted is null && Page is not RunMenuPage.Saving))
+        {
+            return false;
+        }
+
+        Close();
+        if (wanted is { } page)
+        {
+            _first = page;
+            Go(page: page, focus: RunMenuEntry.Confirm);
+        }
+
+        return true;
     }
 
     internal void Close()
@@ -129,7 +164,7 @@ internal sealed class RunMenuModel
 
     internal RunMenuAction Press(RunMenuKey key, long now)
     {
-        if (!Open || (Controls.Listening && key is not RunMenuKey.Escape))
+        if (Entries.IsEmpty || (Controls.Listening && key is not RunMenuKey.Escape))
         {
             return RunMenuAction.None;
         }
@@ -211,6 +246,11 @@ internal sealed class RunMenuModel
             case RunMenuEntry.Confirm:
                 RunMenuAction action = Page is RunMenuPage.Quit ? RunMenuAction.QuitGame : RunMenuAction.LeaveRun;
                 Close();
+                if (_saves)
+                {
+                    Go(page: RunMenuPage.Saving, focus: RunMenuEntry.Confirm);
+                }
+
                 return action;
         }
 

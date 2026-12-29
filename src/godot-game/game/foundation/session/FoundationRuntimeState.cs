@@ -44,6 +44,14 @@ internal sealed class FoundationRuntimeState
         }
     }
 
+    /// <summary>
+    /// Gets whether every session is closed: <paramref name="closing"/> and all that were retired before it.
+    /// </summary>
+    internal bool Settled(FoundationCoordinator? closing)
+    {
+        return closing?.Closed != false && _retired.TrueForAll(match: coordinator => coordinator.Closed);
+    }
+
     internal void CloseRetired()
     {
         foreach (FoundationCoordinator coordinator in _retired)

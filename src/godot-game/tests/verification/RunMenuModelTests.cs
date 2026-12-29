@@ -67,10 +67,20 @@ public sealed class RunMenuModelTests
         menu.Focused.ShouldBe(expected: RunMenuEntry.Leave);
         Press(menu: menu, keys: [RunMenuKey.Accept, RunMenuKey.Previous, RunMenuKey.Accept])
                 .ShouldBe(expected: RunMenuAction.LeaveRun);
-        menu.Open.ShouldBeFalse();
+        menu.Page.ShouldBe(expected: RunMenuPage.Saving, customMessage: "no frame shows a closed menu");
         menu.Show(saves: true, seen: 0);
         Press(menu: menu, keys: [RunMenuKey.Previous, RunMenuKey.Accept, RunMenuKey.Next, RunMenuKey.Accept])
                 .ShouldBe(expected: RunMenuAction.QuitGame);
+        menu.Page.ShouldBe(expected: RunMenuPage.Saving);
+        foreach (RunMenuEntry way in new[] { RunMenuEntry.Leave, RunMenuEntry.Quit })
+        {
+            menu.Show(saves: false, seen: 0);
+            _ = menu.Activate(entry: way, now: 0);
+            Press(menu: menu, keys: [RunMenuKey.Next, RunMenuKey.Accept]).ShouldBe(
+                    expected: way is RunMenuEntry.Quit ? RunMenuAction.QuitGame : RunMenuAction.LeaveRun);
+            menu.Open.ShouldBeFalse(customMessage: "a guest has nothing to save");
+        }
+
         menu.Show(saves: true, seen: 0);
         menu.Activate(entry: RunMenuEntry.Confirm, now: 0).ShouldBe(expected: RunMenuAction.None);
         menu.Page.ShouldBe(expected: RunMenuPage.Main);
@@ -85,7 +95,7 @@ public sealed class RunMenuModelTests
     {
         RunMenuModel menu = Menu();
         foreach (RunMenuPage page in Enum.GetValues<RunMenuPage>().Where(predicate: page =>
-                page is not RunMenuPage.Controls))
+                page is not (RunMenuPage.Controls or RunMenuPage.Saving)))
         {
             Show(menu: menu, page: page);
             List<RunMenuEntry> walked = [];
@@ -343,15 +353,19 @@ public sealed class RunMenuModelTests
         RunMenuModel menu = Menu();
         foreach (RunMenuKey stay in new[] { RunMenuKey.Accept, RunMenuKey.Escape })
         {
-            menu.ShowLeave();
+            menu.ShowLeave(saves: true);
             (menu.Page, menu.Focused).ShouldBe(expected: (RunMenuPage.Leave, RunMenuEntry.Stay));
             Press(menu: menu, keys: [stay]).ShouldBe(expected: RunMenuAction.None);
             menu.Open.ShouldBeFalse();
         }
 
-        menu.ShowLeave();
-        Press(menu: menu, keys: [RunMenuKey.Next, RunMenuKey.Accept]).ShouldBe(expected: RunMenuAction.LeaveRun);
-        menu.Open.ShouldBeFalse();
+        foreach (bool saves in new[] { false, true })
+        {
+            menu.ShowLeave(saves: saves);
+            Press(menu: menu, keys: [RunMenuKey.Next, RunMenuKey.Accept]).ShouldBe(expected: RunMenuAction.LeaveRun);
+            menu.Page.ShouldBe(expected: saves ? RunMenuPage.Saving : null);
+        }
+
         Show(menu: menu, page: RunMenuPage.Leave);
         Press(menu: menu, keys: [RunMenuKey.Escape]).ShouldBe(expected: RunMenuAction.None);
         (menu.Page, menu.Focused).ShouldBe(expected: (RunMenuPage.Main, RunMenuEntry.Leave));
@@ -372,7 +386,8 @@ public sealed class RunMenuModelTests
         [
             () => menu.Show(saves: true, seen: 0), () => Show(menu: menu, page: RunMenuPage.Sound),
             () => Show(menu: menu, page: RunMenuPage.Leave),
-            () => Show(menu: menu, page: RunMenuPage.Quit), menu.ShowSettings, menu.ShowLeave,
+            () => Show(menu: menu, page: RunMenuPage.Quit), menu.ShowSettings, () => menu.ShowLeave(saves: true),
+            () => menu.Follow(state: ExitState.Saving, target: ExitTarget.Menu),
         ];
         int percent = 10;
         foreach (Action open in pages)
@@ -439,10 +454,66 @@ public sealed class RunMenuModelTests
             {
                 RunMenuCopy.Title(page: page, role: role, copy: _copy).ShouldNotBeNullOrWhiteSpace();
                 RunMenuCopy.Note(page: page, role: role, facts: facts).ShouldNotBeNullOrWhiteSpace();
-                RunMenuCopy.Keys(page: page).ShouldNotBeNullOrWhiteSpace();
+                (RunMenuCopy.Keys(page: page).Length > 0).ShouldBe(expected: page is not RunMenuPage.Saving);
                 string[] entries = [.. RunMenuModel.EntriesOf(page: page).Select(selector: entry =>
                         RunMenuCopy.Entry(entry: entry, page: page, role: role, muted: false, copy: _copy))];
                 entries.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: entries.Length);
+            }
+        }
+    }
+
+    /// <summary>The page for the save has no entries, and no key, no click and no focus changes anything.</summary>
+    [Fact]
+    public void Saving_EveryKey_ChangesNothing()
+    {
+        RunMenuModel menu = Menu();
+        Show(menu: menu, page: RunMenuPage.Leave);
+        Press(menu: menu, keys: [RunMenuKey.Next, RunMenuKey.Accept]).ShouldBe(expected: RunMenuAction.LeaveRun);
+        menu.Entries.ShouldBeEmpty();
+        RunMenuEntry focused = menu.Focused;
+        foreach (RunMenuKey key in Enum.GetValues<RunMenuKey>())
+        {
+            menu.Press(key: key, now: 0).ShouldBe(expected: RunMenuAction.None);
+            (menu.Page, menu.Focused).ShouldBe(expected: (RunMenuPage.Saving, focused));
+        }
+
+        foreach (RunMenuEntry entry in Enum.GetValues<RunMenuEntry>())
+        {
+            menu.Focus(entry: entry);
+            menu.Activate(entry: entry, now: 0).ShouldBe(expected: RunMenuAction.None);
+            (menu.Page, menu.Focused).ShouldBe(expected: (RunMenuPage.Saving, focused));
+        }
+
+        RunMenuFacts facts = Facts(report: new SaveReport(), name: "Run");
+        RunMenuCopy.Title(page: RunMenuPage.Saving, role: RunMenuRole.Solo, copy: _copy).ShouldBe(
+                expected: "Saving the run\u2026");
+        RunMenuCopy.Note(page: RunMenuPage.Saving, role: RunMenuRole.Solo, facts: facts).ShouldBe(
+                expected: "The game goes on until the save is done.");
+    }
+
+    /// <summary>
+    /// The page for the save opens with the save, also over another page and over a closed menu. It closes with the
+    /// session, and only a game that ends keeps it. A page that never opened stays closed, and no other page closes.
+    /// </summary>
+    [Fact]
+    public void Follow_Saving_KeepsPageAndStateEqual()
+    {
+        foreach (ExitTarget target in Enum.GetValues<ExitTarget>())
+        {
+            foreach (ExitState end in new[] { ExitState.Leaving, ExitState.Done, ExitState.Idle })
+            {
+                RunMenuModel menu = Menu();
+                menu.Follow(state: end, target: target).ShouldBeFalse();
+                menu.Open.ShouldBeFalse();
+                menu.Show(saves: true, seen: 0);
+                menu.Follow(state: end, target: target).ShouldBeFalse();
+                menu.Page.ShouldBe(expected: RunMenuPage.Main);
+                menu.Follow(state: ExitState.Saving, target: target).ShouldBeTrue();
+                menu.Follow(state: ExitState.Saving, target: target).ShouldBeFalse();
+                menu.Page.ShouldBe(expected: RunMenuPage.Saving);
+                bool stays = target is ExitTarget.Quit && end is not ExitState.Idle;
+                menu.Follow(state: end, target: target).ShouldBe(expected: !stays);
+                menu.Page.ShouldBe(expected: stays ? RunMenuPage.Saving : null);
             }
         }
     }

@@ -62,6 +62,8 @@ internal sealed class RunMenuPanel : IDisposable
         _controlsPane = new RunMenuControlsPane(parent: column, gateway: gateway, names: names, copy: copy,
                 focus: focusField, use: useField);
         _groups[RunMenuPage.Controls] = _controlsPane.Group;
+        _exitPane = new RunMenuExitPane(parent: column, gateway: gateway);
+        _groups[RunMenuPage.Saving] = _exitPane.Group;
         _keys = Line(parent: column, name: "Keys", variation: "Body");
         _keys.Modulate = new Color(r: 1, g: 1, b: 1, a: 0.75f);
     }
@@ -117,6 +119,7 @@ internal sealed class RunMenuPanel : IDisposable
         _title.Text = RunMenuCopy.Title(page: page, role: role, copy: facts.Copy);
         WriteNote(model: model, page: page, role: role, sound: sound, facts: facts);
         _keys.Text = RunMenuCopy.Keys(page: page);
+        _keys.Visible = _keys.Text.Length > 0;
         foreach ((RunMenuPage group, Control rows) in _groups)
         {
             rows.Visible = group == Shared(page: page);
@@ -165,6 +168,7 @@ internal sealed class RunMenuPanel : IDisposable
     private readonly PanelContainer _card;
     private readonly RunMenuMainPane _mainPane;
     private readonly RunMenuControlsPane _controlsPane;
+    private readonly RunMenuExitPane _exitPane;
     private readonly Label _title;
     private readonly Label _note;
     private readonly Label _keys;
@@ -191,6 +195,7 @@ internal sealed class RunMenuPanel : IDisposable
         return model.Page switch
         {
             RunMenuPage.Controls => _controlsPane.Target(spot: model.Controls.Spot),
+            RunMenuPage.Saving => _exitPane.Target(),
             RunMenuPage.Main or RunMenuPage.Settings when _mainPane.Owns(entry: model.Focused) =>
                 _mainPane.Target(entry: model.Focused),
             _ => _controls[model.Focused],

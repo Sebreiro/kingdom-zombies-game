@@ -2,6 +2,7 @@ using System;
 using Godot;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Setup;
 using KingdomZombies.Foundation.Sound;
 using KingdomZombies.Proofs;
 
@@ -78,7 +79,8 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
         _gateway.RequireThread();
         if (page is RunMenuPage.Leave ? _coordinator()?.Ready == true : _coordinator() is null)
         {
-            Begin(show: page is RunMenuPage.Leave ? _model.ShowLeave : _model.ShowSettings);
+            Begin(show: page is RunMenuPage.Leave ? () => _model.ShowLeave(saves: Role() is RunMenuRole.Solo
+                    or RunMenuRole.Host) : _model.ShowSettings);
         }
     }
 
@@ -136,15 +138,22 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     }
 
     /// <summary>
-    /// Keeps the page current each frame. A panel that takes the focus under the menu, such as an inventory that draws
-    /// its items again, gets it back when the menu closes.
+    /// Keeps the page current each frame, also when the way out of the run opens or closes one. A panel that takes the
+    /// focus under the menu, such as an inventory that draws its items again, gets it back when the menu closes.
     /// </summary>
     internal void Observe(long now)
     {
         _gateway.RequireThread();
+        (ExitState state, ExitTarget target, _) = _facts().Exit;
+        bool changed = _model.Follow(state: state, target: target);
+        _pointing &= !changed;
         if (_model.Open)
         {
             _sound.Tick(now: now);
+        }
+
+        if (_model.Open || changed)
+        {
             Present();
         }
     }

@@ -13,6 +13,7 @@ using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Setup;
 using KingdomZombies.Foundation.World;
 using Shouldly;
 using Xunit;
@@ -521,105 +522,24 @@ public sealed class OutcomeCardTests
     }
 
     /// <summary>
-    /// New run leaves in the frame of the request and starts nothing in it. It starts once, in the same mode, when the
-    /// old session is closed, and never when the player began something else in between.
-    /// </summary>
-    [Fact]
-    public void Request_NewRun_StartsInTheSameModeAfterTheOldRunClosed()
-    {
-        foreach (bool hosting in new[] { false, true })
-        {
-            int left = 0;
-            List<bool> started = [];
-            var choice = new OutcomeChoice(leave: () => left++, start: started.Add,
-                    load: () => throw new InvalidOperationException(message: "the Load screen"));
-            choice.Step(request: CampaignRequest.NewRun, hosting: hosting, closed: true, busy: true);
-            (left, started.Count).ShouldBe(expected: (1, 0));
-            for (int frame = 0; frame < 5; frame++)
-            {
-                choice.Step(request: CampaignRequest.None, hosting: !hosting, closed: false, busy: false);
-            }
-
-            started.ShouldBeEmpty();
-            for (int frame = 0; frame < 5; frame++)
-            {
-                choice.Step(request: CampaignRequest.None, hosting: !hosting, closed: true, busy: false);
-            }
-
-            (left, started.ShouldHaveSingleItem()).ShouldBe(expected: (1, hosting));
-            choice.Step(request: CampaignRequest.NewRun, hosting: hosting, closed: true, busy: true);
-            choice.Step(request: CampaignRequest.None, hosting: hosting, closed: false, busy: false);
-            choice.Step(request: CampaignRequest.None, hosting: hosting, closed: true, busy: true);
-            choice.Step(request: CampaignRequest.None, hosting: hosting, closed: true, busy: false);
-            (left, started.Count).ShouldBe(expected: (2, 1));
-        }
-    }
-
-    /// <summary>
-    /// Load save waits like New run until the old session is closed. Then the Load screen opens once, and never after
-    /// the player began something else.
-    /// </summary>
-    [Fact]
-    public void Request_LoadSave_OpensTheListAfterTheOldRunClosed()
-    {
-        (int left, int loaded) = (0, 0);
-        var choice = new OutcomeChoice(leave: () => left++, load: () => loaded++,
-                start: _ => throw new InvalidOperationException(message: "a new run"));
-        choice.Step(request: CampaignRequest.LoadSave, hosting: true, closed: true, busy: true);
-        (left, loaded, choice.Waits).ShouldBe(expected: (1, 0, true));
-        choice.Step(request: CampaignRequest.None, hosting: false, closed: false, busy: false);
-        (loaded, choice.Waits).ShouldBe(expected: (0, true));
-        choice.Step(request: CampaignRequest.None, hosting: false, closed: true, busy: false);
-        choice.Step(request: CampaignRequest.None, hosting: false, closed: true, busy: false);
-        (left, loaded, choice.Waits).ShouldBe(expected: (1, 1, false));
-        choice.Step(request: CampaignRequest.LoadSave, hosting: false, closed: true, busy: true);
-        choice.Step(request: CampaignRequest.None, hosting: false, closed: true, busy: true);
-        choice.Step(request: CampaignRequest.None, hosting: false, closed: true, busy: false);
-        (left, loaded, choice.Waits).ShouldBe(expected: (2, 1, false));
-    }
-
-    /// <summary>
     /// The place of New run on the defeat screen crosses a button of the start menu, and the start menu shows while the
-    /// old session closes. So a second click would press that button and the new run would never start (U-94). Until
-    /// the new run starts, the choice says that it waits, and the scene root lets no click and no key through.
+    /// old session closes. So a second click would press that button (U-94). The way out therefore holds the input.
     /// </summary>
     [Fact]
-    public void Request_NewRun_WaitsWithoutInput()
+    public void Request_NewRun_LiesOverAButtonOfTheStartMenu()
     {
         var defeat = OutcomeLayout.Defeat(lines: [1, 1, 1, 1], causes: 1, buttons: [104, 104, 104]);
         InventoryModelRect place = defeat.Buttons[index: 0];
         InventoryModelRect newRun = place with { X = place.X + defeat.Frame.X, Y = place.Y + defeat.Frame.Y };
         MenuButton(name: "Settings").Intersects(other: newRun).ShouldBeTrue();
-
-        var choice = new OutcomeChoice(leave: () => { }, start: _ => { }, load: () => { });
-        choice.Waits.ShouldBeFalse();
-        choice.Step(request: CampaignRequest.NewRun, hosting: true, closed: true, busy: true);
-        choice.Waits.ShouldBeTrue();
-        choice.Step(request: CampaignRequest.None, hosting: true, closed: false, busy: false);
-        choice.Waits.ShouldBeTrue();
-        choice.Step(request: CampaignRequest.None, hosting: true, closed: true, busy: false);
-        choice.Waits.ShouldBeFalse();
-        choice.Step(request: CampaignRequest.MainMenu, hosting: true, closed: true, busy: true);
-        choice.Waits.ShouldBeFalse(customMessage: "the menu itself takes input at once");
     }
 
-    /// <summary>Main menu leaves once and never starts a run; without a request nothing happens.</summary>
+    /// <summary>Each choice has its own target, and without a choice nobody leaves.</summary>
     [Fact]
-    public void Request_MainMenu_LeavesOnceAndStartsNothing()
+    public void Target_EachRequest_HasItsPlace()
     {
-        int left = 0;
-        int started = 0;
-        var choice = new OutcomeChoice(leave: () => left++, start: _ => started++, load: () => started++);
-        choice.Step(request: CampaignRequest.None, hosting: true, closed: true, busy: true);
-        choice.Step(request: CampaignRequest.None, hosting: true, closed: true, busy: false);
-        (left, started).ShouldBe(expected: (0, 0));
-        choice.Step(request: CampaignRequest.MainMenu, hosting: true, closed: true, busy: true);
-        for (int frame = 0; frame < 100; frame++)
-        {
-            choice.Step(request: CampaignRequest.None, hosting: true, closed: true, busy: false);
-        }
-
-        (left, started).ShouldBe(expected: (1, 0));
+        Enum.GetValues<CampaignRequest>().Select(selector: request => OutcomeChoice.Target(request: request))
+                .ShouldBe(expected: [null, ExitTarget.Menu, ExitTarget.NewRun, ExitTarget.Load]);
     }
 
     /// <summary>Main menu on the card asks first, because play goes on. After a defeat nothing asks.</summary>

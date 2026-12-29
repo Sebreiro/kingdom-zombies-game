@@ -19,7 +19,7 @@ internal sealed record RunMenuObservation
     {
         Open = model.Open;
         Page = model.Page?.ToString();
-        Focused = model.Open ? model.Focused.ToString() : null;
+        Focused = model.Entries.IsEmpty ? null : model.Focused.ToString();
         Master = sound.Current.Master;
         Effects = sound.Current.Effects;
         Ambience = sound.Current.Ambience;

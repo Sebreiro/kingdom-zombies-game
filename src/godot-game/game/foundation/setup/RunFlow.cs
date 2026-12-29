@@ -49,7 +49,9 @@ internal sealed class RunFlow
             ("Quit", () => Leave(target: ExitTarget.Quit)),
         ]);
         _stage = new RunStage(tools: tools, menu: Menu);
-        _choice = new OutcomeChoice(leave: ReturnToMenu, start: NewRun, load: OpenLoad);
+        _exit = new RunExit(save: RunExit.Through(saves: saves, session: () => _coordinator?.Session,
+                run: () => Current), close: ReturnToMenu, closed: () => tools.Runtime.Settled(closing: _closing),
+                arrive: Arrive);
     }
 
     /// <summary>Gets the present session, or null in the menus.</summary>
@@ -70,8 +72,8 @@ internal sealed class RunFlow
     /// <summary>Gets the screen with the saved runs.</summary>
     internal LoadScreen LoadList { get; }
 
-    /// <summary>Gets whether a chosen new run waits, so that no click and no key may reach a button.</summary>
-    internal bool HoldsInput => _choice.Waits;
+    /// <summary>Gets whether the player is on the way out, so that no click and no key may reach anything.</summary>
+    internal bool HoldsInput => _exit.HoldsInput;
 
     /// <summary>Starts a new run with the shipped rules and the name of the profile.</summary>
     internal void NewRun(bool hosted)
@@ -200,6 +202,7 @@ internal sealed class RunFlow
             Name = Current?.Name,
             Address = Current?.Hosted == true ? _address : null,
             Profile = _services.Identity.Selected?.DisplayName,
+            Exit = (_exit.State, _exit.Target, _exit.Reason),
         };
     }
 
@@ -234,13 +237,16 @@ internal sealed class RunFlow
         }, documents: null, saved: saved));
     }
 
-    /// <summary>Ends the run of this player. It is the only way out of a run that somebody chose.</summary>
+    /// <summary>
+    /// Ends the run of this player. It is the only way out of a run that somebody chose. An own run is saved first,
+    /// except after its defeat.
+    /// </summary>
     internal void Leave(ExitTarget target)
     {
         _tools.Gateway.RequireThread();
         if (target is not ExitTarget.Quit)
         {
-            ReturnToMenu();
+            _exit.Ask(target: target, saves: Current is not null && _coordinator?.Session?.Ended == false);
             return;
         }
 
@@ -270,11 +276,20 @@ internal sealed class RunFlow
         Home.Show(played: played);
     }
 
-    /// <summary>Moves the run on by the time of one frame, shows it and names a hosted one to the network.</summary>
+    /// <summary>
+    /// Moves the run on by the time of one frame, shows it and names a hosted one to the network. The world goes on
+    /// while the exit save is written. A run that was lost in this frame ends the way out before the saves drop what
+    /// still waits, and a file that is complete in this frame closes the run in this frame.
+    /// </summary>
     internal void Step(long elapsed)
     {
         _tools.Gateway.RequireThread();
         _coordinator?.Update(elapsedMilliseconds: elapsed);
+        if (_coordinator is { Finished: true } or { Session.Ended: true })
+        {
+            _exit.Defeat();
+        }
+
         _saves.Step(session: _coordinator?.Session, run: Current);
         if (Current is not null)
         {
@@ -284,9 +299,12 @@ internal sealed class RunFlow
 
         _closing?.Update(elapsedMilliseconds: 0);
         _tools.Runtime.TickRetired();
-        _choice.Step(request: _tools.Scene.TakeRequest(), hosting: _tools.Runtime.Hosting,
-                closed: _closing?.Closed != false, busy: _coordinator is not null
-                        || LoadList.Visit.Shown || _tools.Root.GetNode<Control>(path: "Browser").Visible);
+        _exit.Step();
+        if (OutcomeChoice.Target(request: _tools.Scene.TakeRequest()) is { } target)
+        {
+            Leave(target: target);
+        }
+
         if (_coordinator?.Finished == true)
         {
             Finish(reason: _coordinator.Error);
@@ -319,7 +337,7 @@ internal sealed class RunFlow
     private readonly SaveService _saves;
     private readonly SaveNotices _notices;
     private readonly RunStage _stage;
-    private readonly OutcomeChoice _choice;
+    private readonly RunExit _exit;
     private FoundationCoordinator? _coordinator;
     private FoundationCoordinator? _closing;
 
@@ -338,6 +356,23 @@ internal sealed class RunFlow
 #endif
         coordinator.Start(host: hosted, port: RootPlaces.Port(), observeWorld: observeWorld,
                 read: documents.Bytes, fixture: fixture);
+    }
+
+    /// <summary>
+    /// Opens what the player wanted after the run. The main menu shows since the close. A new run gets the mode of the
+    /// old one.
+    /// </summary>
+    private void Arrive(ExitTarget target)
+    {
+        switch (target)
+        {
+            case ExitTarget.NewRun:
+                NewRun(hosted: _tools.Runtime.Hosting);
+                break;
+            case ExitTarget.Load:
+                OpenLoad();
+                break;
+        }
     }
 
     /// <summary>Goes back to the main menu after a start that did not work.</summary>
@@ -375,7 +410,7 @@ internal sealed class RunFlow
         string screen = _tools.Root.GetNode<Control>(path: "Menu").Visible ? "Menu" : run;
         screen = _tools.Root.GetNode<Control>(path: "Browser").Visible ? "Browser" : screen;
         return new PersistenceObservation(screen: LoadList.Visit.Shown ? "Load" : screen, run: Current,
-                save: _saves.Report, notices: _tools.Scene.Notices, load: LoadList.Visit.Shown
+                save: _saves.Report, exit: _exit, notices: _tools.Scene.Notices, load: LoadList.Visit.Shown
                         ? new LoadObservation(model: LoadList.Visit.Model) : null);
     }
 

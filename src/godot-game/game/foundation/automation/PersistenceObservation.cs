@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.Json.Serialization;
 using KingdomZombies.Foundation.Notices;
 using KingdomZombies.Foundation.Saves;
+using KingdomZombies.Foundation.Setup;
 
 namespace KingdomZombies.Foundation.Automation;
 
@@ -12,7 +13,7 @@ namespace KingdomZombies.Foundation.Automation;
 /// </summary>
 internal sealed record PersistenceObservation
 {
-    internal PersistenceObservation(string screen, OpenRun? run, SaveReport save, NoticeLedger notices,
+    internal PersistenceObservation(string screen, OpenRun? run, SaveReport save, RunExit exit, NoticeLedger notices,
             LoadObservation? load = null)
     {
         _notices = notices;
@@ -20,6 +21,7 @@ internal sealed record PersistenceObservation
         RunId = run?.RunId;
         RunName = run?.Name;
         Save = new SaveObservation(report: save);
+        Exit = new ExitObservation(exit: exit);
         Load = load;
     }
 
@@ -32,6 +34,8 @@ internal sealed record PersistenceObservation
     internal string? RunName { get; init; }
     [JsonInclude]
     internal SaveObservation Save { get; init; }
+    [JsonInclude]
+    internal ExitObservation Exit { get; init; }
 
     /// <summary>Gets the state of the Load screen, or null while it does not show.</summary>
     [JsonInclude]

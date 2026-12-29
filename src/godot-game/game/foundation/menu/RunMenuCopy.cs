@@ -21,6 +21,7 @@ internal static class RunMenuCopy
             (RunMenuPage.Sound, _) => "Sound",
             (RunMenuPage.Controls, _) => "Controls",
             (RunMenuPage.Quit, _) => "Quit the game?",
+            (RunMenuPage.Saving, _) => copy.Text(id: "exit.saving.title"),
             (RunMenuPage.Leave, RunMenuRole.Solo) => "Leave this run?",
             (RunMenuPage.Leave, RunMenuRole.Host) => "End this session?",
             (RunMenuPage.Leave, RunMenuRole.Guest or RunMenuRole.WaitingGuest) => "Leave this session?",
@@ -51,6 +52,7 @@ internal static class RunMenuCopy
             RunMenuPage.Controls => ControlCopy.Idle,
             RunMenuPage.Leave => loss,
             RunMenuPage.Quit => loss + " The game closes.",
+            RunMenuPage.Saving => facts.Copy.Text(id: "exit.saving.note"),
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
         };
     }
@@ -122,7 +124,8 @@ internal static class RunMenuCopy
         };
     }
 
-    /// <summary>Gets the line at the bottom that names the keys of the page.</summary>
+    /// <summary>Gets the line at the bottom that names the keys of the page. No key works while the run is saved.
+    /// </summary>
     internal static string Keys(RunMenuPage page)
     {
         return page switch
@@ -132,6 +135,7 @@ internal static class RunMenuCopy
             RunMenuPage.Controls => "Arrows: choose. Enter: change. Delete: clear. Esc: back.",
             RunMenuPage.Settings or RunMenuPage.Leave or RunMenuPage.Quit =>
                 "Up / Down: choose. Enter: select. Esc: back.",
+            RunMenuPage.Saving => "",
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
         };
     }

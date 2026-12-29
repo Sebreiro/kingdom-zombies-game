@@ -1,5 +1,7 @@
+using KingdomZombies.Core.Saves;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Saves;
+using KingdomZombies.Foundation.Setup;
 
 namespace KingdomZombies.Foundation.Menu;
 
@@ -23,4 +25,7 @@ internal sealed record RunMenuFacts
 
     /// <summary>Gets the name of the active profile, or null when there is none.</summary>
     internal required string? Profile { get; init; }
+
+    /// <summary>Gets how far the way out of the run is, where it leads and why its save failed.</summary>
+    internal (ExitState state, ExitTarget target, SaveReason reason) Exit { get; init; }
 }
