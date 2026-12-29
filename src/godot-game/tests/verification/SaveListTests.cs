@@ -23,14 +23,21 @@ public sealed class SaveListTests : IDisposable
 
     /// <summary>
     /// E-10: names in Cyrillic, in Japanese and with an emoji are listed as they were typed. Two runs with one name are
-    /// two runs.
+    /// two runs. A row has only a label, because a console may turn these letters into signs that break the list of the
+    /// tests.
     /// </summary>
     [Theory]
-    [InlineData("\u0417\u0438\u043C\u043E\u0432\u043A\u0430 2")]
-    [InlineData("\u6620\u753B\u592A\u90CE")]
-    [InlineData("Camp \U0001F9DF\u200D\u2642\uFE0F <b>/..\\")]
-    public void Phase09_E010_SameName_TwoRuns(string name)
+    [InlineData("cyrillic")]
+    [InlineData("japanese")]
+    [InlineData("emoji")]
+    public void Phase09_E010_SameName_TwoRuns(string letters)
     {
+        string name = letters switch
+        {
+            "cyrillic" => "\u0417\u0438\u043C\u043E\u0432\u043A\u0430 2",
+            "japanese" => "\u6620\u753B\u592A\u90CE",
+            _ => "Camp \U0001F9DF\u200D\u2642\uFE0F <b>/..\\",
+        };
         foreach (string runId in new[] { First, Second })
         {
             _ = Store().Write(header: SaveStoreTests.Facts() with { RunId = runId, RunName = name },
