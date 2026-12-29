@@ -1,8 +1,12 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
+using KingdomZombies.Core;
+using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
 using Shouldly;
 using Xunit;
 
@@ -27,6 +31,17 @@ public sealed class ShieldDefinitionTests
         item.MaximumCondition.ShouldBe(expected: 100);
         definitions.Combat.Weapons.ContainsKey(key: Shield).ShouldBeFalse();
         definitions.Combat.ArmorByItem.ContainsKey(key: Shield).ShouldBeFalse();
+    }
+
+    /// <summary>A hauler carries a shield home with the weapons and the armor, before food and clothes.</summary>
+    [Fact]
+    public void Shield_IsHauledAsCombatGear()
+    {
+        var session = FoundationSession.CreateFromResources(sessionId: "run", playerId: "host",
+                actorId: "host-wire", secret: "run", read: (path, _) => Content(path: path));
+        InventoryItem shield = session.Inventory.Items.First(predicate: item => item.DefinitionId is Shield);
+        RunCampLoot.Category(definitions: session.Definitions, item: shield).ShouldBe(
+                expected: "usable-combat-gear");
     }
 
     /// <summary>A table without the shield, with another item or with a number outside its range is refused.</summary>

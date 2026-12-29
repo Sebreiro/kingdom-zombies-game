@@ -19,7 +19,7 @@
       "id": "file.913d8941c01c0b9691a7",
       "path": "docs/content/fields.md",
       "bytes": 2922310,
-      "sha256": "11cedf12ee03bd9ced369fbfe15bb7089fec117f8dfdfa6d0e4f480bb3e969bb",
+      "sha256": "1b4e7ad5cee07700bb0af8ec04f9e8a3660b0f40136e2fd6cc7aa436a3f0453b",
       "version": 1,
       "role": "source-support"
     },
@@ -675,7 +675,7 @@
       "id": "file.b5a8e0a843c92a87527a",
       "path": "src/godot-game/content/fixtures/audio-states.json",
       "bytes": 4956,
-      "sha256": "f2bdace7b8f11da65c17059f2b3100783ff858a29612b2dafbc61d6fb80d1522",
+      "sha256": "9379b50244a47c16da9da1c613aad621af84be1e152d8996cbd938da63e57009",
       "version": 1,
       "role": "runtime"
     },
@@ -698,8 +698,8 @@
     {
       "id": "file.c0761264b172c09e69c9",
       "path": "src/godot-game/content/packs/audio-actions.json",
-      "bytes": 207377,
-      "sha256": "1d82309b8be6a89991abc56767ff9eaaa754b3e261d9210e118c73e96ee7bc97",
+      "bytes": 207376,
+      "sha256": "252eb90d37440a7176b10afcb1408920a6bf9f19ae466185c9fe3d624d6c9154",
       "version": 1,
       "role": "runtime"
     },
@@ -763,7 +763,7 @@
       "id": "file.b06c3bcbf43bbc4a501b",
       "path": "src/godot-game/content/packs/compatibility.json",
       "bytes": 1123,
-      "sha256": "1c9e59dc278fa26c7dc3df80cfaf0ed1155003643d24b5d28905bd40ebcfce80",
+      "sha256": "2b1229dfc3c554b31ee085b021b918581c00801be1d527523abe788ca92ab1e5",
       "version": 1,
       "role": "runtime"
     },
@@ -787,7 +787,7 @@
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
       "bytes": 97803,
-      "sha256": "b34047d890eff3f6fb60cc2c8622c78ae52eecef60adbdd6cc89c5ca38ffb762",
+      "sha256": "48c8b999d954923a3b4d7646c0a0bf34f542f85333808403a4ba66e337f87ffb",
       "version": 1,
       "role": "runtime"
     },
@@ -858,8 +858,8 @@
     {
       "id": "file.439290d849049e1308b4",
       "path": "src/godot-game/content/packs/text-data.json",
-      "bytes": 258660,
-      "sha256": "c08db2a6dd65ea919d511e3a303ab51e087f2528449a0a94458fb25c914367d8",
+      "bytes": 258656,
+      "sha256": "cd2b3de7973a044089a75104c1fee74bf94d6af1730fc9aca6fef6678d439244",
       "version": 1,
       "role": "runtime"
     },
@@ -1091,7 +1091,7 @@
       "id": "file.a710c2ab1a32b36249ee",
       "path": "src/godot-game/content/world/portal-assemblies.json",
       "bytes": 14147,
-      "sha256": "9caac49d6002239054b39df135603b95d97f5b0b77495555a034d534bd7aeda1",
+      "sha256": "af19713a9fde96e80e7d5fda9a45ccefb3c62b5cd8d460e4384fe6d7599bcc67",
       "version": 1,
       "role": "runtime"
     },

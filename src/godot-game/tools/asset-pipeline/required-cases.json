@@ -7678,7 +7678,7 @@
         {
           "path": "src/godot-game/content/world/portal-assemblies.json",
           "bytes": 14147,
-          "sha256": "9caac49d6002239054b39df135603b95d97f5b0b77495555a034d534bd7aeda1"
+          "sha256": "af19713a9fde96e80e7d5fda9a45ccefb3c62b5cd8d460e4384fe6d7599bcc67"
         },
         {
           "path": "src/godot-game/content/packs/effects-portals.json",
@@ -7812,7 +7812,7 @@
         {
           "path": "src/godot-game/content/fixtures/audio-states.json",
           "bytes": 4956,
-          "sha256": "f2bdace7b8f11da65c17059f2b3100783ff858a29612b2dafbc61d6fb80d1522"
+          "sha256": "9379b50244a47c16da9da1c613aad621af84be1e152d8996cbd938da63e57009"
         },
         {
           "path": "src/godot-game/content/compatibility/appearance-layout.json",

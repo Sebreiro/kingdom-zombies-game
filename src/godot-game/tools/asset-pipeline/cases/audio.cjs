@@ -35,7 +35,7 @@ const COVERAGE=[
   ['AU-02','Jump takeoff / landing',[3294,4949],'Can the short footfall trims read as human takeoff and landing without speech?'],
   ['AU-03','Fist / knife / machete / club / bat swings',[3369,4872],'Identify usable swing-only regions and any missing fist/wood/metal identity.'],
   ['AU-04','Flesh / armor impacts',[5123,2880,3700],'Identify flesh versus armor contacts and unwanted fantasy creature identity.'],
-  ['AU-05','Equipment durability reaches zero',[4523,3574],'Do the 140ms crack/clink trims read as small equipment breakage, without building collapse?'],
+  ['AU-05','Equipment condition reaches zero',[4523,3574],'Do the 140ms crack/clink trims read as small equipment breakage, without building collapse?'],
   ['AU-06','Ordinary / tower bow release',[3288],'Does the complete short release read sharply without unrelated handling?'],
   ['AU-07','Arrow terrain / wood / metal / prey / portal contact',[5476,3640,4434,5020,3357,4692],'Classify the actual material of each first-hit contact.'],
   ['AU-08','Spit windup / release / direct hit',[2790],'Is any actual wet region usable without fire/explosion identity? Name exact seconds or reject.'],

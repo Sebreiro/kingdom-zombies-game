@@ -6018,7 +6018,7 @@ Source SHA256: `a4d9243bda1b512b59c189a3bdc48a7cccc8171a218bbfc5ae16b00274f2fda5
 
 ### src/godot-game/content/fixtures/audio-states.json
 
-Source SHA256: `f2bdace7b8f11da65c17059f2b3100783ff858a29612b2dafbc61d6fb80d1522`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `9379b50244a47c16da9da1c613aad621af84be1e152d8996cbd938da63e57009`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -6201,7 +6201,7 @@ Publication instance: actual bytes, paths, hashes, versions and obligations are 
 
 ### src/godot-game/content/packs/audio-actions.json
 
-Source SHA256: `1d82309b8be6a89991abc56767ff9eaaa754b3e261d9210e118c73e96ee7bc97`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `252eb90d37440a7176b10afcb1408920a6bf9f19ae466185c9fe3d624d6c9154`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -10545,7 +10545,7 @@ Source SHA256: `9052be5e05f05e875204fbfec465058d539fba635cebc8e444cab60a344dea22
 
 ### src/godot-game/content/world/portal-assemblies.json
 
-Source SHA256: `9caac49d6002239054b39df135603b95d97f5b0b77495555a034d534bd7aeda1`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `af19713a9fde96e80e7d5fda9a45ccefb3c62b5cd8d460e4384fe6d7599bcc67`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
