@@ -222,3 +222,11 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Chosen:** Plan 09-17 may raise this one limit by the 1.4 rule, with both measured times in its summary. No check and no expected value of the row changes.
 - **Follow-up:** none
 
+## U-26: Time limit of the row for the camp walls
+- **Step:** plan (check, round 3)
+- **Kind:** test
+- **Question or problem:** U-25 names one row, but plan 09-17 also adds steps to `camp.headless.walls` (limit 60 s): both sites stand in the list, and each row must open its own site.
+- **Options:** keep 60 s and ask again when it does not fit; the rule of U-25 for this row too
+- **Chosen:** The rule of U-25 holds for `camp.headless.walls` too: only when the measured time needs it, only to what the 1.4 rule gives, both times in the summary, no check changed.
+- **Follow-up:** none
+
