@@ -166,7 +166,8 @@ internal static class FoundationAutomation
 #if DEBUG
         else if (DeliverFixture(action: action, request: request, coordinator: coordinator)
                 || DeliverCampaign(action: action, request: request, coordinator: coordinator)
-                || ClickControl(root: root, action: action, request: request, gateway: gateway))
+                || ClickControl(root: root, action: action, request: request, gateway: gateway)
+                || WriteText(root: root, action: action, request: request, gateway: gateway))
         {
             return 0;
         }
@@ -240,6 +241,31 @@ internal static class FoundationAutomation
         Vector2 point = root.GetViewport().GetFinalTransform() * target.GetGlobalTransformWithCanvas()
                 * (target.Size / 2);
         Mouse(point: point, pressed: request.GetProperty(propertyName: "pressed").GetBoolean());
+        return true;
+    }
+
+    /// <summary>
+    /// Writes a text into a named field, and the field tells its change as if a player typed; false when the request is
+    /// another one. It works in every owned run, also in one with a window.
+    /// </summary>
+    private static bool WriteText(Control root, string action, JsonElement request, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        if (action is not "text" || !FixtureOwned())
+        {
+            return false;
+        }
+
+        string name = request.GetProperty(propertyName: "control").GetString() ?? "";
+        if (root.GetNodeOrNull<LineEdit>(path: name) is not { Editable: true } field || !field.IsVisibleInTree())
+        {
+            throw new InvalidOperationException(message: "DRIVER_CONTROL " + name);
+        }
+
+        string text = request.GetProperty(propertyName: "text").GetString() ?? "";
+        field.GrabFocus();
+        field.Text = text;
+        field.EmitSignal(signal: LineEdit.SignalName.TextChanged, args: text);
         return true;
     }
 
