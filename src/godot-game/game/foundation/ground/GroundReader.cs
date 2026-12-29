@@ -84,6 +84,7 @@ internal static class GroundReader
             Deep = Colour(parent: root, name: "deep"),
             Stretches = stretches,
             Pieces = GroundLayout.Pieces(tile: tile, stretches: stretches, joints: joints),
+            Margins = GroundLayout.Margins(tile: tile, stretches: stretches),
         };
     }
 

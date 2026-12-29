@@ -23,6 +23,12 @@ internal static class GroundLayout
     internal const int Variants = 3;
 
     /// <summary>
+    /// How many tiles lie beyond each edge of the map. They reach as far as the earth in <c>FoundationWorld.tscn</c>,
+    /// because a view wider than 16:9 shows more than the map at its edges.
+    /// </summary>
+    internal const int MarginTiles = 24;
+
+    /// <summary>
     /// Gets which picture the tile with a number takes in the stretch that starts at a unit. It is never negative.
     /// </summary>
     internal static int Variant(int start, int index)
@@ -57,6 +63,30 @@ internal static class GroundLayout
             GroundStretch right = stretches[index: index];
             pieces.Add(item: At(tile: tile, left: (right.From * SheetPixelsPerUnit) - (tile.Joint / 2),
                     source: joints[(stretches[index: index - 1].Kind.Id, right.Kind.Id)]));
+        }
+
+        return pieces.ToImmutable();
+    }
+
+    /// <summary>
+    /// Gets the tiles beyond the edges of the map, from the left edge outward and then from the right edge outward. The
+    /// ground of each edge goes on there, as it does for the steps.
+    /// </summary>
+    internal static ImmutableArray<GroundPiece> Margins(GroundTile tile, ImmutableArray<GroundStretch> stretches)
+    {
+        ImmutableArray<GroundPiece>.Builder pieces = ImmutableArray.CreateBuilder<GroundPiece>();
+        GroundStretch first = stretches[index: 0];
+        GroundStretch last = stretches[index: stretches.Length - 1];
+        for (int index = 0; index < MarginTiles; index++)
+        {
+            pieces.Add(item: At(tile: tile, left: (first.From * SheetPixelsPerUnit) - ((index + 1) * tile.Width),
+                    source: first.Kind.Tiles[index: Variant(start: first.From, index: index)]));
+        }
+
+        for (int index = 0; index < MarginTiles; index++)
+        {
+            pieces.Add(item: At(tile: tile, left: (last.To * SheetPixelsPerUnit) + (index * tile.Width),
+                    source: last.Kind.Tiles[index: Variant(start: last.To, index: index)]));
         }
 
         return pieces.ToImmutable();

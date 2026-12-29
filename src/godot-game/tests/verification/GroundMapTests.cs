@@ -111,6 +111,24 @@ public sealed class GroundMapTests
     }
 
     /// <summary>
+    /// Beyond both edges the ground of the edge goes on without a gap, as far as the earth of the scene reaches.
+    /// </summary>
+    [Fact]
+    public void Margins_BothEdges_GoOnToTheEndOfTheEarth()
+    {
+        GroundMap map = Packaged();
+        GroundPiece[] left = [.. map.Margins.Take(count: GroundLayout.MarginTiles).Reverse()];
+        GroundPiece[] right = [.. map.Margins.Skip(count: GroundLayout.MarginTiles)];
+        left.Select(selector: piece => piece.X).ShouldBe(expected: Enumerable.Range(start: 0, count: 24)
+                .Select(selector: index => -8192 + (index * 128)));
+        right.Select(selector: piece => piece.X).ShouldBe(expected: Enumerable.Range(start: 0, count: 24)
+                .Select(selector: index => 5120 + (index * 128)));
+        left.Select(selector: piece => piece.Source).Except(second: map.Stretches[0].Kind.Tiles).ShouldBeEmpty();
+        right.Select(selector: piece => piece.Source).Except(second: map.Stretches[^1].Kind.Tiles).ShouldBeEmpty();
+        map.Margins.ShouldAllBe(elementPredicate: piece => piece.Y == 528);
+    }
+
+    /// <summary>
     /// A stretch of 20 units has two whole tiles and a half one, and the joint lies half a tile around the border.
     /// </summary>
     [Fact]

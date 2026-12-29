@@ -20,6 +20,9 @@ internal sealed record GroundMap
     /// <summary>Gets the pictures in the order in which they are drawn.</summary>
     internal required ImmutableArray<GroundPiece> Pieces { get; init; }
 
+    /// <summary>Gets the pictures beyond both edges of the map, which only a wide view shows.</summary>
+    internal required ImmutableArray<GroundPiece> Margins { get; init; }
+
     /// <summary>
     /// Gets the stretch under a place in subunits from the middle of the map, which is <c>X - OriginX</c> of the public
     /// world. A border belongs to the stretch on its right, and a place beyond an edge to the nearest stretch.

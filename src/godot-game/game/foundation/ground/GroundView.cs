@@ -17,7 +17,7 @@ internal static class GroundView
         Node2D layer = world.GetNode<Node2D>(path: "GroundArt");
         layer.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
         using Texture2D sheet = GD.Load<Texture2D>(path: map.Atlas);
-        foreach (GroundPiece piece in map.Pieces)
+        foreach (GroundPiece piece in map.Margins.AddRange(items: map.Pieces))
         {
             layer.AddChild(node: new Sprite2D
             {
