@@ -702,7 +702,78 @@ Show the game's settings on the screen where the host starts a session (creator 
 4. Players have independent cameras and shared explored minimap knowledge, preserved through actual save/load/late join, with identifiable teammates and no unexplored-threat leakage. Every required menu/HUD/people/sale/inventory/stash/loot/building/rally/map/spectator/save/outcome interaction is usable; panel priority, overlapping targets, access loss, and focus prevent background attacks/purchases, while spectators can follow and inspect permitted status without mutating the camp.
 5. Each player retains independent display/audio/binding preferences, can remap essential actions and restore defaults, and can use readable 1280x720/1920x1080 layouts and UI scales. Required effects/ambience work in play, critical warnings remain visible when muted, and the English catalog/layouts pass longer-string checks without gameplay text trapped in artwork.
 
-**Plans:** TBD
+**Plans:** 0/26 plans executed
+
+Plans:
+**Wave 1**
+- [ ] 09-01-PLAN.md — Test base: one start step for all drivers, private folders, debug switches, planned rows, judges
+- [ ] 09-02-PLAN.md — Specification and planning documents, session file with real values, release number
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 09-03-PLAN.md — Open a run from its saved state in core
+- [ ] 09-26-PLAN.md — All new texts of the UI contract in the catalog
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 09-04-PLAN.md — Save files and their folder
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 09-05-PLAN.md — Save game in the run menu
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 09-06-PLAN.md — Main menu and Load screen
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 09-07-PLAN.md — Autosave at dawn and the notice stack
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 09-08-PLAN.md — Leave, Quit and window close save first
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 09-09-PLAN.md — Older saves and old layouts
+- [ ] 09-10-PLAN.md — Every configuration error has four parts
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 09-25-PLAN.md — Every configuration field has an effect
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 09-11-PLAN.md — Run settings screen
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 09-12-PLAN.md — Versions, refusals and the LAN list
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 09-13-PLAN.md — Come back as the same survivor
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 09-14-PLAN.md — Random survivor or spectator
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [ ] 09-24-PLAN.md — Who joined, left or lost the connection, and the name label
+
+**Wave 15** *(blocked on Wave 14 completion)*
+- [ ] 09-15-PLAN.md — The rules of the run for everybody, loading screen, host loss
+
+**Wave 16** *(blocked on Wave 15 completion)*
+- [ ] 09-16-PLAN.md — Settings per profile and the recovery line
+
+**Wave 17** *(blocked on Wave 16 completion)*
+- [ ] 09-17-PLAN.md — Target selector
+
+**Wave 18** *(blocked on Wave 17 completion)*
+- [ ] 09-18-PLAN.md — All texts in the catalog, names in every script
+
+**Wave 19** *(blocked on Wave 18 completion)*
+- [ ] 09-19-PLAN.md — Inventory texts, visible warnings, small faults
+- [ ] 09-20-PLAN.md — Inspection hub rows of the handoff
+
+**Wave 20** *(blocked on Wave 19 completion)*
+- [ ] 09-21-PLAN.md — Window rows and the walk over all screens
+
+**Wave 21** *(blocked on Wave 20 completion)*
+- [ ] 09-22-PLAN.md — Merge, review and a look at real pictures
+
+**Wave 22** *(blocked on Wave 21 completion)*
+- [ ] 09-23-PLAN.md — The one full pass
 **UI hint:** yes
 
 **Delivery boundary:** Consolidate the state, configuration, UI, audio, and session foundations already delivered; do not introduce stable identity, serialization, item ownership, or input usability for the first time. Test coherent capture/catch-up during concurrent gameplay, once-only dawn orchestration, both-platform save replacement/recovery, legacy extraction, and no replay of old one-shot audiovisual events. Full SESSION/SAVE/DATA/UX requirements and WORLD-04/WORLD-06/WORLD-07 reach complete acceptance here; earlier partial deliveries are prerequisites only.
@@ -809,7 +880,7 @@ Execution order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11
 | 6. Survivors, inventory, and combat | 26/26 | Complete    | 2026-11-30 |
 | 7. Camp economy and development | 32/32 | Complete | 2026-12-07 |
 | 8. Zombie campaign and outcomes | 44/44 | Complete | 2026-12-27 |
-| 9. Persistence and complete player experience | 0/TBD | Not started | - |
+| 9. Persistence and complete player experience | 0/26 | Planned | - |
 | 10. Release validation and balancing | 0/TBD | Not started | - |
 | 11. Nightly full regression testing | 0/TBD | Not started | - |
 | 12. Stash and inventory filtering | 0/TBD | Not started | - |
