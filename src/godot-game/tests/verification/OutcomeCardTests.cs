@@ -413,7 +413,7 @@ public sealed class OutcomeCardTests
             lost.Buttons.ShouldBe(expected: owner ? [OutcomeButton.NewRun, OutcomeButton.MainMenu]
                     : [OutcomeButton.MainMenu], customMessage: role);
             lost.Note.ShouldBe(expected: role is "solo" ? null : owner
-                    ? "Both choices end this session for every player." : "Only the host can start a new run.",
+                    ? "Each choice ends this session for every player." : "Only the host can start a new run.",
                     customMessage: role);
             lost.Lines.Contains(value: Next, comparer: StringComparer.Ordinal).ShouldBe(expected: owner,
                     customMessage: role);
@@ -662,7 +662,7 @@ public sealed class OutcomeCardTests
 
     /// <summary>The reason a guest gets when its host closes the session.</summary>
     private const string HostEnded = "The host ended the session. Host or join another session.";
-    private const string Next = "Start a new run or return to the main menu.";
+    private const string Next = "Load a save, start a new run or return to the main menu.";
     private const string Warning = "Victory recorded. Living zombies can still threaten the camp.";
 
     /// <summary>The packaged English texts, read once for all tests.</summary>

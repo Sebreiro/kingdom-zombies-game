@@ -3669,7 +3669,7 @@
     },
     {
       "id": "campaign.defeat.host-note",
-      "text": "Both choices end this session for every player.",
+      "text": "Each choice ends this session for every player.",
       "placeholders": {},
       "sources": [
         {
@@ -3691,7 +3691,7 @@
     },
     {
       "id": "campaign.defeat.next",
-      "text": "Start a new run or return to the main menu.",
+      "text": "Load a save, start a new run or return to the main menu.",
       "placeholders": {},
       "sources": [
         {
@@ -4425,6 +4425,357 @@
       ]
     },
     {
+      "id": "config.error.field",
+      "text": "Field",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.error.file",
+      "text": "File",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.error.files-note",
+      "text": "Correct the file, then press Start again.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.error.input-title",
+      "text": "Check this value",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.error.line",
+      "text": "{file}, {field}: {reason}",
+      "placeholders": {
+        "field": "text",
+        "file": "text",
+        "reason": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.error.no-value",
+      "text": "missing",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.error.reason",
+      "text": "Reason",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.error.saved-title",
+      "text": "This save cannot start",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.error.title",
+      "text": "The run cannot start",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.error.value",
+      "text": "Value",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.empty",
+      "text": "A value is needed.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.empty-file",
+      "text": "The file is empty.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.entries",
+      "text": "The entries of this list do not fit.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.fixed",
+      "text": "Must be {expected}.",
+      "placeholders": {
+        "expected": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.format",
+      "text": "The file cannot be read.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.large-file",
+      "text": "The file is too large. The most is {maximum} bytes.",
+      "placeholders": {
+        "maximum": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.missing-file",
+      "text": "The file is missing.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.name-empty",
+      "text": "Enter a run name.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.name-long",
+      "text": "Use at most 40 characters.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.number",
+      "text": "Must be a number.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.other",
+      "text": "This value is not allowed.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.range",
+      "text": "Must be a number from {minimum} to {maximum}.",
+      "placeholders": {
+        "maximum": "text",
+        "minimum": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.relation",
+      "text": "Does not fit the value of {field}.",
+      "placeholders": {
+        "field": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.retired",
+      "text": "This field is not used any more. Remove it.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.scaled",
+      "text": "A wave would have {value} zombies. The most is {maximum}.",
+      "placeholders": {
+        "maximum": "text",
+        "value": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.step",
+      "text": "Must be a multiple of {step}.",
+      "placeholders": {
+        "step": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.text",
+      "text": "Must be a text of 1 to 128 characters.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.twice",
+      "text": "This name is used twice.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.unknown",
+      "text": "This name is not known.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.whole-range",
+      "text": "Must be a whole number from {minimum} to {maximum}.",
+      "placeholders": {
+        "maximum": "text",
+        "minimum": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "controls.confirm-reset",
       "text": "Reset controls to defaults?",
       "placeholders": {},
@@ -4698,6 +5049,69 @@
       "sources": [
         {
           "file": ".planning/phases/04-asset-production/04-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "entry.back",
+      "text": "You are back as {name}.",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "entry.control",
+      "text": "You now control {name}.",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "entry.control-dead",
+      "text": "You now control {name}. Your old survivor is dead.",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "entry.control-taken",
+      "text": "You now control {name}. Another player has your old survivor.",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "entry.spectate",
+      "text": "No free survivor. You are spectating.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
           "path": "Copywriting Contract"
         }
       ]
@@ -5903,6 +6317,341 @@
       ]
     },
     {
+      "id": "join.cancel",
+      "text": "Cancel",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.closed",
+      "text": "This attempt has ended. Join again.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.connecting",
+      "text": "Connecting",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.gone",
+      "text": "This session is no longer available. Refresh the list or enter a host address.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.host-ended",
+      "text": "The host ended the session.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.host-lost",
+      "text": "The connection to the host was lost.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.network",
+      "text": "The LAN connection is not available. Check your network and try again.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.ready",
+      "text": "Ready",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.receiving",
+      "text": "Receiving the world",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.refused.connected",
+      "text": "This profile is still connected to the session. Try again in a few seconds, or choose another profile.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.refused.content",
+      "text": "The host has different game content. Use the same game build as the host.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.refused.ended",
+      "text": "The camp has fallen. Only the host can start a new run.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.refused.full",
+      "text": "This session is full.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.refused.protocol",
+      "text": "The host has network version {hostVersion}, you have {version}. Use the same game build as the host.",
+      "placeholders": {
+        "hostVersion": "integer",
+        "version": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.refused.release",
+      "text": "The host has game release {hostRelease}, you have {release}. Use the same game build as the host.",
+      "placeholders": {
+        "hostRelease": "text",
+        "release": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.timeout",
+      "text": "The host did not answer within {count} seconds. Check the address and try again.",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "The host did not answer within {count} seconds. Check the address and try again.",
+        "one": "The host did not answer within {count} second. Check the address and try again.",
+        "other": "The host did not answer within {count} seconds. Check the address and try again."
+      }
+    },
+    {
+      "id": "join.title",
+      "text": "Joining",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.wait",
+      "text": "This can take up to {count} seconds.",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "This can take up to {count} seconds.",
+        "one": "This can take up to {count} second.",
+        "other": "This can take up to {count} seconds."
+      }
+    },
+    {
+      "id": "lan.address.empty",
+      "text": "Enter a host address first.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.address.invalid",
+      "text": "This is not a valid address. Example: 192.168.1.20",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.players",
+      "text": "{current}/{maximum} players",
+      "placeholders": {
+        "current": "nonnegative-number",
+        "maximum": "nonnegative-number"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.progress",
+      "text": "In progress",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.state.content",
+      "text": "Incompatible: other game content",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.state.ended",
+      "text": "The camp has fallen",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.state.full",
+      "text": "Full",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.state.open",
+      "text": "Can join",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.state.protocol",
+      "text": "Incompatible: host has network version {hostVersion}",
+      "placeholders": {
+        "hostVersion": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.state.release",
+      "text": "Incompatible: host has release {hostRelease}",
+      "placeholders": {
+        "hostRelease": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "layout.legacy",
       "text": "Saved layout differs from current rules. Existing contents are shown in their saved positions.",
       "placeholders": {},
@@ -5914,12 +6663,754 @@
       ]
     },
     {
+      "id": "load.back",
+      "text": "Back",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.delete-run",
+      "text": "Delete run",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.delete-run.text",
+      "text": "\"{run}\" and its {count} saves are deleted for good.",
+      "placeholders": {
+        "count": "integer",
+        "run": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "\"{run}\" and its {count} saves are deleted for good.",
+        "one": "\"{run}\" and its {count} save are deleted for good.",
+        "other": "\"{run}\" and its {count} saves are deleted for good."
+      }
+    },
+    {
+      "id": "load.delete-run.title",
+      "text": "Delete this run?",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.delete-save",
+      "text": "Delete save",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.delete-save.text",
+      "text": "{save} of \"{run}\" is deleted for good.",
+      "placeholders": {
+        "run": "text",
+        "save": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.delete-save.title",
+      "text": "Delete this save?",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.delete.failed",
+      "text": "Not deleted: {reason}",
+      "placeholders": {
+        "reason": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.delete.keep",
+      "text": "Keep",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.empty",
+      "text": "No saved runs",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.empty-note",
+      "text": "A run appears here after its first save.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.failed",
+      "text": "{save} was not loaded: {reason}",
+      "placeholders": {
+        "reason": "text",
+        "save": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.hosted",
+      "text": "Load hosted",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.reading",
+      "text": "Reading saves…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.reason.damaged",
+      "text": "This save is damaged: {reason}",
+      "placeholders": {
+        "reason": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.reason.release",
+      "text": "This save is from release {release}. This game cannot load it.",
+      "placeholders": {
+        "release": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.row.facts",
+      "text": "{run} · {outcome} · {status}",
+      "placeholders": {
+        "outcome": "text",
+        "run": "text",
+        "status": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.run.facts",
+      "text": "Day {day} · {count} saves · {value}",
+      "placeholders": {
+        "count": "integer",
+        "day": "integer",
+        "value": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "Day {day} · {count} saves · {value}",
+        "one": "Day {day} · {count} save · {value}",
+        "other": "Day {day} · {count} saves · {value}"
+      }
+    },
+    {
+      "id": "load.run.facts-unknown",
+      "text": "Day unknown · {count} saves · {value}",
+      "placeholders": {
+        "count": "integer",
+        "value": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "Day unknown · {count} saves · {value}",
+        "one": "Day unknown · {count} save · {value}",
+        "other": "Day unknown · {count} saves · {value}"
+      }
+    },
+    {
+      "id": "load.run.unknown",
+      "text": "Unknown run",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.runs",
+      "text": "Runs",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.saves",
+      "text": "Saves of \"{run}\"",
+      "placeholders": {
+        "run": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.solo",
+      "text": "Load solo",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.status.damaged",
+      "text": "Damaged",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.status.incompatible",
+      "text": "Incompatible",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.status.ok",
+      "text": "Compatible",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.title",
+      "text": "Load game",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.unreadable",
+      "text": "Your saves cannot be read: {reason}",
+      "placeholders": {
+        "reason": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "menu.active",
       "text": "World continues while this menu is open.",
       "placeholders": {},
       "sources": [
         {
           "file": ".planning/phases/04-asset-production/04-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.guest.confirm",
+      "text": "Leave the session",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.guest.note",
+      "text": "The others keep playing. Your survivor returns to camp work with its belongings.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.guest.title",
+      "text": "Leave this session?",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.host.confirm",
+      "text": "Save and end session",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.host.note",
+      "text": "The run is saved first. Then the session ends for every player.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.host.title",
+      "text": "End this session?",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.solo.confirm",
+      "text": "Save and leave",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.solo.note",
+      "text": "The run is saved first.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.solo.title",
+      "text": "Leave this run?",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.waiting.note",
+      "text": "The host does not answer right now. Your part in the session ends.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.join",
+      "text": "Join LAN",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.load",
+      "text": "Load game",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.name",
+      "text": "Display name",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.new-hosted",
+      "text": "New hosted run",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.new-profile",
+      "text": "New profile",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.new-solo",
+      "text": "New solo run",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.profile",
+      "text": "Local profile",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.quit",
+      "text": "Quit",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.settings",
+      "text": "Settings",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.title",
+      "text": "KingdomZombies",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.quit.confirm",
+      "text": "Quit game",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.quit.confirm-save",
+      "text": "Save and quit",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.quit.title",
+      "text": "Quit the game?",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.recovery.dismiss",
+      "text": "Dismiss",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.recovery.load",
+      "text": "Load last save",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.recovery.text",
+      "text": "\"{run}\" did not end normally. Its last save is from day {day}.",
+      "placeholders": {
+        "day": "integer",
+        "run": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.run.address",
+      "text": "Address for manual join: {address}",
+      "placeholders": {
+        "address": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.settings.note",
+      "text": "These settings belong to the profile \"{name}\".",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.settings.title",
+      "text": "Settings",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.sound.note",
+      "text": "The volumes belong to the profile \"{name}\".",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "notice.host-silent",
+      "text": "The host does not answer. Waiting…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "notice.joined",
+      "text": "{name} joined",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "notice.left",
+      "text": "{name} left",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "notice.lost",
+      "text": "{name} lost connection",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
           "path": "Copywriting Contract"
         }
       ]
@@ -6041,6 +7532,507 @@
       "sources": [
         {
           "file": ".planning/phases/04-asset-production/04-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.back",
+      "text": "Back",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.changed",
+      "text": "Changed, default {value}",
+      "placeholders": {
+        "value": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.day-length",
+      "text": "Day length",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.decrease",
+      "text": "−",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.decrease-name",
+      "text": "Decrease: {name}",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.error.network",
+      "text": "The session could not start. Check your network, then press Start again.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.error.start",
+      "text": "The world could not be opened. Press Start to try again.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.group.day",
+      "text": "Day and night",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.group.start",
+      "text": "First attack",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.group.zombies",
+      "text": "Zombie numbers",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.counts",
+      "text": "Zombies per portal, by stage: {value}",
+      "placeholders": {
+        "value": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.day-length",
+      "text": "How long daylight lasts. A longer day gives more time to work before night.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.name",
+      "text": "The name of the run in your saves. In a hosted run it is also the session name.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.night-length",
+      "text": "How long each night lasts.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.night-waves",
+      "text": "The size of the waves that come at night.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.retaliation-waves",
+      "text": "The size of the waves that come after a portal is destroyed.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.stage-days",
+      "text": "After this many days the waves grow to the next stage.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.start-night",
+      "text": "The first night with a zombie wave. No wave comes on the nights before it.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.steps",
+      "text": "Change it in steps of {step} minutes.",
+      "placeholders": {
+        "step": "nonnegative-number"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.title",
+      "text": "About this value",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.hosted",
+      "text": "Players on your LAN see this name after Start.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.increase",
+      "text": "+",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.increase-name",
+      "text": "Increase: {name}",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.locked.note",
+      "text": "These values were set when the run started. They cannot be changed.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.locked.save",
+      "text": "You are loading: {save}",
+      "placeholders": {
+        "save": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.locked.title",
+      "text": "Saved values",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.name",
+      "text": "Run name",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.name.default",
+      "text": "{name}'s camp",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.night-length",
+      "text": "Night length",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.night-waves",
+      "text": "Night waves",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.range",
+      "text": "{minimum} to {maximum}",
+      "placeholders": {
+        "maximum": "nonnegative-number",
+        "minimum": "nonnegative-number"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.reset",
+      "text": "Reset to defaults",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.retaliation-waves",
+      "text": "Retaliation waves",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.stage-days",
+      "text": "Days between stages",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.start",
+      "text": "Start",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.start-night",
+      "text": "Zombie start night",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.starting",
+      "text": "Starting…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.title.load-hosted",
+      "text": "Load hosted",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.title.load-solo",
+      "text": "Load solo",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.title.new-hosted",
+      "text": "New hosted run",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.title.new-solo",
+      "text": "New solo run",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.unit.days",
+      "text": "days",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.unit.minutes",
+      "text": "min",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.unit.percent",
+      "text": "%",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
           "path": "Copywriting Contract"
         }
       ]
@@ -21691,6 +23683,28 @@
       ]
     },
     {
+      "id": "spectator.waiting",
+      "text": "Waiting for a survivor",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "spectator.waiting-note",
+      "text": "You get the next free survivor.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "structure.main-1.name",
       "text": "Campfire and boxes",
       "placeholders": {},
@@ -21786,6 +23800,64 @@
         {
           "file": "src/godot-game/content/config/structures.json",
           "path": "/tiers/5/appearance"
+        }
+      ]
+    },
+    {
+      "id": "target.camp",
+      "text": "Main building",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "target.hint",
+      "text": "{count} things in reach (E).",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "{count} things in reach (E).",
+        "one": "{count} thing in reach (E).",
+        "other": "{count} things in reach (E)."
+      }
+    },
+    {
+      "id": "target.nearby",
+      "text": "People and items nearby ({count})",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "People and items nearby ({count})",
+        "one": "People and items nearby ({count})",
+        "other": "People and items nearby ({count})"
+      }
+    },
+    {
+      "id": "target.title",
+      "text": "Choose what to use",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
         }
       ]
     },

@@ -1,17 +1,19 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Foundation.Camp;
 using Shouldly;
 using Xunit;
+using static KingdomZombies.Verification.Tests.PersistenceCopyTable;
 
 namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves the packaged texts of Phase 9: saves, run settings, loading, joining and notices. The expected English stands
-/// here as the UI contract has it, and every text is made by the reader of the game.
+/// in <see cref="PersistenceCopyTable"/>, and every text is made by the reader of the game.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed class PersistenceCopyTests
@@ -23,7 +25,7 @@ public sealed class PersistenceCopyTests
         FoundationCampCopy english = Copy(file: "en.json", catalogId: "TXT-01");
         FoundationCampCopy expanded = Copy(file: "expanded.json", catalogId: "TXT-02");
         (string Id, string Expected, CampCopyArgument[] Arguments)[] contract = Contract();
-        contract.Length.ShouldBe(expected: 34);
+        contract.Length.ShouldBe(expected: NewRows);
         New(rows: Rows(file: "en.json")).Select(selector: Id).Order(comparer: StringComparer.Ordinal).ShouldBe(
                 expected: contract.Select(selector: row => row.Id).Order(comparer: StringComparer.Ordinal));
         foreach ((string id, string expected, CampCopyArgument[] arguments) in contract)
@@ -31,6 +33,129 @@ public sealed class PersistenceCopyTests
             Shown(copy: english, id: id, arguments: arguments).ShouldBe(expected: expected, customMessage: id);
             Shown(copy: expanded, id: id, arguments: arguments).ShouldBe(expected: Long(text: expected),
                     customMessage: id);
+        }
+    }
+
+    /// <summary>The reader of the game knows four kinds of values. A row with another kind stops its screen.</summary>
+    [Fact]
+    public void Catalog_NewRows_UseOnlyKindsOfTheReader()
+    {
+        string[] kinds = ["integer", "nonnegative-number", "text", "countdown"];
+        foreach (string file in new[] { "en.json", "expanded.json" })
+        {
+            JsonElement[] rows = [.. New(rows: Rows(file: file))];
+            rows.Length.ShouldBe(expected: NewRows, customMessage: file);
+            rows.SelectMany(collectionSelector: row => Placeholders(row: row),
+                    resultSelector: (row, slot) => (Id: Id(row: row), Kind: slot.Split(separator: ':')[1]))
+                    .Where(predicate: slot => !kinds.Contains(value: slot.Kind, comparer: StringComparer.Ordinal))
+                    .ShouldBeEmpty(customMessage: file);
+        }
+    }
+
+    /// <summary>A text with a count reads right for none, for one and for three, in both catalogs.</summary>
+    [Fact]
+    public void Phase09_UI37_OneAndMany_HaveTheirOwnForm()
+    {
+        CampCopyArgument day = Whole(name: "day", value: 4);
+        CampCopyArgument date = Label(name: "value", value: "2026-12-28 14:05");
+        CampCopyArgument run = Label(name: "run", value: "Nina's camp");
+        (string Id, CampCopyArgument[] Others, string One, string Many)[] rows =
+        [
+            ("load.run.facts", [day, date], "Day 4 · # save · 2026-12-28 14:05",
+                "Day 4 · # saves · 2026-12-28 14:05"),
+            ("load.run.facts-unknown", [date], "Day unknown · # save · 2026-12-28 14:05",
+                "Day unknown · # saves · 2026-12-28 14:05"),
+            ("load.delete-run.text", [run], "\"Nina's camp\" and its # save are deleted for good.",
+                "\"Nina's camp\" and its # saves are deleted for good."),
+            ("join.wait", [], "This can take up to # second.", "This can take up to # seconds."),
+            ("join.timeout", [], "The host did not answer within # second. Check the address and try again.",
+                "The host did not answer within # seconds. Check the address and try again."),
+            ("target.hint", [], "# thing in reach (E).", "# things in reach (E)."),
+            ("target.nearby", [], "People and items nearby (#)", "People and items nearby (#)"),
+        ];
+        FoundationCampCopy english = Copy(file: "en.json", catalogId: "TXT-01");
+        FoundationCampCopy expanded = Copy(file: "expanded.json", catalogId: "TXT-02");
+        New(rows: Rows(file: "en.json"))
+                .Where(predicate: row => row.TryGetProperty(propertyName: "plural", value: out _)).Select(selector: Id)
+                .Order(comparer: StringComparer.Ordinal).ShouldBe(
+                        expected: rows.Select(selector: row => row.Id).Order(comparer: StringComparer.Ordinal));
+        foreach ((string id, CampCopyArgument[] others, string one, string many) in rows)
+        {
+            foreach ((long count, string form) in new[] { (0L, many), (1L, one), (3L, many) })
+            {
+                string expected = form.Replace(oldValue: "#", newValue: count.ToString(
+                        provider: CultureInfo.InvariantCulture), comparisonType: StringComparison.Ordinal);
+                CampCopyArgument[] arguments = [.. others, Whole(name: "count", value: count)];
+                english.Format(id: id, arguments: arguments).ShouldBe(expected: expected);
+                expanded.Format(id: id, arguments: arguments).ShouldBe(expected: Long(text: expected));
+            }
+        }
+    }
+
+    /// <summary>A name is put in as it is typed. Braces in it are never read as a placeholder (T-09-126).</summary>
+    [Fact]
+    public void Format_NameWithBraces_StaysAsTyped()
+    {
+        FoundationCampCopy copy = Copy(file: "en.json", catalogId: "TXT-01");
+        CampCopyArgument player = Label(name: "name", value: "{name}");
+        copy.Format(id: "load.delete-save.text", arguments: [Label(name: "save", value: "Autosave · Day 4"),
+            Label(name: "run", value: "{day}")]).ShouldBe(
+                    expected: "Autosave · Day 4 of \"{day}\" is deleted for good.");
+        copy.Format(id: "load.delete-save.text", arguments: [Label(name: "save", value: "{run}"),
+            Label(name: "run", value: "{save}")]).ShouldBe(expected: "{run} of \"{save}\" is deleted for good.");
+        copy.Format(id: "notice.joined", arguments: [player]).ShouldBe(expected: "{name} joined");
+        copy.Format(id: "run-settings.name.default", arguments: [player]).ShouldBe(expected: "{name}'s camp");
+    }
+
+    /// <summary>Some limits of the files are negative, so a reason takes its limits as text (T-09-128).</summary>
+    [Fact]
+    public void Format_NegativeLimit_IsShown()
+    {
+        FoundationCampCopy copy = Copy(file: "en.json", catalogId: "TXT-01");
+        copy.Format(id: "config.reason.range", arguments: [Label(name: "minimum", value: "-4"),
+            Label(name: "maximum", value: "2.5")]).ShouldBe(expected: "Must be a number from -4 to 2.5.");
+    }
+
+    /// <summary>The long catalog has the same placeholders and forms, and at least twice the text.</summary>
+    [Fact]
+    public void Catalog_LongForm_HasTheSamePlaceholders()
+    {
+        JsonElement[] english = [.. New(rows: Rows(file: "en.json"))];
+        JsonElement[] expanded = [.. New(rows: Rows(file: "expanded.json"))];
+        english.Length.ShouldBe(expected: NewRows);
+        expanded.Select(selector: Id).ShouldBe(expected: english.Select(selector: Id));
+        foreach ((JsonElement row, JsonElement longer) in english.Zip(second: expanded))
+        {
+            string id = Id(row: row);
+            Placeholders(row: longer).ShouldBe(expected: Placeholders(row: row), customMessage: id);
+            (string Name, string Text)[] forms = [.. Forms(row: row)];
+            (string Name, string Text)[] longForms = [.. Forms(row: longer)];
+            longForms.Select(selector: form => form.Name).ShouldBe(expected: forms.Select(
+                    selector: form => form.Name), customMessage: id);
+            forms.Zip(second: longForms).All(predicate: pair => pair.Second.Text.Length >= pair.First.Text.Length * 2)
+                    .ShouldBeTrue(customMessage: id);
+        }
+    }
+
+    private const int NewRows = 209;
+
+    /// <summary>The placeholders of a row, each as its name, a colon and its kind.</summary>
+    private static string[] Placeholders(JsonElement row)
+    {
+        return [.. row.GetProperty(propertyName: "placeholders").EnumerateObject()
+                .Select(selector: slot => slot.Name + ":" + slot.Value.GetString())];
+    }
+
+    /// <summary>The text of a row and its forms for none, one and many.</summary>
+    private static IEnumerable<(string Name, string Text)> Forms(JsonElement row)
+    {
+        yield return ("text", row.GetProperty(propertyName: "text").GetString() ?? "");
+        if (row.TryGetProperty(propertyName: "plural", value: out JsonElement plural))
+        {
+            foreach (JsonProperty form in plural.EnumerateObject())
+            {
+                yield return (form.Name, form.Value.GetString() ?? "");
+            }
         }
     }
 
@@ -74,62 +199,5 @@ public sealed class PersistenceCopyTests
     private static string Long(string text)
     {
         return text + " — Extended inspection label: " + text;
-    }
-
-    private static CampCopyArgument Whole(string name, long value)
-    {
-        return CampCopyArgument.Integer(name: name, value: value);
-    }
-
-    private static CampCopyArgument Label(string name, string value)
-    {
-        return CampCopyArgument.Label(name: name, value: value);
-    }
-
-    private static (string Id, string Expected, CampCopyArgument[] Arguments)[] Contract()
-    {
-        return [.. Saves()];
-    }
-
-    private static (string Id, string Expected, CampCopyArgument[] Arguments)[] Saves()
-    {
-        return
-        [
-            ("save.label.autosave", "Autosave · Day 4", [Whole(name: "day", value: 4)]),
-            ("save.label.manual", "Manual save · Day 4", [Whole(name: "day", value: 4)]),
-            ("save.label.manual-night", "Manual save · Day 4 night", [Whole(name: "day", value: 4)]),
-            ("save.label.exit", "Exit save · Day 4", [Whole(name: "day", value: 4)]),
-            ("save.label.exit-night", "Exit save · Day 4 night", [Whole(name: "day", value: 4)]),
-            ("save.label.unknown", "Damaged save", []),
-            ("save.outcome.progress", "In progress", []),
-            ("save.outcome.victory", "Victory", []),
-            ("save.outcome.unknown", "Result unknown", []),
-            ("save.action", "Save game", []),
-            ("save.busy", "Saving in progress. Try again in a moment.", []),
-            ("save.done", "Saved", []),
-            ("save.auto-done", "Autosaved", []),
-            ("save.failed", "Not saved: The disk is full.", [Label(name: "reason", value: "The disk is full.")]),
-            ("save.auto-failed", "Autosave failed: The disk is full.",
-                [Label(name: "reason", value: "The disk is full.")]),
-            ("save.failed-short", "Not saved", []),
-            ("save.auto-failed-short", "Autosave failed", []),
-            ("save.dismiss", "Dismiss", []),
-            ("save.reason.space", "The disk is full.", []),
-            ("save.reason.access", "The save folder cannot be written.", []),
-            ("save.reason.write", "The file could not be written.", []),
-            ("save.reason.read", "The file cannot be opened.", []),
-            ("save.reason.cut", "The file is incomplete.", []),
-            ("save.reason.empty", "The file is empty.", []),
-            ("save.reason.changed", "The content of the file is wrong.", []),
-            ("save.reason.unknown-content", "It needs content that this game does not have.", []),
-            ("save.reason.gone", "The file no longer exists.", []),
-            ("save.reason.delete", "The file is in use or protected.", []),
-            ("exit.saving.title", "Saving the run…", []),
-            ("exit.saving.note", "The game goes on until the save is done.", []),
-            ("exit.failed.title", "The run was not saved", []),
-            ("exit.failed.last", "Last good save: Autosave · Day 4", [Label(name: "save", value: "Autosave · Day 4")]),
-            ("exit.failed.none", "This run has no save.", []),
-            ("exit.leave-unsaved", "Leave without saving", []),
-        ];
     }
 }

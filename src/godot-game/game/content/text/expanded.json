@@ -3670,7 +3670,7 @@
     },
     {
       "id": "campaign.defeat.host-note",
-      "text": "Both choices end this session for every player. — Extended inspection label: Both choices end this session for every player.",
+      "text": "Each choice ends this session for every player. — Extended inspection label: Each choice ends this session for every player.",
       "placeholders": {},
       "sources": [
         {
@@ -3692,7 +3692,7 @@
     },
     {
       "id": "campaign.defeat.next",
-      "text": "Start a new run or return to the main menu. — Extended inspection label: Start a new run or return to the main menu.",
+      "text": "Load a save, start a new run or return to the main menu. — Extended inspection label: Load a save, start a new run or return to the main menu.",
       "placeholders": {},
       "sources": [
         {
@@ -4426,6 +4426,357 @@
       ]
     },
     {
+      "id": "config.error.field",
+      "text": "Field — Extended inspection label: Field",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.error.file",
+      "text": "File — Extended inspection label: File",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.error.files-note",
+      "text": "Correct the file, then press Start again. — Extended inspection label: Correct the file, then press Start again.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.error.input-title",
+      "text": "Check this value — Extended inspection label: Check this value",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.error.line",
+      "text": "{file}, {field}: {reason} — Extended inspection label: {file}, {field}: {reason}",
+      "placeholders": {
+        "field": "text",
+        "file": "text",
+        "reason": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.error.no-value",
+      "text": "missing — Extended inspection label: missing",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.error.reason",
+      "text": "Reason — Extended inspection label: Reason",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.error.saved-title",
+      "text": "This save cannot start — Extended inspection label: This save cannot start",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.error.title",
+      "text": "The run cannot start — Extended inspection label: The run cannot start",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.error.value",
+      "text": "Value — Extended inspection label: Value",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.empty",
+      "text": "A value is needed. — Extended inspection label: A value is needed.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.empty-file",
+      "text": "The file is empty. — Extended inspection label: The file is empty.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.entries",
+      "text": "The entries of this list do not fit. — Extended inspection label: The entries of this list do not fit.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.fixed",
+      "text": "Must be {expected}. — Extended inspection label: Must be {expected}.",
+      "placeholders": {
+        "expected": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.format",
+      "text": "The file cannot be read. — Extended inspection label: The file cannot be read.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.large-file",
+      "text": "The file is too large. The most is {maximum} bytes. — Extended inspection label: The file is too large. The most is {maximum} bytes.",
+      "placeholders": {
+        "maximum": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.missing-file",
+      "text": "The file is missing. — Extended inspection label: The file is missing.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.name-empty",
+      "text": "Enter a run name. — Extended inspection label: Enter a run name.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.name-long",
+      "text": "Use at most 40 characters. — Extended inspection label: Use at most 40 characters.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.number",
+      "text": "Must be a number. — Extended inspection label: Must be a number.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.other",
+      "text": "This value is not allowed. — Extended inspection label: This value is not allowed.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.range",
+      "text": "Must be a number from {minimum} to {maximum}. — Extended inspection label: Must be a number from {minimum} to {maximum}.",
+      "placeholders": {
+        "maximum": "text",
+        "minimum": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.relation",
+      "text": "Does not fit the value of {field}. — Extended inspection label: Does not fit the value of {field}.",
+      "placeholders": {
+        "field": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.retired",
+      "text": "This field is not used any more. Remove it. — Extended inspection label: This field is not used any more. Remove it.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.scaled",
+      "text": "A wave would have {value} zombies. The most is {maximum}. — Extended inspection label: A wave would have {value} zombies. The most is {maximum}.",
+      "placeholders": {
+        "maximum": "text",
+        "value": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.step",
+      "text": "Must be a multiple of {step}. — Extended inspection label: Must be a multiple of {step}.",
+      "placeholders": {
+        "step": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.text",
+      "text": "Must be a text of 1 to 128 characters. — Extended inspection label: Must be a text of 1 to 128 characters.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.twice",
+      "text": "This name is used twice. — Extended inspection label: This name is used twice.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.unknown",
+      "text": "This name is not known. — Extended inspection label: This name is not known.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "config.reason.whole-range",
+      "text": "Must be a whole number from {minimum} to {maximum}. — Extended inspection label: Must be a whole number from {minimum} to {maximum}.",
+      "placeholders": {
+        "maximum": "text",
+        "minimum": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "controls.confirm-reset",
       "text": "Reset controls to defaults? — Extended inspection label: Reset controls to defaults?",
       "placeholders": {},
@@ -4699,6 +5050,69 @@
       "sources": [
         {
           "file": ".planning/phases/04-asset-production/04-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "entry.back",
+      "text": "You are back as {name}. — Extended inspection label: You are back as {name}.",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "entry.control",
+      "text": "You now control {name}. — Extended inspection label: You now control {name}.",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "entry.control-dead",
+      "text": "You now control {name}. Your old survivor is dead. — Extended inspection label: You now control {name}. Your old survivor is dead.",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "entry.control-taken",
+      "text": "You now control {name}. Another player has your old survivor. — Extended inspection label: You now control {name}. Another player has your old survivor.",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "entry.spectate",
+      "text": "No free survivor. You are spectating. — Extended inspection label: No free survivor. You are spectating.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
           "path": "Copywriting Contract"
         }
       ]
@@ -5904,6 +6318,341 @@
       ]
     },
     {
+      "id": "join.cancel",
+      "text": "Cancel — Extended inspection label: Cancel",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.closed",
+      "text": "This attempt has ended. Join again. — Extended inspection label: This attempt has ended. Join again.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.connecting",
+      "text": "Connecting — Extended inspection label: Connecting",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.gone",
+      "text": "This session is no longer available. Refresh the list or enter a host address. — Extended inspection label: This session is no longer available. Refresh the list or enter a host address.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.host-ended",
+      "text": "The host ended the session. — Extended inspection label: The host ended the session.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.host-lost",
+      "text": "The connection to the host was lost. — Extended inspection label: The connection to the host was lost.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.network",
+      "text": "The LAN connection is not available. Check your network and try again. — Extended inspection label: The LAN connection is not available. Check your network and try again.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.ready",
+      "text": "Ready — Extended inspection label: Ready",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.receiving",
+      "text": "Receiving the world — Extended inspection label: Receiving the world",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.refused.connected",
+      "text": "This profile is still connected to the session. Try again in a few seconds, or choose another profile. — Extended inspection label: This profile is still connected to the session. Try again in a few seconds, or choose another profile.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.refused.content",
+      "text": "The host has different game content. Use the same game build as the host. — Extended inspection label: The host has different game content. Use the same game build as the host.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.refused.ended",
+      "text": "The camp has fallen. Only the host can start a new run. — Extended inspection label: The camp has fallen. Only the host can start a new run.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.refused.full",
+      "text": "This session is full. — Extended inspection label: This session is full.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.refused.protocol",
+      "text": "The host has network version {hostVersion}, you have {version}. Use the same game build as the host. — Extended inspection label: The host has network version {hostVersion}, you have {version}. Use the same game build as the host.",
+      "placeholders": {
+        "hostVersion": "integer",
+        "version": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.refused.release",
+      "text": "The host has game release {hostRelease}, you have {release}. Use the same game build as the host. — Extended inspection label: The host has game release {hostRelease}, you have {release}. Use the same game build as the host.",
+      "placeholders": {
+        "hostRelease": "text",
+        "release": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.timeout",
+      "text": "The host did not answer within {count} seconds. Check the address and try again. — Extended inspection label: The host did not answer within {count} seconds. Check the address and try again.",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "The host did not answer within {count} seconds. Check the address and try again. — Extended inspection label: The host did not answer within {count} seconds. Check the address and try again.",
+        "one": "The host did not answer within {count} second. Check the address and try again. — Extended inspection label: The host did not answer within {count} second. Check the address and try again.",
+        "other": "The host did not answer within {count} seconds. Check the address and try again. — Extended inspection label: The host did not answer within {count} seconds. Check the address and try again."
+      }
+    },
+    {
+      "id": "join.title",
+      "text": "Joining — Extended inspection label: Joining",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "join.wait",
+      "text": "This can take up to {count} seconds. — Extended inspection label: This can take up to {count} seconds.",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "This can take up to {count} seconds. — Extended inspection label: This can take up to {count} seconds.",
+        "one": "This can take up to {count} second. — Extended inspection label: This can take up to {count} second.",
+        "other": "This can take up to {count} seconds. — Extended inspection label: This can take up to {count} seconds."
+      }
+    },
+    {
+      "id": "lan.address.empty",
+      "text": "Enter a host address first. — Extended inspection label: Enter a host address first.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.address.invalid",
+      "text": "This is not a valid address. Example: 192.168.1.20 — Extended inspection label: This is not a valid address. Example: 192.168.1.20",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.players",
+      "text": "{current}/{maximum} players — Extended inspection label: {current}/{maximum} players",
+      "placeholders": {
+        "current": "nonnegative-number",
+        "maximum": "nonnegative-number"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.progress",
+      "text": "In progress — Extended inspection label: In progress",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.state.content",
+      "text": "Incompatible: other game content — Extended inspection label: Incompatible: other game content",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.state.ended",
+      "text": "The camp has fallen — Extended inspection label: The camp has fallen",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.state.full",
+      "text": "Full — Extended inspection label: Full",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.state.open",
+      "text": "Can join — Extended inspection label: Can join",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.state.protocol",
+      "text": "Incompatible: host has network version {hostVersion} — Extended inspection label: Incompatible: host has network version {hostVersion}",
+      "placeholders": {
+        "hostVersion": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.state.release",
+      "text": "Incompatible: host has release {hostRelease} — Extended inspection label: Incompatible: host has release {hostRelease}",
+      "placeholders": {
+        "hostRelease": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "layout.legacy",
       "text": "Saved layout differs from current rules. Existing contents are shown in their saved positions. — Extended inspection label: Saved layout differs from current rules. Existing contents are shown in their saved positions.",
       "placeholders": {},
@@ -5915,12 +6664,754 @@
       ]
     },
     {
+      "id": "load.back",
+      "text": "Back — Extended inspection label: Back",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.delete-run",
+      "text": "Delete run — Extended inspection label: Delete run",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.delete-run.text",
+      "text": "\"{run}\" and its {count} saves are deleted for good. — Extended inspection label: \"{run}\" and its {count} saves are deleted for good.",
+      "placeholders": {
+        "count": "integer",
+        "run": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "\"{run}\" and its {count} saves are deleted for good. — Extended inspection label: \"{run}\" and its {count} saves are deleted for good.",
+        "one": "\"{run}\" and its {count} save are deleted for good. — Extended inspection label: \"{run}\" and its {count} save are deleted for good.",
+        "other": "\"{run}\" and its {count} saves are deleted for good. — Extended inspection label: \"{run}\" and its {count} saves are deleted for good."
+      }
+    },
+    {
+      "id": "load.delete-run.title",
+      "text": "Delete this run? — Extended inspection label: Delete this run?",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.delete-save",
+      "text": "Delete save — Extended inspection label: Delete save",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.delete-save.text",
+      "text": "{save} of \"{run}\" is deleted for good. — Extended inspection label: {save} of \"{run}\" is deleted for good.",
+      "placeholders": {
+        "run": "text",
+        "save": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.delete-save.title",
+      "text": "Delete this save? — Extended inspection label: Delete this save?",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.delete.failed",
+      "text": "Not deleted: {reason} — Extended inspection label: Not deleted: {reason}",
+      "placeholders": {
+        "reason": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.delete.keep",
+      "text": "Keep — Extended inspection label: Keep",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.empty",
+      "text": "No saved runs — Extended inspection label: No saved runs",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.empty-note",
+      "text": "A run appears here after its first save. — Extended inspection label: A run appears here after its first save.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.failed",
+      "text": "{save} was not loaded: {reason} — Extended inspection label: {save} was not loaded: {reason}",
+      "placeholders": {
+        "reason": "text",
+        "save": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.hosted",
+      "text": "Load hosted — Extended inspection label: Load hosted",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.reading",
+      "text": "Reading saves… — Extended inspection label: Reading saves…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.reason.damaged",
+      "text": "This save is damaged: {reason} — Extended inspection label: This save is damaged: {reason}",
+      "placeholders": {
+        "reason": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.reason.release",
+      "text": "This save is from release {release}. This game cannot load it. — Extended inspection label: This save is from release {release}. This game cannot load it.",
+      "placeholders": {
+        "release": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.row.facts",
+      "text": "{run} · {outcome} · {status} — Extended inspection label: {run} · {outcome} · {status}",
+      "placeholders": {
+        "outcome": "text",
+        "run": "text",
+        "status": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.run.facts",
+      "text": "Day {day} · {count} saves · {value} — Extended inspection label: Day {day} · {count} saves · {value}",
+      "placeholders": {
+        "count": "integer",
+        "day": "integer",
+        "value": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "Day {day} · {count} saves · {value} — Extended inspection label: Day {day} · {count} saves · {value}",
+        "one": "Day {day} · {count} save · {value} — Extended inspection label: Day {day} · {count} save · {value}",
+        "other": "Day {day} · {count} saves · {value} — Extended inspection label: Day {day} · {count} saves · {value}"
+      }
+    },
+    {
+      "id": "load.run.facts-unknown",
+      "text": "Day unknown · {count} saves · {value} — Extended inspection label: Day unknown · {count} saves · {value}",
+      "placeholders": {
+        "count": "integer",
+        "value": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "Day unknown · {count} saves · {value} — Extended inspection label: Day unknown · {count} saves · {value}",
+        "one": "Day unknown · {count} save · {value} — Extended inspection label: Day unknown · {count} save · {value}",
+        "other": "Day unknown · {count} saves · {value} — Extended inspection label: Day unknown · {count} saves · {value}"
+      }
+    },
+    {
+      "id": "load.run.unknown",
+      "text": "Unknown run — Extended inspection label: Unknown run",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.runs",
+      "text": "Runs — Extended inspection label: Runs",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.saves",
+      "text": "Saves of \"{run}\" — Extended inspection label: Saves of \"{run}\"",
+      "placeholders": {
+        "run": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.solo",
+      "text": "Load solo — Extended inspection label: Load solo",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.status.damaged",
+      "text": "Damaged — Extended inspection label: Damaged",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.status.incompatible",
+      "text": "Incompatible — Extended inspection label: Incompatible",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.status.ok",
+      "text": "Compatible — Extended inspection label: Compatible",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.title",
+      "text": "Load game — Extended inspection label: Load game",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "load.unreadable",
+      "text": "Your saves cannot be read: {reason} — Extended inspection label: Your saves cannot be read: {reason}",
+      "placeholders": {
+        "reason": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "menu.active",
       "text": "World continues while this menu is open. — Extended inspection label: World continues while this menu is open.",
       "placeholders": {},
       "sources": [
         {
           "file": ".planning/phases/04-asset-production/04-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.guest.confirm",
+      "text": "Leave the session — Extended inspection label: Leave the session",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.guest.note",
+      "text": "The others keep playing. Your survivor returns to camp work with its belongings. — Extended inspection label: The others keep playing. Your survivor returns to camp work with its belongings.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.guest.title",
+      "text": "Leave this session? — Extended inspection label: Leave this session?",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.host.confirm",
+      "text": "Save and end session — Extended inspection label: Save and end session",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.host.note",
+      "text": "The run is saved first. Then the session ends for every player. — Extended inspection label: The run is saved first. Then the session ends for every player.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.host.title",
+      "text": "End this session? — Extended inspection label: End this session?",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.solo.confirm",
+      "text": "Save and leave — Extended inspection label: Save and leave",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.solo.note",
+      "text": "The run is saved first. — Extended inspection label: The run is saved first.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.solo.title",
+      "text": "Leave this run? — Extended inspection label: Leave this run?",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.leave.waiting.note",
+      "text": "The host does not answer right now. Your part in the session ends. — Extended inspection label: The host does not answer right now. Your part in the session ends.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.join",
+      "text": "Join LAN — Extended inspection label: Join LAN",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.load",
+      "text": "Load game — Extended inspection label: Load game",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.name",
+      "text": "Display name — Extended inspection label: Display name",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.new-hosted",
+      "text": "New hosted run — Extended inspection label: New hosted run",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.new-profile",
+      "text": "New profile — Extended inspection label: New profile",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.new-solo",
+      "text": "New solo run — Extended inspection label: New solo run",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.profile",
+      "text": "Local profile — Extended inspection label: Local profile",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.quit",
+      "text": "Quit — Extended inspection label: Quit",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.settings",
+      "text": "Settings — Extended inspection label: Settings",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.main.title",
+      "text": "KingdomZombies — Extended inspection label: KingdomZombies",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.quit.confirm",
+      "text": "Quit game — Extended inspection label: Quit game",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.quit.confirm-save",
+      "text": "Save and quit — Extended inspection label: Save and quit",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.quit.title",
+      "text": "Quit the game? — Extended inspection label: Quit the game?",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.recovery.dismiss",
+      "text": "Dismiss — Extended inspection label: Dismiss",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.recovery.load",
+      "text": "Load last save — Extended inspection label: Load last save",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.recovery.text",
+      "text": "\"{run}\" did not end normally. Its last save is from day {day}. — Extended inspection label: \"{run}\" did not end normally. Its last save is from day {day}.",
+      "placeholders": {
+        "day": "integer",
+        "run": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.run.address",
+      "text": "Address for manual join: {address} — Extended inspection label: Address for manual join: {address}",
+      "placeholders": {
+        "address": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.settings.note",
+      "text": "These settings belong to the profile \"{name}\". — Extended inspection label: These settings belong to the profile \"{name}\".",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.settings.title",
+      "text": "Settings — Extended inspection label: Settings",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.sound.note",
+      "text": "The volumes belong to the profile \"{name}\". — Extended inspection label: The volumes belong to the profile \"{name}\".",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "notice.host-silent",
+      "text": "The host does not answer. Waiting… — Extended inspection label: The host does not answer. Waiting…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "notice.joined",
+      "text": "{name} joined — Extended inspection label: {name} joined",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "notice.left",
+      "text": "{name} left — Extended inspection label: {name} left",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "notice.lost",
+      "text": "{name} lost connection — Extended inspection label: {name} lost connection",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
           "path": "Copywriting Contract"
         }
       ]
@@ -6042,6 +7533,507 @@
       "sources": [
         {
           "file": ".planning/phases/04-asset-production/04-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.back",
+      "text": "Back — Extended inspection label: Back",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.changed",
+      "text": "Changed, default {value} — Extended inspection label: Changed, default {value}",
+      "placeholders": {
+        "value": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.day-length",
+      "text": "Day length — Extended inspection label: Day length",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.decrease",
+      "text": "− — Extended inspection label: −",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.decrease-name",
+      "text": "Decrease: {name} — Extended inspection label: Decrease: {name}",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.error.network",
+      "text": "The session could not start. Check your network, then press Start again. — Extended inspection label: The session could not start. Check your network, then press Start again.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.error.start",
+      "text": "The world could not be opened. Press Start to try again. — Extended inspection label: The world could not be opened. Press Start to try again.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.group.day",
+      "text": "Day and night — Extended inspection label: Day and night",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.group.start",
+      "text": "First attack — Extended inspection label: First attack",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.group.zombies",
+      "text": "Zombie numbers — Extended inspection label: Zombie numbers",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.counts",
+      "text": "Zombies per portal, by stage: {value} — Extended inspection label: Zombies per portal, by stage: {value}",
+      "placeholders": {
+        "value": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.day-length",
+      "text": "How long daylight lasts. A longer day gives more time to work before night. — Extended inspection label: How long daylight lasts. A longer day gives more time to work before night.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.name",
+      "text": "The name of the run in your saves. In a hosted run it is also the session name. — Extended inspection label: The name of the run in your saves. In a hosted run it is also the session name.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.night-length",
+      "text": "How long each night lasts. — Extended inspection label: How long each night lasts.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.night-waves",
+      "text": "The size of the waves that come at night. — Extended inspection label: The size of the waves that come at night.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.retaliation-waves",
+      "text": "The size of the waves that come after a portal is destroyed. — Extended inspection label: The size of the waves that come after a portal is destroyed.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.stage-days",
+      "text": "After this many days the waves grow to the next stage. — Extended inspection label: After this many days the waves grow to the next stage.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.start-night",
+      "text": "The first night with a zombie wave. No wave comes on the nights before it. — Extended inspection label: The first night with a zombie wave. No wave comes on the nights before it.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.steps",
+      "text": "Change it in steps of {step} minutes. — Extended inspection label: Change it in steps of {step} minutes.",
+      "placeholders": {
+        "step": "nonnegative-number"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.help.title",
+      "text": "About this value — Extended inspection label: About this value",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.hosted",
+      "text": "Players on your LAN see this name after Start. — Extended inspection label: Players on your LAN see this name after Start.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.increase",
+      "text": "+ — Extended inspection label: +",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.increase-name",
+      "text": "Increase: {name} — Extended inspection label: Increase: {name}",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.locked.note",
+      "text": "These values were set when the run started. They cannot be changed. — Extended inspection label: These values were set when the run started. They cannot be changed.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.locked.save",
+      "text": "You are loading: {save} — Extended inspection label: You are loading: {save}",
+      "placeholders": {
+        "save": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.locked.title",
+      "text": "Saved values — Extended inspection label: Saved values",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.name",
+      "text": "Run name — Extended inspection label: Run name",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.name.default",
+      "text": "{name}'s camp — Extended inspection label: {name}'s camp",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.night-length",
+      "text": "Night length — Extended inspection label: Night length",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.night-waves",
+      "text": "Night waves — Extended inspection label: Night waves",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.range",
+      "text": "{minimum} to {maximum} — Extended inspection label: {minimum} to {maximum}",
+      "placeholders": {
+        "maximum": "nonnegative-number",
+        "minimum": "nonnegative-number"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.reset",
+      "text": "Reset to defaults — Extended inspection label: Reset to defaults",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.retaliation-waves",
+      "text": "Retaliation waves — Extended inspection label: Retaliation waves",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.stage-days",
+      "text": "Days between stages — Extended inspection label: Days between stages",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.start",
+      "text": "Start — Extended inspection label: Start",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.start-night",
+      "text": "Zombie start night — Extended inspection label: Zombie start night",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.starting",
+      "text": "Starting… — Extended inspection label: Starting…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.title.load-hosted",
+      "text": "Load hosted — Extended inspection label: Load hosted",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.title.load-solo",
+      "text": "Load solo — Extended inspection label: Load solo",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.title.new-hosted",
+      "text": "New hosted run — Extended inspection label: New hosted run",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.title.new-solo",
+      "text": "New solo run — Extended inspection label: New solo run",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.unit.days",
+      "text": "days — Extended inspection label: days",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.unit.minutes",
+      "text": "min — Extended inspection label: min",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "run-settings.unit.percent",
+      "text": "% — Extended inspection label: %",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
           "path": "Copywriting Contract"
         }
       ]
@@ -21692,6 +23684,28 @@
       ]
     },
     {
+      "id": "spectator.waiting",
+      "text": "Waiting for a survivor — Extended inspection label: Waiting for a survivor",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "spectator.waiting-note",
+      "text": "You get the next free survivor. — Extended inspection label: You get the next free survivor.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "structure.main-1.name",
       "text": "Campfire and boxes — Extended inspection label: Campfire and boxes",
       "placeholders": {},
@@ -21787,6 +23801,64 @@
         {
           "file": "src/godot-game/content/config/structures.json",
           "path": "/tiers/5/appearance"
+        }
+      ]
+    },
+    {
+      "id": "target.camp",
+      "text": "Main building — Extended inspection label: Main building",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "target.hint",
+      "text": "{count} things in reach (E). — Extended inspection label: {count} things in reach (E).",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "{count} things in reach (E). — Extended inspection label: {count} things in reach (E).",
+        "one": "{count} thing in reach (E). — Extended inspection label: {count} thing in reach (E).",
+        "other": "{count} things in reach (E). — Extended inspection label: {count} things in reach (E)."
+      }
+    },
+    {
+      "id": "target.nearby",
+      "text": "People and items nearby ({count}) — Extended inspection label: People and items nearby ({count})",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "People and items nearby ({count}) — Extended inspection label: People and items nearby ({count})",
+        "one": "People and items nearby ({count}) — Extended inspection label: People and items nearby ({count})",
+        "other": "People and items nearby ({count}) — Extended inspection label: People and items nearby ({count})"
+      }
+    },
+    {
+      "id": "target.title",
+      "text": "Choose what to use — Extended inspection label: Choose what to use",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
         }
       ]
     },

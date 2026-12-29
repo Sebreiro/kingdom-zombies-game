@@ -140,8 +140,48 @@ function buildingRows(rows){const taken=new Set(rows.map(x=>x.id));
  for(const id of BUILDINGS_REWORDED){const row=rows.find(x=>x.id===id);need(row,'TEXT_BUILDINGS_REWORDED',id);row.sources.push(BUILDINGS_SOURCE);}}
 // Phase 9: the texts of saves, run settings, loading, joining and notices. A text, or an object with the text and its own singular for a count of one.
 const PERSISTENCE_SOURCE={file:'.planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md',path:'Copywriting Contract'};
-const PERSISTENCE_TYPES={reason:'text',save:'text',day:'integer'};
+const PERSISTENCE_TYPES={run:'text',save:'text',release:'text',hostRelease:'text',address:'text',status:'text',outcome:'text',expected:'text',value:'text',file:'text',field:'text',name:'text',reason:'text',
+ day:'integer',count:'integer',version:'integer',hostVersion:'integer',minimum:'nonnegative-number',maximum:'nonnegative-number',current:'nonnegative-number',step:'nonnegative-number'};
+// Some limits of the files are negative, and the reader refuses a negative number. So the reasons take their limits as text.
+const PERSISTENCE_REASON_TYPES={...PERSISTENCE_TYPES,minimum:'text',maximum:'text',step:'text'};
 const PERSISTENCE_COPY={
+ 'menu.main.title':'KingdomZombies','menu.main.profile':'Local profile','menu.main.name':'Display name','menu.main.new-profile':'New profile','menu.main.new-solo':'New solo run',
+ 'menu.main.new-hosted':'New hosted run','menu.main.load':'Load game','menu.main.join':'Join LAN','menu.main.settings':'Settings','menu.main.quit':'Quit',
+ 'menu.recovery.text':'"{run}" did not end normally. Its last save is from day {day}.','menu.recovery.load':'Load last save','menu.recovery.dismiss':'Dismiss',
+ 'menu.settings.title':'Settings','menu.settings.note':'These settings belong to the profile "{name}".',
+ 'run-settings.title.new-solo':'New solo run','run-settings.title.new-hosted':'New hosted run','run-settings.title.load-solo':'Load solo','run-settings.title.load-hosted':'Load hosted',
+ 'run-settings.name':'Run name','run-settings.name.default':'{name}\'s camp','run-settings.hosted':'Players on your LAN see this name after Start.','run-settings.group.start':'First attack',
+ 'run-settings.group.day':'Day and night','run-settings.group.zombies':'Zombie numbers','run-settings.start-night':'Zombie start night','run-settings.day-length':'Day length',
+ 'run-settings.night-length':'Night length','run-settings.stage-days':'Days between stages','run-settings.night-waves':'Night waves','run-settings.retaliation-waves':'Retaliation waves',
+ 'run-settings.unit.minutes':'min','run-settings.unit.days':'days','run-settings.unit.percent':'%','run-settings.range':'{minimum} to {maximum}',
+ 'run-settings.changed':'Changed, default {value}','run-settings.decrease':'−','run-settings.increase':'+','run-settings.decrease-name':'Decrease: {name}',
+ 'run-settings.increase-name':'Increase: {name}','run-settings.reset':'Reset to defaults','run-settings.start':'Start','run-settings.starting':'Starting…','run-settings.back':'Back',
+ 'run-settings.error.network':'The session could not start. Check your network, then press Start again.','run-settings.error.start':'The world could not be opened. Press Start to try again.',
+ 'run-settings.help.title':'About this value','run-settings.help.name':'The name of the run in your saves. In a hosted run it is also the session name.',
+ 'run-settings.help.start-night':'The first night with a zombie wave. No wave comes on the nights before it.',
+ 'run-settings.help.day-length':'How long daylight lasts. A longer day gives more time to work before night.','run-settings.help.night-length':'How long each night lasts.',
+ 'run-settings.help.steps':'Change it in steps of {step} minutes.','run-settings.help.stage-days':'After this many days the waves grow to the next stage.',
+ 'run-settings.help.night-waves':'The size of the waves that come at night.','run-settings.help.retaliation-waves':'The size of the waves that come after a portal is destroyed.',
+ 'run-settings.help.counts':'Zombies per portal, by stage: {value}','run-settings.locked.title':'Saved values',
+ 'run-settings.locked.note':'These values were set when the run started. They cannot be changed.','run-settings.locked.save':'You are loading: {save}',
+ 'config.error.title':'The run cannot start','config.error.saved-title':'This save cannot start','config.error.input-title':'Check this value','config.error.file':'File',
+ 'config.error.field':'Field','config.error.value':'Value','config.error.reason':'Reason','config.error.no-value':'missing',
+ 'config.error.files-note':'Correct the file, then press Start again.','config.reason.whole-range':'Must be a whole number from {minimum} to {maximum}.',
+ 'config.reason.range':'Must be a number from {minimum} to {maximum}.','config.reason.step':'Must be a multiple of {step}.','config.reason.empty':'A value is needed.',
+ 'config.reason.number':'Must be a number.','config.reason.name-empty':'Enter a run name.','config.reason.name-long':'Use at most 40 characters.',
+ 'config.reason.scaled':'A wave would have {value} zombies. The most is {maximum}.','config.reason.missing-file':'The file is missing.','config.reason.empty-file':'The file is empty.',
+ 'config.reason.format':'The file cannot be read.','config.reason.relation':'Does not fit the value of {field}.','config.reason.unknown':'This name is not known.',
+ 'config.reason.other':'This value is not allowed.',
+ 'load.title':'Load game','load.runs':'Runs','load.saves':'Saves of "{run}"','load.empty':'No saved runs','load.empty-note':'A run appears here after its first save.',
+ 'load.reading':'Reading saves…','load.unreadable':'Your saves cannot be read: {reason}',
+ 'load.run.facts':{text:'Day {day} · {count} saves · {value}',one:'Day {day} · {count} save · {value}'},
+ 'load.run.facts-unknown':{text:'Day unknown · {count} saves · {value}',one:'Day unknown · {count} save · {value}'},'load.run.unknown':'Unknown run',
+ 'load.row.facts':'{run} · {outcome} · {status}','load.solo':'Load solo','load.hosted':'Load hosted','load.delete-save':'Delete save','load.delete-run':'Delete run','load.back':'Back',
+ 'load.status.ok':'Compatible','load.status.damaged':'Damaged','load.status.incompatible':'Incompatible',
+ 'load.reason.release':'This save is from release {release}. This game cannot load it.','load.reason.damaged':'This save is damaged: {reason}','load.failed':'{save} was not loaded: {reason}',
+ 'load.delete-save.title':'Delete this save?','load.delete-save.text':'{save} of "{run}" is deleted for good.','load.delete-run.title':'Delete this run?',
+ 'load.delete-run.text':{text:'"{run}" and its {count} saves are deleted for good.',one:'"{run}" and its {count} save are deleted for good.'},'load.delete.keep':'Keep',
+ 'load.delete.failed':'Not deleted: {reason}',
  'save.label.autosave':'Autosave · Day {day}','save.label.manual':'Manual save · Day {day}','save.label.manual-night':'Manual save · Day {day} night',
  'save.label.exit':'Exit save · Day {day}','save.label.exit-night':'Exit save · Day {day} night','save.label.unknown':'Damaged save','save.outcome.progress':'In progress',
  'save.outcome.victory':'Victory','save.outcome.unknown':'Result unknown','save.action':'Save game','save.busy':'Saving in progress. Try again in a moment.','save.done':'Saved',
@@ -151,9 +191,38 @@ const PERSISTENCE_COPY={
  'save.reason.changed':'The content of the file is wrong.','save.reason.unknown-content':'It needs content that this game does not have.','save.reason.gone':'The file no longer exists.',
  'save.reason.delete':'The file is in use or protected.','exit.saving.title':'Saving the run…','exit.saving.note':'The game goes on until the save is done.',
  'exit.failed.title':'The run was not saved','exit.failed.last':'Last good save: {save}','exit.failed.none':'This run has no save.','exit.leave-unsaved':'Leave without saving',
+ 'menu.run.address':'Address for manual join: {address}','menu.leave.solo.title':'Leave this run?','menu.leave.solo.note':'The run is saved first.',
+ 'menu.leave.host.title':'End this session?','menu.leave.host.note':'The run is saved first. Then the session ends for every player.','menu.leave.guest.title':'Leave this session?',
+ 'menu.leave.guest.note':'The others keep playing. Your survivor returns to camp work with its belongings.',
+ 'menu.leave.waiting.note':'The host does not answer right now. Your part in the session ends.','menu.leave.solo.confirm':'Save and leave','menu.leave.host.confirm':'Save and end session',
+ 'menu.leave.guest.confirm':'Leave the session','menu.quit.title':'Quit the game?','menu.quit.confirm-save':'Save and quit','menu.quit.confirm':'Quit game',
+ 'menu.sound.note':'The volumes belong to the profile "{name}".',
+ 'lan.players':'{current}/{maximum} players','lan.progress':'In progress','lan.state.open':'Can join','lan.state.full':'Full','lan.state.ended':'The camp has fallen',
+ 'lan.state.protocol':'Incompatible: host has network version {hostVersion}','lan.state.release':'Incompatible: host has release {hostRelease}',
+ 'lan.state.content':'Incompatible: other game content','lan.address.empty':'Enter a host address first.','lan.address.invalid':'This is not a valid address. Example: 192.168.1.20',
+ 'join.title':'Joining','join.connecting':'Connecting','join.receiving':'Receiving the world','join.ready':'Ready',
+ 'join.wait':{text:'This can take up to {count} seconds.',one:'This can take up to {count} second.'},'join.cancel':'Cancel','join.refused.full':'This session is full.',
+ 'join.refused.protocol':'The host has network version {hostVersion}, you have {version}. Use the same game build as the host.',
+ 'join.refused.release':'The host has game release {hostRelease}, you have {release}. Use the same game build as the host.',
+ 'join.refused.content':'The host has different game content. Use the same game build as the host.',
+ 'join.refused.connected':'This profile is still connected to the session. Try again in a few seconds, or choose another profile.',
+ 'join.refused.ended':'The camp has fallen. Only the host can start a new run.',
+ 'join.timeout':{text:'The host did not answer within {count} seconds. Check the address and try again.',one:'The host did not answer within {count} second. Check the address and try again.'},
+ 'join.closed':'This attempt has ended. Join again.','join.gone':'This session is no longer available. Refresh the list or enter a host address.',
+ 'join.network':'The LAN connection is not available. Check your network and try again.','join.host-lost':'The connection to the host was lost.',
+ 'join.host-ended':'The host ended the session.',
+ 'notice.joined':'{name} joined','notice.left':'{name} left','notice.lost':'{name} lost connection','notice.host-silent':'The host does not answer. Waiting…',
+ 'entry.back':'You are back as {name}.','entry.control':'You now control {name}.','entry.control-dead':'You now control {name}. Your old survivor is dead.',
+ 'entry.control-taken':'You now control {name}. Another player has your old survivor.','entry.spectate':'No free survivor. You are spectating.',
+ 'spectator.waiting':'Waiting for a survivor','spectator.waiting-note':'You get the next free survivor.',
+ 'target.title':'Choose what to use','target.camp':'Main building','target.nearby':'People and items nearby ({count})',
+ 'target.hint':{text:'{count} things in reach (E).',one:'{count} thing in reach (E).'},
+ 'config.error.line':'{file}, {field}: {reason}','config.reason.fixed':'Must be {expected}.','config.reason.entries':'The entries of this list do not fit.',
+ 'config.reason.twice':'This name is used twice.','config.reason.text':'Must be a text of 1 to 128 characters.','config.reason.retired':'This field is not used any more. Remove it.',
+ 'config.reason.large-file':'The file is too large. The most is {maximum} bytes.'
 };
 function persistenceRows(rows,copy=PERSISTENCE_COPY){const taken=new Set(rows.map(x=>x.id));
- for(const entry of Object.entries(copy)){need(!taken.has(entry[0]),'TEXT_PERSISTENCE_ID',entry[0]);const row=countedRow(entry,PERSISTENCE_SOURCE,PERSISTENCE_TYPES);
+ for(const entry of Object.entries(copy)){need(!taken.has(entry[0]),'TEXT_PERSISTENCE_ID',entry[0]);const row=countedRow(entry,PERSISTENCE_SOURCE,entry[0].startsWith('config.reason.')?PERSISTENCE_REASON_TYPES:PERSISTENCE_TYPES);
   need(Object.values(row.placeholders).every(x=>READER_KINDS.has(x)),'TEXT_PERSISTENCE_PLACEHOLDER',entry[0]);rows.push(row);}}
 const CAMP_COPY={
  'camp.tab.stash':'Stash','camp.tab.people':'People','camp.tab.food':'Food sales','camp.tab.main':'Main building','camp.close':'Close camp','camp.site.close':'Close site',
@@ -242,7 +311,7 @@ const CAMPAIGN_COPY={
  'campaign.victory.guest-note':'Only the host can continue. You can keep playing.',
  'campaign.defeat.title':'The camp has fallen','campaign.defeat.day':'Day {day}','campaign.defeat.main':'The main building was destroyed.',
  'campaign.defeat.survivors':'No living survivors are left.','campaign.defeat.earlier-victory':'Victory on day {day} stays recorded.',
- 'campaign.defeat.next':'Start a new run or return to the main menu.','campaign.defeat.host-note':'Both choices end this session for every player.',
+ 'campaign.defeat.next':'Load a save, start a new run or return to the main menu.','campaign.defeat.host-note':'Each choice ends this session for every player.',
  'campaign.defeat.guest-note':'Only the host can start a new run.','campaign.defeat.host-left':'The camp fell on day {day}. The host ended the session.'
 };
 const CAMPAIGN_SOURCE={file:'.planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md',path:'Copywriting Contract'};
@@ -256,7 +325,7 @@ const TYPES={price:'integer',money:'integer',proceeds:'integer',limit:'integer',
  ordinal:'integer',day:'integer',player:'player-id',item:'item-id',cost:'nonnegative-number',target:'content-id',count:'integer',completed:'integer',version:'integer',id:'content-id',path:'resource-path',file:'resource-path',field:'json-pointer',value:'display-value',reason:'text',action:'text',binding:'current-binding',warning:'text'};
 function placeholders(text){return [...new Set([...text.matchAll(/\{([a-zA-Z][a-zA-Z0-9]*)\}/g)].map(x=>x[1]))].sort();}
 // Counted texts that are the same for one and for many. Every other text with {count} has its own singular.
-const SAME_FOR_ONE=new Set(['campaign.rally.counts']);
+const SAME_FOR_ONE=new Set(['campaign.rally.counts','target.nearby']);
 // One row of a table whose counted texts carry their own singular. `types` gives the kind of each placeholder.
 function countedRow([id,entry],source,types){const {text,one}=typeof entry==='string'?{text:entry,one:entry}:entry,names=placeholders(text),counted=names.includes('count');
  need(equal(placeholders(one),names)&&(counted||one===text),'TEXT_PLACEHOLDERS',id);
@@ -293,7 +362,7 @@ function campaignRowControls(){const controls=[],id='campaign.rally.out',{text,o
  for(const [name,entry,reason]of [['plain-counted-text',[id,text],/TEXT_SINGULAR/],['singular-like-the-plural',[id,{text,one:text}],/TEXT_SINGULAR/],['singular-without-the-count',[id,{text,one:one.replace('{count}','1')}],/TEXT_PLACEHOLDERS/],['singular-of-an-uncounted-text',['campaign.other',{text:'Squad',one:'One squad'}],/TEXT_PLACEHOLDERS/],['needless-exception',['campaign.rally.counts',{text,one}],/TEXT_SINGULAR/]]){assert.throws(()=>campaignRow(entry),reason);controls.push({id:name,rejected:true});}
  campaignRow([id,{text,one}]);return controls;}
 function persistenceRowControls(){const controls=[],taken=[{id:'save.retry'}];
- for(const [name,copy,reason]of [['taken-key',{'save.retry':'Retry'},/TEXT_PERSISTENCE_ID/],['unknown-placeholder',{'save.other':'Kept in {folder}'},/TEXT_PERSISTENCE_PLACEHOLDER/]]){assert.throws(()=>persistenceRows([...taken],copy),reason);controls.push({id:'persistence-'+name,rejected:true});}
+ for(const [name,copy,reason]of [['taken-key',{'save.retry':'Retry'},/TEXT_PERSISTENCE_ID/],['unknown-placeholder',{'save.other':'Kept in {folder}'},/TEXT_PERSISTENCE_PLACEHOLDER/],['counted-text-without-a-singular',{'load.other':'{count} saves'},/TEXT_SINGULAR/]]){assert.throws(()=>persistenceRows([...taken],copy),reason);controls.push({id:'persistence-'+name,rejected:true});}
  const rows=[...taken];persistenceRows(rows,{'save.other':'Not saved: {reason}'});need(rows.length===2,'TEXT_PERSISTENCE_CONTROL');return controls;}
 function documentationControls(en,expanded,pack){const controls=[],index=document(ROOT,c.INDEX),changed=structuredClone(index),original=docs({index});
  changed.version+=1;if(changed.model==='completed-shards-v1')changed.files.find(x=>x.id===changed.outputs[0].file).sha256='0'.repeat(64);else changed.outputs[0].sha256='0'.repeat(64);need(docs({index:changed})===original,'TEXT_PUBLICATION_INSTANCE_CYCLE');
