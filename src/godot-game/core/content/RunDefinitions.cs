@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Text.Json;
 using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Campaign.Definitions;
@@ -11,6 +10,7 @@ using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.World;
+using static KingdomZombies.Core.Content.DefinitionReader;
 using static KingdomZombies.Core.Content.JsonFields;
 
 namespace KingdomZombies.Core.Content;
@@ -119,37 +119,6 @@ internal sealed class RunDefinitions
                         heaviest: survivors.Locomotion.Load.MaximumCost), session: SessionSettings.Read(read: read));
     }
 
-    /// <summary>
-    /// Reads one file and checks its size, its encoding, its depth, its names, its ID and its version, before the
-    /// function reads the fields.
-    /// </summary>
-    internal static T Read<T>(string path, string id, Func<string, int, byte[]?> read, Func<JsonElement, T> parse)
-    {
-        try
-        {
-            byte[]? bytes = read(arg1: path, arg2: MaximumDocumentBytes);
-            if (bytes is null || bytes.Length == 0 || bytes.Length > MaximumDocumentBytes)
-            {
-                throw Invalid(field: "bytes");
-            }
-
-            _ = _utf8.GetCharCount(bytes: bytes);
-            using var document = JsonDocument.Parse(utf8Json: bytes,
-                    options: new JsonDocumentOptions { MaxDepth = 16 });
-            JsonElement root = document.RootElement;
-            CheckUniqueProperties(value: root);
-            Require(condition: StringComparer.Ordinal.Equals(x: Text(parent: root, field: "id"), y: id)
-                    && Integer(parent: root, field: "version", minimum: 1, maximum: 1) == 1, field: "header");
-            return parse(arg: root);
-        }
-        catch (Exception error) when (error is JsonException or InvalidDataException or IOException
-                or DecoderFallbackException or UnauthorizedAccessException or InvalidOperationException)
-        {
-            throw new InvalidDataException(message: "RUN_DEFINITION_INVALID " + path + ": " + error.Message,
-                    innerException: error);
-        }
-    }
-
     /// <summary>Reads one file of the set that is built into the game.</summary>
     internal static byte[]? ReadEmbedded(string path, int limit)
     {
@@ -182,8 +151,6 @@ internal sealed class RunDefinitions
     private const string ZombieProgressionPath = "content/config/zombie-progression.json";
     private static readonly Lazy<RunDefinitions> _embedded = new(valueFactory: () => Load(read: ReadEmbedded));
     private static readonly ImmutableArray<string> _outfit = ["IT-11", "IT-12", "IT-17"];
-    private static readonly UTF8Encoding _utf8 = new(encoderShouldEmitUTF8Identifier: false,
-            throwOnInvalidBytes: true);
 
     /// <summary>Reads the sites, structures, towers and buildings, and joins the rules of the camp.</summary>
     private static RunCampDefinitions ReadCamp(Func<string, int, byte[]?> read, OpeningSettings opening,
@@ -226,26 +193,6 @@ internal sealed class RunDefinitions
                         progression: progression, arrow: combat.Arrow));
         return new RunCampaignDefinitions(progression: progression, zombies: zombies, loot: loot,
                 portals: portals, assault: assault);
-    }
-
-    private static void CheckUniqueProperties(JsonElement value)
-    {
-        if (value.ValueKind is JsonValueKind.Object)
-        {
-            var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
-            foreach (JsonProperty property in value.EnumerateObject())
-            {
-                Require(condition: seen.Add(item: property.Name), field: property.Name);
-                CheckUniqueProperties(value: property.Value);
-            }
-        }
-        else if (value.ValueKind is JsonValueKind.Array)
-        {
-            foreach (JsonElement child in value.EnumerateArray())
-            {
-                CheckUniqueProperties(value: child);
-            }
-        }
     }
 
     private static SurvivorSettings ReadSurvivors(JsonElement root)

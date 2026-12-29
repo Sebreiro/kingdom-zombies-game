@@ -54,8 +54,13 @@ internal static class JsonFields
 
     internal static JsonElement Field(JsonElement parent, string field)
     {
-        return parent.ValueKind is JsonValueKind.Object && parent.TryGetProperty(propertyName: field,
-                value: out JsonElement value) ? value : throw Invalid(field: field);
+        if (parent.ValueKind is not JsonValueKind.Object)
+        {
+            throw FieldFault.At(message: field, value: parent, cause: FaultCause.Entries);
+        }
+
+        return parent.TryGetProperty(propertyName: field, value: out JsonElement value) ? value
+                : throw FieldFault.Missing(message: field, parent: parent, member: field, cause: FaultCause.Empty);
     }
 
     internal static bool Flag(JsonElement parent, string field)
@@ -93,15 +98,27 @@ internal static class JsonFields
 
     internal static int ReadInteger(JsonElement value, string field, int minimum, int maximum)
     {
-        return value.ValueKind is JsonValueKind.Number && value.TryGetInt32(value: out int number)
-                && number >= minimum && number <= maximum ? number : throw Invalid(field: field);
+        if (value.ValueKind is not JsonValueKind.Number)
+        {
+            throw FieldFault.At(message: field, value: value, cause: FaultCause.Number);
+        }
+
+        return value.TryGetInt32(value: out int number) && number >= minimum && number <= maximum ? number
+                : throw FieldFault.At(message: field, value: value, cause: FaultCause.Whole(minimum: minimum,
+                        maximum: maximum));
     }
 
     internal static decimal Number(JsonElement parent, string field, decimal minimum, decimal maximum)
     {
         JsonElement value = Field(parent: parent, field: field);
-        return value.ValueKind is JsonValueKind.Number && value.TryGetDecimal(value: out decimal number)
-                && number >= minimum && number <= maximum ? number : throw Invalid(field: field);
+        if (value.ValueKind is not JsonValueKind.Number)
+        {
+            throw FieldFault.At(message: field, value: value, cause: FaultCause.Number);
+        }
+
+        return value.TryGetDecimal(value: out decimal number) && number >= minimum && number <= maximum ? number
+                : throw FieldFault.At(message: field, value: value, cause: FaultCause.Between(minimum: minimum,
+                        maximum: maximum));
     }
 
     internal static void Require(bool condition, string field)

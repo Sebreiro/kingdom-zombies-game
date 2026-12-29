@@ -42,7 +42,7 @@ public sealed record SessionSettings
 
     internal static SessionSettings Read(Func<string, int, byte[]?> read)
     {
-        return RunDefinitions.Read(path: RunDocuments.SessionPath, id: "DT-16", read: read, parse: ReadRoot);
+        return DefinitionReader.Read(path: RunDocuments.SessionPath, id: "DT-16", read: read, parse: ReadRoot);
     }
 
     private static SessionSettings ReadRoot(JsonElement root)
