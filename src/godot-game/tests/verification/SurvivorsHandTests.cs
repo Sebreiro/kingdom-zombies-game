@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -36,7 +37,7 @@ public sealed class SurvivorsHandTests
         RunSurvivor first = SurvivorsMeleeTests.Survivor(session: session);
         (first.Stamina, first.StrikeAt, first.AttackAvailableAt, first.Strikes, first.StrikeHand).ShouldBe(
                 expected: (93, 0, 900, 1, CombatHand.Right));
-        first.RightStrike.ShouldBe(expected: new HandStrike(at: 0, readyAt: 900, turn: 1));
+        first.RightStrike.ShouldBe(expected: new HandStrike(at: 0, readyAt: 900, turn: 1, item: club.Id));
         first.LeftStrike.ShouldBeNull();
         session.Inventory.Find(itemId: club.Id)?.Condition.ShouldBe(expected: 149);
         session.Inventory.Find(itemId: knife.Id).ShouldBeSameAs(expected: knife);
@@ -47,8 +48,8 @@ public sealed class SurvivorsHandTests
         RunSurvivor second = SurvivorsMeleeTests.Survivor(session: session);
         (second.Stamina, second.StrikeAt, second.AttackAvailableAt, second.Strikes, second.StrikeHand).ShouldBe(
                 expected: (rested - 4, 100, 600, 2, CombatHand.Left));
-        second.LeftStrike.ShouldBe(expected: new HandStrike(at: 100, readyAt: 600, turn: 1));
-        second.RightStrike.ShouldBe(expected: new HandStrike(at: 0, readyAt: 900, turn: 1));
+        second.LeftStrike.ShouldBe(expected: new HandStrike(at: 100, readyAt: 600, turn: 1, item: knife.Id));
+        second.RightStrike.ShouldBe(expected: new HandStrike(at: 0, readyAt: 900, turn: 1, item: club.Id));
         session.Inventory.Find(itemId: knife.Id)?.Condition.ShouldBe(expected: 119);
         session.Inventory.Find(itemId: club.Id)?.Condition.ShouldBe(expected: 149);
         SurvivorsMeleeTests.Survivor(session: session, id: "enemy").Health.ShouldBe(expected: 72);
@@ -80,9 +81,9 @@ public sealed class SurvivorsHandTests
         fists.Step(elapsedMilliseconds: 200);
         Attack(session: fists, hand: CombatHand.Right, sequence: 2).Hits.Single().Raw.ShouldBe(expected: 8);
         SurvivorsMeleeTests.Survivor(session: fists).LeftStrike.ShouldBe(expected: new HandStrike(at: 0,
-                readyAt: 700, turn: 1));
+                readyAt: 700, turn: 1, item: null));
         SurvivorsMeleeTests.Survivor(session: fists).RightStrike.ShouldBe(expected: new HandStrike(at: 200,
-                readyAt: 900, turn: 1));
+                readyAt: 900, turn: 1, item: null));
         FoundationSession busy = SurvivorsMeleeTests.Start();
         SurvivorsMeleeTests.Enemy(session: busy, id: "enemy", x: -7500);
         _ = SurvivorsMeleeTests.Equip(session: busy, id: "IT-02", slot: "left-hand", quantity: 3);
@@ -138,6 +139,58 @@ public sealed class SurvivorsHandTests
     }
 
     /// <summary>
+    /// A weapon keeps the interval of its last strike when it changes the hand: the other hand cannot strike with it
+    /// earlier, so one weapon that goes to and fro never beats its interval. The hand that struck keeps its own
+    /// interval too, and a hand with another weapon is not held back. A bow that changes the hand waits the same way.
+    /// </summary>
+    [Fact]
+    public void Weapon_MovedToTheOtherHand_KeepsItsInterval()
+    {
+        FoundationSession session = SurvivorsMeleeTests.Start();
+        InventoryItem club = SurvivorsMeleeTests.Equip(session: session, id: "IT-04", slot: "right-hand");
+        Status(session: session, hand: CombatHand.Right, sequence: 1).ShouldBe(expected: CombatStatus.Accepted);
+        session.Step(elapsedMilliseconds: 100);
+        Hands(session: session, left: club.Id, right: null);
+        Status(session: session, hand: CombatHand.Left, sequence: 2).ShouldBe(expected: CombatStatus.Cooldown,
+                customMessage: "the club struck at 0 and is ready at 900");
+        Status(session: session, hand: CombatHand.Right, sequence: 3).ShouldBe(expected: CombatStatus.Cooldown,
+                customMessage: "the right hand is empty now and keeps its own interval");
+        Hands(session: session, left: null, right: club.Id);
+        InventoryItem knife = SurvivorsMeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
+        Status(session: session, hand: CombatHand.Left, sequence: 4).ShouldBe(expected: CombatStatus.Accepted,
+                customMessage: "the knife did not strike yet");
+        session.Step(elapsedMilliseconds: 800);
+        Status(session: session, hand: CombatHand.Right, sequence: 5).ShouldBe(expected: CombatStatus.Accepted);
+        Hands(session: session, left: club.Id, right: knife.Id);
+        Status(session: session, hand: CombatHand.Left, sequence: 6).ShouldBe(expected: CombatStatus.Cooldown,
+                customMessage: "the left hand is ready since 600, but the club struck at 900");
+        Status(session: session, hand: CombatHand.Right, sequence: 7).ShouldBe(expected: CombatStatus.Cooldown,
+                customMessage: "the knife is ready since 600, but the right hand struck at 900");
+        session.Step(elapsedMilliseconds: 899);
+        Status(session: session, hand: CombatHand.Left, sequence: 8).ShouldBe(expected: CombatStatus.Cooldown);
+        session.Step(elapsedMilliseconds: 1);
+        Status(session: session, hand: CombatHand.Left, sequence: 9).ShouldBe(expected: CombatStatus.Accepted);
+        Status(session: session, hand: CombatHand.Right, sequence: 10).ShouldBe(expected: CombatStatus.Accepted);
+        var aim = new CombatAim(x: 10000, y: SurvivorsMeleeTests.LevelAim);
+        FoundationSession archer = SurvivorsMeleeTests.Start();
+        InventoryItem bow = SurvivorsMeleeTests.Equip(session: archer, id: "IT-07", slot: "left-hand");
+        InventoryItem arrows = SurvivorsMeleeTests.Equip(session: archer, id: "IT-02", slot: "right-hand",
+                quantity: 3);
+        Draw(session: archer, sequence: 1, aim: aim);
+        archer.Step(elapsedMilliseconds: BowShots.FullDraw);
+        Status(session: archer, hand: CombatHand.Left, sequence: 2, aim: aim).ShouldBe(
+                expected: CombatStatus.Accepted);
+        Hands(session: archer, left: arrows.Id, right: bow.Id);
+        Status(session: archer, hand: CombatHand.Right, sequence: 3, aim: aim).ShouldBe(
+                expected: CombatStatus.Cooldown, customMessage: "the bow shot at 1600 and is ready at 2800");
+        archer.Step(elapsedMilliseconds: 1200);
+        Draw(session: archer, sequence: 4, aim: aim);
+        archer.Step(elapsedMilliseconds: BowShots.FullDraw);
+        Status(session: archer, hand: CombatHand.Right, sequence: 5, aim: aim).ShouldBe(
+                expected: CombatStatus.Accepted);
+    }
+
+    /// <summary>
     /// An attack without a hand is the attack of the whole body, as before: both weapons strike, the stamina is the
     /// sum, the interval is the longer one, and no hand is named. A survivor without a player attacks the same way.
     /// </summary>
@@ -177,16 +230,17 @@ public sealed class SurvivorsHandTests
         {
             FoundationSession session = SurvivorsMeleeTests.Start();
             SurvivorsMeleeTests.Enemy(session: session, id: "enemy", x: -7500);
-            _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
-            _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-04", slot: "right-hand");
+            InventoryItem knife = SurvivorsMeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
+            InventoryItem club = SurvivorsMeleeTests.Equip(session: session, id: "IT-04", slot: "right-hand");
             Status(session: session, hand: CombatHand.Right, sequence: 1).ShouldBe(expected: CombatStatus.Accepted);
             session.Step(elapsedMilliseconds: gap);
             Attack(session: session, hand: CombatHand.Left, sequence: 2).Hits.Single().Raw.ShouldBe(expected: 10);
             RunSurvivor survivor = SurvivorsMeleeTests.Survivor(session: session);
             (survivor.StrikeHand, survivor.StrikeAt, survivor.AttackAvailableAt, survivor.Strikes).ShouldBe(
                     expected: (hand, start, ready, 2), customMessage: $"{gap}");
-            survivor.LeftStrike.ShouldBe(expected: new HandStrike(at: gap, readyAt: gap + 500, turn: 1));
-            survivor.RightStrike.ShouldBe(expected: new HandStrike(at: 0, readyAt: 900, turn: 1));
+            survivor.LeftStrike.ShouldBe(expected: new HandStrike(at: gap, readyAt: gap + 500, turn: 1,
+                    item: knife.Id));
+            survivor.RightStrike.ShouldBe(expected: new HandStrike(at: 0, readyAt: 900, turn: 1, item: club.Id));
             EquipmentProjectionSubject seen = Seen(session: session);
             (seen.StrikeHand, seen.StrikeAt, seen.StrikeUntil, seen.Strike, seen.StrikeTurn).ShouldBe(expected: (
                     hand is CombatHand.Both ? "both" : "left", (double)start, (double)ready, 2, 1));
@@ -261,7 +315,7 @@ public sealed class SurvivorsHandTests
     {
         FoundationSession session = SurvivorsMeleeTests.Start();
         SurvivorsMeleeTests.Enemy(session: session, id: "enemy", x: -7500);
-        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
+        InventoryItem knife = SurvivorsMeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
         FoundationSnapshot before = session.Snapshot;
         long sequence = 0;
         foreach (object invalid in new object[] { new { AimX = 0, AimY = 0, Hand = "both" },
@@ -283,7 +337,7 @@ public sealed class SurvivorsHandTests
                 request: new { AimX = (double?)null, AimY = (double?)null, Hand = "left" })
                 .ShouldBe(expected: "Accepted");
         SurvivorsMeleeTests.Survivor(session: session).LeftStrike.ShouldBe(expected: new HandStrike(at: 100,
-                readyAt: 600, turn: 1));
+                readyAt: 600, turn: 1, item: knife.Id));
         session.Step(elapsedMilliseconds: 700);
         foreach (object whole in new object[] { new { AimX = -7500, AimY = 0, Hand = (string?)null },
             new { AimX = -7500, AimY = 0 } })
@@ -336,6 +390,51 @@ public sealed class SurvivorsHandTests
         rest.ShouldNotContain(expected: "\"StrikeHand\":\"");
         Should.Throw<System.IO.InvalidDataException>(actual: () => Read(world: rest.Replace(oldValue: Hidden,
                 newValue: Shown, comparisonType: System.StringComparison.Ordinal)));
+    }
+
+    /// <summary>
+    /// The status of a player tells when each hand struck and when it is ready again, and whether the hand takes part
+    /// in an attack of the whole body. The client takes a time only when it can be true: a number that is not below
+    /// zero and not beyond every number, or nothing. The part of a hand is yes or no and nothing else.
+    /// </summary>
+    [Theory]
+    [InlineData("LeftAt", "0", true)]
+    [InlineData("LeftAt", "null", true)]
+    [InlineData("LeftAt", "-1", false)]
+    [InlineData("LeftAt", "\"0\"", false)]
+    [InlineData("LeftReady", "700.5", true)]
+    [InlineData("LeftReady", "-0.001", false)]
+    [InlineData("LeftReady", "true", false)]
+    [InlineData("RightAt", "12", true)]
+    [InlineData("RightAt", "-12", false)]
+    [InlineData("RightAt", "{}", false)]
+    [InlineData("RightReady", "900", true)]
+    [InlineData("RightReady", "1e30", false)]
+    [InlineData("RightReady", "\"900\"", false)]
+    [InlineData("RightReady", "[900]", false)]
+    [InlineData("LeftAttack", "false", true)]
+    [InlineData("LeftAttack", "1", false)]
+    [InlineData("LeftAttack", "null", false)]
+    [InlineData("RightAttack", "true", true)]
+    [InlineData("RightAttack", "\"true\"", false)]
+    public void Status_ForgedHandInterval_IsAcceptedOnlyWhenItCanBeTrue(string field, string value, bool valid)
+    {
+        ProtocolScope.ValidScopeBody(frame: StatusFrame(field: field, value: value)).ShouldBe(expected: valid);
+    }
+
+    /// <summary>A status without a field of the hands, as an older host sends it, does not have its shape.</summary>
+    [Theory]
+    [InlineData("LeftAt")]
+    [InlineData("LeftReady")]
+    [InlineData("RightAt")]
+    [InlineData("RightReady")]
+    [InlineData("LeftAttack")]
+    [InlineData("RightAttack")]
+    public void Status_WithoutAFieldOfTheHands_IsRefusedByItsShape(string field)
+    {
+        FoundationRunFrame frame = StatusFrame(field: field, value: null);
+        Should.Throw<System.IO.InvalidDataException>(actual: () => ProtocolScope.ValidScopeBody(frame: frame))
+                .Message.ShouldBe(expected: "WIRE_SHAPE");
     }
 
     /// <summary>
@@ -437,6 +536,71 @@ public sealed class SurvivorsHandTests
     {
         session.Postures.Draw(controller: SurvivorsMeleeTests.Control(), sequence: sequence, drawn: true, aim: aim)
                 .ShouldBe(expected: CombatStatus.Accepted);
+    }
+
+    /// <summary>
+    /// Gets the status frame that the host sends to the player after a strike of the left fist, with another JSON
+    /// value in one field of its HUD, or without that field. The true status passes the check of the wire.
+    /// </summary>
+    private static FoundationRunFrame StatusFrame(string field, string? value)
+    {
+        FoundationSession session = SurvivorsMeleeTests.Start();
+        Status(session: session, hand: CombatHand.Left, sequence: 1).ShouldBe(expected: CombatStatus.Accepted);
+        (_, long generation, _, JsonElement header, _) = (session.ReadRunViews(identity:
+                (session.Snapshot.SessionId, "local", "host"))
+                ?? throw new System.InvalidOperationException(message: "CURRENT_RUN_VIEW")).views.Single(
+                        predicate: view => view.scope is "status");
+        JsonElement shown = header.GetProperty(propertyName: "Hud");
+        (shown.GetProperty(propertyName: "LeftAt").GetDecimal(), shown.GetProperty(propertyName: "LeftReady")
+                .GetDecimal(), shown.GetProperty(propertyName: "RightAt").ValueKind, shown.GetProperty(
+                        propertyName: "AttackAt").ValueKind).ShouldBe(expected: (0, 700, JsonValueKind.Null,
+                                JsonValueKind.Null));
+        var frame = new FoundationRunFrame
+        {
+            Scope = "status",
+            Epoch = generation,
+            View = 1,
+            Parts = 1,
+            Body = header,
+            Rows = [],
+        };
+        ProtocolScope.ValidScopeBody(frame: frame).ShouldBeTrue();
+        JsonObject body = JsonNode.Parse(json: header.GetRawText()).ShouldNotBeNull().AsObject();
+        JsonObject hud = body["Hud"].ShouldNotBeNull().AsObject();
+        if (value is null)
+        {
+            hud.Remove(propertyName: field).ShouldBeTrue();
+        }
+        else
+        {
+            hud[field] = JsonNode.Parse(json: value);
+        }
+
+        return frame with { Body = JsonSerializer.SerializeToElement(value: body) };
+    }
+
+    /// <summary>
+    /// Puts the given items into the left and the right hand of the survivor at once, as moves in the inventory do. A
+    /// hand without an item keeps what it has.
+    /// </summary>
+    private static void Hands(FoundationSession session, long? left, long? right)
+    {
+        session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: [.. inventory.Items.Select(
+                selector: item => Held(item: item, left: left, right: right))])).ShouldBeTrue();
+    }
+
+    private static InventoryItem Held(InventoryItem item, long? left, long? right)
+    {
+        if (item.Id != left && item.Id != right)
+        {
+            return item;
+        }
+
+        return item with
+        {
+            Location = new Equipment(survivorId: SurvivorsMeleeTests.Owner,
+                    slot: item.Id == left ? "left-hand" : "right-hand"),
+        };
     }
 
     private static EquipmentProjectionSubject Seen(FoundationSession session)

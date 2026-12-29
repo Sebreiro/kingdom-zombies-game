@@ -222,7 +222,7 @@ internal static class RunCombat
             return (CombatStatus.InvalidAim, null);
         }
 
-        if (RunHands.Cooling(attacker: attacker, hand: hand, now: current.ElapsedMilliseconds))
+        if (RunHands.Cooling(attacker: attacker, hand: hand, now: current.ElapsedMilliseconds, held: bow.Id))
         {
             return (CombatStatus.Cooldown, null);
         }
@@ -245,7 +245,8 @@ internal static class RunCombat
         }
 
         RunSurvivor? paid = Pay(current: current, attacker: attacker, cost: rule.Stamina,
-                interval: rule.Interval, aim: drawn.HasValue ? aim : RunProjectiles.Sight(arrow: arrow), hand: hand);
+                interval: rule.Interval, aim: drawn.HasValue ? aim : RunProjectiles.Sight(arrow: arrow), hand: hand,
+                item: bow.Id);
         if (paid is null)
         {
             return (CombatStatus.InsufficientStamina, null);
@@ -267,13 +268,14 @@ internal static class RunCombat
     private static (CombatStatus status, ImmutableArray<Strike> strikes, RunSurvivor? paid) PayStrikes(
             RunPublication current, RunSurvivor attacker, ImmutableHashSet<long> goods, CombatHand? hand)
     {
-        if (RunHands.Cooling(attacker: attacker, hand: hand, now: current.ElapsedMilliseconds))
+        InventoryItem? left = current.Inventory.Equipped(survivorId: attacker.Id, slot: "left-hand");
+        InventoryItem? right = current.Inventory.Equipped(survivorId: attacker.Id, slot: "right-hand");
+        if (RunHands.Cooling(attacker: attacker, hand: hand, now: current.ElapsedMilliseconds,
+                held: (hand is CombatHand.Left ? left : right)?.Id))
         {
             return (CombatStatus.Cooldown, [], null);
         }
 
-        InventoryItem? left = current.Inventory.Equipped(survivorId: attacker.Id, slot: "left-hand");
-        InventoryItem? right = current.Inventory.Equipped(survivorId: attacker.Id, slot: "right-hand");
         ImmutableArray<Strike> strikes = Strikes(definitions: current.Definitions.Combat, profile: ActorProfile.Of(
                 definitions: current.Definitions, survivor: attacker), goods: goods, hands: hand switch
                 {
@@ -289,27 +291,32 @@ internal static class RunCombat
 
         RunSurvivor? paid = Pay(current: current, attacker: attacker,
                 cost: strikes.Sum(selector: strike => strike.Rule.Stamina),
-                interval: strikes.Max(selector: strike => strike.Rule.Interval), hand: hand);
+                interval: strikes.Max(selector: strike => strike.Rule.Interval), hand: hand,
+                item: hand is null ? null : strikes[0].Item?.Id);
         return (paid is null ? CombatStatus.InsufficientStamina : CombatStatus.Accepted, strikes, paid);
     }
 
-    private static RunSurvivor? Pay(RunPublication current,
-            RunSurvivor attacker, decimal cost, decimal interval, CombatAim? aim = null, CombatHand? hand = null)
+    /// <summary>
+    /// Takes the stamina of an attack and starts its interval; null when the attacker has too little stamina. The
+    /// item is the weapon of an attack of one hand.
+    /// </summary>
+    private static RunSurvivor? Pay(RunPublication current, RunSurvivor attacker, decimal cost, decimal interval,
+            CombatAim? aim = null, CombatHand? hand = null, long? item = null)
     {
         LocomotionBurden load = RunLocomotion.Load(inventory: current.Inventory, definitions: current.Definitions,
                 survivorId: attacker.Id);
         RunSurvivor? paid = RunVitals.Spend(survivor: attacker, amount: cost * load.ActionCost,
                 now: current.ElapsedMilliseconds);
-        return paid is null ? null : RunHands.Struck(before: attacker, hand: hand, paid: RunPosture.WithBag(
-                survivor: paid, open: false, now: current.ElapsedMilliseconds) with
-        {
-            Draw = null,
-            AttackAvailableAt = current.ElapsedMilliseconds + interval,
-            StrikeAt = current.ElapsedMilliseconds,
-            StrikeAim = aim,
-            StruckId = null,
-            Strikes = aim is null ? unchecked(attacker.Strikes + 1) : attacker.Strikes,
-        });
+        return paid is null ? null : RunHands.Struck(before: attacker, hand: hand, item: item,
+                paid: RunPosture.WithBag(survivor: paid, open: false, now: current.ElapsedMilliseconds) with
+                {
+                    Draw = null,
+                    AttackAvailableAt = current.ElapsedMilliseconds + interval,
+                    StrikeAt = current.ElapsedMilliseconds,
+                    StrikeAim = aim,
+                    StruckId = null,
+                    Strikes = aim is null ? unchecked(attacker.Strikes + 1) : attacker.Strikes,
+                });
     }
 
     /// <summary>Lists the strikes of both hands of a survivor that holds nothing as its cargo.</summary>

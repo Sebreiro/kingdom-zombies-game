@@ -67,7 +67,11 @@ internal sealed class HudPaneActions
         }
     }
 
-    internal void UpdateActions(HudState state, string? note, bool browsing)
+    /// <summary>
+    /// Shows the hands, the arrows, the food and the notice. The tiles of the refused hands get the warning colour,
+    /// see <see cref="HudState.RefusedHands"/>.
+    /// </summary>
+    internal void UpdateActions(HudState state, string? note, (bool left, bool right) refused, bool browsing)
     {
         _gateway.RequireThread();
         DrawTile(tile: _left, item: state.Left, shade: state.LeftShade,
@@ -82,10 +86,8 @@ internal sealed class HudPaneActions
         }
 
         _owner.SetText(label: _actionNotice, value: note ?? "");
-        bool attackBlocked = note is not null && !note.StartsWith(value: "Food", comparisonType:
-                StringComparison.Ordinal);
-        _owner.Emphasize(label: _left?.Value, active: attackBlocked && state.LeftAttack);
-        _owner.Emphasize(label: _right?.Value, active: attackBlocked && state.RightAttack);
+        _owner.Emphasize(label: _left?.Value, active: refused.left);
+        _owner.Emphasize(label: _right?.Value, active: refused.right);
         if (_openButton is not null)
         {
             if (browsing && _openButton.HasFocus())

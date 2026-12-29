@@ -210,6 +210,27 @@ internal sealed class FoundationHudState
         return Ammo == 0 && (left ? Right?.Definition : Left?.Definition) is "IT-07";
     }
 
+    /// <summary>
+    /// Gets which hand tiles the notice of a refused attack marks. The attack of one hand marks the tile of that hand
+    /// alone, whatever it holds. An attack of the whole body and a draw of the bow name no hand: they mark the hands
+    /// that take part in an attack of the whole body, which is the hand with the bow for an archer. A notice about
+    /// food, or no notice, marks no hand.
+    /// </summary>
+    internal (bool left, bool right) RefusedHands(string? kind, string? hand)
+    {
+        if (kind is not "attack")
+        {
+            return (false, false);
+        }
+
+        return hand switch
+        {
+            "left" => (true, false),
+            "right" => (false, true),
+            _ => (LeftAttack, RightAttack),
+        };
+    }
+
     internal static string? BlockedNotice(string kind, string status)
     {
         return (kind, status) switch

@@ -161,6 +161,7 @@ internal sealed class FoundationInventoryGrid
     }
 
     private const int Pitch = InventoryScreenFrames.Pitch;
+    private const string DetailsName = "FocusedItemDetails";
 
     private static readonly Color _brokenIcon = new(r: 0.5f, g: 0.5f, b: 0.5f);
 
@@ -183,6 +184,7 @@ internal sealed class FoundationInventoryGrid
         button.FocusEntered += () => ShowFocusDetails(button: button);
         button.FocusExited += () => ClearFocusDetails(button: button);
         button.MouseEntered += () => ClearFocusDetails(button: button);
+        button.TreeExiting += () => DropFocusDetails(button: button);
         AddIcon(button: button, texture: _art.Icon(item: item), region: icon, turned: turned,
                 broken: item.MaximumCondition > 0 && item.Condition <= 0);
     }
@@ -217,7 +219,24 @@ internal sealed class FoundationInventoryGrid
     }
 
     /// <summary>
-    /// Shows the details of a focused item beside it. The mouse shows the same details as a tooltip.
+    /// Lets the details go when their item leaves the scene. A control gives up the focus only after this, while its
+    /// parents remove their children, and the layer would refuse to remove the details then. So the details are only
+    /// freed here: they leave the layer at the end of the frame, or together with it.
+    /// </summary>
+    private void DropFocusDetails(Button button)
+    {
+        _gateway.RequireThread();
+        if (ReferenceEquals(objA: _focusedItem, objB: button))
+        {
+            _focusedDetails?.QueueFree();
+            _focusedDetails = null;
+            _focusedItem = null;
+        }
+    }
+
+    /// <summary>
+    /// Shows the details of a focused item beside it. The mouse shows the same details as a tooltip. Details that
+    /// were let go in this frame and still wait for their end leave the layer first, so the new ones get the name.
     /// </summary>
     private void ShowFocusDetails(Button button)
     {
@@ -234,13 +253,18 @@ internal sealed class FoundationInventoryGrid
                 slot: (button as InventoryPaneItemButton)?.Slot ?? "");
         var panel = new Panel
         {
-            Name = "FocusedItemDetails",
+            Name = DetailsName,
             Size = content.Size + box.GetMinimumSize(),
             MouseFilter = Control.MouseFilterEnum.Ignore,
             ZIndex = InventoryLayers.FocusDetails,
         };
         panel.AddThemeStyleboxOverride(name: "panel", stylebox: box);
         content.Position = box.GetOffset();
+        if (layer.GetNodeOrNull(path: DetailsName) is { } leaving)
+        {
+            layer.RemoveChild(node: leaving);
+        }
+
         layer.AddChild(node: panel);
         panel.AddChild(node: content);
         _focusedItem = button;
