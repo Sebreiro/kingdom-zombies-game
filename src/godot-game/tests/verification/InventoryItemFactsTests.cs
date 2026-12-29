@@ -13,9 +13,9 @@ namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Checks the text that an item shows under the pointer (specification 17.9): the damage and the stamina cost of a
-/// weapon, the armor of a protective piece and the health and the stamina of a food are the numbers that the host
-/// plays with, and a broken item keeps them. The wear of an item is its "Durability", and a container tells how many
-/// items it holds.
+/// weapon, the armor of a protective piece, the stamina cost of a shield and the health and the stamina of a food are
+/// the numbers that the host plays with, and a broken item keeps them. The wear of an item is its "Durability", and a
+/// container tells how many items it holds.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed class InventoryItemFactsTests
@@ -23,7 +23,7 @@ public sealed class InventoryItemFactsTests
     /// <summary>
     /// Every weapon shows the damage and the stamina cost of the host, every armor piece its share of the host and
     /// every food what the host gives for it. The bow, the only weapon without a reach, costs its stamina per shot,
-    /// every other weapon per strike. No other of the 30 items shows a number line.
+    /// every other weapon per strike, and the shield per block. No other of the 31 items shows a number line.
     /// </summary>
     [Fact]
     public void Lines_EveryItem_AreTheNumbersOfTheHost()
@@ -46,6 +46,10 @@ public sealed class InventoryItemFactsTests
             {
                 expected = [FormattableString.Invariant(formattable: $"Armor {armor.Reduction * 100:0.###}%")];
             }
+            else if (host.Combat.ShieldByItem.TryGetValue(key: id, value: out ShieldDefinition? shield))
+            {
+                expected = [FormattableString.Invariant(formattable: $"Stamina {shield.Stamina:0.###} per block")];
+            }
             else if (host.Food.TryGetValue(key: id, value: out FoodNutrition? food))
             {
                 expected =
@@ -58,11 +62,13 @@ public sealed class InventoryItemFactsTests
             facts.Lines(definition: id).ToArray().ShouldBe(expected: expected, customMessage: id);
         }
 
-        host.Items.Count.ShouldBe(expected: 30);
+        host.Items.Count.ShouldBe(expected: 31);
         host.Items.Keys.Count(predicate: id => facts.Lines(definition: id).IsEmpty).ShouldBe(expected: 16);
     }
 
-    /// <summary>The numbers of the approved balance: seven weapons, three armor pieces and four foods.</summary>
+    /// <summary>
+    /// The numbers of the approved balance: seven weapons, three armor pieces, a shield and four foods.
+    /// </summary>
     [Theory]
     [InlineData("IT-03", "Damage 10", "Stamina 4 per strike")]
     [InlineData("IT-04", "Damage 18", "Stamina 7 per strike")]
@@ -74,6 +80,7 @@ public sealed class InventoryItemFactsTests
     [InlineData("IT-18", "Armor 10%")]
     [InlineData("IT-19", "Armor 20%")]
     [InlineData("IT-20", "Armor 40%")]
+    [InlineData("IT-31", "Stamina 5 per block")]
     [InlineData("IT-08", "Health +8", "Stamina +15")]
     [InlineData("IT-09", "Health +15", "Stamina +25")]
     [InlineData("IT-10", "Health +30", "Stamina +40")]
@@ -148,9 +155,9 @@ public sealed class InventoryItemFactsTests
     }
 
     /// <summary>
-    /// A number has no zeros at its end. An item that several tables name shows its lines in the order of the
-    /// details: damage, stamina cost, armor, and then what it gives as a food. An attack with a projectile is a
-    /// shot. The rows of the fists and the spit name no item and give no line.
+    /// A number has no zeros at its end. An item that several tables name shows its lines in the order of the details:
+    /// damage, stamina cost, armor, the cost of a block, and then what it gives as a food. An attack with a projectile
+    /// is a shot. The rows of the fists and the spit name no item and give no line.
     /// </summary>
     [Fact]
     public void Lines_MadeUpDocument_ShowExactNumbers()
@@ -161,12 +168,13 @@ public sealed class InventoryItemFactsTests
                 {"itemRef":"e","damage":4,"staminaCost":0,"projectile":"arrow"},
                 {"itemRef":null,"damage":4,"staminaCost":6,"projectile":"spit"}],
                 "armor":[{"itemRef":"a","reductionFraction":0.125},{"itemRef":"b","reductionFraction":1},
-                {"itemRef":"c","reductionFraction":0.20},{"itemRef":"d","reductionFraction":0}]}
+                {"itemRef":"c","reductionFraction":0.20},{"itemRef":"d","reductionFraction":0}],
+                "shields":[{"itemRef":"a","staminaCost":4.50}]}
                 """, food: """
                 {"food":[{"itemRef":"a","health":1.50,"stamina":0},{"itemRef":"f","health":0,"stamina":12.250}]}
                 """);
         facts.Lines(definition: "a").ShouldBe(expected: ["Damage 7.5", "Stamina 2.5 per strike", "Armor 12.5%",
-            "Health +1.5", "Stamina +0"]);
+            "Stamina 4.5 per block", "Health +1.5", "Stamina +0"]);
         facts.Lines(definition: "b").ShouldBe(expected: ["Armor 100%"]);
         facts.Lines(definition: "c").ShouldBe(expected: ["Armor 20%"]);
         facts.Lines(definition: "d").ShouldBe(expected: ["Armor 0%"]);
@@ -184,6 +192,8 @@ public sealed class InventoryItemFactsTests
     [InlineData("{\"attacks\":{},\"armor\":[]}", NoFood, "attacks")]
     [InlineData("{\"attacks\":[]}", NoFood, "armor")]
     [InlineData("{\"attacks\":[],\"armor\":7}", NoFood, "armor")]
+    [InlineData("{\"attacks\":[],\"armor\":[]}", NoFood, "shields")]
+    [InlineData("{\"attacks\":[],\"armor\":[],\"shields\":{}}", NoFood, "shields")]
     [InlineData(NoCombat, "[]", "food")]
     [InlineData(NoCombat, "null", "food")]
     [InlineData(NoCombat, "{}", "food")]
@@ -195,8 +205,8 @@ public sealed class InventoryItemFactsTests
 
     /// <summary>
     /// A wrong row is refused by the name of its table and its number, counted from 0, for each number that the
-    /// details read: the damage and the stamina cost of an attack, the share of an armor piece, the health and the
-    /// stamina of a food.
+    /// details read: the damage and the stamina cost of an attack, the share of an armor piece, the stamina cost of
+    /// a shield, the health and the stamina of a food.
     /// </summary>
     [Theory]
     [InlineData("7")]
@@ -215,6 +225,7 @@ public sealed class InventoryItemFactsTests
             ("attacks", "damage", "\"staminaCost\":1,\"projectile\":null"),
             ("attacks", "staminaCost", "\"damage\":1,\"projectile\":null"),
             ("armor", "reductionFraction", ""),
+            ("shields", "staminaCost", ""),
             ("food", "health", "\"stamina\":1"),
             ("food", "stamina", "\"health\":1"),
         ];
@@ -223,8 +234,8 @@ public sealed class InventoryItemFactsTests
             string rows = "[" + string.Join(separator: ",", values: new[] { "{\"itemRef\":\"a\",\"NUMBER\":1}", row }
                     .Select(selector: text => With(row: text.Replace(oldValue: "NUMBER", newValue: number,
                             comparisonType: StringComparison.Ordinal), others: others))) + "]";
-            string combat = table is "attacks" ? "{\"attacks\":" + rows + ",\"armor\":[]}"
-                    : table is "armor" ? "{\"attacks\":[],\"armor\":" + rows + "}" : NoCombat;
+            string combat = NoCombat.Replace(oldValue: "\"" + table + "\":[]", newValue: "\"" + table + "\":" + rows,
+                    comparisonType: StringComparison.Ordinal);
             string food = table is "food" ? "{\"food\":" + rows + "}" : NoFood;
             Refused(combat: combat, food: food).ShouldBe(expected: "INVENTORY_FACTS " + table + " 1",
                     customMessage: table + " " + number);
@@ -244,22 +255,23 @@ public sealed class InventoryItemFactsTests
     public void Read_AttackWithoutProjectileRule_IsRefused(string projectile)
     {
         Refused(combat: "{\"attacks\":[{\"itemRef\":\"a\",\"damage\":1,\"staminaCost\":1" + projectile
-                + "}],\"armor\":[]}", food: NoFood).ShouldBe(expected: "INVENTORY_FACTS attacks 0");
+                + "}],\"armor\":[],\"shields\":[]}", food: NoFood).ShouldBe(expected: "INVENTORY_FACTS attacks 0");
     }
 
     /// <summary>A share that is too large to be shown in percent is refused, and the same damage is not.</summary>
     [Fact]
     public void Read_ShareTooLarge_IsRefused()
     {
-        Refused(combat: """{"attacks":[],"armor":[{"itemRef":"a","reductionFraction":7.9e28}]}""", food: NoFood)
+        Refused(combat: """{"attacks":[],"armor":[{"itemRef":"a","reductionFraction":7.9e28}],"shields":[]}""",
+                food: NoFood)
                 .ShouldBe(expected: "INVENTORY_FACTS armor 0");
         Read(combat: """
-                {"attacks":[{"itemRef":"a","damage":7.9e28,"staminaCost":1,"projectile":null}],"armor":[]}
+                {"attacks":[{"itemRef":"a","damage":7.9e28,"staminaCost":1,"projectile":null}],"armor":[],"shields":[]}
                 """, food: NoFood).Lines(definition: "a").ShouldBe(expected:
                         ["Damage 79000000000000000000000000000", "Stamina 1 per strike"]);
     }
 
-    private const string NoCombat = "{\"attacks\":[],\"armor\":[]}";
+    private const string NoCombat = "{\"attacks\":[],\"armor\":[],\"shields\":[]}";
     private const string NoFood = "{\"food\":[]}";
 
     private static InventoryItemFacts Packaged()

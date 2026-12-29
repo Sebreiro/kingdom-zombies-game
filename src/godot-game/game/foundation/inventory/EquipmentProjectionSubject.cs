@@ -84,6 +84,12 @@ internal sealed class EquipmentProjectionSubject
     /// </summary>
     internal int? StrikeTurn { get; init; }
 
+    /// <summary>Gets whether the character wants the shield of the left hand up. The rig checks the shield.</summary>
+    internal bool LeftShieldUp { get; init; }
+
+    /// <summary>Gets whether the character wants the shield of the right hand up. The rig checks the shield.</summary>
+    internal bool RightShieldUp { get; init; }
+
     /// <summary>Gets which player controls the character; none for everybody else and for a body.</summary>
     internal string? Binding { get; init; }
 
@@ -117,6 +123,8 @@ internal sealed class EquipmentProjectionSubject
             Strike = Strike,
             StrikeHand = StrikeHand,
             StrikeTurn = StrikeTurn,
+            LeftShieldUp = LeftShieldUp,
+            RightShieldUp = RightShieldUp,
             Survivor = Survivor,
             Stamina = Stamina,
         };

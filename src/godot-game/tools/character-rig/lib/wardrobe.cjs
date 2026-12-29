@@ -469,6 +469,54 @@ function headArt(painter, spec, J) {
 
 // Held things are drawn in their own frame: the origin is the grip and +x runs toward the tip. `angle` is how far
 // the thing's axis sits from the hand's direction (degrees, toward the palm side).
+// The round wooden shield, its middle at the grip: five planks that run across the hand, so they stand upright when the
+// hand points forward. The outer side has an iron rim, a band behind an iron boss, and rivets. The far hand shows the
+// inner side: two battens and the loop that the hand holds.
+const SHIELD = 40;
+function shield(painter, inner) {
+  const reach = SHIELD - 3;
+  const edges = [-reach, -22.5, -7.6, 7.4, 22.6, reach];
+  let svg = '';
+  for (const [index, tone] of [-0.05, 0.05, -0.02, 0.08, -0.07].entries()) {
+    const across = Array.from({length: 7}, (_, step) => edges[index] + (edges[index + 1] - edges[index]) * step / 6);
+    const half = across.map((x) => [x, Math.sqrt(Math.max(0, reach * reach - x * x))]);
+    svg += painter.shape([...half.map(([x, y]) => [x, -y]), ...[...half].reverse()],
+      palette(shade(CLOTH.wood.base, tone - (inner ? 0.14 : 0))), {sharp: true, width: 0.9});
+    const x = (edges[index] + edges[index + 1]) / 2;
+    const long = Math.sqrt(reach * reach - x * x) - 7;
+    svg += painter.line([[x - 2, -long], [x - 1, -long * 0.2], [x - 2.4, long * 0.6]], CLOTH.darkWood.base,
+      {width: 0.8, opacity: 0.55});
+    svg += painter.line([[x + 3, -long * 0.5], [x + 2, long * 0.3], [x + 3, long]], CLOTH.darkWood.base,
+      {width: 0.8, opacity: 0.45});
+  }
+  const iron = palette(shade(CLOTH.steel.base, -0.22));
+  const ring = Array.from({length: 49}, (_, step) => [Math.cos(step * Math.PI / 24), Math.sin(step * Math.PI / 24)]);
+  const round = (r) => ring.map(([x, y]) => [x * r, y * r]);
+  const band = (y, tones) => painter.shape([[-reach + 3, y - 3.4], [reach - 3, y - 3.4], [reach - 3, y + 3.4],
+    [-reach + 3, y + 3.4]], tones, {sharp: true, vertical: true, width: 0.8});
+  if (inner) {
+    svg += band(-17, CLOTH.darkWood) + band(17, CLOTH.darkWood);
+    svg += painter.line([[-3, -17], [4, 0], [-3, 17]], CLOTH.belt.line, {width: 6})
+      + painter.line([[-3, -17], [4, 0], [-3, 17]], CLOTH.belt.light, {width: 4});
+  } else {
+    svg += band(0, iron);
+  }
+  svg += painter.line(round(SHIELD - 2.4), iron.line, {width: 6.4}) + painter.line(round(SHIELD - 2.4), iron.base,
+    {width: 4.6});
+  svg += painter.line(ring.slice(24, 38).map(([x, y]) => [x * (SHIELD - 1.6), y * (SHIELD - 1.6)]), iron.light,
+    {width: 1.2, opacity: 0.8});
+  for (let step = 0; step < 8; step++) {
+    const angle = (step + 0.5) * Math.PI / 4;
+    svg += painter.circle((SHIELD - 2.4) * Math.cos(angle), (SHIELD - 2.4) * Math.sin(angle), 1.5, iron.light,
+      {stroke: iron.line, width: 0.6});
+  }
+  if (inner) return svg;
+  for (const x of [-26, 26]) svg += painter.circle(x, 0, 1.7, iron.light, {stroke: iron.line, width: 0.6});
+  return svg + painter.circle(0, 0, 13, iron.dark, {stroke: iron.line, width: 1.2})
+    + painter.circle(0, 0, 9.6, CLOTH.steel.base, {stroke: iron.line, width: 0.8})
+    + painter.circle(-2.4, -2.8, 4.6, CLOTH.steel.light) + painter.circle(-3.2, -3.8, 1.8, '#eef2f5');
+}
+
 function heldArt(painter) {
   const blade = palette('#b9c0c6');
   const items = {};
@@ -540,6 +588,9 @@ function heldArt(painter) {
   // They are painted last, so the art before them keeps its place.
   const spuds = [[1.5, 4.6, 6, 4.6, -0.3, 0], [9.5, 0.5, 5.4, 4.4, 0.5, -0.07], [4, -5.6, 5.6, 4, 0.15, 0.07]];
   items['IT-28'] = {svg: spuds.map((row) => potato(painter, ...row)).join(''), box: [-6, -11, 16, 11], angle: 80};
+  const edge = SHIELD + 2;
+  items['IT-31'] = {svg: shield(painter, false), box: [-edge, -edge, edge, edge], angle: 0};
+  items.shieldback = {svg: shield(painter, true), box: [-edge, -edge, edge, edge], angle: 0};
   return items;
 }
 

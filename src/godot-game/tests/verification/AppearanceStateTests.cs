@@ -153,16 +153,16 @@ public sealed class AppearanceStateTests
     }
 
     /// <summary>
-    /// A hand may hold the hammer, the axe and potatoes, because each has a held drawing. Wood and metal scraps have
-    /// none, so a definition that names them for a hand is refused.
+    /// A hand may hold the hammer, the axe, potatoes and a shield, because each has a held drawing. Wood and metal
+    /// scraps have none, so a definition that names them for a hand is refused.
     /// </summary>
     [Theory]
     [InlineData("left")]
     [InlineData("right")]
     public void Hands_NewItems_HoldOnlyThoseWithAHeldDrawing(string hand)
     {
-        AppearanceState subject = Handed(hand: hand, items: "\"IT-25\",\"IT-26\",\"IT-28\"");
-        foreach (string item in new[] { "IT-25", "IT-26", "IT-28" })
+        AppearanceState subject = Handed(hand: hand, items: "\"IT-25\",\"IT-26\",\"IT-28\",\"IT-31\"");
+        foreach (string item in new[] { "IT-25", "IT-26", "IT-28", "IT-31" })
         {
             using var held = JsonDocument.Parse(json: "{\"" + hand + "\":\"" + item + "\"}");
             subject.Restore(body: "CH-01", kind: "alive", equipment: held.RootElement, selected: true);

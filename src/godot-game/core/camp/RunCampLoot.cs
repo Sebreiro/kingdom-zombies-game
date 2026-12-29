@@ -75,8 +75,8 @@ internal static class RunCampLoot
 
     /// <summary>
     /// Gets the item's DT-07 hauling category from configuration, the first matching rule winning: broken gear at
-    /// Condition 0, money, ammunition, usable combat gear (a weapon or armor), food, containers (a storage item worn on
-    /// the belt or backpack slot or carried with no slot) and clothing otherwise.
+    /// Condition 0, money, ammunition, usable combat gear (a weapon, armor or a shield), food, containers (a storage
+    /// item worn on the belt or backpack slot or carried with no slot) and clothing otherwise.
     /// </summary>
     internal static string Category(RunDefinitions definitions, InventoryItem item)
     {
@@ -96,7 +96,8 @@ internal static class RunCampLoot
             return "ammunition";
         }
 
-        if (definitions.Combat.Weapons.ContainsKey(key: id) || definitions.Combat.ArmorByItem.ContainsKey(key: id))
+        if (definitions.Combat.Weapons.ContainsKey(key: id) || definitions.Combat.ArmorByItem.ContainsKey(key: id)
+                || definitions.Combat.ShieldByItem.ContainsKey(key: id))
         {
             return "usable-combat-gear";
         }

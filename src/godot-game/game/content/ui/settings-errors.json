@@ -65,7 +65,7 @@
           "state": "bound"
         },
         {
-          "action": "Attack",
+          "action": "Right hand",
           "current": "Mouse 4",
           "default": "Left mouse",
           "state": "bound"
@@ -98,7 +98,7 @@
           "state": "bound"
         },
         {
-          "action": "Attack",
+          "action": "Right hand",
           "current": "Mouse 4",
           "default": "Left mouse",
           "state": "bound"
@@ -176,7 +176,7 @@
           "state": "bound"
         },
         {
-          "action": "Attack",
+          "action": "Right hand",
           "current": "Left mouse",
           "default": "Left mouse",
           "state": "bound"
@@ -255,7 +255,7 @@
           "state": "bound"
         },
         {
-          "action": "Attack",
+          "action": "Right hand",
           "current": "Mouse 4",
           "default": "Left mouse",
           "state": "bound"
@@ -358,7 +358,7 @@
           "state": "bound"
         },
         {
-          "action": "Attack",
+          "action": "Right hand",
           "current": "Mouse 4",
           "default": "Left mouse",
           "state": "bound"
@@ -407,7 +407,7 @@
           "state": "bound"
         },
         {
-          "action": "Attack",
+          "action": "Right hand",
           "current": "Mouse 4",
           "default": "Left mouse",
           "state": "bound"
@@ -510,7 +510,7 @@
           "state": "bound"
         },
         {
-          "action": "Attack",
+          "action": "Right hand",
           "current": "Mouse 4",
           "default": "Left mouse",
           "state": "bound"
@@ -559,7 +559,7 @@
           "state": "bound"
         },
         {
-          "action": "Attack",
+          "action": "Right hand",
           "current": "Mouse 4",
           "default": "Left mouse",
           "state": "bound"

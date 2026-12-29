@@ -10835,11 +10835,11 @@
   "bindings": [
     {
       "file": "content/packs/corpses-wildlife.json",
-      "sha256": "d316f79bef7611a1d84b01f4d182bf8ba8bfcb0a45edd43e0b082d66fabfb71c"
+      "sha256": "04f5236ca95bf9a2c6ca70e7b6068d9c5f3c2ff2f7ecc52f658d46fd793ff856"
     },
     {
       "file": "content/packs/player-identities.json",
-      "sha256": "b7bca44094cb6ae3bf4f9a4c3e55b90c4539592bd3fa51a5c326ea909a68b0f0"
+      "sha256": "1fd3e5ba0afb4fabda4b46294dc1a7a09230161d04e4ae73f867921e318f746b"
     },
     {
       "file": "assets/characters/identity-wildlife.png",

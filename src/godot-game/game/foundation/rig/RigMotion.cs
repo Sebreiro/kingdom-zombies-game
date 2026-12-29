@@ -69,6 +69,7 @@ internal sealed class RigMotion
     private readonly RigBow _bow = new();
     private readonly RigFatigue _fatigue = new();
     private readonly RigMix _mix = new();
+    private readonly RigGuard _guard = new();
     private readonly List<RigBeat> _beats = [];
     private RigFrame? _last;
     private long _elapsed;
@@ -90,13 +91,15 @@ internal sealed class RigMotion
         _fatigue.Advance(stamina: subject.Stamina, hostile: subject.Hostile, delta: _last is null ? 60 : delta);
         RigAct? act = _hands.Choose(subject: subject, elapsed: elapsed, aim: aim, work: work);
         _mix.Advance(act: act, stands: stands, delta: delta, snap: _last is null);
+        (bool left, bool right) = RigGuard.Raised(subject: subject, act: act);
+        _guard.Advance(left: left, right: right, delta: delta, snap: _last is null);
         Dig(act: act, steady: steady);
         double flinch = Flinch(subject: subject, elapsed: elapsed);
         bool guard = Guards(subject: subject, elapsed: elapsed, bow: aim.Raised);
         Stand(stands: stands, guard: guard, delta: delta);
         _slump = Toward(current: _slump, goal: stands ? 0 : 1, step: delta * (stands ? StanceRate : StartRate));
         (string? fidget, double seek) = _calm.Fidget(elapsed: elapsed, calm: _legs.Loco is RigNames.Idle
-                && act is null && _mix.Upper <= 0 && !guard && !_fatigue.Spent && flinch <= 0);
+                && act is null && _mix.Upper <= 0 && !_guard.Shows && !guard && !_fatigue.Spent && flinch <= 0);
         bool bowRight = subject.Right.Item is "IT-07";
         return new RigFrame
         {
@@ -113,6 +116,8 @@ internal sealed class RigMotion
             UpperMix = _mix.Upper,
             FullMix = _mix.Full,
             BowDraw = aim.Draw,
+            GuardLeft = _guard.Left,
+            GuardRight = _guard.Right,
             Lean = _legs.Lean,
             Tired = _fatigue.Tired * _slump,
             Flinch = flinch,

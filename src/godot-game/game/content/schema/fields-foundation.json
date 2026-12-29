@@ -1,7 +1,7 @@
 {
   "id": "fields-foundation",
   "schemaVersion": 1,
-  "sourceSha256": "8d9bb58fb0e692ee38dc94df82b708e7dd230822f3b3984cdd0a912e89558d83",
+  "sourceSha256": "ca457443ad16acca3c52246dc7d3364b47a93c25b2d79d2b498ec7fe4983a814",
   "sourceStatus": "Proposed balance, not playtested; confirmed defaults retain their source status",
   "files": [
     {
@@ -275,6 +275,14 @@
                 "stackQuantity": 1,
                 "stacks": 5,
                 "condition": "not-applicable",
+                "contents": "empty"
+              },
+              {
+                "item": "IT-31",
+                "quantity": 5,
+                "stackQuantity": 1,
+                "stacks": 5,
+                "condition": "full",
                 "contents": "empty"
               }
             ],
@@ -985,11 +993,19 @@
               "stacks": 5,
               "condition": "not-applicable",
               "contents": "empty"
+            },
+            {
+              "item": "IT-31",
+              "quantity": 5,
+              "stackQuantity": 1,
+              "stacks": 5,
+              "condition": "full",
+              "contents": "empty"
             }
           ],
           "allowed": {
-            "minItems": 30,
-            "maxItems": 30
+            "minItems": 31,
+            "maxItems": 31
           },
           "dependencies": [
             "Source section 2.1"
@@ -4783,7 +4799,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4940,7 +4956,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5097,7 +5113,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5254,7 +5270,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5411,7 +5427,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5568,7 +5584,7 @@
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-31.json"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5668,6 +5684,163 @@
         {
           "id": "run.initialStash.29.contents",
           "path": "/initialStash/29/contents",
+          "type": "string",
+          "meaning": "Initial containers contain no cargo",
+          "unit": "state",
+          "default": "empty",
+          "allowed": {
+            "choices": [
+              "empty"
+            ]
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.30",
+          "path": "/initialStash/30",
+          "type": "object",
+          "meaning": "Initial shared supplies in legal stacks (ordinal entry 30)",
+          "unit": "stack-list",
+          "default": {
+            "item": "IT-31",
+            "quantity": 5,
+            "stackQuantity": 1,
+            "stacks": 5,
+            "condition": "full",
+            "contents": "empty"
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.30.item",
+          "path": "/initialStash/30/item",
+          "type": "string",
+          "meaning": "Exact item definition reference",
+          "unit": "item-reference",
+          "default": "IT-31",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-31.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "run.initialStash.30.quantity",
+          "path": "/initialStash/30/quantity",
+          "type": "number",
+          "meaning": "Total individual units of this supply",
+          "unit": "items",
+          "default": 5,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.30.stackQuantity",
+          "path": "/initialStash/30/stackQuantity",
+          "type": "number",
+          "meaning": "Individual units in each initial stack",
+          "unit": "items/stack",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.30.stacks",
+          "path": "/initialStash/30/stacks",
+          "type": "number",
+          "meaning": "Number of identical initial stacks",
+          "unit": "stacks",
+          "default": 5,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.30.condition",
+          "path": "/initialStash/30/condition",
+          "type": "string",
+          "meaning": "Initial condition policy; only durable items may be full",
+          "unit": "condition",
+          "default": "full",
+          "allowed": {
+            "choices": [
+              "full"
+            ]
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.30.contents",
+          "path": "/initialStash/30/contents",
           "type": "string",
           "meaning": "Initial containers contain no cargo",
           "unit": "state",
@@ -6716,7 +6889,9 @@
               ],
               "sprint": "Shift",
               "jump": "Space",
-              "attack": "MouseLeft",
+              "rightHand": "MouseLeft",
+              "leftHand": "MouseRight",
+              "cancelShot": "Q",
               "aim": "mouse-position",
               "interact": "E",
               "inventory": "I",
@@ -7874,7 +8049,9 @@
             ],
             "sprint": "Shift",
             "jump": "Space",
-            "attack": "MouseLeft",
+            "rightHand": "MouseLeft",
+            "leftHand": "MouseRight",
+            "cancelShot": "Q",
             "aim": "mouse-position",
             "interact": "E",
             "inventory": "I",
@@ -8087,15 +8264,59 @@
           "referenceKind": "none"
         },
         {
-          "id": "survivors.controls.attack",
-          "path": "/controls/attack",
+          "id": "survivors.controls.rightHand",
+          "path": "/controls/rightHand",
           "type": "string",
-          "meaning": "Manual attack/fire binding",
+          "meaning": "Binding of the right hand: strike, bow or shield",
           "unit": "binding",
           "default": "MouseLeft",
           "allowed": {
             "choices": [
               "MouseLeft"
+            ]
+          },
+          "dependencies": [
+            "Source section 13.2"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "### 13.2 Proposed default controls"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "survivors.controls.leftHand",
+          "path": "/controls/leftHand",
+          "type": "string",
+          "meaning": "Binding of the left hand: strike, bow or shield",
+          "unit": "binding",
+          "default": "MouseRight",
+          "allowed": {
+            "choices": [
+              "MouseRight"
+            ]
+          },
+          "dependencies": [
+            "Source section 13.2"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "### 13.2 Proposed default controls"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "survivors.controls.cancelShot",
+          "path": "/controls/cancelShot",
+          "type": "string",
+          "meaning": "Binding that lets a drawn bow down without a shot",
+          "unit": "binding",
+          "default": "Q",
+          "allowed": {
+            "choices": [
+              "Q"
             ]
           },
           "dependencies": [

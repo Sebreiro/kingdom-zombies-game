@@ -861,7 +861,7 @@
     },
     {
       "id": "status.condition",
-      "label": "Condition",
+      "label": "Durability",
       "glyph": 5
     },
     {
@@ -1041,7 +1041,7 @@
     }
   ],
   "bindingScope": "Source-backed current foundation/inspection keys; remapping fixtures do not claim a delivered gameplay remapping system.",
-  "conditionPolicy": "One exact item canonical icon at every condition; numeric current / maximum and separate Broken glyph at zero; no condition display for null maximum.",
+  "conditionPolicy": "One exact item canonical icon at every durability; numeric current / maximum and separate Broken glyph at zero; no durability display for null maximum.",
   "selection": {
     "steady": true,
     "outlinePixels": 1,

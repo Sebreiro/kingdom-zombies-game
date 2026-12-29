@@ -21,7 +21,7 @@ internal static class HostileRows
     internal static ImmutableArray<string> Archetypes { get; } =
             ["shambler", "runner", "brute", "armored", "spitter", "archer", "bloater"];
 
-    /// <summary>The pairs of drawn slot and item in the order of their letters, A to Z and then a to l.</summary>
+    /// <summary>The pairs of drawn slot and item in the order of their letters, A to Z and then a to n.</summary>
     internal static ImmutableArray<(string slot, string item)> Letters { get; } =
     [
         ("headwear", "IT-14"), ("headwear", "IT-18"), ("face", "IT-15"), ("torso", "IT-11"), ("torso", "IT-13"),
@@ -33,6 +33,7 @@ internal static class HostileRows
         ("right", "IT-07"), ("right", "IT-08"), ("right", "IT-09"), ("right", "IT-10"),
         ("left", "IT-25"), ("left", "IT-26"), ("left", "IT-28"),
         ("right", "IT-25"), ("right", "IT-26"), ("right", "IT-28"), ("cloak", "IT-30"),
+        ("left", "IT-31"), ("right", "IT-31"),
     ];
 
     internal static bool IsCollection(string name)
