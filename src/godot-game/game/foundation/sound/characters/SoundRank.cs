@@ -4,7 +4,7 @@ namespace KingdomZombies.Foundation.Sound.Characters;
 
 /// <summary>
 /// Which sounds matter when there are more than the game may play at once: damage and shots before attacks, attacks
-/// before steps, steps before cloth and before the work of the camp, and each of them near the listener before far
+/// before steps, steps before cloth, blood and the work of the camp, and each of them near the listener before far
 /// away. The alarm bell comes before everything.
 /// </summary>
 internal static class SoundRank
@@ -28,8 +28,8 @@ internal static class SoundRank
     internal const double AlarmReach = 32;
 
     /// <summary>
-    /// Gets the importance of a cue from 0 (cloth, and the work of the camp, which repeats all day) to 4 (damage), and
-    /// above all of them the alarm bell.
+    /// Gets the importance of a cue from 0 (cloth, blood, and the work of the camp, which repeats all day) to 4
+    /// (damage), and above all of them the alarm bell.
     /// </summary>
     internal static int Of(string cue)
     {
@@ -40,13 +40,16 @@ internal static class SoundRank
             {
                 "zombie.claw" or "zombie.hurt" or "zombie.death" or "zombie.burst" => 4,
                 "zombie.attack" => 3,
+                "zombie.rise" => 2,
                 _ => 1,
             },
             "spit" => cue is "spit.hit" ? 4 : 3,
             "arrow" => cue is "arrow.pass" ? 2 : 4,
             "bow" => cue is "bow.draw" or "bow.letdown" ? 2 : 4,
-            "swing" or "effort" => 3,
-            "cloth" or "gear" => 0,
+            "kick" => cue is "kick.hit" ? 4 : 3,
+            "effort" => cue is "effort.rise" ? 2 : 3,
+            "swing" or "heavy" or "fall" => 3,
+            "cloth" or "gear" or "blood" => 0,
             "camp" => Alarm,
             "saw" or "workshop" or "forage" => 0,
             _ => 1,
@@ -62,7 +65,7 @@ internal static class SoundRank
         return Family(cue: cue) switch
         {
             "cloth" or "gear" or "breath" or "pocket" or "eat" => 0.35,
-            "bag" or "hand" or "equip" or "turn" or "forage" => 0.5,
+            "bag" or "hand" or "equip" or "turn" or "forage" or "blood" => 0.5,
             "step" or "saw" or "workshop" => 0.7,
             "camp" => AlarmReach,
             _ => 1,
@@ -70,14 +73,14 @@ internal static class SoundRank
     }
 
     /// <summary>
-    /// Gets how many instances of a cue may sound at once: four at most (section 13.4). The work of the camp gets two,
-    /// so that several buildings or foragers never add up to a wall of noise.
+    /// Gets how many instances of a cue may sound at once: four at most (section 13.4). The work of the camp and
+    /// the blood get two, so that several buildings, foragers or wounds never add up to a wall of noise.
     /// </summary>
     internal static int Overlap(string cue)
     {
         return Family(cue: cue) switch
         {
-            "cloth" or "gear" or "breath" or "saw" or "workshop" or "forage" => 2,
+            "cloth" or "gear" or "breath" or "saw" or "workshop" or "forage" or "blood" => 2,
             _ => cue is "zombie.moan" ? 3 : MaximumOverlap,
         };
     }

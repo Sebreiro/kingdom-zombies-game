@@ -132,6 +132,23 @@ const hurt = (rng) => puffed(
   rng, {seconds: rng.range(0.24, 0.38), pitch: rng.range(128, 165), voice: rng.range(0.9, 1.25), hard: 0.3, dark: 1300},
 );
 
+// Getting up: the breath is held and pressed out while the legs lift, "hhnf", and let go at the end.
+function heaveUp(rng) {
+  const seconds = rng.range(0.36, 0.48);
+  const envelope = (time) => curve([[0, 0], [0.05, 0.45], [seconds * 0.5, 1], [seconds * 0.7, 0.75], [seconds, 0]], time)
+    * smooth(time / 0.03) * smooth((seconds - time) / (seconds * 0.4));
+  const push = air(rng, seconds, envelope, SHAPES.nose, SHAPES.huh, {size: 1.05, open: 0.22, flutter: 0.35, dark: 2200});
+  const pitch = rng.range(100, 122);
+  const strain = growl(rng, seconds, {
+    pitch: (time) => pitch * (1 + 0.12 * smooth(time / (seconds * 0.5)) - 0.2 * smooth((time - seconds * 0.5) / (seconds * 0.5))),
+    envelope: (time) => envelope(time) * smooth((seconds * 0.8 - time) / (seconds * 0.3)), from: SHAPES.ooh, to: SHAPES.huh,
+    size: 1.05, breathy: 0.7, rough: {jitter: 0.05, shimmer: 0.3, sub: 0.2},
+  });
+  return outdoors(rng, blend(seconds + 0.02, [
+    [push], [strain, 0, 0.3], [cloth(rng, seconds, arc(seconds, 0.45), {bright: 0.8}), 0, 0.14],
+  ]), 0.04);
+}
+
 // The last breath: a broken push of air that fades into a rattle.
 function lastBreath(rng) {
   const seconds = rng.range(1.3, 1.6);
@@ -158,6 +175,25 @@ function fall(rng) {
   place(target, cloth(rng, 0.6, (time) => Math.max(arc(0.35, 0.5)(time), 0.7 * arc(0.3, 0.3)(time - 0.28)), {heavy: 0.2}), 0, 0.35);
   place(target, slide(rng, 'ground', 0.28, (time) => curve([[0, 0], [0.05, 1], [0.28, 0]], time)), hits[1][0] + 0.03, 0.22);
   place(target, jingle(rng, 0.3, 4), hits[1][0], 0.09);
+  return outdoors(rng, target, 0.06);
+}
+
+// A living body thrown down: the back and hip land almost at once, an arm or a heel follows, and everything on the belt
+// and in the pack knocks together. Shorter than the fall of the dead, which sinks to its knees first.
+function thrown(rng) {
+  const target = silence(0.62);
+  const hits = [[0.012, 0.4], [rng.range(0.05, 0.07), 1], [rng.range(0.16, 0.21), 0.38]];
+  for (const [at, weight] of hits) {
+    const mass = level(shape(lowPass(pink(rng, 0.3), 380 + 180 * (1 - weight), RATE), strike(0.005, 0.034 * weight + 0.012)), 1);
+    place(target, mass, at, 0.75 * weight);
+    place(target, level(thump(126, 68, 0.034, 0.005), 1), at, 0.5 * weight);
+    place(target, CONTACT.ground(rng, 1, 0.4), at + 0.003, 0.4 * weight);
+  }
+  const back = hits[1][0];
+  place(target, cloth(rng, 0.3, arc(0.3, 0.3), {heavy: 0.15}), 0, 0.3);
+  place(target, jingle(rng, 0.2, 6), back + 0.004, 0.17);
+  const straps = jerks(rng, 0.2, () => rng.range(60, 85), {jitter: 0.4});
+  place(target, level(ring(straps, [[430, 0.006, 1], [760, 0.005, 0.7], [1320, 0.004, 0.4]], 0.25), 1), back + 0.01, 0.13);
   return outdoors(rng, target, 0.06);
 }
 
@@ -197,12 +233,20 @@ const cues = [
     use: 'Forced breath with a strike or a heavy lift', make: effort,
   },
   {id: 'effort.jump', count: 4, loudness: -21, gain: 0.5, pitch: 0.05, spread: 0.2, use: 'Forced breath at a jump', make: leap},
+  {
+    id: 'effort.rise', count: 5, loudness: -22, gain: 0.55, pitch: 0.05, spread: 0.2,
+    use: 'A survivor pushes up from the ground', make: heaveUp,
+  },
   {id: 'hurt', count: 6, loudness: -16, gain: 0.8, pitch: 0.05, spread: 0.12, use: 'A survivor is hit', make: hurt},
   {
     id: 'death.breath', count: 3, loudness: -17, gain: 0.8, pitch: 0.04, spread: 0.1,
     use: 'The last breath of a survivor', make: lastBreath,
   },
   {id: 'death.fall', count: 4, loudness: -16, gain: 0.85, pitch: 0.06, spread: 0.12, use: 'A body falls to the ground', make: fall},
+  {
+    id: 'fall.body', count: 5, loudness: -17.5, gain: 0.8, pitch: 0.06, spread: 0.12,
+    use: 'A living body with its gear is thrown to the ground', make: thrown,
+  },
 ];
 
-module.exports = {BUCKLE, arc, cloth, cues, jingle};
+module.exports = {BUCKLE, arc, cloth, cues, jingle, puffed};
