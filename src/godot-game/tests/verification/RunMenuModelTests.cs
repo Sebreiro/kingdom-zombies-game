@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Sound;
 using Shouldly;
@@ -28,7 +29,7 @@ public sealed class RunMenuModelTests
             (RunMenuEntry.Controls, RunMenuPage.Controls), (RunMenuEntry.Leave, RunMenuPage.Leave),
             (RunMenuEntry.Quit, RunMenuPage.Quit) })
         {
-            menu.Show();
+            menu.Show(saves: true, seen: 0);
             menu.Page.ShouldBe(expected: RunMenuPage.Main);
             menu.Focused.ShouldBe(expected: RunMenuEntry.Resume);
             menu.Activate(entry: entry, now: 0).ShouldBe(expected: RunMenuAction.None);
@@ -40,7 +41,7 @@ public sealed class RunMenuModelTests
             menu.Open.ShouldBeFalse();
         }
 
-        menu.Show();
+        menu.Show(saves: true, seen: 0);
         Press(menu: menu, keys: [RunMenuKey.Accept]).ShouldBe(expected: RunMenuAction.None);
         menu.Open.ShouldBeFalse();
     }
@@ -53,7 +54,7 @@ public sealed class RunMenuModelTests
     public void RunMenu_LeaveAndQuit_NeedASeparateConfirmation()
     {
         RunMenuModel menu = Menu();
-        menu.Show();
+        menu.Show(saves: true, seen: 0);
         Press(menu: menu, keys: [RunMenuKey.Previous, RunMenuKey.Previous, RunMenuKey.Accept])
                 .ShouldBe(expected: RunMenuAction.None);
         menu.Page.ShouldBe(expected: RunMenuPage.Leave);
@@ -64,10 +65,10 @@ public sealed class RunMenuModelTests
         Press(menu: menu, keys: [RunMenuKey.Accept, RunMenuKey.Previous, RunMenuKey.Accept])
                 .ShouldBe(expected: RunMenuAction.LeaveRun);
         menu.Open.ShouldBeFalse();
-        menu.Show();
+        menu.Show(saves: true, seen: 0);
         Press(menu: menu, keys: [RunMenuKey.Previous, RunMenuKey.Accept, RunMenuKey.Next, RunMenuKey.Accept])
                 .ShouldBe(expected: RunMenuAction.QuitGame);
-        menu.Show();
+        menu.Show(saves: true, seen: 0);
         menu.Activate(entry: RunMenuEntry.Confirm, now: 0).ShouldBe(expected: RunMenuAction.None);
         menu.Page.ShouldBe(expected: RunMenuPage.Main);
     }
@@ -101,6 +102,41 @@ public sealed class RunMenuModelTests
             menu.Focused.ShouldBe(expected: menu.Entries[^1]);
             menu.Close();
         }
+    }
+
+    /// <summary>
+    /// A solo player and a host walk six entries, and Save asks for a save without leaving its place. A guest walks the
+    /// five others, and nothing reaches Save: no key, no click and no focus.
+    /// </summary>
+    [Fact]
+    public void RunMenu_Save_IsForSoloAndHostOnly()
+    {
+        RunMenuModel menu = Menu();
+        menu.Show(saves: true, seen: 3);
+        menu.Seen.ShouldBe(expected: 3);
+        menu.Entries.ShouldBe(expected: [RunMenuEntry.Resume, RunMenuEntry.Save, RunMenuEntry.Sound,
+            RunMenuEntry.Controls, RunMenuEntry.Leave, RunMenuEntry.Quit]);
+        Press(menu: menu, keys: [RunMenuKey.Next, RunMenuKey.Accept]).ShouldBe(expected: RunMenuAction.SaveRun);
+        (menu.Page, menu.Focused).ShouldBe(expected: (RunMenuPage.Main, RunMenuEntry.Save));
+        menu.Activate(entry: RunMenuEntry.Save, now: 0).ShouldBe(expected: RunMenuAction.SaveRun);
+        Press(menu: menu, keys: [RunMenuKey.Escape]);
+
+        menu.Show(saves: false, seen: 0);
+        RunMenuEntry[] others = [RunMenuEntry.Resume, RunMenuEntry.Sound, RunMenuEntry.Controls, RunMenuEntry.Leave,
+            RunMenuEntry.Quit];
+        menu.Entries.ShouldBe(expected: others);
+        List<RunMenuEntry> walked = [];
+        for (int index = 0; index < 5; index++)
+        {
+            walked.Add(item: menu.Focused);
+            Press(menu: menu, keys: [RunMenuKey.Next]);
+        }
+
+        walked.ShouldBe(expected: others);
+        menu.Focus(entry: RunMenuEntry.Save);
+        menu.Focused.ShouldBe(expected: RunMenuEntry.Resume);
+        menu.Activate(entry: RunMenuEntry.Save, now: 0).ShouldBe(expected: RunMenuAction.None);
+        menu.Focused.ShouldBe(expected: RunMenuEntry.Resume);
     }
 
     /// <summary>Left and Right move only the focused slider by 5 %, and stop at 0 and 100.</summary>
@@ -221,7 +257,8 @@ public sealed class RunMenuModelTests
         var menu = new RunMenuModel(sound: sound);
         Action[] pages =
         [
-            menu.Show, () => Show(menu: menu, page: RunMenuPage.Sound), () => Show(menu: menu, page: RunMenuPage.Leave),
+            () => menu.Show(saves: true, seen: 0), () => Show(menu: menu, page: RunMenuPage.Sound),
+            () => Show(menu: menu, page: RunMenuPage.Leave),
             () => Show(menu: menu, page: RunMenuPage.Quit), menu.ShowSound, menu.ShowLeave,
         ];
         int percent = 10;
@@ -248,7 +285,7 @@ public sealed class RunMenuModelTests
         var input = new FoundationInput();
         input.Set(key: 68, pressed: true);
         input.Direction.ShouldBe(expected: 1);
-        menu.Show();
+        menu.Show(saves: true, seen: 0);
         input.SetContext(gameplay: Allowed(menu: menu));
         input.Direction.ShouldBe(expected: 0);
         input.Mouse(pressed: true);
@@ -274,8 +311,10 @@ public sealed class RunMenuModelTests
         losses[(int)RunMenuRole.Host].ShouldContain(expected: "every player");
         losses[(int)RunMenuRole.Guest].ShouldContain(expected: "keep playing");
         losses[(int)RunMenuRole.WaitingGuest].ShouldNotContain(expected: "keep playing");
-        RunMenuCopy.Entry(entry: RunMenuEntry.Mute, page: RunMenuPage.Sound, role: RunMenuRole.Solo, muted: true)
-                .ShouldBe(expected: "Mute all: On");
+        RunMenuCopy.Entry(entry: RunMenuEntry.Mute, page: RunMenuPage.Sound, role: RunMenuRole.Solo, muted: true,
+                copy: _copy).ShouldBe(expected: "Mute all: On");
+        RunMenuCopy.Entry(entry: RunMenuEntry.Save, page: RunMenuPage.Main, role: RunMenuRole.Host, muted: false,
+                copy: _copy).ShouldBe(expected: "Save game");
         foreach (RunMenuRole role in Enum.GetValues<RunMenuRole>())
         {
             foreach (RunMenuPage page in Enum.GetValues<RunMenuPage>())
@@ -284,12 +323,15 @@ public sealed class RunMenuModelTests
                 RunMenuCopy.Note(page: page, role: role).ShouldNotBeNullOrWhiteSpace();
                 RunMenuCopy.Keys(page: page).ShouldNotBeNullOrWhiteSpace();
                 string[] entries = [.. RunMenuModel.EntriesOf(page: page).Select(selector: entry =>
-                        RunMenuCopy.Entry(entry: entry, page: page, role: role, muted: false))];
+                        RunMenuCopy.Entry(entry: entry, page: page, role: role, muted: false, copy: _copy))];
                 entries.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: entries.Length);
             }
         }
     }
 
+    private static readonly FoundationCampCopy _copy = FoundationCampCopy.Parse(catalog: System.IO.File.ReadAllBytes(
+            path: System.IO.Path.Combine(path1: ProofProtocol.Root,
+                    path2: "src/godot-game/game/content/text/en.json")), catalogId: "TXT-01");
     private static readonly SoundVolumes _defaults = new(master: 80, effects: 80, ambience: 60, music: 50);
 
     private static bool Allowed(RunMenuModel menu)
@@ -317,7 +359,7 @@ public sealed class RunMenuModelTests
 
     private static void Show(RunMenuModel menu, RunMenuPage page)
     {
-        menu.Show();
+        menu.Show(saves: true, seen: 0);
         if (page is not RunMenuPage.Main)
         {
             _ = menu.Activate(entry: Enum.Parse<RunMenuEntry>(value: page.ToString()), now: 0);

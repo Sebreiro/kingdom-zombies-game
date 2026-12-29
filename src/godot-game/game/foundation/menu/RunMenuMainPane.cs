@@ -43,7 +43,7 @@ internal sealed class RunMenuMainPane
     }
 
     /// <summary>Writes the entries of the shown page.</summary>
-    internal void Show(RunMenuModel model, RunMenuRole role)
+    internal void Show(RunMenuModel model, RunMenuRole role, RunMenuFacts facts)
     {
         _gateway.RequireThread();
         if (model.Page is not { } page)
@@ -54,7 +54,8 @@ internal sealed class RunMenuMainPane
         foreach ((RunMenuEntry entry, Button button) in _controls)
         {
             button.Visible = model.Entries.Contains(item: entry);
-            button.Text = RunMenuCopy.Entry(entry: entry, page: page, role: role, muted: false);
+            button.Text = RunMenuCopy.Entry(entry: entry, page: page, role: role, muted: false,
+                    copy: facts.Copy);
         }
     }
 

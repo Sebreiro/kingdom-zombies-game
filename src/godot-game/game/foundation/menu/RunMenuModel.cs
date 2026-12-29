@@ -7,8 +7,9 @@ namespace KingdomZombies.Foundation.Menu;
 
 /// <summary>
 /// Decides the in-run menu without the engine: the open page, the focused entry, what each key and each click does,
-/// and when the volumes are saved. Leaving and quitting always need a second, separate confirmation whose first focus
-/// is the harmless entry. The start menu shows the sound page or the controls page alone.
+/// and when the volumes are saved. Saving the run changes neither the page nor the focus. Leaving and quitting always
+/// need a second, separate confirmation whose first focus is the harmless entry. The start menu shows the sound page or
+/// the controls page alone.
 /// </summary>
 internal sealed class RunMenuModel
 {
@@ -29,14 +30,23 @@ internal sealed class RunMenuModel
     internal RunMenuEntry Focused => Page is RunMenuPage.Controls ? Controls.Spot.Entry : _focused;
 
     /// <summary>Gets the entries of the shown page in their order, or none while the menu is closed.</summary>
-    internal ImmutableArray<RunMenuEntry> Entries => Page is { } page ? EntriesOf(page: page) : [];
+    internal ImmutableArray<RunMenuEntry> Entries => Page switch
+    {
+        null => [],
+        RunMenuPage.Main when !_saves => EntriesOf(page: RunMenuPage.Main).Remove(item: RunMenuEntry.Save),
+        { } page => EntriesOf(page: page),
+    };
 
+    /// <summary>Gets the highest number of a save whose result this visit does not show.</summary>
+    internal long Seen { get; private set; }
+
+    /// <summary>Gets every entry that a page can have.</summary>
     internal static ImmutableArray<RunMenuEntry> EntriesOf(RunMenuPage page)
     {
         return page switch
         {
-            RunMenuPage.Main => [RunMenuEntry.Resume, RunMenuEntry.Sound, RunMenuEntry.Controls, RunMenuEntry.Leave,
-                RunMenuEntry.Quit],
+            RunMenuPage.Main => [RunMenuEntry.Resume, RunMenuEntry.Save, RunMenuEntry.Sound, RunMenuEntry.Controls,
+                RunMenuEntry.Leave, RunMenuEntry.Quit],
             RunMenuPage.Sound => [RunMenuEntry.Master, RunMenuEntry.Effects, RunMenuEntry.Ambience,
                 RunMenuEntry.Music, RunMenuEntry.Mute, RunMenuEntry.Reset, RunMenuEntry.Back],
             RunMenuPage.Controls => [RunMenuEntry.Binding, RunMenuEntry.Reset, RunMenuEntry.Back],
@@ -58,10 +68,15 @@ internal sealed class RunMenuModel
         };
     }
 
-    /// <summary>Opens the menu on its first page with Resume focused.</summary>
-    internal void Show()
+    /// <summary>
+    /// Opens the menu on its first page with Resume focused. Only a player who can save the run gets the entry for it.
+    /// The results of saves up to the number <paramref name="seen"/> belong to an earlier visit.
+    /// </summary>
+    internal void Show(bool saves, long seen)
     {
         _alone = false;
+        _saves = saves;
+        Seen = seen;
         Go(page: RunMenuPage.Main, focus: RunMenuEntry.Resume);
     }
 
@@ -160,6 +175,8 @@ internal sealed class RunMenuModel
             case RunMenuEntry.Resume:
                 Close();
                 break;
+            case RunMenuEntry.Save:
+                return RunMenuAction.SaveRun;
             case RunMenuEntry.Sound:
                 Go(page: RunMenuPage.Sound, focus: RunMenuEntry.Master);
                 break;
@@ -208,6 +225,7 @@ internal sealed class RunMenuModel
     private readonly SoundSettings _sound;
     private RunMenuEntry _focused;
     private bool _alone;
+    private bool _saves;
 
     private void Go(RunMenuPage page, RunMenuEntry focus)
     {

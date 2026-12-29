@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Sound;
 using KingdomZombies.Foundation.Style;
@@ -27,7 +28,7 @@ internal sealed class RunMenuPanel : IDisposable
 
     internal RunMenuPanel(Control root, MainThreadGateway gateway, Action<RunMenuEntry, bool> focus,
             Action<RunMenuEntry> use, Action<SoundBus, int> turn, ControlNames names,
-            Action<ControlsPageSpot, bool> focusField, Action<ControlsPageSpot> useField)
+            Action<ControlsPageSpot, bool> focusField, Action<ControlsPageSpot> useField, FoundationCampCopy copy)
     {
         gateway.RequireThread();
         _gateway = gateway;
@@ -58,8 +59,8 @@ internal sealed class RunMenuPanel : IDisposable
             _groups[page] = Group(parent: column, page: page);
         }
 
-        _controlsPane = new RunMenuControlsPane(parent: column, gateway: gateway, names: names, focus: focusField,
-                use: useField);
+        _controlsPane = new RunMenuControlsPane(parent: column, gateway: gateway, names: names, copy: copy,
+                focus: focusField, use: useField);
         _groups[RunMenuPage.Controls] = _controlsPane.Group;
         _keys = Line(parent: column, name: "Keys", variation: "Body");
         _keys.Modulate = new Color(r: 1, g: 1, b: 1, a: 0.75f);
@@ -90,7 +91,7 @@ internal sealed class RunMenuPanel : IDisposable
     /// Shows the page and gives the engine focus to the model's entry when another control has it. The menu stays the
     /// last child of the scene root, because the engine finds the control under the mouse by that order.
     /// </summary>
-    internal void Show(RunMenuModel model, RunMenuRole role, SoundSettings sound)
+    internal void Show(RunMenuModel model, RunMenuRole role, SoundSettings sound, RunMenuFacts facts)
     {
         _gateway.RequireThread();
         if (model.Page is not { } page)
@@ -119,14 +120,15 @@ internal sealed class RunMenuPanel : IDisposable
         }
         else if (page is RunMenuPage.Main)
         {
-            _mainPane.Show(model: model, role: role);
+            _mainPane.Show(model: model, role: role, facts: facts);
         }
         else
         {
             foreach (RunMenuEntry entry in model.Entries)
             {
                 Write(entry: entry, text: RunMenuCopy.Entry(entry: entry, page: page, role: role,
-                        muted: sound.Current.Muted), sound: sound.Current, focused: entry == model.Focused);
+                        muted: sound.Current.Muted, copy: facts.Copy), sound: sound.Current,
+                        focused: entry == model.Focused);
             }
         }
 

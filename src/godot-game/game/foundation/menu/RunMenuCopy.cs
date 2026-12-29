@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Controls;
 
 namespace KingdomZombies.Foundation.Menu;
@@ -71,11 +72,13 @@ internal static class RunMenuCopy
     /// Gets the text of a control. The mute button names its state, because it has no other mark. A field of the
     /// controls page shows its own button instead, once it has one.
     /// </summary>
-    internal static string Entry(RunMenuEntry entry, RunMenuPage page, RunMenuRole role, bool muted)
+    internal static string Entry(RunMenuEntry entry, RunMenuPage page, RunMenuRole role, bool muted,
+            FoundationCampCopy copy)
     {
         return entry switch
         {
             RunMenuEntry.Resume => "Resume",
+            RunMenuEntry.Save => copy.Text(id: "save.action"),
             RunMenuEntry.Sound => "Sound",
             RunMenuEntry.Controls => "Controls",
             RunMenuEntry.Leave => "Leave to main menu",

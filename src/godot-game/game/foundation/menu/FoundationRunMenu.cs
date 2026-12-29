@@ -31,8 +31,8 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     }
 
     internal FoundationRunMenu(Control root, MainThreadGateway gateway, FoundationInput input, SoundSettings sound,
-            ControlNames names, IInputWorkspace panels, Func<FoundationCoordinator?> coordinator, Action leave,
-            Action quit)
+            ControlNames names, IInputWorkspace panels, Func<FoundationCoordinator?> coordinator,
+            Func<RunMenuAction, bool> act, Func<RunMenuFacts> facts)
     {
         gateway.RequireThread();
         _root = root;
@@ -42,8 +42,8 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
         _names = names;
         _panels = panels;
         _coordinator = coordinator;
-        _leave = leave;
-        _quit = quit;
+        _act = act;
+        _facts = facts;
         _model = new RunMenuModel(sound: sound, controls: input.Controls);
     }
 
@@ -61,7 +61,8 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
             return false;
         }
 
-        Begin(show: _model.Show);
+        Begin(show: () => _model.Show(saves: Role() is RunMenuRole.Solo or RunMenuRole.Host,
+                seen: _facts().Seen));
         return true;
     }
 
@@ -185,8 +186,8 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     private readonly ControlNames _names;
     private readonly IInputWorkspace _panels;
     private readonly Func<FoundationCoordinator?> _coordinator;
-    private readonly Action _leave;
-    private readonly Action _quit;
+    private readonly Func<RunMenuAction, bool> _act;
+    private readonly Func<RunMenuFacts> _facts;
     private readonly RunMenuModel _model;
     private RunMenuPanel? _panel;
     private Control? _returnTo;
@@ -288,16 +289,9 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     {
         _gateway.RequireThread();
         Present();
-        switch (action)
+        if (action is not RunMenuAction.None)
         {
-            case RunMenuAction.LeaveRun:
-                _leave();
-                break;
-            case RunMenuAction.QuitGame:
-                _quit();
-                break;
-            default:
-                break;
+            _ = _act(arg: action);
         }
     }
 
@@ -320,13 +314,14 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
                     {
                         _model.Controls.Focus(spot: spot);
                         Use(entry: spot.Entry);
-                    });
+                    },
+                    copy: _facts().Copy);
             if (owner is not null && !_panel.Owns(control: owner))
             {
                 _returnTo = owner;
             }
 
-            _panel.Show(model: _model, role: Role(), sound: _sound);
+            _panel.Show(model: _model, role: Role(), sound: _sound, facts: _facts());
             return;
         }
 

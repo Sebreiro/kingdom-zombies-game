@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Proofs;
 
@@ -12,7 +13,7 @@ namespace KingdomZombies.Foundation.Menu;
 /// </summary>
 internal sealed class RunMenuControlsPane
 {
-    internal RunMenuControlsPane(Control parent, MainThreadGateway gateway, ControlNames names,
+    internal RunMenuControlsPane(Control parent, MainThreadGateway gateway, ControlNames names, FoundationCampCopy copy,
             Action<ControlsPageSpot, bool> focus, Action<ControlsPageSpot> use)
     {
         gateway.RequireThread();
@@ -39,7 +40,7 @@ internal sealed class RunMenuControlsPane
         {
             AddButton(parent: Group, spot: new ControlsPageSpot(entry: entry), size: new Vector2(x: 0, y: ButtonHeight))
                     .Text = RunMenuCopy.Entry(entry: entry, page: RunMenuPage.Controls, role: RunMenuRole.Solo,
-                            muted: false);
+                            muted: false, copy: copy);
         }
 
         Group.VisibilityChanged += () => _shown = null;

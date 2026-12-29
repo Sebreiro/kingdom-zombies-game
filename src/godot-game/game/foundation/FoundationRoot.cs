@@ -6,6 +6,7 @@ using KingdomZombies.Foundation.Campaign.Surfaces;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Saves;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Setup;
 using KingdomZombies.Proofs;
@@ -22,7 +23,8 @@ public sealed partial class FoundationRoot : Control
         FoundationCampCopy copy = CampCopyLoader.Load(gateway: _gateway);
         _scene = new RootScene(root: this, gateway: _gateway, input: _input, copy: copy,
                 coordinator: () => _flow?.Coordinator, workspace: () => WorkspaceInput,
-                leave: () => _flow?.Leave(target: ExitTarget.Menu), quit: Quit);
+                act: action => _flow?.Act(action: action) != false, facts: () => _flow?.Facts()
+                        ?? throw new InvalidOperationException(message: "RUN_NOT_READY"));
         WorkspaceInput = _scene.Workspace;
     }
 
@@ -54,7 +56,7 @@ public sealed partial class FoundationRoot : Control
             Scene = _scene,
             Runtime = _runtime,
             Diagnostics = _diagnostics,
-        }, services: _services);
+        }, services: _services, saves: Saves());
         GetNode<Button>(path: "Menu/Join").Pressed += _flow.Browse;
         GetNode<Button>(path: "Browser/JoinAddress").Pressed += _flow.JoinAddress;
         _flow.Menu.Attach();
@@ -194,6 +196,19 @@ public sealed partial class FoundationRoot : Control
     private int _lastDirection = int.MinValue;
     private long _inputEvents;
     private string? _capture;
+
+    /// <summary>Makes the one worker of all saves. Only a debug build lets a test stop it in the middle.</summary>
+    private static SaveService Saves()
+    {
+        Action<string>? hold = null;
+#if DEBUG
+        hold = SaveHold.Open();
+#endif
+        return new SaveService(store: new SaveStore(directory: RootPlaces.SaveDirectory(), hold: hold,
+                modified: RootPlaces.Modified), release: RootPlaces.Release(),
+                unixSeconds: () => (long)Time.GetUnixTimeFromSystem(),
+                log: text => GD.Print(what: "Saves: " + text));
+    }
 
     private void Start()
     {

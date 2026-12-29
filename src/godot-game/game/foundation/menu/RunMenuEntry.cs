@@ -7,6 +7,7 @@ namespace KingdomZombies.Foundation.Menu;
 internal enum RunMenuEntry
 {
     Resume,
+    Save,
     Sound,
     Controls,
     Leave,

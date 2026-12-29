@@ -4,6 +4,7 @@ namespace KingdomZombies.Foundation.Menu;
 internal enum RunMenuAction
 {
     None,
+    SaveRun,
     LeaveRun,
     QuitGame,
 }

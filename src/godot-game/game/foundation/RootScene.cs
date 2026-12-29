@@ -40,8 +40,8 @@ internal sealed class RootScene : IDisposable
     }
 
     internal RootScene(Control root, MainThreadGateway gateway, FoundationInput input, FoundationCampCopy copy,
-            Func<FoundationCoordinator?> coordinator, Func<IInputWorkspace?> workspace, Action leave,
-            Action quit)
+            Func<FoundationCoordinator?> coordinator, Func<IInputWorkspace?> workspace,
+            Func<RunMenuAction, bool> act, Func<RunMenuFacts> facts)
     {
         _gateway = gateway;
         _workspace = workspace;
@@ -72,7 +72,7 @@ internal sealed class RootScene : IDisposable
             }
         });
         _runMenu = new FoundationRunMenu(root: root, gateway: gateway, input: input, sound: Sound, names: _names,
-                panels: _campaign.Workspace, coordinator: coordinator, leave: leave, quit: quit);
+                panels: _campaign.Workspace, coordinator: coordinator, act: act, facts: facts);
     }
 
     internal bool CanDrive => _spectator.State.CanDrive;

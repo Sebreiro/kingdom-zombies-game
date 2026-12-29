@@ -19,8 +19,8 @@ public sealed class ControlsPageModelTests
     [Fact]
     public void ControlsPage_FirstPage_ListsItAfterTheSound()
     {
-        RunMenuModel.EntriesOf(page: RunMenuPage.Main).ShouldBe(expected: [RunMenuEntry.Resume, RunMenuEntry.Sound,
-            RunMenuEntry.Controls, RunMenuEntry.Leave, RunMenuEntry.Quit]);
+        RunMenuModel.EntriesOf(page: RunMenuPage.Main).ShouldBe(expected: [RunMenuEntry.Resume, RunMenuEntry.Save,
+            RunMenuEntry.Sound, RunMenuEntry.Controls, RunMenuEntry.Leave, RunMenuEntry.Quit]);
     }
 
     /// <summary>Down walks the rows, Reset and Back and wraps; the side of the focus is kept.</summary>
@@ -151,7 +151,7 @@ public sealed class ControlsPageModelTests
     private static RunMenuModel Page()
     {
         RunMenuModel menu = Menu();
-        menu.Show();
+        menu.Show(saves: true, seen: 0);
         _ = menu.Activate(entry: RunMenuEntry.Controls, now: 0);
         menu.Page.ShouldBe(expected: RunMenuPage.Controls);
         return menu;
