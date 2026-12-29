@@ -370,7 +370,7 @@ internal void DeleteRun(string runId, Action<SaveReason> done);
 | `void NewRun(bool hosted)` | 05: starts at once. 11: opens the settings screen | 05, 11 |
 | `void Begin(OpenRun run, RunDocuments? documents, SavedRun? saved)` | The only real start. Exactly one of the two is given. `TakeFixture` and `ShouldFailEntry` stay beside it, and a saved run takes no fixture | 05, 06, 11 |
 | `void OpenLoad()` | Shows the Load screen | 06 |
-| `void Load(SaveEntry entry, bool hosted)` | 06: reads and begins. 11: opens the locked form first | 06, 11 |
+| `void Load(SaveEntry entry, bool hosted, SetupOpener opener)` | 06: reads and begins. 11: opens the locked form first | 06, 11 |
 | `void Browse()`, `void JoinAddress()` | As today | 05, 12, 15 |
 | `void Leave(ExitTarget target)` | The only way out of a run | 05 closes at once, 08 through `RunExit` |
 | `void ReturnToMenu(SessionReason reason = None)` | Shows the main menu, once with a reason | 05 without the reason, 12 |
