@@ -3,11 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Godot;
-using KingdomZombies.Core.Snapshot;
-#if DEBUG
-using KingdomZombies.Foundation.Automation;
-#endif
-using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Multiplayer.Abstractions;
 using KingdomZombies.Proofs;
@@ -19,7 +14,7 @@ internal sealed class FoundationMenu
 {
     internal FoundationMenu(Control root, MainThreadGateway gateway, FoundationServices services,
             Action join, Action back, Func<FoundationCoordinator?> coordinator,
-            Action<FoundationCoordinator?> replace, FoundationInput input, FoundationRuntimeState runtime)
+            Action<FoundationCoordinator?> replace, FoundationInput input)
     {
         _root = root;
         _gateway = gateway;
@@ -29,7 +24,6 @@ internal sealed class FoundationMenu
         _coordinator = coordinator;
         _replace = replace;
         _input = input;
-        _runtime = runtime;
         _profilePane = new MenuProfilePane(root: root, gateway: gateway, services: services);
         _browserPane = new MenuBrowserPane(root: root, gateway: gateway, services: services, input: input);
     }
@@ -116,7 +110,6 @@ internal sealed class FoundationMenu
     internal void Tick(long nowMilliseconds)
     {
         _gateway.RequireThread();
-        Advertise();
         _services.Update(nowMilliseconds: nowMilliseconds);
         if (_coordinator()?.Ready == true)
         {
@@ -226,7 +219,6 @@ internal sealed class FoundationMenu
     private readonly Func<FoundationCoordinator?> _coordinator;
     private readonly Action<FoundationCoordinator?> _replace;
     private readonly FoundationInput _input;
-    private readonly FoundationRuntimeState _runtime;
     private readonly MenuProfilePane _profilePane;
     private readonly MenuBrowserPane _browserPane;
     private readonly List<Control> _focusControls = [];
@@ -278,25 +270,6 @@ internal sealed class FoundationMenu
         {
             RequestedAddress = null;
             RequestedSessionId = "";
-        }
-    }
-
-    private void Advertise()
-    {
-        if (_runtime.Hosting && _coordinator() is { Snapshot: FoundationSnapshot snapshot } host
-                && _services.Identity.Selected is PlayerProfile profile)
-        {
-            int count = snapshot.Participants.Length;
-            int port = 47778;
-#if DEBUG
-            port = FoundationAutomation.Port(fallback: port);
-#endif
-            _services.Discovery.Advertise(advertisement: new SessionAdvertisement(sessionId: snapshot.SessionId,
-                    sessionName: FoundationDisplay.Label(value: profile.DisplayName + "'s camp"),
-                    hostLabel: FoundationDisplay.Label(value: profile.DisplayName), address: "",
-                    port: port, occupied: count, availability: host.Admission.Availability,
-                    protocol: FoundationProtocol.Version,
-                    content: FoundationProtocol.Content));
         }
     }
 }

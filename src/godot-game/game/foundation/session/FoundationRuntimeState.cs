@@ -9,6 +9,12 @@ internal sealed class FoundationRuntimeState
     internal long NowMilliseconds { get; set; }
     internal string Feedback { get; set; } = "";
 
+    /// <summary>Gets or sets the part of a millisecond that the last frame left over.</summary>
+    internal double Remainder { get; set; }
+
+    /// <summary>Gets or sets how many runs this program started.</summary>
+    internal long Generation { get; set; }
+
     internal void Retire(ref FoundationCoordinator? current, ref FoundationCoordinator? closing)
     {
         if (current is null)

@@ -39,7 +39,7 @@ internal sealed class RootScene : IDisposable
         _appearance = null;
     }
 
-    internal RootScene(Control root, MainThreadGateway gateway, FoundationInput input,
+    internal RootScene(Control root, MainThreadGateway gateway, FoundationInput input, FoundationCampCopy copy,
             Func<FoundationCoordinator?> coordinator, Func<IInputWorkspace?> workspace, Action leave,
             Action quit)
     {
@@ -52,7 +52,6 @@ internal sealed class RootScene : IDisposable
                 _campaign?.Workspace.MapOpen == true, _spectator.Focused));
         _inventory = new FoundationInventoryWorkspace(root: root, gateway: gateway, coordinator: coordinator,
                 controls: input.Controls, names: _names);
-        FoundationCampCopy copy = CampCopyLoader.Load(gateway: gateway);
         _camp = new FoundationCampWindow(root: root, gateway: gateway, coordinator: coordinator,
                 inventory: _inventory, copy: copy, names: _names);
         Sound = SoundBuses.Open(gateway: gateway);

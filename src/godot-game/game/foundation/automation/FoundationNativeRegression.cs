@@ -229,7 +229,7 @@ internal static class FoundationNativeRegression
                             message: "CANCEL_CLOSED_TRANSPORT_BEFORE_ROOT_OWNER");
                     runtime.Retire(current: ref current, closing: ref closing);
                     current = value;
-                }, input: new FoundationInput(), runtime: runtime);
+                }, input: new FoundationInput());
         menu.CancelAttempt();
         menu.CancelAttempt();
         Require(value: current is null && closing?.Closed == false && port.Sent.Last().Kind is "cancel",
@@ -258,7 +258,7 @@ internal static class FoundationNativeRegression
         menu = new FoundationMenu(root: root, gateway: gateway, services: services, join: () =>
                 Require(value: menu?.RequestedSessionId is "selected" && menu.RequestedAddress is "127.0.0.1:47778",
                         message: "SELECTED_ROW_REQUEST_IDENTITY"), back: back, coordinator: coordinator,
-                replace: value => { }, input: new FoundationInput(), runtime: new FoundationRuntimeState());
+                replace: value => { }, input: new FoundationInput());
         return menu;
     }
 

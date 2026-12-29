@@ -1,14 +1,13 @@
 using System;
-using System.Collections.Generic;
 using Godot;
-using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Automation;
-using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign.Surfaces;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Setup;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation;
@@ -20,10 +19,11 @@ public sealed partial class FoundationRoot : Control
     public FoundationRoot()
     {
         _gateway.RequireThread();
-        _scene = new RootScene(root: this, gateway: _gateway, input: _input, coordinator: () => _coordinator,
-                workspace: () => WorkspaceInput, leave: ReturnToMenu, quit: Quit);
+        FoundationCampCopy copy = CampCopyLoader.Load(gateway: _gateway);
+        _scene = new RootScene(root: this, gateway: _gateway, input: _input, copy: copy,
+                coordinator: () => _flow?.Coordinator, workspace: () => WorkspaceInput,
+                leave: () => _flow?.Leave(target: ExitTarget.Menu), quit: Quit);
         WorkspaceInput = _scene.Workspace;
-        _choice = new OutcomeChoice(leave: ReturnToMenu, start: Enter);
     }
 
     /// <summary>Connects guarded callbacks and starts in the ordinary menu.</summary>
@@ -40,26 +40,28 @@ public sealed partial class FoundationRoot : Control
         GetNode<Button>(path: "Menu/Start").Pressed += Start;
         GetNode<Button>(path: "Menu/Quit").Pressed += Quit;
         GetNode<Button>(path: "Menu/Host").Pressed += Host;
-        GetNode<Button>(path: "Menu/Join").Pressed += Browse;
         GetNode<Button>(path: "Menu/Sound").Pressed += _scene.OpenSound;
         GetNode<Button>(path: "Menu/Controls").Pressed += _scene.OpenControls;
-        GetNode<Button>(path: "Browser/JoinAddress").Pressed += JoinAddress;
         string profileDirectory = RootPlaces.ProfileDirectory();
         _scene.Restore(directory: profileDirectory);
         _services = new FoundationServices(identity: new LocalProfileService(directory: profileDirectory),
                 discovery: new LanDiscoveryService(), connection: () => new EnetConnectionService(gateway: _gateway));
-        _menu = new FoundationMenu(root: this, gateway: _gateway, services: _services, join: JoinAddress,
-                back: ReturnToMenu, coordinator: () => _coordinator, replace: value =>
-                {
-                    _runtime.Retire(current: ref _coordinator, closing: ref _closing);
-                    _coordinator = value;
-                },
-                input: _input, runtime: _runtime);
-        _menu.Attach();
+        _flow = new RunFlow(tools: new RunTools
+        {
+            Root = this,
+            Gateway = _gateway,
+            Input = _input,
+            Scene = _scene,
+            Runtime = _runtime,
+            Diagnostics = _diagnostics,
+        }, services: _services);
+        GetNode<Button>(path: "Menu/Join").Pressed += _flow.Browse;
+        GetNode<Button>(path: "Browser/JoinAddress").Pressed += _flow.JoinAddress;
+        _flow.Menu.Attach();
         _diagnostics.Attach(root: this, gateway: _gateway);
         GetWindow().FocusExited += LoseFocus;
         GetWindow().FocusEntered += _scene.GainFocus;
-        ReturnToMenu();
+        _flow.ReturnToMenu();
     }
 
     /// <summary>
@@ -76,12 +78,13 @@ public sealed partial class FoundationRoot : Control
                     echo: received.Echo);
         }
 
-        bool handled = _choice.Waits && @event is not InputEventMouseMotion || _scene.Route(input: @event);
+        bool handled = _flow?.HoldsInput == true && @event is not InputEventMouseMotion
+                || _scene.Route(input: @event);
         if (handled)
         {
             GetViewport().SetInputAsHandled();
         }
-        bool popup = _menu?.PopupOpen() == true;
+        bool popup = _flow?.Menu.PopupOpen() == true;
         _scene.Refresh(popup: popup);
         if (@event is InputEventMouseButton mouse)
         {
@@ -109,7 +112,7 @@ public sealed partial class FoundationRoot : Control
         {
             if (!_scene.OpenMenu())
             {
-                _menu?.Escape();
+                _flow?.Menu.Escape();
             }
 
             GetViewport().SetInputAsHandled();
@@ -124,47 +127,20 @@ public sealed partial class FoundationRoot : Control
         _gateway.RequireThread();
         _runtime.NowMilliseconds = checked((long)Time.GetTicksMsec());
 #if DEBUG
-        FoundationAutomation.Tick(root: this, gateway: _gateway, coordinator: _coordinator);
+        FoundationAutomation.Tick(root: this, gateway: _gateway, coordinator: _flow?.Coordinator);
 #endif
-        _scene.Refresh(popup: _menu?.PopupOpen() == true);
+        _scene.Refresh(popup: _flow?.Menu.PopupOpen() == true);
         _input.Release(down: key => Input.IsPhysicalKeyPressed(keycode: (Key)key));
-        double exact = delta * 1000 + _remainder;
+        double exact = delta * 1000 + _runtime.Remainder;
         long elapsed = checked((long)exact);
-        _remainder = exact - elapsed;
+        _runtime.Remainder = exact - elapsed;
         _scene.Move();
-        _coordinator?.Update(elapsedMilliseconds: elapsed);
-        _closing?.Update(elapsedMilliseconds: 0);
-        _runtime.TickRetired();
-        _choice.Step(request: _scene.TakeRequest(), hosting: _runtime.Hosting, closed: _closing?.Closed != false,
-                busy: _coordinator is not null || GetNode<Control>(path: "Browser").Visible);
-        if (_coordinator?.Finished == true)
-        {
-            string reason = _coordinator.Error;
-            if (GetNode<Control>(path: "Browser").Visible)
-            {
-                _menu?.CancelAttempt();
-                _menu?.Recover(message: reason);
-            }
-            else
-            {
-                ReturnToMenu();
-                GetNode<Label>(path: "Menu/Error").Text = OutcomeState.Farewell(reason: reason,
-                        defeatDay: _menu?.DefeatDay, copy: _scene.Copy);
-                GetNode<Control>(path: "Menu/Error").Visible = true;
-            }
-
-            _runtime.Feedback = reason;
-        }
-        if (_coordinator?.Ready == true)
-        {
-            ShowWorld();
-        }
-
+        _flow?.Step(elapsed: elapsed);
         _scene.Listen(root: this, delta: delta, now: _runtime.NowMilliseconds);
-        _menu?.Tick(nowMilliseconds: _runtime.NowMilliseconds);
+        _flow?.Menu.Tick(nowMilliseconds: _runtime.NowMilliseconds);
 
         _lastDirection = _input.Direction;
-        _scene.Report(diagnostics: _diagnostics, coordinator: _coordinator, inputEvents: _inputEvents,
+        _scene.Report(diagnostics: _diagnostics, coordinator: _flow?.Coordinator, inputEvents: _inputEvents,
                 direction: _lastDirection, nativeActors: GetTree().GetNodesInGroup(group: "foundation-actor").Count,
                 polledRight: Input.IsPhysicalKeyPressed(keycode: Key.D), feedback: _runtime.Feedback,
                 nowMilliseconds: _runtime.NowMilliseconds, services: _services);
@@ -180,20 +156,21 @@ public sealed partial class FoundationRoot : Control
     {
         _gateway.RequireThread();
         _scene.Dispose();
-        _coordinator?.Close();
-        _closing?.Close();
-        _runtime.CloseRetired();
+        _flow?.Close();
         _diagnostics.Detach();
-        _coordinator = null;
         _input.Clear();
         GetNode<Button>(path: "Menu/Start").Pressed -= Start;
         GetNode<Button>(path: "Menu/Quit").Pressed -= Quit;
         GetNode<Button>(path: "Menu/Host").Pressed -= Host;
-        GetNode<Button>(path: "Menu/Join").Pressed -= Browse;
         GetNode<Button>(path: "Menu/Sound").Pressed -= _scene.OpenSound;
         GetNode<Button>(path: "Menu/Controls").Pressed -= _scene.OpenControls;
-        GetNode<Button>(path: "Browser/JoinAddress").Pressed -= JoinAddress;
-        _menu?.Detach();
+        if (_flow is not null)
+        {
+            GetNode<Button>(path: "Menu/Join").Pressed -= _flow.Browse;
+            GetNode<Button>(path: "Browser/JoinAddress").Pressed -= _flow.JoinAddress;
+            _flow.Menu.Detach();
+        }
+
         GetWindow().FocusExited -= LoseFocus;
         GetWindow().FocusEntered -= _scene.GainFocus;
         if (_capture is not null)
@@ -210,195 +187,37 @@ public sealed partial class FoundationRoot : Control
     private readonly MainThreadGateway _gateway = new();
     private readonly FoundationInput _input = new();
     private readonly RootScene _scene;
-    private readonly OutcomeChoice _choice;
-    private FoundationCoordinator? _coordinator;
-    private FoundationCoordinator? _closing;
     private readonly FoundationRuntimeState _runtime = new();
     private readonly FoundationDiagnostics _diagnostics = new();
     private FoundationServices? _services;
-    private FoundationMenu? _menu;
+    private RunFlow? _flow;
     private int _lastDirection = int.MinValue;
-    private long _generation;
     private long _inputEvents;
-    private double _remainder;
     private string? _capture;
 
     private void Start()
     {
         _gateway.RequireThread();
-        Enter(host: false);
+        _flow?.NewRun(hosted: false);
     }
 
     private void Host()
     {
         _gateway.RequireThread();
-        Enter(host: true);
+        _flow?.NewRun(hosted: true);
     }
 
-    /// <summary>
-    /// Enters a new session. A host first closes its last one, which may wait for a silent guest and hold the port.
-    /// </summary>
-    private void Enter(bool host)
+    private void Quit()
     {
         _gateway.RequireThread();
-        if (_coordinator is not null || _menu?.CommitName() != true)
-        {
-            return;
-        }
-        _input.Clear();
-        try
-        {
-            _runtime.NowMilliseconds = checked((long)Time.GetTicksMsec());
-            _runtime.Feedback = "";
-            _generation = checked(_generation + 1);
-            _runtime.Hosting = host;
-            if (host)
-            {
-                _closing?.Close();
-                _runtime.CloseRetired();
-            }
-
-            _coordinator = (_services ?? throw new InvalidOperationException(message: "SERVICES_NOT_READY"))
-                    .Create(connected: host, nowMilliseconds: () => _runtime.NowMilliseconds);
-            bool observeWorld = !host && FoundationCoordinator.UseObservedWorld(generation: _generation)
-                    && DisplayServer.GetName() is "headless";
-            Dictionary<string, byte[]?> resources = RootResources.Load(gateway: _gateway);
-
-            string? fixture = null;
-#if DEBUG
-            fixture = FoundationAutomation.TakeFixture(host: host);
-#endif
-            _coordinator.Start(host: host, port: RootPlaces.Port(), observeWorld: observeWorld,
-                    read: (path, _) => resources.GetValueOrDefault(key: path), fixture: fixture);
-#if DEBUG
-            if (FoundationCoordinator.ShouldFailEntry(generation: _generation))
-            {
-                throw new InvalidOperationException(message: "Scoped one-shot scene construction fixture");
-            }
-#endif
-
-            _remainder = 0;
-            ShowWorld();
-        }
-        catch (Exception error)
-        {
-            ReturnToMenu();
-            GetNode<Label>(path: "Menu/Error").Text = host
-                    ? "Could not host a session. Check your network and try Host session again."
-                    : "Could not start the scene. Try Start again.";
-            GetNode<Control>(path: "Menu/Error").Visible = true;
-            GD.Print(what: "Recoverable scene entry: " + error.Message);
-        }
-    }
-
-    private void Browse()
-    {
-        _gateway.RequireThread();
-        if (_coordinator is not null || _menu?.CommitName() != true)
-        {
-            return;
-        }
-
-        _input.Clear();
-        GetNode<Control>(path: "Menu").Visible = false;
-        GetNode<Control>(path: "Browser").Visible = true;
-        _menu.Browse();
-    }
-
-    private void JoinAddress()
-    {
-        _gateway.RequireThread();
-        if (_coordinator is not null)
-        {
-            return;
-        }
-
-        string address = _menu?.RequestedAddress ?? GetNode<LineEdit>(path: "Browser/Address").Text;
-        if (!FoundationEndpoint.TryParse(value: address.Trim(), address: out string host, port: out int port))
-        {
-            GetNode<Label>(path: "Browser/Feedback").Text = "Enter a valid host address, then choose Join address.";
-            GetNode<LineEdit>(path: "Browser/Address").GrabFocus();
-            return;
-        }
-
-        try
-        {
-            _runtime.NowMilliseconds = checked((long)Time.GetTicksMsec());
-            _runtime.Feedback = "";
-            _input.Clear();
-            _runtime.Hosting = false;
-            _coordinator = (_services ?? throw new InvalidOperationException(message: "SERVICES_NOT_READY"))
-                    .Create(connected: true, nowMilliseconds: () => _runtime.NowMilliseconds);
-            _coordinator.Join(address: host, port: port, expectedSessionId: _menu?.RequestedSessionId ?? "");
-            GetNode<Label>(path: "Browser/Feedback").Text = "Connecting to " + host + "…";
-            _menu?.Attempt(origin: GetViewport().GuiGetFocusOwner()?.GetPath().ToString()
-                    .EndsWith(value: "JoinSession", comparisonType: StringComparison.Ordinal) == true
-                    ? "Browser/Footer/JoinSession" : "Browser/JoinAddress");
-        }
-        catch (Exception error)
-        {
-            _menu?.CancelAttempt();
-            _menu?.Recover(message: "LAN connection is unavailable. Try again after checking your network.");
-            GD.Print(what: "Recoverable join: " + error.Message);
-        }
-    }
-
-    /// <summary>
-    /// Projects the world, the panels and the HUD. A guest that waits for its first world keeps the join screen, so the
-    /// first picture of the world has its characters. The world cue overlay follows the appearance projection (UIC-11),
-    /// then the committed work sounds and the camp window's interface requests play through the one camp player
-    /// (A-15). Bars and markers need the local living survivor; interruption cues also show to spectators.
-    /// </summary>
-    private void ShowWorld()
-    {
-        _gateway.RequireThread();
-        if (_coordinator?.Snapshot is not FoundationSnapshot snapshot || !_coordinator.Ready)
-        {
-            return;
-        }
-
-        FoundationRunReadback? readback = _coordinator.ReadRunRender();
-        Node2D? world = GetNodeOrNull<Node2D>(path: "World");
-        if (world is null)
-        {
-            if (readback?.World is null)
-            {
-                return;
-            }
-
-            using PackedScene fixture = GD.Load<PackedScene>(path: "res://foundation/FoundationWorld.tscn");
-            world = fixture.Instantiate<Node2D>();
-            world.Name = "World";
-            AddChild(node: world);
-            MoveChild(childNode: world, toIndex: 1);
-            _scene.AttachWorld(world: world);
-        }
-
-        if (_menu is not null)
-        {
-            _menu.DefeatDay = OutcomeState.DefeatDay(readback: readback, before: _menu.DefeatDay);
-        }
-
-        (string survivorId, long generation, long deathGeneration)? control = _coordinator.LocalRunControl;
-        _scene.ProjectWorld(world: world, coordinator: _coordinator, snapshot: snapshot, readback: readback,
-                control: control, now: _runtime.NowMilliseconds);
-        GetNode<Control>(path: "Menu/Error").Visible = false;
-        GetNode<Control>(path: "Menu").Visible = false;
-        GetNode<Control>(path: "Browser").Visible = false;
-        _scene.ProjectCues(root: this, world: world, coordinator: _coordinator, snapshot: snapshot,
-                readback: readback, control: control, hosting: _runtime.Hosting,
-                viewportWidth: GetViewportRect().Size.X, now: _runtime.NowMilliseconds);
-        Label hint = GetNode<Label>(path: "Hint");
-        hint.Text = _coordinator.WorldHint(instructions: hint.Text, reach: _scene.ReachHint);
-        hint.Visible = _scene.CanDrive && WorkspaceInput?.CapturesWorld != true;
-        _coordinator.ObserveWorldHint(hint: hint.Text, visible: hint.IsVisibleInTree());
+        _flow?.Leave(target: ExitTarget.Quit);
     }
 
     /// <summary>Presses the button with the focus for a key that no part of a run took.</summary>
     private void PressFocused(InputEventKey key)
     {
         _gateway.RequireThread();
-        if (_coordinator?.Ready != true && key.Keycode is Key.Enter or Key.Space or Key.KpEnter
+        if (_flow?.Coordinator?.Ready != true && key.Keycode is Key.Enter or Key.Space or Key.KpEnter
                 && GetViewport().GuiGetFocusOwner() is Button and not OptionButton)
         {
             if (!key.Echo && _input.FreshPress)
@@ -415,42 +234,8 @@ public sealed partial class FoundationRoot : Control
         _gateway.RequireThread();
         if (GetViewport().GuiGetFocusOwner() is Button button && button is not OptionButton)
         {
-            _menu?.Activate(button: button);
+            _flow?.Menu.Activate(button: button);
         }
-    }
-
-    private void ReturnToMenu()
-    {
-        _gateway.RequireThread();
-        _scene.Reset();
-        _runtime.Retire(current: ref _coordinator, closing: ref _closing);
-        _services?.Discovery.Advertise(advertisement: null);
-        _input.Clear();
-        _input.SetContext(gameplay: false);
-        _remainder = 0;
-        Node2D? world = GetNodeOrNull<Node2D>(path: "World");
-        if (world is not null)
-        {
-            RemoveChild(node: world);
-            world.QueueFree();
-        }
-        GetNode<Control>(path: "Browser").Visible = false;
-        GetNode<Control>(path: "Hint").Visible = false;
-        GetNode<Control>(path: "Roster").Visible = false;
-        GetNode<Control>(path: "Menu").Visible = true;
-        GetNode<Button>(path: "Menu/Start").Disabled = false;
-        GetNode<Button>(path: "Menu/Quit").Disabled = false;
-        GetNode<Button>(path: "Menu/Start").GrabFocus();
-    }
-
-    private void Quit()
-    {
-        _gateway.RequireThread();
-        _coordinator?.Close();
-        _coordinator = null;
-        _input.Clear();
-        _diagnostics.Quitting();
-        GetTree().Quit();
     }
 
     private void LoseFocus()
@@ -463,7 +248,7 @@ public sealed partial class FoundationRoot : Control
     private void Observe()
     {
         _gateway.RequireThread();
-        string? checkpoint = RootObservation.Request(coordinator: _coordinator, capturing: _capture is not null);
+        string? checkpoint = RootObservation.Request(coordinator: _flow?.Coordinator, capturing: _capture is not null);
         if (checkpoint is null)
         {
             return;
@@ -478,8 +263,8 @@ public sealed partial class FoundationRoot : Control
         _gateway.RequireThread();
         RenderingServer.FramePostDraw -= Capture;
         string checkpoint = _capture ?? throw new InvalidOperationException(message: "OBSERVATION_CAPTURE");
-        RootObservation.Write(root: this, gateway: _gateway, checkpoint: checkpoint, coordinator: _coordinator,
-                inputEvents: _inputEvents, direction: _input.Direction);
+        RootObservation.Write(root: this, gateway: _gateway, checkpoint: checkpoint,
+                coordinator: _flow?.Coordinator, inputEvents: _inputEvents, direction: _input.Direction);
         _capture = null;
     }
 }
