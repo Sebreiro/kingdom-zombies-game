@@ -3,6 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const {spawn}=require('node:child_process');
 const {acquireLock}=require('../gameplay-checks/check.cjs');
 const {GODOT_KEYS,leaveRun}=require('../gameplay-checks/run-menu.cjs');
+const {startRun}=require('./run-start.cjs');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function requireTrue(value,message){if(!value)throw new Error(message);}
 async function allocatePort(){
@@ -179,6 +180,11 @@ async function tapKey(peer,context,deadline,code){
 }
 // The newest frame, read forward from the last call: a long run writes far too many frames to read them all again.
 const lastFrame=peer=>require('./rendered.cjs').lines(path.join(peer.directory,'frames.ndjson')).at(-1);
+// Starts a run from the main menu through the shared start step. `peers` are the processes that must live meanwhile.
+async function startGame(peer,context,deadline,{hosted=false,before=null,peers=[peer]}={}){
+  return startRun({activate:control=>activate(peer,context,deadline,control),record:()=>lastFrame(peer),
+    wait:(check,name)=>waitFor(peers,deadline,check,name+' '+peer.role)},{hosted,before});
+}
 // Leaves the peer's running session through the in-run menu and returns the time of the confirming key.
 async function leave(peer,context,deadline){
   return leaveRun({keys:GODOT_KEYS,tap:code=>tapKey(peer,context,deadline,code),
@@ -466,4 +472,4 @@ async function observed(context,item){
     frames:ref(path.join(directory,peer.role,'frames.ndjson'))}))};
 }
 module.exports={WINDOW_SLOTS,WINDOW_DESKTOP,windowSlot,windowPosition,slotBounds,requireSlotsFit,claimWindowSlot,tracer,observed,frames,coherent,holdStart,idleWindow,allocatePort,launch,waitFor,input,key,activate,actor,cleanup,leave,stop,
-  matchingRoster,prepareProject};
+  matchingRoster,prepareProject,startGame};

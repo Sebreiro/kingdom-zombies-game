@@ -96,10 +96,12 @@ function seed(peer, mode) {
   if (mode) fs.writeFileSync(path.join(peer.directory, 'fixture.request'), mode, {flag: 'wx'});
 }
 
-async function enter(state, role, mode = null) {
+// `before` changes the settings of the run before it starts; without settings to change it fails.
+async function enter(state, role, mode = null, before = null) {
   const peer = await launch(state, role);
   seed(peer, mode);
-  await activate(state, peer, role === 'host' ? 'Menu/Host' : 'Menu/Start');
+  const peers = state.peers.filter(entry => !entry.quitRequested);
+  await network.startGame(peer, state, Date.now() + 15_000, {hosted: role === 'host', before, peers});
   const first = await observe(state, peer, row => row.ready && row.survivors.FixtureName === mode,
     role + ' current initial authority');
   assert(!fs.existsSync(path.join(peer.directory, 'fixture.request')), 'owned fixture request was consumed');
