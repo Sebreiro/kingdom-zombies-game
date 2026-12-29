@@ -439,7 +439,6 @@ const DRAWINGS = {
   'IT-28': held('IT-28', 0, [-4.9, -10.1, 15, 9.8]),
   'IT-29': ({painter}) => scraps(painter),
   'IT-30': ({painter}) => cloak(painter),
-  'IT-31': held('IT-31', 0),
 };
 
 // The icon sheet of the item definitions (content/config/items.json), its width and height, and each item's icon

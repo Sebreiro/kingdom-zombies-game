@@ -12,11 +12,11 @@
       "name": "Spitter",
       "scene": {
         "path": "res://assets/characters/rig/ch06.tscn",
-        "sha256": "24e62b16c30434ff1128350c82405b6501ec0f59d7729ace913be3cee1e28781"
+        "sha256": "2643f1876e2b6f2e45f0fa434748981c2b08b413ac8032c36d2cad8032c8a52e"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch06.svg",
-        "sha256": "1f2ab6a131d28ee8c8dcb406b1f84495b8a3bab4c6a962251278a6d63d2af1f2"
+        "sha256": "5aaea918d4ed4b095e907396f49dd5ef386c3724dc1ebeab126b4e82184b47e4"
       },
       "heightUnits": 2.055,
       "strideUnits": {
@@ -135,11 +135,6 @@
           "item": "IT-28"
         },
         {
-          "name": "HeldBack_IT31",
-          "slot": "left",
-          "item": "IT-31"
-        },
-        {
           "name": "HeldBack_String",
           "slot": "left",
           "item": "IT-07"
@@ -433,11 +428,6 @@
           "item": "IT-30"
         },
         {
-          "name": "HeldFront_IT31",
-          "slot": "right",
-          "item": "IT-31"
-        },
-        {
           "name": "IT23_Front",
           "slot": "backpack-front",
           "item": "IT-23"
@@ -474,11 +464,11 @@
       "name": "Zombie archer",
       "scene": {
         "path": "res://assets/characters/rig/ch07.tscn",
-        "sha256": "a9b7872066a917f98009f7c3482103c2cb4391560ec390f93d781399ae4c0806"
+        "sha256": "7c91a04d51e7efda3e1c7938bdca7f65fec8bf1f538aae495b97b73cd2f0804f"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch07.svg",
-        "sha256": "1ab7acbc721b1b98b26d326c037c178c31dd42b44ff1d9157f8c0cbccd175b50"
+        "sha256": "8a1634d4dbeb344430c9a441f26570d1c55af7f21401fb52dae2308421117d20"
       },
       "heightUnits": 2.008,
       "strideUnits": {
@@ -597,11 +587,6 @@
           "item": "IT-28"
         },
         {
-          "name": "HeldBack_IT31",
-          "slot": "left",
-          "item": "IT-31"
-        },
-        {
           "name": "HeldBack_String",
           "slot": "left",
           "item": "IT-07"
@@ -893,11 +878,6 @@
           "name": "IT30_ArmFront",
           "slot": "cloak",
           "item": "IT-30"
-        },
-        {
-          "name": "HeldFront_IT31",
-          "slot": "right",
-          "item": "IT-31"
         },
         {
           "name": "IT23_Front",

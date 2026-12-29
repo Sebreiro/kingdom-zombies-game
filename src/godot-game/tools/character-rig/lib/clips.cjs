@@ -9,7 +9,7 @@ const {DIGS, FORAGE, GATHER, PACK_SWITCH, SEARCH, WORK_CONTACT, actions} = requi
 const {ADDITIVE, death} = require('./falls.cjs');
 const {GAITS, gaits} = require('./gaits.cjs');
 const {GRIP, solver} = require('./solve.cjs');
-const {IDLE, guards, stances} = require('./stances.cjs');
+const {IDLE, stances} = require('./stances.cjs');
 const {CONTACT, FOLLOW, strikes} = require('./strikes.cjs');
 
 const HANDS = [['F', 'front'], ['B', 'back']];
@@ -83,8 +83,6 @@ function library(spec, J, bones) {
   for (const [name, pose] of Object.entries(ADDITIVE)) {
     add(name, 0.1, false, () => pose, {fps: 10, solved: true, additive: true});
   }
-
-  for (const [name, pose] of Object.entries(guards)) add(name, 0.1, false, () => pose, {fps: 10});
 
   const phases = Object.fromEntries(Object.keys(GAITS).map((name) => [name, legs.facts(name)]));
   return {clips, gaits: phases, solver: solve};

@@ -31,7 +31,7 @@ The output is deterministic: the same tool gives the same bytes. After `--write`
 | `game/content/packs/bodies-a.json`, `bodies-b.json`, `bodies-c.json` | The bodies: scene and sheet with hashes, height, strides, step phases, bones, layers |
 | `game/content/animation/fits-a.json` | Which rig layers show each item; the icon sheet and each item's place on it |
 | `game/content/animation/locomotion-melee.json`, `bow.json` | Clip list, tree inputs, strike styles, contact times, bow timing |
-| `game/content/packs/items-25-31.json` | The item pack of the items 25 to 31: their names, text keys and footprints, and the place of each icon on the icon sheet. It is bound by the hash of the sheet |
+| `game/content/packs/items-25-30.json` | The item pack of the items 25 to 30: their names, text keys and footprints, and the place of each icon on the icon sheet. It is bound by the hash of the sheet |
 
 ## Tool layout
 
@@ -60,7 +60,7 @@ The output is deterministic: the same tool gives the same bytes. After `--write`
 
 `fits-a.json` lists every item of `items.json` under `icons` with its icon key (`appearance.canonicalIcon`) and its rectangle on the sheet. The rectangle has the shape of the item's inventory footprint. The inventory, the quick slots and the camp food page read it. The older pixel atlases in `assets/equipment` stay for the inspection hub.
 
-The items 25 to 31 have no pixel atlas. Their pack `items-25-31.json` names the icon sheet as its atlas, with the width and height of the sheet, because a vector sheet has no pixel size of its own.
+The items 25 to 30 have no pixel atlas. Their pack `items-25-30.json` names the icon sheet as its atlas, with the width and height of the sheet, because a vector sheet has no pixel size of its own.
 
 ## Rig contract
 
@@ -79,11 +79,10 @@ Rig (Node2D)             origin at the feet, facing right; the game mirrors it f
 - **Size.** 128 rig pixels per world unit; the game scales the rig down. The root carries the numbers of the [metadata table](#metadata).
 - **Hands.** The logical right hand is the near arm (`Front`), the left hand the far arm (`Back`), on either facing.
 - **Equipment layers.** A layer with metadata `slot` and `item` starts hidden. The game shows the layers of what the actor wears or holds. Slots: `headwear`, `face`, `torso`, `legs`, `armor`, `gloves`, `boots`, `backpack`, `backpack-front`, `belt`, `cloak`, `left`, `right`, `left-arrow`, `right-arrow` (the nocked arrow), `tool` (`hammer`, `axe`), `crown` and `expression` (`blink`, `strain`, `pain`). The crown layer is named `Crown`. The hammer (IT-25) and the axe (IT-26) are also held items: in the slots `left` and `right` they use the drawings of the work tools.
-- **Shield.** The shield (IT-31) has its outer side in the slot `right` and its inner side in the slot `left`, because the far hand shows it from behind. In the near hand it is drawn over the arm. Its mesh has weights on the nock bone of its hand: the guard clips pull that bone to the wrist, and the shield becomes narrow, as if it turned to the front.
 - **Pack in front.** `backpack-front` draws the pack in front of the body, with its mouth behind the near arm and its flap before it. The game shows it instead of `backpack` from `bag_front[0]` seconds of `bag_open`, through `bag_search`, until `bag_front[1]` seconds of `bag_close`. At both moments the pack passes the near side of the body.
 - **Cloth.** A layer with metadata `cloth` is a grid of points, and the number is the count of its columns. The points run row by row from the upper left, and the first row is what the shoulders hold. The hanging part of the cloak has two such layers: `IT30_Lining` for the far side and `IT30_Cloak` for the near side, which is the last one in the drawing order. While somebody wears the cloak, the game ([RigCloak](../../../game/foundation/rig/RigCloak.cs)) takes both layers off the skeleton and moves their points with the [cloth simulation](../../../game/foundation/cloth/ClothSheet.cs). Where the game does not do that, as in the inventory figure, they hang still from the chest.
 - **Expressions.** An `expression` layer covers the drawn face: `strain` (open mouth) for exhaustion, `pain` for a hit, `blink` for a tenth of a second now and then. Show at most one.
-- **Seeks.** The game positions every clip that shows by a seek value from the game clock. The two guards are one still pose and need none. One case plays by time: the locomotion state that fades out plays on for the 0.1 seconds of its cross-fade. A body that has fallen and lies still is not animated any more.
+- **Seeks.** The game positions every clip that shows by a seek value from the game clock. One case plays by time: the locomotion state that fades out plays on for the 0.1 seconds of its cross-fade. A body that has fallen and lies still is not animated any more.
 
 ### Clips
 
@@ -107,7 +106,6 @@ Every body has every clip. The length is in seconds; "loop" means the last pose 
 | `carry`, `sit`, `gather` | 0.8, 4 and 2, loop | Carrying a load, sitting, picking in a plant on one knee |
 | `forage` | 3, loop | Searching the ground on one knee: the near hand digs twice and drags the soil to the body, then it comes up and the head looks at what it holds |
 | `bow_<hold\|draw_1\|draw_2\|draw_3\|drawn>_<front\|back>` | 1 | Aiming from straight down to straight up. The tree blends the five stages of the draw. The arrow line runs through the host's release point, 1.6 u above the feet |
-| `guard_right`, `guard_left` | 0.1 | One still pose: the hand of that side holds a shield up in front of the chest |
 | `flinch`, `tired`, `lean` | 0.1 | Additive poses |
 
 ### Metadata
@@ -136,7 +134,6 @@ Every body has every clip. The length is in seconds; "loop" means the last pose 
 | `Act/transition_request`, `ActSeek/seek_request`, `UpperMix/blend_amount` | Upper-body action over the legs: any strike, bag, pocket or work clip, `carry`, `reach`, `eat`, `spit`, `bow_front`, `bow_back` |
 | `Full/transition_request`, `FullSeek/seek_request`, `FullMix/blend_amount` | Whole-body action: the same clips except `carry`, and `sit`, `gather`, `forage`, `death` |
 | `BowFront`, `BowBack`, `FullBowFront`, `FullBowBack` `/blend_position` | How far the bow is drawn, 0 to 1 |
-| `GuardLeft/blend_amount`, `GuardRight/blend_amount` | How far the shield of that hand is up, 0 to 1. The pose takes the joints of that arm only, over the actions; the legs, the body and the other arm go on |
 | `Lean/add_amount` | -1 braking to 1 speeding up |
 | `Tired/add_amount`, `Flinch/add_amount` | 0 to 1 |
 

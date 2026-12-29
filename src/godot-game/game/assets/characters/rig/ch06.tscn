@@ -1,4 +1,4 @@
-[gd_scene load_steps=191 format=3]
+[gd_scene load_steps=185 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/characters/rig/ch06.svg" id="1"]
 
@@ -9231,154 +9231,6 @@ tracks/10/keys = {
 "values": [-0.052, -0.052]
 }
 
-[sub_resource type="Animation" id="clip_guard_right"]
-resource_name = "guard_right"
-length = 0.1
-tracks/0/type = "value"
-tracks/0/path = NodePath("Skeleton/Hips/Spine:rotation")
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [0.209, 0.209]
-}
-tracks/1/type = "value"
-tracks/1/path = NodePath("Skeleton/Hips/Spine/Chest:rotation")
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [0.209, 0.209]
-}
-tracks/2/type = "value"
-tracks/2/path = NodePath("Skeleton/Hips/Spine/Chest/Neck:rotation")
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [-0.07, -0.07]
-}
-tracks/3/type = "value"
-tracks/3/path = NodePath("Skeleton/Hips/Spine/Chest/Neck/Head:rotation")
-tracks/3/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [-0.07, -0.07]
-}
-tracks/4/type = "value"
-tracks/4/path = NodePath("Skeleton/Hips/Spine/Chest/ArmBackUpper:rotation")
-tracks/4/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [-0.279, -0.279]
-}
-tracks/5/type = "value"
-tracks/5/path = NodePath("Skeleton/Hips/Spine/Chest/ArmBackUpper/ArmBackLower:rotation")
-tracks/5/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [-0.454, -0.454]
-}
-tracks/6/type = "value"
-tracks/6/path = NodePath("Skeleton/Hips/Spine/Chest/ArmFrontUpper:rotation")
-tracks/6/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [-0.202, -0.202]
-}
-tracks/7/type = "value"
-tracks/7/path = NodePath("Skeleton/Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower:rotation")
-tracks/7/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [-1.984, -1.984]
-}
-tracks/8/type = "value"
-tracks/8/path = NodePath("Skeleton/Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront:rotation")
-tracks/8/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [0.092, 0.092]
-}
-tracks/9/type = "value"
-tracks/9/path = NodePath("Skeleton/Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront/NockFront:position")
-tracks/9/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [Vector2(2, -20), Vector2(2, -20)]
-}
-
-[sub_resource type="Animation" id="clip_guard_left"]
-resource_name = "guard_left"
-length = 0.1
-tracks/0/type = "value"
-tracks/0/path = NodePath("Skeleton/Hips/Spine:rotation")
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [0.209, 0.209]
-}
-tracks/1/type = "value"
-tracks/1/path = NodePath("Skeleton/Hips/Spine/Chest:rotation")
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [0.209, 0.209]
-}
-tracks/2/type = "value"
-tracks/2/path = NodePath("Skeleton/Hips/Spine/Chest/Neck:rotation")
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [-0.07, -0.07]
-}
-tracks/3/type = "value"
-tracks/3/path = NodePath("Skeleton/Hips/Spine/Chest/Neck/Head:rotation")
-tracks/3/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [-0.07, -0.07]
-}
-tracks/4/type = "value"
-tracks/4/path = NodePath("Skeleton/Hips/Spine/Chest/ArmBackUpper:rotation")
-tracks/4/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [-0.382, -0.382]
-}
-tracks/5/type = "value"
-tracks/5/path = NodePath("Skeleton/Hips/Spine/Chest/ArmBackUpper/ArmBackLower:rotation")
-tracks/5/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [-1.729, -1.729]
-}
-tracks/6/type = "value"
-tracks/6/path = NodePath("Skeleton/Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack:rotation")
-tracks/6/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [0.017, 0.017]
-}
-tracks/7/type = "value"
-tracks/7/path = NodePath("Skeleton/Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack/NockBack:position")
-tracks/7/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [Vector2(2, -20), Vector2(2, -20)]
-}
-tracks/8/type = "value"
-tracks/8/path = NodePath("Skeleton/Hips/Spine/Chest/ArmFrontUpper:rotation")
-tracks/8/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [-0.279, -0.279]
-}
-tracks/9/type = "value"
-tracks/9/path = NodePath("Skeleton/Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower:rotation")
-tracks/9/keys = {
-"times": PackedFloat32Array(0, 0.1),
-"update": 0,
-"values": [-0.454, -0.454]
-}
-
 [sub_resource type="AnimationLibrary" id="clips"]
 _data = {
 &"RESET": SubResource("clip_RESET"),
@@ -9440,9 +9292,7 @@ _data = {
 &"death": SubResource("clip_death"),
 &"flinch": SubResource("clip_flinch"),
 &"tired": SubResource("clip_tired"),
-&"lean": SubResource("clip_lean"),
-&"guard_right": SubResource("clip_guard_right"),
-&"guard_left": SubResource("clip_guard_left")
+&"lean": SubResource("clip_lean")
 }
 
 [sub_resource type="AnimationNodeAnimation" id="play_idle_tired"]
@@ -10144,20 +9994,6 @@ input_32/reset = false
 
 [sub_resource type="AnimationNodeBlend2" id="full_mix"]
 
-[sub_resource type="AnimationNodeAnimation" id="play_guard_left"]
-animation = &"guard_left"
-
-[sub_resource type="AnimationNodeBlend2" id="guard_left"]
-filter_enabled = true
-filters = ["Skeleton/Hips/Spine/Chest/ArmBackUpper:rotation", "Skeleton/Hips/Spine/Chest/ArmBackUpper/ArmBackLower:position", "Skeleton/Hips/Spine/Chest/ArmBackUpper/ArmBackLower:rotation", "Skeleton/Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack:rotation", "Skeleton/Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack/NockBack:position", "Skeleton/Hips/Spine/Chest/ArmBackUpper/ElbowBack:position"]
-
-[sub_resource type="AnimationNodeAnimation" id="play_guard_right"]
-animation = &"guard_right"
-
-[sub_resource type="AnimationNodeBlend2" id="guard_right"]
-filter_enabled = true
-filters = ["Skeleton/Hips/Spine/Chest/ArmFrontUpper:rotation", "Skeleton/Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower:position", "Skeleton/Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower:rotation", "Skeleton/Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront:rotation", "Skeleton/Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront/NockFront:position", "Skeleton/Hips/Spine/Chest/ArmFrontUpper/ElbowFront:position"]
-
 [sub_resource type="AnimationNodeAnimation" id="play_lean"]
 animation = &"lean"
 
@@ -10353,28 +10189,20 @@ nodes/FullSeek/node = SubResource("seek_full")
 nodes/FullSeek/position = Vector2(220, 1440)
 nodes/FullMix/node = SubResource("full_mix")
 nodes/FullMix/position = Vector2(440, 1440)
-nodes/GuardLeftPose/node = SubResource("play_guard_left")
-nodes/GuardLeftPose/position = Vector2(0, 1560)
-nodes/GuardLeft/node = SubResource("guard_left")
-nodes/GuardLeft/position = Vector2(220, 1560)
-nodes/GuardRightPose/node = SubResource("play_guard_right")
-nodes/GuardRightPose/position = Vector2(440, 1560)
-nodes/GuardRight/node = SubResource("guard_right")
-nodes/GuardRight/position = Vector2(660, 1560)
 nodes/LeanPose/node = SubResource("play_lean")
-nodes/LeanPose/position = Vector2(880, 1560)
+nodes/LeanPose/position = Vector2(0, 1560)
 nodes/Lean/node = SubResource("lean")
-nodes/Lean/position = Vector2(1100, 1560)
+nodes/Lean/position = Vector2(220, 1560)
 nodes/TiredPose/node = SubResource("play_tired")
-nodes/TiredPose/position = Vector2(1320, 1560)
+nodes/TiredPose/position = Vector2(440, 1560)
 nodes/Tired/node = SubResource("tired")
-nodes/Tired/position = Vector2(1540, 1560)
+nodes/Tired/position = Vector2(660, 1560)
 nodes/FlinchPose/node = SubResource("play_flinch")
-nodes/FlinchPose/position = Vector2(1760, 1560)
+nodes/FlinchPose/position = Vector2(880, 1560)
 nodes/Flinch/node = SubResource("flinch")
-nodes/Flinch/position = Vector2(1980, 1560)
-nodes/output/position = Vector2(2420, 1560)
-node_connections = [&"IdleSeek", 0, &"Idle", &"GaitSeek", 0, &"Gait", &"JumpSeek", 0, &"Jump", &"BackSeek", 0, &"Back", &"LandSeek", 0, &"Land", &"SkidSeek", 0, &"Skid", &"TurnSeek", 0, &"Turn", &"Fidget", 0, &"Fidget_a", &"Fidget", 1, &"Fidget_b", &"Fidget", 2, &"Fidget_c", &"FidgetSeek", 0, &"Fidget", &"Loco", 0, &"IdleSeek", &"Loco", 1, &"GaitSeek", &"Loco", 2, &"JumpSeek", &"Loco", 3, &"BackSeek", &"Loco", 4, &"LandSeek", &"Loco", 5, &"SkidSeek", &"Loco", 6, &"TurnSeek", &"Loco", 7, &"FidgetSeek", &"Act", 0, &"Act_strike_right_punch_a", &"Act", 1, &"Act_strike_right_punch_b", &"Act", 2, &"Act_strike_right_thrust_a", &"Act", 3, &"Act_strike_right_thrust_b", &"Act", 4, &"Act_strike_right_swing_a", &"Act", 5, &"Act_strike_right_swing_b", &"Act", 6, &"Act_strike_left_punch_a", &"Act", 7, &"Act_strike_left_punch_b", &"Act", 8, &"Act_strike_left_thrust_a", &"Act", 9, &"Act_strike_left_thrust_b", &"Act", 10, &"Act_strike_left_swing_a", &"Act", 11, &"Act_strike_left_swing_b", &"Act", 12, &"Act_strike_both_thrust_thrust", &"Act", 13, &"Act_strike_both_thrust_swing", &"Act", 14, &"Act_strike_both_swing_thrust", &"Act", 15, &"Act_strike_both_swing_swing", &"Act", 16, &"Act_spit", &"Act", 17, &"Act_hammer", &"Act", 18, &"Act_chop", &"Act", 19, &"Act_carry", &"Act", 20, &"Act_reach", &"Act", 21, &"Act_eat", &"Act", 22, &"Act_bag_open", &"Act", 23, &"Act_bag_search", &"Act", 24, &"Act_bag_close", &"Act", 25, &"Act_pocket_open", &"Act", 26, &"Act_pocket_search", &"Act", 27, &"Act_pocket_close", &"Act", 28, &"BowFront", &"Act", 29, &"BowBack", &"ActSeek", 0, &"Act", &"UpperMix", 0, &"Loco", &"UpperMix", 1, &"ActSeek", &"Full", 0, &"Full_sit", &"Full", 1, &"Full_gather", &"Full", 2, &"Full_forage", &"Full", 3, &"Full_death", &"Full", 4, &"Full_strike_right_punch_a", &"Full", 5, &"Full_strike_right_punch_b", &"Full", 6, &"Full_strike_right_thrust_a", &"Full", 7, &"Full_strike_right_thrust_b", &"Full", 8, &"Full_strike_right_swing_a", &"Full", 9, &"Full_strike_right_swing_b", &"Full", 10, &"Full_strike_left_punch_a", &"Full", 11, &"Full_strike_left_punch_b", &"Full", 12, &"Full_strike_left_thrust_a", &"Full", 13, &"Full_strike_left_thrust_b", &"Full", 14, &"Full_strike_left_swing_a", &"Full", 15, &"Full_strike_left_swing_b", &"Full", 16, &"Full_strike_both_thrust_thrust", &"Full", 17, &"Full_strike_both_thrust_swing", &"Full", 18, &"Full_strike_both_swing_thrust", &"Full", 19, &"Full_strike_both_swing_swing", &"Full", 20, &"Full_spit", &"Full", 21, &"Full_hammer", &"Full", 22, &"Full_chop", &"Full", 23, &"Full_reach", &"Full", 24, &"Full_eat", &"Full", 25, &"Full_bag_open", &"Full", 26, &"Full_bag_search", &"Full", 27, &"Full_bag_close", &"Full", 28, &"Full_pocket_open", &"Full", 29, &"Full_pocket_search", &"Full", 30, &"Full_pocket_close", &"Full", 31, &"FullBowFront", &"Full", 32, &"FullBowBack", &"FullSeek", 0, &"Full", &"FullMix", 0, &"UpperMix", &"FullMix", 1, &"FullSeek", &"GuardLeft", 0, &"FullMix", &"GuardLeft", 1, &"GuardLeftPose", &"GuardRight", 0, &"GuardLeft", &"GuardRight", 1, &"GuardRightPose", &"Lean", 0, &"GuardRight", &"Lean", 1, &"LeanPose", &"Tired", 0, &"Lean", &"Tired", 1, &"TiredPose", &"Flinch", 0, &"Tired", &"Flinch", 1, &"FlinchPose", &"output", 0, &"Flinch"]
+nodes/Flinch/position = Vector2(1100, 1560)
+nodes/output/position = Vector2(1540, 1560)
+node_connections = [&"IdleSeek", 0, &"Idle", &"GaitSeek", 0, &"Gait", &"JumpSeek", 0, &"Jump", &"BackSeek", 0, &"Back", &"LandSeek", 0, &"Land", &"SkidSeek", 0, &"Skid", &"TurnSeek", 0, &"Turn", &"Fidget", 0, &"Fidget_a", &"Fidget", 1, &"Fidget_b", &"Fidget", 2, &"Fidget_c", &"FidgetSeek", 0, &"Fidget", &"Loco", 0, &"IdleSeek", &"Loco", 1, &"GaitSeek", &"Loco", 2, &"JumpSeek", &"Loco", 3, &"BackSeek", &"Loco", 4, &"LandSeek", &"Loco", 5, &"SkidSeek", &"Loco", 6, &"TurnSeek", &"Loco", 7, &"FidgetSeek", &"Act", 0, &"Act_strike_right_punch_a", &"Act", 1, &"Act_strike_right_punch_b", &"Act", 2, &"Act_strike_right_thrust_a", &"Act", 3, &"Act_strike_right_thrust_b", &"Act", 4, &"Act_strike_right_swing_a", &"Act", 5, &"Act_strike_right_swing_b", &"Act", 6, &"Act_strike_left_punch_a", &"Act", 7, &"Act_strike_left_punch_b", &"Act", 8, &"Act_strike_left_thrust_a", &"Act", 9, &"Act_strike_left_thrust_b", &"Act", 10, &"Act_strike_left_swing_a", &"Act", 11, &"Act_strike_left_swing_b", &"Act", 12, &"Act_strike_both_thrust_thrust", &"Act", 13, &"Act_strike_both_thrust_swing", &"Act", 14, &"Act_strike_both_swing_thrust", &"Act", 15, &"Act_strike_both_swing_swing", &"Act", 16, &"Act_spit", &"Act", 17, &"Act_hammer", &"Act", 18, &"Act_chop", &"Act", 19, &"Act_carry", &"Act", 20, &"Act_reach", &"Act", 21, &"Act_eat", &"Act", 22, &"Act_bag_open", &"Act", 23, &"Act_bag_search", &"Act", 24, &"Act_bag_close", &"Act", 25, &"Act_pocket_open", &"Act", 26, &"Act_pocket_search", &"Act", 27, &"Act_pocket_close", &"Act", 28, &"BowFront", &"Act", 29, &"BowBack", &"ActSeek", 0, &"Act", &"UpperMix", 0, &"Loco", &"UpperMix", 1, &"ActSeek", &"Full", 0, &"Full_sit", &"Full", 1, &"Full_gather", &"Full", 2, &"Full_forage", &"Full", 3, &"Full_death", &"Full", 4, &"Full_strike_right_punch_a", &"Full", 5, &"Full_strike_right_punch_b", &"Full", 6, &"Full_strike_right_thrust_a", &"Full", 7, &"Full_strike_right_thrust_b", &"Full", 8, &"Full_strike_right_swing_a", &"Full", 9, &"Full_strike_right_swing_b", &"Full", 10, &"Full_strike_left_punch_a", &"Full", 11, &"Full_strike_left_punch_b", &"Full", 12, &"Full_strike_left_thrust_a", &"Full", 13, &"Full_strike_left_thrust_b", &"Full", 14, &"Full_strike_left_swing_a", &"Full", 15, &"Full_strike_left_swing_b", &"Full", 16, &"Full_strike_both_thrust_thrust", &"Full", 17, &"Full_strike_both_thrust_swing", &"Full", 18, &"Full_strike_both_swing_thrust", &"Full", 19, &"Full_strike_both_swing_swing", &"Full", 20, &"Full_spit", &"Full", 21, &"Full_hammer", &"Full", 22, &"Full_chop", &"Full", 23, &"Full_reach", &"Full", 24, &"Full_eat", &"Full", 25, &"Full_bag_open", &"Full", 26, &"Full_bag_search", &"Full", 27, &"Full_bag_close", &"Full", 28, &"Full_pocket_open", &"Full", 29, &"Full_pocket_search", &"Full", 30, &"Full_pocket_close", &"Full", 31, &"FullBowFront", &"Full", 32, &"FullBowBack", &"FullSeek", 0, &"Full", &"FullMix", 0, &"UpperMix", &"FullMix", 1, &"FullSeek", &"Lean", 0, &"FullMix", &"Lean", 1, &"LeanPose", &"Tired", 0, &"Lean", &"Tired", 1, &"TiredPose", &"Flinch", 0, &"Tired", &"Flinch", 1, &"FlinchPose", &"output", 0, &"Flinch"]
 
 [node name="Rig" type="Node2D"]
 texture_filter = 4
@@ -10455,8 +10283,6 @@ metadata/length_death = 1
 metadata/length_flinch = 0.1
 metadata/length_tired = 0.1
 metadata/length_lean = 0.1
-metadata/length_guard_right = 0.1
-metadata/length_guard_left = 0.1
 metadata/flesh_Hips = PackedFloat32Array(-1.35, 3, 14.85)
 metadata/flesh_Spine = PackedFloat32Array(0.45, 0, 13.05)
 metadata/flesh_Chest = PackedFloat32Array(0, -2, 16.65, -3, -20, 16.05)
@@ -10658,7 +10484,7 @@ color = Color(0.78, 0.78, 0.78, 1)
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(3.3539, -137.7189, 18.3236, -67.2922, -3.1957, -62.7182, -18.1653, -133.1448)
-uv = PackedVector2Array(292, 322, 364, 322, 364, 344, 292, 344)
+uv = PackedVector2Array(74, 322, 146, 322, 146, 344, 74, 344)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "left"
@@ -10670,7 +10496,7 @@ color = Color(0.78, 0.78, 0.78, 1)
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-0.1241, -122.3887, 15.9509, -78.2232, 3.7349, -73.7769, -12.3401, -117.9425)
-uv = PackedVector2Array(884, 322, 931, 322, 931, 335, 884, 335)
+uv = PackedVector2Array(666, 322, 713, 322, 713, 335, 666, 335)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "left"
@@ -10682,7 +10508,7 @@ color = Color(0.78, 0.78, 0.78, 1)
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-12.2747, -125.825, 69.293, -87.7893, 60.8406, -69.6632, -20.7271, -107.6988)
-uv = PackedVector2Array(416, 322, 506, 322, 506, 342, 416, 342)
+uv = PackedVector2Array(198, 322, 288, 322, 288, 342, 198, 342)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "left"
@@ -10694,7 +10520,7 @@ color = Color(0.78, 0.78, 0.78, 1)
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-12.2137, -123.5897, 72.9793, -83.8636, 66.2174, -69.3627, -18.9756, -109.0888)
-uv = PackedVector2Array(664, 322, 758, 322, 758, 338, 664, 338)
+uv = PackedVector2Array(446, 322, 540, 322, 540, 338, 446, 338)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "left"
@@ -10706,7 +10532,7 @@ color = Color(0.78, 0.78, 0.78, 1)
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-15.8389, -125.2802, 82.9486, -79.2148, 76.1868, -64.7139, -22.6008, -110.7793)
-uv = PackedVector2Array(551, 322, 660, 322, 660, 338, 551, 338)
+uv = PackedVector2Array(333, 322, 442, 322, 442, 338, 333, 338)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "left"
@@ -10730,7 +10556,7 @@ color = Color(0.78, 0.78, 0.78, 1)
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-5.1876, -120.7163, 12.539, -117.5907, 8.7187, -95.9249, -9.0078, -99.0505)
-uv = PackedVector2Array(394, 322, 412, 322, 412, 344, 394, 344)
+uv = PackedVector2Array(176, 322, 194, 322, 194, 344, 176, 344)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "left"
@@ -10742,7 +10568,7 @@ color = Color(0.78, 0.78, 0.78, 1)
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-6.4626, -125.0028, 15.2032, -121.1826, 10.6883, -95.5776, -10.9774, -99.3978)
-uv = PackedVector2Array(90, 322, 112, 322, 112, 348, 90, 348)
+uv = PackedVector2Array(865, 185, 887, 185, 887, 211, 865, 211)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "left"
@@ -10754,7 +10580,7 @@ color = Color(0.78, 0.78, 0.78, 1)
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-14.8966, -124.2716, 19.872, -111.6168, 13.0316, -92.823, -21.737, -105.4777)
-uv = PackedVector2Array(510, 322, 547, 322, 547, 342, 510, 342)
+uv = PackedVector2Array(292, 322, 329, 322, 329, 342, 292, 342)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "left"
@@ -10766,7 +10592,7 @@ color = Color(0.78, 0.78, 0.78, 1)
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-9.6169, -126.7923, 50.1994, -98.8995, 40.0566, -77.1482, -19.7597, -105.041)
-uv = PackedVector2Array(222, 322, 288, 322, 288, 346, 222, 346)
+uv = PackedVector2Array(4, 322, 70, 322, 70, 346, 4, 346)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "left"
@@ -10778,7 +10604,7 @@ color = Color(0.78, 0.78, 0.78, 1)
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-13.5426, -123.106, 60.7746, -88.4513, 48.9413, -63.0747, -25.3759, -97.7294)
-uv = PackedVector2Array(4, 322, 86, 322, 86, 350, 4, 350)
+uv = PackedVector2Array(779, 185, 861, 185, 861, 213, 779, 213)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "left"
@@ -10790,23 +10616,11 @@ color = Color(0.78, 0.78, 0.78, 1)
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-5.9987, -121.8748, 15.6671, -118.0545, 11.8468, -96.3887, -9.819, -100.209)
-uv = PackedVector2Array(368, 322, 390, 322, 390, 344, 368, 344)
+uv = PackedVector2Array(150, 322, 172, 322, 172, 344, 150, 344)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "left"
 metadata/item = "IT-28"
-
-[node name="HeldBack_IT31" type="Polygon2D" parent="Art"]
-visible = false
-color = Color(0.78, 0.78, 0.78, 1)
-texture = ExtResource("1")
-skeleton = NodePath("../../Skeleton")
-polygon = PackedVector2Array(40, -152, -44, -152, 40, -123.44, -44, -123.44, 40, -96.56, -44, -96.56, 40, -68, -44, -68)
-uv = PackedVector2Array(193, 185, 193, 269, 221.56, 185, 221.56, 269, 248.44, 185, 248.44, 269, 277, 185, 277, 269)
-polygons = [PackedInt32Array(0, 2, 3, 1), PackedInt32Array(2, 4, 5, 3), PackedInt32Array(4, 6, 7, 5)]
-bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(1, 1, 0.66, 0.66, 0.34, 0.34, 0, 0), "Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack/NockBack", PackedFloat32Array(0, 0, 0.34, 0.34, 0.66, 0.66, 1, 1)]
-metadata/slot = "left"
-metadata/item = "IT-31"
 
 [node name="HeldBack_String" type="Polygon2D" parent="Art"]
 visible = false
@@ -10814,7 +10628,7 @@ color = Color(0.78, 0.78, 0.78, 1)
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(82, -132, 82, -128, -2, -132, -2, -128, -86, -132, -86, -128)
-uv = PackedVector2Array(939, 326, 939, 326, 939, 326, 939, 326, 939, 326, 939, 326)
+uv = PackedVector2Array(721, 326, 721, 326, 721, 326, 721, 326, 721, 326, 721, 326)
 polygons = [PackedInt32Array(0, 1, 3, 2), PackedInt32Array(2, 3, 5, 4)]
 bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(0.8, 0.8, 0, 0, 0.8, 0.8), "Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack/NockBack", PackedFloat32Array(0.2, 0.2, 1, 1, 0.2, 0.2)]
 metadata/slot = "left"
@@ -10826,7 +10640,7 @@ color = Color(0.78, 0.78, 0.78, 1)
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(5, -132, 5, -14, -9, -14, -9, -132)
-uv = PackedVector2Array(762, 322, 880, 322, 880, 336, 762, 336)
+uv = PackedVector2Array(544, 322, 662, 322, 662, 336, 544, 336)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack/NockBack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "left-arrow"
@@ -10918,7 +10732,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-47, -225, -4, -225, -47, -152, -4, -152)
-uv = PackedVector2Array(340, 185, 383, 185, 340, 258, 383, 258)
+uv = PackedVector2Array(164, 185, 207, 185, 164, 258, 207, 258)
 polygons = [PackedInt32Array(0, 1, 3, 2)]
 bones = ["Hips/Spine/Chest/Pack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "backpack"
@@ -11068,7 +10882,7 @@ metadata/item = "IT-24"
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-24, -276, 27, -276, -24, -215, 27, -215)
-uv = PackedVector2Array(438, 185, 489, 185, 438, 246, 489, 246)
+uv = PackedVector2Array(262, 185, 313, 185, 262, 246, 313, 246)
 polygons = [PackedInt32Array(0, 1, 3, 2)]
 bones = ["Hips/Spine/Chest/Neck/Head", PackedFloat32Array(1, 1, 1, 1)]
 
@@ -11077,7 +10891,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(3, -255, 18, -255, 3, -222, 18, -222)
-uv = PackedVector2Array(898, 185, 913, 185, 898, 218, 913, 218)
+uv = PackedVector2Array(722, 185, 737, 185, 722, 218, 737, 218)
 polygons = [PackedInt32Array(0, 1, 3, 2)]
 bones = ["Hips/Spine/Chest/Neck/Head", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "expression"
@@ -11088,7 +10902,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(3, -255, 18, -255, 3, -222, 18, -222)
-uv = PackedVector2Array(917, 185, 932, 185, 917, 218, 932, 218)
+uv = PackedVector2Array(741, 185, 756, 185, 741, 218, 756, 218)
 polygons = [PackedInt32Array(0, 1, 3, 2)]
 bones = ["Hips/Spine/Chest/Neck/Head", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "expression"
@@ -11099,7 +10913,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(3, -255, 18, -255, 3, -222, 18, -222)
-uv = PackedVector2Array(936, 185, 951, 185, 936, 218, 951, 218)
+uv = PackedVector2Array(760, 185, 775, 185, 760, 218, 775, 218)
 polygons = [PackedInt32Array(0, 1, 3, 2)]
 bones = ["Hips/Spine/Chest/Neck/Head", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "expression"
@@ -11110,7 +10924,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-24, -276, 27, -276, -24, -215, 27, -215)
-uv = PackedVector2Array(493, 185, 544, 185, 493, 246, 544, 246)
+uv = PackedVector2Array(317, 185, 368, 185, 317, 246, 368, 246)
 polygons = [PackedInt32Array(0, 1, 3, 2)]
 bones = ["Hips/Spine/Chest/Neck/Head", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "face"
@@ -11121,7 +10935,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-24, -276, 27, -276, -24, -215, 27, -215)
-uv = PackedVector2Array(548, 185, 599, 185, 548, 246, 599, 246)
+uv = PackedVector2Array(372, 185, 423, 185, 372, 246, 423, 246)
 polygons = [PackedInt32Array(0, 1, 3, 2)]
 bones = ["Hips/Spine/Chest/Neck/Head", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "headwear"
@@ -11132,7 +10946,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-24, -276, 27, -276, -24, -215, 27, -215)
-uv = PackedVector2Array(603, 185, 654, 185, 603, 246, 654, 246)
+uv = PackedVector2Array(427, 185, 478, 185, 427, 246, 478, 246)
 polygons = [PackedInt32Array(0, 1, 3, 2)]
 bones = ["Hips/Spine/Chest/Neck/Head", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "headwear"
@@ -11143,7 +10957,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-24, -276, 27, -276, -24, -215, 27, -215)
-uv = PackedVector2Array(658, 185, 709, 185, 658, 246, 709, 246)
+uv = PackedVector2Array(482, 185, 533, 185, 482, 246, 533, 246)
 polygons = [PackedInt32Array(0, 1, 3, 2)]
 bones = ["Hips/Spine/Chest/Neck/Head", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "crown"
@@ -11196,7 +11010,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-33, -229, -21.2, -229, -9.4, -229, 2.4, -229, 14.2, -229, 26, -229, -33, -220.6667, -21.2, -220.6667, -9.4, -220.6667, 2.4, -220.6667, 14.2, -220.6667, 26, -220.6667, -33, -212.3333, -21.2, -212.3333, -9.4, -212.3333, 2.4, -212.3333, 14.2, -212.3333, 26, -212.3333, -33, -204, -21.2, -204, -9.4, -204, 2.4, -204, 14.2, -204, 26, -204, -33, -195.6667, -21.2, -195.6667, -9.4, -195.6667, 2.4, -195.6667, 14.2, -195.6667, 26, -195.6667, -33, -187.3333, -21.2, -187.3333, -9.4, -187.3333, 2.4, -187.3333, 14.2, -187.3333, 26, -187.3333, -33, -179, -21.2, -179, -9.4, -179, 2.4, -179, 14.2, -179, 26, -179)
-uv = PackedVector2Array(713, 185, 724.8, 185, 736.6, 185, 748.4, 185, 760.2, 185, 772, 185, 713, 193.3333, 724.8, 193.3333, 736.6, 193.3333, 748.4, 193.3333, 760.2, 193.3333, 772, 193.3333, 713, 201.6667, 724.8, 201.6667, 736.6, 201.6667, 748.4, 201.6667, 760.2, 201.6667, 772, 201.6667, 713, 210, 724.8, 210, 736.6, 210, 748.4, 210, 760.2, 210, 772, 210, 713, 218.3333, 724.8, 218.3333, 736.6, 218.3333, 748.4, 218.3333, 760.2, 218.3333, 772, 218.3333, 713, 226.6667, 724.8, 226.6667, 736.6, 226.6667, 748.4, 226.6667, 760.2, 226.6667, 772, 226.6667, 713, 235, 724.8, 235, 736.6, 235, 748.4, 235, 760.2, 235, 772, 235)
+uv = PackedVector2Array(537, 185, 548.8, 185, 560.6, 185, 572.4, 185, 584.2, 185, 596, 185, 537, 193.3333, 548.8, 193.3333, 560.6, 193.3333, 572.4, 193.3333, 584.2, 193.3333, 596, 193.3333, 537, 201.6667, 548.8, 201.6667, 560.6, 201.6667, 572.4, 201.6667, 584.2, 201.6667, 596, 201.6667, 537, 210, 548.8, 210, 560.6, 210, 572.4, 210, 584.2, 210, 596, 210, 537, 218.3333, 548.8, 218.3333, 560.6, 218.3333, 572.4, 218.3333, 584.2, 218.3333, 596, 218.3333, 537, 226.6667, 548.8, 226.6667, 560.6, 226.6667, 572.4, 226.6667, 584.2, 226.6667, 596, 226.6667, 537, 235, 548.8, 235, 560.6, 235, 572.4, 235, 584.2, 235, 596, 235)
 polygons = [PackedInt32Array(0, 1, 7, 6), PackedInt32Array(1, 2, 8, 7), PackedInt32Array(2, 3, 9, 8), PackedInt32Array(3, 4, 10, 9), PackedInt32Array(4, 5, 11, 10), PackedInt32Array(6, 7, 13, 12), PackedInt32Array(7, 8, 14, 13), PackedInt32Array(8, 9, 15, 14), PackedInt32Array(9, 10, 16, 15), PackedInt32Array(10, 11, 17, 16), PackedInt32Array(12, 13, 19, 18), PackedInt32Array(13, 14, 20, 19), PackedInt32Array(14, 15, 21, 20), PackedInt32Array(15, 16, 22, 21), PackedInt32Array(16, 17, 23, 22), PackedInt32Array(18, 19, 25, 24), PackedInt32Array(19, 20, 26, 25), PackedInt32Array(20, 21, 27, 26), PackedInt32Array(21, 22, 28, 27), PackedInt32Array(22, 23, 29, 28), PackedInt32Array(24, 25, 31, 30), PackedInt32Array(25, 26, 32, 31), PackedInt32Array(26, 27, 33, 32), PackedInt32Array(27, 28, 34, 33), PackedInt32Array(28, 29, 35, 34), PackedInt32Array(30, 31, 37, 36), PackedInt32Array(31, 32, 38, 37), PackedInt32Array(32, 33, 39, 38), PackedInt32Array(33, 34, 40, 39), PackedInt32Array(34, 35, 41, 40)]
 bones = ["Hips/Spine", PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.2593, 0.2593, 0.2593, 0.2593, 0.2593, 0.2593, 0.8438, 0.8438, 0.8438, 0.8438, 0.8438, 0.8438), "Hips/Spine/Chest", PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5994, 0.5994, 0.5994, 0.5994, 0.5994, 0.5994, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.7407, 0.7407, 0.7407, 0.7407, 0.7407, 0.7407, 0.1563, 0.1563, 0.1563, 0.1563, 0.1563, 0.1563), "Hips/Spine/Chest/Neck", PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.4006, 0.4006, 0.4006, 0.4006, 0.4006, 0.4006, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)]
 metadata/slot = "cloak"
@@ -11207,7 +11021,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(7.3539, -136.7189, 22.3236, -66.2922, 0.8043, -61.7182, -14.1653, -132.1448)
-uv = PackedVector2Array(292, 322, 364, 322, 364, 344, 292, 344)
+uv = PackedVector2Array(74, 322, 146, 322, 146, 344, 74, 344)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "right"
@@ -11218,7 +11032,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(3.8759, -121.3887, 19.9509, -77.2232, 7.7349, -72.7769, -8.3401, -116.9425)
-uv = PackedVector2Array(884, 322, 931, 322, 931, 335, 884, 335)
+uv = PackedVector2Array(666, 322, 713, 322, 713, 335, 666, 335)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "right"
@@ -11229,7 +11043,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-8.2747, -124.825, 73.293, -86.7893, 64.8406, -68.6632, -16.7271, -106.6988)
-uv = PackedVector2Array(416, 322, 506, 322, 506, 342, 416, 342)
+uv = PackedVector2Array(198, 322, 288, 322, 288, 342, 198, 342)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "right"
@@ -11240,7 +11054,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-8.2137, -122.5897, 76.9793, -82.8636, 70.2174, -68.3627, -14.9756, -108.0888)
-uv = PackedVector2Array(664, 322, 758, 322, 758, 338, 664, 338)
+uv = PackedVector2Array(446, 322, 540, 322, 540, 338, 446, 338)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "right"
@@ -11251,7 +11065,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-11.8389, -124.2802, 86.9486, -78.2148, 80.1868, -63.7139, -18.6008, -109.7793)
-uv = PackedVector2Array(551, 322, 660, 322, 660, 338, 551, 338)
+uv = PackedVector2Array(333, 322, 442, 322, 442, 338, 333, 338)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "right"
@@ -11273,7 +11087,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-1.1876, -119.7163, 16.539, -116.5907, 12.7187, -94.9249, -5.0078, -98.0505)
-uv = PackedVector2Array(394, 322, 412, 322, 412, 344, 394, 344)
+uv = PackedVector2Array(176, 322, 194, 322, 194, 344, 176, 344)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "right"
@@ -11284,7 +11098,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-2.4626, -124.0028, 19.2032, -120.1826, 14.6883, -94.5776, -6.9774, -98.3978)
-uv = PackedVector2Array(90, 322, 112, 322, 112, 348, 90, 348)
+uv = PackedVector2Array(865, 185, 887, 185, 887, 211, 865, 211)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "right"
@@ -11295,7 +11109,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-10.8966, -123.2716, 23.872, -110.6168, 17.0316, -91.823, -17.737, -104.4777)
-uv = PackedVector2Array(510, 322, 547, 322, 547, 342, 510, 342)
+uv = PackedVector2Array(292, 322, 329, 322, 329, 342, 292, 342)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "right"
@@ -11306,7 +11120,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-5.6169, -125.7923, 54.1994, -97.8995, 44.0566, -76.1482, -15.7597, -104.041)
-uv = PackedVector2Array(222, 322, 288, 322, 288, 346, 222, 346)
+uv = PackedVector2Array(4, 322, 70, 322, 70, 346, 4, 346)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "right"
@@ -11317,7 +11131,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-9.5426, -122.106, 64.7746, -87.4513, 52.9413, -62.0747, -21.3759, -96.7294)
-uv = PackedVector2Array(4, 322, 86, 322, 86, 350, 4, 350)
+uv = PackedVector2Array(779, 185, 861, 185, 861, 213, 779, 213)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "right"
@@ -11328,7 +11142,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-1.9987, -120.8748, 19.6671, -117.0545, 15.8468, -95.3887, -5.819, -99.209)
-uv = PackedVector2Array(368, 322, 390, 322, 390, 344, 368, 344)
+uv = PackedVector2Array(150, 322, 172, 322, 172, 344, 150, 344)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "right"
@@ -11339,7 +11153,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-5.6169, -125.7923, 54.1994, -97.8995, 44.0566, -76.1482, -15.7597, -104.041)
-uv = PackedVector2Array(222, 322, 288, 322, 288, 346, 222, 346)
+uv = PackedVector2Array(4, 322, 70, 322, 70, 346, 4, 346)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "tool"
@@ -11350,7 +11164,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-9.5426, -122.106, 64.7746, -87.4513, 52.9413, -62.0747, -21.3759, -96.7294)
-uv = PackedVector2Array(4, 322, 86, 322, 86, 350, 4, 350)
+uv = PackedVector2Array(779, 185, 861, 185, 861, 213, 779, 213)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "tool"
@@ -11361,7 +11175,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-7.6, -211, -2.4, -211, -11, -198, -5.8, -198)
-uv = PackedVector2Array(776, 185, 784, 185, 776, 225, 784, 225)
+uv = PackedVector2Array(600, 185, 608, 185, 600, 225, 608, 225)
 polygons = [PackedInt32Array(0, 1, 3, 2)]
 bones = ["Hips/Spine/Chest", PackedFloat32Array(1, 1, 0, 0), "Hips/Spine/Chest/Pack", PackedFloat32Array(0, 0, 1, 1)]
 metadata/slot = "backpack-front"
@@ -11372,7 +11186,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-15, -211, 30, -211, -15, -186, 30, -186)
-uv = PackedVector2Array(173, 322, 218, 322, 173, 347, 218, 347)
+uv = PackedVector2Array(948, 185, 993, 185, 948, 210, 993, 210)
 polygons = [PackedInt32Array(0, 1, 3, 2)]
 bones = ["Hips/Spine/Chest/Pack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "backpack-front"
@@ -11383,7 +11197,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-7.6, -211, -2.4, -211, -19, -198, -13.8, -198)
-uv = PackedVector2Array(776, 185, 784, 185, 776, 225, 784, 225)
+uv = PackedVector2Array(600, 185, 608, 185, 600, 225, 608, 225)
 polygons = [PackedInt32Array(0, 1, 3, 2)]
 bones = ["Hips/Spine/Chest", PackedFloat32Array(1, 1, 0, 0), "Hips/Spine/Chest/Pack", PackedFloat32Array(0, 0, 1, 1)]
 metadata/slot = "backpack-front"
@@ -11394,7 +11208,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-23, -211, 30, -211, -23, -186, 30, -186)
-uv = PackedVector2Array(116, 322, 169, 322, 116, 347, 169, 347)
+uv = PackedVector2Array(891, 185, 944, 185, 891, 210, 944, 210)
 polygons = [PackedInt32Array(0, 1, 3, 2)]
 bones = ["Hips/Spine/Chest/Pack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "backpack-front"
@@ -11474,23 +11288,12 @@ bones = ["Hips/Spine/Chest/ArmFrontUpper", PackedFloat32Array(1, 1, 1, 1, 1, 1, 
 metadata/slot = "cloak"
 metadata/item = "IT-30"
 
-[node name="HeldFront_IT31" type="Polygon2D" parent="Art"]
-visible = false
-texture = ExtResource("1")
-skeleton = NodePath("../../Skeleton")
-polygon = PackedVector2Array(44, -151, -40, -151, 44, -122.44, -40, -122.44, 44, -95.56, -40, -95.56, 44, -67, -40, -67)
-uv = PackedVector2Array(105, 185, 105, 269, 133.56, 185, 133.56, 269, 160.44, 185, 160.44, 269, 189, 185, 189, 269)
-polygons = [PackedInt32Array(0, 2, 3, 1), PackedInt32Array(2, 4, 5, 3), PackedInt32Array(4, 6, 7, 5)]
-bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 0.76, 0.76, 0.44, 0.44, 0, 0), "Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront/NockFront", PackedFloat32Array(0, 0, 0.24, 0.24, 0.56, 0.56, 1, 1)]
-metadata/slot = "right"
-metadata/item = "IT-31"
-
 [node name="IT23_Front" type="Polygon2D" parent="Art"]
 visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-16, -204, 31, -204, -16, -140, 31, -140)
-uv = PackedVector2Array(387, 185, 434, 185, 387, 249, 434, 249)
+uv = PackedVector2Array(211, 185, 258, 185, 211, 249, 258, 249)
 polygons = [PackedInt32Array(0, 1, 3, 2)]
 bones = ["Hips/Spine/Chest/Pack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "backpack-front"
@@ -11501,7 +11304,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-16, -212, 31, -212, -16, -173, 31, -173)
-uv = PackedVector2Array(847, 185, 894, 185, 847, 224, 894, 224)
+uv = PackedVector2Array(671, 185, 718, 185, 671, 224, 718, 224)
 polygons = [PackedInt32Array(0, 1, 3, 2)]
 bones = ["Hips/Spine/Chest/Pack/PackFlap", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "backpack-front"
@@ -11512,7 +11315,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-24, -204, 31, -204, -24, -124, 31, -124)
-uv = PackedVector2Array(281, 185, 336, 185, 281, 265, 336, 265)
+uv = PackedVector2Array(105, 185, 160, 185, 105, 265, 160, 265)
 polygons = [PackedInt32Array(0, 1, 3, 2)]
 bones = ["Hips/Spine/Chest/Pack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "backpack-front"
@@ -11523,7 +11326,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-24, -212, 31, -212, -24, -173, 31, -173)
-uv = PackedVector2Array(788, 185, 843, 185, 788, 224, 843, 224)
+uv = PackedVector2Array(612, 185, 667, 185, 612, 224, 667, 224)
 polygons = [PackedInt32Array(0, 1, 3, 2)]
 bones = ["Hips/Spine/Chest/Pack/PackFlap", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "backpack-front"
@@ -11534,7 +11337,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(86, -131, 86, -127, 2, -131, 2, -127, -82, -131, -82, -127)
-uv = PackedVector2Array(939, 326, 939, 326, 939, 326, 939, 326, 939, 326, 939, 326)
+uv = PackedVector2Array(721, 326, 721, 326, 721, 326, 721, 326, 721, 326, 721, 326)
 polygons = [PackedInt32Array(0, 1, 3, 2), PackedInt32Array(2, 3, 5, 4)]
 bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(0.8, 0.8, 0, 0, 0.8, 0.8), "Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront/NockFront", PackedFloat32Array(0.2, 0.2, 1, 1, 0.2, 0.2)]
 metadata/slot = "right"
@@ -11545,7 +11348,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(9, -131, 9, -13, -5, -13, -5, -131)
-uv = PackedVector2Array(762, 322, 880, 322, 880, 336, 762, 336)
+uv = PackedVector2Array(544, 322, 662, 322, 662, 336, 544, 336)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront/NockFront", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "right-arrow"

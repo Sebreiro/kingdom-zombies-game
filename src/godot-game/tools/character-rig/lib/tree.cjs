@@ -6,7 +6,6 @@
 //   Loco (transition)      what the legs do: idle, move, back, air, land, skid, turn or a fidget
 //   Act -> UpperMix        an arm action over the legs, upper-body bones only
 //   Full -> FullMix        an action or state of the whole body; it holds the arm actions too, for a body that stands
-//   GuardLeft, GuardRight  the raised shield of a hand over everything before it, the joints of that arm only
 //   Lean, Tired, Flinch    additive layers on top of everything
 //
 // Every clip is positioned by a TimeSeek node, so the game clock decides the pose and nothing drifts. The Act and
@@ -21,11 +20,7 @@ const LOCO = ['idle', 'move', 'air', 'back', 'land', 'skid', 'turn', 'fidget'];
 const LOCO_FADE = 0.1;
 const ADDITIVE = ['Lean', 'Tired', 'Flinch'];
 
-// The guard of each hand: the node, its clip and the arm whose joints it takes.
-const GUARDS = [['GuardLeft', 'guard_left', 'Back'], ['GuardRight', 'guard_right', 'Front']];
-
-// The filters are the bone tracks of the upper body and, for each arm, the tracks that a raised shield takes.
-function tree(scene, filters, arms) {
+function tree(scene, filters) {
   const connections = [];
   const nodes = {};
   let column = 0;
@@ -122,13 +117,6 @@ function tree(scene, filters, arms) {
   line();
 
   let last = 'FullMix';
-  for (const [name, clip, side] of GUARDS) {
-    place(name + 'Pose', animation(clip));
-    place(name, scene.sub('AnimationNodeBlend2', clip, {filter_enabled: true, filters: arms[side]}));
-    connect(name, 0, last);
-    connect(name, 1, name + 'Pose');
-    last = name;
-  }
   for (const name of ADDITIVE) {
     place(name + 'Pose', animation(name.toLowerCase()));
     place(name, scene.sub('AnimationNodeAdd2', name.toLowerCase(), {}));
@@ -196,4 +184,4 @@ function reduce(keys, tolerance, marks = []) {
   return kept;
 }
 
-module.exports = {ADDITIVE, GAIT_POINTS, GUARDS, IDLE_POINTS, LOCO, LOCO_FADE, animation, reduce, tree};
+module.exports = {ADDITIVE, GAIT_POINTS, IDLE_POINTS, LOCO, LOCO_FADE, animation, reduce, tree};

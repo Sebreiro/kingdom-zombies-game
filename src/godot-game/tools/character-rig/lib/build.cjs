@@ -77,12 +77,6 @@ function upperFilter(bones) {
   return resetClip(bones).tracks.map((track) => track.path).filter((path) => path.startsWith('Skeleton/Hips/Spine'));
 }
 
-// The joints of one arm that a raised shield takes. The place of the shoulder stays with the body.
-function armFilter(bones, side) {
-  const shoulder = trackPath(bones.find((bone) => bone.name === 'Arm' + side + 'Upper'), 'position');
-  return upperFilter(bones).filter((path) => path.includes('/Arm' + side + 'Upper') && path !== shoulder);
-}
-
 function build(spec, options) {
   const J = joints(spec);
   const painter = new Painter('g');
@@ -97,7 +91,7 @@ function build(spec, options) {
   const entries = {};
   for (const clip of built) entries['&"' + clip.name + '"'] = animation(scene, clip);
   const libraryResource = scene.sub('AnimationLibrary', 'clips', {_data: entries});
-  const root = tree(scene, upperFilter(bones), {Front: armFilter(bones, 'Front'), Back: armFilter(bones, 'Back')});
+  const root = tree(scene, upperFilter(bones));
 
   scene.node('Rig', 'Node2D', null, {
     texture_filter: 4,
