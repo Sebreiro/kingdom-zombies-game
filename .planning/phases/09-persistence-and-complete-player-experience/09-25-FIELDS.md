@@ -9,7 +9,7 @@ This page is the list that U-06 asks for, and the handover between the two agent
 | 1: `run.json` and the participant limit | done |
 | 2: the other 15 shared files | done |
 | 3: the two client files | done |
-| 4: purposes, ranges and the hash chain | open, for the second agent |
+| 4: purposes, ranges and the hash chain | done, see `09-25-SUMMARY.md` |
 
 ## Numbers
 
@@ -135,7 +135,7 @@ No code read these fields. The effects, the lights and the sound routes of the g
 
 The rows of a list count as one field. A text and a number in the same place count as two.
 
-A removed field that comes back is refused by the data scripts (`RETIRED_FIELDS` in `data-foundation.cjs`, 13 tables, 191 paths, one negative control each). The game does not refuse it, because of D-06.
+A removed field that comes back is refused by the data scripts (`RETIRED_FIELDS` in `data-foundation.cjs`, 13 tables and 191 paths after task 2, 15 and 222 after task 3, one negative control each). The game does not refuse it, because of D-06.
 
 ## Comparison with START
 
@@ -154,7 +154,7 @@ These six lines are the same in the file of START and in the file after the last
 
 ## Old saves (D-06)
 
-The scratch test `OldFiles_StillLoad` loaded the 17 files of START with the readers of now. The values are the same as with the new files. A run that started with the old files was saved and opened again. It kept the old files byte for byte and played on. 13 of the 17 files differ from the files of now. No reader refuses a removed field, and `compatibility` is unchanged.
+The scratch test `OldFiles_StillLoad` loaded the 17 files of START with the readers of now. The values are the same as with the new files. A run that started with the old files was saved and opened again. It kept the old files byte for byte and played on. 12 of the 17 files differ from the files of now. No reader refuses a removed field, and `compatibility` is unchanged.
 
 ## Changed tests, and why
 
@@ -190,6 +190,8 @@ The world script builds the solution by itself with a limit of 60 seconds. After
 No game window and no scenario was run in tasks 1 and 2.
 
 ## For tasks 3 and 4
+
+Written at the end of task 2. All points are done now. The catalog has 925 rows, because the two rows `binding.aim` and `binding.close-panel-menu` are gone.
 
 - Old until the chain of task 4 ran: `docs/content/fields.md`, `packs/text-data.json`, `pack-index.json`, `packs/delivery.json` and every stored hash of a changed table or documentation file. `asset-bindings.cjs --check` fails until then.
 - `--author` changes sources in `en.json` and `expanded.json`: the 30 rows `item.IT-xx.name` get `/definitions/<n>/name` instead of `/nameKey`, and the rows of the labels "Corpse" and "Stash" lose the source `map-sites.json /interaction/overlapSample`. No row loses its last source, so tasks 1 and 2 do not change the number of rows.

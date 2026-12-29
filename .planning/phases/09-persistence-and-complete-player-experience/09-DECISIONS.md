@@ -440,3 +440,11 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** leave the camp player as it is; let it use the lower of both limits
 - **Chosen:** The lower of both. With the shipped values nothing changes.
 - **Follow-up:** none
+
+## U-52: A documented range with a gap or with another field
+- **Step:** execute 09-25
+- **Kind:** technical
+- **Question or problem:** A documented range has one lowest and one highest number. Some numbers of the game do not fit: 0 loads and the next number is 0.001, or another field decides the limit.
+- **Options:** leave such a range out of the test; give the page more columns; use the form `follows` that the campaign tables already have
+- **Chosen:** The lowest number is 0 when 0 loads, and the text `follows` names the gap. A range that depends on another field may be inside the measured one, has a `follows` text, and names that field in its relationships. The test checks both.
+- **Follow-up:** none
