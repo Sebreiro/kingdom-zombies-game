@@ -74,3 +74,67 @@ Rule: docs/workflow/unattended-decisions.md
 - **Options:** paint the holes shut in the picture; draw a dark inside behind the picture
 - **Chosen:** A dark inside behind the picture, so doors and windows keep their depth and every tier and damage state is covered.
 - **Follow-up:** none
+
+## U-10: Two hands that strike together count as one blow
+- **Step:** hands
+- **Kind:** design
+- **Question or problem:** Two buttons pressed at the same moment gave two strikes that began a few milliseconds apart, and the picture and the sound of one cut off the other
+- **Options:** show only the later strike; count strikes that begin close together as one blow
+- **Chosen:** A hand that begins a melee strike at most 50 ms after the other hand joins it. Everybody sees and hears one blow of both hands that began with the first hand, and both hands wait for the longer interval. Hands that stay held together keep striking together at that interval, as one input did before.
+- **Follow-up:** none
+
+## U-11: A weapon keeps its interval when it changes the hand
+- **Step:** review
+- **Kind:** bug
+- **Question or problem:** The interval belonged to the hand alone, so a weapon moved to the other hand could strike again at once
+- **Options:** leave it; let the weapon keep the interval of its last strike
+- **Chosen:** A hand also waits while the weapon it holds is still inside the interval of its last strike.
+- **Follow-up:** none
+
+## U-12: The shield of a character without a player stays up while its other hand strikes
+- **Step:** shield rule
+- **Kind:** design
+- **Question or problem:** U-06 lowered the shield of a recruit for each strike, which makes it go up and down in every fight, while a player strikes with the other hand and keeps the shield up
+- **Options:** keep U-06 as written; the same rule as for a player
+- **Chosen:** The same rule as for a player. A character without a player holds a usable shield up whenever a living enemy is within 16 u; its strikes with the other hand do not lower it. This replaces the words "and it does not strike" of U-06.
+- **Follow-up:** none
+
+## U-13: What a stop costs and which shield takes it
+- **Step:** shield rule
+- **Kind:** design
+- **Question or problem:** Whether the load of the survivor changes the cost of a stop, and what happens with a shield in each hand
+- **Options:** a flat cost; the cost scaled by the load like the stamina of a strike
+- **Chosen:** Scaled by the load like the stamina of a strike, so every action follows one rule. With two raised shields the shield of the right hand takes the stop while it is usable, else the one of the left hand. A stopped arrow is gone and cannot be picked up again.
+- **Follow-up:** balance review by the creator
+
+## U-14: The count on a container counts what lies directly inside
+- **Step:** inventory
+- **Kind:** design
+- **Question or problem:** What the mark on a filled container says
+- **Options:** a dot; the count of everything inside, also inside nested bags; the count of the items directly inside
+- **Chosen:** An orange plate with the count of the items directly inside, in the lower left corner of the icon. A stack is one item, things inside a nested bag are not counted, more than 99 shows "99+", and an empty container shows no plate. The details add "Holds nothing", "Holds 1 item" or "Holds N items".
+- **Follow-up:** none
+
+## U-15: One audio title keeps the word "condition"
+- **Step:** shield item
+- **Kind:** scope
+- **Question or problem:** The title "Equipment condition reaches zero" in the audio actions pack is covered by the checksum of the creator's listening approval; changing it fails the audio check
+- **Options:** change the title and write a new approval checksum; leave the title
+- **Chosen:** Leave the title and the matching AU-05 line of the asset plan. A listening approval is the creator's, and no player reads this title.
+- **Follow-up:** the creator can renew the listening approval if the title should change too
+
+## U-16: Six workshop products in two rows, and a shield is combat gear for haulers
+- **Step:** shield item
+- **Kind:** design
+- **Question or problem:** The workshop bench had room for five products, and haulers ranked the new shield with clothing
+- **Options:** a sixth tile in one long row; three tiles in a row
+- **Chosen:** Three product tiles in a row, two rows. Haulers take a shield home as combat gear, like weapons and armor.
+- **Follow-up:** none
+
+## U-17: A stop sounds like wood that is hit, with a sound the game already has
+- **Step:** shield rule
+- **Kind:** scope
+- **Question or problem:** A stopped arrow needs a sound, and every sound file is covered by the creator's listening approval
+- **Options:** a new sound file; a wood impact sound that exists
+- **Chosen:** A wood impact sound that exists. No new sound file.
+- **Follow-up:** the creator can ask for a sound of its own
