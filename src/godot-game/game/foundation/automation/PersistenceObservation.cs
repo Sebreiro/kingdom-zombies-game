@@ -14,7 +14,7 @@ namespace KingdomZombies.Foundation.Automation;
 internal sealed record PersistenceObservation
 {
     internal PersistenceObservation(string screen, OpenRun? run, SaveReport save, RunExit exit, NoticeLedger notices,
-            LoadObservation? load = null)
+            (LoadObservation? load, SetupReport? setup) open = default)
     {
         _notices = notices;
         Screen = screen;
@@ -22,10 +22,10 @@ internal sealed record PersistenceObservation
         RunName = run?.Name;
         Save = new SaveObservation(report: save);
         Exit = new ExitObservation(exit: exit);
-        Load = load;
+        (Load, Setup) = open;
     }
 
-    /// <summary>Gets Menu, Load, Browser, World or Defeat.</summary>
+    /// <summary>Gets Menu, Load, Setup, Browser, World or Defeat.</summary>
     [JsonInclude]
     internal string Screen { get; init; }
     [JsonInclude]
@@ -40,6 +40,10 @@ internal sealed record PersistenceObservation
     /// <summary>Gets the state of the Load screen, or null while it does not show.</summary>
     [JsonInclude]
     internal LoadObservation? Load { get; init; }
+
+    /// <summary>Gets the state of the run settings screen, or null while it does not show.</summary>
+    [JsonInclude]
+    internal SetupReport? Setup { get; init; }
 
     /// <summary>
     /// Gets the notices that stand on the screen. They are drawn after the rest of the frame, so they are read only

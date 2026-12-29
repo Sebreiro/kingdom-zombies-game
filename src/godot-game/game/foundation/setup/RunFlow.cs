@@ -1,12 +1,10 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Godot;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Automation;
-using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Notices;
@@ -37,7 +35,8 @@ internal sealed class RunFlow
                 input: tools.Input);
         Join = new RunJoin(tools: tools, services: services, menu: Menu, busy: () => _coordinator is not null,
                 take: value => _coordinator = value);
-        Screens = new StartScreen(tools: tools, saves: saves, load: Load, back: ReturnToMenu);
+        Screens = new StartScreen(tools: tools, saves: saves, load: Load, back: ReturnToMenu, begin: Begin,
+                fail: Fail);
         Home = new MenuHomePane(root: tools.Root, gateway: tools.Gateway, copy: tools.Scene.Copy, profile: Menu.Profile,
                 entries:
         [
@@ -75,39 +74,14 @@ internal sealed class RunFlow
     /// <summary>Gets whether the player is on the way out, so that no click and no key may reach anything.</summary>
     internal bool HoldsInput => _exit.HoldsInput;
 
-    /// <summary>Starts a new run with the shipped rules and the name of the profile.</summary>
+    /// <summary>Opens the settings of a new run. Start there begins it.</summary>
     internal void NewRun(bool hosted)
     {
         _tools.Gateway.RequireThread();
-        if (_coordinator is not null || !Menu.CommitName())
+        if (_coordinator is null && Menu.CommitName() && _services.Identity.Selected is { } profile)
         {
-            return;
+            Screens.OpenNew(hosted: hosted, profile: profile.DisplayName);
         }
-
-        RunDocuments documents;
-        OpenRun run;
-        try
-        {
-            PlayerProfile profile = _services.Identity.Selected
-                    ?? throw new InvalidOperationException(message: _services.Identity.FailureReason);
-            Dictionary<string, byte[]?> resources = RootResources.Load(gateway: _tools.Gateway);
-            documents = RunDocuments.Read(read: (path, _) => resources.GetValueOrDefault(key: path));
-            run = new OpenRun
-            {
-                RunId = Guid.NewGuid().ToString(format: "N"),
-                Name = OpenRun.Fit(name: _tools.Scene.Copy.Format(id: "run-settings.name.default",
-                        arguments: [CampCopyArgument.Label(name: "name", value: profile.DisplayName)])),
-                Hosted = hosted,
-                Settings = RunSettings.From(documents: documents),
-            };
-        }
-        catch (Exception error)
-        {
-            Fail(hosted: hosted, error: error);
-            return;
-        }
-
-        Begin(run: run, documents: documents, saved: null);
     }
 
     /// <summary>
@@ -309,7 +283,7 @@ internal sealed class RunFlow
             _stage.Show(coordinator: _coordinator);
         }
 
-        Screens.Show();
+        Screens.Step();
         Home.Refresh();
         Advertise();
         _tools.Diagnostics.Persistence = Describe();
@@ -427,7 +401,7 @@ internal sealed class RunFlow
         string screen = _tools.Root.GetNode<Control>(path: "Menu").Visible ? "Menu" : run;
         screen = _tools.Root.GetNode<Control>(path: "Browser").Visible ? "Browser" : screen;
         return new PersistenceObservation(screen: Screens.Shown ?? screen, run: Current,
-                save: _saves.Report, exit: _exit, notices: _tools.Scene.Notices, load: Screens.Describe());
+                save: _saves.Report, exit: _exit, notices: _tools.Scene.Notices, open: Screens.Describe());
     }
 
     private void Advertise()

@@ -1,4 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Campaign.Definitions;
 
@@ -40,5 +44,39 @@ public sealed record RunSettings
             NightWavePercent = 100,
             RetaliationPercent = 100,
         };
+    }
+
+    /// <summary>
+    /// Gets the files of a run with these values. Only a value that differs from <see cref="From"/> is written, and the
+    /// edited set passes every check of a new run. Without a difference it is the same object.
+    /// </summary>
+    public RunDocuments Apply(RunDocuments documents)
+    {
+        ArgumentNullException.ThrowIfNull(argument: documents);
+        RunSettings own = From(documents: documents);
+        if (this == own)
+        {
+            return documents;
+        }
+
+        var edited = new Dictionary<string, byte[]>(comparer: StringComparer.Ordinal);
+        if (StartNight != own.StartNight)
+        {
+            JsonObject time = Open(documents: documents, path: TimePath);
+            time["firstScheduledNight"] = decimal.ToInt32(d: StartNight);
+            time["openingWaveFreeDays"] = decimal.ToInt32(d: StartNight) - 1;
+            edited[key: TimePath] = Encoding.UTF8.GetBytes(s: time.ToJsonString());
+        }
+
+        return RunDocuments.Read(read: (path, limit) => edited.GetValueOrDefault(key: path)
+                ?? documents.Bytes(path: path, limit: limit));
+    }
+
+    private const string TimePath = "content/config/time.json";
+
+    private static JsonObject Open(RunDocuments documents, string path)
+    {
+        return JsonNode.Parse(utf8Json: documents.Bytes(path: path, limit: RunDocuments.MaximumDocumentBytes))
+                as JsonObject ?? throw new InvalidDataException(message: "RUN_SETTING_FILE " + path);
     }
 }

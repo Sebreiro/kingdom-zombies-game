@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using Godot;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Proofs;
 
@@ -37,5 +38,15 @@ internal static class RootResources
         }
 
         return resources;
+    }
+
+    /// <summary>
+    /// Reads the files of a new run and checks them. What a screen shows and what a run opens with is one such set.
+    /// </summary>
+    internal static RunDocuments Documents(MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        Dictionary<string, byte[]?> resources = Load(gateway: gateway);
+        return RunDocuments.Read(read: (path, _) => resources.GetValueOrDefault(key: path));
     }
 }
