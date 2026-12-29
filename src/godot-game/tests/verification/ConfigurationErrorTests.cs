@@ -162,7 +162,7 @@ public sealed class ConfigurationErrorTests
     [Fact]
     public void Time_ThirtyMinutes_AreAccepted()
     {
-        (string, string, string) day = ("time.json", "daylightSeconds", "1800");
+        (string, string, string?) day = ("time.json", "daylightSeconds", "1800");
         Refusal(edits: [day, ("time.json", "nightSeconds", "1800")]).ShouldBeNull();
         foreach ((string file, string field, string value, decimal maximum) in new[]
         {
@@ -173,7 +173,7 @@ public sealed class ConfigurationErrorTests
             ("zombies.json", "archetypes.0.unarmedIntervalSeconds", "600.001", 600m),
         })
         {
-            (string, string, string)[] edits = field is "daylightSeconds" ? [(file, field, value)]
+            (string, string, string?)[] edits = field is "daylightSeconds" ? [(file, field, value)]
                     : [day, (file, field, value)];
             DefinitionFault.Of(error: Refusal(edits: edits)).ShouldBe(expected: new DefinitionFault(file: file,
                     field: field, value: value, reason: DefinitionReason.Range)
@@ -219,7 +219,7 @@ public sealed class ConfigurationErrorTests
     public void Other_StandsOnlyForTheseIds()
     {
         string name = "\"" + "".PadRight(totalWidth: 126, paddingChar: 'x') + "\"";
-        (string why, string field, (string file, string field, string raw)[] edits)[] rules =
+        (string why, string field, (string file, string field, string? raw)[] edits)[] rules =
         [
             ("A text with a control character has the right length, and no reason names a single character.",
                 "wildlifeZones.0.id", [("map-sites.json", "wildlifeZones.0.id", "\"left\\u0001zone\"")]),
@@ -231,13 +231,26 @@ public sealed class ConfigurationErrorTests
                 "mainAttachments.attachments.0.id", [("structures.json", "tiers.2.socketRefs.0", name),
                     ("towers.json", "mainAttachments.attachments.0.id", name)]),
         ];
-        foreach ((string why, string field, (string file, string field, string raw)[] edits) in rules)
+        foreach ((string why, string field, (string file, string field, string? raw)[] edits) in rules)
         {
             DefinitionFault fault = DefinitionFault.Of(error: Refusal(edits: edits)).ShouldNotBeNull(
                     customMessage: why);
             (fault.File, fault.Field, fault.Reason).ShouldBe(expected: (edits[^1].file, field, DefinitionReason.Other),
                     customMessage: why);
         }
+    }
+
+    /// <summary>
+    /// Changes values of the shipped files and gives the error of the whole set, or null when it loads. Without a raw
+    /// value the field is removed.
+    /// </summary>
+    internal static Exception? Refusal(params (string file, string field, string? raw)[] edits)
+    {
+        return Record.Exception(testCode: () => RunDocuments.Read(read: (path, _) => Encoding.UTF8.GetBytes(
+                s: edits.Where(predicate: edit => StringComparer.Ordinal.Equals(x: edit.file, y: Name(path: path)))
+                        .Aggregate(seed: Shipped(path: path), func: (json, edit) => edit.raw is null
+                                ? ConfigurationMutation.Without(json: json, path: edit.field)
+                                : ConfigurationMutation.With(json: json, path: edit.field, raw: edit.raw)))));
     }
 
     private const string Folder = "content/config/";
@@ -322,14 +335,6 @@ public sealed class ConfigurationErrorTests
         return Should.Throw<InvalidDataException>(actual: () => RunDocuments.Read(read: (name, limit) =>
                 StringComparer.Ordinal.Equals(x: name, y: path) ? bytes
                         : SurvivorsLoadTests.Resource(path: name, limit: limit)));
-    }
-
-    private static Exception? Refusal(params (string file, string field, string raw)[] edits)
-    {
-        return Record.Exception(testCode: () => RunDocuments.Read(read: (path, _) => Encoding.UTF8.GetBytes(
-                s: edits.Where(predicate: edit => StringComparer.Ordinal.Equals(x: edit.file, y: Name(path: path)))
-                        .Aggregate(seed: Shipped(path: path), func: (json, edit) => ConfigurationMutation.With(
-                                json: json, path: edit.field, raw: edit.raw)))));
     }
 
     /// <summary>
