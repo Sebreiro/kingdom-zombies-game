@@ -19,7 +19,7 @@
       "id": "file.913d8941c01c0b9691a7",
       "path": "docs/content/fields.md",
       "bytes": 2926979,
-      "sha256": "e2112e7f63454aaa59879a84b212871ea5bb61dc79902666eddbfc59d32d4fef",
+      "sha256": "1a8b80503d1c377cf38951b43e16fca4a39ec087f844d17ffead90398957c384",
       "version": 1,
       "role": "source-support"
     },
@@ -763,7 +763,7 @@
       "id": "file.b06c3bcbf43bbc4a501b",
       "path": "src/godot-game/content/packs/compatibility.json",
       "bytes": 1123,
-      "sha256": "ba6a16036096c60e55262cbc668d000088645fa126310e56c153dcb2d07dbf00",
+      "sha256": "23d8e4ab37596e4c3e1adc8e5a0875bbb926bc437c0be219eb96f46a93d426b4",
       "version": 1,
       "role": "runtime"
     },
@@ -787,7 +787,7 @@
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
       "bytes": 98157,
-      "sha256": "16e1c2cd357186f913bf07f101b2d73c3a2b38783b1e58f13bc257d46c0722d9",
+      "sha256": "bc1f40d4dbbefb8130c259b98b0dc69fcc24c4c6515ccc78d56a4d0d585ee6a2",
       "version": 1,
       "role": "runtime"
     },
@@ -858,8 +858,8 @@
     {
       "id": "file.439290d849049e1308b4",
       "path": "src/godot-game/content/packs/text-data.json",
-      "bytes": 259180,
-      "sha256": "24d82a5d65298ae33e4f0e81beecff9b6e115223de0a783cedab6029aac5d2d3",
+      "bytes": 259176,
+      "sha256": "ca83e0cbaa636898196da726254498427e034cb6d41570b215c214cf147a1c39",
       "version": 1,
       "role": "runtime"
     },
@@ -875,7 +875,7 @@
       "id": "file.0af63ae8483f5520c338",
       "path": "src/godot-game/content/packs/ui-camp.json",
       "bytes": 2212,
-      "sha256": "df260645578370836afb02e798862ecfd6aae931ac4b9f25c8bc0d4e8de10c39",
+      "sha256": "f27966fd40be45c80ec9a285c9a2d1c3c1f2ab3e23686202d0bd50ca7560c126",
       "version": 1,
       "role": "runtime"
     },
@@ -1010,8 +1010,8 @@
     {
       "id": "file.ba60dc134f747b437e1c",
       "path": "src/godot-game/content/ui/camp-panels.json",
-      "bytes": 69029,
-      "sha256": "a941dc200a2b7da0d9a1798349a64ddabf81233dfda5b2c780ee41c2838244e4",
+      "bytes": 69048,
+      "sha256": "53dda4d3aa2faf22f368937808ff62e12b7b44269a799512136e0d76bdbd32b5",
       "version": 1,
       "role": "runtime"
     },
@@ -1147,7 +1147,7 @@
       "id": "file.8ad5f271f27a8b5b02f4",
       "path": "tools/phase4/required-cases.json",
       "bytes": 582582,
-      "sha256": "f0ba4a86ad6f2b7015e8fd816a3b85a6d71a84c2fb0a8dce52d4fbe23c8aab42",
+      "sha256": "49f0c90608305a35847c8da05773a1ab33a059693c8ffd4ccfe87609e791a652",
       "version": 1,
       "role": "source-support"
     }
