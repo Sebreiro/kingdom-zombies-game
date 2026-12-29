@@ -550,8 +550,9 @@ public sealed class SurvivorsShieldTests
     }
 
     /// <summary>
-    /// The shield comes down by itself when the survivor dies and when the player no longer leads the survivor. A
-    /// survivor inside a building holds none up.
+    /// The shield comes down by itself when the survivor dies and when the player no longer leads the survivor. The
+    /// end of the control lowers it at once. The settlement lowers it too, also beside an enemy, where a character
+    /// without a player holds its shield up by its own rule. A survivor inside a building holds none up.
     /// </summary>
     [Fact]
     public void Shield_ComesDownByItself()
@@ -575,12 +576,19 @@ public sealed class SurvivorsShieldTests
         FoundationSession free = SurvivorsMeleeTests.Start();
         _ = SurvivorsMeleeTests.Equip(session: free, id: Shield, slot: "left-hand");
         Guard(session: free, hand: CombatHand.Left, raised: true).ShouldBe(expected: CombatStatus.Accepted);
+        SurvivorsMeleeTests.Enemy(session: free, id: "near", x: -7500);
         RunPublication root = CampSeamTests.Root(session: free);
         RunSurvivor led = SurvivorsMeleeTests.Survivor(session: free);
         RunShields.Settle(population: root.Population, inventory: root.Inventory, rules: root.Definitions.Combat)
                 .ShouldBeSameAs(expected: root.Population);
         RunPopulation released = root.Population.Release(bindingId: "local");
-        RunShields.Settle(population: released, inventory: root.Inventory, rules: root.Definitions.Combat)
+        released.Survivors.Single(predicate: row => row.Id is SurvivorsMeleeTests.Owner).ShouldBe(
+                expected: led with { LeftShield = null });
+        var orphaned = new RunPopulation(survivors: root.Population.Survivors, leases: released.Leases,
+                issuedBindings: released.IssuedBindings, lastControlGeneration: released.LastControlGeneration);
+        RunShields.Raised(population: orphaned, inventory: root.Inventory, rules: root.Definitions.Combat,
+                survivor: led).ShouldBe(expected: (true, false));
+        RunShields.Settle(population: orphaned, inventory: root.Inventory, rules: root.Definitions.Combat)
                 .Survivors.Single(predicate: row => row.Id is SurvivorsMeleeTests.Owner).ShouldBe(expected: led with
                 {
                     LeftShield = null,
