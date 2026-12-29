@@ -138,15 +138,12 @@ internal static class SnapshotHistoryValidation
             LootDeath? death = root.Loot.Deaths.Values.Where(predicate: previous =>
                     previous.Lease is { } lease && StringComparer.Ordinal.Equals(x: lease.BindingId,
                             y: ticket.BindingId)).MaxBy(keySelector: previous => previous.Lease?.Generation);
-            Require(valid: waiting.Add(item: ticket.BindingId) && death?.Lease is { } retired
-                    && retired.Generation == ticket.Epoch && retired.Slot == ticket.Slot
-                    && ticket.At >= death.At + root.Definitions.RespawnDelay && ticket.At <= root.ElapsedMilliseconds
+            Require(valid: waiting.Add(item: ticket.BindingId) && ticket.At <= root.ElapsedMilliseconds
                     && root.Population.FindLease(bindingId: ticket.BindingId) is null
-                    && root.Snapshot.Participants.Any(predicate: participant => participant.Ready
-                            && MatchesParticipant(participant: participant, lease: retired))
-                    && document.RespawnReceipts.Any(predicate: receipt => receipt.Epoch == ticket.Epoch
-                            && receipt.Status == SuccessionStatus.Waiting
-                            && StringComparer.Ordinal.Equals(x: receipt.BindingId, y: ticket.BindingId)),
+                    && (ticket.Epoch == SuccessionWait.NeverControlled
+                            ? death is null && ValidWatcher(root: root, ticket: ticket)
+                            : death is not null && ValidSuccessor(root: root, document: document, ticket: ticket,
+                                    death: death)),
                     problem: "WAITING_SUCCESSOR");
         }
     }
@@ -180,6 +177,30 @@ internal static class SnapshotHistoryValidation
                         && Enum.IsDefined(value: row.Status)
                         && RunCamp.ActionKinds.Contains(item: row.Kind, equalityComparer: StringComparer.Ordinal)),
                 problem: "CAMP_RECEIPT");
+    }
+
+    /// <summary>
+    /// Checks the place in the queue of a player who never had a survivor. It took it when it joined, so it can still
+    /// load the world, and it asked for nothing.
+    /// </summary>
+    private static bool ValidWatcher(RunPublication root, SuccessionWait ticket)
+    {
+        return ticket.At >= 0 && root.Snapshot.Participants.Any(predicate: participant =>
+                participant.Slot == ticket.Slot
+                        && StringComparer.Ordinal.Equals(x: participant.BindingId, y: ticket.BindingId));
+    }
+
+    /// <summary>Checks the place in the queue that a player asked for after the death of its survivor.</summary>
+    private static bool ValidSuccessor(RunPublication root, RunSnapshotDocument document, SuccessionWait ticket,
+            LootDeath death)
+    {
+        return death.Lease is { } retired && retired.Generation == ticket.Epoch && retired.Slot == ticket.Slot
+                && ticket.At >= death.At + root.Definitions.RespawnDelay
+                && root.Snapshot.Participants.Any(predicate: participant => participant.Ready
+                        && MatchesParticipant(participant: participant, lease: retired))
+                && document.RespawnReceipts.Any(predicate: receipt => receipt.Epoch == ticket.Epoch
+                        && receipt.Status == SuccessionStatus.Waiting
+                        && StringComparer.Ordinal.Equals(x: receipt.BindingId, y: ticket.BindingId));
     }
 
     private static void ValidateTarget(RunPublication root, LootTarget target,

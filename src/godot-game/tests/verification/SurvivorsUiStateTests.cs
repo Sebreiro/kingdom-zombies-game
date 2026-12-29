@@ -162,10 +162,12 @@ public sealed class SurvivorsUiStateTests
         state.CanDrive.ShouldBeFalse();
         state.Camera.ShouldBe(expected: -128);
         state.Teammates.ShouldBeEmpty();
+        (state.Waiting, state.FirstChoice).ShouldBe(expected: (false, SpectatorChoice.Card));
         state.Cycle(previous: false).ShouldBeFalse();
         Join(session: session, ordinal: 2);
         state.Observe(readback: Readback(session: session), binding: "local", now: 2, center: -128, span: 1280);
         state.Followed.ShouldBeNull();
+        state.FirstChoice.ShouldBe(expected: SpectatorChoice.Next);
         state.Cycle(previous: false).ShouldBeTrue();
         state.Cycle(previous: false).ShouldBeTrue();
         state.Followed?.Slot.ShouldBe(expected: 2);

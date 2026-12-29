@@ -54,6 +54,13 @@ internal sealed class FoundationSpectator
     /// Gets whether this player never had a survivor and gets the next free one. There is nothing to press.
     /// </summary>
     internal bool Waiting => Visible && _waiting;
+
+    /// <summary>
+    /// Gets where the focus goes when the card opens. Respawn is never the choice, so an Enter that was meant for
+    /// something else takes no survivor. A player who waits has no Respawn and starts at the first button.
+    /// </summary>
+    internal SpectatorChoice FirstChoice => Teammates.IsEmpty ? SpectatorChoice.Card
+            : Waiting ? SpectatorChoice.Previous : SpectatorChoice.Next;
     internal bool Pending => _pending.HasValue;
     internal string Status => Pending && _deathStatus is not "Waiting" ? "Requesting survivor…"
             : _deathStatus switch

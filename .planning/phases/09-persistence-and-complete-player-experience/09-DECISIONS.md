@@ -594,3 +594,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** change the run; other times in the script; let the run remember the first free survivor before each join
 - **Chosen:** the last one. The run does what R14 wants, so the script was out of date and not the game. A play of the older commits showed it: `3819d678` passes, `e1c79e0a` fails, and the survivors of this play are the same with and without the draw of this plan. No check and no limit of the test changed. `SessionReturnTests` proves the return to the own survivor.
 - **Follow-up:** none
+
+## U-69: A lost run may hold a player who has no survivor and does not wait
+
+- **Step:** execute 09-14
+- **Kind:** design
+- **Question or problem:** the plan lets a player be in a saved state without a lease when it has lost a survivor, when it waits in the queue, or when nobody of the camp lives. A run is also lost when the main building falls. Then people still live, and the queue is emptied for good. A player who watched at that moment fits none of the three.
+- **Options:** keep the queue of a lost run; accept such a player when the run is lost
+- **Chosen:** the second one. The queue of a lost run stays empty, because nobody gets a survivor any more, and the check asks the outcome of the run. A lost run is never written to a file, so this concerns only the state in memory and its checks. No older save is refused by it.
+- **Follow-up:** none

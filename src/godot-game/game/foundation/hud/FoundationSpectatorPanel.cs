@@ -31,6 +31,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _gateway = gateway;
         _authority = authority;
         _cover = new SpectatorCardCover(root: root, gateway: gateway);
+        _waiting = new SpectatorWaitingCard(copy: copy, gateway: gateway);
     }
 
     internal FoundationSpectator State { get; }
@@ -92,6 +93,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     private readonly MainThreadGateway _gateway;
     private readonly Func<FoundationCoordinator?> _authority;
     private readonly SpectatorCardCover _cover;
+    private readonly SpectatorWaitingCard _waiting;
     private FoundationInventoryArt? _art;
     private Panel? _card;
     private Button? _respawn;
@@ -156,6 +158,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         Back(decor: decor, control: _transfer);
         Arrange(card: _card, heading: heading, status: _status, previous: _previous, next: _next,
                 following: _following, choices: choices);
+        _waiting.Attach(card: _card, replaced: [_respawn, _status], below: [_previous, _next, _following, choices]);
         _choices = new SpectatorRows(list: choices, gateway: _gateway, build: BuildRow);
     }
 
@@ -195,8 +198,8 @@ internal sealed class FoundationSpectatorPanel : IDisposable
 
     /// <summary>
     /// Draws the card and gives it the focus when nobody has it. The control from before a cover comes first, then
-    /// Next teammate, then the card itself. Respawn is never the new choice, so an Enter that was meant for something
-    /// else takes no survivor.
+    /// <see cref="FoundationSpectator.FirstChoice"/>. While the player waits for its first survivor, Respawn is away
+    /// and the first arrow key goes to Previous teammate.
     /// </summary>
     private void Draw()
     {
@@ -205,6 +208,11 @@ internal sealed class FoundationSpectatorPanel : IDisposable
                 || _following is null || _choices is null || _transfer is null)
         {
             return;
+        }
+
+        if (_waiting.Show(waiting: State.Waiting))
+        {
+            _cover.Lead(card: _card, first: State.Waiting ? _previous : _respawn);
         }
 
         PlaceCard(card: _card);
@@ -221,7 +229,13 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _choices.Show(teammates: State.Teammates, followed: State.Followed);
         if (SpectatorFocus.Takes(shown: _card.Visible, held: _root.GetViewport().GuiGetFocusOwner() is not null))
         {
-            (_cover.TakeLast() ?? (State.Teammates.IsEmpty ? _card : _next)).GrabFocus();
+            Control first = State.FirstChoice switch
+            {
+                SpectatorChoice.Previous => _previous,
+                SpectatorChoice.Next => _next,
+                _ => _card,
+            };
+            (_cover.TakeLast() ?? first).GrabFocus();
         }
     }
 

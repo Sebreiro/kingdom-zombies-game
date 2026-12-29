@@ -55,11 +55,10 @@ internal static class SnapshotPopulationValidation
 
         foreach (FoundationParticipantState participant in root.Snapshot.Participants)
         {
-            bool death = root.Loot.Deaths.Values.Any(predicate: entry => entry.Lease is { } retired
-                    && MatchesParticipant(participant: participant, lease: retired));
             Require(valid: population.IssuedBindings.Contains(item: participant.BindingId)
                     && participant.Actor.ElapsedMilliseconds <= root.ElapsedMilliseconds
-                    && (bindings.Contains(item: participant.BindingId) || death),
+                    && (bindings.Contains(item: participant.BindingId)
+                            || MayWatch(root: root, participant: participant)),
                     problem: "PARTICIPATION");
         }
     }
@@ -201,6 +200,20 @@ internal static class SnapshotPopulationValidation
                 && root.Population.IssuedBindings.Contains(item: lease.BindingId) && ValidId(id: lease.PlayerId)
                 && lease.Slot is >= 1 and <= 4 && lease.Generation >= 1
                 && lease.Generation <= root.Population.LastControlGeneration;
+    }
+
+    /// <summary>
+    /// Is true for a player who can be in the run without a survivor: it has lost one, it never had one and waits, or
+    /// nobody waits any more, because the run is lost or nobody lives.
+    /// </summary>
+    private static bool MayWatch(RunPublication root, FoundationParticipantState participant)
+    {
+        return root.Loot.Deaths.Values.Any(predicate: death => death.Lease is { } retired
+                && MatchesParticipant(participant: participant, lease: retired))
+                || root.Succession.Waiting.Any(predicate: ticket => ticket.Epoch == SuccessionWait.NeverControlled
+                        && StringComparer.Ordinal.Equals(x: ticket.BindingId, y: participant.BindingId))
+                || root.Campaign.Ended
+                || !root.Population.Survivors.Any(predicate: survivor => survivor.EligibleForControl);
     }
 
     private static bool HasParticipant(RunPublication root, ControlLease lease)
