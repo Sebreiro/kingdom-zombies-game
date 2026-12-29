@@ -34,12 +34,11 @@ internal sealed class RunMenuPanel : IDisposable
         _focus = focus;
         _use = use;
         _turn = turn;
-        _theme = ResourceLoader.Load<Theme>(path: "res://assets/ui/InspectionTheme.tres")
-                ?? throw new InvalidDataException(message: "RUN_MENU_THEME_MISSING");
         _overlay = new Control
         {
             Name = "RunMenu",
-            Theme = _theme,
+            Theme = ResourceLoader.Load<Theme>(path: "res://assets/ui/InspectionTheme.tres")
+                    ?? throw new InvalidDataException(message: "RUN_MENU_THEME_MISSING"),
             ZIndex = LayerZ,
             MouseFilter = Control.MouseFilterEnum.Stop,
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
@@ -52,7 +51,9 @@ internal sealed class RunMenuPanel : IDisposable
         _title = Line(parent: column, name: "Title", variation: "Heading");
         _note = Line(parent: column, name: "Note", variation: "Body");
         Gap(parent: column);
-        foreach (RunMenuPage page in new[] { RunMenuPage.Main, RunMenuPage.Sound, RunMenuPage.Leave })
+        _mainPane = new RunMenuMainPane(parent: column, gateway: gateway, focus: focus, use: use);
+        _groups[RunMenuPage.Main] = _mainPane.Group;
+        foreach (RunMenuPage page in new[] { RunMenuPage.Sound, RunMenuPage.Leave })
         {
             _groups[page] = Group(parent: column, page: page);
         }
@@ -116,6 +117,10 @@ internal sealed class RunMenuPanel : IDisposable
         {
             _controlsPane.Show(page: model.Controls, card: _card);
         }
+        else if (page is RunMenuPage.Main)
+        {
+            _mainPane.Show(model: model, role: role);
+        }
         else
         {
             foreach (RunMenuEntry entry in model.Entries)
@@ -141,9 +146,9 @@ internal sealed class RunMenuPanel : IDisposable
     private readonly Action<RunMenuEntry, bool> _focus;
     private readonly Action<RunMenuEntry> _use;
     private readonly Action<SoundBus, int> _turn;
-    private readonly Theme _theme;
     private readonly Control _overlay;
     private readonly PanelContainer _card;
+    private readonly RunMenuMainPane _mainPane;
     private readonly RunMenuControlsPane _controlsPane;
     private readonly Label _title;
     private readonly Label _note;
@@ -161,8 +166,12 @@ internal sealed class RunMenuPanel : IDisposable
     /// <summary>Gets the control that has the focus of the model.</summary>
     private Control Target(RunMenuModel model)
     {
-        return model.Page is RunMenuPage.Controls ? _controlsPane.Target(spot: model.Controls.Spot)
-                : _controls[model.Focused];
+        return model.Page switch
+        {
+            RunMenuPage.Controls => _controlsPane.Target(spot: model.Controls.Spot),
+            RunMenuPage.Main when _mainPane.Owns(entry: model.Focused) => _mainPane.Target(entry: model.Focused),
+            _ => _controls[model.Focused],
+        };
     }
 
     /// <summary>
@@ -207,7 +216,7 @@ internal sealed class RunMenuPanel : IDisposable
         var center = new CenterContainer { Name = "Center", MouseFilter = Control.MouseFilterEnum.Ignore };
         _overlay.AddChild(node: center);
         center.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
-        if (_theme.GetStylebox(name: "panel", themeType: "PanelContainer").Duplicate() is StyleBox wood)
+        if (_overlay.Theme.GetStylebox(name: "panel", themeType: "PanelContainer").Duplicate() is StyleBox wood)
         {
             wood.SetContentMarginAll(offset: 8);
             _card.AddThemeStyleboxOverride(name: "panel", stylebox: wood);
@@ -295,7 +304,7 @@ internal sealed class RunMenuPanel : IDisposable
         _gateway.RequireThread();
         var frame = new MarginContainer { Name = entry + "Row" };
         var ring = new Panel { Name = "Focus", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
-        ring.AddThemeStyleboxOverride(name: "panel", stylebox: _theme.GetStylebox(name: "focus",
+        ring.AddThemeStyleboxOverride(name: "panel", stylebox: _overlay.Theme.GetStylebox(name: "focus",
                 themeType: "Button"));
         var padding = new MarginContainer { Name = "Padding", MouseFilter = Control.MouseFilterEnum.Pass };
         foreach (string side in new[] { "margin_left", "margin_right" })
