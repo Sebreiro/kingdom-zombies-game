@@ -229,6 +229,8 @@ Weight includes equipped items and every nested item exactly once. Weight never 
 
 - Melee attacks strike in the facing direction. Bows follow the mouse and fire manually.
 - Empty hands permit a fist attack. A single melee weapon produces one weapon attack. With two one-handed weapons, one input swings both together.
+- A survivor that a player leads uses each hand on its own: each hand has its own button, its own interval and its own stamina cost (section 17.14). The rule for two weapons in the line above, and the dual attack below, are for characters without a player.
+- A raised shield stops arrows and spit that come from the front (section 17.14). It never stops a melee blow.
 - A bow occupies one hand; only an arrow stack may occupy the other hand.
 - Players manually refill the arrow-hand stack. Carried reserve arrows do not automatically feed a player's bow.
 - Ordinary NPCs and zombies also consume actual arrows. Their automatic handling may transfer reserve stacks into the arrow hand; it creates no ammunition.
@@ -259,6 +261,8 @@ Weight includes equipped items and every nested item exactly once. Weight never 
 | --- | ---: | ---: | ---: | --- |
 | Wooden shield | 5 | 1 | 100 | While an enemy is within 16 u |
 
+The interval and the stamina in the table belong to the hand that attacks when a player leads the survivor (section 17.14).
+
 Melee weapons lose one durability per successful weapon strike; bows lose one per shot. A dual attack wears each weapon that successfully hits. No critical hits, headshots, penetration, or bleeding are required in 0.1.
 
 | Armor | Damage reduction while usable | Maximum durability | Wear |
@@ -287,6 +291,7 @@ Players, ordinary recruited NPCs, and zombies use the same item, grid, equipment
 - Nearby players may inspect living recruited NPCs, transfer items, and change equipment. This does not freeze the NPC or lock its gear against later automatic upgrades.
 - Other player-controlled inventories are private to their controllers. Players share through the stash or intentional ground drops; a separate trade window is not required.
 - Dropped items enter a nearby loot pile using the same persistence and transfer rules. They are not automatically destroyed.
+- A container that holds items shows their number on its icon, and the details of an item name its costs and effects (section 17.14).
 - Stash pages, corpse contents, equipped items, and nested storage preserve item identity and current quantities/durability through death and saving.
 
 ### 5.2 Slots and storage — proposed baseline
@@ -878,7 +883,9 @@ All gameplay bindings must be remappable and saved locally. Rebinding cannot mak
 | Move | A / D or left / right arrows |
 | Sprint | Hold Shift |
 | Jump | Space |
-| Attack / manually fire bow | Left mouse button |
+| Right hand: strike, draw and fire the bow, or raise the shield | Left mouse button |
+| Left hand: strike, draw and fire the bow, or raise the shield | Right mouse button |
+| Cancel shot | Q |
 | Aim bow | Mouse position |
 | Interact with nearby target | E |
 | Own inventory | I |
@@ -1115,7 +1122,7 @@ Requested by the creator.
 Requested by the creator.
 
 - **Facing.** A player's survivor faces the mouse pointer and moves with the keys. This replaces "Melee attacks strike in the facing direction" in section 4.2 only in how the facing is chosen: a strike still goes where the survivor faces. Walking away from the pointer is walking backward, at 2 u per second, without sprint. Sprinting turns the body into the run; an attack or a drawn bow turns it back to the pointer. Until the game has seen the pointer, the survivor faces its direction of travel. NPCs, zombies and animals face as before.
-- **Drawing the bow.** Holding the attack button draws the bow and releasing it shoots. The arrow's speed grows evenly from 30% to 100% of 25 u per second over a full draw of 0.8 seconds, so the hold decides how far the arrow flies. A draw can start while the arm recovers from the last shot, not earlier than half its interval. Damage, stamina cost, wear and the 1.2-second interval do not depend on the draw. Opening a window, losing the bow or the arrows, or dying lets the string down without a shot.
+- **Drawing the bow.** Holding the button of the hand that holds the bow draws it, and releasing the button shoots; the shot can be cancelled (section 17.14). The arrow's speed grows evenly from 30% to 100% of 25 u per second over a full draw of 0.8 seconds, so the hold decides how far the arrow flies. A draw can start while the arm recovers from the last shot, not earlier than half its interval. Damage, stamina cost, wear and the 1.2-second interval do not depend on the draw. Opening a window, losing the bow or the arrows, or dying lets the string down without a shot.
 - **Falling arrows.** Every arrow falls at 11.2 u per second squared and lives at most 4 seconds; it stops in the ground. This replaces "The arrow still flies in a straight line toward the aim point" in 17.2: the drawn bow points along the launch direction. Defending NPCs, archer zombies and camp archers shoot at full draw along the lower arc that meets their aim point. Arrow damage, reach of other attacks and the release height of 1.6 u are unchanged. The game shows the path of the player's own shot while the bow is drawn. An arrow that ends in the ground or in a structure stays visible for a short time; it still cannot be recovered.
 - **Opening the own inventory.** The survivor swings the backpack to the front and opens it, or searches the pockets without one, and the window appears after about 0.55 seconds. Moving, attacking or being closed by the player ends it. The world continues. Stash, corpse, NPC and site windows still open immediately (acceptance scenario A-24).
 - **Character motion.** Survivors and zombies have distinct motion for standing, walking, running, walking backward, turning, stopping from a run, jumping, landing, exhaustion, guard after a fight, different strikes of the right and the left hand, drawing and releasing the bow, searching the bag, eating, reaching, being hit and dying. This extends the list in section 13.3. With one attack button the two hands take turns; a single weapon is used by the hand that holds it, and two weapons still strike together.
@@ -1305,3 +1312,30 @@ Requested by the creator. It changes how the ground looks and sounds and where i
 - **Lower ground line.** In a view of 1280 by 720 px the ground line lies at row 624 instead of row 540. Below it are only the action row and the strip of the map. The sky, the hills and the forests moved down with it.
 - **Rally prompt.** The prompt at a rally point stood in the band below the old ground line. It now stands at the top of the playfield, below the hint, and grows downward with its text.
 - **Made in the repository.** A generator draws the pictures, and the sound generator computes the steps. Nothing comes from a recording or from another game.
+
+### 17.14 A button for each hand, a shield and clearer item facts (2026-12-29, quick 261229-h2s)
+
+Requested by the creator. It gives each hand of a player its own button and its own interval, adds a way to cancel a bow shot and one item, the wooden shield, and shows more facts about items. It closes the view through the main building. The save format does not change. The network data change. The tables in sections 2.1, 4.3, 5.3, 13.2 and 17.9 have the current values.
+
+- **Two hand buttons.** The actions "Right hand" (left mouse button) and "Left hand" (right mouse button) take the place of the one attack action. Both are on the controls page of 17.10 and can be changed. A stored button of the old action "Attack" is read as the button of "Right hand".
+- **What a hand does.** Each hand of a survivor that a player leads acts alone with what it holds. A usable melee weapon strikes. An empty hand punches with the values of the fists. A hand with the bow draws it while its button is held and shoots on release; the other hand must hold arrows, as before. A hand with a shield raises it. A hand with a broken weapon, or with something that is no weapon, does nothing and pays nothing, and the HUD says why: "Weapon broken. Free that hand or change weapons." or "That hand holds no weapon."
+- **Interval and stamina of a hand.** Each hand waits for the interval of its own attack and pays the stamina of that attack; one hand does not wait for the other. A held button repeats the strike. The tile of each hand in the HUD shows the interval of that hand.
+- **One blow of both hands.** When one hand begins a melee strike at most 50 ms after the other hand, both strikes count as one blow of both hands for the picture and the sound. The blow began with the first hand, and both hands wait for the longer interval.
+- **Characters without a player.** Camp survivors without a player and zombies attack with the whole body, as before: both hands at once, the slower interval and the sum of the stamina.
+- **Replaced text about the hands.** For a survivor that a player leads, this replaces "With two one-handed weapons, one input swings both together" and "A dual attack uses the slower weapon's interval and the sum of both stamina costs" in section 4.2, and "With one attack button the two hands take turns; a single weapon is used by the hand that holds it, and two weapons still strike together" in 17.5.
+- **Cancel shot.** The action "Cancel shot" (Q) lets the string of a drawn bow down. The button of the hand that holds the arrows does the same while the bow is drawn. No arrow leaves the stack and nothing is paid. A bow button that is still held draws again only after a new press. This adds to the cases in 17.5 in which the string comes down without a shot.
+- **Wooden shield.** IT-31 Wooden shield is the thirty-first item definition. It is held in one hand, either one. It takes 2×2 cells, weighs 2 kg and has a durability of 100. The workshop makes one from 3 wood in 60 seconds, and the starting stash holds five. The workshop shows its six products three in a row. This replaces "shields" in the exclusions of section 1.2; parrying stays excluded.
+- **Raising the shield.** A player raises a shield by holding the button of the hand that holds it and lowers it by releasing the button. Raising costs nothing and needs no stamina. The shield needs a durability above 0, and the survivor must be alive and not inside a building. A hand with a shield never strikes.
+- **The shield comes down by itself** when its item leaves the hand, when it breaks, and when the survivor goes inside a building, dies or is no longer led by that player. A raised shield is not saved: in a loaded run every shield is down.
+- **While a shield is up.** The survivor cannot sprint while at least one of its shields is up. Walking, jumping, interacting and the strikes of the other hand work as usual.
+- **Stopping a projectile.** A raised shield stops an arrow or a zombie's spit that would hit the survivor when two conditions hold: the projectile comes from the front, so its horizontal motion is opposite to the side the survivor faces, and the survivor has the stamina for the stop. A stop costs 5 stamina, multiplied by the load's action cost like the stamina of a strike, and takes 1 from the durability of the shield. The projectile does no damage, causes no hit reaction and is gone; an arrow cannot be picked up again. It does not matter who shot. With two raised shields the right hand's shield takes the stop while it is usable, otherwise the left hand's.
+- **What a shield does not stop.** Without enough stamina, from behind, or with the shield down or broken, the projectile hits as usual. Melee blows are never stopped.
+- **Broken shield.** A shield whose durability reaches 0 is broken. It stays in the hand, comes down and cannot be raised.
+- **Shields without a player.** A character without a player that holds a usable shield has it up while a living enemy of it is within 16 u horizontally, and down otherwise. Its strikes with the other hand do not lower the shield. Nobody equips a shield by itself beyond the rules for hauling and gear; haulers treat a shield as combat gear. No starting outfit and no zombie loadout has one.
+- **Seeing and hearing the shield.** Everybody sees a raised shield as a guard pose of that arm. The HUD tile of the hand shows that its shield is up. A stop sounds like an impact on wood; the sound is an existing one.
+- **Mark of a filled container.** The icon of a container that holds items has an orange plate with a dark edge in its lower left corner. The plate shows the number of items directly inside. Items inside a nested container do not count, a stack is one item, and above 99 the plate shows "99+". An empty container has no plate. The plate is on every icon of the inventory: in the grids, in the equipment slots and among the items of the stash, the ground, a corpse and another survivor.
+- **Details of an item.** The detail card and the HUD tooltip of a held item have more lines. Under "Damage" a weapon shows "Stamina N per strike" and the bow "Stamina N per shot". The shield shows "Stamina 5 per block". Food shows "Health +N" and "Stamina +N". After "Storage W × H" a container shows "Holds nothing", "Holds 1 item" or "Holds N items". Wear shows as "Durability a / b".
+- **Durability.** The word "Durability" takes the place of "Condition" wherever a player sees the wear of an item. The names inside the content files, the saves and the network data stay. One title stays as well, because the creator's approval of the sounds covers it: "Equipment condition reaches zero".
+- **Inside of the main building.** From tier 2 on, the game draws a dark inside behind the door, the windows and the holes that damage leaves in the main building. It does so in every damage state and at every time of day, so the hills and trees behind the camp do not show through. The crates of tier 1, construction frames, rubble and the upgrade scaffold stay open. The other buildings have painted insides or are open timber, and they do not change.
+- **Network.** The LAN protocol has version 10. An attack request names the hand, and a new request raises a shield. The public state shows the hand that strikes and the raised shields. The private state of a player has the interval of each hand and the number of items in a container. Computers with different protocol versions cannot play together.
+- **Unchanged.** Damage, reach, intervals and stamina costs of the attacks, the draw and the flight of an arrow, the rules for what the two hands can hold together, armor, the save format and all other items.

@@ -13,7 +13,7 @@
   "bindings": [
     {
       "path": "content/ui/settings-errors.json",
-      "sha256": "01dedb6cd8b48adc729ae64f23cacc2c3312f1e35c17a52118a6699e7fcd8dcc"
+      "sha256": "9c74d65c77568de2eacb17019defbf067808b739a57668461be06a5d5d9ecf90"
     },
     {
       "path": "assets/ui/InspectionTheme.tres",
