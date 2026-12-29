@@ -339,7 +339,9 @@ internal SaveReason DeleteRun(string runId);                   // None when noth
 internal SaveService(SaveStore store, string release, Func<long> unixSeconds, Action<Action>? run = null);
 internal bool Saving { get; }
 internal SaveReport Report { get; }                                   // what the menu and the notices show
-internal SaveAnswer Save(FoundationSession session, OpenRun run, SaveKind kind);
+internal SaveReport? Ended { get; }                                   // the save that ended in this Step, or null
+internal SaveAnswer Save(FoundationSession session, OpenRun run, SaveKind kind, Action<SaveReason?>? ended = null);
+// ended comes once, when this very save has ended: None = file complete, a reason = failed, null = the run ended first
 internal void Step(FoundationSession? session, OpenRun? run);         // once per frame after Update
 internal void List(Action<RunListing> done);
 internal void Load(SaveEntry entry, Action<SavedRun?, SaveReason, InvalidDataException?> done);
@@ -384,9 +386,9 @@ internal void DeleteRun(string runId, Action<SaveReason> done);
 ```csharp
 internal enum ExitTarget { Menu, Quit, NewRun, Load }
 internal enum ExitState { Idle, Saving, Failed, Leaving, Done }
-internal RunExit(Func<SaveAnswer> save, Action close, Func<bool> closed, Action<ExitTarget> arrive);
+internal RunExit(Func<Action<SaveReason?>, SaveAnswer> save, Action close, Func<bool> closed, Action<ExitTarget> arrive);
 internal void Ask(ExitTarget target, bool saves);   // saves is false for a guest and after a defeat
-internal void Finish(SaveReason reason);            // the exit save ended
+internal static Func<Action<SaveReason?>, SaveAnswer> Through(SaveService saves, Func<FoundationSession?> session, Func<OpenRun?> run);
 internal void Retry();  internal void Stay();  internal void LeaveUnsaved();  internal void Defeat();  internal void Step();
 ```
 

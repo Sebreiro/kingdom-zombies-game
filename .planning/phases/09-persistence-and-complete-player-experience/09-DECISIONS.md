@@ -214,3 +214,11 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Chosen:** The class is called `SaveException`. U-22 and U-23 mean this class where they say `SaveFault`.
 - **Follow-up:** none
 
+## U-25: Time limit of an older test row
+- **Step:** plan (09-17)
+- **Kind:** test
+- **Question or problem:** The target selector adds steps to the row `campaign.headless.assault` of Phase 8. It needed 106.2 s of its 150 s, and the rule of the project asks for 1.4 times the measured time.
+- **Options:** leave the limit and risk a red row for a correct game; raise it by the rule when the measured time needs it
+- **Chosen:** Plan 09-17 may raise this one limit by the 1.4 rule, with both measured times in its summary. No check and no expected value of the row changes.
+- **Follow-up:** none
+
