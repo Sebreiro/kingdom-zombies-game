@@ -81,28 +81,10 @@
               "combineAccessibleStacks": true,
               "wholeAmount": true,
               "change": "original-stacks",
-              "stashWithdrawal": "explicit",
               "otherActorFunding": false,
-              "quote": "price-and-eligibility",
-              "atomicRecheck": [
-                "funds",
-                "capacity",
-                "distance",
-                "target-state"
-              ],
               "failedOrDuplicateCharge": 0,
               "acceptedWorkCancelable": false,
-              "destructionRefund": false,
-              "expenses": [
-                "recruitment",
-                "job-change",
-                "clearing",
-                "construction",
-                "upgrade",
-                "repair",
-                "rebuild",
-                "assault"
-              ]
+              "destructionRefund": false
             },
             "recruitment": {
               "price": 12,
@@ -114,9 +96,6 @@
               "populationCap": 100,
               "includesControlledSurvivors": true,
               "towerGuardsCount": false,
-              "location": "main-building-fire",
-              "externalCamps": false,
-              "creation": "immediate-after-success",
               "initialRole": "unassigned",
               "initialJobCharge": 0,
               "outfitRefs": [
@@ -126,9 +105,7 @@
               ],
               "newSupplies": false,
               "limitFailureCharge": 0,
-              "capacityRequiresCompletedTier": true,
-              "involuntaryOverCap": "preserve-survivor-and-belongings-block-purchases",
-              "waitingPlayer": "normal-succession-may-immediately-control"
+              "capacityRequiresCompletedTier": true
             },
             "roles": [
               {
@@ -224,8 +201,6 @@
               }
             ],
             "assignment": {
-              "eligible": "living-uncontrolled-npc-recruit",
-              "menu": "local-main-people",
               "remoteAssignment": true,
               "controlledAssignment": false,
               "price": "destination-role",
@@ -234,12 +209,6 @@
               "beforeDuties": [
                 "deposit-collected-cargo",
                 "return-obsolete-role-gear"
-              ],
-              "preserve": [
-                "personal-equipment",
-                "applicable-reserves",
-                "contents",
-                "condition"
               ],
               "missingEquipment": "Waiting for equipment",
               "retainAssignedRole": true,
@@ -261,37 +230,21 @@
               "bowPreference": [
                 "IT-07"
               ],
-              "meleePrimaryBow": false,
-              "protectionPreference": "better",
-              "storagePreference": "larger",
-              "resultingLoad": "below-severe-threshold",
-              "equivalentPreference": "higher-remaining-durability",
-              "dualWield": true,
               "hunterArrowReserve": 30,
               "archerArrowReserve": 60,
-              "arrowHandIncluded": true,
               "reserveLimitedByCapacity": true,
-              "emptyHandRefill": "actual-carried-arrows",
-              "fallback": "usable-carried-weapon-or-fists",
               "fallbackStowFirst": true,
-              "noStowSpace": "persistent-loot-pile-before-replacement",
               "deleteGear": false,
               "playersManageOwnChanges": true,
               "replacedGearDestination": "stash",
               "brokenGearRetained": true,
-              "storageContents": "preserve-or-safe-transfer",
-              "civilianFleeFirstRetained": true,
               "restockNoHostileSeconds": 5,
               "restockEnemyClearanceUnits": 12
             },
             "safety": {
-              "border": "outermost-completed-living-wall-per-side",
               "towerExpandsBorder": false,
               "noWallRefugeUnits": 12,
-              "wallLoss": "next-living-inner-wall-or-refuge",
-              "interior": "inside-current-borders-and-no-zombie-at-or-within-clearance",
               "enemyClearanceUnits": 12,
-              "daylightExteriorJobs": "all-civilian-roles",
               "exteriorRequirements": [
                 "daylight",
                 "reachable-route",
@@ -301,17 +254,9 @@
                 "work-location-clear-of-zombies-at-or-within-clearance"
               ],
               "exteriorNaturalHealing": false,
-              "nightfall": "stop-exterior-work-retreat-safe-interior-allow-safe-interior-tasks",
-              "daytimeDanger": "abandon-task-and-flee",
-              "fight": "only-if-escape-blocked-resume-flee-when-open",
-              "warriorsRetainCombatWhileHauling": true,
               "retreatTeleport": false,
               "retreatDeletesCargo": false,
-              "retreatInvulnerability": false,
-              "campWallPass": "allies",
-              "campWallBlock": "zombies",
-              "alliesObstructTravel": false,
-              "alliesObstructArrows": false
+              "retreatInvulnerability": false
             },
             "work": {
               "overridePriority": [
@@ -332,32 +277,16 @@
               "tieBreak": "nearest-reachable-eligible",
               "retainCompletedWork": true,
               "retainItems": true,
-              "interruptedReservation": "release-without-reversing-pickup-or-duplicating-order",
-              "specialistPriority": "primary-role-before-hauling",
-              "idleSpecialistsBuild": false,
-              "warriorPriority": "defense-or-current-assault-before-hauling",
               "maximumWorkers": 3,
               "workerRole": "worker",
-              "dispatch": "automatic-shared-paid-orders-by-priority",
-              "constructionClearingUnit": "worker-seconds",
-              "repairUnit": "actual-health-restored",
-              "continuousSave": true,
-              "resumeInterrupted": true,
-              "replacement": "same-paid-order-retained-payment-work-items",
-              "purchaserDeathDisconnect": "retain-order-payment-progress-items",
               "unavailableWorkersComplete": false
             },
             "hauling": {
-              "eligible": "any-non-busy-ordinary-npc",
-              "primaryAndSafetyFirst": true,
-              "daylightExteriorOnly": true,
               "reserveBeforePickup": true,
               "removeOnlyAfterPickup": true,
-              "capacity": "actual-grid-and-load",
               "returnSoftLoadFraction": 0.8,
               "softLoadKilograms": 20,
               "returnKilograms": 16,
-              "returnWhenNoFit": true,
               "priority": [
                 "money",
                 "ammunition",
@@ -367,28 +296,14 @@
                 "clothing",
                 "broken-gear"
               ],
-              "allEventuallyEligible": true,
-              "unfitting": "leave-for-other-carrier-or-player",
-              "arrival": "cargo-to-shared-stash-keep-personal-gear-and-reserves",
               "retainRole": true,
               "towerGuardsHaul": false,
-              "bag": "actual-suitable-available-wearable-container",
-              "death": "cargo-on-new-corpse-never-restored-to-original",
-              "nonemptyExpires": false,
-              "emptyDelaySeconds": 180,
-              "addingItemCancelsCleanup": true,
-              "cosmeticFadeDeletesLoot": false
+              "emptyDelaySeconds": 180
             },
             "army": {
-              "allocation": "two-sides-outermost-intact-wall-fall-back-on-breach",
-              "noWall": "defend-main-refuge",
               "rebalanceIntervalSeconds": 20,
-              "rebalanceEligible": "not-immediate-combat-or-assault",
-              "sidePreference": "fewer-stationed-then-shorter-travel",
               "rallyInsideWallUnits": 5,
-              "noWallRally": "beside-refuge",
               "assaultPrice": 25,
-              "payer": "acting-player-inventory",
               "squadSize": 8,
               "preferredMelee": 4,
               "preferredArchers": 4,
@@ -396,24 +311,7 @@
               "simultaneousPerSide": 1,
               "recallPrice": 0,
               "threatEngagementUnits": 15,
-              "archerFiringUnits": 16,
-              "target": "that-side-next-surviving-portal",
-              "unavailable": [
-                "not-enough-ready",
-                "assault-already-on-side",
-                "squad-returning",
-                "no-surviving-portal",
-                "insufficient-carried-money",
-                "out-of-reach"
-              ],
-              "unavailableCharge": 0,
-              "playerDirectAttack": true,
-              "nightfall": "continue-mission-as-combatants",
-              "combatPriority": "nearby-enemies-before-target-portal",
-              "targetDestroyed": "return-to-original-side-no-next-portal",
-              "recall": "at-rally-no-teleport-no-refund",
-              "targetDestroyedByOthers": "return",
-              "returning": "resume-role-safe-resupply-automatic-allocation"
+              "archerFiringUnits": 16
             }
           },
           "allowed": {},
@@ -488,28 +386,10 @@
             "combineAccessibleStacks": true,
             "wholeAmount": true,
             "change": "original-stacks",
-            "stashWithdrawal": "explicit",
             "otherActorFunding": false,
-            "quote": "price-and-eligibility",
-            "atomicRecheck": [
-              "funds",
-              "capacity",
-              "distance",
-              "target-state"
-            ],
             "failedOrDuplicateCharge": 0,
             "acceptedWorkCancelable": false,
-            "destructionRefund": false,
-            "expenses": [
-              "recruitment",
-              "job-change",
-              "clearing",
-              "construction",
-              "upgrade",
-              "repair",
-              "rebuild",
-              "assault"
-            ]
+            "destructionRefund": false
           },
           "allowed": {},
           "dependencies": [
@@ -685,29 +565,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/money/stashWithdrawal",
-          "path": "/money/stashWithdrawal",
-          "type": "string",
-          "meaning": "money stash withdrawal; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "explicit",
-          "allowed": {
-            "choices": [
-              "explicit"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.1",
-            "src/godot-game/content/config/jobs.json/money"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.1",
-            "evidence": "Money is a stackable physical item. Corpse money remains on the body; hauled money enters the stash. There is no automatic global treasury balance."
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "jobs:/money/otherActorFunding",
           "path": "/money/otherActorFunding",
           "type": "boolean",
@@ -717,148 +574,6 @@
           "allowed": {
             "choices": [
               false
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.1",
-            "src/godot-game/content/config/jobs.json/money"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.1",
-            "evidence": "Money is a stackable physical item. Corpse money remains on the body; hauled money enters the stash. There is no automatic global treasury balance."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/money/quote",
-          "path": "/money/quote",
-          "type": "string",
-          "meaning": "money quote; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "price-and-eligibility",
-          "allowed": {
-            "choices": [
-              "price-and-eligibility"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.1",
-            "src/godot-game/content/config/jobs.json/money"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.1",
-            "evidence": "Money is a stackable physical item. Corpse money remains on the body; hauled money enters the stash. There is no automatic global treasury balance."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/money/atomicRecheck",
-          "path": "/money/atomicRecheck",
-          "type": "array",
-          "meaning": "money atomic recheck; complete ordered authored structure",
-          "unit": "ordered-list",
-          "default": [
-            "funds",
-            "capacity",
-            "distance",
-            "target-state"
-          ],
-          "allowed": {
-            "minItems": 4,
-            "maxItems": 4
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.1",
-            "src/godot-game/content/config/jobs.json/money"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.1",
-            "evidence": "Money is a stackable physical item. Corpse money remains on the body; hauled money enters the stash. There is no automatic global treasury balance."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/money/atomicRecheck/0",
-          "path": "/money/atomicRecheck/0",
-          "type": "string",
-          "meaning": "money 0; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "funds",
-          "allowed": {
-            "choices": [
-              "funds"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.1",
-            "src/godot-game/content/config/jobs.json/money"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.1",
-            "evidence": "Money is a stackable physical item. Corpse money remains on the body; hauled money enters the stash. There is no automatic global treasury balance."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/money/atomicRecheck/1",
-          "path": "/money/atomicRecheck/1",
-          "type": "string",
-          "meaning": "money 1; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "capacity",
-          "allowed": {
-            "choices": [
-              "capacity"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.1",
-            "src/godot-game/content/config/jobs.json/money"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.1",
-            "evidence": "Money is a stackable physical item. Corpse money remains on the body; hauled money enters the stash. There is no automatic global treasury balance."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/money/atomicRecheck/2",
-          "path": "/money/atomicRecheck/2",
-          "type": "string",
-          "meaning": "money 2; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "distance",
-          "allowed": {
-            "choices": [
-              "distance"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.1",
-            "src/godot-game/content/config/jobs.json/money"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.1",
-            "evidence": "Money is a stackable physical item. Corpse money remains on the body; hauled money enters the stash. There is no automatic global treasury balance."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/money/atomicRecheck/3",
-          "path": "/money/atomicRecheck/3",
-          "type": "string",
-          "meaning": "money 3; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "target-state",
-          "allowed": {
-            "choices": [
-              "target-state"
             ]
           },
           "dependencies": [
@@ -942,221 +657,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/money/expenses",
-          "path": "/money/expenses",
-          "type": "array",
-          "meaning": "money expenses; complete ordered authored structure",
-          "unit": "ordered-list",
-          "default": [
-            "recruitment",
-            "job-change",
-            "clearing",
-            "construction",
-            "upgrade",
-            "repair",
-            "rebuild",
-            "assault"
-          ],
-          "allowed": {
-            "minItems": 8,
-            "maxItems": 8
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.1",
-            "src/godot-game/content/config/jobs.json/money"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.1",
-            "evidence": "Money is a stackable physical item. Corpse money remains on the body; hauled money enters the stash. There is no automatic global treasury balance."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/money/expenses/0",
-          "path": "/money/expenses/0",
-          "type": "string",
-          "meaning": "money 0; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "recruitment",
-          "allowed": {
-            "choices": [
-              "recruitment"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.1",
-            "src/godot-game/content/config/jobs.json/money"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.1",
-            "evidence": "Money is a stackable physical item. Corpse money remains on the body; hauled money enters the stash. There is no automatic global treasury balance."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/money/expenses/1",
-          "path": "/money/expenses/1",
-          "type": "string",
-          "meaning": "money 1; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "job-change",
-          "allowed": {
-            "choices": [
-              "job-change"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.1",
-            "src/godot-game/content/config/jobs.json/money"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.1",
-            "evidence": "Money is a stackable physical item. Corpse money remains on the body; hauled money enters the stash. There is no automatic global treasury balance."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/money/expenses/2",
-          "path": "/money/expenses/2",
-          "type": "string",
-          "meaning": "money 2; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "clearing",
-          "allowed": {
-            "choices": [
-              "clearing"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.1",
-            "src/godot-game/content/config/jobs.json/money"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.1",
-            "evidence": "Money is a stackable physical item. Corpse money remains on the body; hauled money enters the stash. There is no automatic global treasury balance."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/money/expenses/3",
-          "path": "/money/expenses/3",
-          "type": "string",
-          "meaning": "money 3; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "construction",
-          "allowed": {
-            "choices": [
-              "construction"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.1",
-            "src/godot-game/content/config/jobs.json/money"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.1",
-            "evidence": "Money is a stackable physical item. Corpse money remains on the body; hauled money enters the stash. There is no automatic global treasury balance."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/money/expenses/4",
-          "path": "/money/expenses/4",
-          "type": "string",
-          "meaning": "money 4; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "upgrade",
-          "allowed": {
-            "choices": [
-              "upgrade"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.1",
-            "src/godot-game/content/config/jobs.json/money"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.1",
-            "evidence": "Money is a stackable physical item. Corpse money remains on the body; hauled money enters the stash. There is no automatic global treasury balance."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/money/expenses/5",
-          "path": "/money/expenses/5",
-          "type": "string",
-          "meaning": "money 5; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "repair",
-          "allowed": {
-            "choices": [
-              "repair"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.1",
-            "src/godot-game/content/config/jobs.json/money"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.1",
-            "evidence": "Money is a stackable physical item. Corpse money remains on the body; hauled money enters the stash. There is no automatic global treasury balance."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/money/expenses/6",
-          "path": "/money/expenses/6",
-          "type": "string",
-          "meaning": "money 6; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "rebuild",
-          "allowed": {
-            "choices": [
-              "rebuild"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.1",
-            "src/godot-game/content/config/jobs.json/money"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.1",
-            "evidence": "Money is a stackable physical item. Corpse money remains on the body; hauled money enters the stash. There is no automatic global treasury balance."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/money/expenses/7",
-          "path": "/money/expenses/7",
-          "type": "string",
-          "meaning": "money 7; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "assault",
-          "allowed": {
-            "choices": [
-              "assault"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.1",
-            "src/godot-game/content/config/jobs.json/money"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.1",
-            "evidence": "Money is a stackable physical item. Corpse money remains on the body; hauled money enters the stash. There is no automatic global treasury balance."
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "jobs:/recruitment",
           "path": "/recruitment",
           "type": "object",
@@ -1172,9 +672,6 @@
             "populationCap": 100,
             "includesControlledSurvivors": true,
             "towerGuardsCount": false,
-            "location": "main-building-fire",
-            "externalCamps": false,
-            "creation": "immediate-after-success",
             "initialRole": "unassigned",
             "initialJobCharge": 0,
             "outfitRefs": [
@@ -1184,9 +681,7 @@
             ],
             "newSupplies": false,
             "limitFailureCharge": 0,
-            "capacityRequiresCompletedTier": true,
-            "involuntaryOverCap": "preserve-survivor-and-belongings-block-purchases",
-            "waitingPlayer": "normal-succession-may-immediately-control"
+            "capacityRequiresCompletedTier": true
           },
           "allowed": {},
           "dependencies": [
@@ -1374,75 +869,6 @@
           "allowed": {
             "choices": [
               false
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.4",
-            "src/godot-game/content/config/jobs.json/recruitment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.4",
-            "evidence": "Survivors can only be bought through the main building. A successful purchase creates one unassigned recruit beside the fire with the basic outfit described in section 2. There are no external survivor camps."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/recruitment/location",
-          "path": "/recruitment/location",
-          "type": "string",
-          "meaning": "recruitment location; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "main-building-fire",
-          "allowed": {
-            "choices": [
-              "main-building-fire"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.4",
-            "src/godot-game/content/config/jobs.json/recruitment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.4",
-            "evidence": "Survivors can only be bought through the main building. A successful purchase creates one unassigned recruit beside the fire with the basic outfit described in section 2. There are no external survivor camps."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/recruitment/externalCamps",
-          "path": "/recruitment/externalCamps",
-          "type": "boolean",
-          "meaning": "recruitment external camps; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": false,
-          "allowed": {
-            "choices": [
-              false
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.4",
-            "src/godot-game/content/config/jobs.json/recruitment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.4",
-            "evidence": "Survivors can only be bought through the main building. A successful purchase creates one unassigned recruit beside the fire with the basic outfit described in section 2. There are no external survivor camps."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/recruitment/creation",
-          "path": "/recruitment/creation",
-          "type": "string",
-          "meaning": "recruitment creation; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "immediate-after-success",
-          "allowed": {
-            "choices": [
-              "immediate-after-success"
             ]
           },
           "dependencies": [
@@ -1653,52 +1079,6 @@
           "allowed": {
             "choices": [
               true
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.4",
-            "src/godot-game/content/config/jobs.json/recruitment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.4",
-            "evidence": "Survivors can only be bought through the main building. A successful purchase creates one unassigned recruit beside the fire with the basic outfit described in section 2. There are no external survivor camps."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/recruitment/involuntaryOverCap",
-          "path": "/recruitment/involuntaryOverCap",
-          "type": "string",
-          "meaning": "recruitment involuntary over cap; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "preserve-survivor-and-belongings-block-purchases",
-          "allowed": {
-            "choices": [
-              "preserve-survivor-and-belongings-block-purchases"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.4",
-            "src/godot-game/content/config/jobs.json/recruitment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.4",
-            "evidence": "Survivors can only be bought through the main building. A successful purchase creates one unassigned recruit beside the fire with the basic outfit described in section 2. There are no external survivor camps."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/recruitment/waitingPlayer",
-          "path": "/recruitment/waitingPlayer",
-          "type": "string",
-          "meaning": "recruitment waiting player; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "normal-succession-may-immediately-control",
-          "allowed": {
-            "choices": [
-              "normal-succession-may-immediately-control"
             ]
           },
           "dependencies": [
@@ -3521,8 +2901,6 @@
           "meaning": "assignment assignment; complete ordered authored structure",
           "unit": "record",
           "default": {
-            "eligible": "living-uncontrolled-npc-recruit",
-            "menu": "local-main-people",
             "remoteAssignment": true,
             "controlledAssignment": false,
             "price": "destination-role",
@@ -3532,63 +2910,11 @@
               "deposit-collected-cargo",
               "return-obsolete-role-gear"
             ],
-            "preserve": [
-              "personal-equipment",
-              "applicable-reserves",
-              "contents",
-              "condition"
-            ],
             "missingEquipment": "Waiting for equipment",
             "retainAssignedRole": true,
             "createMissingGear": false
           },
           "allowed": {},
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/assignment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.1",
-            "evidence": "| Role | Assignment price | Required equipment / primary work |"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/assignment/eligible",
-          "path": "/assignment/eligible",
-          "type": "string",
-          "meaning": "assignment eligible; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "living-uncontrolled-npc-recruit",
-          "allowed": {
-            "choices": [
-              "living-uncontrolled-npc-recruit"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/assignment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.1",
-            "evidence": "| Role | Assignment price | Required equipment / primary work |"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/assignment/menu",
-          "path": "/assignment/menu",
-          "type": "string",
-          "meaning": "assignment menu; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "local-main-people",
-          "allowed": {
-            "choices": [
-              "local-main-people"
-            ]
-          },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.1",
             "src/godot-game/content/config/jobs.json/assignment"
@@ -3787,125 +3113,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/assignment/preserve",
-          "path": "/assignment/preserve",
-          "type": "array",
-          "meaning": "assignment preserve; complete ordered authored structure",
-          "unit": "ordered-list",
-          "default": [
-            "personal-equipment",
-            "applicable-reserves",
-            "contents",
-            "condition"
-          ],
-          "allowed": {
-            "minItems": 4,
-            "maxItems": 4
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/assignment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.1",
-            "evidence": "| Role | Assignment price | Required equipment / primary work |"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/assignment/preserve/0",
-          "path": "/assignment/preserve/0",
-          "type": "string",
-          "meaning": "assignment 0; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "personal-equipment",
-          "allowed": {
-            "choices": [
-              "personal-equipment"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/assignment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.1",
-            "evidence": "| Role | Assignment price | Required equipment / primary work |"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/assignment/preserve/1",
-          "path": "/assignment/preserve/1",
-          "type": "string",
-          "meaning": "assignment 1; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "applicable-reserves",
-          "allowed": {
-            "choices": [
-              "applicable-reserves"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/assignment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.1",
-            "evidence": "| Role | Assignment price | Required equipment / primary work |"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/assignment/preserve/2",
-          "path": "/assignment/preserve/2",
-          "type": "string",
-          "meaning": "assignment 2; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "contents",
-          "allowed": {
-            "choices": [
-              "contents"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/assignment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.1",
-            "evidence": "| Role | Assignment price | Required equipment / primary work |"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/assignment/preserve/3",
-          "path": "/assignment/preserve/3",
-          "type": "string",
-          "meaning": "assignment 3; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "condition",
-          "allowed": {
-            "choices": [
-              "condition"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/assignment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.1",
-            "evidence": "| Role | Assignment price | Required equipment / primary work |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "jobs:/assignment/missingEquipment",
           "path": "/assignment/missingEquipment",
           "type": "string",
@@ -3996,26 +3203,14 @@
             "bowPreference": [
               "IT-07"
             ],
-            "meleePrimaryBow": false,
-            "protectionPreference": "better",
-            "storagePreference": "larger",
-            "resultingLoad": "below-severe-threshold",
-            "equivalentPreference": "higher-remaining-durability",
-            "dualWield": true,
             "hunterArrowReserve": 30,
             "archerArrowReserve": 60,
-            "arrowHandIncluded": true,
             "reserveLimitedByCapacity": true,
-            "emptyHandRefill": "actual-carried-arrows",
-            "fallback": "usable-carried-weapon-or-fists",
             "fallbackStowFirst": true,
-            "noStowSpace": "persistent-loot-pile-before-replacement",
             "deleteGear": false,
             "playersManageOwnChanges": true,
             "replacedGearDestination": "stash",
             "brokenGearRetained": true,
-            "storageContents": "preserve-or-safe-transfer",
-            "civilianFleeFirstRetained": true,
             "restockNoHostileSeconds": 5,
             "restockEnemyClearanceUnits": 12
           },
@@ -4337,144 +3532,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "jobs:/equipment/meleePrimaryBow",
-          "path": "/equipment/meleePrimaryBow",
-          "type": "boolean",
-          "meaning": "equipment melee primary bow; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": false,
-          "allowed": {
-            "choices": [
-              false
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.2",
-            "src/godot-game/content/config/jobs.json/equipment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.2",
-            "evidence": "NPCs automatically obtain suitable gear from the stash and switch to better suitable equipment whenever safe, even if the previous equipment was manually chosen by a player. There are no equipment locks in 0.1."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/equipment/protectionPreference",
-          "path": "/equipment/protectionPreference",
-          "type": "string",
-          "meaning": "equipment protection preference; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "better",
-          "allowed": {
-            "choices": [
-              "better"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.2",
-            "src/godot-game/content/config/jobs.json/equipment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.2",
-            "evidence": "NPCs automatically obtain suitable gear from the stash and switch to better suitable equipment whenever safe, even if the previous equipment was manually chosen by a player. There are no equipment locks in 0.1."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/equipment/storagePreference",
-          "path": "/equipment/storagePreference",
-          "type": "string",
-          "meaning": "equipment storage preference; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "larger",
-          "allowed": {
-            "choices": [
-              "larger"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.2",
-            "src/godot-game/content/config/jobs.json/equipment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.2",
-            "evidence": "NPCs automatically obtain suitable gear from the stash and switch to better suitable equipment whenever safe, even if the previous equipment was manually chosen by a player. There are no equipment locks in 0.1."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/equipment/resultingLoad",
-          "path": "/equipment/resultingLoad",
-          "type": "string",
-          "meaning": "equipment resulting load; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "below-severe-threshold",
-          "allowed": {
-            "choices": [
-              "below-severe-threshold"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.2",
-            "src/godot-game/content/config/jobs.json/equipment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.2",
-            "evidence": "NPCs automatically obtain suitable gear from the stash and switch to better suitable equipment whenever safe, even if the previous equipment was manually chosen by a player. There are no equipment locks in 0.1."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/equipment/equivalentPreference",
-          "path": "/equipment/equivalentPreference",
-          "type": "string",
-          "meaning": "equipment equivalent preference; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "higher-remaining-durability",
-          "allowed": {
-            "choices": [
-              "higher-remaining-durability"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.2",
-            "src/godot-game/content/config/jobs.json/equipment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.2",
-            "evidence": "NPCs automatically obtain suitable gear from the stash and switch to better suitable equipment whenever safe, even if the previous equipment was manually chosen by a player. There are no equipment locks in 0.1."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/equipment/dualWield",
-          "path": "/equipment/dualWield",
-          "type": "boolean",
-          "meaning": "equipment dual wield; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.2",
-            "src/godot-game/content/config/jobs.json/equipment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.2",
-            "evidence": "NPCs automatically obtain suitable gear from the stash and switch to better suitable equipment whenever safe, even if the previous equipment was manually chosen by a player. There are no equipment locks in 0.1."
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "jobs:/equipment/hunterArrowReserve",
           "path": "/equipment/hunterArrowReserve",
           "type": "number",
@@ -4521,29 +3578,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/equipment/arrowHandIncluded",
-          "path": "/equipment/arrowHandIncluded",
-          "type": "boolean",
-          "meaning": "equipment arrow hand included; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.2",
-            "src/godot-game/content/config/jobs.json/equipment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.2",
-            "evidence": "NPCs automatically obtain suitable gear from the stash and switch to better suitable equipment whenever safe, even if the previous equipment was manually chosen by a player. There are no equipment locks in 0.1."
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "jobs:/equipment/reserveLimitedByCapacity",
           "path": "/equipment/reserveLimitedByCapacity",
           "type": "boolean",
@@ -4567,52 +3601,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/equipment/emptyHandRefill",
-          "path": "/equipment/emptyHandRefill",
-          "type": "string",
-          "meaning": "equipment empty hand refill; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "actual-carried-arrows",
-          "allowed": {
-            "choices": [
-              "actual-carried-arrows"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.2",
-            "src/godot-game/content/config/jobs.json/equipment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.2",
-            "evidence": "NPCs automatically obtain suitable gear from the stash and switch to better suitable equipment whenever safe, even if the previous equipment was manually chosen by a player. There are no equipment locks in 0.1."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/equipment/fallback",
-          "path": "/equipment/fallback",
-          "type": "string",
-          "meaning": "equipment fallback; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "usable-carried-weapon-or-fists",
-          "allowed": {
-            "choices": [
-              "usable-carried-weapon-or-fists"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.2",
-            "src/godot-game/content/config/jobs.json/equipment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.2",
-            "evidence": "NPCs automatically obtain suitable gear from the stash and switch to better suitable equipment whenever safe, even if the previous equipment was manually chosen by a player. There are no equipment locks in 0.1."
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "jobs:/equipment/fallbackStowFirst",
           "path": "/equipment/fallbackStowFirst",
           "type": "boolean",
@@ -4622,29 +3610,6 @@
           "allowed": {
             "choices": [
               true
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.2",
-            "src/godot-game/content/config/jobs.json/equipment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.2",
-            "evidence": "NPCs automatically obtain suitable gear from the stash and switch to better suitable equipment whenever safe, even if the previous equipment was manually chosen by a player. There are no equipment locks in 0.1."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/equipment/noStowSpace",
-          "path": "/equipment/noStowSpace",
-          "type": "string",
-          "meaning": "equipment no stow space; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "persistent-loot-pile-before-replacement",
-          "allowed": {
-            "choices": [
-              "persistent-loot-pile-before-replacement"
             ]
           },
           "dependencies": [
@@ -4751,52 +3716,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/equipment/storageContents",
-          "path": "/equipment/storageContents",
-          "type": "string",
-          "meaning": "equipment storage contents; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "preserve-or-safe-transfer",
-          "allowed": {
-            "choices": [
-              "preserve-or-safe-transfer"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.2",
-            "src/godot-game/content/config/jobs.json/equipment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.2",
-            "evidence": "NPCs automatically obtain suitable gear from the stash and switch to better suitable equipment whenever safe, even if the previous equipment was manually chosen by a player. There are no equipment locks in 0.1."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/equipment/civilianFleeFirstRetained",
-          "path": "/equipment/civilianFleeFirstRetained",
-          "type": "boolean",
-          "meaning": "equipment civilian flee first retained; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.2",
-            "src/godot-game/content/config/jobs.json/equipment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.2",
-            "evidence": "NPCs automatically obtain suitable gear from the stash and switch to better suitable equipment whenever safe, even if the previous equipment was manually chosen by a player. There are no equipment locks in 0.1."
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "jobs:/equipment/restockNoHostileSeconds",
           "path": "/equipment/restockNoHostileSeconds",
           "type": "number",
@@ -4849,13 +3768,9 @@
           "meaning": "safety safety; complete ordered authored structure",
           "unit": "record",
           "default": {
-            "border": "outermost-completed-living-wall-per-side",
             "towerExpandsBorder": false,
             "noWallRefugeUnits": 12,
-            "wallLoss": "next-living-inner-wall-or-refuge",
-            "interior": "inside-current-borders-and-no-zombie-at-or-within-clearance",
             "enemyClearanceUnits": 12,
-            "daylightExteriorJobs": "all-civilian-roles",
             "exteriorRequirements": [
               "daylight",
               "reachable-route",
@@ -4865,42 +3780,11 @@
               "work-location-clear-of-zombies-at-or-within-clearance"
             ],
             "exteriorNaturalHealing": false,
-            "nightfall": "stop-exterior-work-retreat-safe-interior-allow-safe-interior-tasks",
-            "daytimeDanger": "abandon-task-and-flee",
-            "fight": "only-if-escape-blocked-resume-flee-when-open",
-            "warriorsRetainCombatWhileHauling": true,
             "retreatTeleport": false,
             "retreatDeletesCargo": false,
-            "retreatInvulnerability": false,
-            "campWallPass": "allies",
-            "campWallBlock": "zombies",
-            "alliesObstructTravel": false,
-            "alliesObstructArrows": false
+            "retreatInvulnerability": false
           },
           "allowed": {},
-          "dependencies": [
-            "specs/0.1/initial-spec.md#3.3",
-            "src/godot-game/content/config/jobs.json/safety"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "3.3",
-            "evidence": "- Each side's outermost completed, living wall defines that side's camp border. A tower alone does not expand the border."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/safety/border",
-          "path": "/safety/border",
-          "type": "string",
-          "meaning": "safety border; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "outermost-completed-living-wall-per-side",
-          "allowed": {
-            "choices": [
-              "outermost-completed-living-wall-per-side"
-            ]
-          },
           "dependencies": [
             "specs/0.1/initial-spec.md#3.3",
             "src/godot-game/content/config/jobs.json/safety"
@@ -4959,52 +3843,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/safety/wallLoss",
-          "path": "/safety/wallLoss",
-          "type": "string",
-          "meaning": "safety wall loss; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "next-living-inner-wall-or-refuge",
-          "allowed": {
-            "choices": [
-              "next-living-inner-wall-or-refuge"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#3.3",
-            "src/godot-game/content/config/jobs.json/safety"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "3.3",
-            "evidence": "- Each side's outermost completed, living wall defines that side's camp border. A tower alone does not expand the border."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/safety/interior",
-          "path": "/safety/interior",
-          "type": "string",
-          "meaning": "safety interior; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "inside-current-borders-and-no-zombie-at-or-within-clearance",
-          "allowed": {
-            "choices": [
-              "inside-current-borders-and-no-zombie-at-or-within-clearance"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#3.3",
-            "src/godot-game/content/config/jobs.json/safety"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "3.3",
-            "evidence": "- Each side's outermost completed, living wall defines that side's camp border. A tower alone does not expand the border."
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "jobs:/safety/enemyClearanceUnits",
           "path": "/safety/enemyClearanceUnits",
           "type": "number",
@@ -5015,29 +3853,6 @@
             "minimum": 0,
             "maximum": 1000000,
             "integer": true
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#3.3",
-            "src/godot-game/content/config/jobs.json/safety"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "3.3",
-            "evidence": "- Each side's outermost completed, living wall defines that side's camp border. A tower alone does not expand the border."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/safety/daylightExteriorJobs",
-          "path": "/safety/daylightExteriorJobs",
-          "type": "string",
-          "meaning": "safety daylight exterior jobs; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "all-civilian-roles",
-          "allowed": {
-            "choices": [
-              "all-civilian-roles"
-            ]
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#3.3",
@@ -5241,98 +4056,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/safety/nightfall",
-          "path": "/safety/nightfall",
-          "type": "string",
-          "meaning": "safety nightfall; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "stop-exterior-work-retreat-safe-interior-allow-safe-interior-tasks",
-          "allowed": {
-            "choices": [
-              "stop-exterior-work-retreat-safe-interior-allow-safe-interior-tasks"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#3.3",
-            "src/godot-game/content/config/jobs.json/safety"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "3.3",
-            "evidence": "- Each side's outermost completed, living wall defines that side's camp border. A tower alone does not expand the border."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/safety/daytimeDanger",
-          "path": "/safety/daytimeDanger",
-          "type": "string",
-          "meaning": "safety daytime danger; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "abandon-task-and-flee",
-          "allowed": {
-            "choices": [
-              "abandon-task-and-flee"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#3.3",
-            "src/godot-game/content/config/jobs.json/safety"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "3.3",
-            "evidence": "- Each side's outermost completed, living wall defines that side's camp border. A tower alone does not expand the border."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/safety/fight",
-          "path": "/safety/fight",
-          "type": "string",
-          "meaning": "safety fight; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "only-if-escape-blocked-resume-flee-when-open",
-          "allowed": {
-            "choices": [
-              "only-if-escape-blocked-resume-flee-when-open"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#3.3",
-            "src/godot-game/content/config/jobs.json/safety"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "3.3",
-            "evidence": "- Each side's outermost completed, living wall defines that side's camp border. A tower alone does not expand the border."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/safety/warriorsRetainCombatWhileHauling",
-          "path": "/safety/warriorsRetainCombatWhileHauling",
-          "type": "boolean",
-          "meaning": "safety warriors retain combat while hauling; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#3.3",
-            "src/godot-game/content/config/jobs.json/safety"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "3.3",
-            "evidence": "- Each side's outermost completed, living wall defines that side's camp border. A tower alone does not expand the border."
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "jobs:/safety/retreatTeleport",
           "path": "/safety/retreatTeleport",
           "type": "boolean",
@@ -5402,98 +4125,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/safety/campWallPass",
-          "path": "/safety/campWallPass",
-          "type": "string",
-          "meaning": "safety camp wall pass; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "allies",
-          "allowed": {
-            "choices": [
-              "allies"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#3.3",
-            "src/godot-game/content/config/jobs.json/safety"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "3.3",
-            "evidence": "- Each side's outermost completed, living wall defines that side's camp border. A tower alone does not expand the border."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/safety/campWallBlock",
-          "path": "/safety/campWallBlock",
-          "type": "string",
-          "meaning": "safety camp wall block; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "zombies",
-          "allowed": {
-            "choices": [
-              "zombies"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#3.3",
-            "src/godot-game/content/config/jobs.json/safety"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "3.3",
-            "evidence": "- Each side's outermost completed, living wall defines that side's camp border. A tower alone does not expand the border."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/safety/alliesObstructTravel",
-          "path": "/safety/alliesObstructTravel",
-          "type": "boolean",
-          "meaning": "safety allies obstruct travel; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": false,
-          "allowed": {
-            "choices": [
-              false
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#3.3",
-            "src/godot-game/content/config/jobs.json/safety"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "3.3",
-            "evidence": "- Each side's outermost completed, living wall defines that side's camp border. A tower alone does not expand the border."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/safety/alliesObstructArrows",
-          "path": "/safety/alliesObstructArrows",
-          "type": "boolean",
-          "meaning": "safety allies obstruct arrows; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": false,
-          "allowed": {
-            "choices": [
-              false
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#3.3",
-            "src/godot-game/content/config/jobs.json/safety"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "3.3",
-            "evidence": "- Each side's outermost completed, living wall defines that side's camp border. A tower alone does not expand the border."
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "jobs:/work",
           "path": "/work",
           "type": "object",
@@ -5518,19 +4149,8 @@
             "tieBreak": "nearest-reachable-eligible",
             "retainCompletedWork": true,
             "retainItems": true,
-            "interruptedReservation": "release-without-reversing-pickup-or-duplicating-order",
-            "specialistPriority": "primary-role-before-hauling",
-            "idleSpecialistsBuild": false,
-            "warriorPriority": "defense-or-current-assault-before-hauling",
             "maximumWorkers": 3,
             "workerRole": "worker",
-            "dispatch": "automatic-shared-paid-orders-by-priority",
-            "constructionClearingUnit": "worker-seconds",
-            "repairUnit": "actual-health-restored",
-            "continuousSave": true,
-            "resumeInterrupted": true,
-            "replacement": "same-paid-order-retained-payment-work-items",
-            "purchaserDeathDisconnect": "retain-order-payment-progress-items",
             "unavailableWorkersComplete": false
           },
           "allowed": {},
@@ -5925,98 +4545,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/work/interruptedReservation",
-          "path": "/work/interruptedReservation",
-          "type": "string",
-          "meaning": "work interrupted reservation; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "release-without-reversing-pickup-or-duplicating-order",
-          "allowed": {
-            "choices": [
-              "release-without-reversing-pickup-or-duplicating-order"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.3",
-            "src/godot-game/content/config/jobs.json/work"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.3",
-            "evidence": "Safety/escape, immediate self-defense, necessary food, and essential restocking override ordinary work."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/work/specialistPriority",
-          "path": "/work/specialistPriority",
-          "type": "string",
-          "meaning": "work specialist priority; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "primary-role-before-hauling",
-          "allowed": {
-            "choices": [
-              "primary-role-before-hauling"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.3",
-            "src/godot-game/content/config/jobs.json/work"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.3",
-            "evidence": "Safety/escape, immediate self-defense, necessary food, and essential restocking override ordinary work."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/work/idleSpecialistsBuild",
-          "path": "/work/idleSpecialistsBuild",
-          "type": "boolean",
-          "meaning": "work idle specialists build; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": false,
-          "allowed": {
-            "choices": [
-              false
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.3",
-            "src/godot-game/content/config/jobs.json/work"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.3",
-            "evidence": "Safety/escape, immediate self-defense, necessary food, and essential restocking override ordinary work."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/work/warriorPriority",
-          "path": "/work/warriorPriority",
-          "type": "string",
-          "meaning": "work warrior priority; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "defense-or-current-assault-before-hauling",
-          "allowed": {
-            "choices": [
-              "defense-or-current-assault-before-hauling"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.3",
-            "src/godot-game/content/config/jobs.json/work"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.3",
-            "evidence": "Safety/escape, immediate self-defense, necessary food, and essential restocking override ordinary work."
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "jobs:/work/maximumWorkers",
           "path": "/work/maximumWorkers",
           "type": "number",
@@ -6063,167 +4591,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/work/dispatch",
-          "path": "/work/dispatch",
-          "type": "string",
-          "meaning": "work dispatch; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "automatic-shared-paid-orders-by-priority",
-          "allowed": {
-            "choices": [
-              "automatic-shared-paid-orders-by-priority"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.3",
-            "src/godot-game/content/config/jobs.json/work"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.3",
-            "evidence": "Safety/escape, immediate self-defense, necessary food, and essential restocking override ordinary work."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/work/constructionClearingUnit",
-          "path": "/work/constructionClearingUnit",
-          "type": "string",
-          "meaning": "work construction clearing unit; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "worker-seconds",
-          "allowed": {
-            "choices": [
-              "worker-seconds"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.3",
-            "src/godot-game/content/config/jobs.json/work"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.3",
-            "evidence": "Safety/escape, immediate self-defense, necessary food, and essential restocking override ordinary work."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/work/repairUnit",
-          "path": "/work/repairUnit",
-          "type": "string",
-          "meaning": "work repair unit; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "actual-health-restored",
-          "allowed": {
-            "choices": [
-              "actual-health-restored"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.3",
-            "src/godot-game/content/config/jobs.json/work"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.3",
-            "evidence": "Safety/escape, immediate self-defense, necessary food, and essential restocking override ordinary work."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/work/continuousSave",
-          "path": "/work/continuousSave",
-          "type": "boolean",
-          "meaning": "work continuous save; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.3",
-            "src/godot-game/content/config/jobs.json/work"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.3",
-            "evidence": "Safety/escape, immediate self-defense, necessary food, and essential restocking override ordinary work."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/work/resumeInterrupted",
-          "path": "/work/resumeInterrupted",
-          "type": "boolean",
-          "meaning": "work resume interrupted; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.3",
-            "src/godot-game/content/config/jobs.json/work"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.3",
-            "evidence": "Safety/escape, immediate self-defense, necessary food, and essential restocking override ordinary work."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/work/replacement",
-          "path": "/work/replacement",
-          "type": "string",
-          "meaning": "work replacement; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "same-paid-order-retained-payment-work-items",
-          "allowed": {
-            "choices": [
-              "same-paid-order-retained-payment-work-items"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.3",
-            "src/godot-game/content/config/jobs.json/work"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.3",
-            "evidence": "Safety/escape, immediate self-defense, necessary food, and essential restocking override ordinary work."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/work/purchaserDeathDisconnect",
-          "path": "/work/purchaserDeathDisconnect",
-          "type": "string",
-          "meaning": "work purchaser death disconnect; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "retain-order-payment-progress-items",
-          "allowed": {
-            "choices": [
-              "retain-order-payment-progress-items"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.3",
-            "src/godot-game/content/config/jobs.json/work"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.3",
-            "evidence": "Safety/escape, immediate self-defense, necessary food, and essential restocking override ordinary work."
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "jobs:/work/unavailableWorkersComplete",
           "path": "/work/unavailableWorkersComplete",
           "type": "boolean",
@@ -6253,16 +4620,11 @@
           "meaning": "hauling hauling; complete ordered authored structure",
           "unit": "record",
           "default": {
-            "eligible": "any-non-busy-ordinary-npc",
-            "primaryAndSafetyFirst": true,
-            "daylightExteriorOnly": true,
             "reserveBeforePickup": true,
             "removeOnlyAfterPickup": true,
-            "capacity": "actual-grid-and-load",
             "returnSoftLoadFraction": 0.8,
             "softLoadKilograms": 20,
             "returnKilograms": 16,
-            "returnWhenNoFit": true,
             "priority": [
               "money",
               "ammunition",
@@ -6272,88 +4634,11 @@
               "clothing",
               "broken-gear"
             ],
-            "allEventuallyEligible": true,
-            "unfitting": "leave-for-other-carrier-or-player",
-            "arrival": "cargo-to-shared-stash-keep-personal-gear-and-reserves",
             "retainRole": true,
             "towerGuardsHaul": false,
-            "bag": "actual-suitable-available-wearable-container",
-            "death": "cargo-on-new-corpse-never-restored-to-original",
-            "nonemptyExpires": false,
-            "emptyDelaySeconds": 180,
-            "addingItemCancelsCleanup": true,
-            "cosmeticFadeDeletesLoot": false
+            "emptyDelaySeconds": 180
           },
           "allowed": {},
-          "dependencies": [
-            "specs/0.1/initial-spec.md#5.5",
-            "src/godot-game/content/config/jobs.json/hauling"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.5",
-            "evidence": "Every ordinary survivor or zombie corpse retains exactly what that individual possessed at death, including worn equipment, money, partly used arrows, food, broken items, and nested contents. Death does not roll fresh loot."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/hauling/eligible",
-          "path": "/hauling/eligible",
-          "type": "string",
-          "meaning": "hauling eligible; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "any-non-busy-ordinary-npc",
-          "allowed": {
-            "choices": [
-              "any-non-busy-ordinary-npc"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#5.5",
-            "src/godot-game/content/config/jobs.json/hauling"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.5",
-            "evidence": "Every ordinary survivor or zombie corpse retains exactly what that individual possessed at death, including worn equipment, money, partly used arrows, food, broken items, and nested contents. Death does not roll fresh loot."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/hauling/primaryAndSafetyFirst",
-          "path": "/hauling/primaryAndSafetyFirst",
-          "type": "boolean",
-          "meaning": "hauling primary and safety first; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#5.5",
-            "src/godot-game/content/config/jobs.json/hauling"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.5",
-            "evidence": "Every ordinary survivor or zombie corpse retains exactly what that individual possessed at death, including worn equipment, money, partly used arrows, food, broken items, and nested contents. Death does not roll fresh loot."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/hauling/daylightExteriorOnly",
-          "path": "/hauling/daylightExteriorOnly",
-          "type": "boolean",
-          "meaning": "hauling daylight exterior only; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
-          },
           "dependencies": [
             "specs/0.1/initial-spec.md#5.5",
             "src/godot-game/content/config/jobs.json/hauling"
@@ -6398,29 +4683,6 @@
           "allowed": {
             "choices": [
               true
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#5.5",
-            "src/godot-game/content/config/jobs.json/hauling"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.5",
-            "evidence": "Every ordinary survivor or zombie corpse retains exactly what that individual possessed at death, including worn equipment, money, partly used arrows, food, broken items, and nested contents. Death does not roll fresh loot."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/hauling/capacity",
-          "path": "/hauling/capacity",
-          "type": "string",
-          "meaning": "hauling capacity; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "actual-grid-and-load",
-          "allowed": {
-            "choices": [
-              "actual-grid-and-load"
             ]
           },
           "dependencies": [
@@ -6491,29 +4753,6 @@
             "minimum": 0,
             "maximum": 1000000,
             "integer": true
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#5.5",
-            "src/godot-game/content/config/jobs.json/hauling"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.5",
-            "evidence": "Every ordinary survivor or zombie corpse retains exactly what that individual possessed at death, including worn equipment, money, partly used arrows, food, broken items, and nested contents. Death does not roll fresh loot."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/hauling/returnWhenNoFit",
-          "path": "/hauling/returnWhenNoFit",
-          "type": "boolean",
-          "meaning": "hauling return when no fit; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#5.5",
@@ -6718,75 +4957,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/hauling/allEventuallyEligible",
-          "path": "/hauling/allEventuallyEligible",
-          "type": "boolean",
-          "meaning": "hauling all eventually eligible; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#5.5",
-            "src/godot-game/content/config/jobs.json/hauling"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.5",
-            "evidence": "Every ordinary survivor or zombie corpse retains exactly what that individual possessed at death, including worn equipment, money, partly used arrows, food, broken items, and nested contents. Death does not roll fresh loot."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/hauling/unfitting",
-          "path": "/hauling/unfitting",
-          "type": "string",
-          "meaning": "hauling unfitting; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "leave-for-other-carrier-or-player",
-          "allowed": {
-            "choices": [
-              "leave-for-other-carrier-or-player"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#5.5",
-            "src/godot-game/content/config/jobs.json/hauling"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.5",
-            "evidence": "Every ordinary survivor or zombie corpse retains exactly what that individual possessed at death, including worn equipment, money, partly used arrows, food, broken items, and nested contents. Death does not roll fresh loot."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/hauling/arrival",
-          "path": "/hauling/arrival",
-          "type": "string",
-          "meaning": "hauling arrival; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "cargo-to-shared-stash-keep-personal-gear-and-reserves",
-          "allowed": {
-            "choices": [
-              "cargo-to-shared-stash-keep-personal-gear-and-reserves"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#5.5",
-            "src/godot-game/content/config/jobs.json/hauling"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.5",
-            "evidence": "Every ordinary survivor or zombie corpse retains exactly what that individual possessed at death, including worn equipment, money, partly used arrows, food, broken items, and nested contents. Death does not roll fresh loot."
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "jobs:/hauling/retainRole",
           "path": "/hauling/retainRole",
           "type": "boolean",
@@ -6833,75 +5003,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/hauling/bag",
-          "path": "/hauling/bag",
-          "type": "string",
-          "meaning": "hauling bag; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "actual-suitable-available-wearable-container",
-          "allowed": {
-            "choices": [
-              "actual-suitable-available-wearable-container"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#5.5",
-            "src/godot-game/content/config/jobs.json/hauling"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.5",
-            "evidence": "Every ordinary survivor or zombie corpse retains exactly what that individual possessed at death, including worn equipment, money, partly used arrows, food, broken items, and nested contents. Death does not roll fresh loot."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/hauling/death",
-          "path": "/hauling/death",
-          "type": "string",
-          "meaning": "hauling death; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "cargo-on-new-corpse-never-restored-to-original",
-          "allowed": {
-            "choices": [
-              "cargo-on-new-corpse-never-restored-to-original"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#5.5",
-            "src/godot-game/content/config/jobs.json/hauling"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.5",
-            "evidence": "Every ordinary survivor or zombie corpse retains exactly what that individual possessed at death, including worn equipment, money, partly used arrows, food, broken items, and nested contents. Death does not roll fresh loot."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/hauling/nonemptyExpires",
-          "path": "/hauling/nonemptyExpires",
-          "type": "boolean",
-          "meaning": "hauling nonempty expires; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": false,
-          "allowed": {
-            "choices": [
-              false
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#5.5",
-            "src/godot-game/content/config/jobs.json/hauling"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.5",
-            "evidence": "Every ordinary survivor or zombie corpse retains exactly what that individual possessed at death, including worn equipment, money, partly used arrows, food, broken items, and nested contents. Death does not roll fresh loot."
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "jobs:/hauling/emptyDelaySeconds",
           "path": "/hauling/emptyDelaySeconds",
           "type": "number",
@@ -6925,67 +5026,15 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/hauling/addingItemCancelsCleanup",
-          "path": "/hauling/addingItemCancelsCleanup",
-          "type": "boolean",
-          "meaning": "hauling adding item cancels cleanup; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#5.5",
-            "src/godot-game/content/config/jobs.json/hauling"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.5",
-            "evidence": "Every ordinary survivor or zombie corpse retains exactly what that individual possessed at death, including worn equipment, money, partly used arrows, food, broken items, and nested contents. Death does not roll fresh loot."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/hauling/cosmeticFadeDeletesLoot",
-          "path": "/hauling/cosmeticFadeDeletesLoot",
-          "type": "boolean",
-          "meaning": "hauling cosmetic fade deletes loot; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": false,
-          "allowed": {
-            "choices": [
-              false
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#5.5",
-            "src/godot-game/content/config/jobs.json/hauling"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.5",
-            "evidence": "Every ordinary survivor or zombie corpse retains exactly what that individual possessed at death, including worn equipment, money, partly used arrows, food, broken items, and nested contents. Death does not roll fresh loot."
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "jobs:/army",
           "path": "/army",
           "type": "object",
           "meaning": "army army; complete ordered authored structure",
           "unit": "record",
           "default": {
-            "allocation": "two-sides-outermost-intact-wall-fall-back-on-breach",
-            "noWall": "defend-main-refuge",
             "rebalanceIntervalSeconds": 20,
-            "rebalanceEligible": "not-immediate-combat-or-assault",
-            "sidePreference": "fewer-stationed-then-shorter-travel",
             "rallyInsideWallUnits": 5,
-            "noWallRally": "beside-refuge",
             "assaultPrice": 25,
-            "payer": "acting-player-inventory",
             "squadSize": 8,
             "preferredMelee": 4,
             "preferredArchers": 4,
@@ -6993,72 +5042,9 @@
             "simultaneousPerSide": 1,
             "recallPrice": 0,
             "threatEngagementUnits": 15,
-            "archerFiringUnits": 16,
-            "target": "that-side-next-surviving-portal",
-            "unavailable": [
-              "not-enough-ready",
-              "assault-already-on-side",
-              "squad-returning",
-              "no-surviving-portal",
-              "insufficient-carried-money",
-              "out-of-reach"
-            ],
-            "unavailableCharge": 0,
-            "playerDirectAttack": true,
-            "nightfall": "continue-mission-as-combatants",
-            "combatPriority": "nearby-enemies-before-target-portal",
-            "targetDestroyed": "return-to-original-side-no-next-portal",
-            "recall": "at-rally-no-teleport-no-refund",
-            "targetDestroyedByOthers": "return",
-            "returning": "resume-role-safe-resupply-automatic-allocation"
+            "archerFiringUnits": 16
           },
           "allowed": {},
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/allocation",
-          "path": "/army/allocation",
-          "type": "string",
-          "meaning": "army allocation; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "two-sides-outermost-intact-wall-fall-back-on-breach",
-          "allowed": {
-            "choices": [
-              "two-sides-outermost-intact-wall-fall-back-on-breach"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/noWall",
-          "path": "/army/noWall",
-          "type": "string",
-          "meaning": "army no wall; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "defend-main-refuge",
-          "allowed": {
-            "choices": [
-              "defend-main-refuge"
-            ]
-          },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
             "src/godot-game/content/config/jobs.json/army"
@@ -7081,52 +5067,6 @@
             "minimum": 0,
             "maximum": 1000000,
             "integer": true
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/rebalanceEligible",
-          "path": "/army/rebalanceEligible",
-          "type": "string",
-          "meaning": "army rebalance eligible; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "not-immediate-combat-or-assault",
-          "allowed": {
-            "choices": [
-              "not-immediate-combat-or-assault"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/sidePreference",
-          "path": "/army/sidePreference",
-          "type": "string",
-          "meaning": "army side preference; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "fewer-stationed-then-shorter-travel",
-          "allowed": {
-            "choices": [
-              "fewer-stationed-then-shorter-travel"
-            ]
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
@@ -7163,29 +5103,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/army/noWallRally",
-          "path": "/army/noWallRally",
-          "type": "string",
-          "meaning": "army no wall rally; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "beside-refuge",
-          "allowed": {
-            "choices": [
-              "beside-refuge"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "jobs:/army/assaultPrice",
           "path": "/army/assaultPrice",
           "type": "number",
@@ -7196,29 +5113,6 @@
             "minimum": 0,
             "maximum": 1000000,
             "integer": true
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/payer",
-          "path": "/army/payer",
-          "type": "string",
-          "meaning": "army payer; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "acting-player-inventory",
-          "allowed": {
-            "choices": [
-              "acting-player-inventory"
-            ]
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",
@@ -7403,380 +5297,6 @@
             "minimum": 0,
             "maximum": 1000000,
             "integer": true
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/target",
-          "path": "/army/target",
-          "type": "string",
-          "meaning": "army target; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "that-side-next-surviving-portal",
-          "allowed": {
-            "choices": [
-              "that-side-next-surviving-portal"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/unavailable",
-          "path": "/army/unavailable",
-          "type": "array",
-          "meaning": "army unavailable; complete ordered authored structure",
-          "unit": "ordered-list",
-          "default": [
-            "not-enough-ready",
-            "assault-already-on-side",
-            "squad-returning",
-            "no-surviving-portal",
-            "insufficient-carried-money",
-            "out-of-reach"
-          ],
-          "allowed": {
-            "minItems": 6,
-            "maxItems": 6
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#17.7",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "17.7",
-            "evidence": "- **Rally prompt (D-11).** Each rally point shows one nearby action for its side, with the stationed and ready counts, the planned mix, the next known portal and the price in carried money. One press sends the squad. While the order is active, one press recalls it for free. While members walk back, a disabled \"Returning\" shows how many are still on the way. When Send is not possible, the prompt shows the reason: too few ready warriors, an assault on this side, a squad on its way back, no surviving portal, too little carried money, or out of reach. This replaces \"A shortage of ready warriors, an existing assault on that side, or no remaining portal makes the action unavailable without charging\" in section 7.4; an unavailable action still charges nothing."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/unavailable/0",
-          "path": "/army/unavailable/0",
-          "type": "string",
-          "meaning": "army 0; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "not-enough-ready",
-          "allowed": {
-            "choices": [
-              "not-enough-ready"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#17.7",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "17.7",
-            "evidence": "- **Rally prompt (D-11).** Each rally point shows one nearby action for its side, with the stationed and ready counts, the planned mix, the next known portal and the price in carried money. One press sends the squad. While the order is active, one press recalls it for free. While members walk back, a disabled \"Returning\" shows how many are still on the way. When Send is not possible, the prompt shows the reason: too few ready warriors, an assault on this side, a squad on its way back, no surviving portal, too little carried money, or out of reach. This replaces \"A shortage of ready warriors, an existing assault on that side, or no remaining portal makes the action unavailable without charging\" in section 7.4; an unavailable action still charges nothing."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/unavailable/1",
-          "path": "/army/unavailable/1",
-          "type": "string",
-          "meaning": "army 1; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "assault-already-on-side",
-          "allowed": {
-            "choices": [
-              "assault-already-on-side"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#17.7",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "17.7",
-            "evidence": "- **Rally prompt (D-11).** Each rally point shows one nearby action for its side, with the stationed and ready counts, the planned mix, the next known portal and the price in carried money. One press sends the squad. While the order is active, one press recalls it for free. While members walk back, a disabled \"Returning\" shows how many are still on the way. When Send is not possible, the prompt shows the reason: too few ready warriors, an assault on this side, a squad on its way back, no surviving portal, too little carried money, or out of reach. This replaces \"A shortage of ready warriors, an existing assault on that side, or no remaining portal makes the action unavailable without charging\" in section 7.4; an unavailable action still charges nothing."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/unavailable/2",
-          "path": "/army/unavailable/2",
-          "type": "string",
-          "meaning": "army 2; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "squad-returning",
-          "allowed": {
-            "choices": [
-              "squad-returning"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#17.7",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "17.7",
-            "evidence": "- **Rally prompt (D-11).** Each rally point shows one nearby action for its side, with the stationed and ready counts, the planned mix, the next known portal and the price in carried money. One press sends the squad. While the order is active, one press recalls it for free. While members walk back, a disabled \"Returning\" shows how many are still on the way. When Send is not possible, the prompt shows the reason: too few ready warriors, an assault on this side, a squad on its way back, no surviving portal, too little carried money, or out of reach. This replaces \"A shortage of ready warriors, an existing assault on that side, or no remaining portal makes the action unavailable without charging\" in section 7.4; an unavailable action still charges nothing."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/unavailable/3",
-          "path": "/army/unavailable/3",
-          "type": "string",
-          "meaning": "army 3; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "no-surviving-portal",
-          "allowed": {
-            "choices": [
-              "no-surviving-portal"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#17.7",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "17.7",
-            "evidence": "- **Rally prompt (D-11).** Each rally point shows one nearby action for its side, with the stationed and ready counts, the planned mix, the next known portal and the price in carried money. One press sends the squad. While the order is active, one press recalls it for free. While members walk back, a disabled \"Returning\" shows how many are still on the way. When Send is not possible, the prompt shows the reason: too few ready warriors, an assault on this side, a squad on its way back, no surviving portal, too little carried money, or out of reach. This replaces \"A shortage of ready warriors, an existing assault on that side, or no remaining portal makes the action unavailable without charging\" in section 7.4; an unavailable action still charges nothing."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/unavailable/4",
-          "path": "/army/unavailable/4",
-          "type": "string",
-          "meaning": "army 4; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "insufficient-carried-money",
-          "allowed": {
-            "choices": [
-              "insufficient-carried-money"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#17.7",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "17.7",
-            "evidence": "- **Rally prompt (D-11).** Each rally point shows one nearby action for its side, with the stationed and ready counts, the planned mix, the next known portal and the price in carried money. One press sends the squad. While the order is active, one press recalls it for free. While members walk back, a disabled \"Returning\" shows how many are still on the way. When Send is not possible, the prompt shows the reason: too few ready warriors, an assault on this side, a squad on its way back, no surviving portal, too little carried money, or out of reach. This replaces \"A shortage of ready warriors, an existing assault on that side, or no remaining portal makes the action unavailable without charging\" in section 7.4; an unavailable action still charges nothing."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/unavailable/5",
-          "path": "/army/unavailable/5",
-          "type": "string",
-          "meaning": "army 5; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "out-of-reach",
-          "allowed": {
-            "choices": [
-              "out-of-reach"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#17.7",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "17.7",
-            "evidence": "- **Rally prompt (D-11).** Each rally point shows one nearby action for its side, with the stationed and ready counts, the planned mix, the next known portal and the price in carried money. One press sends the squad. While the order is active, one press recalls it for free. While members walk back, a disabled \"Returning\" shows how many are still on the way. When Send is not possible, the prompt shows the reason: too few ready warriors, an assault on this side, a squad on its way back, no surviving portal, too little carried money, or out of reach. This replaces \"A shortage of ready warriors, an existing assault on that side, or no remaining portal makes the action unavailable without charging\" in section 7.4; an unavailable action still charges nothing."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/unavailableCharge",
-          "path": "/army/unavailableCharge",
-          "type": "number",
-          "meaning": "army unavailable charge; explicit designer baseline used by the named domain",
-          "unit": "count",
-          "default": 0,
-          "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/playerDirectAttack",
-          "path": "/army/playerDirectAttack",
-          "type": "boolean",
-          "meaning": "army player direct attack; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/nightfall",
-          "path": "/army/nightfall",
-          "type": "string",
-          "meaning": "army nightfall; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "continue-mission-as-combatants",
-          "allowed": {
-            "choices": [
-              "continue-mission-as-combatants"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/combatPriority",
-          "path": "/army/combatPriority",
-          "type": "string",
-          "meaning": "army combat priority; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "nearby-enemies-before-target-portal",
-          "allowed": {
-            "choices": [
-              "nearby-enemies-before-target-portal"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/targetDestroyed",
-          "path": "/army/targetDestroyed",
-          "type": "string",
-          "meaning": "army target destroyed; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "return-to-original-side-no-next-portal",
-          "allowed": {
-            "choices": [
-              "return-to-original-side-no-next-portal"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/recall",
-          "path": "/army/recall",
-          "type": "string",
-          "meaning": "army recall; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "at-rally-no-teleport-no-refund",
-          "allowed": {
-            "choices": [
-              "at-rally-no-teleport-no-refund"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/targetDestroyedByOthers",
-          "path": "/army/targetDestroyedByOthers",
-          "type": "string",
-          "meaning": "army target destroyed by others; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "return",
-          "allowed": {
-            "choices": [
-              "return"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.4",
-            "src/godot-game/content/config/jobs.json/army"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.4",
-            "evidence": "Warriors automatically divide between the two sides. They station near that side's outermost intact wall, falling back when it is breached. With no wall, they defend the main-building refuge."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/army/returning",
-          "path": "/army/returning",
-          "type": "string",
-          "meaning": "army returning; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "resume-role-safe-resupply-automatic-allocation",
-          "allowed": {
-            "choices": [
-              "resume-role-safe-resupply-automatic-allocation"
-            ]
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.4",

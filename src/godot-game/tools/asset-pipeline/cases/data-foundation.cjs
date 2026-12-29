@@ -105,7 +105,25 @@ const RETIRED_FIELDS={
  combat:['attacks/*/releaseSound','attacks/*/impactSound','bleeding','cosmeticAcid','criticalHits','headshots','penetration',
   'handRules/fallback','handRules/npcZombieAutoRefill'],
  inventory:['accessSeconds','conditionDisplay','dragPolicy','hauling','identityPolicy','inspectionLayoutObligations','legacy',
-  'numberFormat','privateControlledInventories','ranges/rallyUnits','ranges/siteUnits','stash/automaticPlacement']};
+  'numberFormat','privateControlledInventories','ranges/rallyUnits','ranges/siteUnits','stash/automaticPlacement'],
+ jobs:['army/allocation','army/combatPriority','army/nightfall','army/noWall','army/noWallRally','army/payer',
+  'army/playerDirectAttack','army/rebalanceEligible','army/recall','army/returning','army/sidePreference','army/target',
+  'army/targetDestroyed','army/targetDestroyedByOthers','army/unavailable','army/unavailableCharge',
+  'assignment/eligible','assignment/menu','assignment/preserve','equipment/arrowHandIncluded',
+  'equipment/civilianFleeFirstRetained','equipment/dualWield','equipment/emptyHandRefill',
+  'equipment/equivalentPreference','equipment/fallback','equipment/meleePrimaryBow','equipment/noStowSpace',
+  'equipment/protectionPreference','equipment/resultingLoad','equipment/storageContents','equipment/storagePreference',
+  'hauling/addingItemCancelsCleanup','hauling/allEventuallyEligible','hauling/arrival','hauling/bag','hauling/capacity',
+  'hauling/cosmeticFadeDeletesLoot','hauling/daylightExteriorOnly','hauling/death','hauling/eligible',
+  'hauling/nonemptyExpires','hauling/primaryAndSafetyFirst','hauling/returnWhenNoFit','hauling/unfitting',
+  'money/atomicRecheck','money/expenses','money/quote','money/stashWithdrawal','recruitment/creation',
+  'recruitment/externalCamps','recruitment/involuntaryOverCap','recruitment/location','recruitment/waitingPlayer',
+  'safety/alliesObstructArrows','safety/alliesObstructTravel','safety/border','safety/campWallBlock',
+  'safety/campWallPass','safety/daylightExteriorJobs','safety/daytimeDanger','safety/fight','safety/interior',
+  'safety/nightfall','safety/wallLoss','safety/warriorsRetainCombatWhileHauling','work/constructionClearingUnit',
+  'work/continuousSave','work/dispatch','work/idleSpecialistsBuild','work/interruptedReservation',
+  'work/purchaserDeathDisconnect','work/repairUnit','work/replacement','work/resumeInterrupted',
+  'work/specialistPriority','work/warriorPriority']};
 function isRetired(name,p){return (RETIRED_FIELDS[name]??[]).some(key=>new RegExp('^/'+key.replaceAll('*','\\d+')+'$').test(p));}
 // The path of the first retired member at this place or below it.
 function retiredIn(name,value,p){if(isRetired(name,p))return p;if(value===null||typeof value!=='object')return undefined;

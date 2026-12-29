@@ -22,6 +22,7 @@ This page is the list that U-06 asks for, and the handover between the two agent
 | `items.json` | 678 | 588 |
 | `combat.json` | 177 | 147 |
 | `inventory.json` | 85 | 29 |
+| `jobs.json` | 302 | 204 |
 
 ## Each field that nothing read
 
@@ -52,3 +53,11 @@ The effect test found these. The cases are those of U-06: **rule** is a sentence
 | `inventory.json` | `legacy` | rule | removed, 17 members |
 | `inventory.json` | `stash.automaticPlacement`, `identityPolicy`, `accessSeconds`, `privateControlledInventories`, `dragPolicy`, `numberFormat`, `conditionDisplay` | rule | removed |
 | `inventory.json` | `inspectionLayoutObligations` | art | removed |
+| `jobs.json` | `army`: `allocation`, `combatPriority`, `nightfall`, `noWall`, `noWallRally`, `payer`, `playerDirectAttack`, `rebalanceEligible`, `recall`, `returning`, `sidePreference`, `target`, `targetDestroyed`, `targetDestroyedByOthers`, `unavailable`, `unavailableCharge` | rule | removed. `unavailable` repeated the list of `portals-assaults.json`, which stays and is checked against its own list |
+| `jobs.json` | `assignment`: `eligible`, `menu`, `preserve` | rule | removed |
+| `jobs.json` | `equipment`: `arrowHandIncluded`, `civilianFleeFirstRetained`, `dualWield`, `emptyHandRefill`, `equivalentPreference`, `fallback`, `meleePrimaryBow`, `noStowSpace`, `protectionPreference`, `resultingLoad`, `storageContents`, `storagePreference` | rule | removed |
+| `jobs.json` | `hauling`: `addingItemCancelsCleanup`, `allEventuallyEligible`, `arrival`, `bag`, `capacity`, `cosmeticFadeDeletesLoot`, `daylightExteriorOnly`, `death`, `eligible`, `nonemptyExpires`, `primaryAndSafetyFirst`, `returnWhenNoFit`, `unfitting` | rule | removed |
+| `jobs.json` | `money`: `atomicRecheck`, `expenses`, `quote`, `stashWithdrawal` | rule | removed |
+| `jobs.json` | `recruitment`: `creation`, `externalCamps`, `involuntaryOverCap`, `location`, `waitingPlayer` | rule | removed |
+| `jobs.json` | `safety`: `alliesObstructArrows`, `alliesObstructTravel`, `border`, `campWallBlock`, `campWallPass`, `daylightExteriorJobs`, `daytimeDanger`, `fight`, `interior`, `nightfall`, `wallLoss`, `warriorsRetainCombatWhileHauling` | rule | removed |
+| `jobs.json` | `work`: `constructionClearingUnit`, `continuousSave`, `dispatch`, `idleSpecialistsBuild`, `interruptedReservation`, `purchaserDeathDisconnect`, `repairUnit`, `replacement`, `resumeInterrupted`, `specialistPriority`, `warriorPriority` | rule | removed |
