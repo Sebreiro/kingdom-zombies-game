@@ -1,16 +1,21 @@
 using System;
 using System.IO;
+using System.Linq;
+using System.Text;
 using System.Text.Json;
 
 namespace KingdomZombies.Core.Saves;
 
 /// <summary>
 /// Writes and reads the header of a save as JSON. The names of the fields and their meaning stay for all later
-/// releases; a new field may only be added.
+/// releases; a new field may only be added. A field that is not known here is left alone.
 /// </summary>
 internal static class SaveHeaderText
 {
-    /// <summary>Writes the fields in their fixed order.</summary>
+    /// <summary>The largest size of a header in bytes.</summary>
+    internal const int MaximumBytes = 65_536;
+
+    /// <summary>Writes the fields in their fixed order. The header has no <see cref="Problem"/>.</summary>
     internal static byte[] Write(SaveHeader header)
     {
         using var stream = new MemoryStream();
@@ -37,35 +42,169 @@ internal static class SaveHeaderText
         return stream.ToArray();
     }
 
-    /// <summary>Reads the fields of a good header.</summary>
-    internal static SaveHeader Read(ReadOnlyMemory<byte> json)
+    /// <summary>
+    /// Reads a header of any release. It gives the facts, or null when the text has no version, and what is wrong with
+    /// them. A field that cannot be read, or that lies outside its limits, is 0, false or empty in the facts.
+    /// </summary>
+    internal static (SaveHeader? header, SaveReason reason, string problem) Read(ReadOnlyMemory<byte> json)
     {
-        using var document = JsonDocument.Parse(utf8Json: json);
-        JsonElement root = document.RootElement;
-        return new SaveHeader
+        try
         {
-            Format = root.GetProperty(propertyName: "format").GetInt32(),
-            Compatibility = root.GetProperty(propertyName: "compatibility").GetInt32(),
-            Release = Text(root: root, name: "release"),
-            RunId = Text(root: root, name: "runId"),
-            RunName = Text(root: root, name: "runName"),
-            Kind = (SaveKind)Array.IndexOf(array: _kinds, value: Text(root: root, name: "kind")),
-            Sequence = root.GetProperty(propertyName: "sequence").GetInt64(),
-            Day = root.GetProperty(propertyName: "day").GetInt32(),
-            Night = root.GetProperty(propertyName: "night").GetBoolean(),
-            Victory = Text(root: root, name: "result") is "victory",
-            SavedAt = root.GetProperty(propertyName: "savedAt").GetInt64(),
-            BodyLength = root.GetProperty(propertyName: "bodyLength").GetInt32(),
-            BodyLimit = root.GetProperty(propertyName: "bodyLimit").GetInt32(),
-            BodySha256 = Text(root: root, name: "bodySha256"),
-        };
+            using var document = JsonDocument.Parse(utf8Json: json,
+                    options: new JsonDocumentOptions { AllowDuplicateProperties = false });
+            JsonElement root = document.RootElement;
+            if (root.ValueKind is not JsonValueKind.Object || Whole(root: root, name: "format", minimum: 1,
+                    maximum: int.MaxValue) is not { } format || Whole(root: root, name: "compatibility", minimum: 1,
+                            maximum: int.MaxValue) is not { } compatibility)
+            {
+                return (null, SaveReason.Changed, Form);
+            }
+
+            (SaveHeader facts, string? wrong) = Facts(root: root);
+            SaveHeader header = facts with { Format = (int)format, Compatibility = (int)compatibility };
+            return compatibility != SaveContainer.Compatibility || format > SaveContainer.Format
+                    ? (header, SaveReason.Release, FormattableString.Invariant(
+                            formattable: $"SAVE_RELEASE {format} {compatibility}"))
+                    : wrong is null ? (header, SaveReason.None, "") : (header, SaveReason.Changed, Field + wrong);
+        }
+        catch (Exception error) when (error is JsonException or InvalidOperationException)
+        {
+            return (null, SaveReason.Changed, Form);
+        }
     }
+
+    /// <summary>
+    /// Gets what is wrong with facts that are to be written, or null. The limits are those that a reader applies.
+    /// </summary>
+    internal static string? Problem(SaveHeader header)
+    {
+        (string name, bool fits)[] fields =
+        [
+            ("release", Fits(text: header.Release, maximum: MaximumRelease)),
+            ("runId", IsHex(text: header.RunId, length: RunIdLength)),
+            ("runName", Fits(text: header.RunName, maximum: MaximumName)),
+            ("kind", Enum.IsDefined(value: header.Kind)),
+            ("sequence", header.Sequence is >= 1 and <= MaximumSequence),
+            ("day", header.Day is >= 1 and <= MaximumDay),
+            ("savedAt", header.SavedAt is >= 0 and <= MaximumTime),
+            ("bodyLength", header.BodyLength is >= 1 and <= SaveContainer.MaximumFileBytes),
+            ("bodyLimit", header.BodyLimit is >= 1 and <= SaveContainer.MaximumBodyBytes),
+        ];
+        string? wrong = fields.FirstOrDefault(predicate: field => !field.fits).name;
+        return wrong is null ? null : Field + wrong;
+    }
+
+    private const string Form = "SAVE_HEADER_FORM";
+    private const string Field = "SAVE_HEADER_FIELD ";
+    private const int MaximumRelease = 32;
+    private const int RunIdLength = 32;
+    private const int MaximumName = 256;
+    private const long MaximumSequence = 99_999_999;
+    private const int MaximumDay = 1_000_000;
+
+    /// <summary>The last second of the year 9999.</summary>
+    private const long MaximumTime = 253_402_300_799;
 
     private static readonly string[] _kinds = ["manual", "dawn", "exit"];
     private static readonly string[] _results = ["in-progress", "victory"];
+    private static readonly UTF8Encoding _utf8 = new(encoderShouldEmitUTF8Identifier: false,
+            throwOnInvalidBytes: true);
 
-    private static string Text(JsonElement root, string name)
+    /// <summary>Reads the fields behind the version numbers and names the first one that is wrong.</summary>
+    private static (SaveHeader facts, string? wrong) Facts(JsonElement root)
     {
-        return root.GetProperty(propertyName: name).GetString() ?? "";
+        string? release = Text(root: root, name: "release", fits: text => Fits(text: text, maximum: MaximumRelease));
+        string? runId = Text(root: root, name: "runId", fits: text => IsHex(text: text, length: RunIdLength));
+        string? runName = Text(root: root, name: "runName", fits: text => Fits(text: text, maximum: MaximumName));
+        int kind = Choice(root: root, name: "kind", names: _kinds);
+        long? sequence = Whole(root: root, name: "sequence", minimum: 1, maximum: MaximumSequence);
+        long? day = Whole(root: root, name: "day", minimum: 1, maximum: MaximumDay);
+        bool? night = Flag(root: root, name: "night");
+        int result = Choice(root: root, name: "result", names: _results);
+        long? savedAt = Whole(root: root, name: "savedAt", minimum: 0, maximum: MaximumTime);
+        long? length = Whole(root: root, name: "bodyLength", minimum: 1, maximum: SaveContainer.MaximumFileBytes);
+        long? limit = Whole(root: root, name: "bodyLimit", minimum: 1, maximum: SaveContainer.MaximumBodyBytes);
+        string? digits = Text(root: root, name: "bodySha256", fits: text => IsHex(text: text, length: 64));
+        (string name, bool known)[] fields =
+        [
+            ("release", release is not null), ("runId", runId is not null), ("runName", runName is not null),
+            ("kind", kind >= 0), ("sequence", sequence is not null), ("day", day is not null),
+            ("night", night is not null), ("result", result >= 0), ("savedAt", savedAt is not null),
+            ("bodyLength", length is not null), ("bodyLimit", limit is not null), ("bodySha256", digits is not null),
+        ];
+        var facts = new SaveHeader
+        {
+            Release = release ?? "",
+            RunId = runId ?? "",
+            RunName = runName ?? "",
+            Kind = (SaveKind)Math.Max(val1: kind, val2: 0),
+            Sequence = sequence.GetValueOrDefault(),
+            Day = (int)day.GetValueOrDefault(),
+            Night = night.GetValueOrDefault(),
+            Victory = result == 1,
+            SavedAt = savedAt.GetValueOrDefault(),
+            BodyLength = (int)length.GetValueOrDefault(),
+            BodyLimit = (int)limit.GetValueOrDefault(),
+            BodySha256 = digits ?? "",
+        };
+        return (facts, fields.FirstOrDefault(predicate: field => !field.known).name);
+    }
+
+    private static long? Whole(JsonElement root, string name, long minimum, long maximum)
+    {
+        return root.TryGetProperty(propertyName: name, value: out JsonElement value)
+                && value.ValueKind is JsonValueKind.Number && value.TryGetInt64(value: out long number)
+                && number >= minimum && number <= maximum ? number : null;
+    }
+
+    private static bool? Flag(JsonElement root, string name)
+    {
+        return root.TryGetProperty(propertyName: name, value: out JsonElement value)
+                && value.ValueKind is JsonValueKind.True or JsonValueKind.False
+                ? value.ValueKind is JsonValueKind.True : null;
+    }
+
+    /// <summary>Gets the place of the text in the list, or -1.</summary>
+    private static int Choice(JsonElement root, string name, string[] names)
+    {
+        return Array.IndexOf(array: names, value: Text(root: root, name: name, fits: _ => true));
+    }
+
+    /// <summary>Gets a text that fits. A text with half of a character is valid JSON, but reading it fails.</summary>
+    private static string? Text(JsonElement root, string name, Predicate<string> fits)
+    {
+        try
+        {
+            return root.TryGetProperty(propertyName: name, value: out JsonElement value)
+                    && value.ValueKind is JsonValueKind.String && value.GetString() is { } text && fits(obj: text)
+                    ? text : null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private static bool Fits(string text, int maximum)
+    {
+        if (text.Length == 0 || text.Length > maximum)
+        {
+            return false;
+        }
+
+        try
+        {
+            return _utf8.GetByteCount(chars: text) > 0;
+        }
+        catch (EncoderFallbackException)
+        {
+            return false;
+        }
+    }
+
+    private static bool IsHex(string text, int length)
+    {
+        return text.Length == length && text.All(predicate: digit => digit is (>= '0' and <= '9')
+                or (>= 'a' and <= 'f'));
     }
 }

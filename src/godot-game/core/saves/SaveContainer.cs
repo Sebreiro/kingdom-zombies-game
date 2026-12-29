@@ -20,65 +20,79 @@ public static class SaveContainer
     /// <summary>The largest size of the unpacked run in bytes.</summary>
     public const int MaximumBodyBytes = 67_108_864;
 
-    /// <summary>Writes a run and its facts as the bytes of one file.</summary>
+    /// <summary>
+    /// Writes a run and its facts as the bytes of one file. Facts outside their limits and a run that is too large are
+    /// refused with a <see cref="SaveException"/>.
+    /// </summary>
     public static byte[] Write(SaveHeader header, SavedRun run)
     {
         ArgumentNullException.ThrowIfNull(argument: header);
         ArgumentNullException.ThrowIfNull(argument: run);
         byte[] body = run.ToBody();
-        byte[] packed = Pack(body: body);
-        byte[] text = SaveHeaderText.Write(header: header with
+        byte[] packed = body.Length <= MaximumBodyBytes ? Pack(body: body)
+                : throw Refusal(problem: BodySize, reason: SaveReason.Write);
+        SaveHeader whole = header with
         {
             Format = Format,
             Compatibility = Compatibility,
             BodyLength = packed.Length,
             BodyLimit = body.Length,
-            BodySha256 = Convert.ToHexStringLower(inArray: SHA256.HashData(source: packed)),
-        });
-        byte[] length = new byte[LengthBytes];
+            BodySha256 = Digits(bytes: packed),
+        };
+        if (SaveHeaderText.Problem(header: whole) is { } problem)
+        {
+            throw Refusal(problem: problem, reason: SaveReason.Write);
+        }
+
+        byte[] text = SaveHeaderText.Write(header: whole);
+        if (packed.Length > MaximumFileBytes - StartBytes - text.Length - SHA256.HashSizeInBytes)
+        {
+            throw Refusal(problem: FileSize, reason: SaveReason.Write);
+        }
+
+        byte[] length = new byte[StartBytes - Mark.Length];
         BinaryPrimitives.WriteInt32LittleEndian(destination: length, value: text.Length);
         return [.. Mark, .. length, .. text, .. SHA256.HashData(source: text), .. packed];
     }
 
-    /// <summary>Checks a whole file without opening the run. It gives the facts and what is wrong.</summary>
+    /// <summary>
+    /// Checks a whole file without opening the run. It gives the facts, as far as the file shows them, and what is
+    /// wrong. It never throws.
+    /// </summary>
     public static (SaveHeader? header, SaveReason reason) Check(ReadOnlyMemory<byte> file)
     {
-        ReadOnlySpan<byte> bytes = file.Span;
-        if (bytes.Length < StartBytes || !bytes.StartsWith(value: Mark))
-        {
-            return (null, SaveReason.Changed);
-        }
-
-        int length = BinaryPrimitives.ReadInt32LittleEndian(source: bytes[Mark.Length..]);
-        ReadOnlySpan<byte> text = bytes.Slice(start: StartBytes, length: length);
-        ReadOnlySpan<byte> packed = bytes[(StartBytes + length + SHA256.HashSizeInBytes)..];
-        if (!SHA256.HashData(source: text).AsSpan().SequenceEqual(other: bytes.Slice(start: StartBytes + length,
-                length: SHA256.HashSizeInBytes)))
-        {
-            return (null, SaveReason.Changed);
-        }
-
-        SaveHeader header = SaveHeaderText.Read(json: file.Slice(start: StartBytes, length: length));
-        return (header, StringComparer.Ordinal.Equals(x: header.BodySha256, y: Convert.ToHexStringLower(
-                inArray: SHA256.HashData(source: packed))) ? SaveReason.None : SaveReason.Changed);
+        (SaveHeader? header, SaveReason reason, _) = Inspect(file: file);
+        return (header, reason);
     }
 
     /// <summary>
     /// Reads the run of a file with every check of a load. A file that is wrong is refused with a
-    /// <see cref="SaveException"/>.
+    /// <see cref="SaveException"/>. When a reader of the content refused it, its exception is the inner one.
     /// </summary>
     public static SavedRun Read(ReadOnlyMemory<byte> file, SaveConversions? conversions = null)
     {
-        (SaveHeader? header, SaveReason reason) = Check(file: file);
+        (SaveHeader? header, SaveReason reason, string problem) = Inspect(file: file);
         if (header is null || reason is not SaveReason.None)
         {
-            throw new SaveException(message: "SAVE_FILE") { Reason = reason };
+            throw Refusal(problem: problem, reason: reason);
         }
 
-        var run = SavedRun.FromBody(json: Unpack(packed: file[^header.BodyLength..]));
-        _ = RunSnapshotCodec.Decode(data: RunSnapshotCodec.Encode(document: run.Run),
-                definitions: run.Documents.Definitions);
-        return run;
+        try
+        {
+            using var body = new MemoryStream();
+            Unpack(packed: file[^header.BodyLength..], limit: header.BodyLimit, body: body);
+            var run = SavedRun.FromBody(json: body.GetBuffer().AsMemory(start: 0, length: header.BodyLimit));
+            _ = RunSnapshotCodec.Decode(data: RunSnapshotCodec.Encode(document: run.Run),
+                    definitions: run.Documents.Definitions);
+            return run;
+        }
+        catch (Exception error) when (error is InvalidDataException || SavedRun.IsRefusal(error: error))
+        {
+            throw new SaveException(message: error.Message, innerException: error)
+            {
+                Reason = IsUnknownContent(problem: error.Message) ? SaveReason.UnknownContent : SaveReason.Changed,
+            };
+        }
     }
 
     /// <summary>The number of the present form of the file.</summary>
@@ -87,10 +101,121 @@ public static class SaveContainer
     /// <summary>The number that stays until a release may refuse older saves.</summary>
     internal const int Compatibility = 1;
 
-    private const int LengthBytes = 4;
+    /// <summary>
+    /// Unpacks the content of a file into a stream. It must have exactly this many bytes, and it is read in small
+    /// steps, so a content that is larger stops one byte behind the limit.
+    /// </summary>
+    internal static void Unpack(ReadOnlyMemory<byte> packed, int limit, Stream body)
+    {
+        using var source = new MemoryStream(buffer: packed.ToArray());
+        using var stream = new GZipStream(stream: source, mode: CompressionMode.Decompress);
+        byte[] step = new byte[StepBytes];
+        int left = limit;
+        while (left >= 0 && stream.Read(buffer: step, offset: 0, count: Math.Min(val1: StepBytes, val2: left + 1))
+                is > 0 and int count)
+        {
+            body.Write(buffer: step, offset: 0, count: count);
+            left -= count;
+        }
+
+        if (left != 0)
+        {
+            throw Refusal(problem: BodySize, reason: SaveReason.Changed);
+        }
+    }
+
     private const int StartBytes = 12;
+    private const int StepBytes = 65_536;
+    private const string FileSize = "SAVE_FILE_SIZE";
+    private const string HeaderCut = "SAVE_HEADER_CUT";
+    private const string BodySize = "SAVE_BODY_SIZE";
 
     private static ReadOnlySpan<byte> Mark => "KZSAVE01"u8;
+
+    /// <summary>
+    /// Checks the parts of a file in their order and stops at the first one that is wrong. A length in the file is
+    /// compared with the size of the file before anything is read there.
+    /// </summary>
+    private static (SaveHeader? header, SaveReason reason, string problem) Inspect(ReadOnlyMemory<byte> file)
+    {
+        if (Start(bytes: file.Span) is { } start)
+        {
+            return (null, start.reason, start.problem);
+        }
+
+        int length = BinaryPrimitives.ReadInt32LittleEndian(source: file.Span[Mark.Length..]);
+        ReadOnlyMemory<byte> text = file.Slice(start: StartBytes, length: length);
+        ReadOnlySpan<byte> rest = file.Span[(StartBytes + length)..];
+        if (rest.Length < SHA256.HashSizeInBytes)
+        {
+            return (null, SaveReason.Cut, HeaderCut);
+        }
+
+        if (!rest[..SHA256.HashSizeInBytes].SequenceEqual(other: SHA256.HashData(source: text.Span)))
+        {
+            return (null, SaveReason.Changed, "SAVE_HEADER_CHECK");
+        }
+
+        (SaveHeader? header, SaveReason reason, string problem) = SaveHeaderText.Read(json: text);
+        if (header is null || reason is not SaveReason.None)
+        {
+            return (header, reason, problem);
+        }
+
+        ReadOnlySpan<byte> packed = rest[SHA256.HashSizeInBytes..];
+        if (packed.Length != header.BodyLength)
+        {
+            return packed.Length < header.BodyLength ? (header, SaveReason.Cut, "SAVE_BODY_CUT")
+                    : (header, SaveReason.Changed, "SAVE_BODY_LONG");
+        }
+
+        return StringComparer.Ordinal.Equals(x: header.BodySha256, y: Digits(bytes: packed))
+                ? (header, SaveReason.None, "") : (header, SaveReason.Changed, "SAVE_BODY_CHECK");
+    }
+
+    /// <summary>Checks the part before the header, or gives null when the whole header text is there.</summary>
+    private static (SaveReason reason, string problem)? Start(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.Length < StartBytes)
+        {
+            return bytes.IsEmpty ? (SaveReason.Empty, "SAVE_FILE_EMPTY") : (SaveReason.Cut, "SAVE_FILE_SHORT");
+        }
+
+        if (bytes.Length > MaximumFileBytes)
+        {
+            return (SaveReason.Changed, FileSize);
+        }
+
+        if (!bytes.StartsWith(value: Mark))
+        {
+            return (SaveReason.Changed, "SAVE_FILE_MARK");
+        }
+
+        uint length = BinaryPrimitives.ReadUInt32LittleEndian(source: bytes[Mark.Length..]);
+        if (length is 0 or > SaveHeaderText.MaximumBytes)
+        {
+            return (SaveReason.Changed, "SAVE_HEADER_LENGTH");
+        }
+
+        return length > bytes.Length - StartBytes ? (SaveReason.Cut, HeaderCut) : null;
+    }
+
+    private static SaveException Refusal(string problem, SaveReason reason)
+    {
+        return new SaveException(message: problem) { Reason = reason };
+    }
+
+    /// <summary>Says whether the run names an item, a building site or a clearing that its files lack.</summary>
+    private static bool IsUnknownContent(string problem)
+    {
+        return problem.StartsWith(value: "RUN_SNAPSHOT_DEFINITION ", comparisonType: StringComparison.Ordinal)
+                || problem is "RUN_SNAPSHOT_CAMP_STRUCTURE_SITE" or "RUN_SNAPSHOT_CAMP_CLEARING_UNKNOWN";
+    }
+
+    private static string Digits(ReadOnlySpan<byte> bytes)
+    {
+        return Convert.ToHexStringLower(inArray: SHA256.HashData(source: bytes));
+    }
 
     private static byte[] Pack(byte[] body)
     {
@@ -101,14 +226,5 @@ public static class SaveContainer
         }
 
         return packed.ToArray();
-    }
-
-    private static byte[] Unpack(ReadOnlyMemory<byte> packed)
-    {
-        using var source = new MemoryStream(buffer: packed.ToArray());
-        using var stream = new GZipStream(stream: source, mode: CompressionMode.Decompress);
-        using var body = new MemoryStream();
-        stream.CopyTo(destination: body);
-        return body.ToArray();
     }
 }

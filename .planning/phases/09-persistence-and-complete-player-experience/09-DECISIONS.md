@@ -230,3 +230,14 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Chosen:** The rule of U-25 holds for `camp.headless.walls` too: only when the measured time needs it, only to what the 1.4 rule gives, both times in the summary, no check changed.
 - **Follow-up:** none
 
+
+## U-27: Small points of the save file that its form left open
+- **Step:** execute 09-04
+- **Kind:** design
+- **Question or problem:** The form of the file stays readable for all later releases (D-06). The plan does not say what a list shows of a field outside its limits, what a reader does with a field it does not know, and what a version number is that does not fit into 32 bits.
+- **Options:** refuse as early as possible; stay open for what a later release may add
+- **Chosen:** What a later release can still extend:
+  - A field that the reader does not know is left alone, in every format. So a later release can add a field without a new format when older games may ignore it.
+  - A field outside its limits is shown empty, like one that cannot be read. So a crafted name of many thousand letters never reaches a screen.
+  - `format` and `compatibility` are plain whole numbers from 1 to 2,147,483,647. Any other text counts as damaged and not as a newer game.
+- **Follow-up:** none
