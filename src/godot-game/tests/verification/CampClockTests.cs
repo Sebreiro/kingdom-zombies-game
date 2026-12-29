@@ -214,6 +214,42 @@ public sealed class CampClockTests
     }
 
     /// <summary>
+    /// U-04: a day and a night of 30 minutes. A run that is saved in the first second of a phase and opened again ends
+    /// the phase at the same moment as the run that went on.
+    /// </summary>
+    [Fact]
+    public void Clock_ThirtyMinutePhases_SurviveARestore()
+    {
+        var session = FoundationSession.CreateFromResources(sessionId: "run", playerId: "host",
+                actorId: "host-wire", secret: "run", read: Read(edits:
+                [
+                    ("content/config/time.json", "\"daylightSeconds\": 600", "\"daylightSeconds\": 1800"),
+                    ("content/config/time.json", "\"nightSeconds\": 300", "\"nightSeconds\": 1800"),
+                ]));
+        session.Step(elapsedMilliseconds: 500);
+        FoundationSession day = SavedRunTests.Again(session: session);
+        foreach (FoundationSession run in new[] { session, day })
+        {
+            Header(session: run).ShouldBe(expected: (1, false, 0L, (long?)1_800_000));
+            run.Step(elapsedMilliseconds: 1_799_499);
+            Header(session: run).ShouldBe(expected: (1, false, 0L, (long?)1_800_000));
+            run.Step(elapsedMilliseconds: 1);
+            Header(session: run).ShouldBe(expected: (1, true, 1_800_000L, (long?)3_600_000));
+        }
+
+        session.Step(elapsedMilliseconds: 500);
+        FoundationSession night = SavedRunTests.Again(session: session);
+        foreach (FoundationSession run in new[] { session, night })
+        {
+            run.Step(elapsedMilliseconds: 1_799_499);
+            Header(session: run).ShouldBe(expected: (1, true, 1_800_000L, (long?)3_600_000));
+            run.Step(elapsedMilliseconds: 1);
+            Header(session: run).ShouldBe(expected: (2, false, 3_600_000L, (long?)5_400_000));
+            Dawns(session: run).ShouldBe(expected: [3_600_000L]);
+        }
+    }
+
+    /// <summary>
     /// E004 (host and one guest, D-27): an open guest camp request and a guest command neither pause nor advance the
     /// clock; the guest's own zero-time exchanges republish without advancing it.
     /// </summary>

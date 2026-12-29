@@ -15,6 +15,9 @@ namespace KingdomZombies.Core.Camp.Definitions;
 /// </summary>
 internal sealed class RunCampDefinitions
 {
+    /// <summary>The longest day and the longest night. Every other duration ends at 600 s.</summary>
+    internal const int MaximumPhaseSeconds = 1800;
+
     internal RunCampDefinitions(OpeningSettings opening, TimeSettings time, JobSettings jobs, FoodSettings food,
             WildlifeSettings wildlife, SiteMap sites, StructureSettings structures, GuardSettings guards,
             BuildingSettings buildings)
@@ -63,8 +66,10 @@ internal sealed class RunCampDefinitions
 
     internal static TimeSettings ReadTime(JsonElement root)
     {
-        decimal daylight = Milliseconds(root: root, name: "daylightSeconds", minimum: 0.001m);
-        decimal night = Milliseconds(root: root, name: "nightSeconds", minimum: 0.001m);
+        decimal daylight = Number(parent: root, field: "daylightSeconds", minimum: 0.001m,
+                maximum: MaximumPhaseSeconds) * 1000;
+        decimal night = Number(parent: root, field: "nightSeconds", minimum: 0.001m,
+                maximum: MaximumPhaseSeconds) * 1000;
         decimal eveningLead = Milliseconds(root: root, name: "eveningLeadSeconds", minimum: 0.001m);
         Require(condition: eveningLead < daylight, field: "eveningLeadSeconds",
                 place: Field(parent: root, field: "eveningLeadSeconds"),

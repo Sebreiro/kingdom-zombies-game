@@ -18,12 +18,7 @@ internal static class DefinitionReader
     {
         try
         {
-            byte[]? bytes = read(arg1: path, arg2: RunDefinitions.MaximumDocumentBytes);
-            if (bytes is null || bytes.Length == 0 || bytes.Length > RunDefinitions.MaximumDocumentBytes)
-            {
-                throw new InvalidDataException(message: "bytes");
-            }
-
+            byte[] bytes = Filled(path: path, bytes: read(arg1: path, arg2: RunDefinitions.MaximumDocumentBytes));
             _ = _utf8.GetCharCount(bytes: bytes);
             using var document = JsonDocument.Parse(utf8Json: bytes,
                     options: new JsonDocumentOptions { MaxDepth = 16 });
@@ -37,6 +32,23 @@ internal static class DefinitionReader
 
     private static readonly UTF8Encoding _utf8 = new(encoderShouldEmitUTF8Identifier: false,
             throwOnInvalidBytes: true);
+
+    /// <summary>Refuses a missing file, an empty one and one above the largest size, each with a reason.</summary>
+    private static byte[] Filled(string path, byte[]? bytes)
+    {
+        if (bytes is { Length: > 0 and <= RunDefinitions.MaximumDocumentBytes })
+        {
+            return bytes;
+        }
+
+        DefinitionReason reason = bytes is null ? DefinitionReason.MissingFile
+                : bytes.Length == 0 ? DefinitionReason.EmptyFile : DefinitionReason.LargeFile;
+        throw Refuse(path: path, error: new InvalidDataException(message: "bytes"), fault: new DefinitionFault(
+                file: Path.GetFileName(path: path), field: "", value: null, reason: reason)
+        {
+            Maximum = reason is DefinitionReason.LargeFile ? RunDefinitions.MaximumDocumentBytes : null,
+        });
+    }
 
     /// <summary>Reads the fields. The place of a wrong value is known only while the document is open.</summary>
     private static T ReadOpen<T>(string path, string id, JsonElement root, Func<JsonElement, T> parse)

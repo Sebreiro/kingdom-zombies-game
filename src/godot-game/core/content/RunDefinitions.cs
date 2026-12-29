@@ -120,13 +120,21 @@ internal sealed class RunDefinitions
                         heaviest: survivors.Locomotion.Load.MaximumCost), session: SessionSettings.Read(read: read));
     }
 
-    /// <summary>Reads one file of the set that is built into the game.</summary>
+    /// <summary>
+    /// Reads one file of the set that is built into the game. A missing file gives null, an empty one an empty array,
+    /// and one above the limit an array with one byte more than the limit, so the check can name the exact reason.
+    /// </summary>
     internal static byte[]? ReadEmbedded(string path, int limit)
     {
         using Stream? stream = typeof(RunDefinitions).Assembly.GetManifestResourceStream(name: path);
-        if (stream is null || stream.Length is <= 0 || stream.Length > limit)
+        if (stream is null)
         {
             return null;
+        }
+
+        if (stream.Length > limit)
+        {
+            return new byte[limit + 1];
         }
 
         byte[] bytes = new byte[checked((int)stream.Length)];

@@ -33,7 +33,7 @@ public sealed class ConfigurationErrorTests
                 reason: DefinitionReason.Range)
         {
             Minimum = 0.001m,
-            Maximum = 600,
+            Maximum = 1800,
         };
         foreach (Action start in new Action[]
         {
@@ -88,6 +88,100 @@ public sealed class ConfigurationErrorTests
         DefinitionFault fault = DefinitionFault.Of(error: error).ShouldNotBeNull();
         DefinitionFault.Of(error: new InvalidOperationException(message: "save", innerException: new IOException(
                 message: "read", innerException: error))).ShouldBeSameAs(expected: fault);
+    }
+
+    /// <summary>E-26: a missing, an empty and a too large file have three reasons, and each names the file.</summary>
+    [Theory]
+    [MemberData(memberName: nameof(Files))]
+    public void Phase09_E026_MissingOrEmptyFile_NamesTheFile(string file)
+    {
+        (byte[]? bytes, DefinitionReason reason, decimal? maximum)[] cases =
+        [
+            (null, DefinitionReason.MissingFile, null),
+            ([], DefinitionReason.EmptyFile, null),
+            (new byte[65537], DefinitionReason.LargeFile, 65536),
+        ];
+        foreach ((byte[]? bytes, DefinitionReason reason, decimal? maximum) in cases)
+        {
+            InvalidDataException error = Refused(path: Folder + file, bytes: bytes);
+            error.Message.ShouldBe(expected: "RUN_DEFINITION_INVALID " + Folder + file + ": bytes");
+            DefinitionFault.Of(error: error).ShouldBe(expected: new DefinitionFault(file: file, field: "", value: null,
+                    reason: reason)
+            {
+                Maximum = maximum,
+            });
+        }
+    }
+
+    /// <summary>
+    /// A file that is no JSON text, that is too deep or that cannot be read has no field. A file that can be read names
+    /// a wrong head and a member that stands twice.
+    /// </summary>
+    [Fact]
+    public void File_WrongBytes_IsAFormatError()
+    {
+        string json = Shipped(path: Time);
+        string deep = "".PadRight(totalWidth: 16, paddingChar: '[') + "".PadRight(totalWidth: 16, paddingChar: ']');
+        var format = new DefinitionFault(file: "time.json", field: "", value: null, reason: DefinitionReason.Format);
+        foreach (byte[] bytes in new byte[][]
+        {
+            [.. Encoding.UTF8.GetBytes(s: json), 0xFF],
+            Encoding.UTF8.GetBytes(s: json[..^20]),
+            Encoding.UTF8.GetBytes(s: json.Replace(oldValue: "\"dawn\"", newValue: deep,
+                    comparisonType: StringComparison.Ordinal)),
+        })
+        {
+            DefinitionFault.Of(error: Refused(path: Time, bytes: bytes)).ShouldBe(expected: format);
+        }
+
+        DefinitionFault.Of(error: Should.Throw<InvalidDataException>(actual: () => RunDocuments.Read(read: (path, _) =>
+                StringComparer.Ordinal.Equals(x: path, y: Time) ? throw new IOException(message: "disk")
+                        : Encoding.UTF8.GetBytes(s: Shipped(path: path))))).ShouldBe(expected: format);
+        const string Jobs = Folder + "jobs.json";
+        string twice = Shipped(path: Jobs).Replace(oldValue: "\"hauling\": {",
+                newValue: "\"hauling\": { \"a\": 1, \"a\": 2,", comparisonType: StringComparison.Ordinal);
+        DefinitionFault.Of(error: Refused(path: Jobs, bytes: Encoding.UTF8.GetBytes(s: twice))).ShouldBe(
+                expected: new DefinitionFault(file: "jobs.json", field: "hauling.a", value: "2",
+                        reason: DefinitionReason.Twice));
+        foreach ((string field, string raw, string value, string other) in new[]
+        {
+            ("id", "\"DT-03\"", "DT-03", "DT-02"),
+            ("version", "2", "2", "1"),
+        })
+        {
+            DefinitionFault.Of(error: Refusal(edits: ("time.json", field, raw))).ShouldBe(
+                    expected: new DefinitionFault(file: "time.json", field: field, value: value,
+                            reason: DefinitionReason.Fixed)
+                    {
+                        Other = other,
+                    });
+        }
+    }
+
+    /// <summary>U-04: a day and a night can last 30 minutes. Every other duration stays at 10 minutes.</summary>
+    [Fact]
+    public void Time_ThirtyMinutes_AreAccepted()
+    {
+        (string, string, string) day = ("time.json", "daylightSeconds", "1800");
+        Refusal(edits: [day, ("time.json", "nightSeconds", "1800")]).ShouldBeNull();
+        foreach ((string file, string field, string value, decimal maximum) in new[]
+        {
+            ("time.json", "daylightSeconds", "1800.001", 1800m),
+            ("time.json", "nightSeconds", "1800.001", 1800m),
+            ("time.json", "eveningLeadSeconds", "600.001", 600m),
+            ("combat.json", "attacks.0.intervalSeconds", "600.001", 600m),
+            ("zombies.json", "archetypes.0.unarmedIntervalSeconds", "600.001", 600m),
+        })
+        {
+            (string, string, string)[] edits = field is "daylightSeconds" ? [(file, field, value)]
+                    : [day, (file, field, value)];
+            DefinitionFault.Of(error: Refusal(edits: edits)).ShouldBe(expected: new DefinitionFault(file: file,
+                    field: field, value: value, reason: DefinitionReason.Range)
+            {
+                Minimum = 0.001m,
+                Maximum = maximum,
+            });
+        }
     }
 
     /// <summary>
@@ -146,7 +240,8 @@ public sealed class ConfigurationErrorTests
         }
     }
 
-    private const string Time = "content/config/time.json";
+    private const string Folder = "content/config/";
+    private const string Time = Folder + "time.json";
     private static readonly ImmutableSortedDictionary<string, Lazy<(int refused, int loaded,
             ImmutableArray<string> wrong)>> _sweeps = RunDocuments.Paths.ToImmutableSortedDictionary(
                     keySelector: Name, elementSelector: path => new Lazy<(int, int, ImmutableArray<string>)>(
@@ -164,7 +259,7 @@ public sealed class ConfigurationErrorTests
 
     private static string Name(string path)
     {
-        return path["content/config/".Length..];
+        return path[Folder.Length..];
     }
 
     private static (int refused, int loaded, ImmutableArray<string> wrong) Sweep(string path)
@@ -218,6 +313,13 @@ public sealed class ConfigurationErrorTests
     {
         byte[] bytes = Encoding.UTF8.GetBytes(s: json);
         return Record.Exception(testCode: () => RunDocuments.Read(read: (name, limit) =>
+                StringComparer.Ordinal.Equals(x: name, y: path) ? bytes
+                        : SurvivorsLoadTests.Resource(path: name, limit: limit)));
+    }
+
+    private static InvalidDataException Refused(string path, byte[]? bytes)
+    {
+        return Should.Throw<InvalidDataException>(actual: () => RunDocuments.Read(read: (name, limit) =>
                 StringComparer.Ordinal.Equals(x: name, y: path) ? bytes
                         : SurvivorsLoadTests.Resource(path: name, limit: limit)));
     }

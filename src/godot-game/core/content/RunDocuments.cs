@@ -30,7 +30,9 @@ public sealed class RunDocuments
 
     /// <summary>
     /// Reads each file once with the function, which gets a path and the largest size, and checks the whole set. The
-    /// first wrong file is refused with an <see cref="InvalidDataException"/> that names its path.
+    /// function gives null for a missing file, an empty array for an empty one, and one byte more than the limit for a
+    /// file that is too large. The first wrong file is refused with an <see cref="InvalidDataException"/> that names
+    /// its path and carries a <see cref="DefinitionFault"/>.
     /// </summary>
     public static RunDocuments Read(Func<string, int, byte[]?> read)
     {
@@ -43,7 +45,7 @@ public sealed class RunDocuments
             byte[]? bytes = read(arg1: path, arg2: limit);
             ImmutableArray<byte> kept = bytes is null ? [] : [.. bytes];
             files[key: path] = kept;
-            return [.. kept];
+            return bytes is null ? null : [.. kept];
         });
         return new RunDocuments(files: files.ToImmutable(), definitions: definitions);
     }

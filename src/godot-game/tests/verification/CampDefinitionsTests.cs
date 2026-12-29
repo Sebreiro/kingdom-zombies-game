@@ -64,7 +64,7 @@ public sealed class CampDefinitionsTests
                                 StringComparer.Ordinal.Equals(x: candidate, y: time) ? null
                                         : ReadFixture(path: candidate, limit: limit)));
         missing.Message.ShouldContain(expected: "RUN_DEFINITION_INVALID " + time + ": bytes");
-        RejectChange(path: time, original: "\"daylightSeconds\": 600", changed: "\"daylightSeconds\": 600.001",
+        RejectChange(path: time, original: "\"daylightSeconds\": 600", changed: "\"daylightSeconds\": 1800.001",
                 field: "daylightSeconds");
         RejectChange(path: time, original: "\"nightSeconds\": 300", changed: "\"nightSeconds\": 0",
                 field: "nightSeconds");
