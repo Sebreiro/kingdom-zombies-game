@@ -566,6 +566,38 @@ public sealed class RunMenuModelTests
         }
     }
 
+    /// <summary>
+    /// The player closes the window. On the question page the save starts without an answer, for a closed menu too.
+    /// With the three choices open a second request moves neither the page nor the focus.
+    /// </summary>
+    [Fact]
+    public void Follow_WindowCloses_AsksNothing()
+    {
+        foreach (RunMenuPage? page in new RunMenuPage?[] { null, RunMenuPage.Leave, RunMenuPage.Quit,
+            RunMenuPage.Controls })
+        {
+            var bench = new RunExitBench();
+            RunMenuModel menu = Menu();
+            if (page is { } shown)
+            {
+                Show(menu: menu, page: shown);
+            }
+
+            bench.Exit.Ask(target: ExitTarget.Quit, saves: true);
+            menu.Follow(state: bench.Exit.State, target: bench.Exit.Target).ShouldBeTrue();
+            menu.Page.ShouldBe(expected: RunMenuPage.Saving);
+            bench.Ended.Single()(obj: SaveReason.Space);
+            bench.Exit.Step();
+            menu.Follow(state: bench.Exit.State, target: bench.Exit.Target).ShouldBeTrue();
+            Press(menu: menu, keys: [RunMenuKey.Next, RunMenuKey.Next]);
+            bench.Exit.Ask(target: ExitTarget.Quit, saves: true);
+            bench.Exit.Step();
+            menu.Follow(state: bench.Exit.State, target: bench.Exit.Target).ShouldBeFalse();
+            (menu.Page, menu.Focused).ShouldBe(expected: (RunMenuPage.ExitFailed, RunMenuEntry.LeaveUnsaved));
+            bench.Calls.ShouldBe(expected: ["save"]);
+        }
+    }
+
     /// <summary>The page names the reason and the last good save, or says that the run has none.</summary>
     [Fact]
     public void ExitFailed_Texts_NameReasonAndLastSave()

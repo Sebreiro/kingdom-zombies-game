@@ -144,6 +144,7 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     internal void Observe(long now)
     {
         _gateway.RequireThread();
+        _role = _coordinator() is null ? _role : Role();
         (ExitState state, ExitTarget target, _) = _facts().Exit;
         bool changed = _model.Follow(state: state, target: target);
         _pointing &= !changed;
@@ -164,7 +165,7 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
         _gateway.RequireThread();
         return new RunMenuObservation(model: _model, sound: _sound, buses: SoundBuses.Read(gateway: _gateway),
                 area: _model.Open ? _panel?.Area(model: _model) : null,
-                role: _coordinator() is null ? null : Role())
+                role: _coordinator() is null && !Leaves ? null : Role())
         {
             SaveLine = _model.Page is RunMenuPage.Main ? RunMenuCopy.SaveLine(facts: _facts(), seen: _model.Seen,
                     busy: _model.Busy(now: Now())).text : null,
@@ -219,11 +220,19 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     private readonly Func<RunMenuFacts> _facts;
     private readonly RunMenuModel _model;
     private RunMenuPanel? _panel;
+
+    /// <summary>
+    /// The role in the last frame with a session. A game that ends has none any more while its page still shows.
+    /// </summary>
+    private RunMenuRole _role;
     private Control? _returnTo;
     private bool _pointing;
 
     /// <summary>The button a field has just taken: its repeats and its release do nothing else.</summary>
     private int? _taken;
+
+    /// <summary>Gets whether a page of the way out shows.</summary>
+    private bool Leaves => _model.Page is RunMenuPage.Saving or RunMenuPage.ExitFailed;
 
     private static long Now()
     {
@@ -351,6 +360,11 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     {
         _gateway.RequireThread();
         FoundationCoordinator? coordinator = _coordinator();
+        if (coordinator is null && Leaves)
+        {
+            return _role;
+        }
+
         return coordinator?.IsHost != true
                 ? coordinator?.WaitingForHost == true ? RunMenuRole.WaitingGuest : RunMenuRole.Guest
                 : coordinator.Link.Connection is null ? RunMenuRole.Solo : RunMenuRole.Host;

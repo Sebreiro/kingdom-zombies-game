@@ -1,10 +1,13 @@
 using System;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Setup;
 using Shouldly;
 using Xunit;
 
@@ -69,6 +72,172 @@ public sealed class FoundationLanLifecycleTests
         host.Snapshot?.Participants.Length.ShouldBe(expected: 1);
         host.Events.ShouldContain(elementPredicate: value => value.EndsWith(value: ":response-timeout",
                 comparisonType: StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A host leaves with one guest. The guest stays until the file is complete. Then it gets the goodbye and reads
+    /// that the host ended the session, never that the connection was lost.
+    /// </summary>
+    [Fact]
+    public void HostLeaves_AfterItsSave_TellsTheGuest()
+    {
+        using var subject = new RunExitRoom();
+        FoundationCoordinator guest = subject.Room.Join(sender: 2);
+        subject.Exit.Ask(target: ExitTarget.Quit, saves: true);
+        Play(subject: subject, guest: guest, frames: 5);
+        (guest.Ready, subject.Closed.Count, subject.Saves.Names().Length).ShouldBe(expected: (true, 0, 0));
+        subject.Room.HostPort.Sent.Clear();
+        subject.Frame(elapsed: 16, works: true);
+        subject.Saves.Names().ShouldBe(expected: ["00000001-exit.kzsave"]);
+        subject.Closed.Count.ShouldBe(expected: 1);
+        subject.Room.HostPort.Sent.Last().Envelope.Kind.ShouldBe(expected: "end");
+        subject.Room.HostPort.CloseCount.ShouldBe(expected: 0, customMessage: "the goodbye goes out first");
+        subject.Arrived.ShouldBeEmpty();
+        subject.Room.Send(sender: 2, guest: guest);
+        guest.Finished.ShouldBeTrue();
+        guest.Error.ShouldStartWith(expected: "The host ended the session");
+        subject.Room.GuestPort(sender: 2).WireSent.ForEach(action: packet => subject.Room.HostPort.Raw(sender: 2,
+                payload: packet.Payload));
+        subject.Frame(elapsed: 16);
+        subject.Room.HostPort.CloseCount.ShouldBe(expected: 1);
+        subject.Arrived.ShouldBe(expected: [ExitTarget.Quit]);
+    }
+
+    /// <summary>
+    /// The exit save of a host fails and is tried again. All that time the guest plays on. No message of the host, then
+    /// or after Leave without saving, says anything about a save, its folder or its reason (N-02).
+    /// </summary>
+    [Fact]
+    public void FailedExitSave_KeepsTheGuest()
+    {
+        using var subject = new RunExitRoom();
+        FoundationCoordinator guest = subject.Room.Join(sender: 2);
+        Play(subject: subject, guest: guest, frames: 2);
+        subject.Saves.Fail(error: new System.IO.IOException(message: "injected at " + subject.Saves.Folder));
+        subject.Room.HostPort.Sent.Clear();
+        subject.Exit.Ask(target: ExitTarget.Menu, saves: true);
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            long before = Clock(guest: guest);
+            Play(subject: subject, guest: guest, frames: 10);
+            subject.Frame(elapsed: 100, works: true);
+            subject.Exit.State.ShouldBe(expected: ExitState.Failed);
+            Play(subject: subject, guest: guest, frames: 10);
+            guest.Ready.ShouldBeTrue();
+            (Clock(guest: guest) - before).ShouldBeGreaterThanOrEqualTo(expected: 2000);
+            if (attempt < 2)
+            {
+                subject.Exit.Retry();
+            }
+        }
+
+        subject.Closed.ShouldBeEmpty();
+        subject.Exit.LeaveUnsaved();
+        subject.Room.Send(sender: 2, guest: guest);
+        guest.Error.ShouldStartWith(expected: "The host ended the session");
+        string[] sent = [.. subject.Room.HostPort.Sent.Select(selector: packet =>
+                JsonSerializer.Serialize(value: packet.Envelope))];
+        sent.Length.ShouldBeGreaterThan(expected: 10);
+        string[] secrets = [.. Enum.GetValues<SaveReason>().Select(selector: reason => RunExitText(reason: reason)),
+            "kzsave", "injected", System.IO.Path.GetFileName(path: subject.Saves.Folder), subject.Run.RunId];
+        foreach (string secret in secrets)
+        {
+            sent.ShouldAllBe(elementPredicate: text => !text.Contains(value: secret,
+                    comparisonType: StringComparison.OrdinalIgnoreCase));
+        }
+
+        subject.Saves.Names().ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// A guest closes its window. The host gets the goodbye before the connection ends, so the others read that the
+    /// guest left. The game of the guest ends at most 250 ms later and saves nothing.
+    /// </summary>
+    [Fact]
+    public void GuestQuits_SaysGoodbyeFirst()
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        FoundationCoordinator? current = room.Join(sender: 2);
+        FoundationCoordinator? closing = null;
+        var runtime = new FoundationRuntimeState();
+        System.Collections.Generic.List<ExitTarget> arrived = [];
+        var exit = new RunExit(save: _ => throw new InvalidOperationException(message: "a guest saves nothing"),
+                close: () => runtime.Retire(current: ref current, closing: ref closing),
+                closed: () => runtime.Settled(closing: closing), arrive: arrived.Add);
+        exit.Ask(target: ExitTarget.Quit, saves: false);
+        room.GuestPort(sender: 2).Sent.Last().Envelope.Kind.ShouldBe(expected: "bye");
+        room.Receive(sender: 2);
+        room.GuestPort(sender: 2).CloseCount.ShouldBe(expected: 0);
+        room.Host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
+        room.Host.Events.Last(predicate: value => value.StartsWith(value: "departed:",
+                comparisonType: StringComparison.Ordinal)).ShouldEndWith(expected: ":left");
+        foreach (long wait in new long[] { 249, 1 })
+        {
+            arrived.ShouldBeEmpty();
+            room.Time += wait;
+            closing.ShouldNotBeNull().Update(elapsedMilliseconds: 0);
+            exit.Step();
+        }
+
+        arrived.ShouldBe(expected: [ExitTarget.Quit]);
+        room.GuestPort(sender: 2).CloseCount.ShouldBe(expected: 1);
+    }
+
+    /// <summary>
+    /// A host leaves to the menu while its guest does not answer, starts a second run alone and closes the window. The
+    /// second run gets its own exit save, and the game ends only when both sessions are closed.
+    /// </summary>
+    [Fact]
+    public void SecondRun_WhileTheFirstStillCloses_IsSavedToo()
+    {
+        const string Second = "fedcba9876543210fedcba9876543210";
+        using var subject = new RunExitRoom();
+        _ = subject.Room.Join(sender: 2);
+        subject.Exit.Ask(target: ExitTarget.Menu, saves: true);
+        subject.Frame(elapsed: 16, works: true);
+        subject.Arrived.ShouldBe(expected: [ExitTarget.Menu]);
+        long left = subject.Closed.Single();
+        subject.Settled.ShouldBeFalse();
+        subject.StartAlone(runId: Second);
+        subject.Frame(elapsed: 100);
+        subject.Exit.Ask(target: ExitTarget.Quit, saves: true);
+        subject.Frame(elapsed: 100);
+        subject.Exit.State.ShouldBe(expected: ExitState.Saving);
+        subject.Frame(elapsed: 100, works: true);
+        (subject.Closed.Count, subject.Exit.State, subject.Settled).ShouldBe(expected: (2, ExitState.Leaving, false));
+        subject.Saves.Store.List().Runs.Select(selector: run => (run.RunId, run.Saves.Single().Kind)).ShouldBe(
+                expected: [(SaveStoreTests.RunId, SaveKind.Exit), (Second, SaveKind.Exit)], ignoreOrder: true);
+        subject.Frame(elapsed: left + 1499 - subject.Room.Time);
+        (subject.Settled, subject.Arrived.Count).ShouldBe(expected: (false, 1));
+        subject.Frame(elapsed: 1);
+        subject.Settled.ShouldBeTrue();
+        subject.Arrived.ShouldBe(expected: [ExitTarget.Menu, ExitTarget.Quit]);
+    }
+
+    /// <summary>Lets the host and its guest play for some frames of 100 ms.</summary>
+    private static void Play(RunExitRoom subject, FoundationCoordinator guest, int frames)
+    {
+        for (int frame = 0; frame < frames; frame++)
+        {
+            subject.Room.GuestPort(sender: 2).WireSent.ForEach(action: packet => subject.Room.HostPort.Raw(sender: 2,
+                    payload: packet.Payload));
+            subject.Room.GuestPort(sender: 2).WireSent.Clear();
+            subject.Frame(elapsed: 100);
+            subject.Room.Send(sender: 2, guest: guest);
+        }
+    }
+
+    /// <summary>Gets the time of the run that a guest sees.</summary>
+    private static long Clock(FoundationCoordinator guest)
+    {
+        return guest.ReadRunRender().ShouldNotBeNull().World.ShouldNotBeNull()
+                .GetProperty(propertyName: "Elapsed").GetInt64();
+    }
+
+    /// <summary>Gets the sentence that a host reads for a reason.</summary>
+    private static string RunExitText(SaveReason reason)
+    {
+        return CampClockTests.Copy().Text(id: RunMenuCopy.ReasonId(reason: reason));
     }
 
     private static void CheckPendingDeadlines()

@@ -181,6 +181,7 @@ internal static class FoundationAutomation
 #if DEBUG
         else if (DeliverFixture(action: action, request: request, coordinator: coordinator)
                 || DeliverCampaign(action: action, request: request, coordinator: coordinator)
+                || CloseWindow(root: root, action: action, gateway: gateway)
                 || ClickControl(root: root, action: action, request: request, gateway: gateway)
                 || WriteText(root: root, action: action, request: request, gateway: gateway))
         {
@@ -238,6 +239,23 @@ internal static class FoundationAutomation
             sequence = request.GetProperty(propertyName: "sequence").GetInt64(),
             closed = coordinator?.ContinueAfterVictory() == true,
         };
+        return true;
+    }
+
+    /// <summary>
+    /// Does what the engine does when a player presses the cross of the window; false when the request is another one.
+    /// </summary>
+    private static bool CloseWindow(Control root, string action, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        if (action is not "close-window" || !FixtureOwned())
+        {
+            return false;
+        }
+
+        Window window = root.GetTree().Root;
+        window.PropagateNotification(what: (int)Node.NotificationWMCloseRequest);
+        window.EmitSignal(signal: Window.SignalName.CloseRequested);
         return true;
     }
 

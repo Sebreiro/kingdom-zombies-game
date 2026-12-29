@@ -436,6 +436,81 @@ public sealed class RunExitTests
         bench.Calls.ShouldBe(expected: ["save"]);
     }
 
+    /// <summary>
+    /// The window closes after a complete file and after the goodbye, and nothing takes input until the end. A second
+    /// close request asks for no second save.
+    /// </summary>
+    [Fact]
+    public void Quit_AskedTwice_SavesOnceAndHoldsTheInput()
+    {
+        var bench = new RunExitBench();
+        bench.Exit.Ask(target: ExitTarget.Quit, saves: true);
+        List<bool> held = [];
+        for (int frame = 0; frame < 30; frame++)
+        {
+            bench.Exit.Ask(target: ExitTarget.Quit, saves: frame < 10);
+            held.Add(item: bench.Exit.HoldsInput);
+            if (frame == 10)
+            {
+                bench.Ended.Single()(obj: SaveReason.None);
+            }
+
+            bench.Closed = frame >= 20;
+            bench.Exit.Step();
+            bench.Calls.ShouldBe(expected: frame switch
+            {
+                < 10 => ["save"],
+                < 20 => ["save", "close"],
+                _ => ["save", "close", "arrive Quit"],
+            });
+            held.Add(item: bench.Exit.HoldsInput);
+            if (frame == 20)
+            {
+                break;
+            }
+        }
+
+        held.ShouldAllBe(elementPredicate: hold => hold);
+        bench.Exit.State.ShouldBe(expected: ExitState.Done);
+    }
+
+    /// <summary>
+    /// In the menus, on the defeat screen and for a guest the game ends without a save. A session that still says
+    /// goodbye gets its time first.
+    /// </summary>
+    [Fact]
+    public void Quit_NothingToSave_WaitsOnlyForTheGoodbye()
+    {
+        var bench = new RunExitBench();
+        bench.Exit.Ask(target: ExitTarget.Quit, saves: false);
+        (bench.Exit.State, bench.Exit.HoldsInput).ShouldBe(expected: (ExitState.Leaving, true));
+        bench.Frames(count: 20);
+        bench.Calls.ShouldBe(expected: ["close"]);
+        bench.Closed = true;
+        bench.Exit.Step();
+        bench.Calls.ShouldBe(expected: ["close", "arrive Quit"]);
+        bench.Exit.HoldsInput.ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// The one request that changes something on the way: the window closes while the session before a new run or the
+    /// Load screen still closes. Nothing is left to save, so the game ends instead. While a save runs or the choices
+    /// show, the target stays.
+    /// </summary>
+    [Theory]
+    [InlineData(ExitTarget.NewRun)]
+    [InlineData(ExitTarget.Load)]
+    public void Quit_OnTheWayToAnotherScreen_EndsTheGameInstead(object target)
+    {
+        var bench = new RunExitBench();
+        bench.Exit.Ask(target: (ExitTarget)target, saves: false);
+        bench.Exit.Ask(target: ExitTarget.Quit, saves: true);
+        (bench.Exit.State, bench.Exit.Target).ShouldBe(expected: (ExitState.Leaving, ExitTarget.Quit));
+        bench.Closed = true;
+        bench.Frames(count: 3);
+        bench.Calls.ShouldBe(expected: ["close", "arrive Quit"]);
+    }
+
     /// <summary>Without a session or without an own run nothing is asked, and the answer says so.</summary>
     [Theory]
     [InlineData(true)]

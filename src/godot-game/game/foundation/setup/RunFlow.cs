@@ -50,8 +50,8 @@ internal sealed class RunFlow
         ]);
         _stage = new RunStage(tools: tools, menu: Menu);
         _exit = new RunExit(save: RunExit.Through(saves: saves, session: () => _coordinator?.Session,
-                run: () => Current), close: ReturnToMenu, closed: () => tools.Runtime.Settled(closing: _closing),
-                arrive: Arrive);
+                run: () => Current), close: Depart, closed: () => tools.Runtime.Settled(closing: _closing)
+                        && (_exit?.Target is not ExitTarget.Quit || !saves.Saving), arrive: Arrive);
     }
 
     /// <summary>Gets the present session, or null in the menus.</summary>
@@ -249,24 +249,13 @@ internal sealed class RunFlow
     }
 
     /// <summary>
-    /// Ends the run of this player. It is the only way out of a run that somebody chose. An own run is saved first,
-    /// except after its defeat.
+    /// Ends the run of this player. It is the only way out of a run that somebody chose, and out of the game, also
+    /// from the menus. An own run is saved first, except after its defeat.
     /// </summary>
     internal void Leave(ExitTarget target)
     {
         _tools.Gateway.RequireThread();
-        if (target is not ExitTarget.Quit)
-        {
-            _exit.Ask(target: target, saves: Current is not null && _coordinator?.Session?.Ended == false);
-            return;
-        }
-
-        _coordinator?.Close();
-        _coordinator = null;
-        Current = null;
-        _tools.Input.Clear();
-        _tools.Diagnostics.Quitting();
-        _tools.Root.GetTree().Quit();
+        _exit.Ask(target: target, saves: Current is not null && _coordinator?.Session?.Ended == false);
     }
 
     /// <summary>Closes the present session, if there is one, and shows the main menu.</summary>
@@ -371,6 +360,24 @@ internal sealed class RunFlow
     }
 
     /// <summary>
+    /// Closes the session on the way out, so its goodbye goes to the others. A game that ends keeps the last picture
+    /// until its end, so the main menu never shows for a moment.
+    /// </summary>
+    private void Depart()
+    {
+        if (_exit.Target is not ExitTarget.Quit)
+        {
+            ReturnToMenu();
+            return;
+        }
+
+        _tools.Input.Clear();
+        Current = null;
+        _tools.Runtime.Retire(current: ref _coordinator, closing: ref _closing);
+        _services.Discovery.Advertise(advertisement: null);
+    }
+
+    /// <summary>
     /// Opens what the player wanted after the run. The main menu shows since the close. A new run gets the mode of the
     /// old one.
     /// </summary>
@@ -378,6 +385,11 @@ internal sealed class RunFlow
     {
         switch (target)
         {
+            case ExitTarget.Quit:
+                _tools.Input.Clear();
+                _tools.Diagnostics.Quitting();
+                _tools.Root.GetTree().Quit();
+                break;
             case ExitTarget.NewRun:
                 NewRun(hosted: _tools.Runtime.Hosting);
                 break;

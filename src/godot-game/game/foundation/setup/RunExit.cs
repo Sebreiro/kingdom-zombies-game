@@ -59,13 +59,15 @@ internal sealed class RunExit
     }
 
     /// <summary>
-    /// Leaves the run. A second request while one is on its way changes nothing. <paramref name="saves"/> is false for
-    /// a guest and after a defeat: both leave at once.
+    /// Leaves the run. A second request while one is on its way changes nothing, with one exception: a player who ends
+    /// the game while the old session closes has nothing left to save, so the game ends then. <paramref name="saves"/>
+    /// is false for a guest and after a defeat: both leave at once.
     /// </summary>
     internal void Ask(ExitTarget target, bool saves)
     {
         if (State is not (ExitState.Idle or ExitState.Done))
         {
+            Target = State is ExitState.Leaving && target is ExitTarget.Quit ? target : Target;
             return;
         }
 

@@ -59,6 +59,20 @@ public sealed partial class FoundationRoot : Control
         GetWindow().FocusExited += LoseFocus;
         GetWindow().FocusEntered += _scene.GainFocus;
         _flow.ReturnToMenu();
+        GetTree().AutoAcceptQuit = false;
+    }
+
+    /// <summary>
+    /// Takes the request to close the window. The engine no longer ends the game by itself, so a run is saved and the
+    /// others get their goodbye first.
+    /// </summary>
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest)
+        {
+            _gateway.RequireThread();
+            _flow?.Leave(target: ExitTarget.Quit);
+        }
     }
 
     /// <summary>
