@@ -18,11 +18,17 @@ internal sealed class FoundationWorldInput : IDisposable
         DetachWorld();
     }
 
+    /// <summary>
+    /// Makes the input of the world. <paramref name="shield"/> says which item is a shield, and
+    /// <paramref name="strike"/> gets the last strike of the right hand (true) or the left hand from the private
+    /// status of the survivor.
+    /// </summary>
     internal FoundationWorldInput(Control root, MainThreadGateway gateway, FoundationInput input,
             Func<FoundationCoordinator?> coordinator, Func<IInputWorkspace?> workspace,
-            Func<(bool control, bool map, bool card)> view, Func<string, bool>? shield = null)
+            Func<(bool control, bool map, bool card)> view, Func<string, bool>? shield = null,
+            Func<bool, (decimal at, decimal ready)?>? strike = null)
     {
-        _hands = new FoundationHandsInput(shield: shield);
+        _hands = new FoundationHandsInput(shield: shield, strike: strike);
         _root = root;
         _gateway = gateway;
         _input = input;

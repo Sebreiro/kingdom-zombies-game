@@ -10,11 +10,18 @@ namespace KingdomZombies.Foundation.World;
 /// </summary>
 internal sealed class FoundationHandsInput
 {
-    /// <summary>Makes the buttons. The check says which item is a shield; without one nothing is.</summary>
-    internal FoundationHandsInput(Func<string, bool>? shield = null)
+    /// <summary>
+    /// Makes the buttons. The check says which item is a shield; without one nothing is. <paramref name="strike"/>
+    /// gets the last strike of the right hand (true) or the left hand from the private status of the survivor: when
+    /// it began and when the hand is ready again, or null before the first strike of that hand. Without it no strike
+    /// is ever told, and a held button strikes once.
+    /// </summary>
+    internal FoundationHandsInput(Func<string, bool>? shield = null,
+            Func<bool, (decimal at, decimal ready)?>? strike = null)
     {
         _right = new FoundationHandInput(right: true, shield: shield);
         _left = new FoundationHandInput(right: false, shield: shield);
+        _strike = strike ?? (_ => null);
     }
 
     /// <summary>Gets whether a button draws the bow now, before the host shows it too.</summary>
@@ -40,7 +47,8 @@ internal sealed class FoundationHandsInput
     internal (string kind, string? hand, (decimal x, decimal y)? aim)? Hold(bool right, bool held,
             (decimal x, decimal y)? aim, EquipmentProjectionSubject? actor, long elapsed, long now)
     {
-        return (right ? _right : _left).Hold(held: held, aim: aim, actor: actor, elapsed: elapsed, now: now);
+        return (right ? _right : _left).Hold(held: held, aim: aim, actor: actor, elapsed: elapsed, now: now,
+                own: _strike(arg: right));
     }
 
     /// <summary>
@@ -66,4 +74,5 @@ internal sealed class FoundationHandsInput
 
     private readonly FoundationHandInput _right;
     private readonly FoundationHandInput _left;
+    private readonly Func<bool, (decimal at, decimal ready)?> _strike;
 }

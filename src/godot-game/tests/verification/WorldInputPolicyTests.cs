@@ -96,7 +96,7 @@ public sealed class WorldInputPolicyTests
 
     /// <summary>
     /// A held melee button fights from the press to the release, also between two strikes, so a run does not turn the
-    /// survivor away from the target after each strike. A refused strike never shows, and then the button fights no
+    /// survivor away from the target after each strike. A refused strike never begins, and then the button fights no
     /// longer: an exhausted survivor runs away although the player still holds it.
     /// </summary>
     [Fact]
@@ -108,12 +108,13 @@ public sealed class WorldInputPolicyTests
         attack.Fighting(now: 0).ShouldBeFalse();
         attack.Press(aim: (100, 200), actor: ready, now: 100);
         attack.Fighting(now: 599).ShouldBeTrue(customMessage: "the strike may still show");
-        attack.Hold(held: true, aim: (100, 200), actor: striking, elapsed: 150, now: 150);
-        attack.Fighting(now: 5000).ShouldBeTrue(customMessage: "the strike showed, the next one follows");
-        attack.Hold(held: true, aim: (100, 200), actor: ready, elapsed: 800, now: 800)
+        attack.Hold(held: true, aim: (100, 200), actor: striking, elapsed: 150, now: 150, own: (100, 800));
+        attack.Fighting(now: 5000).ShouldBeTrue(customMessage: "the strike began, the next one follows");
+        attack.Hold(held: true, aim: (100, 200), actor: ready, elapsed: 800, now: 800, own: (100, 800))
                 .ShouldBe(expected: ("attack", "left", (100, 200)));
         attack.Fighting(now: 1299).ShouldBeTrue();
-        attack.Hold(held: true, aim: (100, 200), actor: ready, elapsed: 1300, now: 1300).ShouldBeNull();
+        attack.Hold(held: true, aim: (100, 200), actor: ready, elapsed: 1300, now: 1300, own: (100, 800))
+                .ShouldBeNull();
         attack.Fighting(now: 1300).ShouldBeFalse(customMessage: "refused");
         attack.Press(aim: (100, 200), actor: ready, now: 2000);
         attack.Hold(held: false, aim: (100, 200), actor: ready, elapsed: 2016, now: 2016);
@@ -273,7 +274,8 @@ public sealed class WorldInputPolicyTests
     }
 
     /// <summary>
-    /// Without a bow a press strikes, and holding strikes again only after a strike that was seen to end.
+    /// Without a bow a press strikes, and holding strikes again only after a strike of the hand that the status told,
+    /// when the interval of the hand is over.
     /// </summary>
     [Fact]
     public void Attack_MeleeHeld_RepeatsAfterEachStrike()
@@ -283,13 +285,16 @@ public sealed class WorldInputPolicyTests
         EquipmentProjectionSubject strike = Subject(left: "IT-03", strike: (0, 600));
         attack.Press(aim: (1, 2), actor: rest, now: 0).ShouldBe(expected: ("attack", "left", (1, 2)));
         attack.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 0, now: 1).ShouldBeNull();
-        attack.Hold(held: true, aim: (3, 4), actor: strike, elapsed: 100, now: 100).ShouldBeNull();
-        attack.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 600, now: 600)
+        attack.Hold(held: true, aim: (3, 4), actor: strike, elapsed: 100, now: 100, own: (0, 600)).ShouldBeNull();
+        attack.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 600, now: 600, own: (0, 600))
                 .ShouldBe(expected: ("attack", "left", (3, 4)));
-        attack.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 700, now: 700).ShouldBeNull();
-        attack.Hold(held: true, aim: (3, 4), actor: strike, elapsed: 800, now: 800).ShouldBeNull();
-        attack.Hold(held: false, aim: (3, 4), actor: strike, elapsed: 900, now: 900).ShouldBeNull();
-        attack.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 1200, now: 1200).ShouldBeNull();
+        attack.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 700, now: 700, own: (0, 600)).ShouldBeNull();
+        attack.Hold(held: true, aim: (3, 4), actor: strike, elapsed: 800, now: 800, own: (600, 1200))
+                .ShouldBeNull();
+        attack.Hold(held: false, aim: (3, 4), actor: strike, elapsed: 900, now: 900, own: (600, 1200))
+                .ShouldBeNull();
+        attack.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 1200, now: 1200, own: (600, 1200))
+                .ShouldBeNull();
         attack.Cancel().ShouldBeNull();
     }
 

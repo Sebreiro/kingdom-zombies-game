@@ -122,7 +122,8 @@ public sealed class SurvivorsUiStateTests
 
     /// <summary>
     /// The tile of each hand shows the interval of that hand alone: a strike of one hand leaves the other tile clear.
-    /// After an attack of the whole body the tiles of the hands that took part show its interval, as before.
+    /// After an attack of the whole body the tiles of the hands that took part show its interval, as before. The
+    /// status also tells the last strike of each hand, which the held button of that hand repeats by.
     /// </summary>
     [Fact]
     public void Hud_HandStrike_ShadesTheTileOfThatHand()
@@ -133,6 +134,9 @@ public sealed class SurvivorsUiStateTests
         session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 1, hand: CombatHand.Right).Status
                 .ShouldBe(expected: CombatStatus.Accepted);
         (Live(session: session).LeftShade, Live(session: session).RightShade).ShouldBe(expected: (0, 1));
+        long began = Live(session: session).RunTime;
+        (Live(session: session).LeftStrike, Live(session: session).RightStrike).ShouldBe(
+                expected: (null, (began, began + 900)));
         session.Step(elapsedMilliseconds: 450);
         (Live(session: session).LeftShade, Live(session: session).RightShade).ShouldBe(expected: (0, 0.5m));
         session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 2, hand: CombatHand.Left).Status
@@ -141,12 +145,15 @@ public sealed class SurvivorsUiStateTests
         session.Step(elapsedMilliseconds: 450);
         FoundationHudState later = Live(session: session);
         (later.LeftShade, later.RightShade).ShouldBe(expected: (250m / 700, 0));
+        (later.LeftStrike, later.RightStrike).ShouldBe(
+                expected: ((began + 450, began + 1150), (began, began + 900)));
         session.Step(elapsedMilliseconds: 300);
         session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 3).Status
                 .ShouldBe(expected: CombatStatus.Accepted);
         FoundationHudState whole = Live(session: session);
         (whole.LeftAttack, whole.RightAttack, whole.LeftShade, whole.RightShade).ShouldBe(
                 expected: (false, true, 0, 1));
+        (whole.LeftStrike, whole.RightStrike).ShouldBe(expected: (null, null));
         FoundationHudState.BlockedNotice(kind: "attack", status: "HandsBusy").ShouldBe(
                 expected: "That hand holds no weapon.");
         FoundationHudState.BlockedNotice(kind: "attack", status: "BrokenWeapon").ShouldBe(

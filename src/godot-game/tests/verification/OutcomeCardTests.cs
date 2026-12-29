@@ -329,9 +329,9 @@ public sealed class OutcomeCardTests
         var blade = new FoundationHandInput(right: true);
         blade.Press(aim: (1, 2), actor: Fighter(weapon: "IT-03"), now: 0).ShouldNotBeNull().kind
                 .ShouldBe(expected: "attack");
-        blade.Hold(held: true, aim: (3, 4), actor: Fighter(weapon: "IT-03", strike: (0, 600)), elapsed: 100, now: 100)
-                .ShouldBeNull();
-        blade.Hold(held: true, aim: (3, 4), actor: Fighter(weapon: "IT-03"), elapsed: 600, now: 600)
+        blade.Hold(held: true, aim: (3, 4), actor: Fighter(weapon: "IT-03", strike: (0, 600)), elapsed: 100, now: 100,
+                own: (0, 600)).ShouldBeNull();
+        blade.Hold(held: true, aim: (3, 4), actor: Fighter(weapon: "IT-03"), elapsed: 600, now: 600, own: (0, 600))
                 .ShouldBe(expected: ("attack", "right", (3, 4)));
         var bow = new FoundationHandInput(right: true);
         bow.Press(aim: (1, 2), actor: Fighter(weapon: "IT-07"), now: 0).ShouldNotBeNull().kind

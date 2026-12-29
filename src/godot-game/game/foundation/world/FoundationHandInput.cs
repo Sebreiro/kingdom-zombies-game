@@ -8,7 +8,7 @@ namespace KingdomZombies.Foundation.World;
 /// without one to let the string down, "guard" with the hand and an aim to raise its shield and "guard" without an aim
 /// to lower it. What the hand holds decides, see <see cref="HandUse"/>. With a usable bow a press draws, holding moves
 /// the aim and a release shoots. With a shield a press raises it and a release lowers it. Otherwise a press strikes
-/// with this hand, and holding strikes again after each strike of the hand that was seen to end.
+/// with this hand, and holding strikes again each time the own attack interval of the hand is over.
 /// </summary>
 internal sealed class FoundationHandInput
 {
@@ -88,10 +88,17 @@ internal sealed class FoundationHandInput
     /// <summary>
     /// Gets the request of the held or just released button, or null. A release while the last shot still recovers
     /// waits for the end of that interval, because the host would refuse it and let the string down.
+    /// <paramref name="own"/> is the last strike of this hand as the private status of the survivor tells it: when it
+    /// began and when the hand is ready again, in the time of the run.
     /// </summary>
     internal (string kind, string? hand, (decimal x, decimal y)? aim)? Hold(bool held, (decimal x, decimal y)? aim,
-            EquipmentProjectionSubject? actor, long elapsed, long now)
+            EquipmentProjectionSubject? actor, long elapsed, long now, (decimal at, decimal ready)? own = null)
     {
+        if (!_swinging)
+        {
+            _last = own?.at;
+        }
+
         if (Guarding || Shown(actor: actor))
         {
             return Guard(held: held, aim: aim, actor: actor, now: now);
@@ -99,7 +106,7 @@ internal sealed class FoundationHandInput
 
         if (_drawn is not { } last)
         {
-            return Swing(held: held, aim: aim, actor: actor, elapsed: elapsed, now: now);
+            return Swing(held: held, aim: aim, actor: actor, own: own, elapsed: elapsed, now: now);
         }
 
         if (Use(actor: actor) is not HandUse.Draw)
@@ -159,8 +166,11 @@ internal sealed class FoundationHandInput
     private bool _swinging;
     private bool _struck;
 
-    /// <summary>The end of the last strike of this hand that was seen, in the time of the run.</summary>
-    private double? _until;
+    /// <summary>When the hand is ready again after its last strike that the host told.</summary>
+    private decimal? _until;
+
+    /// <summary>The begin of the last strike of this hand that the button knows.</summary>
+    private decimal? _last;
 
     private EquipmentProjectionLayer Held(EquipmentProjectionSubject actor)
     {
@@ -201,26 +211,27 @@ internal sealed class FoundationHandInput
     }
 
     /// <summary>
-    /// A refused strike shows no strike, so a tired survivor asks only once per press. The view shows the last strike
-    /// alone: when it is a strike of the other hand, or when that one ended early and no strike shows, this hand
-    /// waits for the end of its own strike that it saw before. The host would refuse an earlier one.
+    /// Strikes again while the button is held. A strike of this hand that began after the press is the answer of the
+    /// host, and the hand asks for the next one as soon as its own interval is over. What the other hand does and
+    /// which strike everybody sees changes nothing: after one blow of both hands each hand still waits only for its
+    /// own interval. A refused strike begins nothing, so a tired survivor asks only once per press.
     /// </summary>
     private (string kind, string? hand, (decimal x, decimal y)? aim)? Swing(bool held, (decimal x, decimal y)? aim,
-            EquipmentProjectionSubject? actor, long elapsed, long now)
+            EquipmentProjectionSubject? actor, (decimal at, decimal ready)? own, long elapsed, long now)
     {
         _swinging &= held && Use(actor: actor) is HandUse.Strike;
         if (!_swinging)
         {
             _struck = false;
+            _last = own?.at;
             return null;
         }
 
-        if (actor is { StrikeAt: not null } striking && (striking.StrikeHand is null or "both"
-                || StringComparer.Ordinal.Equals(x: striking.StrikeHand, y: Name)))
+        if (own is { } strike && strike.at != _last)
         {
             _struck = true;
-            _until = striking.StrikeUntil;
-            return null;
+            _last = strike.at;
+            _until = strike.ready;
         }
 
         if (!_struck || aim is null || elapsed < _until)

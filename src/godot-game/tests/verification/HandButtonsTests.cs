@@ -32,35 +32,55 @@ public sealed class HandButtonsTests
         (left.Use(actor: null), right.Use(actor: null)).ShouldBe(expected: (HandUse.Ask, HandUse.Ask));
     }
 
-    /// <summary>Each button asks for the attack of its own hand, also when both are pressed together.</summary>
+    /// <summary>
+    /// Each button asks for the attack of its own hand, also when both are pressed together. After one blow of both
+    /// hands each held hand strikes again as soon as its own interval is over, while everybody still sees the blow.
+    /// </summary>
     [Fact]
     public void Buttons_EachHand_AsksForItsOwnAttack()
     {
-        var hands = new FoundationHandsInput();
+        (decimal at, decimal ready)? leftStrike = null;
+        (decimal at, decimal ready)? rightStrike = null;
+        var hands = new FoundationHandsInput(strike: right => right ? rightStrike : leftStrike);
         EquipmentProjectionSubject rest = Subject(left: "IT-03", right: "IT-04");
         hands.Fighting(now: 0).ShouldBeFalse();
         hands.Press(right: true, aim: (1, 2), actor: rest, now: 0).ShouldBe(expected: ("attack", "right", (1, 2)));
         hands.Press(right: false, aim: (3, 4), actor: rest, now: 5).ShouldBe(expected: ("attack", "left", (3, 4)));
         hands.Fighting(now: 100).ShouldBeTrue();
         EquipmentProjectionSubject together = Subject(left: "IT-03", right: "IT-04", strike: (0, 900), hand: "both");
+        (leftStrike, rightStrike) = ((5, 500), (0, 900));
         foreach (bool right in new[] { true, false })
         {
             hands.Hold(right: right, held: true, aim: (5, 6), actor: together, elapsed: 100, now: 100)
                     .ShouldBeNull();
         }
 
+        hands.Hold(right: false, held: true, aim: (5, 6), actor: together, elapsed: 499, now: 499).ShouldBeNull();
+        hands.Hold(right: false, held: true, aim: (5, 6), actor: together, elapsed: 500, now: 500)
+                .ShouldBe(expected: ("attack", "left", (5, 6)), customMessage: "the faster hand does not wait");
+        hands.Hold(right: true, held: true, aim: (5, 6), actor: together, elapsed: 500, now: 500).ShouldBeNull();
+        leftStrike = (500, 1000);
         hands.Hold(right: true, held: true, aim: (5, 6), actor: rest, elapsed: 900, now: 900)
                 .ShouldBe(expected: ("attack", "right", (5, 6)));
         hands.Hold(right: false, held: false, aim: (5, 6), actor: rest, elapsed: 900, now: 900).ShouldBeNull();
-        hands.Hold(right: false, held: true, aim: (5, 6), actor: rest, elapsed: 950, now: 950).ShouldBeNull();
+        hands.Hold(right: false, held: true, aim: (5, 6), actor: rest, elapsed: 1050, now: 1050)
+                .ShouldBeNull(customMessage: "a released button strikes again only after a new press");
         hands.Cancel().ShouldBeNull();
         hands.Fighting(now: 950).ShouldBeFalse();
+        rightStrike = (900, 1800);
         hands.Hold(right: true, held: true, aim: (5, 6), actor: rest, elapsed: 2000, now: 2000).ShouldBeNull();
+        var blind = new FoundationHandsInput();
+        _ = blind.Press(right: true, aim: (1, 2), actor: rest, now: 0);
+        blind.Hold(right: true, held: true, aim: (1, 2), actor: Subject(left: "IT-03", right: "IT-04",
+                strike: (0, 900), hand: "right"), elapsed: 100, now: 100).ShouldBeNull();
+        blind.Hold(right: true, held: true, aim: (1, 2), actor: rest, elapsed: 900, now: 900)
+                .ShouldBeNull(customMessage: "without a status no strike is told");
     }
 
     /// <summary>
-    /// The view shows the latest strike only. A held hand whose strike is hidden by a strike of the other hand waits
-    /// for the end of its own strike and then strikes again. A strike of the other hand alone is no answer to a press.
+    /// A held hand strikes again by its own strike in the private status of the survivor. Everybody sees the latest
+    /// strike only: that may be the strike of the other hand, or none at all when the update came late, and neither
+    /// stops the hold. A strike of the other hand alone, or an older strike of this hand, is no answer to a press.
     /// </summary>
     [Fact]
     public void Hand_HeldBesideTheOtherHand_RepeatsItsOwnStrike()
@@ -69,28 +89,25 @@ public sealed class HandButtonsTests
         EquipmentProjectionSubject rest = Subject(left: "IT-03", right: "IT-04");
         EquipmentProjectionSubject other = Subject(left: "IT-03", right: "IT-04", strike: (100, 1000), hand: "right");
         left.Press(aim: (1, 2), actor: rest, now: 0).ShouldBe(expected: ("attack", "left", (1, 2)));
-        left.Hold(held: true, aim: (1, 2), actor: Subject(left: "IT-03", right: "IT-04", strike: (0, 500),
-                hand: "left"), elapsed: 50, now: 50).ShouldBeNull();
-        left.Hold(held: true, aim: (1, 2), actor: other, elapsed: 499, now: 499).ShouldBeNull();
-        left.Hold(held: true, aim: (3, 4), actor: other, elapsed: 500, now: 500)
+        left.Hold(held: true, aim: (1, 2), actor: other, elapsed: 150, now: 150, own: (0, 500)).ShouldBeNull();
+        left.Hold(held: true, aim: (1, 2), actor: other, elapsed: 499, now: 499, own: (0, 500)).ShouldBeNull();
+        left.Hold(held: true, aim: (3, 4), actor: other, elapsed: 500, now: 500, own: (0, 500))
                 .ShouldBe(expected: ("attack", "left", (3, 4)));
-        left.Hold(held: true, aim: (3, 4), actor: other, elapsed: 516, now: 516).ShouldBeNull();
+        left.Hold(held: true, aim: (3, 4), actor: other, elapsed: 516, now: 516, own: (0, 500)).ShouldBeNull();
         left.Fighting(now: 516).ShouldBeTrue();
-        left.Hold(held: true, aim: (3, 4), actor: Subject(left: "IT-03", right: "IT-04", strike: (500, 1000),
-                hand: "left"), elapsed: 600, now: 600).ShouldBeNull();
-        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 1000, now: 1000)
-                .ShouldBe(expected: ("attack", "left", (3, 4)));
+        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 600, now: 600, own: (500, 1000)).ShouldBeNull();
+        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 1000, now: 1000, own: (500, 1000))
+                .ShouldBe(expected: ("attack", "left", (3, 4)), customMessage: "nobody saw this strike in the view");
         var refused = new FoundationHandInput(right: false);
         _ = refused.Press(aim: (1, 2), actor: rest, now: 0);
         refused.Hold(held: true, aim: (1, 2), actor: other, elapsed: 200, now: 200).ShouldBeNull();
         refused.Hold(held: true, aim: (1, 2), actor: rest, elapsed: 1000, now: 1000).ShouldBeNull();
         refused.Fighting(now: 1000).ShouldBeFalse(customMessage: "only the other hand struck");
-        var whole = new FoundationHandInput(right: false);
-        _ = whole.Press(aim: (1, 2), actor: rest, now: 0);
-        whole.Hold(held: true, aim: (1, 2), actor: Subject(left: "IT-03", right: "IT-04", strike: (0, 900)),
-                elapsed: 100, now: 100).ShouldBeNull();
-        whole.Hold(held: true, aim: (1, 2), actor: rest, elapsed: 900, now: 900)
-                .ShouldBe(expected: ("attack", "left", (1, 2)));
+        var earlier = new FoundationHandInput(right: false);
+        earlier.Hold(held: false, aim: (1, 2), actor: rest, elapsed: 2000, now: 2000, own: (0, 500)).ShouldBeNull();
+        _ = earlier.Press(aim: (1, 2), actor: rest, now: 2010);
+        earlier.Hold(held: true, aim: (1, 2), actor: rest, elapsed: 2700, now: 2700, own: (0, 500)).ShouldBeNull();
+        earlier.Fighting(now: 2700).ShouldBeFalse(customMessage: "the strike before the press is no answer");
     }
 
     /// <summary>
@@ -105,15 +122,15 @@ public sealed class HandButtonsTests
         EquipmentProjectionSubject rest = Subject(left: "IT-04", right: "IT-03");
         left.Press(aim: (1, 2), actor: rest, now: 0).ShouldBe(expected: ("attack", "left", (1, 2)));
         left.Hold(held: true, aim: (1, 2), actor: Subject(left: "IT-04", right: "IT-03", strike: (0, 900),
-                hand: "left"), elapsed: 50, now: 50).ShouldBeNull();
+                hand: "left"), elapsed: 50, now: 50, own: (0, 900)).ShouldBeNull();
         left.Hold(held: true, aim: (1, 2), actor: Subject(left: "IT-04", right: "IT-03", strike: (100, 600),
-                hand: "right"), elapsed: 300, now: 300).ShouldBeNull();
-        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 600, now: 600).ShouldBeNull();
+                hand: "right"), elapsed: 300, now: 300, own: (0, 900)).ShouldBeNull();
+        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 600, now: 600, own: (0, 900)).ShouldBeNull();
         left.Fighting(now: 600).ShouldBeTrue();
-        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 899, now: 899).ShouldBeNull();
-        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 900, now: 900)
+        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 899, now: 899, own: (0, 900)).ShouldBeNull();
+        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 900, now: 900, own: (0, 900))
                 .ShouldBe(expected: ("attack", "left", (3, 4)));
-        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 916, now: 916).ShouldBeNull();
+        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 916, now: 916, own: (0, 900)).ShouldBeNull();
     }
 
     /// <summary>

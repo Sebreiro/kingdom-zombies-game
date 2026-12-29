@@ -67,12 +67,14 @@ public sealed class ShieldViewTests
     [Fact]
     public void Button_OfTheOtherHand_StrikesBesideTheRaisedShield()
     {
-        var hands = new FoundationHandsInput(shield: IsShield);
+        (decimal at, decimal ready)? club = null;
+        var hands = new FoundationHandsInput(shield: IsShield, strike: right => right ? club : null);
         EquipmentProjectionSubject rest = Subject(left: Shield, right: "IT-04");
         EquipmentProjectionSubject up = Subject(left: Shield, right: "IT-04", leftUp: true);
         hands.Press(right: false, aim: (1, 2), actor: rest, now: 0).ShouldBe(expected: ("guard", "left", (1, 2)));
         hands.Press(right: true, aim: (3, 4), actor: up, now: 100).ShouldBe(expected: ("attack", "right", (3, 4)));
         hands.Hold(right: false, held: true, aim: (3, 4), actor: up, elapsed: 100, now: 116).ShouldBeNull();
+        club = (100, 1000);
         EquipmentProjectionSubject striking = Subject(left: Shield, right: "IT-04", leftUp: true, strike: (100, 1000),
                 hand: "right");
         hands.Hold(right: true, held: true, aim: (3, 4), actor: striking, elapsed: 200, now: 200).ShouldBeNull();

@@ -54,6 +54,15 @@ internal sealed class FoundationHudState
 
     /// <summary>Gets how much of the attack interval of the right hand is left, from 1 to 0.</summary>
     internal decimal RightShade { get; private init; }
+
+    /// <summary>
+    /// Gets when the last strike of the left hand alone began and when that hand is ready again, in the time of the
+    /// run. Null before its first strike and after an attack of the whole body.
+    /// </summary>
+    internal (decimal at, decimal ready)? LeftStrike { get; private init; }
+
+    /// <summary>Gets when the last strike of the right hand alone began and when that hand is ready again.</summary>
+    internal (decimal at, decimal ready)? RightStrike { get; private init; }
     internal decimal FoodShade { get; private init; }
     internal ImmutableArray<HudStateItem?> Food { get; private init; } = [];
     internal string SprintBlock { get; private init; } = "";
@@ -97,6 +106,8 @@ internal sealed class FoundationHudState
         bool rightAttack = hud.GetProperty(propertyName: nameof(RightAttack)).GetBoolean();
         decimal body = Sweep(elapsed: elapsed, from: Optional(value: hud, field: "AttackAt"),
                 due: Optional(value: hud, field: "AttackReady"));
+        (decimal at, decimal ready)? left = Strike(hud: hud, hand: "Left");
+        (decimal at, decimal ready)? right = Strike(hud: hud, hand: "Right");
         return new FoundationHudState
         {
             Survivor = survivor,
@@ -123,10 +134,12 @@ internal sealed class FoundationHudState
             RightShieldUp = hud.GetProperty(propertyName: nameof(RightShieldUp)).GetBoolean(),
             Ammo = (int?)Optional(value: hud, field: "Ammo"),
             FlinchAt = Optional(value: hud, field: "FlinchAt"),
-            LeftShade = Math.Max(val1: leftAttack ? body : 0, val2: Sweep(elapsed: elapsed,
-                    from: Optional(value: hud, field: "LeftAt"), due: Optional(value: hud, field: "LeftReady"))),
-            RightShade = Math.Max(val1: rightAttack ? body : 0, val2: Sweep(elapsed: elapsed,
-                    from: Optional(value: hud, field: "RightAt"), due: Optional(value: hud, field: "RightReady"))),
+            LeftShade = Math.Max(val1: leftAttack ? body : 0, val2: Sweep(elapsed: elapsed, from: left?.at,
+                    due: left?.ready)),
+            RightShade = Math.Max(val1: rightAttack ? body : 0, val2: Sweep(elapsed: elapsed, from: right?.at,
+                    due: right?.ready)),
+            LeftStrike = left,
+            RightStrike = right,
             FoodShade = Sweep(elapsed: elapsed, from: Optional(value: hud, field: "FoodAt"),
                     due: Optional(value: hud, field: "FoodReady")),
             Food = [.. hud.GetProperty(propertyName: nameof(Food)).EnumerateArray().Select(selector: ReadItem)],
@@ -276,6 +289,13 @@ internal sealed class FoundationHudState
     private static string Band(decimal weight, decimal soft, decimal severe)
     {
         return weight >= severe ? "Overloaded" : weight > soft ? "Heavy" : "Normal";
+    }
+
+    /// <summary>Reads the last strike of one hand, "Left" or "Right"; null while the status tells none.</summary>
+    private static (decimal at, decimal ready)? Strike(JsonElement hud, string hand)
+    {
+        return Optional(value: hud, field: hand + "At") is { } at
+                && Optional(value: hud, field: hand + "Ready") is { } ready ? (at, ready) : null;
     }
 
     private static decimal Sweep(long elapsed, decimal? from, decimal? due)
