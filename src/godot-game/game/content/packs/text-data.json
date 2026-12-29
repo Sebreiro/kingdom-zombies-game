@@ -18,11 +18,11 @@
   "bindings": [
     {
       "path": "content/text/en.json",
-      "sha256": "f26b311c0abcf20e47315630632021adbbd5a9e21bbc55fa0c6783c932c16481"
+      "sha256": "5bc4a7320d0ada72995c3de756b7217c1501adae1463da59900058b035fb12fa"
     },
     {
       "path": "content/text/expanded.json",
-      "sha256": "8df2c731d67086a9dd1534adb3c9f74163533f64d6a47e02c8084bff54aa2b6d"
+      "sha256": "04fab0c199cc7eff0b0861504d519ab5c958028f18e1640706478211703916dd"
     },
     {
       "path": "content/config/buildings.json",
