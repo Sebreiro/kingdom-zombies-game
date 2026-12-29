@@ -128,6 +128,20 @@ internal sealed class RunDefinitions
                         heaviest: survivors.Locomotion.Load.MaximumCost));
     }
 
+    /// <summary>Reads one file of the set that is built into the game.</summary>
+    internal static byte[]? ReadEmbedded(string path, int limit)
+    {
+        using Stream? stream = typeof(RunDefinitions).Assembly.GetManifestResourceStream(name: path);
+        if (stream is null || stream.Length is <= 0 || stream.Length > limit)
+        {
+            return null;
+        }
+
+        byte[] bytes = new byte[checked((int)stream.Length)];
+        stream.ReadExactly(buffer: bytes);
+        return bytes;
+    }
+
     private const string InventoryPath = "content/config/inventory.json";
     private const string SurvivorsPath = "content/config/survivors.json";
     private const string ItemsPath = "content/config/items.json";
@@ -167,19 +181,6 @@ internal sealed class RunDefinitions
                         progression: progression, arrow: combat.Arrow));
         return new RunCampaignDefinitions(progression: progression, zombies: zombies, loot: loot,
                 portals: portals, assault: assault);
-    }
-
-    private static byte[]? ReadEmbedded(string path, int limit)
-    {
-        using Stream? stream = typeof(RunDefinitions).Assembly.GetManifestResourceStream(name: path);
-        if (stream is null || stream.Length is <= 0 || stream.Length > limit)
-        {
-            return null;
-        }
-
-        byte[] bytes = new byte[checked((int)stream.Length)];
-        stream.ReadExactly(buffer: bytes);
-        return bytes;
     }
 
     private static T Read<T>(string path, string id, Func<string, int, byte[]?> read, Func<JsonElement, T> parse)

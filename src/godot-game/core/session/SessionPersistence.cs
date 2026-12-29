@@ -26,14 +26,20 @@ internal sealed class SessionPersistence
 
     internal byte[] CaptureRunSnapshot()
     {
-        RunSnapshotDocument document;
+        return RunSnapshotCodec.Encode(document: Pin()());
+    }
+
+    /// <summary>
+    /// Keeps this moment of the run: the publication, which never changes, and copies of the held movements and the
+    /// receipts. The result builds the document later and on any thread, while the run goes on.
+    /// </summary>
+    internal Func<RunSnapshotDocument> Pin()
+    {
         lock (Gate)
         {
             _owner.Roster.RequireActive();
-            document = CaptureRunDocument();
+            return PinRunDocument();
         }
-
-        return RunSnapshotCodec.Encode(document: document);
     }
 
     internal bool TryRestoreRunSnapshot(ReadOnlySpan<byte> data, out string? error)
@@ -90,7 +96,7 @@ internal sealed class SessionPersistence
     private RunPublication Publication { get => _owner.Publication; set => _owner.Publication = value; }
     private bool Active => _owner.Active;
 
-    private RunSnapshotDocument CaptureRunDocument()
+    private Func<RunSnapshotDocument> PinRunDocument()
     {
         SnapshotIntentData[] intents = [.. Intents.OrderBy(keySelector: entry => entry.Key,
                 comparer: StringComparer.Ordinal).Select(selector: entry => new SnapshotIntentData
@@ -125,9 +131,10 @@ internal sealed class SessionPersistence
                     BindingId = entry.Key, Generation = entry.Value.generation, Sequence = entry.Value.sequence,
                     Kind = entry.Value.kind, Status = entry.Value.status,
                 })];
-        return RunSnapshotCodec.Capture(root: Publication, intents: intents, foodReceipts: food,
-                attackReceipts: attacks, respawnReceipts: respawns, itemReceipts: _owner.ItemActions.CaptureReceipts(),
-                campReceipts: camp);
+        SnapshotItemReceiptData[] items = _owner.ItemActions.CaptureReceipts();
+        RunPublication root = Publication;
+        return () => RunSnapshotCodec.Capture(root: root, intents: intents, foodReceipts: food,
+                attackReceipts: attacks, respawnReceipts: respawns, itemReceipts: items, campReceipts: camp);
     }
 
     private void InstallRunDocument(RunSnapshotDocument document, RunPublication candidate)

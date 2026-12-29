@@ -31,6 +31,23 @@ internal static class RunSnapshotCodec
         return JsonSerializer.SerializeToUtf8Bytes(value: document, options: _options);
     }
 
+    /// <summary>
+    /// Reads the rows of a run and checks that none is missing, that no field is unknown and that the version is the
+    /// present one. It is the only reader of these rows: a save uses it too. <see cref="Decode"/> judges the values.
+    /// </summary>
+    internal static RunSnapshotDocument Parse(JsonElement root)
+    {
+        ValidateArrayEntries(element: root);
+        RunSnapshotDocument document = root.Deserialize<RunSnapshotDocument>(options: _options)
+                ?? throw new InvalidDataException(message: "RUN_SNAPSHOT_DOCUMENT");
+        if (document.Version != Version || document.Elapsed < 0)
+        {
+            throw new InvalidDataException(message: "RUN_SNAPSHOT_VERSION_OR_CLOCK");
+        }
+
+        return document;
+    }
+
     internal static (RunSnapshotDocument document, RunPublication publication) Decode(
             ReadOnlySpan<byte> data, RunDefinitions definitions)
     {
@@ -41,14 +58,7 @@ internal static class RunSnapshotCodec
             throw new InvalidDataException(message: "RUN_SNAPSHOT_DOCUMENT");
         }
 
-        ValidateArrayEntries(element: json.RootElement);
-        RunSnapshotDocument document = json.RootElement.Deserialize<RunSnapshotDocument>(options: _options)
-                ?? throw new InvalidDataException(message: "RUN_SNAPSHOT_DOCUMENT");
-        if (document.Version != Version || document.Elapsed < 0)
-        {
-            throw new InvalidDataException(message: "RUN_SNAPSHOT_VERSION_OR_CLOCK");
-        }
-
+        RunSnapshotDocument document = Parse(root: json.RootElement);
         RunWorld world = SnapshotWorldRecords.Restore(row: document.World);
         world.Validate();
         RunPopulation population = SnapshotPopulationRecords.Restore(row: document.Population);

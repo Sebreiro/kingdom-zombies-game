@@ -1,6 +1,6 @@
 namespace KingdomZombies.Core.Snapshot;
 
-internal sealed class SnapshotDeathData
+internal sealed record SnapshotDeathData
 {
     public required string SurvivorId { get; init; }
     public required string CorpseId { get; init; }

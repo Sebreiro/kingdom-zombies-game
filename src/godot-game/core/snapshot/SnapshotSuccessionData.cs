@@ -1,6 +1,6 @@
 namespace KingdomZombies.Core.Snapshot;
 
-internal sealed class SnapshotSuccessionData
+internal sealed record SnapshotSuccessionData
 {
     public required SnapshotWaitData[] Waiting { get; init; }
     public required int Seed { get; init; }

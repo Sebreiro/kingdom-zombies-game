@@ -41,12 +41,12 @@ internal static class RunCombatFixture
     internal const string CampRanged = "fixture.camp.ranged";
 
     internal static FoundationSession Create(string mode, string sessionId, string playerId, string actorId,
-            RunDefinitions definitions)
+            RunDefinitions definitions, RunDocuments? documents = null)
     {
         if (IsCamp(mode: mode))
         {
             return CampCombatFixture.CreateCamp(mode: mode, sessionId: sessionId, playerId: playerId, actorId: actorId,
-                    definitions: definitions);
+                    definitions: definitions, documents: documents);
         }
 
         if (mode is not ("field" or "bow" or "life" or "far" or "wire"))
@@ -56,7 +56,7 @@ internal static class RunCombatFixture
 
         var session = new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId, secret: mode,
                 world: World(ranges: definitions.Ranges, wire: mode is "wire"), definitions: definitions,
-                fixtureMode: mode);
+                fixtureMode: mode, documents: documents);
         Require(applied: session.TryAddHostile(id: First, position: -7110, facing: -1,
                 health: definitions.MaximumHealth));
         Require(applied: session.TryAddHostile(id: Second, position: -7110, facing: -1,

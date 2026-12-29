@@ -121,7 +121,7 @@ internal static class CampCombatFixture
     }
 
     internal static FoundationSession CreateCamp(string mode, string sessionId, string playerId, string actorId,
-            RunDefinitions definitions)
+            RunDefinitions definitions, RunDocuments? documents = null)
     {
         RunWorld world = RunWorld.Foundation;
         var configuredWorld = new RunWorld(origin: world.Origin, groundContactSubunits: world.GroundContactSubunits,
@@ -129,7 +129,7 @@ internal static class CampCombatFixture
                 blockers: world.Blockers, hostiles: world.Hostiles, anchors: world.Anchors);
         var session = new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId, secret: mode,
                 world: configuredWorld, definitions: definitions, fixtureMode: mode, authoredCamp: true,
-                destroyedPortals: DestroyedPortals(mode: mode, definitions: definitions));
+                destroyedPortals: DestroyedPortals(mode: mode, definitions: definitions), documents: documents);
         if (mode is "camp-siege")
         {
             RunCombatFixture.Require(applied: session.UnderInventoryAuthority(action: root => root is not null

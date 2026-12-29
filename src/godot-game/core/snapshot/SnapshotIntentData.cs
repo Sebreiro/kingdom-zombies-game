@@ -1,6 +1,6 @@
 namespace KingdomZombies.Core.Snapshot;
 
-internal sealed class SnapshotIntentData
+internal sealed record SnapshotIntentData
 {
     public required string BindingId { get; init; }
     public required long Generation { get; init; }

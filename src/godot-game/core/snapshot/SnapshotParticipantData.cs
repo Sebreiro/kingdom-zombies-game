@@ -1,6 +1,6 @@
 namespace KingdomZombies.Core.Snapshot;
 
-internal sealed class SnapshotParticipantData
+internal sealed record SnapshotParticipantData
 {
     public required string BindingId { get; init; }
     public required string Label { get; init; }
