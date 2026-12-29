@@ -63,7 +63,7 @@ key-files:
     - .planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md
 decisions:
   - "U-37: the row exit loads the save of the closed window alone, and two new runs with the setup camp come to the defeat, because a loaded run takes no hit of a test"
-requirements-completed: [SAVE-01, SAVE-05]
+requirements-completed: []
 coverage:
   - id: D1
     description: "A run closes only after its exit save is complete, also behind another save"
