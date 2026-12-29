@@ -198,6 +198,6 @@ The plan that turns a row on writes its measured seconds here. The allowance of 
 | killed | open | open |
 | lan.compatibility | 8.9, 8.8, 9.4, 10.4 | 60 |
 | lan.host | 35.0, 16.0, 21.7, 17.6 | 60 |
-| lan.return | 22.1, 21.6, 11.4 | 60 |
+| lan.return | 22.1, 21.6, 11.4, 21.4 | 60 |
 | lan.join | open | open |
 | lan.loss | open | open |
