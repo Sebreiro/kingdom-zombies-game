@@ -50,8 +50,8 @@ A plan writes full paths in its front matter and in `<files>`. A plan number wit
 | 09-06 | Main menu and Load screen | 5 | 09-05 | SAVE-02, SAVE-03, UX-01 |
 | 09-07 | Autosave at dawn and the notice stack | 6 | 09-05, 09-06 | SAVE-01, SAVE-02, WORLD-04, WORLD-07 |
 | 09-08 | Leave, Quit and window close save first | 7 | 09-06, 09-07 | SAVE-01, SAVE-05, SESSION-06 |
-| 09-09 | Older saves and old layouts | 8 | 09-04 | SAVE-04, SAVE-07, SAVE-08 |
-| 09-10 | Every configuration error has four parts | 8 | 09-02, 09-03 | DATA-03 |
+| 09-09 | Older saves and old layouts | 8 | 09-04, 09-08 | SAVE-04, SAVE-07, SAVE-08 |
+| 09-10 | Every configuration error has four parts | 8 | 09-02, 09-03, 09-08, 09-26 | DATA-03 |
 | 09-25 | Every configuration field has an effect | 9 | 09-10 | DATA-01, DATA-02 |
 | 09-11 | Run settings screen | 10 | 09-01, 09-06, 09-08, 09-25 | DATA-01, DATA-03, SAVE-06, SESSION-04, UX-01 |
 | 09-12 | Versions, refusals and the LAN list | 11 | 09-11, 09-25 | SESSION-01, SESSION-04 |
