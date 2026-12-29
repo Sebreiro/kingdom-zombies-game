@@ -10,15 +10,20 @@ const sentences = {
   AssignedTaken: 'You now control {name}. Another player has your old survivor.',
 };
 
-/** The shown name of a survivor: its number among the people of the camp. The internal ID is never shown. */
+/**
+ * The shown name of a survivor: its number among the people of the camp. The short records of basic.headless have no
+ * world. There the number at the end of the ID counts, which is the same one.
+ */
 function survivorName(row, survivor) {
-  const person = row.survivors?.World?.People?.find(entry => entry.Id === survivor);
-  return person ? 'Survivor ' + person.Ordinal : null;
+  const world = row.survivors?.World;
+  const number = world ? world.People.find(entry => entry.Id === survivor)?.Ordinal
+    : Number(/^survivor-(\d+)$/.exec(survivor ?? '')?.[1]);
+  return number > 0 ? 'Survivor ' + number : null;
 }
 
 /** The whole sentence for the survivor that a player controls in this record, or null when the record has no such one. */
 function entryText(row, kind = 'Assigned') {
-  const name = survivorName(row, row.survivors?.control);
+  const name = survivorName(row, row.survivors ? row.survivors.control : row.spectator?.survivor);
   if (!Object.hasOwn(sentences, kind)) throw new Error('ENTRY_KIND ' + kind);
   return name && sentences[kind].replace('{name}', name);
 }

@@ -746,6 +746,8 @@ test('EntryText_Record_NamesTheSurvivorByItsNumber', () => {
   assert.equal(entryText(row), 'You now control Survivor 7.');
   assert.equal(entryText(row, 'Returned'), 'You are back as Survivor 7.');
   assert.equal(entryText({survivors: {control: 'survivor-08', World: row.survivors.World}}), null);
+  assert.equal(entryText({survivors: null, spectator: {survivor: 'survivor-03'}}), 'You now control Survivor 3.');
+  assert.equal(entryText({survivors: null, spectator: {survivor: ''}}), null);
   assert.throws(() => entryText(row, 'Other'), /ENTRY_KIND Other/);
   for (const [text, wanted] of [['You now control Survivor 12.', true], ['You now control survivor-07.', false],
     ['You are back as Survivor 7.', false], ['', false], [undefined, false]]) assert.equal(isControlText(text), wanted);
