@@ -125,7 +125,7 @@ public sealed class HostileRowsTests
         actor.EnumerateObject().Select(selector: member => member.Name).ShouldBe(expected:
                 ["Id", "X", "Y", "Facing", "Hostile", "BindingId", "Movement", "StrikeAt", "StrikeUntil", "Strike",
                     "StrikeHand", "StrikeTurn", "AimX", "AimY", "DrawAt", "DrawUntil", "BagAt", "BagOpen", "EatAt",
-                    "ReachAt", "Fatigue", "FlinchAt", "ArrowReady", "Equipment"]);
+                    "ReachAt", "Fatigue", "FlinchAt", "ArrowReady", "LeftShieldUp", "RightShieldUp", "Equipment"]);
         Rows(world: world, name: "Actors").Length.ShouldBe(expected: 6);
         JsonElement corpse = Rows(world: world, name: "Corpses").ShouldHaveSingleItem();
         corpse.EnumerateObject().Select(selector: member => member.Name).ShouldBe(expected:
@@ -306,12 +306,12 @@ public sealed class HostileRowsTests
     [Fact]
     public void Version_PreviousNumber_IsRefused()
     {
-        FoundationProtocol.Version.ShouldBe(expected: 9);
+        FoundationProtocol.Version.ShouldBe(expected: 10);
         JsonNode hello = JsonNode.Parse(utf8Json: FoundationProtocol.Encode(envelope: new FoundationEnvelope(
                 kind: "hello", playerId: "peer", label: "Guest"))).ShouldNotBeNull();
         FoundationProtocol.Decode(bytes: JsonSerializer.SerializeToUtf8Bytes(value: hello)).Kind.ShouldBe(
                 expected: "hello");
-        hello["ProtocolVersion"] = 8;
+        hello["ProtocolVersion"] = 9;
         Should.Throw<InvalidDataException>(actual: () => FoundationProtocol.Decode(
                 bytes: JsonSerializer.SerializeToUtf8Bytes(value: hello)));
     }
@@ -344,7 +344,12 @@ public sealed class HostileRowsTests
     [InlineData("Hostiles", "Heights/0/1", "1000000", "1000001")]
     [InlineData("Bodies", "Heights/0/1", "-3", "-3.5")]
     [InlineData("Hostiles", "Bits/0", "0", "-1")]
-    [InlineData("Hostiles", "Bits/0", "119", "128")]
+    [InlineData("Hostiles", "Bits/0", "247", "375")]
+    [InlineData("Hostiles", "Bits/0", "247", "512")]
+    [InlineData("Hostiles", "Bits/1", "8", "136")]
+    [InlineData("Hostiles", "Bits/1", "8", "264")]
+    [InlineData("Hostiles", "Bits/2", "64", "192")]
+    [InlineData("Bodies", "Bits/0", "119", "128")]
     [InlineData("Bodies", "Bits/0", "55", "56")]
     [InlineData("Hostiles", "Looks/0", "\"A!C!D!F!G!I!J!K!M!N!W!\"", "\"A!C!D!F!G!I!J!K!M!N!W!!\"")]
     [InlineData("Hostiles", "Looks/0", "\"Ve\"", "\"Vo\"")]

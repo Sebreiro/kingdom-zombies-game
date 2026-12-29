@@ -16,13 +16,29 @@ internal static class ProtocolHud
         }
 
         FoundationProtocol.Shape(value: hud, names: ["Rest", "Weight", "Load", "Speed", "Cost", "Soft", "Severe",
-            "Money", "Left", "Right", "LeftAttack", "RightAttack", "Ammo", "AttackAt", "AttackReady", "LeftAt",
-            "LeftReady", "RightAt", "RightReady", "FoodAt", "FoodReady", "FlinchAt", "SprintBlock", "Food"]);
+            "Money", "Left", "Right", "LeftAttack", "RightAttack", "LeftShieldUp", "RightShieldUp", "Ammo",
+            "AttackAt", "AttackReady", "LeftAt", "LeftReady", "RightAt", "RightReady", "FoodAt", "FoodReady",
+            "FlinchAt", "SprintBlock", "Food"]);
         JsonElement slots = hud.GetProperty(propertyName: "Food");
         return ValidHudScalars(hud: hud) && slots.ValueKind == JsonValueKind.Array && slots.GetArrayLength() == 4
                 && ValidHudItem(item: hud.GetProperty(propertyName: "Left"))
                 && ValidHudItem(item: hud.GetProperty(propertyName: "Right"))
+                && ValidShield(hud: hud, flag: "LeftShieldUp", hand: "Left")
+                && ValidShield(hud: hud, flag: "RightShieldUp", hand: "Right")
                 && slots.EnumerateArray().All(predicate: ValidHudItem);
+    }
+
+    /// <summary>
+    /// Checks the flag of a raised shield: true or false, and true only while the hand holds a thing that is not
+    /// broken. A thing without a condition is none that can be held up.
+    /// </summary>
+    private static bool ValidShield(JsonElement hud, string flag, string hand)
+    {
+        JsonElement raised = hud.GetProperty(propertyName: flag);
+        return raised.ValueKind is JsonValueKind.False || raised.ValueKind is JsonValueKind.True
+                && hud.GetProperty(propertyName: hand) is { ValueKind: JsonValueKind.Object } item
+                && item.GetProperty(propertyName: "Condition") is { ValueKind: JsonValueKind.Number } condition
+                && condition.GetDecimal() > 0;
     }
 
     private static bool ValidHudScalars(JsonElement hud)
