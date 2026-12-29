@@ -54,7 +54,7 @@ internal sealed record PersistenceObservation
     [JsonInclude]
     internal BrowserObservation? Browser { get; init; }
 
-    /// <summary>Gets the sessions of the LAN list in their order.</summary>
+    /// <summary>Gets the sessions of the LAN list in their order, or none while the LAN screen does not show.</summary>
     [JsonInclude]
     internal required ImmutableArray<SessionObservation> Sessions { get; init; }
 

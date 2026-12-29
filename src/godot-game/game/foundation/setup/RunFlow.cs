@@ -246,13 +246,15 @@ internal sealed class RunFlow
     }
 
     /// <summary>
-    /// Moves the run on by the time of one frame, shows it and names a hosted one to the network. The world goes on
-    /// while the exit save is written. A run that was lost in this frame ends the way out before the saves drop what
+    /// Moves the run on by the time of one frame, shows it and names a hosted one to the network. A run that opens in
+    /// this frame takes its first step in it, because before that step no ground is known. The world goes on while the
+    /// exit save is written. A run that was lost in this frame ends the way out before the saves drop what
     /// still waits, and a file that is complete in this frame closes the run in this frame.
     /// </summary>
     internal void Step(long elapsed)
     {
         _tools.Gateway.RequireThread();
+        Screens.Enter();
         _coordinator?.Update(elapsedMilliseconds: elapsed);
         if (_coordinator is { Finished: true } or { Session.Ended: true })
         {
@@ -285,7 +287,7 @@ internal sealed class RunFlow
             _stage.Show(coordinator: _coordinator);
         }
 
-        Screens.Step();
+        Screens.Draw();
         Home.Refresh();
         Advertise();
         _tools.Diagnostics.Persistence = Describe();
@@ -404,12 +406,13 @@ internal sealed class RunFlow
         string run = Menu.DefeatDay is null ? "World" : "Defeat";
         string screen = _tools.Root.GetNode<Control>(path: "Menu").Visible ? "Menu" : run;
         screen = _tools.Root.GetNode<Control>(path: "Browser").Visible ? "Browser" : screen;
+        BrowserObservation? browser = Menu.Describe();
         return new PersistenceObservation(screen: Screens.Shown ?? screen, run: Current,
                 save: _saves.Report, exit: _exit, notices: _tools.Scene.Notices, open: Screens.Describe())
         {
             End = new EndObservation(refusal: _tools.Runtime.End),
-            Browser = Menu.Describe(),
-            Sessions = SessionObservation.Of(services: _services),
+            Browser = browser,
+            Sessions = browser is null ? [] : SessionObservation.Of(services: _services),
         };
     }
 

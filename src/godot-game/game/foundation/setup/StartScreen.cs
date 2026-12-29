@@ -80,10 +80,15 @@ internal sealed class StartScreen
         return _setup.Route(input: input) || _load.Route(input: input);
     }
 
-    /// <summary>Opens the run after a press of Start, and draws the present state. It runs once per frame.</summary>
-    internal void Step()
+    /// <summary>Opens the run after a press of Start. It runs once per frame, before the run moves on.</summary>
+    internal void Enter()
     {
         _visit.Step();
+    }
+
+    /// <summary>Draws the present state. It runs once per frame, after everything that can change it.</summary>
+    internal void Draw()
+    {
         Show();
     }
 
