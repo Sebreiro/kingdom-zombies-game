@@ -1,7 +1,7 @@
 'use strict';
 
 // The settings of a run: a new run with changed values, its save with the locked form after a file was edited, a
-// broken file, and a host whose port another program holds.
+// broken file, a host whose port another program holds, and the settings after a defeat.
 
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
@@ -18,6 +18,7 @@ const {copy} = require('../survivors-rendered.cjs');
 const session = require('../persistence-session.cjs');
 const {hashes, highest, readSave, savesIn} = require('../persistence-records.cjs');
 const {addresses, paths} = require('../persistence-prohibitions.cjs');
+const {nearlyLost, fall} = require('./list.cjs');
 
 const id = 'persistence.headless.settings';
 const allowanceMs = 60_000;
@@ -322,6 +323,19 @@ async function heldPort(state, peer) {
   return {failed, session: HostName};
 }
 
+// New run on the defeat screen opens the settings too. Back leads to the main menu, and no run opens.
+async function afterDefeat(state, peer) {
+  await fall(state, await nearlyLost(state));
+  await click(state, peer, 'DefeatScreen/NewRun');
+  const {ready, survivors, persistence: {Setup: setup}} = await form(state, peer, entry => !entry.Starting,
+    'the settings after a defeat');
+  assert.deepEqual([ready, survivors, setup.Locked, setup.Focused, setup.CanStart], [false, null, false, 'Start', true],
+    'a new form after a defeat');
+  await activate(state, peer, 'Setup/Back');
+  await menu(state, peer);
+  return setup.Values;
+}
+
 async function run(state) {
   const peer = await native.launch(state, 'solo');
   const folder = session.savesOf(state, 'solo');
@@ -373,13 +387,14 @@ async function run(state) {
 
     const broken = await brokenFile(state, peer, time, roots);
     const host = await heldPort(state, peer);
+    const defeat = await afterDefeat(state, peer);
     collect();
     assert(errors.length >= 4, 'the errors of the case: ' + errors.length);
     assert.equal(paths(errors.join('\n'), roots), null, 'no error shows a path');
     assert.equal(addresses(JSON.stringify({header: save.header, body: save.body}),
       ['127.0.0.1:' + state.port, ':' + state.port]), null, 'no address in the save');
     return native.evidence(state, id, [peer], {first: opened, filled, nights, sequence, loaded, edited: edited.Values,
-      broken, host, errors, steps: campaign.allSteps(state)});
+      broken, host, defeat, errors, steps: campaign.allSteps(state)});
   } finally {
     time.restore();
   }
