@@ -7,6 +7,7 @@ using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 
@@ -360,6 +361,32 @@ public sealed class SurvivorsHandTests
         seen.ShouldBe(expected: [("right", 1, 1), ("left", 1, 2), ("right", 2, 3), ("right", 3, 4), ("left", 2, 5),
             ("both", 2, 6), (null, null, 7), ("left", 1, 8)]);
         (Seen(session: session).StrikeHand, Seen(session: session).StrikeTurn).ShouldBe(expected: (null, null));
+    }
+
+    /// <summary>
+    /// A guest strikes with one hand over the encoded wire: the host takes the hand from the request, and the guest
+    /// sees the hand and the number of the strike on its own copy and gets the answer.
+    /// </summary>
+    [Fact]
+    public void GuestRequest_HandAttack_TraversesTheWire()
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        FoundationCoordinator guest = room.Join(sender: 2);
+        FoundationSession session = SurvivorsPublicationTests.Session(coordinator: room.Host);
+        string survivor = guest.LocalRunControl.ShouldNotBeNull().survivorId;
+        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-04", slot: "left-hand", owner: survivor);
+        guest.SubmitRunAction(kind: "attack", request: JsonSerializer.SerializeToElement(
+                value: new { AimX = 0, AimY = 0, Hand = "left" })).ShouldNotBeNull().status
+                .ShouldBe(expected: "Pending");
+        room.Exchange(sender: 2, guest: guest, elapsed: 100);
+        room.Exchange(sender: 2, guest: guest, elapsed: 100);
+        guest.RunActionFeedback.ShouldNotBeNull().status.ShouldBe(expected: "Accepted");
+        EquipmentProjectionSubject seen = FoundationEquipmentProjection.Read(revision: 1,
+                world: guest.ReadRunRender().ShouldNotBeNull().World.ShouldNotBeNull()).Actors.Single(
+                        predicate: actor => System.StringComparer.Ordinal.Equals(x: actor.Id, y: survivor));
+        (seen.StrikeHand, seen.StrikeTurn, seen.StrikeUntil - seen.StrikeAt).ShouldBe(expected: ("left", 1, 900));
+        RunSurvivor striker = SurvivorsMeleeTests.Survivor(session: session, id: survivor);
+        (striker.StrikeHand, striker.RightStrike).ShouldBe(expected: (CombatHand.Left, null));
     }
 
     /// <summary>
