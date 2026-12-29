@@ -14,4 +14,7 @@ internal enum RunMenuPage
 
     /// <summary>The exit save runs. The page has no entries and no key does anything.</summary>
     Saving,
+
+    /// <summary>The exit save failed, and the player chooses.</summary>
+    ExitFailed,
 }

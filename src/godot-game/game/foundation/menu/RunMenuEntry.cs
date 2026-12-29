@@ -22,4 +22,7 @@ internal enum RunMenuEntry
     Back,
     Stay,
     Confirm,
+    Retry,
+    ReturnToPlay,
+    LeaveUnsaved,
 }

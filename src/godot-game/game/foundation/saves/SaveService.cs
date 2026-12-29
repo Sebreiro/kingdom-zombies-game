@@ -111,7 +111,11 @@ internal sealed class SaveService
                 work: () => (_store.Read(entry: entry), SaveReason.None, null),
                 refuse: error => (null, ReasonOf(error: error, other: SaveReason.Read),
                         error.InnerException as InvalidDataException),
-                done: result => done(arg1: result.run, arg2: result.reason, arg3: result.fault));
+                done: result =>
+                {
+                    _loaded = result.run is null ? _loaded : entry;
+                    done(arg1: result.run, arg2: result.reason, arg3: result.fault);
+                });
     }
 
     /// <summary>Deletes one save.</summary>
@@ -147,6 +151,9 @@ internal sealed class SaveService
     /// <summary>The run whose saves the report shows.</summary>
     private string? _runId;
 
+    /// <summary>The last save that was loaded. It is the last good save of its run until it saves again.</summary>
+    private SaveEntry? _loaded;
+
     /// <summary>The session whose day was seen last, and that day.</summary>
     private FoundationSession? _seen;
     private int _day;
@@ -161,13 +168,19 @@ internal sealed class SaveService
         };
     }
 
-    /// <summary>Shows the saves of this run from now on. A new run has none yet.</summary>
+    /// <summary>
+    /// Shows the saves of this run from now on. A new run has none yet. A loaded one has the save that it came from.
+    /// </summary>
     private void Follow(string? runId)
     {
         if (!StringComparer.Ordinal.Equals(x: _runId, y: runId))
         {
             _runId = runId;
-            Report = new SaveReport { Number = Report.Number };
+            Report = new SaveReport
+            {
+                Number = Report.Number,
+                Last = StringComparer.Ordinal.Equals(x: _loaded?.RunId, y: runId) ? _loaded : null,
+            };
         }
     }
 

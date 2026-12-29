@@ -85,6 +85,13 @@ internal sealed class RootScene : IDisposable
 
     internal IInputWorkspace Workspace => _runMenu;
 
+    /// <summary>Gets or sets whether a file is written now, so the buttons of the defeat screen must wait.</summary>
+    internal bool Held
+    {
+        get => _campaign.Workspace.Held;
+        set => _campaign.Workspace.Held = value;
+    }
+
     /// <summary>Gets the texts of the camp and the campaign.</summary>
     internal FoundationCampCopy Copy => _campaign.Copy;
 

@@ -20,29 +20,24 @@ internal static class RunMenuCopy
             (RunMenuPage.Settings, _) => copy.Text(id: "menu.settings.title"),
             (RunMenuPage.Sound, _) => "Sound",
             (RunMenuPage.Controls, _) => "Controls",
-            (RunMenuPage.Quit, _) => "Quit the game?",
+            (RunMenuPage.Quit, _) => copy.Text(id: "menu.quit.title"),
             (RunMenuPage.Saving, _) => copy.Text(id: "exit.saving.title"),
-            (RunMenuPage.Leave, RunMenuRole.Solo) => "Leave this run?",
-            (RunMenuPage.Leave, RunMenuRole.Host) => "End this session?",
-            (RunMenuPage.Leave, RunMenuRole.Guest or RunMenuRole.WaitingGuest) => "Leave this session?",
+            (RunMenuPage.ExitFailed, _) => copy.Text(id: "exit.failed.title"),
+            (RunMenuPage.Leave, RunMenuRole.Solo) => copy.Text(id: "menu.leave.solo.title"),
+            (RunMenuPage.Leave, RunMenuRole.Host) => copy.Text(id: "menu.leave.host.title"),
+            (RunMenuPage.Leave, RunMenuRole.Guest or RunMenuRole.WaitingGuest) =>
+                copy.Text(id: "menu.leave.guest.title"),
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
         };
     }
 
     /// <summary>
-    /// Gets the line under the title. The confirmations say what is lost: a solo or hosted run ends for good, and a
-    /// guest only leaves the others, if the host can still be reached.
+    /// Gets the line under the title. The confirmations say what happens: a solo or hosted run is saved first, and a
+    /// guest only leaves the others, if the host can still be reached. After an exit save that failed the lines name
+    /// the reason and the last good save.
     /// </summary>
     internal static string Note(RunMenuPage page, RunMenuRole role, RunMenuFacts facts)
     {
-        string loss = role switch
-        {
-            RunMenuRole.Solo => "The run ends and its progress is lost.",
-            RunMenuRole.Host => "The run ends for every player and its progress is lost.",
-            RunMenuRole.Guest => "The others keep playing. Your survivor stays behind without you.",
-            RunMenuRole.WaitingGuest => "The host cannot be reached right now. Your part in the session ends.",
-            _ => throw new ArgumentOutOfRangeException(paramName: nameof(role)),
-        };
         return page switch
         {
             RunMenuPage.Settings => facts.Copy.Format(id: "menu.settings.note", arguments:
@@ -50,9 +45,17 @@ internal static class RunMenuCopy
             RunMenuPage.Main => "The world keeps running while this menu is open.",
             RunMenuPage.Sound => "The volumes are saved on this computer.",
             RunMenuPage.Controls => ControlCopy.Idle,
-            RunMenuPage.Leave => loss,
-            RunMenuPage.Quit => loss + " The game closes.",
+            RunMenuPage.Leave or RunMenuPage.Quit => facts.Copy.Text(id: role switch
+            {
+                RunMenuRole.Solo => "menu.leave.solo.note",
+                RunMenuRole.Host => "menu.leave.host.note",
+                RunMenuRole.Guest => "menu.leave.guest.note",
+                RunMenuRole.WaitingGuest => "menu.leave.waiting.note",
+                _ => throw new ArgumentOutOfRangeException(paramName: nameof(role)),
+            }),
             RunMenuPage.Saving => facts.Copy.Text(id: "exit.saving.note"),
+            RunMenuPage.ExitFailed => facts.Copy.Text(id: ReasonId(reason: facts.Exit.reason)) + "\n"
+                    + LastSave(facts: facts),
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
         };
     }
@@ -135,6 +138,7 @@ internal static class RunMenuCopy
             RunMenuPage.Controls => "Arrows: choose. Enter: change. Delete: clear. Esc: back.",
             RunMenuPage.Settings or RunMenuPage.Leave or RunMenuPage.Quit =>
                 "Up / Down: choose. Enter: select. Esc: back.",
+            RunMenuPage.ExitFailed => "Up / Down: choose. Enter: select. Esc: return to play.",
             RunMenuPage.Saving => "",
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
         };
@@ -169,15 +173,27 @@ internal static class RunMenuCopy
             RunMenuEntry.Reset => "Reset to defaults",
             RunMenuEntry.Back => "Back",
             RunMenuEntry.Stay => "Keep playing",
-            RunMenuEntry.Confirm when page is RunMenuPage.Quit => "Quit game",
-            RunMenuEntry.Confirm => role switch
+            RunMenuEntry.Confirm => copy.Text(id: (page, role) switch
             {
-                RunMenuRole.Solo => "Leave the run",
-                RunMenuRole.Host => "End the session",
-                RunMenuRole.Guest or RunMenuRole.WaitingGuest => "Leave the session",
+                (RunMenuPage.Quit, RunMenuRole.Solo or RunMenuRole.Host) => "menu.quit.confirm-save",
+                (RunMenuPage.Quit, _) => "menu.quit.confirm",
+                (_, RunMenuRole.Solo) => "menu.leave.solo.confirm",
+                (_, RunMenuRole.Host) => "menu.leave.host.confirm",
+                (_, RunMenuRole.Guest or RunMenuRole.WaitingGuest) => "menu.leave.guest.confirm",
                 _ => throw new ArgumentOutOfRangeException(paramName: nameof(role)),
-            },
+            }),
+            RunMenuEntry.Retry => copy.Text(id: "save.retry"),
+            RunMenuEntry.ReturnToPlay => copy.Text(id: "session.return"),
+            RunMenuEntry.LeaveUnsaved => copy.Text(id: "exit.leave-unsaved"),
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(entry)),
         };
+    }
+
+    /// <summary>Gets the line about the last good save of the run.</summary>
+    private static string LastSave(RunMenuFacts facts)
+    {
+        return facts.LastSave is not { } last ? facts.Copy.Text(id: "exit.failed.none")
+                : facts.Copy.Format(id: "exit.failed.last",
+                        arguments: [CampCopyArgument.Label(name: "save", value: last)]);
     }
 }

@@ -21,8 +21,8 @@ internal sealed class LoadScreen
         tools.Gateway.RequireThread();
         _tools = tools;
         _copy = tools.Scene.Copy;
-        Visit = new LoadVisit(model: new LoadModel(copy: _copy, text: new SaveText(copy: _copy,
-                time: RootPlaces.LocalTime)), saves: saves, load: load, back: back);
+        Text = new SaveText(copy: _copy, time: RootPlaces.LocalTime);
+        Visit = new LoadVisit(model: new LoadModel(copy: _copy, text: Text), saves: saves, load: load, back: back);
         _screen = Cover(tools: tools);
         Label title = Heading(name: "Title", size: 32, place: new Rect2(x: 80, y: 24, width: 1120, height: 48));
         title.Text = _copy.Text(id: "load.title");
@@ -49,6 +49,9 @@ internal sealed class LoadScreen
                 click: target => Visit.Do(action: Visit.Model.Click(target: target, row: 0)),
                 look: target => Visit.Model.Look(target: target));
     }
+
+    /// <summary>Gets what names a save. The run menu calls it by the same name as the list.</summary>
+    internal SaveText Text { get; }
 
     /// <summary>Gets the present visit with its model.</summary>
     internal LoadVisit Visit { get; }

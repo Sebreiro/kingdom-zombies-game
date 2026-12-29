@@ -456,14 +456,16 @@ public sealed class OutcomeCardTests
     public void Defeat_Guard_OpensAfterHalfASecond()
     {
         OutcomeView screen = OutcomeState.Of(frame: Solo(world: Lost(main: true, people: false)), copy: _english);
-        OutcomeState.Guard(before: default, screen: false, now: 9000).ShouldBe(expected: (null, false, false));
-        (long? seen, bool open, bool focus) guard = OutcomeState.Guard(before: default, screen: true, now: 1000);
+        OutcomeState.Guard(before: default, screen: false, now: 9000, held: false).ShouldBe(
+                expected: (null, false, false));
+        (long? seen, bool open, bool focus) guard = OutcomeState.Guard(before: default, screen: true, now: 1000,
+                held: false);
         guard.ShouldBe(expected: (1000, false, false));
-        guard = OutcomeState.Guard(before: (guard.seen, guard.open), screen: true, now: 1499);
+        guard = OutcomeState.Guard(before: (guard.seen, guard.open), screen: true, now: 1499, held: false);
         guard.ShouldBe(expected: (1000, false, false));
         OutcomeState.Request(view: screen, button: OutcomeButton.NewRun, open: guard.open).ShouldBe(
                 expected: CampaignRequest.None);
-        guard = OutcomeState.Guard(before: (guard.seen, guard.open), screen: true, now: 1500);
+        guard = OutcomeState.Guard(before: (guard.seen, guard.open), screen: true, now: 1500, held: false);
         guard.ShouldBe(expected: (1000, true, true));
         OutcomeState.Request(view: screen, button: OutcomeButton.NewRun, open: guard.open).ShouldBe(
                 expected: CampaignRequest.NewRun);
@@ -475,9 +477,30 @@ public sealed class OutcomeCardTests
                 expected: CampaignRequest.MainMenu);
         OutcomeState.Request(view: screen, button: OutcomeButton.Continue, open: guard.open).ShouldBe(
                 expected: CampaignRequest.None);
-        OutcomeState.Guard(before: (guard.seen, guard.open), screen: true, now: 1516).ShouldBe(
+        OutcomeState.Guard(before: (guard.seen, guard.open), screen: true, now: 1516, held: false).ShouldBe(
                 expected: (1000, true, false));
-        OutcomeState.Guard(before: default, screen: true, now: 1516).ShouldBe(expected: (1516, false, false));
+        OutcomeState.Guard(before: default, screen: true, now: 1516, held: false).ShouldBe(
+                expected: (1516, false, false));
+    }
+
+    /// <summary>
+    /// The camp falls while the exit save is written (U-15). The buttons wait until the file is finished, and the first
+    /// one gets the focus once. A save that ends within the half second changes nothing.
+    /// </summary>
+    [Theory]
+    [InlineData(800, 800)]
+    [InlineData(300, 500)]
+    public void Defeat_Guard_WaitsForTheFile(long ends, long opens)
+    {
+        (long? seen, bool open, bool focus) guard = default;
+        for (long now = 0; now <= 1200; now += 50)
+        {
+            guard = OutcomeState.Guard(before: (guard.seen, guard.open), screen: true, now: now, held: now < ends);
+            guard.ShouldBe(expected: (0, now >= opens, now == opens));
+        }
+
+        OutcomeState.Guard(before: (0, true), screen: true, now: 1250, held: true).ShouldBe(
+                expected: (0, true, false), customMessage: "open buttons stay open");
     }
 
     /// <summary>

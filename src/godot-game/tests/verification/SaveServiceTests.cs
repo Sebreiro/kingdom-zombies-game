@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading;
@@ -442,6 +443,40 @@ public sealed class SaveServiceTests
         (bench.Service.Ended, bench.Service.Saving).ShouldBe(expected: (null, false));
         ended.ShouldBe(expected: [SaveReason.None]);
         bench.Names().Length.ShouldBe(expected: 2);
+    }
+
+    /// <summary>
+    /// A loaded run has its loaded save as the last good one, until it saves again. Another run has nothing of it, and
+    /// a load that failed changes nothing.
+    /// </summary>
+    [Fact]
+    public void Load_RunGoesOn_LoadedSaveIsTheLastGoodOne()
+    {
+        using var bench = new SaveServiceBench();
+        bench.Save();
+        bench.Settle();
+        bench.Save();
+        bench.Settle();
+        SaveEntry newest = bench.Service.Report.Last.ShouldNotBeNull();
+        SaveEntry loaded = bench.Store.List().Runs[0].Saves.Single(predicate: save => save.Sequence == 1);
+        bench.Service.Step(session: null, run: null);
+        bench.Service.Load(entry: loaded, done: (_, reason, _) => reason.ShouldBe(expected: SaveReason.None));
+        bench.Work.Dequeue()();
+        bench.Service.Load(entry: newest with { Sequence = 9 },
+                done: (_, reason, _) => reason.ShouldNotBe(expected: SaveReason.None));
+        bench.Service.Step(session: null, run: null);
+        bench.Work.Dequeue()();
+        bench.Service.Step(session: null, run: null);
+        bench.Service.Report.ShouldBe(expected: new SaveReport { Number = 2 });
+        bench.Step();
+        bench.Service.Report.ShouldBe(expected: new SaveReport { Number = 2, Last = loaded });
+        bench.Fail(error: new IOException(message: "injected"));
+        bench.Save(kind: SaveKind.Exit);
+        bench.Settle();
+        (bench.Service.Report.Stage, bench.Service.Report.Last).ShouldBe(expected: (SaveStage.Failed, loaded));
+        bench.Run = bench.Run with { RunId = "fedcba9876543210fedcba9876543210" };
+        bench.Step();
+        bench.Service.Report.Last.ShouldBeNull();
     }
 
     /// <summary>N-01: the menu of the host shows two addresses while the game saves. The file has neither.</summary>

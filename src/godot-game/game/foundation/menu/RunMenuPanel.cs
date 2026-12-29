@@ -62,8 +62,8 @@ internal sealed class RunMenuPanel : IDisposable
         _controlsPane = new RunMenuControlsPane(parent: column, gateway: gateway, names: names, copy: copy,
                 focus: focusField, use: useField);
         _groups[RunMenuPage.Controls] = _controlsPane.Group;
-        _exitPane = new RunMenuExitPane(parent: column, gateway: gateway);
-        _groups[RunMenuPage.Saving] = _exitPane.Group;
+        _exitPane = new RunMenuExitPane(parent: column, gateway: gateway, focus: focus, use: use);
+        _groups[RunMenuPage.ExitFailed] = _exitPane.Group;
         _keys = Line(parent: column, name: "Keys", variation: "Body");
         _keys.Modulate = new Color(r: 1, g: 1, b: 1, a: 0.75f);
     }
@@ -133,6 +133,10 @@ internal sealed class RunMenuPanel : IDisposable
         {
             _mainPane.Show(model: model, role: role, facts: facts, card: _card, now: now);
         }
+        else if (page is RunMenuPage.Saving or RunMenuPage.ExitFailed)
+        {
+            _exitPane.Show(model: model, role: role, facts: facts);
+        }
         else
         {
             foreach (RunMenuEntry entry in model.Entries)
@@ -177,7 +181,8 @@ internal sealed class RunMenuPanel : IDisposable
     private readonly Dictionary<RunMenuEntry, (Panel focus, Label name, Label percent)> _rows = [];
 
     /// <summary>
-    /// Both confirmations use the same two controls, and the settings page shows some buttons of the main page.
+    /// Both confirmations use the same two controls, and the settings page shows some buttons of the main page. The
+    /// two pages of the exit save are one group.
     /// </summary>
     private static RunMenuPage Shared(RunMenuPage page)
     {
@@ -185,6 +190,7 @@ internal sealed class RunMenuPanel : IDisposable
         {
             RunMenuPage.Quit => RunMenuPage.Leave,
             RunMenuPage.Settings => RunMenuPage.Main,
+            RunMenuPage.Saving => RunMenuPage.ExitFailed,
             _ => page,
         };
     }
@@ -195,7 +201,7 @@ internal sealed class RunMenuPanel : IDisposable
         return model.Page switch
         {
             RunMenuPage.Controls => _controlsPane.Target(spot: model.Controls.Spot),
-            RunMenuPage.Saving => _exitPane.Target(),
+            RunMenuPage.Saving or RunMenuPage.ExitFailed => _exitPane.Target(model: model),
             RunMenuPage.Main or RunMenuPage.Settings when _mainPane.Owns(entry: model.Focused) =>
                 _mainPane.Target(entry: model.Focused),
             _ => _controls[model.Focused],

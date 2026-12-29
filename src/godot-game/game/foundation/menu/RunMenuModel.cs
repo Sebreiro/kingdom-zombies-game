@@ -55,6 +55,7 @@ internal sealed class RunMenuModel
             RunMenuPage.Controls => [RunMenuEntry.Binding, RunMenuEntry.Reset, RunMenuEntry.Back],
             RunMenuPage.Leave or RunMenuPage.Quit => [RunMenuEntry.Stay, RunMenuEntry.Confirm],
             RunMenuPage.Saving => [],
+            RunMenuPage.ExitFailed => [RunMenuEntry.Retry, RunMenuEntry.ReturnToPlay, RunMenuEntry.LeaveUnsaved],
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
         };
     }
@@ -114,18 +115,19 @@ internal sealed class RunMenuModel
 
     /// <summary>
     /// Keeps the page equal to the way out of the run, once per frame. It opens and closes only the pages of the way
-    /// out. The page for the save stays until the session is closed off, and for a game that ends until its end. True
-    /// means that the page changed.
+    /// out. The page for the save stays until the session is closed off, and for a game that ends until its end. The
+    /// choices after a failure close for every target. True means that the page changed.
     /// </summary>
     internal bool Follow(ExitState state, ExitTarget target)
     {
         RunMenuPage? wanted = state switch
         {
             ExitState.Saving => RunMenuPage.Saving,
+            ExitState.Failed => RunMenuPage.ExitFailed,
             ExitState.Leaving or ExitState.Done when target is ExitTarget.Quit && Page is RunMenuPage.Saving => Page,
             _ => null,
         };
-        if (Page == wanted || (wanted is null && Page is not RunMenuPage.Saving))
+        if (Page == wanted || (wanted is null && Page is not (RunMenuPage.Saving or RunMenuPage.ExitFailed)))
         {
             return false;
         }
@@ -134,7 +136,7 @@ internal sealed class RunMenuModel
         if (wanted is { } page)
         {
             _first = page;
-            Go(page: page, focus: RunMenuEntry.Confirm);
+            Go(page: page, focus: page is RunMenuPage.ExitFailed ? RunMenuEntry.Retry : RunMenuEntry.Confirm);
         }
 
         return true;
@@ -192,6 +194,8 @@ internal sealed class RunMenuModel
                 return RunMenuAction.None;
             case RunMenuKey.Accept:
                 return Activate(entry: Focused, now: now);
+            case RunMenuKey.Escape when Page is RunMenuPage.ExitFailed:
+                return Activate(entry: RunMenuEntry.ReturnToPlay, now: now);
             case RunMenuKey.Escape:
                 Return();
                 return RunMenuAction.None;
@@ -252,6 +256,12 @@ internal sealed class RunMenuModel
                 }
 
                 return action;
+            case RunMenuEntry.Retry:
+                Go(page: RunMenuPage.Saving, focus: RunMenuEntry.Confirm);
+                return RunMenuAction.RetrySave;
+            case RunMenuEntry.ReturnToPlay or RunMenuEntry.LeaveUnsaved:
+                Close();
+                return entry is RunMenuEntry.LeaveUnsaved ? RunMenuAction.LeaveUnsaved : RunMenuAction.StayInRun;
         }
 
         return RunMenuAction.None;

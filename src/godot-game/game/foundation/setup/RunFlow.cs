@@ -185,6 +185,15 @@ internal sealed class RunFlow
             case RunMenuAction.QuitGame:
                 Leave(target: ExitTarget.Quit);
                 return true;
+            case RunMenuAction.RetrySave:
+                _exit.Retry();
+                return true;
+            case RunMenuAction.StayInRun:
+                _exit.Stay();
+                return true;
+            case RunMenuAction.LeaveUnsaved:
+                _exit.LeaveUnsaved();
+                return true;
             default:
                 return true;
         }
@@ -203,6 +212,8 @@ internal sealed class RunFlow
             Address = Current?.Hosted == true ? _address : null,
             Profile = _services.Identity.Selected?.DisplayName,
             Exit = (_exit.State, _exit.Target, _exit.Reason),
+            LastSave = _exit.State is ExitState.Failed && _saves.Report.Last is { } last
+                    ? LoadList.Text.Label(entry: last) : null,
         };
     }
 
@@ -300,6 +311,7 @@ internal sealed class RunFlow
         _closing?.Update(elapsedMilliseconds: 0);
         _tools.Runtime.TickRetired();
         _exit.Step();
+        _tools.Scene.Held = _saves.Saving;
         if (OutcomeChoice.Target(request: _tools.Scene.TakeRequest()) is { } target)
         {
             Leave(target: target);

@@ -163,7 +163,7 @@ public sealed class SaveJobTests
         bench.Service.Report.Last?.Header?.RunName.ShouldBe(expected: name[..kept]);
     }
 
-    private static RunPublication With(RunPublication root, ImmutableArray<InventoryItem> items)
+    internal static RunPublication With(RunPublication root, ImmutableArray<InventoryItem> items)
     {
         RunInventory old = root.Inventory;
         return new RunPublication(snapshot: root.Snapshot, world: root.World,

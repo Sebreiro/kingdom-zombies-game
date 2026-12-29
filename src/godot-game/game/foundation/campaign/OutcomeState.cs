@@ -29,13 +29,14 @@ internal static class OutcomeState
 
     /// <summary>
     /// Follows the wait of the defeat screen. This client keeps the time at which it first saw the defeat; its buttons
-    /// open 500 ms later. In the frame that opens them the first one gets the focus. A later world starts no new wait;
-    /// only an empty start value does.
+    /// open 500 ms later, and not while a save is still <paramref name="held"/> by the disk. In the frame that opens
+    /// them the first one gets the focus. A later world starts no new wait; only an empty start value does.
     /// </summary>
-    internal static (long? seen, bool open, bool focus) Guard((long? seen, bool open) before, bool screen, long now)
+    internal static (long? seen, bool open, bool focus) Guard((long? seen, bool open) before, bool screen, long now,
+            bool held)
     {
         long? seen = before.seen ?? (screen ? now : null);
-        bool open = before.open || now - seen >= GuardTime;
+        bool open = before.open || (!held && now - seen >= GuardTime);
         return (seen, open, open && !before.open);
     }
 

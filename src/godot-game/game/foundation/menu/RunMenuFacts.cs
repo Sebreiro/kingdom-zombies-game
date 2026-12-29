@@ -28,4 +28,7 @@ internal sealed record RunMenuFacts
 
     /// <summary>Gets how far the way out of the run is, where it leads and why its save failed.</summary>
     internal (ExitState state, ExitTarget target, SaveReason reason) Exit { get; init; }
+
+    /// <summary>Gets the kind and the day of the last good save of this run, or null when it has none.</summary>
+    internal string? LastSave { get; init; }
 }

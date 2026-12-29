@@ -437,13 +437,35 @@ public sealed class RunMenuModelTests
                 expected: "Settings");
         RunMenuCopy.Note(page: RunMenuPage.Settings, role: RunMenuRole.Guest, facts: facts).ShouldBe(
                 expected: "These settings belong to the profile \"Ada\".");
-        string[] losses = [.. Enum.GetValues<RunMenuRole>().Select(selector: role => RunMenuCopy.Note(
-                page: RunMenuPage.Leave, role: role, facts: facts))];
-        losses.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 4);
-        losses[(int)RunMenuRole.Solo].ShouldContain(expected: "progress is lost");
-        losses[(int)RunMenuRole.Host].ShouldContain(expected: "every player");
-        losses[(int)RunMenuRole.Guest].ShouldContain(expected: "keep playing");
-        losses[(int)RunMenuRole.WaitingGuest].ShouldNotContain(expected: "keep playing");
+        const string Guest = "Leave the session";
+        (RunMenuRole role, string title, string note, string leave, string quit)[] rows =
+        [
+            (RunMenuRole.Solo, "Leave this run?", "The run is saved first.", "Save and leave", "Save and quit"),
+            (RunMenuRole.Host, "End this session?", "The run is saved first. Then the session ends for every player.",
+                "Save and end session", "Save and quit"),
+            (RunMenuRole.Guest, "Leave this session?",
+                "The others keep playing. Your survivor returns to camp work with its belongings.", Guest, "Quit game"),
+            (RunMenuRole.WaitingGuest, "Leave this session?",
+                "The host does not answer right now. Your part in the session ends.", Guest, "Quit game"),
+        ];
+        rows.Select(selector: row => row.role).ShouldBe(expected: Enum.GetValues<RunMenuRole>());
+        rows.Select(selector: row => row.note).Distinct(comparer: StringComparer.Ordinal).Count()
+                .ShouldBe(expected: 4);
+        foreach ((RunMenuRole role, string title, string note, string leave, string quit) in rows)
+        {
+            foreach (RunMenuPage page in new[] { RunMenuPage.Leave, RunMenuPage.Quit })
+            {
+                bool quits = page is RunMenuPage.Quit;
+                RunMenuCopy.Title(page: page, role: role, copy: _copy).ShouldBe(
+                        expected: quits ? "Quit the game?" : title);
+                RunMenuCopy.Note(page: page, role: role, facts: facts).ShouldBe(expected: note);
+                RunMenuCopy.Entry(entry: RunMenuEntry.Confirm, page: page, role: role, muted: false, copy: _copy)
+                        .ShouldBe(expected: quits ? quit : leave);
+                RunMenuCopy.Entry(entry: RunMenuEntry.Stay, page: page, role: role, muted: false, copy: _copy)
+                        .ShouldBe(expected: "Keep playing");
+            }
+        }
+
         RunMenuCopy.Entry(entry: RunMenuEntry.Mute, page: RunMenuPage.Sound, role: RunMenuRole.Solo, muted: true,
                 copy: _copy).ShouldBe(expected: "Mute all: On");
         RunMenuCopy.Entry(entry: RunMenuEntry.Save, page: RunMenuPage.Main, role: RunMenuRole.Host, muted: false,
@@ -489,6 +511,82 @@ public sealed class RunMenuModelTests
                 expected: "Saving the run\u2026");
         RunMenuCopy.Note(page: RunMenuPage.Saving, role: RunMenuRole.Solo, facts: facts).ShouldBe(
                 expected: "The game goes on until the save is done.");
+    }
+
+    /// <summary>
+    /// A failed exit save opens three choices with Retry in focus. Each is used by Enter and by a click, Escape goes
+    /// back to play, and only Retry keeps a page open.
+    /// </summary>
+    [Fact]
+    public void ExitFailed_ThreeChoices_StartOnRetry()
+    {
+        RunMenuEntry[] entries = [RunMenuEntry.Retry, RunMenuEntry.ReturnToPlay, RunMenuEntry.LeaveUnsaved];
+        RunMenuAction[] actions = [RunMenuAction.RetrySave, RunMenuAction.StayInRun, RunMenuAction.LeaveUnsaved];
+        foreach (bool click in new[] { true, false })
+        {
+            for (int choice = 0; choice < 3; choice++)
+            {
+                RunMenuModel menu = Failed();
+                (menu.Page, menu.Focused).ShouldBe(expected: (RunMenuPage.ExitFailed, RunMenuEntry.Retry));
+                menu.Entries.ShouldBe(expected: entries);
+                RunMenuAction used = click ? menu.Activate(entry: entries[choice], now: 0) : Press(menu: menu,
+                        keys: [.. Enumerable.Repeat(element: RunMenuKey.Next, count: choice), RunMenuKey.Accept]);
+                used.ShouldBe(expected: actions[choice]);
+                menu.Page.ShouldBe(expected: choice == 0 ? RunMenuPage.Saving : null);
+            }
+        }
+
+        RunMenuModel escaped = Failed();
+        Press(menu: escaped, keys: [RunMenuKey.Next, RunMenuKey.Next, RunMenuKey.Escape]).ShouldBe(
+                expected: RunMenuAction.StayInRun);
+        escaped.Open.ShouldBeFalse();
+
+        RunMenuModel kept = Failed();
+        Press(menu: kept, keys: [RunMenuKey.Next]);
+        kept.Follow(state: ExitState.Failed, target: ExitTarget.Quit).ShouldBeFalse();
+        kept.Focused.ShouldBe(expected: RunMenuEntry.ReturnToPlay, customMessage: "a later frame moves no focus");
+    }
+
+    /// <summary>The choices close with the way out for every target, and a lost camp closes them too.</summary>
+    [Fact]
+    public void Follow_ExitFailed_ClosesForEveryTarget()
+    {
+        foreach (ExitTarget target in Enum.GetValues<ExitTarget>())
+        {
+            foreach (ExitState end in new[] { ExitState.Leaving, ExitState.Done, ExitState.Idle })
+            {
+                RunMenuModel menu = Failed();
+                menu.Follow(state: end, target: target).ShouldBeTrue();
+                menu.Open.ShouldBeFalse();
+            }
+
+            RunMenuModel again = Failed();
+            again.Follow(state: ExitState.Saving, target: target).ShouldBeTrue();
+            again.Page.ShouldBe(expected: RunMenuPage.Saving);
+        }
+    }
+
+    /// <summary>The page names the reason and the last good save, or says that the run has none.</summary>
+    [Fact]
+    public void ExitFailed_Texts_NameReasonAndLastSave()
+    {
+        RunMenuFacts facts = Facts(report: new SaveReport(), name: "Run") with
+        {
+            Exit = (ExitState.Failed, ExitTarget.Menu, SaveReason.Access),
+        };
+        RunMenuCopy.Title(page: RunMenuPage.ExitFailed, role: RunMenuRole.Host, copy: _copy).ShouldBe(
+                expected: "The run was not saved");
+        RunMenuCopy.Note(page: RunMenuPage.ExitFailed, role: RunMenuRole.Host, facts: facts).ShouldBe(
+                expected: "The save folder cannot be written.\nThis run has no save.");
+        RunMenuCopy.Note(page: RunMenuPage.ExitFailed, role: RunMenuRole.Host, facts: facts with
+        {
+            LastSave = "Day 3",
+        }).ShouldBe(expected: "The save folder cannot be written.\nLast good save: Day 3");
+        RunMenuModel.EntriesOf(page: RunMenuPage.ExitFailed).Select(selector: entry => RunMenuCopy.Entry(entry: entry,
+                page: RunMenuPage.ExitFailed, role: RunMenuRole.Host, muted: false, copy: _copy)).ShouldBe(
+                        expected: ["Retry save", "Return to play", "Leave without saving"]);
+        RunMenuCopy.Keys(page: RunMenuPage.ExitFailed).ShouldBe(
+                expected: "Up / Down: choose. Enter: select. Esc: return to play.");
     }
 
     /// <summary>
@@ -541,6 +639,15 @@ public sealed class RunMenuModelTests
         };
     }
 
+    /// <summary>Opens the three choices as the game does.</summary>
+    private static RunMenuModel Failed()
+    {
+        RunMenuModel menu = Menu();
+        _ = menu.Follow(state: ExitState.Saving, target: ExitTarget.Menu);
+        menu.Follow(state: ExitState.Failed, target: ExitTarget.Menu).ShouldBeTrue();
+        return menu;
+    }
+
     private static bool Allowed(RunMenuModel menu)
     {
         return FoundationInput.WorldAllowed(alive: true, focused: true, popup: false, panel: menu.Open,
@@ -565,6 +672,10 @@ public sealed class RunMenuModelTests
         if (page is RunMenuPage.Settings)
         {
             menu.ShowSettings();
+        }
+        else if (page is RunMenuPage.ExitFailed)
+        {
+            _ = menu.Follow(state: ExitState.Failed, target: ExitTarget.Menu);
         }
         else if (page is not RunMenuPage.Main)
         {

@@ -63,6 +63,9 @@ internal sealed class CampaignWorkspace : IInputWorkspace
     /// <summary>Gets whether the last observed world shows the victory card.</summary>
     internal bool CardShown { get; private set; }
 
+    /// <summary>Gets or sets whether a file is written now, so the buttons of the defeat screen must wait.</summary>
+    internal bool Held { get; set; }
+
     /// <summary>Gets whether a screen lies over the whole view, so the spectator card hides.</summary>
     internal bool Covers => MapOpen || Defeated;
 
@@ -153,6 +156,7 @@ internal sealed class CampaignWorkspace : IInputWorkspace
         MapOpen = false;
         Defeated = false;
         CardShown = false;
+        Held = false;
         _connected = false;
         _control = default;
         _request = CampaignRequest.None;

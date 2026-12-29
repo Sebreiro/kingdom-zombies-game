@@ -1,35 +1,64 @@
+using System;
+using System.Collections.Generic;
 using Godot;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Menu;
 
 /// <summary>
-/// Draws the rows of the page for the exit save inside the card of the menu. While the save runs there is no button,
-/// but the focus must stay in the menu, or a key would reach what lies below. So one control without a text holds it.
-/// It decides nothing.
+/// Draws the rows of the two pages of the exit save inside the card of the menu. While the save runs there is no
+/// button, but the focus must stay in the menu, or a key would reach what lies below. So one control without a text
+/// holds it. After a failure the three choices show. It decides nothing.
 /// </summary>
 internal sealed class RunMenuExitPane
 {
-    internal RunMenuExitPane(Control parent, MainThreadGateway gateway)
+    internal RunMenuExitPane(Control parent, MainThreadGateway gateway, Action<RunMenuEntry, bool> focus,
+            Action<RunMenuEntry> use)
     {
         gateway.RequireThread();
         _gateway = gateway;
-        Group = new VBoxContainer { Name = "SavingPage", Visible = false };
+        _focus = focus;
+        _use = use;
+        Group = new VBoxContainer { Name = "ExitPage", Visible = false };
+        Group.AddThemeConstantOverride(name: "separation", constant: 12);
         parent.AddChild(node: Group);
         _hold = Hold();
+        foreach (RunMenuEntry entry in RunMenuModel.EntriesOf(page: RunMenuPage.ExitFailed))
+        {
+            AddButton(entry: entry);
+        }
     }
 
     internal VBoxContainer Group { get; }
 
-    /// <summary>Gets the control that holds the focus while the save runs.</summary>
-    internal Control Target()
+    /// <summary>Gets the control with the focus: the button of the entry, or what holds it while the save runs.
+    /// </summary>
+    internal Control Target(RunMenuModel model)
     {
         _gateway.RequireThread();
-        return _hold;
+        return model.Page is RunMenuPage.ExitFailed ? _buttons[model.Focused] : _hold;
     }
 
+    /// <summary>Writes the choices, or hides them while the save runs.</summary>
+    internal void Show(RunMenuModel model, RunMenuRole role, RunMenuFacts facts)
+    {
+        _gateway.RequireThread();
+        bool failed = model.Page is RunMenuPage.ExitFailed;
+        _hold.Visible = !failed;
+        foreach ((RunMenuEntry entry, Button button) in _buttons)
+        {
+            button.Visible = failed;
+            button.Text = RunMenuCopy.Entry(entry: entry, page: RunMenuPage.ExitFailed, role: role, muted: false,
+                    copy: facts.Copy);
+        }
+    }
+
+    private const int ButtonHeight = 48;
     private readonly MainThreadGateway _gateway;
+    private readonly Action<RunMenuEntry, bool> _focus;
+    private readonly Action<RunMenuEntry> _use;
     private readonly Control _hold;
+    private readonly Dictionary<RunMenuEntry, Button> _buttons = [];
 
     private Control Hold()
     {
@@ -42,5 +71,20 @@ internal sealed class RunMenuExitPane
         };
         Group.AddChild(node: hold);
         return hold;
+    }
+
+    private void AddButton(RunMenuEntry entry)
+    {
+        _gateway.RequireThread();
+        var button = new Button
+        {
+            Name = entry.ToString(),
+            CustomMinimumSize = new Vector2(x: 0, y: ButtonHeight),
+        };
+        button.Pressed += () => _use(obj: entry);
+        button.MouseEntered += () => _focus(arg1: entry, arg2: true);
+        button.FocusEntered += () => _focus(arg1: entry, arg2: false);
+        Group.AddChild(node: button);
+        _buttons[entry] = button;
     }
 }
