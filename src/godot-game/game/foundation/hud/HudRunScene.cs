@@ -89,14 +89,16 @@ internal sealed class HudRunScene : IDisposable
         Clock = clock;
         PaneVitals.ShowParts(living: true);
         PaneCover.Follow();
-        PaneVitals.UpdateVitals(state: next,
-                note: ActiveNotice(receipt: coordinator.VitalsHudFeedback, state: next, now: now),
+        string? moving = coordinator.VitalsHudFeedback is { } vitals
+                && Active(epoch: vitals.epoch, at: vitals.at, state: next, now: now) ? vitals.text : null;
+        PaneVitals.UpdateVitals(state: next, note: moving,
                 pulse: Math.Clamp(value: (float)(_pulseUntil - now) / 250, min: 0, max: 1));
         Place(control: _root.GetNode<Label>(path: "Hint"), at: PaneVitals.UpdateClock());
         PaneCover.UpdateCover(state: next);
-        PaneActions.UpdateActions(state: next,
-                note: ActiveNotice(receipt: coordinator.ActionHudFeedback, state: next, now: now),
-                browsing: browsing);
+        (long epoch, long at, string kind, string text, string? hand)? action = coordinator.ActionHudFeedback
+                is { } refused && Active(epoch: refused.epoch, at: refused.at, state: next, now: now) ? refused : null;
+        PaneActions.UpdateActions(state: next, note: action?.text,
+                refused: next.RefusedHands(kind: action?.kind, hand: action?.hand), browsing: browsing);
     }
 
     internal void Hide()
@@ -364,10 +366,9 @@ internal sealed class HudRunScene : IDisposable
                 color: new Color(r: 1, g: 0.56f, b: 0.51f, a: 0.18f));
     }
 
-    private static string? ActiveNotice((long epoch, long at, string kind, string text)? receipt, HudState state,
-            long now)
+    /// <summary>Is true while a notice of this survivor shows: for two seconds after the answer of the host.</summary>
+    private static bool Active(long epoch, long at, HudState state, long now)
     {
-        return receipt is { } current && current.epoch == state.Generation && now - current.at < 2000
-                ? current.text : null;
+        return epoch == state.Generation && now - at < 2000;
     }
 }
