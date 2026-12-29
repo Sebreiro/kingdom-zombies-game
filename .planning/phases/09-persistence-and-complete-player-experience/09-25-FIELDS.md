@@ -23,6 +23,7 @@ This page is the list that U-06 asks for, and the handover between the two agent
 | `combat.json` | 177 | 147 |
 | `inventory.json` | 85 | 29 |
 | `jobs.json` | 302 | 204 |
+| `food-wildlife.json` | 97 | 89 |
 
 ## Each field that nothing read
 
@@ -61,3 +62,7 @@ The effect test found these. The cases are those of U-06: **rule** is a sentence
 | `jobs.json` | `recruitment`: `creation`, `externalCamps`, `involuntaryOverCap`, `location`, `waitingPlayer` | rule | removed |
 | `jobs.json` | `safety`: `alliesObstructArrows`, `alliesObstructTravel`, `border`, `campWallBlock`, `campWallPass`, `daylightExteriorJobs`, `daytimeDanger`, `fight`, `interior`, `nightfall`, `wallLoss`, `warriorsRetainCombatWhileHauling` | rule | removed |
 | `jobs.json` | `work`: `constructionClearingUnit`, `continuousSave`, `dispatch`, `idleSpecialistsBuild`, `interruptedReservation`, `purchaserDeathDisconnect`, `repairUnit`, `replacement`, `resumeInterrupted`, `specialistPriority`, `warriorPriority` | rule | removed |
+| `food-wildlife.json` | `consumption.quickSlots` | copy | removed. The slots stand in `inventory.json` |
+| `food-wildlife.json` | `sale.location`, `sale.carriedFood`, `sale.quantity`, `sale.competition` | rule | removed |
+| `food-wildlife.json` | `wildlife.dangerSource`, `wildlife.meat`, `wildlife.corpseHauling` | rule | removed |
+| `food-wildlife.json` | `food[].name` | stays | a text of `en.json` has it |

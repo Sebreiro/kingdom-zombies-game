@@ -5355,7 +5355,6 @@
             ],
             "consumption": {
               "restores": "health-and-stamina-clamped-to-maxima",
-              "quickSlots": true,
               "hunger": false,
               "cooking": false,
               "npcReserveItems": 3,
@@ -5367,16 +5366,12 @@
               "starvationDamage": 0
             },
             "sale": {
-              "location": "separate-main-building-food-menu",
               "source": "shared-stash-food-only",
-              "carriedFood": "deposit-first",
-              "quantity": "selected",
               "price": "fixed-per-item",
               "dailyQuota": "unlimited",
               "proceeds": "physical-money-in-shared-stash",
               "automaticExpensePayment": false,
-              "sellerCashTransfer": false,
-              "competition": "same-real-items-consumption-sale-withdrawal"
+              "sellerCashTransfer": false
             },
             "plants": [
               {
@@ -5420,18 +5415,15 @@
                 }
               ],
               "dangerDistanceUnits": 8,
-              "dangerSource": "camp-characters",
               "hunterBeyondBorderUnits": 60,
               "activePortalCrossing": false,
               "reachableOnly": true,
               "actualBowAmmunition": true,
               "meatItemRef": "IT-10",
-              "meat": "actual-carried-loot-no-death-reroll",
               "recruitable": false,
               "playerControlEligible": false,
               "attacks": false,
-              "zombiesTarget": false,
-              "corpseHauling": "idle-non-busy-npcs-common-hauling-rules"
+              "zombiesTarget": false
             }
           },
           "allowed": {},
@@ -6111,7 +6103,6 @@
           "unit": "record",
           "default": {
             "restores": "health-and-stamina-clamped-to-maxima",
-            "quickSlots": true,
             "hunger": false,
             "cooking": false,
             "npcReserveItems": 3,
@@ -6144,29 +6135,6 @@
           "allowed": {
             "choices": [
               "health-and-stamina-clamped-to-maxima"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.2",
-            "src/godot-game/content/config/food-wildlife.json/consumption"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.2",
-            "evidence": "Food restores both health and stamina and can be used through quick slots. There is no hunger or cooking requirement."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "food-wildlife:/consumption/quickSlots",
-          "path": "/consumption/quickSlots",
-          "type": "boolean",
-          "meaning": "consumption quick slots; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
             ]
           },
           "dependencies": [
@@ -6394,41 +6362,14 @@
           "meaning": "sale sale; complete ordered authored structure",
           "unit": "record",
           "default": {
-            "location": "separate-main-building-food-menu",
             "source": "shared-stash-food-only",
-            "carriedFood": "deposit-first",
-            "quantity": "selected",
             "price": "fixed-per-item",
             "dailyQuota": "unlimited",
             "proceeds": "physical-money-in-shared-stash",
             "automaticExpensePayment": false,
-            "sellerCashTransfer": false,
-            "competition": "same-real-items-consumption-sale-withdrawal"
+            "sellerCashTransfer": false
           },
           "allowed": {},
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.2",
-            "src/godot-game/content/config/food-wildlife.json/sale"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.2",
-            "evidence": "Food restores both health and stamina and can be used through quick slots. There is no hunger or cooking requirement."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "food-wildlife:/sale/location",
-          "path": "/sale/location",
-          "type": "string",
-          "meaning": "sale location; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "separate-main-building-food-menu",
-          "allowed": {
-            "choices": [
-              "separate-main-building-food-menu"
-            ]
-          },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.2",
             "src/godot-game/content/config/food-wildlife.json/sale"
@@ -6450,52 +6391,6 @@
           "allowed": {
             "choices": [
               "shared-stash-food-only"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.2",
-            "src/godot-game/content/config/food-wildlife.json/sale"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.2",
-            "evidence": "Food restores both health and stamina and can be used through quick slots. There is no hunger or cooking requirement."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "food-wildlife:/sale/carriedFood",
-          "path": "/sale/carriedFood",
-          "type": "string",
-          "meaning": "sale carried food; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "deposit-first",
-          "allowed": {
-            "choices": [
-              "deposit-first"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.2",
-            "src/godot-game/content/config/food-wildlife.json/sale"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.2",
-            "evidence": "Food restores both health and stamina and can be used through quick slots. There is no hunger or cooking requirement."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "food-wildlife:/sale/quantity",
-          "path": "/sale/quantity",
-          "type": "string",
-          "meaning": "sale quantity; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "selected",
-          "allowed": {
-            "choices": [
-              "selected"
             ]
           },
           "dependencies": [
@@ -6611,29 +6506,6 @@
           "allowed": {
             "choices": [
               false
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.2",
-            "src/godot-game/content/config/food-wildlife.json/sale"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.2",
-            "evidence": "Food restores both health and stamina and can be used through quick slots. There is no hunger or cooking requirement."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "food-wildlife:/sale/competition",
-          "path": "/sale/competition",
-          "type": "string",
-          "meaning": "sale competition; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "same-real-items-consumption-sale-withdrawal",
-          "allowed": {
-            "choices": [
-              "same-real-items-consumption-sale-withdrawal"
             ]
           },
           "dependencies": [
@@ -7010,18 +6882,15 @@
               }
             ],
             "dangerDistanceUnits": 8,
-            "dangerSource": "camp-characters",
             "hunterBeyondBorderUnits": 60,
             "activePortalCrossing": false,
             "reachableOnly": true,
             "actualBowAmmunition": true,
             "meatItemRef": "IT-10",
-            "meat": "actual-carried-loot-no-death-reroll",
             "recruitable": false,
             "playerControlEligible": false,
             "attacks": false,
-            "zombiesTarget": false,
-            "corpseHauling": "idle-non-busy-npcs-common-hauling-rules"
+            "zombiesTarget": false
           },
           "allowed": {},
           "dependencies": [
@@ -7486,29 +7355,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "food-wildlife:/wildlife/dangerSource",
-          "path": "/wildlife/dangerSource",
-          "type": "string",
-          "meaning": "wildlife danger source; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "camp-characters",
-          "allowed": {
-            "choices": [
-              "camp-characters"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.3",
-            "src/godot-game/content/config/food-wildlife.json/wildlife"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.3",
-            "evidence": "| Source | Daily availability / behavior |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "food-wildlife:/wildlife/hunterBeyondBorderUnits",
           "path": "/wildlife/hunterBeyondBorderUnits",
           "type": "number",
@@ -7624,29 +7470,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "food-wildlife:/wildlife/meat",
-          "path": "/wildlife/meat",
-          "type": "string",
-          "meaning": "wildlife meat; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "actual-carried-loot-no-death-reroll",
-          "allowed": {
-            "choices": [
-              "actual-carried-loot-no-death-reroll"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.3",
-            "src/godot-game/content/config/food-wildlife.json/wildlife"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.3",
-            "evidence": "| Source | Daily availability / behavior |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "food-wildlife:/wildlife/recruitable",
           "path": "/wildlife/recruitable",
           "type": "boolean",
@@ -7725,29 +7548,6 @@
           "allowed": {
             "choices": [
               false
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.3",
-            "src/godot-game/content/config/food-wildlife.json/wildlife"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.3",
-            "evidence": "| Source | Daily availability / behavior |"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "food-wildlife:/wildlife/corpseHauling",
-          "path": "/wildlife/corpseHauling",
-          "type": "string",
-          "meaning": "wildlife corpse hauling; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "idle-non-busy-npcs-common-hauling-rules",
-          "allowed": {
-            "choices": [
-              "idle-non-busy-npcs-common-hauling-rules"
             ]
           },
           "dependencies": [

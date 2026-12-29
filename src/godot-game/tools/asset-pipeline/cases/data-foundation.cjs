@@ -123,7 +123,9 @@ const RETIRED_FIELDS={
   'safety/nightfall','safety/wallLoss','safety/warriorsRetainCombatWhileHauling','work/constructionClearingUnit',
   'work/continuousSave','work/dispatch','work/idleSpecialistsBuild','work/interruptedReservation',
   'work/purchaserDeathDisconnect','work/repairUnit','work/replacement','work/resumeInterrupted',
-  'work/specialistPriority','work/warriorPriority']};
+  'work/specialistPriority','work/warriorPriority'],
+ 'food-wildlife':['consumption/quickSlots','sale/carriedFood','sale/competition','sale/location','sale/quantity',
+  'wildlife/corpseHauling','wildlife/dangerSource','wildlife/meat']};
 function isRetired(name,p){return (RETIRED_FIELDS[name]??[]).some(key=>new RegExp('^/'+key.replaceAll('*','\\d+')+'$').test(p));}
 // The path of the first retired member at this place or below it.
 function retiredIn(name,value,p){if(isRetired(name,p))return p;if(value===null||typeof value!=='object')return undefined;
