@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using Godot;
 #if DEBUG
@@ -17,6 +18,34 @@ internal static class RootPlaces
         directory = System.Environment.GetEnvironmentVariable(variable: "KZ_PROFILE_ROOT") ?? directory;
 #endif
         return directory;
+    }
+
+    /// <summary>Gets the folder of the saves of all runs. It need not be there yet.</summary>
+    internal static string SaveDirectory()
+    {
+        string directory = OS.GetUserDataDir();
+#if DEBUG
+        directory = System.Environment.GetEnvironmentVariable(variable: "KZ_PROFILE_ROOT") ?? directory;
+#endif
+        return Path.Combine(path1: directory, path2: "saves");
+    }
+
+    /// <summary>
+    /// Gets the release of this game, which every save names. A project without one is a mistake of the build.
+    /// </summary>
+    internal static string Release()
+    {
+        string release = ProjectSettings.GetSetting(name: "application/config/version").AsString();
+        return release.Length > 0 ? release : throw new InvalidOperationException(message: "GAME_RELEASE_MISSING");
+    }
+
+    /// <summary>
+    /// Gets the time of the last change of a file in Unix seconds, or 0 when it cannot be read. It touches no node, so
+    /// a worker may call it.
+    /// </summary>
+    internal static long Modified(string path)
+    {
+        return (long)Godot.FileAccess.GetModifiedTime(file: path);
     }
 
     /// <summary>Gets the port a host listens on.</summary>
