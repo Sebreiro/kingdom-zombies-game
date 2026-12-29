@@ -143,8 +143,8 @@ function itemPack(game, sheet, resourceDir) {
     style: 'Code-drawn vector icons on the icon sheet of the rig generator. The two registered item packs are pixel'
       + ' atlases.',
     atlas: {path: resourceDir + '/icons.svg', width: sheet.width, height: sheet.height, sha256: sha(sheet.svg)},
-    items: own.map(({id, name, nameKey, descriptionKey, footprint, appearance}) => ({
-      id, name, nameKey, descriptionKey, inventoryFootprint: footprint, canonicalIcon: appearance.canonicalIcon,
+    items: own.map(({id, name, descriptionKey, footprint, appearance}) => ({
+      id, name, nameKey: 'item.' + id + '.name', descriptionKey, inventoryFootprint: footprint, canonicalIcon: appearance.canonicalIcon,
     })),
     parts,
     acceptance: pending(),

@@ -449,7 +449,7 @@ test('the item pack names the icon sheet, its size and the icon of each of its i
   }
   assert.equal(own.length, 6);
   assert.deepEqual(pack.items, own.map((item) => ({
-    id: item.id, name: item.name, nameKey: item.nameKey, descriptionKey: item.descriptionKey,
+    id: item.id, name: item.name, nameKey: 'item.' + item.id + '.name', descriptionKey: item.descriptionKey,
     inventoryFootprint: item.footprint, canonicalIcon: item.appearance.canonicalIcon,
   })));
   assert.deepEqual(pack.parts.map(({key, item}) => [key, item]),

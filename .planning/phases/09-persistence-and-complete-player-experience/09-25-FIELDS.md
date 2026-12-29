@@ -19,6 +19,7 @@ This page is the list that U-06 asks for, and the handover between the two agent
 | --- | --- | --- |
 | `run.json` | 247 | 236 |
 | `survivors.json` | 77 | 46 |
+| `items.json` | 678 | 588 |
 
 ## Each field that nothing read
 
@@ -35,3 +36,7 @@ The effect test found these. The cases are those of U-06: **rule** is a sentence
 | `survivors.json` | `foodRecoveryTiming` | rule | removed |
 | `survivors.json` | `appearance.pack`, `appearance.bodyIds` | art | removed. The game takes the bodies from its rig |
 | `survivors.json` | `appearance.crown` | rule | removed |
+| `items.json` | `definitions[].nameKey` | one value | removed, 30 rows. It is always `item.<id>.name`, and the catalog and the rig generator make it from the id now |
+| `items.json` | `definitions[].handlingSound`, `definitions[].breakSound` | copy | removed, 60 values. The game takes its sounds from `content/audio/events.json` |
+| `items.json` | `definitions[].name` | stays | a text of `en.json` has it, and `FoundationInventoryArt` shows it |
+| `items.json` | `definitions[].descriptionKey` | stays | `InventoryScenes` of the inspection hub shows it. The core does not read it |

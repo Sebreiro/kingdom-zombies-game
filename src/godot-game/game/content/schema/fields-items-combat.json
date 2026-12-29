@@ -21,7 +21,6 @@
               {
                 "id": "IT-01",
                 "name": "Money",
-                "nameKey": "item.IT-01.name",
                 "descriptionKey": "item.IT-01.description",
                 "footprint": [
                   1,
@@ -39,14 +38,11 @@
                   "canonicalIcon": "IT_01_master",
                   "fitFile": null,
                   "fitItem": null
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               },
               {
                 "id": "IT-02",
                 "name": "Arrows",
-                "nameKey": "item.IT-02.name",
                 "descriptionKey": "item.IT-02.description",
                 "footprint": [
                   1,
@@ -64,14 +60,11 @@
                   "canonicalIcon": "IT_02_bundle",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-02"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               },
               {
                 "id": "IT-03",
                 "name": "Knife",
-                "nameKey": "item.IT-03.name",
                 "descriptionKey": "item.IT-03.description",
                 "footprint": [
                   1,
@@ -89,14 +82,11 @@
                   "canonicalIcon": "IT_03_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-03"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": "AU-05"
+                }
               },
               {
                 "id": "IT-04",
                 "name": "Wooden club",
-                "nameKey": "item.IT-04.name",
                 "descriptionKey": "item.IT-04.description",
                 "footprint": [
                   1,
@@ -114,14 +104,11 @@
                   "canonicalIcon": "IT_04_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-04"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": "AU-05"
+                }
               },
               {
                 "id": "IT-05",
                 "name": "Machete",
-                "nameKey": "item.IT-05.name",
                 "descriptionKey": "item.IT-05.description",
                 "footprint": [
                   1,
@@ -139,14 +126,11 @@
                   "canonicalIcon": "IT_05_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-05"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": "AU-05"
+                }
               },
               {
                 "id": "IT-06",
                 "name": "Metal bat",
-                "nameKey": "item.IT-06.name",
                 "descriptionKey": "item.IT-06.description",
                 "footprint": [
                   1,
@@ -164,14 +148,11 @@
                   "canonicalIcon": "IT_06_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-06"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": "AU-05"
+                }
               },
               {
                 "id": "IT-07",
                 "name": "Bow",
-                "nameKey": "item.IT-07.name",
                 "descriptionKey": "item.IT-07.description",
                 "footprint": [
                   2,
@@ -189,14 +170,11 @@
                   "canonicalIcon": "IT_07_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-07"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": "AU-05"
+                }
               },
               {
                 "id": "IT-08",
                 "name": "Berries",
-                "nameKey": "item.IT-08.name",
                 "descriptionKey": "item.IT-08.description",
                 "footprint": [
                   1,
@@ -214,14 +192,11 @@
                   "canonicalIcon": "IT_08_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-08"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               },
               {
                 "id": "IT-09",
                 "name": "Fruit",
-                "nameKey": "item.IT-09.name",
                 "descriptionKey": "item.IT-09.description",
                 "footprint": [
                   1,
@@ -239,14 +214,11 @@
                   "canonicalIcon": "IT_09_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-09"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               },
               {
                 "id": "IT-10",
                 "name": "Meat",
-                "nameKey": "item.IT-10.name",
                 "descriptionKey": "item.IT-10.description",
                 "footprint": [
                   1,
@@ -264,14 +236,11 @@
                   "canonicalIcon": "IT_10_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-10"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               },
               {
                 "id": "IT-11",
                 "name": "Basic shirt",
-                "nameKey": "item.IT-11.name",
                 "descriptionKey": "item.IT-11.description",
                 "footprint": [
                   2,
@@ -292,14 +261,11 @@
                   "canonicalIcon": "IT_11_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-11"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               },
               {
                 "id": "IT-12",
                 "name": "Trousers",
-                "nameKey": "item.IT-12.name",
                 "descriptionKey": "item.IT-12.description",
                 "footprint": [
                   2,
@@ -320,14 +286,11 @@
                   "canonicalIcon": "IT_12_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-12"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               },
               {
                 "id": "IT-13",
                 "name": "Coat",
-                "nameKey": "item.IT-13.name",
                 "descriptionKey": "item.IT-13.description",
                 "footprint": [
                   2,
@@ -348,14 +311,11 @@
                   "canonicalIcon": "IT_13_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-13"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               },
               {
                 "id": "IT-14",
                 "name": "Cap",
-                "nameKey": "item.IT-14.name",
                 "descriptionKey": "item.IT-14.description",
                 "footprint": [
                   2,
@@ -373,14 +333,11 @@
                   "canonicalIcon": "IT_14_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-14"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               },
               {
                 "id": "IT-15",
                 "name": "Face covering",
-                "nameKey": "item.IT-15.name",
                 "descriptionKey": "item.IT-15.description",
                 "footprint": [
                   1,
@@ -398,14 +355,11 @@
                   "canonicalIcon": "IT_15_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-15"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               },
               {
                 "id": "IT-16",
                 "name": "Gloves",
-                "nameKey": "item.IT-16.name",
                 "descriptionKey": "item.IT-16.description",
                 "footprint": [
                   1,
@@ -423,14 +377,11 @@
                   "canonicalIcon": "IT_16_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-16"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               },
               {
                 "id": "IT-17",
                 "name": "Boots",
-                "nameKey": "item.IT-17.name",
                 "descriptionKey": "item.IT-17.description",
                 "footprint": [
                   1,
@@ -448,14 +399,11 @@
                   "canonicalIcon": "IT_17_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-17"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               },
               {
                 "id": "IT-18",
                 "name": "Protective helmet",
-                "nameKey": "item.IT-18.name",
                 "descriptionKey": "item.IT-18.description",
                 "footprint": [
                   2,
@@ -473,14 +421,11 @@
                   "canonicalIcon": "IT_18_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-18"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": "AU-05"
+                }
               },
               {
                 "id": "IT-19",
                 "name": "Improvised body armor",
-                "nameKey": "item.IT-19.name",
                 "descriptionKey": "item.IT-19.description",
                 "footprint": [
                   2,
@@ -498,14 +443,11 @@
                   "canonicalIcon": "IT_19_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-19"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": "AU-05"
+                }
               },
               {
                 "id": "IT-20",
                 "name": "Plated body armor",
-                "nameKey": "item.IT-20.name",
                 "descriptionKey": "item.IT-20.description",
                 "footprint": [
                   3,
@@ -523,14 +465,11 @@
                   "canonicalIcon": "IT_20_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-20"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": "AU-05"
+                }
               },
               {
                 "id": "IT-21",
                 "name": "Belt with pouches",
-                "nameKey": "item.IT-21.name",
                 "descriptionKey": "item.IT-21.description",
                 "footprint": [
                   2,
@@ -551,14 +490,11 @@
                   "canonicalIcon": "IT_21_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-21"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               },
               {
                 "id": "IT-22",
                 "name": "Small pouch",
-                "nameKey": "item.IT-22.name",
                 "descriptionKey": "item.IT-22.description",
                 "footprint": [
                   1,
@@ -579,14 +515,11 @@
                   "canonicalIcon": "IT_22_master",
                   "fitFile": null,
                   "fitItem": null
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               },
               {
                 "id": "IT-23",
                 "name": "Small backpack",
-                "nameKey": "item.IT-23.name",
                 "descriptionKey": "item.IT-23.description",
                 "footprint": [
                   2,
@@ -607,14 +540,11 @@
                   "canonicalIcon": "IT_23_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-23"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               },
               {
                 "id": "IT-24",
                 "name": "Field backpack",
-                "nameKey": "item.IT-24.name",
                 "descriptionKey": "item.IT-24.description",
                 "footprint": [
                   3,
@@ -635,14 +565,11 @@
                   "canonicalIcon": "IT_24_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-24"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               },
               {
                 "id": "IT-25",
                 "name": "Hammer",
-                "nameKey": "item.IT-25.name",
                 "descriptionKey": "item.IT-25.description",
                 "footprint": [
                   1,
@@ -660,14 +587,11 @@
                   "canonicalIcon": "IT_25_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-25"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": "AU-05"
+                }
               },
               {
                 "id": "IT-26",
                 "name": "Axe",
-                "nameKey": "item.IT-26.name",
                 "descriptionKey": "item.IT-26.description",
                 "footprint": [
                   1,
@@ -685,14 +609,11 @@
                   "canonicalIcon": "IT_26_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-26"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": "AU-05"
+                }
               },
               {
                 "id": "IT-27",
                 "name": "Wood",
-                "nameKey": "item.IT-27.name",
                 "descriptionKey": "item.IT-27.description",
                 "footprint": [
                   1,
@@ -710,14 +631,11 @@
                   "canonicalIcon": "IT_27_master",
                   "fitFile": null,
                   "fitItem": null
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               },
               {
                 "id": "IT-28",
                 "name": "Potatoes",
-                "nameKey": "item.IT-28.name",
                 "descriptionKey": "item.IT-28.description",
                 "footprint": [
                   1,
@@ -735,14 +653,11 @@
                   "canonicalIcon": "IT_28_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-28"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               },
               {
                 "id": "IT-29",
                 "name": "Metal scraps",
-                "nameKey": "item.IT-29.name",
                 "descriptionKey": "item.IT-29.description",
                 "footprint": [
                   1,
@@ -760,14 +675,11 @@
                   "canonicalIcon": "IT_29_master",
                   "fitFile": null,
                   "fitItem": null
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               },
               {
                 "id": "IT-30",
                 "name": "Cloak",
-                "nameKey": "item.IT-30.name",
                 "descriptionKey": "item.IT-30.description",
                 "footprint": [
                   2,
@@ -785,9 +697,7 @@
                   "canonicalIcon": "IT_30_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-30"
-                },
-                "handlingSound": "AU-18",
-                "breakSound": null
+                }
               }
             ]
           },
@@ -858,7 +768,6 @@
             {
               "id": "IT-01",
               "name": "Money",
-              "nameKey": "item.IT-01.name",
               "descriptionKey": "item.IT-01.description",
               "footprint": [
                 1,
@@ -876,14 +785,11 @@
                 "canonicalIcon": "IT_01_master",
                 "fitFile": null,
                 "fitItem": null
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             },
             {
               "id": "IT-02",
               "name": "Arrows",
-              "nameKey": "item.IT-02.name",
               "descriptionKey": "item.IT-02.description",
               "footprint": [
                 1,
@@ -901,14 +807,11 @@
                 "canonicalIcon": "IT_02_bundle",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-02"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             },
             {
               "id": "IT-03",
               "name": "Knife",
-              "nameKey": "item.IT-03.name",
               "descriptionKey": "item.IT-03.description",
               "footprint": [
                 1,
@@ -926,14 +829,11 @@
                 "canonicalIcon": "IT_03_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-03"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": "AU-05"
+              }
             },
             {
               "id": "IT-04",
               "name": "Wooden club",
-              "nameKey": "item.IT-04.name",
               "descriptionKey": "item.IT-04.description",
               "footprint": [
                 1,
@@ -951,14 +851,11 @@
                 "canonicalIcon": "IT_04_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-04"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": "AU-05"
+              }
             },
             {
               "id": "IT-05",
               "name": "Machete",
-              "nameKey": "item.IT-05.name",
               "descriptionKey": "item.IT-05.description",
               "footprint": [
                 1,
@@ -976,14 +873,11 @@
                 "canonicalIcon": "IT_05_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-05"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": "AU-05"
+              }
             },
             {
               "id": "IT-06",
               "name": "Metal bat",
-              "nameKey": "item.IT-06.name",
               "descriptionKey": "item.IT-06.description",
               "footprint": [
                 1,
@@ -1001,14 +895,11 @@
                 "canonicalIcon": "IT_06_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-06"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": "AU-05"
+              }
             },
             {
               "id": "IT-07",
               "name": "Bow",
-              "nameKey": "item.IT-07.name",
               "descriptionKey": "item.IT-07.description",
               "footprint": [
                 2,
@@ -1026,14 +917,11 @@
                 "canonicalIcon": "IT_07_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-07"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": "AU-05"
+              }
             },
             {
               "id": "IT-08",
               "name": "Berries",
-              "nameKey": "item.IT-08.name",
               "descriptionKey": "item.IT-08.description",
               "footprint": [
                 1,
@@ -1051,14 +939,11 @@
                 "canonicalIcon": "IT_08_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-08"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             },
             {
               "id": "IT-09",
               "name": "Fruit",
-              "nameKey": "item.IT-09.name",
               "descriptionKey": "item.IT-09.description",
               "footprint": [
                 1,
@@ -1076,14 +961,11 @@
                 "canonicalIcon": "IT_09_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-09"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             },
             {
               "id": "IT-10",
               "name": "Meat",
-              "nameKey": "item.IT-10.name",
               "descriptionKey": "item.IT-10.description",
               "footprint": [
                 1,
@@ -1101,14 +983,11 @@
                 "canonicalIcon": "IT_10_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-10"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             },
             {
               "id": "IT-11",
               "name": "Basic shirt",
-              "nameKey": "item.IT-11.name",
               "descriptionKey": "item.IT-11.description",
               "footprint": [
                 2,
@@ -1129,14 +1008,11 @@
                 "canonicalIcon": "IT_11_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-11"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             },
             {
               "id": "IT-12",
               "name": "Trousers",
-              "nameKey": "item.IT-12.name",
               "descriptionKey": "item.IT-12.description",
               "footprint": [
                 2,
@@ -1157,14 +1033,11 @@
                 "canonicalIcon": "IT_12_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-12"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             },
             {
               "id": "IT-13",
               "name": "Coat",
-              "nameKey": "item.IT-13.name",
               "descriptionKey": "item.IT-13.description",
               "footprint": [
                 2,
@@ -1185,14 +1058,11 @@
                 "canonicalIcon": "IT_13_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-13"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             },
             {
               "id": "IT-14",
               "name": "Cap",
-              "nameKey": "item.IT-14.name",
               "descriptionKey": "item.IT-14.description",
               "footprint": [
                 2,
@@ -1210,14 +1080,11 @@
                 "canonicalIcon": "IT_14_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-14"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             },
             {
               "id": "IT-15",
               "name": "Face covering",
-              "nameKey": "item.IT-15.name",
               "descriptionKey": "item.IT-15.description",
               "footprint": [
                 1,
@@ -1235,14 +1102,11 @@
                 "canonicalIcon": "IT_15_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-15"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             },
             {
               "id": "IT-16",
               "name": "Gloves",
-              "nameKey": "item.IT-16.name",
               "descriptionKey": "item.IT-16.description",
               "footprint": [
                 1,
@@ -1260,14 +1124,11 @@
                 "canonicalIcon": "IT_16_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-16"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             },
             {
               "id": "IT-17",
               "name": "Boots",
-              "nameKey": "item.IT-17.name",
               "descriptionKey": "item.IT-17.description",
               "footprint": [
                 1,
@@ -1285,14 +1146,11 @@
                 "canonicalIcon": "IT_17_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-17"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             },
             {
               "id": "IT-18",
               "name": "Protective helmet",
-              "nameKey": "item.IT-18.name",
               "descriptionKey": "item.IT-18.description",
               "footprint": [
                 2,
@@ -1310,14 +1168,11 @@
                 "canonicalIcon": "IT_18_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-18"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": "AU-05"
+              }
             },
             {
               "id": "IT-19",
               "name": "Improvised body armor",
-              "nameKey": "item.IT-19.name",
               "descriptionKey": "item.IT-19.description",
               "footprint": [
                 2,
@@ -1335,14 +1190,11 @@
                 "canonicalIcon": "IT_19_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-19"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": "AU-05"
+              }
             },
             {
               "id": "IT-20",
               "name": "Plated body armor",
-              "nameKey": "item.IT-20.name",
               "descriptionKey": "item.IT-20.description",
               "footprint": [
                 3,
@@ -1360,14 +1212,11 @@
                 "canonicalIcon": "IT_20_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-20"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": "AU-05"
+              }
             },
             {
               "id": "IT-21",
               "name": "Belt with pouches",
-              "nameKey": "item.IT-21.name",
               "descriptionKey": "item.IT-21.description",
               "footprint": [
                 2,
@@ -1388,14 +1237,11 @@
                 "canonicalIcon": "IT_21_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-21"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             },
             {
               "id": "IT-22",
               "name": "Small pouch",
-              "nameKey": "item.IT-22.name",
               "descriptionKey": "item.IT-22.description",
               "footprint": [
                 1,
@@ -1416,14 +1262,11 @@
                 "canonicalIcon": "IT_22_master",
                 "fitFile": null,
                 "fitItem": null
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             },
             {
               "id": "IT-23",
               "name": "Small backpack",
-              "nameKey": "item.IT-23.name",
               "descriptionKey": "item.IT-23.description",
               "footprint": [
                 2,
@@ -1444,14 +1287,11 @@
                 "canonicalIcon": "IT_23_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-23"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             },
             {
               "id": "IT-24",
               "name": "Field backpack",
-              "nameKey": "item.IT-24.name",
               "descriptionKey": "item.IT-24.description",
               "footprint": [
                 3,
@@ -1472,14 +1312,11 @@
                 "canonicalIcon": "IT_24_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-24"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             },
             {
               "id": "IT-25",
               "name": "Hammer",
-              "nameKey": "item.IT-25.name",
               "descriptionKey": "item.IT-25.description",
               "footprint": [
                 1,
@@ -1497,14 +1334,11 @@
                 "canonicalIcon": "IT_25_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-25"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": "AU-05"
+              }
             },
             {
               "id": "IT-26",
               "name": "Axe",
-              "nameKey": "item.IT-26.name",
               "descriptionKey": "item.IT-26.description",
               "footprint": [
                 1,
@@ -1522,14 +1356,11 @@
                 "canonicalIcon": "IT_26_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-26"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": "AU-05"
+              }
             },
             {
               "id": "IT-27",
               "name": "Wood",
-              "nameKey": "item.IT-27.name",
               "descriptionKey": "item.IT-27.description",
               "footprint": [
                 1,
@@ -1547,14 +1378,11 @@
                 "canonicalIcon": "IT_27_master",
                 "fitFile": null,
                 "fitItem": null
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             },
             {
               "id": "IT-28",
               "name": "Potatoes",
-              "nameKey": "item.IT-28.name",
               "descriptionKey": "item.IT-28.description",
               "footprint": [
                 1,
@@ -1572,14 +1400,11 @@
                 "canonicalIcon": "IT_28_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-28"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             },
             {
               "id": "IT-29",
               "name": "Metal scraps",
-              "nameKey": "item.IT-29.name",
               "descriptionKey": "item.IT-29.description",
               "footprint": [
                 1,
@@ -1597,14 +1422,11 @@
                 "canonicalIcon": "IT_29_master",
                 "fitFile": null,
                 "fitItem": null
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             },
             {
               "id": "IT-30",
               "name": "Cloak",
-              "nameKey": "item.IT-30.name",
               "descriptionKey": "item.IT-30.description",
               "footprint": [
                 2,
@@ -1622,9 +1444,7 @@
                 "canonicalIcon": "IT_30_master",
                 "fitFile": "content/animation/fits-a.json",
                 "fitItem": "IT-30"
-              },
-              "handlingSound": "AU-18",
-              "breakSound": null
+              }
             }
           ],
           "allowed": {
@@ -1650,7 +1470,6 @@
           "default": {
             "id": "IT-01",
             "name": "Money",
-            "nameKey": "item.IT-01.name",
             "descriptionKey": "item.IT-01.description",
             "footprint": [
               1,
@@ -1668,9 +1487,7 @@
               "canonicalIcon": "IT_01_master",
               "fitFile": null,
               "fitItem": null
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -1725,24 +1542,6 @@
             "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.0.nameKey",
-          "path": "/definitions/0/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-01.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.0.descriptionKey",
@@ -2068,42 +1867,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "items.definitions.0.handlingSound",
-          "path": "/definitions/0/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.0.breakSound",
-          "path": "/definitions/0/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "items.definitions.1",
           "path": "/definitions/1",
           "type": "object",
@@ -2112,7 +1875,6 @@
           "default": {
             "id": "IT-02",
             "name": "Arrows",
-            "nameKey": "item.IT-02.name",
             "descriptionKey": "item.IT-02.description",
             "footprint": [
               1,
@@ -2130,9 +1892,7 @@
               "canonicalIcon": "IT_02_bundle",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-02"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -2187,24 +1947,6 @@
             "evidence": "| Arrows | 1×2 | 30 | 0.03 kg | Opposite-hand ammunition stack |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.1.nameKey",
-          "path": "/definitions/1/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-02.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Arrows | 1×2 | 30 | 0.03 kg | Opposite-hand ammunition stack |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.1.descriptionKey",
@@ -2535,42 +2277,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.1.handlingSound",
-          "path": "/definitions/1/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Arrows | 1×2 | 30 | 0.03 kg | Opposite-hand ammunition stack |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.1.breakSound",
-          "path": "/definitions/1/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Arrows | 1×2 | 30 | 0.03 kg | Opposite-hand ammunition stack |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "items.definitions.2",
           "path": "/definitions/2",
           "type": "object",
@@ -2579,7 +2285,6 @@
           "default": {
             "id": "IT-03",
             "name": "Knife",
-            "nameKey": "item.IT-03.name",
             "descriptionKey": "item.IT-03.description",
             "footprint": [
               1,
@@ -2597,9 +2302,7 @@
               "canonicalIcon": "IT_03_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-03"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": "AU-05"
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -2654,24 +2357,6 @@
             "evidence": "| Knife | 1×2 | 1 | 0.3 kg | One-handed melee |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.2.nameKey",
-          "path": "/definitions/2/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-03.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Knife | 1×2 | 1 | 0.3 kg | One-handed melee |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.2.descriptionKey",
@@ -3006,42 +2691,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.2.handlingSound",
-          "path": "/definitions/2/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Knife | 1×2 | 1 | 0.3 kg | One-handed melee |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.2.breakSound",
-          "path": "/definitions/2/breakSound",
-          "type": "string",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": "AU-05",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Knife | 1×2 | 1 | 0.3 kg | One-handed melee |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
           "id": "items.definitions.3",
           "path": "/definitions/3",
           "type": "object",
@@ -3050,7 +2699,6 @@
           "default": {
             "id": "IT-04",
             "name": "Wooden club",
-            "nameKey": "item.IT-04.name",
             "descriptionKey": "item.IT-04.description",
             "footprint": [
               1,
@@ -3068,9 +2716,7 @@
               "canonicalIcon": "IT_04_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-04"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": "AU-05"
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -3125,24 +2771,6 @@
             "evidence": "| Wooden club | 1×3 | 1 | 1.2 kg | One-handed melee |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.3.nameKey",
-          "path": "/definitions/3/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-04.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Wooden club | 1×3 | 1 | 1.2 kg | One-handed melee |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.3.descriptionKey",
@@ -3477,42 +3105,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.3.handlingSound",
-          "path": "/definitions/3/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Wooden club | 1×3 | 1 | 1.2 kg | One-handed melee |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.3.breakSound",
-          "path": "/definitions/3/breakSound",
-          "type": "string",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": "AU-05",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Wooden club | 1×3 | 1 | 1.2 kg | One-handed melee |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
           "id": "items.definitions.4",
           "path": "/definitions/4",
           "type": "object",
@@ -3521,7 +3113,6 @@
           "default": {
             "id": "IT-05",
             "name": "Machete",
-            "nameKey": "item.IT-05.name",
             "descriptionKey": "item.IT-05.description",
             "footprint": [
               1,
@@ -3539,9 +3130,7 @@
               "canonicalIcon": "IT_05_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-05"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": "AU-05"
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -3596,24 +3185,6 @@
             "evidence": "| Machete | 1×3 | 1 | 0.8 kg | One-handed melee |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.4.nameKey",
-          "path": "/definitions/4/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-05.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Machete | 1×3 | 1 | 0.8 kg | One-handed melee |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.4.descriptionKey",
@@ -3948,42 +3519,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.4.handlingSound",
-          "path": "/definitions/4/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Machete | 1×3 | 1 | 0.8 kg | One-handed melee |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.4.breakSound",
-          "path": "/definitions/4/breakSound",
-          "type": "string",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": "AU-05",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Machete | 1×3 | 1 | 0.8 kg | One-handed melee |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
           "id": "items.definitions.5",
           "path": "/definitions/5",
           "type": "object",
@@ -3992,7 +3527,6 @@
           "default": {
             "id": "IT-06",
             "name": "Metal bat",
-            "nameKey": "item.IT-06.name",
             "descriptionKey": "item.IT-06.description",
             "footprint": [
               1,
@@ -4010,9 +3544,7 @@
               "canonicalIcon": "IT_06_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-06"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": "AU-05"
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -4067,24 +3599,6 @@
             "evidence": "| Metal bat | 1×4 | 1 | 2 kg | One-handed melee |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.5.nameKey",
-          "path": "/definitions/5/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-06.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Metal bat | 1×4 | 1 | 2 kg | One-handed melee |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.5.descriptionKey",
@@ -4419,42 +3933,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.5.handlingSound",
-          "path": "/definitions/5/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Metal bat | 1×4 | 1 | 2 kg | One-handed melee |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.5.breakSound",
-          "path": "/definitions/5/breakSound",
-          "type": "string",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": "AU-05",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Metal bat | 1×4 | 1 | 2 kg | One-handed melee |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
           "id": "items.definitions.6",
           "path": "/definitions/6",
           "type": "object",
@@ -4463,7 +3941,6 @@
           "default": {
             "id": "IT-07",
             "name": "Bow",
-            "nameKey": "item.IT-07.name",
             "descriptionKey": "item.IT-07.description",
             "footprint": [
               2,
@@ -4481,9 +3958,7 @@
               "canonicalIcon": "IT_07_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-07"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": "AU-05"
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -4538,24 +4013,6 @@
             "evidence": "| Bow | 2×4 | 1 | 1.2 kg | Bow-hand item |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.6.nameKey",
-          "path": "/definitions/6/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-07.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Bow | 2×4 | 1 | 1.2 kg | Bow-hand item |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.6.descriptionKey",
@@ -4890,42 +4347,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.6.handlingSound",
-          "path": "/definitions/6/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Bow | 2×4 | 1 | 1.2 kg | Bow-hand item |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.6.breakSound",
-          "path": "/definitions/6/breakSound",
-          "type": "string",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": "AU-05",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Bow | 2×4 | 1 | 1.2 kg | Bow-hand item |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
           "id": "items.definitions.7",
           "path": "/definitions/7",
           "type": "object",
@@ -4934,7 +4355,6 @@
           "default": {
             "id": "IT-08",
             "name": "Berries",
-            "nameKey": "item.IT-08.name",
             "descriptionKey": "item.IT-08.description",
             "footprint": [
               1,
@@ -4952,9 +4372,7 @@
               "canonicalIcon": "IT_08_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-08"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -5009,24 +4427,6 @@
             "evidence": "| Berries | 1×1 | 10 | 0.1 kg | Food |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.7.nameKey",
-          "path": "/definitions/7/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-08.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Berries | 1×1 | 10 | 0.1 kg | Food |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.7.descriptionKey",
@@ -5353,42 +4753,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.7.handlingSound",
-          "path": "/definitions/7/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Berries | 1×1 | 10 | 0.1 kg | Food |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.7.breakSound",
-          "path": "/definitions/7/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Berries | 1×1 | 10 | 0.1 kg | Food |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "items.definitions.8",
           "path": "/definitions/8",
           "type": "object",
@@ -5397,7 +4761,6 @@
           "default": {
             "id": "IT-09",
             "name": "Fruit",
-            "nameKey": "item.IT-09.name",
             "descriptionKey": "item.IT-09.description",
             "footprint": [
               1,
@@ -5415,9 +4778,7 @@
               "canonicalIcon": "IT_09_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-09"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -5472,24 +4833,6 @@
             "evidence": "| Fruit | 1×1 | 5 | 0.2 kg | Food |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.8.nameKey",
-          "path": "/definitions/8/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-09.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Fruit | 1×1 | 5 | 0.2 kg | Food |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.8.descriptionKey",
@@ -5816,42 +5159,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.8.handlingSound",
-          "path": "/definitions/8/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Fruit | 1×1 | 5 | 0.2 kg | Food |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.8.breakSound",
-          "path": "/definitions/8/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Fruit | 1×1 | 5 | 0.2 kg | Food |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "items.definitions.9",
           "path": "/definitions/9",
           "type": "object",
@@ -5860,7 +5167,6 @@
           "default": {
             "id": "IT-10",
             "name": "Meat",
-            "nameKey": "item.IT-10.name",
             "descriptionKey": "item.IT-10.description",
             "footprint": [
               1,
@@ -5878,9 +5184,7 @@
               "canonicalIcon": "IT_10_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-10"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -5935,24 +5239,6 @@
             "evidence": "| Meat | 1×2 | 5 | 0.4 kg | Food |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.9.nameKey",
-          "path": "/definitions/9/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-10.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Meat | 1×2 | 5 | 0.4 kg | Food |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.9.descriptionKey",
@@ -6279,42 +5565,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.9.handlingSound",
-          "path": "/definitions/9/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Meat | 1×2 | 5 | 0.4 kg | Food |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.9.breakSound",
-          "path": "/definitions/9/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Meat | 1×2 | 5 | 0.4 kg | Food |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "items.definitions.10",
           "path": "/definitions/10",
           "type": "object",
@@ -6323,7 +5573,6 @@
           "default": {
             "id": "IT-11",
             "name": "Basic shirt",
-            "nameKey": "item.IT-11.name",
             "descriptionKey": "item.IT-11.description",
             "footprint": [
               2,
@@ -6344,9 +5593,7 @@
               "canonicalIcon": "IT_11_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-11"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -6401,24 +5648,6 @@
             "evidence": "| Basic shirt | 2×2 | 1 | 0.3 kg | Torso; 2×1 pocket |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.10.nameKey",
-          "path": "/definitions/10/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-11.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Basic shirt | 2×2 | 1 | 0.3 kg | Torso; 2×1 pocket |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.10.descriptionKey",
@@ -6799,42 +6028,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.10.handlingSound",
-          "path": "/definitions/10/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Basic shirt | 2×2 | 1 | 0.3 kg | Torso; 2×1 pocket |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.10.breakSound",
-          "path": "/definitions/10/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Basic shirt | 2×2 | 1 | 0.3 kg | Torso; 2×1 pocket |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "items.definitions.11",
           "path": "/definitions/11",
           "type": "object",
@@ -6843,7 +6036,6 @@
           "default": {
             "id": "IT-12",
             "name": "Trousers",
-            "nameKey": "item.IT-12.name",
             "descriptionKey": "item.IT-12.description",
             "footprint": [
               2,
@@ -6864,9 +6056,7 @@
               "canonicalIcon": "IT_12_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-12"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -6921,24 +6111,6 @@
             "evidence": "| Trousers | 2×2 | 1 | 0.6 kg | Legs; 2×2 pocket |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.11.nameKey",
-          "path": "/definitions/11/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-12.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Trousers | 2×2 | 1 | 0.6 kg | Legs; 2×2 pocket |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.11.descriptionKey",
@@ -7319,42 +6491,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.11.handlingSound",
-          "path": "/definitions/11/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Trousers | 2×2 | 1 | 0.6 kg | Legs; 2×2 pocket |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.11.breakSound",
-          "path": "/definitions/11/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Trousers | 2×2 | 1 | 0.6 kg | Legs; 2×2 pocket |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "items.definitions.12",
           "path": "/definitions/12",
           "type": "object",
@@ -7363,7 +6499,6 @@
           "default": {
             "id": "IT-13",
             "name": "Coat",
-            "nameKey": "item.IT-13.name",
             "descriptionKey": "item.IT-13.description",
             "footprint": [
               2,
@@ -7384,9 +6519,7 @@
               "canonicalIcon": "IT_13_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-13"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -7441,24 +6574,6 @@
             "evidence": "| Coat | 2×3 | 1 | 1 kg | Torso; 2×2 pocket |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.12.nameKey",
-          "path": "/definitions/12/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-13.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Coat | 2×3 | 1 | 1 kg | Torso; 2×2 pocket |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.12.descriptionKey",
@@ -7839,42 +6954,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.12.handlingSound",
-          "path": "/definitions/12/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Coat | 2×3 | 1 | 1 kg | Torso; 2×2 pocket |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.12.breakSound",
-          "path": "/definitions/12/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Coat | 2×3 | 1 | 1 kg | Torso; 2×2 pocket |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "items.definitions.13",
           "path": "/definitions/13",
           "type": "object",
@@ -7883,7 +6962,6 @@
           "default": {
             "id": "IT-14",
             "name": "Cap",
-            "nameKey": "item.IT-14.name",
             "descriptionKey": "item.IT-14.description",
             "footprint": [
               2,
@@ -7901,9 +6979,7 @@
               "canonicalIcon": "IT_14_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-14"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -7958,24 +7034,6 @@
             "evidence": "| Cap | 2×1 | 1 | 0.1 kg | Headwear; no protection |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.13.nameKey",
-          "path": "/definitions/13/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-14.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Cap | 2×1 | 1 | 0.1 kg | Headwear; no protection |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.13.descriptionKey",
@@ -8306,42 +7364,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.13.handlingSound",
-          "path": "/definitions/13/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Cap | 2×1 | 1 | 0.1 kg | Headwear; no protection |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.13.breakSound",
-          "path": "/definitions/13/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Cap | 2×1 | 1 | 0.1 kg | Headwear; no protection |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "items.definitions.14",
           "path": "/definitions/14",
           "type": "object",
@@ -8350,7 +7372,6 @@
           "default": {
             "id": "IT-15",
             "name": "Face covering",
-            "nameKey": "item.IT-15.name",
             "descriptionKey": "item.IT-15.description",
             "footprint": [
               1,
@@ -8368,9 +7389,7 @@
               "canonicalIcon": "IT_15_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-15"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -8425,24 +7444,6 @@
             "evidence": "| Face covering | 1×1 | 1 | 0.05 kg | Face; cosmetic |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.14.nameKey",
-          "path": "/definitions/14/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-15.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Face covering | 1×1 | 1 | 0.05 kg | Face; cosmetic |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.14.descriptionKey",
@@ -8773,42 +7774,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.14.handlingSound",
-          "path": "/definitions/14/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Face covering | 1×1 | 1 | 0.05 kg | Face; cosmetic |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.14.breakSound",
-          "path": "/definitions/14/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Face covering | 1×1 | 1 | 0.05 kg | Face; cosmetic |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "items.definitions.15",
           "path": "/definitions/15",
           "type": "object",
@@ -8817,7 +7782,6 @@
           "default": {
             "id": "IT-16",
             "name": "Gloves",
-            "nameKey": "item.IT-16.name",
             "descriptionKey": "item.IT-16.description",
             "footprint": [
               1,
@@ -8835,9 +7799,7 @@
               "canonicalIcon": "IT_16_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-16"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -8892,24 +7854,6 @@
             "evidence": "| Gloves | 1×1 | 1 | 0.1 kg | Gloves; cosmetic |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.15.nameKey",
-          "path": "/definitions/15/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-16.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Gloves | 1×1 | 1 | 0.1 kg | Gloves; cosmetic |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.15.descriptionKey",
@@ -9240,42 +8184,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.15.handlingSound",
-          "path": "/definitions/15/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Gloves | 1×1 | 1 | 0.1 kg | Gloves; cosmetic |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.15.breakSound",
-          "path": "/definitions/15/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Gloves | 1×1 | 1 | 0.1 kg | Gloves; cosmetic |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "items.definitions.16",
           "path": "/definitions/16",
           "type": "object",
@@ -9284,7 +8192,6 @@
           "default": {
             "id": "IT-17",
             "name": "Boots",
-            "nameKey": "item.IT-17.name",
             "descriptionKey": "item.IT-17.description",
             "footprint": [
               1,
@@ -9302,9 +8209,7 @@
               "canonicalIcon": "IT_17_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-17"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -9359,24 +8264,6 @@
             "evidence": "| Boots | 1×2 | 1 | 0.8 kg | Boots; cosmetic |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.16.nameKey",
-          "path": "/definitions/16/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-17.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Boots | 1×2 | 1 | 0.8 kg | Boots; cosmetic |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.16.descriptionKey",
@@ -9707,42 +8594,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.16.handlingSound",
-          "path": "/definitions/16/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Boots | 1×2 | 1 | 0.8 kg | Boots; cosmetic |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.16.breakSound",
-          "path": "/definitions/16/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Boots | 1×2 | 1 | 0.8 kg | Boots; cosmetic |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "items.definitions.17",
           "path": "/definitions/17",
           "type": "object",
@@ -9751,7 +8602,6 @@
           "default": {
             "id": "IT-18",
             "name": "Protective helmet",
-            "nameKey": "item.IT-18.name",
             "descriptionKey": "item.IT-18.description",
             "footprint": [
               2,
@@ -9769,9 +8619,7 @@
               "canonicalIcon": "IT_18_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-18"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": "AU-05"
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -9826,24 +8674,6 @@
             "evidence": "| Protective helmet | 2×2 | 1 | 1 kg | Headwear; armor profile in section 4 |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.17.nameKey",
-          "path": "/definitions/17/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-18.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Protective helmet | 2×2 | 1 | 1 kg | Headwear; armor profile in section 4 |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.17.descriptionKey",
@@ -10178,42 +9008,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.17.handlingSound",
-          "path": "/definitions/17/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Protective helmet | 2×2 | 1 | 1 kg | Headwear; armor profile in section 4 |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.17.breakSound",
-          "path": "/definitions/17/breakSound",
-          "type": "string",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": "AU-05",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Protective helmet | 2×2 | 1 | 1 kg | Headwear; armor profile in section 4 |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
           "id": "items.definitions.18",
           "path": "/definitions/18",
           "type": "object",
@@ -10222,7 +9016,6 @@
           "default": {
             "id": "IT-19",
             "name": "Improvised body armor",
-            "nameKey": "item.IT-19.name",
             "descriptionKey": "item.IT-19.description",
             "footprint": [
               2,
@@ -10240,9 +9033,7 @@
               "canonicalIcon": "IT_19_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-19"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": "AU-05"
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -10297,24 +9088,6 @@
             "evidence": "| Improvised body armor | 2×3 | 1 | 3 kg | Body armor |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.18.nameKey",
-          "path": "/definitions/18/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-19.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Improvised body armor | 2×3 | 1 | 3 kg | Body armor |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.18.descriptionKey",
@@ -10649,42 +9422,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.18.handlingSound",
-          "path": "/definitions/18/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Improvised body armor | 2×3 | 1 | 3 kg | Body armor |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.18.breakSound",
-          "path": "/definitions/18/breakSound",
-          "type": "string",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": "AU-05",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Improvised body armor | 2×3 | 1 | 3 kg | Body armor |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
           "id": "items.definitions.19",
           "path": "/definitions/19",
           "type": "object",
@@ -10693,7 +9430,6 @@
           "default": {
             "id": "IT-20",
             "name": "Plated body armor",
-            "nameKey": "item.IT-20.name",
             "descriptionKey": "item.IT-20.description",
             "footprint": [
               3,
@@ -10711,9 +9447,7 @@
               "canonicalIcon": "IT_20_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-20"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": "AU-05"
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -10768,24 +9502,6 @@
             "evidence": "| Plated body armor | 3×3 | 1 | 7 kg | Body armor |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.19.nameKey",
-          "path": "/definitions/19/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-20.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Plated body armor | 3×3 | 1 | 7 kg | Body armor |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.19.descriptionKey",
@@ -11120,42 +9836,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.19.handlingSound",
-          "path": "/definitions/19/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Plated body armor | 3×3 | 1 | 7 kg | Body armor |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.19.breakSound",
-          "path": "/definitions/19/breakSound",
-          "type": "string",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": "AU-05",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Plated body armor | 3×3 | 1 | 7 kg | Body armor |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
           "id": "items.definitions.20",
           "path": "/definitions/20",
           "type": "object",
@@ -11164,7 +9844,6 @@
           "default": {
             "id": "IT-21",
             "name": "Belt with pouches",
-            "nameKey": "item.IT-21.name",
             "descriptionKey": "item.IT-21.description",
             "footprint": [
               2,
@@ -11185,9 +9864,7 @@
               "canonicalIcon": "IT_21_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-21"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -11242,24 +9919,6 @@
             "evidence": "| Belt with pouches | 2×1 | 1 | 0.3 kg | Belt; 4×2 grid, visibly worn pouches |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.20.nameKey",
-          "path": "/definitions/20/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-21.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Belt with pouches | 2×1 | 1 | 0.3 kg | Belt; 4×2 grid, visibly worn pouches |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.20.descriptionKey",
@@ -11640,42 +10299,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.20.handlingSound",
-          "path": "/definitions/20/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Belt with pouches | 2×1 | 1 | 0.3 kg | Belt; 4×2 grid, visibly worn pouches |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.20.breakSound",
-          "path": "/definitions/20/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Belt with pouches | 2×1 | 1 | 0.3 kg | Belt; 4×2 grid, visibly worn pouches |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "items.definitions.21",
           "path": "/definitions/21",
           "type": "object",
@@ -11684,7 +10307,6 @@
           "default": {
             "id": "IT-22",
             "name": "Small pouch",
-            "nameKey": "item.IT-22.name",
             "descriptionKey": "item.IT-22.description",
             "footprint": [
               1,
@@ -11705,9 +10327,7 @@
               "canonicalIcon": "IT_22_master",
               "fitFile": null,
               "fitItem": null
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -11762,24 +10382,6 @@
             "evidence": "| Small pouch | 1×2 | 1 | 0.15 kg | Portable container; 2×2 grid |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.21.nameKey",
-          "path": "/definitions/21/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-22.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Small pouch | 1×2 | 1 | 0.15 kg | Portable container; 2×2 grid |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.21.descriptionKey",
@@ -12155,42 +10757,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "items.definitions.21.handlingSound",
-          "path": "/definitions/21/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Small pouch | 1×2 | 1 | 0.15 kg | Portable container; 2×2 grid |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.21.breakSound",
-          "path": "/definitions/21/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Small pouch | 1×2 | 1 | 0.15 kg | Portable container; 2×2 grid |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "items.definitions.22",
           "path": "/definitions/22",
           "type": "object",
@@ -12199,7 +10765,6 @@
           "default": {
             "id": "IT-23",
             "name": "Small backpack",
-            "nameKey": "item.IT-23.name",
             "descriptionKey": "item.IT-23.description",
             "footprint": [
               2,
@@ -12220,9 +10785,7 @@
               "canonicalIcon": "IT_23_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-23"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -12277,24 +10840,6 @@
             "evidence": "| Small backpack | 2×3 | 1 | 0.8 kg | Backpack; 4×4 grid |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.22.nameKey",
-          "path": "/definitions/22/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-23.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Small backpack | 2×3 | 1 | 0.8 kg | Backpack; 4×4 grid |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.22.descriptionKey",
@@ -12675,42 +11220,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.22.handlingSound",
-          "path": "/definitions/22/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Small backpack | 2×3 | 1 | 0.8 kg | Backpack; 4×4 grid |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.22.breakSound",
-          "path": "/definitions/22/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Small backpack | 2×3 | 1 | 0.8 kg | Backpack; 4×4 grid |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "items.definitions.23",
           "path": "/definitions/23",
           "type": "object",
@@ -12719,7 +11228,6 @@
           "default": {
             "id": "IT-24",
             "name": "Field backpack",
-            "nameKey": "item.IT-24.name",
             "descriptionKey": "item.IT-24.description",
             "footprint": [
               3,
@@ -12740,9 +11248,7 @@
               "canonicalIcon": "IT_24_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-24"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -12797,24 +11303,6 @@
             "evidence": "| Field backpack | 3×4 | 1 | 1.8 kg | Backpack; 5×6 grid |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.23.nameKey",
-          "path": "/definitions/23/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-24.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Field backpack | 3×4 | 1 | 1.8 kg | Backpack; 5×6 grid |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.23.descriptionKey",
@@ -13195,42 +11683,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.23.handlingSound",
-          "path": "/definitions/23/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Field backpack | 3×4 | 1 | 1.8 kg | Backpack; 5×6 grid |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.23.breakSound",
-          "path": "/definitions/23/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Field backpack | 3×4 | 1 | 1.8 kg | Backpack; 5×6 grid |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "items.definitions.24",
           "path": "/definitions/24",
           "type": "object",
@@ -13239,7 +11691,6 @@
           "default": {
             "id": "IT-25",
             "name": "Hammer",
-            "nameKey": "item.IT-25.name",
             "descriptionKey": "item.IT-25.description",
             "footprint": [
               1,
@@ -13257,9 +11708,7 @@
               "canonicalIcon": "IT_25_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-25"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": "AU-05"
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -13315,24 +11764,6 @@
             "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.24.nameKey",
-          "path": "/definitions/24/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-25.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.24.descriptionKey",
@@ -13669,42 +12100,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.24.handlingSound",
-          "path": "/definitions/24/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.24.breakSound",
-          "path": "/definitions/24/breakSound",
-          "type": "string",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": "AU-05",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
           "id": "items.definitions.25",
           "path": "/definitions/25",
           "type": "object",
@@ -13713,7 +12108,6 @@
           "default": {
             "id": "IT-26",
             "name": "Axe",
-            "nameKey": "item.IT-26.name",
             "descriptionKey": "item.IT-26.description",
             "footprint": [
               1,
@@ -13731,9 +12125,7 @@
               "canonicalIcon": "IT_26_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-26"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": "AU-05"
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -13789,24 +12181,6 @@
             "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.25.nameKey",
-          "path": "/definitions/25/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-26.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.25.descriptionKey",
@@ -14143,42 +12517,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.25.handlingSound",
-          "path": "/definitions/25/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.25.breakSound",
-          "path": "/definitions/25/breakSound",
-          "type": "string",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": "AU-05",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
           "id": "items.definitions.26",
           "path": "/definitions/26",
           "type": "object",
@@ -14187,7 +12525,6 @@
           "default": {
             "id": "IT-27",
             "name": "Wood",
-            "nameKey": "item.IT-27.name",
             "descriptionKey": "item.IT-27.description",
             "footprint": [
               1,
@@ -14205,9 +12542,7 @@
               "canonicalIcon": "IT_27_master",
               "fitFile": null,
               "fitItem": null
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -14263,24 +12598,6 @@
             "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.26.nameKey",
-          "path": "/definitions/26/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-27.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.26.descriptionKey",
@@ -14607,42 +12924,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "items.definitions.26.handlingSound",
-          "path": "/definitions/26/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.26.breakSound",
-          "path": "/definitions/26/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "items.definitions.27",
           "path": "/definitions/27",
           "type": "object",
@@ -14651,7 +12932,6 @@
           "default": {
             "id": "IT-28",
             "name": "Potatoes",
-            "nameKey": "item.IT-28.name",
             "descriptionKey": "item.IT-28.description",
             "footprint": [
               1,
@@ -14669,9 +12949,7 @@
               "canonicalIcon": "IT_28_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-28"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -14727,24 +13005,6 @@
             "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.27.nameKey",
-          "path": "/definitions/27/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-28.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.27.descriptionKey",
@@ -15073,42 +13333,6 @@
           "referenceKind": "item"
         },
         {
-          "id": "items.definitions.27.handlingSound",
-          "path": "/definitions/27/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.27.breakSound",
-          "path": "/definitions/27/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "items.definitions.28",
           "path": "/definitions/28",
           "type": "object",
@@ -15117,7 +13341,6 @@
           "default": {
             "id": "IT-29",
             "name": "Metal scraps",
-            "nameKey": "item.IT-29.name",
             "descriptionKey": "item.IT-29.description",
             "footprint": [
               1,
@@ -15135,9 +13358,7 @@
               "canonicalIcon": "IT_29_master",
               "fitFile": null,
               "fitItem": null
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -15193,24 +13414,6 @@
             "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.28.nameKey",
-          "path": "/definitions/28/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-29.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.28.descriptionKey",
@@ -15537,42 +13740,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "items.definitions.28.handlingSound",
-          "path": "/definitions/28/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.28.breakSound",
-          "path": "/definitions/28/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "items.definitions.29",
           "path": "/definitions/29",
           "type": "object",
@@ -15581,7 +13748,6 @@
           "default": {
             "id": "IT-30",
             "name": "Cloak",
-            "nameKey": "item.IT-30.name",
             "descriptionKey": "item.IT-30.description",
             "footprint": [
               2,
@@ -15599,9 +13765,7 @@
               "canonicalIcon": "IT_30_master",
               "fitFile": "content/animation/fits-a.json",
               "fitItem": "IT-30"
-            },
-            "handlingSound": "AU-18",
-            "breakSound": null
+            }
           },
           "allowed": {
             "additionalFields": false
@@ -15657,24 +13821,6 @@
             "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "items.definitions.29.nameKey",
-          "path": "/definitions/29/nameKey",
-          "type": "string",
-          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
-          "unit": "text-key",
-          "default": "item.IT-30.name",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
-          },
-          "referenceKind": "text"
         },
         {
           "id": "items.definitions.29.descriptionKey",
@@ -16005,42 +14151,6 @@
             "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
           },
           "referenceKind": "item"
-        },
-        {
-          "id": "items.definitions.29.handlingSound",
-          "path": "/definitions/29/handlingSound",
-          "type": "string",
-          "meaning": "Required handling event obligation; not a produced audio claim",
-          "unit": "sound-obligation",
-          "default": "AU-18",
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
-          },
-          "referenceKind": "sound-obligation"
-        },
-        {
-          "id": "items.definitions.29.breakSound",
-          "path": "/definitions/29/breakSound",
-          "type": "null",
-          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
-          "unit": "sound-obligation",
-          "default": null,
-          "allowed": {},
-          "dependencies": [
-            "Source section 5.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "5.3",
-            "evidence": "| Cloak | 2×3 | 1 | 1.2 kg | Cloak; worn over the other clothes |"
-          },
-          "referenceKind": "none"
         }
       ]
     },

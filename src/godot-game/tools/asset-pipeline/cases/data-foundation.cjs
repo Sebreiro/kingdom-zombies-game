@@ -100,7 +100,8 @@ function validateDocument(file,data,definition,refs){
 const RETIRED_FIELDS={
  run:['activeZombieCap','playerLimit','defaultMap','livingPortals','outcomes','succession/reconnectPreviousPriority'],
  time:['regularWavesPerLivingPortalPerNight'],
- survivors:['controls','foodRecoveryTiming','appearance/bodyIds','appearance/crown','appearance/pack']};
+ survivors:['controls','foodRecoveryTiming','appearance/bodyIds','appearance/crown','appearance/pack'],
+ items:['definitions/*/nameKey','definitions/*/handlingSound','definitions/*/breakSound']};
 function isRetired(name,p){return (RETIRED_FIELDS[name]??[]).some(key=>new RegExp('^/'+key.replaceAll('*','\\d+')+'$').test(p));}
 // The path of the first retired member at this place or below it.
 function retiredIn(name,value,p){if(isRetired(name,p))return p;if(value===null||typeof value!=='object')return undefined;
@@ -223,7 +224,7 @@ function legalLoadout(left,right,definitions){
 function itemReferences(item,index,refs,load=(file)=>content.bytes(ROOT,file)){
  const file=BASE+'config/items.json',p='/definitions/'+index,actual=refs.items.get(item.id);
  check(actual,file,p+'/id',item.id,'ITEM_REFERENCE');
- for(const key of ['nameKey','descriptionKey'])check(item[key]===actual[key],file,p+'/'+key,item[key],'TEXT_REFERENCE');
+ check(actual.nameKey==='item.'+item.id+'.name',file,p+'/id',actual.nameKey,'TEXT_REFERENCE');check(item.descriptionKey===actual.descriptionKey,file,p+'/descriptionKey',item.descriptionKey,'TEXT_REFERENCE');
  const pack='content/packs/'+actual.pack.id+'.json';check(item.appearance.pack===pack,file,p+'/appearance/pack',item.appearance.pack,'RESOURCE_REFERENCE');
  check(item.appearance.item===item.id,file,p+'/appearance/item',item.appearance.item,'APPEARANCE_REFERENCE');
  check(item.appearance.canonicalIcon===actual.canonicalIcon&&actual.pack.parts.some(x=>x.key===item.appearance.canonicalIcon),file,p+'/appearance/canonicalIcon',item.appearance.canonicalIcon,'IMAGE_REFERENCE');
@@ -324,21 +325,22 @@ function itemsSource(docs,text){const expectedItems=roster(text),observations=[]
  return {observations,precision};
 }
 async function itemsCombat(context){const before=inputs(ITEMS_COMBAT,'fields-items-combat'),{schema,docs}=loadDomains(ITEMS_COMBAT,'fields-items-combat'),refs=referenceSets();refs.fits=read(BASE+'animation/fits-a.json');const text=source();write(context.directory,'inputs.json',before);write(context.directory,'source-spec.md',text);
- const fields=validateSet(docs,schema,refs);schemaEvidence(schema,docs,text);const relationships=validateItemsCombat(docs,refs),sourceProof=itemsSource(docs,text),controls=[];
+ refuseRetiredFields(docs,schema.files);const fields=validateSet(docs,schema,refs);schemaEvidence(schema,docs,text);const relationships=validateItemsCombat(docs,refs),sourceProof=itemsSource(docs,text),controls=[];
  function invalid(name,domain,p,value,reason,semantic=false){const copy=structuredClone(docs),keys=p.split('/').slice(1);let subject=copy[domain];for(const k of keys.slice(0,-1))subject=subject[k];subject[keys.at(-1)]=value;negative(controls,name,BASE+'config/'+domain+'.json',p,reason,()=>{validateSet(copy,schema,refs);if(semantic)validateItemsCombat(copy,refs);});}
  invalid('zero-weight','items','/definitions/0/weightKilograms',0,'BOUNDS');invalid('nonfinite-weight','items','/definitions/0/weightKilograms',NaN,'FINITE');invalid('fractional-footprint','items','/definitions/0/footprint/0',1.2,'INTEGER');invalid('negative-stack','items','/definitions/0/maxStack',-1,'BOUNDS');invalid('ordinal-item-id','items','/definitions/0/id','it-01','ITEM_REFERENCE');
  invalid('duplicate-item','items','/definitions/1/id','IT-01','DUPLICATE_ID',true);
- invalid('missing-icon','items','/definitions/0/appearance/canonicalIcon','missing','IMAGE_REFERENCE',true);invalid('missing-name-key','items','/definitions/0/nameKey','missing','TEXT_REFERENCE',true);invalid('missing-description-key','items','/definitions/0/descriptionKey','missing','TEXT_REFERENCE',true);
- invalid('missing-sound','items','/definitions/0/handlingSound','AU-99','CONTENT_REFERENCE');invalid('unknown-obligation','inventory','/inspectionLayoutObligations/0','UI-99','CONTENT_REFERENCE');
+ invalid('missing-icon','items','/definitions/0/appearance/canonicalIcon','missing','IMAGE_REFERENCE',true);invalid('missing-description-key','items','/definitions/0/descriptionKey','missing','TEXT_REFERENCE',true);
+ invalid('unknown-obligation','inventory','/inspectionLayoutObligations/0','UI-99','CONTENT_REFERENCE');
  invalid('missing-fit-item','items','/definitions/1/appearance/fitItem','IT-03','FIT_REFERENCE',true);
  invalid('missing-fit-resource','items','/definitions/1/appearance/fitFile','content/animation/missing.json','RESOURCE_REFERENCE');
- invalid('wrong-text-case','items','/definitions/0/nameKey','Item.IT-01.name','TEXT_REFERENCE',true);
+ invalid('wrong-text-case','items','/definitions/0/descriptionKey','Item.IT-01.description','TEXT_REFERENCE',true);
  invalid('zero-attack-interval','combat','/attacks/0/intervalSeconds',0,'BOUNDS');invalid('nonfinite-projectile','combat','/projectiles/0/lifetimeSeconds',Infinity,'FINITE');invalid('duplicate-attack','combat','/attacks/1/attackId','survivor.fists','DUPLICATE_ID',true);invalid('duplicate-projectile','combat','/projectiles/1/projectileId','arrow','DUPLICATE_ID',true);
  invalid('uppercase-attack','combat','/attacks/0/attackId','Survivor.fists','ORDINAL_ID',true);
  invalid('armor-mismatch','combat','/armor/0/maximumDurability',99,'ARMOR_RELATIONSHIP',true);
  invalid('haul-over-soft-load','inventory','/hauling/returnSoftLoadFraction',1.1,'LOAD_RELATIONSHIP',true);
  invalid('excessive-nesting','inventory','/nesting/maximumLevels',17,'NESTING_RELATIONSHIP',true);
  invalid('unknown-field','inventory','/hiddenFallback',true,'UNKNOWN_FIELD');
+ retiredControls(controls,docs,schema.files);
  const missing=structuredClone(docs);delete missing.items.definitions[0].weightKilograms;negative(controls,'missing-item-weight',BASE+'config/items.json','/definitions/0/weightKilograms','MISSING_FIELD',()=>validateSet(missing,schema,refs));
  const grid=structuredClone(docs);grid.inventory.stash.pageGrid=[1,1];negative(controls,'stash-cannot-fit',BASE+'config/items.json','/definitions/1/footprint','STASH_FOOTPRINT',()=>{validateSet(grid,schema,refs);validateItemsCombat(grid,refs);});
  negative(controls,'missing-actual-atlas',BASE+'config/items.json','/definitions/0/appearance/canonicalIcon','IMAGE_MISSING',()=>itemReferences(docs.items.definitions[0],0,refs,()=>{throw Error('ENOENT');}));

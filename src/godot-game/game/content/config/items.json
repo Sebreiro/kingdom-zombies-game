@@ -5,7 +5,6 @@
     {
       "id": "IT-01",
       "name": "Money",
-      "nameKey": "item.IT-01.name",
       "descriptionKey": "item.IT-01.description",
       "footprint": [
         1,
@@ -23,14 +22,11 @@
         "canonicalIcon": "IT_01_master",
         "fitFile": null,
         "fitItem": null
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     },
     {
       "id": "IT-02",
       "name": "Arrows",
-      "nameKey": "item.IT-02.name",
       "descriptionKey": "item.IT-02.description",
       "footprint": [
         1,
@@ -48,14 +44,11 @@
         "canonicalIcon": "IT_02_bundle",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-02"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     },
     {
       "id": "IT-03",
       "name": "Knife",
-      "nameKey": "item.IT-03.name",
       "descriptionKey": "item.IT-03.description",
       "footprint": [
         1,
@@ -73,14 +66,11 @@
         "canonicalIcon": "IT_03_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-03"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": "AU-05"
+      }
     },
     {
       "id": "IT-04",
       "name": "Wooden club",
-      "nameKey": "item.IT-04.name",
       "descriptionKey": "item.IT-04.description",
       "footprint": [
         1,
@@ -98,14 +88,11 @@
         "canonicalIcon": "IT_04_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-04"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": "AU-05"
+      }
     },
     {
       "id": "IT-05",
       "name": "Machete",
-      "nameKey": "item.IT-05.name",
       "descriptionKey": "item.IT-05.description",
       "footprint": [
         1,
@@ -123,14 +110,11 @@
         "canonicalIcon": "IT_05_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-05"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": "AU-05"
+      }
     },
     {
       "id": "IT-06",
       "name": "Metal bat",
-      "nameKey": "item.IT-06.name",
       "descriptionKey": "item.IT-06.description",
       "footprint": [
         1,
@@ -148,14 +132,11 @@
         "canonicalIcon": "IT_06_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-06"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": "AU-05"
+      }
     },
     {
       "id": "IT-07",
       "name": "Bow",
-      "nameKey": "item.IT-07.name",
       "descriptionKey": "item.IT-07.description",
       "footprint": [
         2,
@@ -173,14 +154,11 @@
         "canonicalIcon": "IT_07_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-07"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": "AU-05"
+      }
     },
     {
       "id": "IT-08",
       "name": "Berries",
-      "nameKey": "item.IT-08.name",
       "descriptionKey": "item.IT-08.description",
       "footprint": [
         1,
@@ -198,14 +176,11 @@
         "canonicalIcon": "IT_08_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-08"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     },
     {
       "id": "IT-09",
       "name": "Fruit",
-      "nameKey": "item.IT-09.name",
       "descriptionKey": "item.IT-09.description",
       "footprint": [
         1,
@@ -223,14 +198,11 @@
         "canonicalIcon": "IT_09_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-09"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     },
     {
       "id": "IT-10",
       "name": "Meat",
-      "nameKey": "item.IT-10.name",
       "descriptionKey": "item.IT-10.description",
       "footprint": [
         1,
@@ -248,14 +220,11 @@
         "canonicalIcon": "IT_10_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-10"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     },
     {
       "id": "IT-11",
       "name": "Basic shirt",
-      "nameKey": "item.IT-11.name",
       "descriptionKey": "item.IT-11.description",
       "footprint": [
         2,
@@ -276,14 +245,11 @@
         "canonicalIcon": "IT_11_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-11"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     },
     {
       "id": "IT-12",
       "name": "Trousers",
-      "nameKey": "item.IT-12.name",
       "descriptionKey": "item.IT-12.description",
       "footprint": [
         2,
@@ -304,14 +270,11 @@
         "canonicalIcon": "IT_12_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-12"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     },
     {
       "id": "IT-13",
       "name": "Coat",
-      "nameKey": "item.IT-13.name",
       "descriptionKey": "item.IT-13.description",
       "footprint": [
         2,
@@ -332,14 +295,11 @@
         "canonicalIcon": "IT_13_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-13"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     },
     {
       "id": "IT-14",
       "name": "Cap",
-      "nameKey": "item.IT-14.name",
       "descriptionKey": "item.IT-14.description",
       "footprint": [
         2,
@@ -357,14 +317,11 @@
         "canonicalIcon": "IT_14_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-14"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     },
     {
       "id": "IT-15",
       "name": "Face covering",
-      "nameKey": "item.IT-15.name",
       "descriptionKey": "item.IT-15.description",
       "footprint": [
         1,
@@ -382,14 +339,11 @@
         "canonicalIcon": "IT_15_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-15"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     },
     {
       "id": "IT-16",
       "name": "Gloves",
-      "nameKey": "item.IT-16.name",
       "descriptionKey": "item.IT-16.description",
       "footprint": [
         1,
@@ -407,14 +361,11 @@
         "canonicalIcon": "IT_16_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-16"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     },
     {
       "id": "IT-17",
       "name": "Boots",
-      "nameKey": "item.IT-17.name",
       "descriptionKey": "item.IT-17.description",
       "footprint": [
         1,
@@ -432,14 +383,11 @@
         "canonicalIcon": "IT_17_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-17"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     },
     {
       "id": "IT-18",
       "name": "Protective helmet",
-      "nameKey": "item.IT-18.name",
       "descriptionKey": "item.IT-18.description",
       "footprint": [
         2,
@@ -457,14 +405,11 @@
         "canonicalIcon": "IT_18_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-18"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": "AU-05"
+      }
     },
     {
       "id": "IT-19",
       "name": "Improvised body armor",
-      "nameKey": "item.IT-19.name",
       "descriptionKey": "item.IT-19.description",
       "footprint": [
         2,
@@ -482,14 +427,11 @@
         "canonicalIcon": "IT_19_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-19"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": "AU-05"
+      }
     },
     {
       "id": "IT-20",
       "name": "Plated body armor",
-      "nameKey": "item.IT-20.name",
       "descriptionKey": "item.IT-20.description",
       "footprint": [
         3,
@@ -507,14 +449,11 @@
         "canonicalIcon": "IT_20_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-20"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": "AU-05"
+      }
     },
     {
       "id": "IT-21",
       "name": "Belt with pouches",
-      "nameKey": "item.IT-21.name",
       "descriptionKey": "item.IT-21.description",
       "footprint": [
         2,
@@ -535,14 +474,11 @@
         "canonicalIcon": "IT_21_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-21"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     },
     {
       "id": "IT-22",
       "name": "Small pouch",
-      "nameKey": "item.IT-22.name",
       "descriptionKey": "item.IT-22.description",
       "footprint": [
         1,
@@ -563,14 +499,11 @@
         "canonicalIcon": "IT_22_master",
         "fitFile": null,
         "fitItem": null
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     },
     {
       "id": "IT-23",
       "name": "Small backpack",
-      "nameKey": "item.IT-23.name",
       "descriptionKey": "item.IT-23.description",
       "footprint": [
         2,
@@ -591,14 +524,11 @@
         "canonicalIcon": "IT_23_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-23"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     },
     {
       "id": "IT-24",
       "name": "Field backpack",
-      "nameKey": "item.IT-24.name",
       "descriptionKey": "item.IT-24.description",
       "footprint": [
         3,
@@ -619,14 +549,11 @@
         "canonicalIcon": "IT_24_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-24"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     },
     {
       "id": "IT-25",
       "name": "Hammer",
-      "nameKey": "item.IT-25.name",
       "descriptionKey": "item.IT-25.description",
       "footprint": [
         1,
@@ -644,14 +571,11 @@
         "canonicalIcon": "IT_25_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-25"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": "AU-05"
+      }
     },
     {
       "id": "IT-26",
       "name": "Axe",
-      "nameKey": "item.IT-26.name",
       "descriptionKey": "item.IT-26.description",
       "footprint": [
         1,
@@ -669,14 +593,11 @@
         "canonicalIcon": "IT_26_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-26"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": "AU-05"
+      }
     },
     {
       "id": "IT-27",
       "name": "Wood",
-      "nameKey": "item.IT-27.name",
       "descriptionKey": "item.IT-27.description",
       "footprint": [
         1,
@@ -694,14 +615,11 @@
         "canonicalIcon": "IT_27_master",
         "fitFile": null,
         "fitItem": null
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     },
     {
       "id": "IT-28",
       "name": "Potatoes",
-      "nameKey": "item.IT-28.name",
       "descriptionKey": "item.IT-28.description",
       "footprint": [
         1,
@@ -719,14 +637,11 @@
         "canonicalIcon": "IT_28_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-28"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     },
     {
       "id": "IT-29",
       "name": "Metal scraps",
-      "nameKey": "item.IT-29.name",
       "descriptionKey": "item.IT-29.description",
       "footprint": [
         1,
@@ -744,14 +659,11 @@
         "canonicalIcon": "IT_29_master",
         "fitFile": null,
         "fitItem": null
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     },
     {
       "id": "IT-30",
       "name": "Cloak",
-      "nameKey": "item.IT-30.name",
       "descriptionKey": "item.IT-30.description",
       "footprint": [
         2,
@@ -769,9 +681,7 @@
         "canonicalIcon": "IT_30_master",
         "fitFile": "content/animation/fits-a.json",
         "fitItem": "IT-30"
-      },
-      "handlingSound": "AU-18",
-      "breakSound": null
+      }
     }
   ]
 }

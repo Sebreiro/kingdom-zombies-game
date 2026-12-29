@@ -25,12 +25,12 @@ public sealed class ConfigurationFieldTests
     /// <summary>Gets the name of each file whose fields are checked.</summary>
     public static TheoryData<string> Files =>
     [
-        "run.json", "time.json", "survivors.json",
+        "run.json", "time.json", "survivors.json", "items.json",
     ];
 
     /// <summary>
     /// Each field is read. An object in its place is refused, or another value of the same kind gives another result,
-    /// or a text of the game has its words from the field. The rows of a list count as one field, but a text and a
+    /// or a text or a screen of the game has it. The rows of a list count as one field, but a text and a
     /// number in the same place are two. There is no list of exceptions.
     /// </summary>
     [Theory]
@@ -41,7 +41,8 @@ public sealed class ConfigurationFieldTests
         var values = new Dictionary<string, JsonNode?>(comparer: StringComparer.Ordinal);
         Collect(node: Node(json: json), path: "", values: values);
         string[] unread = [.. values.Where(predicate: pair => pair.Key is not "" and not "/id" and not "/version")
-                .GroupBy(keySelector: Place, comparer: StringComparer.Ordinal).SelectMany(selector: Kinds)
+                .GroupBy(keySelector: pair => Place(path: pair.Key), comparer: StringComparer.Ordinal)
+                .SelectMany(selector: Kinds)
                 .Where(predicate: rows => !rows.Any(predicate: row =>
                         HasEffect(file: file, json: json, path: row.Key, value: row.Value)))
                 .Select(selector: rows => rows.First().Key).Order(comparer: StringComparer.Ordinal)];
@@ -98,6 +99,15 @@ public sealed class ConfigurationFieldTests
 
     private const string Folder = "content/config/";
     private const string Source = "src/godot-game/";
+
+    /// <summary>The fields that only a screen reads, with its source and the name of the member.</summary>
+    private static readonly ImmutableDictionary<string, (string source, string member)> _screens =
+            ImmutableDictionary.CreateRange(items: new Dictionary<string, (string source, string member)>(
+                    comparer: StringComparer.Ordinal)
+            {
+                ["items.json/definitions/*/descriptionKey"] = ("game/inspection/inventory/InventoryScenes.cs",
+                    "descriptionKey"),
+            });
     private static readonly Lazy<ImmutableArray<string>> _loaded = new(valueFactory: () =>
             ConfigurationMutation.Show(definitions: RunDefinitions.Default));
     private static readonly Lazy<ImmutableArray<JsonNode>> _documentation = new(valueFactory: () =>
@@ -125,9 +135,9 @@ public sealed class ConfigurationFieldTests
     }
 
     /// <summary>Gets the path with a star for each row.</summary>
-    private static string Place(KeyValuePair<string, JsonNode?> pair)
+    private static string Place(string path)
     {
-        return string.Join(separator: '/', values: pair.Key.Split(separator: '/').Select(selector: step =>
+        return string.Join(separator: '/', values: path.Split(separator: '/').Select(selector: step =>
                 step.Length > 0 && step.All(predicate: char.IsAsciiDigit) ? "*" : step));
     }
 
@@ -149,8 +159,25 @@ public sealed class ConfigurationFieldTests
         string field = path[1..].Replace(oldChar: '/', newChar: '.');
         return new[] { "{}", Other(file: file, path: path, value: value?.DeepClone()) }.Any(predicate: raw =>
                 ChangesTheRun(file: file, json: ConfigurationMutation.With(json: json, path: field, raw: raw)))
-                || value is JsonValue && _texts.Value[key: Folder + file + path].Contains(value: value.ToString(),
-                        comparer: StringComparer.Ordinal);
+                || IsShown(place: file + Place(path: path)) || IsText(from: Folder + file + path, value: value);
+    }
+
+    /// <summary>Says whether a text of the game comes from this place and has the same words.</summary>
+    private static bool IsText(string from, JsonNode? value)
+    {
+        return value is JsonValue
+                && _texts.Value[key: from].Contains(value: value.ToString(), comparer: StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// Says whether a screen reads the field. Such a reader needs the engine, so the test only looks for the name of
+    /// the member in its source.
+    /// </summary>
+    private static bool IsShown(string place)
+    {
+        return _screens.TryGetValue(key: place, value: out (string source, string member) reader)
+                && File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: Source + reader.source))
+                        .Contains(value: "\"" + reader.member + "\"", comparisonType: StringComparison.Ordinal);
     }
 
     private static bool ChangesTheRun(string file, string json)
