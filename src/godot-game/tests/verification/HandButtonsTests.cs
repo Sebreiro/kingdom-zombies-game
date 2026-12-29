@@ -20,9 +20,11 @@ public sealed class HandButtonsTests
         var right = new FoundationHandInput(right: true);
         (left.Name, right.Name).ShouldBe(expected: ("left", "right"));
         EquipmentProjectionSubject archer = Subject(left: "IT-07", right: "IT-02");
-        (left.Use(actor: archer), right.Use(actor: archer)).ShouldBe(expected: (HandUse.Draw, HandUse.Ask));
+        (left.Use(actor: archer), right.Use(actor: archer)).ShouldBe(expected: (HandUse.Draw, HandUse.Rest));
         EquipmentProjectionSubject mirrored = Subject(left: "IT-02", right: "IT-07");
-        (left.Use(actor: mirrored), right.Use(actor: mirrored)).ShouldBe(expected: (HandUse.Ask, HandUse.Draw));
+        (left.Use(actor: mirrored), right.Use(actor: mirrored)).ShouldBe(expected: (HandUse.Rest, HandUse.Draw));
+        EquipmentProjectionSubject loose = Subject(left: "IT-02", right: "IT-04");
+        (left.Use(actor: loose), right.Use(actor: loose)).ShouldBe(expected: (HandUse.Ask, HandUse.Strike));
         EquipmentProjectionSubject without = Subject(left: "IT-07");
         (left.Use(actor: without), right.Use(actor: without)).ShouldBe(expected: (HandUse.Ask, HandUse.Strike));
         EquipmentProjectionSubject armed = Subject(left: "IT-03", right: "IT-25");
@@ -150,7 +152,7 @@ public sealed class HandButtonsTests
 
     /// <summary>
     /// While one hand draws the bow, the button of the hand with the arrows lets the string down, on either side.
-    /// Without a draw that button asks the host once, which answers that the hand is busy.
+    /// Without a draw that button does nothing: it asks the host for nothing, so no notice shows.
     /// </summary>
     [Fact]
     public void ArrowHand_Button_LetsTheStringDown()
@@ -174,12 +176,54 @@ public sealed class HandButtonsTests
             hands.Hold(right: bowRight, held: false, aim: (900, 200), actor: archer, elapsed: 0, now: 600)
                     .ShouldBeNull();
             hands.Fighting(now: 600).ShouldBeFalse();
-            hands.Press(right: !bowRight, aim: (5, 6), actor: archer, now: 700)
-                    .ShouldBe(expected: ("attack", bowRight ? "left" : "right", (5, 6)));
+            hands.Press(right: !bowRight, aim: (5, 6), actor: archer, now: 700).ShouldBeNull();
+            hands.Fighting(now: 700).ShouldBeFalse();
             hands.Hold(right: !bowRight, held: true, aim: (5, 6), actor: archer, elapsed: 0, now: 1300)
                     .ShouldBeNull();
             hands.Fighting(now: 1300).ShouldBeFalse();
         }
+    }
+
+    /// <summary>
+    /// The hand with the arrows is a part of the bow: its button asks the host for nothing while the bow in the other
+    /// hand is not drawn, however often it is pressed, also beside a bow that is broken or drawn by nobody. Arrows
+    /// without a bow in the other hand, and every other thing that is no weapon, still ask the host, which answers
+    /// with the notice that the hand holds no weapon.
+    /// </summary>
+    [Fact]
+    public void ArrowHand_BesideABowThatIsNotDrawn_AsksForNothing()
+    {
+        foreach (bool bowRight in new[] { false, true })
+        {
+            var hands = new FoundationHandsInput();
+            EquipmentProjectionSubject archer = bowRight ? Subject(left: "IT-02", right: "IT-07")
+                    : Subject(left: "IT-07", right: "IT-02");
+            for (long press = 0; press < 3; press++)
+            {
+                hands.Press(right: !bowRight, aim: (5, 6), actor: archer, now: press * 100).ShouldBeNull();
+                hands.Hold(right: !bowRight, held: true, aim: (5, 6), actor: archer, elapsed: 0,
+                        now: press * 100 + 50).ShouldBeNull();
+            }
+
+            (hands.Fighting(now: 300), hands.Drawing).ShouldBe(expected: (false, false));
+            hands.Press(right: bowRight, aim: (100, 200), actor: archer, now: 400)
+                    .ShouldBe(expected: ("draw", null, (100, 200)));
+            hands.Press(right: !bowRight, aim: (5, 6), actor: archer, now: 500)
+                    .ShouldBe(expected: ("draw", null, null));
+            hands.Press(right: !bowRight, aim: (5, 6), actor: archer, now: 600).ShouldBeNull();
+        }
+
+        var beside = new FoundationHandsInput();
+        EquipmentProjectionSubject broken = Subject(left: "IT-07", right: "IT-02", leftBroken: true);
+        beside.Press(right: true, aim: (5, 6), actor: broken, now: 0).ShouldBeNull();
+        beside.Press(right: false, aim: (5, 6), actor: broken, now: 0).ShouldBe(expected: ("attack", "left", (5, 6)));
+        var alone = new FoundationHandsInput();
+        alone.Press(right: true, aim: (5, 6), actor: Subject(right: "IT-02"), now: 0)
+                .ShouldBe(expected: ("attack", "right", (5, 6)));
+        alone.Press(right: false, aim: (7, 8), actor: Subject(left: "IT-02", right: "IT-04"), now: 100)
+                .ShouldBe(expected: ("attack", "left", (7, 8)));
+        alone.Press(right: true, aim: (9, 9), actor: Subject(left: "IT-07", right: "IT-27"), now: 200)
+                .ShouldBe(expected: ("attack", "right", (9, 9)));
     }
 
     /// <summary>Losing the input ends both holds and lets the string down once.</summary>
@@ -198,13 +242,14 @@ public sealed class HandButtonsTests
     }
 
     private static EquipmentProjectionSubject Subject(string left = "Empty", string right = "Empty",
-            (double start, double end)? strike = null, string? hand = null, double? drawAt = null)
+            (double start, double end)? strike = null, string? hand = null, double? drawAt = null,
+            bool leftBroken = false)
     {
         return new EquipmentProjectionSubject(id: "survivor-01", body: "CH-01", at: (0, 0), facing: 1,
-                layers: [new EquipmentProjectionLayer(slot: "left", item: left, broken: false),
+                layers: [new EquipmentProjectionLayer(slot: "left", item: left, broken: leftBroken),
                     new EquipmentProjectionLayer(slot: "right", item: right, broken: false)], crowned: false,
                 hostile: false, movement: "idle", strikeAt: strike?.start, strikeUntil: strike?.end,
-                arrowReady: (left, right) is ("IT-07", "IT-02") or ("IT-02", "IT-07"))
+                arrowReady: !leftBroken && (left, right) is ("IT-07", "IT-02") or ("IT-02", "IT-07"))
         {
             StrikeHand = hand,
             DrawAt = drawAt,

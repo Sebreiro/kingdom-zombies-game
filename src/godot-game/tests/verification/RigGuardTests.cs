@@ -92,6 +92,35 @@ public sealed class RigGuardTests
         frames[^1].GuardRight.ShouldBe(expected: 1);
     }
 
+    /// <summary>
+    /// The stance of a fight lifts both hands. An actor with a shield takes it only while that shield is up, so a
+    /// shield that is down or broken never looks raised, and an actor without a shield stands on guard as before.
+    /// </summary>
+    [Theory]
+    [InlineData(Shield, true, false, 1)]
+    [InlineData(Shield, false, false, 0)]
+    [InlineData(Shield, true, true, 0)]
+    [InlineData("IT-04", false, false, 1)]
+    public void Stance_OfAFight_NeedsTheShieldUp(string held, bool up, bool broken, double stance)
+    {
+        List<RigFrame> frames = Play(motion: Motion(), from: 990, until: 1500, step: 1, actor: _ => Actor(
+                flinchAt: 1000, layers: [Layer(slot: "left", item: held, broken: broken)], shields: (up, false)));
+        frames[^1].IdleBlend.ShouldBe(expected: stance, tolerance: 0.1);
+        frames[^1].GuardLeft.ShouldBe(expected: held is Shield && up && !broken ? 1 : 0);
+    }
+
+    /// <summary>A shield that sinks takes the stance of the fight with it, without a jump.</summary>
+    [Fact]
+    public void Stance_OfAFight_EndsWhenTheShieldSinks()
+    {
+        List<RigFrame> frames = Play(motion: Motion(), from: 990, until: 2500, step: 10, actor: at => Actor(
+                flinchAt: 1000, layers: [Layer(slot: "left", item: Shield)], shields: (at < 1500, false)));
+        frames[50].IdleBlend.ShouldBeGreaterThan(expected: 0.9);
+        frames[^1].IdleBlend.ShouldBe(expected: 0);
+        frames.Zip(second: frames.Skip(count: 1)).ShouldAllBe(elementPredicate: pair =>
+                Math.Abs(value: pair.Second.IdleBlend - pair.First.IdleBlend) < 0.1);
+    }
+
     /// <summary>A subject that is moved for the picture keeps its raised shields.</summary>
     [Fact]
     public void Moved_KeepsTheShields()

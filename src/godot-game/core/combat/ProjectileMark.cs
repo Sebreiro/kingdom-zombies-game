@@ -20,8 +20,9 @@ internal sealed record ProjectileMark
     /// <summary>The most marks a run keeps; the oldest go first.</summary>
     internal const int Capacity = 24;
 
-    internal ProjectileMark(ProjectileContact contact)
+    internal ProjectileMark(ProjectileContact contact, bool stopped = false)
     {
+        Stopped = stopped;
         ArrowId = contact.Arrow.Id;
         Type = contact.Arrow.Type;
         TargetId = contact.TargetId;
@@ -38,6 +39,10 @@ internal sealed record ProjectileMark
 
     internal string TargetId { get; }
     internal ProjectileKind Kind { get; }
+
+    /// <summary>Gets whether the raised shield of the target stopped the projectile, so nobody was hit.</summary>
+    internal bool Stopped { get; }
+
     internal decimal At { get; }
     internal (decimal x, decimal y) Position { get; }
 

@@ -43,6 +43,16 @@ internal sealed class RigGuard
                 subject.RightShieldUp && Usable(held: subject.Right) && act?.HideRight is not true);
     }
 
+    /// <summary>
+    /// Gets whether an actor holds a shield that is not up. The stance of a fight lifts both hands, so such an actor
+    /// stands without it: a shield that is down or broken must never look raised.
+    /// </summary>
+    internal static bool Rests(EquipmentProjectionSubject subject)
+    {
+        return (subject.Left.Item is Shield && !(subject.LeftShieldUp && Usable(held: subject.Left)))
+                || (subject.Right.Item is Shield && !(subject.RightShieldUp && Usable(held: subject.Right)));
+    }
+
     private const string Shield = "IT-31";
 
     private static bool Usable(EquipmentProjectionLayer held)

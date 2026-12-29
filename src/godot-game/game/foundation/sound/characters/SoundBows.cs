@@ -139,6 +139,7 @@ internal sealed class SoundBows
         {
             "Terrain" => Terrain(target: impact.Target),
             "Portal" => "metal",
+            "Shield" => "wood",
             "Defense" => sheet.Scene.Terrain.Structure(id: impact.Target),
             _ => sheet.Scene.Frame.Actors.Any(predicate: actor => StringComparer.Ordinal.Equals(x: actor.Id,
                     y: impact.Target) && SoundWear.Armor(actor: actor, place: 1) is "plate") ? "metal" : "flesh",

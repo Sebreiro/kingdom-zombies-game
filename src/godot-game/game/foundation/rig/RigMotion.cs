@@ -174,8 +174,8 @@ internal sealed class RigMotion
     }
 
     /// <summary>
-    /// Gets whether the actor still holds its guard after a blow it gave or took. An archer keeps its bow instead, and
-    /// an actor out of breath drops the guard sooner.
+    /// Gets whether the actor still holds its guard after a blow it gave or took. An archer keeps its bow instead, an
+    /// actor out of breath drops the guard sooner, and an actor with a shield that is down stands without it.
     /// </summary>
     private bool Guards(EquipmentProjectionSubject subject, long elapsed, bool bow)
     {
@@ -190,7 +190,7 @@ internal sealed class RigMotion
 
         return _foughtAt is { } fought && elapsed >= fought && elapsed - fought
                 < (_fatigue.Spent ? SpentGuardMilliseconds : GuardMilliseconds)
-                && !FoundationEquipmentProjection.HasBow(subject: subject);
+                && !FoundationEquipmentProjection.HasBow(subject: subject) && !RigGuard.Rests(subject: subject);
     }
 
     /// <summary>Eases the standing pose between out of breath, at rest and on guard.</summary>

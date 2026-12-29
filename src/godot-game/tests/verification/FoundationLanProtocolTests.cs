@@ -219,7 +219,7 @@ public sealed class FoundationLanProtocolTests
             json.Replace(oldValue: "-8000", newValue: "NaN", comparisonType: StringComparison.Ordinal),
             json.Replace(oldValue: "-8000", newValue: Beyond(sign: 1), comparisonType: StringComparison.Ordinal),
             json.Replace(oldValue: "-8000", newValue: Beyond(sign: -1), comparisonType: StringComparison.Ordinal),
-            json.Replace(oldValue: "\"ProtocolVersion\":9", newValue: "\"ProtocolVersion\":8",
+            json.Replace(oldValue: "\"ProtocolVersion\":10", newValue: "\"ProtocolVersion\":9",
                     comparisonType: StringComparison.Ordinal),
             json.Replace(oldValue: "\"Kind\":\"state\"", newValue: "\"Kind\":\"state\",\"extra\":0",
                     comparisonType: StringComparison.Ordinal),

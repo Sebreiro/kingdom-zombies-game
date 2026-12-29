@@ -1,3 +1,4 @@
+using System;
 using KingdomZombies.Foundation.Inventory;
 
 namespace KingdomZombies.Foundation.World;
@@ -5,21 +6,31 @@ namespace KingdomZombies.Foundation.World;
 /// <summary>
 /// The buttons of both hands of the local survivor. Each hand answers its own button with what it holds, see
 /// <see cref="FoundationHandInput"/>. While one hand draws the bow, the button of the other hand, which holds the
-/// arrows, lets the string down without a shot.
+/// arrows, lets the string down without a shot. A raised shield stays up while the other hand strikes.
 /// </summary>
 internal sealed class FoundationHandsInput
 {
+    /// <summary>Makes the buttons. The check says which item is a shield; without one nothing is.</summary>
+    internal FoundationHandsInput(Func<string, bool>? shield = null)
+    {
+        _right = new FoundationHandInput(right: true, shield: shield);
+        _left = new FoundationHandInput(right: false, shield: shield);
+    }
+
     /// <summary>Gets whether a button draws the bow now, before the host shows it too.</summary>
     internal bool Drawing => _right.Drawing || _left.Drawing;
 
-    /// <summary>Gets whether a button fights now: it draws, or it strikes and goes on striking.</summary>
+    /// <summary>Gets whether a button fights now: it draws, it holds a shield up, or it strikes on.</summary>
     internal bool Fighting(long now)
     {
         return _right.Fighting(now: now) || _left.Fighting(now: now);
     }
 
-    /// <summary>Gets the request of a fresh press of the button of one hand; every press has one.</summary>
-    internal (string kind, string? hand, (decimal x, decimal y)? aim) Press(bool right, (decimal x, decimal y) aim,
+    /// <summary>
+    /// Gets the request of a fresh press of the button of one hand, or null for the arrows beside a bow that is not
+    /// drawn.
+    /// </summary>
+    internal (string kind, string? hand, (decimal x, decimal y)? aim)? Press(bool right, (decimal x, decimal y) aim,
             EquipmentProjectionSubject? actor, long now)
     {
         return (right ? _left : _right).LetDown() ?? (right ? _right : _left).Press(aim: aim, actor: actor, now: now);
@@ -42,15 +53,17 @@ internal sealed class FoundationHandsInput
     }
 
     /// <summary>
-    /// Ends both holds without a shot, when the world loses the input; gets the request that lets the string down, or
-    /// null when nothing is drawn.
+    /// Ends both holds without a shot, when the world loses the input; gets the request that lets the string down or
+    /// lowers the shields, or null when nothing is drawn and no shield is up. Two raised shields come down with one
+    /// request that names no hand.
     /// </summary>
     internal (string kind, string? hand, (decimal x, decimal y)? aim)? Cancel()
     {
         (string kind, string? hand, (decimal x, decimal y)? aim)? right = _right.Cancel();
-        return _left.Cancel() ?? right;
+        (string kind, string? hand, (decimal x, decimal y)? aim)? left = _left.Cancel();
+        return left is ("guard", _, _) && right is ("guard", _, _) ? ("guard", null, null) : left ?? right;
     }
 
-    private readonly FoundationHandInput _right = new(right: true);
-    private readonly FoundationHandInput _left = new(right: false);
+    private readonly FoundationHandInput _right;
+    private readonly FoundationHandInput _left;
 }

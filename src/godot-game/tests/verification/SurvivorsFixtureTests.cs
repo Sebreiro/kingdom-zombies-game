@@ -175,6 +175,29 @@ public sealed class SurvivorsFixtureTests
         session.Inventory.ShouldBeSameAs(expected: before);
     }
 
+    /// <summary>
+    /// The shield seed arms the survivor of the player with a shield and a club and puts the bowman on the free side.
+    /// One hostile holds a shield, which is up beside its enemies. The arrow of the bowman ends at that survivor.
+    /// </summary>
+    [Fact]
+    public void Fixture_ShieldMode_SeedsBothShieldsAndABowmanWithAFreePath()
+    {
+        FoundationSession session = Start(mode: "shield");
+        session.Step(elapsedMilliseconds: 1);
+        (string owner, string slot)[] hands = [(RunCombatFixture.Owner, "left-hand"),
+            (RunCombatFixture.Owner, "right-hand"), (RunCombatFixture.Second, "left-hand"),
+            (RunCombatFixture.First, "left-hand")];
+        hands.Select(selector: hand => session.Inventory.Equipped(survivorId: hand.owner, slot: hand.slot)
+                ?.DefinitionId).ShouldBe(expected: ["IT-31", "IT-04", "IT-31", "IT-04"]);
+        RunSurvivor bowman = SurvivorsMeleeTests.Survivor(session: session, id: RunCombatFixture.Bowman);
+        (bowman.PositionSubunits, bowman.Facing).ShouldBe(expected: (-10000, 1));
+        new[] { RunCombatFixture.Second, RunCombatFixture.First, RunCombatFixture.Owner }.Select(selector: id =>
+                Guards(session: session, id: id)).ShouldBe(expected: [true, false, false]);
+        Trigger(session: session, id: RunCombatFixture.Bowman, sequence: 1).status.ShouldBe(expected: "Accepted");
+        session.Step(elapsedMilliseconds: 200);
+        SurvivorsMeleeTests.Survivor(session: session).Health.ShouldBeLessThan(expected: 100);
+    }
+
     private static FoundationSession Start(string mode, string id = "combat")
     {
         return RunCombatFixture.Create(mode: mode, sessionId: id, playerId: "host", actorId: "actor",
@@ -187,6 +210,14 @@ public sealed class SurvivorsFixtureTests
         return session.DispatchRunAction(identity: (session.Snapshot.SessionId, "local", "host"),
                 key: (RunCombatFixture.Owner, 1, sequence), kind: "fixture-attack",
                 request: JsonSerializer.SerializeToElement(value: new { Target = id }));
+    }
+
+    /// <summary>Gets whether the public row of a character says that the shield of its left hand is up.</summary>
+    private static bool Guards(FoundationSession session, string id)
+    {
+        return session.ReadRunPublic().ShouldNotBeNull().world.GetProperty(propertyName: "Actors").EnumerateArray()
+                .Single(predicate: row => StringComparer.Ordinal.Equals(x: row.GetProperty(propertyName: "Id")
+                        .GetString(), y: id)).GetProperty(propertyName: "LeftShieldUp").GetBoolean();
     }
 
     private static bool Wall(FoundationSession session)

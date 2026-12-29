@@ -112,8 +112,9 @@ internal sealed class SessionRevisions
                     now: current.ElapsedMilliseconds);
             var settledCamp = RunCamp.Reconcile(camp: frame.Candidate.Camp, population: settled,
                     inventory: items, world: settledWorld);
-            settled = CampShelter.Settle(population: settled, camp: settledCamp, inventory: items,
-                    world: settledWorld, definitions: current.Definitions);
+            settled = RunShields.Settle(population: CampShelter.Settle(population: settled, camp: settledCamp,
+                    inventory: items, world: settledWorld, definitions: current.Definitions), inventory: items,
+                    rules: current.Definitions.Combat);
 
             var snapshot = new FoundationSnapshot(sessionId: current.Snapshot.SessionId,
                     revision: checked(current.Snapshot.Revision + 1), participants: assigned.Participants);
@@ -209,8 +210,9 @@ internal sealed class SessionRevisions
         population = RunPosture.Settle(population: assigned.Population, inventory: tick.Inventory, now: elapsed);
         var camp = RunCamp.Reconcile(camp: tick.Camp, population: population, inventory: tick.Inventory,
                 world: world);
-        population = CampShelter.Settle(population: population, camp: camp, inventory: tick.Inventory,
-                world: world, definitions: current.Definitions);
+        population = RunShields.Settle(population: CampShelter.Settle(population: population, camp: camp,
+                inventory: tick.Inventory, world: world, definitions: current.Definitions),
+                inventory: tick.Inventory, rules: current.Definitions.Combat);
         return new RunPublication(snapshot: snapshot, world: world, elapsedMilliseconds: elapsed,
                 definitions: current.Definitions, population: population, inventory: tick.Inventory,
                 combat: tick.Combat, loot: loot, succession: assigned.State, camp: camp, campaign: released);

@@ -176,7 +176,8 @@ public sealed class WorldInputPolicyTests
     {
         var attack = new FoundationHandInput(right: false);
         EquipmentProjectionSubject recovering = Subject(left: "IT-07", strike: (1000, 2200));
-        attack.Press(aim: (100, 200), actor: recovering, now: 0).kind.ShouldBe(expected: "draw");
+        attack.Press(aim: (100, 200), actor: recovering, now: 0).ShouldNotBeNull().kind
+                .ShouldBe(expected: "draw");
         attack.Hold(held: false, aim: (100, 200), actor: recovering, elapsed: 2199, now: 500).ShouldBeNull();
         attack.Hold(held: false, aim: (500, 200), actor: recovering, elapsed: 2199, now: 501)
                 .ShouldBe(expected: ("draw", null, (500, 200)));

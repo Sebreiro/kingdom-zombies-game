@@ -128,6 +128,8 @@ internal static class ViewProjections
         InventoryItem? right = AtHand(items: worn, hand: "right-hand");
         bool striking = actor.StrikeAt.HasValue && actor.AttackAvailableAt > root.ElapsedMilliseconds;
         CombatAim? aim = actor.Draw?.Aim ?? (striking ? actor.StrikeAim : null);
+        (bool left, bool right) shields = RunShields.Raised(population: root.Population,
+                rules: root.Definitions.Combat, survivor: actor, left: left, right: right);
         return JsonSerializer.SerializeToElement(value: new
         {
             actor.Id,
@@ -156,6 +158,8 @@ internal static class ViewProjections
             actor.FlinchAt,
             ArrowReady = left is { DefinitionId: "IT-07" } && right is { DefinitionId: "IT-02" }
                     || right is { DefinitionId: "IT-07" } && left is { DefinitionId: "IT-02" },
+            LeftShieldUp = shields.left,
+            RightShieldUp = shields.right,
             Equipment = VisibleEquipment(items: worn),
         });
     }

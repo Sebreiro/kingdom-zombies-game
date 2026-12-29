@@ -17,6 +17,12 @@ internal sealed record HostileEntry
     internal required string Movement { get; init; }
     internal required bool ArrowReady { get; init; }
 
+    /// <summary>Gets whether a living zombie holds the shield of its left hand up.</summary>
+    internal bool LeftShieldUp { get; init; }
+
+    /// <summary>Gets whether a living zombie holds the shield of its right hand up.</summary>
+    internal bool RightShieldUp { get; init; }
+
     /// <summary>Gets the worn and held items from the head to the right hand.</summary>
     internal required ImmutableArray<EquipmentProjectionLayer> Layers { get; init; }
 

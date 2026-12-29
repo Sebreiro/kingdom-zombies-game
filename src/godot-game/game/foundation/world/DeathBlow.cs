@@ -54,7 +54,7 @@ internal static class DeathBlow
             double died, double chance)
     {
         EquipmentProjectionImpact? shot = frame.Impacts.LastOrDefault(predicate: impact => body.Survivor is not null
-                && StringComparer.Ordinal.Equals(x: impact.Target, y: body.Survivor)
+                && impact.Kind is not "Shield" && StringComparer.Ordinal.Equals(x: impact.Target, y: body.Survivor)
                 && Math.Abs(value: impact.Time - died) <= ShotMilliseconds);
         if (shot is not null && shot.Velocity.x != 0)
         {

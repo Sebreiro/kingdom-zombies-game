@@ -19,7 +19,8 @@ namespace KingdomZombies.Core.Combat;
 /// in <see cref="CampCombatFixture"/>. Fixture hostiles act only on a local DEBUG trigger, through production combat
 /// rules, so their results count for rule acceptance, while zombie behavior belongs to Phase 8. fixture-attack names
 /// the Phase 6 hostiles in every fixture mode and the camp stand-ins only in camp modes, where the ranged stand-in may
-/// aim at a named survivor.
+/// aim at a named survivor. The shield mode gives the survivor of the player a shield in the left hand and a club in
+/// the right, puts the bowman close on free ground and gives the second melee stand-in a shield.
 /// </summary>
 internal static class RunCombatFixture
 {
@@ -49,7 +50,7 @@ internal static class RunCombatFixture
                     definitions: definitions);
         }
 
-        if (mode is not ("field" or "bow" or "life" or "far" or "wire"))
+        if (mode is not ("field" or "bow" or "life" or "far" or "wire" or "shield"))
         {
             throw new InvalidDataException(message: "FIXTURE_MODE");
         }
@@ -59,10 +60,10 @@ internal static class RunCombatFixture
                 fixtureMode: mode);
         Require(applied: session.TryAddHostile(id: First, position: -7110, facing: -1,
                 health: definitions.MaximumHealth));
-        Require(applied: session.TryAddHostile(id: Second, position: -7110, facing: -1,
-                health: definitions.MaximumHealth));
-        Require(applied: session.TryAddHostile(id: Bowman, position: 4500, facing: -1,
-                health: definitions.MaximumHealth));
+        Require(applied: session.TryAddHostile(id: Second, position: mode is "shield" ? ShieldBearer : -7110,
+                facing: -1, health: definitions.MaximumHealth));
+        Require(applied: session.TryAddHostile(id: Bowman, position: mode is "shield" ? NearBowman : 4500,
+                facing: mode is "shield" ? 1 : -1, health: definitions.MaximumHealth));
         Require(applied: session.TryEditInventory(edit: (inventory, _, _) => Kit(inventory: inventory,
                 definitions: definitions, mode: mode)));
         if (mode is "life" or "far")
@@ -136,6 +137,18 @@ internal static class RunCombatFixture
 
     private const int WireExtraLooseItems = 4096;
 
+    /// <summary>
+    /// The place of the bowman in the shield mode: 2 u to the left of the survivor of the player, on the side without
+    /// the other stand-ins, the raised terrain and the walls, so its arrow flies over free ground.
+    /// </summary>
+    private const int NearBowman = -10000;
+
+    /// <summary>
+    /// The place of the second melee stand-in in the shield mode, where it holds a shield: apart from the first one,
+    /// 1.4 u from the survivor of the player, who is its enemy within the range of the shield.
+    /// </summary>
+    private const int ShieldBearer = -6600;
+
     private static RunWorld World(WorldRanges ranges, bool wire)
     {
         var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default, ranges: ranges,
@@ -174,16 +187,24 @@ internal static class RunCombatFixture
     {
         bool bow = mode is "bow";
         Equip(inventory: ref inventory, definitions: definitions, owner: Owner, slot: "left-hand",
-                id: bow ? "IT-07" : "IT-03", condition: mode is "field" ? 1 : null);
-        if (bow)
+                id: mode switch { "bow" => "IT-07", "shield" => "IT-31", _ => "IT-03" },
+                condition: mode is "field" ? 1 : null);
+        if (mode is "bow" or "shield")
         {
-            Equip(inventory: ref inventory, definitions: definitions, owner: Owner, slot: "right-hand", id: "IT-02");
+            Equip(inventory: ref inventory, definitions: definitions, owner: Owner, slot: "right-hand",
+                    id: bow ? "IT-02" : "IT-04");
         }
 
         long bag = Equip(inventory: ref inventory, definitions: definitions, owner: Owner, slot: "backpack",
                 id: "IT-23");
         _ = Equip(inventory: ref inventory, definitions: definitions, owner: Owner, slot: "body-armor", id: "IT-19");
         _ = Equip(inventory: ref inventory, definitions: definitions, owner: First, slot: "left-hand", id: "IT-04");
+        if (mode is "shield")
+        {
+            _ = Equip(inventory: ref inventory, definitions: definitions, owner: Second, slot: "left-hand",
+                    id: "IT-31");
+        }
+
         _ = Equip(inventory: ref inventory, definitions: definitions, owner: Bowman, slot: "left-hand", id: "IT-07");
         _ = Equip(inventory: ref inventory, definitions: definitions, owner: Bowman, slot: "right-hand", id: "IT-02",
                 quantity: 3);

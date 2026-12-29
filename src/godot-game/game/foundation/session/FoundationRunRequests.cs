@@ -46,8 +46,9 @@ internal sealed class FoundationRunRequests
     internal (long sequence, string kind, string status, bool replayed)? CampActionFeedback { get; set; }
 
     /// <summary>
-    /// Gets or sets the notice of the last refused attack or food use. The hand is "left" or "right" when the host
-    /// refused the attack of that hand; it is null for an attack of the whole body, a draw of the bow and food.
+    /// Gets or sets the notice of the last refused attack, raised shield or food use. The hand is "left" or "right"
+    /// when the host refused the attack or the shield of that hand; it is null for an attack of the whole body, a draw
+    /// of the bow and food.
     /// </summary>
     internal (long epoch, long at, string kind, string text, string? hand)? ActionHudFeedback { get; set; }
     internal (long epoch, long at, string kind, string text)? VitalsHudFeedback { get; set; }
@@ -112,7 +113,7 @@ internal sealed class FoundationRunRequests
         }
 
         long sequence = checked(++_sequence);
-        if (kind is "attack")
+        if (kind is "attack" or "guard")
         {
             RememberHand(sequence: sequence, request: request);
         }
@@ -302,7 +303,7 @@ internal sealed class FoundationRunRequests
 
     /// <summary>
     /// Keeps the notice of a refused request for the HUD. The number of the request finds the hand of a refused
-    /// attack, which the answer of the host does not repeat.
+    /// attack or shield, which the answer of the host does not repeat.
     /// </summary>
     internal void RememberHudFeedback(long epoch, string kind, string status, bool replayed, long sequence)
     {
@@ -320,7 +321,7 @@ internal sealed class FoundationRunRequests
             }
             else
             {
-                ActionHudFeedback = (epoch, Link.Now(), purpose, text, kind is "attack"
+                ActionHudFeedback = (epoch, Link.Now(), purpose, text, kind is "attack" or "guard"
                         ? _hands.FirstOrDefault(predicate: asked => asked.sequence == sequence).hand : null);
             }
         }
@@ -336,7 +337,9 @@ internal sealed class FoundationRunRequests
     private readonly FoundationCoordinator _owner;
     private long _sequence;
 
-    /// <summary>The hands of the last attacks that named one, by the number of the request, oldest first.</summary>
+    /// <summary>
+    /// The hands of the last attacks and shields that named one, by the number of the request, oldest first.
+    /// </summary>
     private ImmutableArray<(long sequence, string hand)> _hands = [];
     private long? _localOwnGrid;
     private long? _localExternalGrid;
@@ -358,8 +361,8 @@ internal sealed class FoundationRunRequests
     private FoundationRunAccess Access => _owner.Access;
 
     /// <summary>
-    /// Notes the hand that an attack names. A number that was used before belongs to an earlier connection; the
-    /// attacks from it on are forgotten.
+    /// Notes the hand that an attack or a shield request names. A number that was used before belongs to an earlier
+    /// connection; the requests from it on are forgotten.
     /// </summary>
     private void RememberHand(long sequence, JsonElement request)
     {

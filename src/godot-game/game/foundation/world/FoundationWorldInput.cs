@@ -20,8 +20,9 @@ internal sealed class FoundationWorldInput : IDisposable
 
     internal FoundationWorldInput(Control root, MainThreadGateway gateway, FoundationInput input,
             Func<FoundationCoordinator?> coordinator, Func<IInputWorkspace?> workspace,
-            Func<(bool control, bool map, bool card)> view)
+            Func<(bool control, bool map, bool card)> view, Func<string, bool>? shield = null)
     {
+        _hands = new FoundationHandsInput(shield: shield);
         _root = root;
         _gateway = gateway;
         _input = input;
@@ -37,7 +38,8 @@ internal sealed class FoundationWorldInput : IDisposable
     internal LocalDraw? Draw { get; private set; }
 
     /// <summary>
-    /// Gets how many steps, jumps, strikes and draws the player asked for. Each of them ends an opening of the bag.
+    /// Gets how many steps, jumps, strikes, draws and raised shields the player asked for. Each of them ends an
+    /// opening of the bag.
     /// </summary>
     internal long Deeds { get; private set; }
 
@@ -139,8 +141,8 @@ internal sealed class FoundationWorldInput : IDisposable
     }
 
     /// <summary>
-    /// Lets go of everything the player holds, as an opening window does: the survivor stops and lets its bow down. A
-    /// key that is still down works again after a new press. Returns the deeds so far.
+    /// Lets go of everything the player holds, as an opening window does: the survivor stops, lets its bow down and
+    /// lowers its shield. A key that is still down works again after a new press. Returns the deeds so far.
     /// </summary>
     internal long Halt()
     {
@@ -153,7 +155,7 @@ internal sealed class FoundationWorldInput : IDisposable
 
     /// <summary>
     /// Sends what the held keys, the buttons of the two hands and the pointer ask for now, each only when it changed.
-    /// Without the world input the survivor stops and lets its bow down.
+    /// Without the world input the survivor stops, lets its bow down and lowers its shield.
     /// </summary>
     internal void Move()
     {
@@ -264,7 +266,7 @@ internal sealed class FoundationWorldInput : IDisposable
     /// </summary>
     private readonly Func<(bool control, bool map, bool card)> _view;
     private readonly FoundationMotionInput _motion = new();
-    private readonly FoundationHandsInput _hands = new();
+    private readonly FoundationHandsInput _hands;
     private readonly FoundationNearbyInput _nearby;
     private Control? _surface;
     private Node2D? _world;
@@ -282,7 +284,10 @@ internal sealed class FoundationWorldInput : IDisposable
         Draw = null;
     }
 
-    /// <summary>Sends a request of a hand to the host: a draw of the bow, or the attack of that hand.</summary>
+    /// <summary>
+    /// Sends a request of a hand to the host: a draw of the bow, a shield that goes up with an aim and comes down
+    /// without one, or the attack of that hand.
+    /// </summary>
     private void Send((string kind, string? hand, (decimal x, decimal y)? aim)? request)
     {
         Deeds += request?.aim is null ? 0 : 1;
@@ -294,6 +299,11 @@ internal sealed class FoundationWorldInput : IDisposable
         if (request is ("draw", _, var drawn))
         {
             _ = _coordinator()?.SubmitDraw(aim: drawn);
+        }
+        else if (request is ("guard", var side, var raised))
+        {
+            _ = _coordinator()?.SubmitRunAction(kind: "guard", request:
+                    JsonSerializer.SerializeToElement(value: new { Hand = side, Raised = raised.HasValue }));
         }
         else if (request is (_, var hand, { } point))
         {
