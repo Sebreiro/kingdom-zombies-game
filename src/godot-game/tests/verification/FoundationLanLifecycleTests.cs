@@ -214,6 +214,42 @@ public sealed class FoundationLanLifecycleTests
         subject.Arrived.ShouldBe(expected: [ExitTarget.Menu, ExitTarget.Quit]);
     }
 
+    /// <summary>
+    /// The limits of the session file replace the delivered ones on both sides. A silent side is lost at 3 s, and an
+    /// attempt to join ends at 5 s, also in the memory of the host about refused attempts.
+    /// </summary>
+    [Fact]
+    public void Limits_ShorterThanDelivered_EndAtTheirMoment()
+    {
+        foreach (long now in new long[] { 2999, 3000 })
+        {
+            (FoundationCoordinator guest, _, FoundationScenarioClock guestClock, _) = ReadyGuest();
+            (guest.Lifetime.LossMilliseconds, guest.Lifetime.JoinMilliseconds) = (3000, 5000);
+            guestClock.Now = now;
+            guest.Update(elapsedMilliseconds: 0);
+            (guest.Finished, guest.End.Reason).ShouldBe(expected: now >= 3000 ? (true, SessionReason.HostLost)
+                    : (false, SessionReason.None));
+            (FoundationCoordinator host, FoundationHarnessConnection port, FoundationEnvelope baseline,
+                    FoundationScenarioClock clock) = Pending();
+            (host.Lifetime.LossMilliseconds, host.Lifetime.JoinMilliseconds) = (3000, 5000);
+            port.Enqueue(sender: 2, envelope: Reply(kind: "ack", baseline: baseline));
+            host.Update(elapsedMilliseconds: 0);
+            clock.Now = now;
+            host.Update(elapsedMilliseconds: 0);
+            host.Snapshot?.Participants.Length.ShouldBe(expected: now >= 3000 ? 1 : 2);
+        }
+
+        foreach (long now in new long[] { 4999, 5000 })
+        {
+            (FoundationCoordinator host, _, _, FoundationScenarioClock clock) = Pending();
+            host.Lifetime.JoinMilliseconds = 5000;
+            clock.Now = now;
+            host.Update(elapsedMilliseconds: 0);
+            host.Snapshot?.Participants.Length.ShouldBe(expected: now >= 5000 ? 1 : 2);
+            host.Admission.Admissions[key: 2].Expired.ShouldBe(expected: now >= 5000);
+        }
+    }
+
     /// <summary>Lets the host and its guest play for some frames of 100 ms.</summary>
     private static void Play(RunExitRoom subject, FoundationCoordinator guest, int frames)
     {

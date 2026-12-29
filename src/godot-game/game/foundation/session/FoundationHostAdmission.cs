@@ -104,7 +104,7 @@ internal sealed class FoundationHostAdmission
             {
                 _admissions.Remove(key: sender);
             }
-            else if (now - history.StartedAt >= 30000)
+            else if (now - history.StartedAt >= Lifetime.JoinMilliseconds)
             {
                 history.Outcomes.Clear();
                 history.Expired = true;
@@ -227,7 +227,7 @@ internal sealed class FoundationHostAdmission
             _admissions[key: sender] = history;
         }
 
-        if (Link.Now() - history.StartedAt >= 30000)
+        if (Link.Now() - history.StartedAt >= Lifetime.JoinMilliseconds)
         {
             history.Outcomes.Clear();
             history.Expired = true;

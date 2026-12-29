@@ -23,6 +23,12 @@ internal sealed class FoundationConnectionLifetime
     internal long StartedAt { get => _startedAt; set => _startedAt = value; }
     internal long LastResponse { get => _lastResponse; set => _lastResponse = value; }
 
+    /// <summary>Gets or sets how long the other side may be silent before it counts as lost.</summary>
+    internal long LossMilliseconds { get; set; } = 10000;
+
+    /// <summary>Gets or sets how long an attempt to join may take.</summary>
+    internal long JoinMilliseconds { get; set; } = 30000;
+
     internal void Expire()
     {
         long now = Link.Now();
@@ -45,8 +51,8 @@ internal sealed class FoundationConnectionLifetime
                 {
                     RemovePeer(sender: sender, peer: peer, reason: "connection-replaced");
                 }
-                else if (peer.Ready ? now - peer.LastResponse >= ResponseTimeoutMilliseconds
-                        : now - peer.StartedAt >= JoinTimeoutMilliseconds)
+                else if (peer.Ready ? now - peer.LastResponse >= LossMilliseconds
+                        : now - peer.StartedAt >= JoinMilliseconds)
                 {
                     RemovePeer(sender: sender, peer: peer, reason: "response-timeout");
                 }
@@ -56,8 +62,8 @@ internal sealed class FoundationConnectionLifetime
                 }
             }
         }
-        else if (Active && (Ready ? now - _lastResponse >= ResponseTimeoutMilliseconds
-                : now - _startedAt >= JoinTimeoutMilliseconds))
+        else if (Active && (Ready ? now - _lastResponse >= LossMilliseconds
+                : now - _startedAt >= JoinMilliseconds))
         {
             Fail(refusal: new SessionRefusal(reason: Ready ? SessionReason.HostLost : SessionReason.Timeout));
         }
@@ -183,9 +189,6 @@ internal sealed class FoundationConnectionLifetime
             FinishClose();
         }
     }
-
-    private const long JoinTimeoutMilliseconds = 30000;
-    private const long ResponseTimeoutMilliseconds = 10000;
 
     /// <summary>How long a leaving guest keeps its connection, so that its farewell goes out.</summary>
     private const long DepartureMilliseconds = 250;

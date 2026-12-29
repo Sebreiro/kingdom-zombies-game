@@ -16,8 +16,6 @@ namespace KingdomZombies.Foundation.Network;
 /// <summary>Maps bounded JSON to explicit detached constructors before any authority mutation.</summary>
 internal static class FoundationProtocol
 {
-    internal const string Content =
-            "foundation.fixture.v1|foundation.ground.v1|foundation.building.v1|foundation.player.v1";
     internal const int MaximumBytes = 32768;
     internal const int Version = 9;
     internal const int NativeHeaderBytes = 8;
@@ -248,6 +246,8 @@ internal static class FoundationProtocol
     /// <summary>The longest ID of an item definition on the wire.</summary>
     private const int MostKindLetters = 32;
 
+    private const string Content =
+            "foundation.fixture.v1|foundation.ground.v1|foundation.building.v1|foundation.player.v1";
     private static readonly string[] _contentFields = ["FixtureId", "GroundId", "BuildingId", "PlayerContentId"];
     private static readonly string[] _publicCollections =
     [

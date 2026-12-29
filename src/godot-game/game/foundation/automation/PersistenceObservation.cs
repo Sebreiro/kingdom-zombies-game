@@ -9,7 +9,8 @@ namespace KingdomZombies.Foundation.Automation;
 
 /// <summary>
 /// The run and its saves that frames.ndjson records as persistence: the screen that shows, the ID and the name of the
-/// run of this player, and what happens to its saves. It never has a path, an address or the name of a file.
+/// run of this player, and what happens to its saves. It never has a path or the name of a file, and an address only in
+/// the list of the other sessions.
 /// </summary>
 internal sealed record PersistenceObservation
 {
@@ -48,6 +49,10 @@ internal sealed record PersistenceObservation
     /// <summary>Gets why the last session or the last attempt to join one ended.</summary>
     [JsonInclude]
     internal required EndObservation End { get; init; }
+
+    /// <summary>Gets the sessions of the LAN list in their order.</summary>
+    [JsonInclude]
+    internal required ImmutableArray<SessionObservation> Sessions { get; init; }
 
     /// <summary>
     /// Gets the notices that stand on the screen. They are drawn after the rest of the frame, so they are read only

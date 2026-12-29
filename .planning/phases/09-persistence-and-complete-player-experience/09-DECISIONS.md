@@ -477,3 +477,30 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** keep the usual sentence for a lost host; show the day for both
 - **Chosen:** the day for both, as the table of the plan, the outline and the UI page say. After a defeat the run is over in both cases, so the day is what the guest wants to know. `OutcomeCardTests` checks both reasons now, and every other reason keeps its usual text.
 - **Follow-up:** none
+
+## U-56: A lost run with four players says that the camp has fallen
+
+- **Step:** execute 09-12, task 3
+- **Kind:** design
+- **Question or problem:** the plan lists the states of a row as protocol, release, content, full, ended, open. A lost run with four of four players is both full and lost.
+- **Options:** count first, so the row says "Full"; the word of the host first, so the row says "The camp has fallen"
+- **Chosen:** the word of the host first. The host already sends "Unavailable" and never "Full" for a lost run, because nobody gets a place there later. "Full" would let a player wait for nothing. The count decides only for a session that calls itself available, for example 2 of 2.
+- **Follow-up:** none
+
+## U-57: The row names the host without the word "Host:"
+
+- **Step:** execute 09-12, task 3
+- **Kind:** design
+- **Question or problem:** the UI page shows "Host: name · 192.168.1.20" in a row. The catalog has no text for it, and the plan allows no new text in code. A new row in the catalog changes both catalogs, the packed text data, its checksums and the approved copy table.
+- **Options:** add a key now; write the word in code; show "name · address" until 09-18 adds the other texts of the browser
+- **Chosen:** show "name · address". Every fact is there. A session with another port than the usual one shows the port too.
+- **Follow-up:** 09-18 adds `lan.host` "Host: {name} · {address}" together with the other `lan.` keys and uses it in `FoundationCopy.Host`
+
+## U-58: A hosted run needs a good session file of this computer
+
+- **Step:** execute 09-12, task 3
+- **Kind:** design
+- **Question or problem:** the limits for a silent guest come from the present session file, also for a saved run, which brings its own rules. What happens when that file is broken?
+- **Options:** use the delivered limits; use the limits of the save; refuse the hosted start and name file and field
+- **Chosen:** refuse the hosted start. The specification forbids a silent replacement of a value. The save stays as it is, and the same run can start alone, because a run without a network does not read this file.
+- **Follow-up:** none

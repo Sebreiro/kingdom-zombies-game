@@ -2,7 +2,9 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
@@ -86,11 +88,209 @@ public sealed class FoundationLanServicesTests
         FoundationServiceSubstitutionProof.Run();
     }
 
+    /// <summary>
+    /// The list says how many play of how many, and which session has a place. A lost run with four players is lost and
+    /// not full. The first difference of the games comes before both.
+    /// </summary>
+    [Fact]
+    public void Phase09_E027_PlayersOfFour_ShowTheirState()
+    {
+        State(row: Row(occupied: 3)).ShouldBe(expected: ("3/4 players · In progress", "Can join"));
+        State(row: Row(occupied: 4)).ShouldBe(expected: ("4/4 players · In progress", "Full"));
+        State(row: Row(occupied: 3, availability: "Full")).state.ShouldBe(expected: "Full");
+        State(row: Row(occupied: 2, limit: 2)).ShouldBe(expected: ("2/2 players · In progress", "Full"));
+        State(row: Row(occupied: 4, availability: "Unavailable")).state.ShouldBe(expected: "The camp has fallen");
+        State(row: Row(occupied: 4, content: "other")).state.ShouldBe(expected: "Incompatible: other game content");
+        State(row: Row(occupied: 4, content: "other", release: "1.4.0")).state.ShouldBe(
+                expected: "Incompatible: host has release 1.4.0");
+        State(row: Row(occupied: 4, content: "other", release: "1.4.0", protocol: 12)).state.ShouldBe(
+                expected: "Incompatible: host has network version 12");
+        FoundationBrowser.Refusal(row: Row(occupied: 1, protocol: 12, release: "1.4.0"), own: PeerVersion.Unknown)
+                .ShouldBe(expected: new SessionRefusal(reason: SessionReason.Protocol, hostProtocol: 12,
+                        hostRelease: "1.4.0"));
+        FoundationBrowser.Refusal(row: Row(occupied: 1, protocol: 12), own: null).ShouldBe(
+                expected: SessionRefusal.None);
+    }
+
+    /// <summary>Two sessions with one name stay two rows, and the address of the host tells them apart.</summary>
+    [Fact]
+    public void Phase09_E028_EqualNames_StayTwoRows()
+    {
+        FoundationBrowser browser = Listed(rows: [Row(id: "b", address: "192.168.1.3"),
+            Row(id: "a", address: "192.168.1.2")]);
+        browser.Rows.Select(selector: row => row.SessionName).ShouldBe(expected: ["Equal", "Equal"]);
+        browser.Rows.Select(selector: row => FoundationCopy.Host(row: row)).ShouldBe(
+                expected: ["Equal · 192.168.1.2", "Equal · 192.168.1.3"]);
+    }
+
+    /// <summary>
+    /// Without a session the list says so. An empty and a wrong address have their own texts, and an address works also
+    /// while no session is found.
+    /// </summary>
+    [Fact]
+    public void Phase09_E029_NoSessionOrAddress_SaysSo()
+    {
+        FoundationBrowser browser = Listed(rows: []);
+        browser.Selected.ShouldBeNull();
+        browser.Feedback.ShouldStartWith(expected: "No LAN sessions found");
+        CampClockTests.Copy().Text(id: "lan.address.empty").ShouldBe(expected: "Enter a host address first.");
+        CampClockTests.Copy().Text(id: "lan.address.invalid").ShouldBe(
+                expected: "This is not a valid address. Example: 192.168.1.20");
+        FoundationEndpoint.TryParse(value: "", address: out _, port: out _).ShouldBeFalse();
+        FoundationEndpoint.TryParse(value: "192.168.1.20", address: out _, port: out _).ShouldBeTrue();
+    }
+
+    /// <summary>A name of 40 letters of any language goes through the network into the list without a change.</summary>
+    [Fact]
+    public void Phase09_E030_FortyCharacters_StayWhole()
+    {
+        foreach (string letter in new[] { "\u751f", "\u0416", "\U0001F600" })
+        {
+            string name = string.Concat(values: Enumerable.Repeat(element: letter, count: 40));
+            SessionAdvertisement sent = Row(name: FoundationDisplay.Label(value: name));
+            SessionAdvertisement got = DiscoveryCodec.Decode(bytes: DiscoveryCodec.Encode(advertisement: sent),
+                    address: "192.168.1.2") ?? throw new InvalidOperationException(message: "ROW");
+            Listed(rows: [got]).Rows.Single().SessionName.ShouldBe(expected: name);
+        }
+    }
+
+    /// <summary>The list keeps its order for every order of the network: by name, then by session ID.</summary>
+    [Fact]
+    public void Phase09_E031_EveryRefresh_KeepsTheOrder()
+    {
+        SessionAdvertisement[] rows = [Row(id: "3", name: "B"), Row(id: "2", name: "A"), Row(id: "1", name: "B"),
+            Row(id: "4", name: "a")];
+        for (int turn = 0; turn < rows.Length; turn++)
+        {
+            FoundationBrowser browser = Listed(rows: [.. rows.Skip(count: turn), .. rows.Take(count: turn)]);
+            browser.Rows.Select(selector: row => row.SessionId).ShouldBe(expected: ["2", "1", "3", "4"]);
+            browser.Refresh();
+            browser.Rows.Select(selector: row => row.SessionId).ShouldBe(expected: ["2", "1", "3", "4"]);
+        }
+    }
+
+    /// <summary>
+    /// The list has a text while it is empty. The address field stands above this text, so it names no direction.
+    /// </summary>
+    [Fact]
+    public void Phase09_E049_EmptyList_HasAText()
+    {
+        Listed(rows: []).Feedback.ShouldBe(
+                expected: "No LAN sessions found\nRefresh to search again, or enter a host address.");
+        new FoundationBrowser().Feedback.ShouldNotBeEmpty();
+    }
+
+    /// <summary>
+    /// A host of an older game does not tell its release and its limit. It stays in the list and cannot be joined. A
+    /// field with a wrong form is no session, and nothing breaks.
+    /// </summary>
+    [Fact]
+    public void Advert_OldAndWrongForms_AreReadOrDropped()
+    {
+        string good = System.Text.Encoding.UTF8.GetString(bytes: DiscoveryCodec.Encode(advertisement: Row(limit: 2)));
+        SessionAdvertisement? Read(string from, string to)
+        {
+            good.ShouldContain(expected: from);
+            return DiscoveryCodec.Decode(bytes: System.Text.Encoding.UTF8.GetBytes(s: good.Replace(oldValue: from,
+                    newValue: to, comparisonType: StringComparison.Ordinal)), address: "192.168.1.2");
+        }
+
+        (Read(from: ",\"limit\":2", to: "")?.Limit, Read(from: ":2}", to: ":3}")?.Limit).ShouldBe(expected: (4, 3));
+        SessionAdvertisement old = Read(from: ",\"release\":\"0\"", to: "")
+                ?? throw new InvalidOperationException(message: "OLD_HOST");
+        old.Release.ShouldBeEmpty();
+        State(row: old).state.ShouldBe(expected: "Incompatible: host has release ?");
+        string content = PeerVersion.Unknown.Content;
+        (string from, string to)[] wrong =
+        [
+            ("\"limit\":2", "\"limit\":0"), ("\"limit\":2", "\"limit\":5"), ("\"limit\":2", "\"limit\":\"2\""),
+            ("\"limit\":2", "\"limit\":2.5"), ("\"release\":\"0\"", "\"release\":7"),
+            ("\"release\":\"0\"", "\"release\":\"" + content[..33] + "\""),
+            ("\"release\":\"0\"", "\"release\":\"a\\nb\""), (content, content + "0"),
+        ];
+        foreach ((string from, string to) in wrong)
+        {
+            Read(from: from, to: to).ShouldBeNull(customMessage: to);
+        }
+    }
+
+    /// <summary>
+    /// The session file of this computer says how long it waits. The text of an attempt that took too long names the
+    /// same number.
+    /// </summary>
+    [Fact]
+    public void Create_SessionFile_SetsBothLimits()
+    {
+        foreach ((int loss, int join) in new[] { (10, 30), (3, 5) })
+        {
+            long now = 0;
+            var port = new FoundationHarnessConnection();
+            using var discovery = new LanDiscoveryService();
+            var services = new FoundationServices(identity: new FoundationIdentityReplacement(profile:
+                    new PlayerProfile(playerId: "p", displayName: "Known", ordinal: 1)), discovery: discovery,
+                    connection: () => port)
+            {
+                Own = PeerVersion.Unknown,
+            };
+            FoundationCoordinator guest = services.Create(connected: true, nowMilliseconds: () => now,
+                    session: Limits(loss: loss, join: join));
+            guest.Lifetime.LossMilliseconds.ShouldBe(expected: loss * 1000);
+            guest.Join(address: "192.168.1.2", port: 47778);
+            now = (join * 1000) - 1;
+            guest.Update(elapsedMilliseconds: 0);
+            guest.Finished.ShouldBeFalse();
+            now++;
+            guest.Update(elapsedMilliseconds: 0);
+            guest.End.Reason.ShouldBe(expected: SessionReason.Timeout);
+            services.Explain(refusal: guest.End, copy: CampClockTests.Copy()).ShouldContain(
+                    expected: "within " + join + " seconds");
+        }
+    }
+
+    internal static SessionSettings Limits(int loss, int join)
+    {
+        string file = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/content/config/session-save.json"));
+        file = file.Replace(oldValue: "\"connectionLossSeconds\": 10", newValue: "\"connectionLossSeconds\": " + loss,
+                comparisonType: StringComparison.Ordinal);
+        file = file.Replace(oldValue: "\"joinTimeoutSeconds\": 30", newValue: "\"joinTimeoutSeconds\": " + join,
+                comparisonType: StringComparison.Ordinal);
+        var limits = SessionSettings.Parse(json: System.Text.Encoding.UTF8.GetBytes(s: file));
+        (limits.ConnectionLossSeconds, limits.JoinTimeoutSeconds).ShouldBe(expected: (loss, join));
+        return limits;
+    }
+
     internal static SessionAdvertisement Advertisement(string id)
     {
         return new SessionAdvertisement(sessionId: id, sessionName: "Equal 生存者", hostLabel: "Equal",
-                address: "127.0.0.1", port: 47778, occupied: 1, availability: "Available", protocol: 1,
-                content: FoundationProtocol.Content);
+                address: "127.0.0.1", port: 47778, occupied: 1, availability: "Available",
+                protocol: PeerVersion.Unknown.Protocol, content: PeerVersion.Unknown.Content,
+                release: PeerVersion.Unknown.Release, limit: 4);
+    }
+
+    private static (string players, string state) State(SessionAdvertisement row)
+    {
+        FoundationCampCopy copy = CampClockTests.Copy();
+        return (FoundationCopy.Players(row: row, copy: copy), FoundationCopy.State(refusal: FoundationBrowser.Refusal(
+                row: row, own: PeerVersion.Unknown), copy: copy));
+    }
+
+    private static FoundationBrowser Listed(SessionAdvertisement[] rows)
+    {
+        using var discovery = new LanDiscoveryService();
+        var browser = new FoundationBrowser();
+        browser.Replace(service: discovery);
+        browser.Publish(generation: discovery.Generation, rows: rows, error: "").ShouldBeTrue();
+        return browser;
+    }
+
+    private static SessionAdvertisement Row(string id = "id", string name = "Equal", string address = "192.168.1.2",
+            int occupied = 1, int limit = 4, string availability = "Available", string release = "0",
+            string? content = null, int protocol = FoundationProtocol.Version)
+    {
+        return new SessionAdvertisement(sessionId: id, sessionName: name, hostLabel: "Equal", address: address,
+                port: 47778, occupied: occupied, availability: availability, protocol: protocol,
+                content: content ?? PeerVersion.Unknown.Content, release: release, limit: limit);
     }
 
     private static async Task RealMulticastFanout()
@@ -161,7 +361,8 @@ public sealed class FoundationLanServicesTests
                 .ShouldBeTrue();
         var longAdvertisement = new SessionAdvertisement(sessionId: "long", sessionName: FoundationDisplay.Label(
                 value: longName), hostLabel: FoundationDisplay.Label(value: longName), address: "127.0.0.1",
-                port: 47778, occupied: 4, availability: "Full", protocol: 1, content: FoundationProtocol.Content);
+                port: 47778, occupied: 4, availability: "Full", protocol: 1, content: PeerVersion.Unknown.Content,
+                release: new string(c: '9', count: PeerVersion.MaximumReleaseLength), limit: 4);
         DiscoveryCodec.Encode(advertisement: longAdvertisement).Length.ShouldBeLessThanOrEqualTo(expected: 4096);
     }
 

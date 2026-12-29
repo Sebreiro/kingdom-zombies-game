@@ -50,14 +50,17 @@ internal static class RunAdvert
         return text.Length > 0 ? text : null;
     }
 
-    /// <summary>Gets the row of a hosted run in the session list. The address is left to the discovery.</summary>
+    /// <summary>
+    /// Gets the row of a hosted run in the session list. The address is left to the discovery. The limit is the one of
+    /// the run, and not of this computer.
+    /// </summary>
     internal static SessionAdvertisement Of(FoundationSnapshot snapshot, string sessionName, PlayerProfile profile,
-            string availability, int port)
+            (string availability, int limit) places, int port, PeerVersion own)
     {
         return new SessionAdvertisement(sessionId: snapshot.SessionId,
                 sessionName: FoundationDisplay.Label(value: sessionName),
                 hostLabel: FoundationDisplay.Label(value: profile.DisplayName), address: "", port: port,
-                occupied: snapshot.Participants.Length, availability: availability,
-                protocol: FoundationProtocol.Version, content: FoundationProtocol.Content);
+                occupied: snapshot.Participants.Length, availability: places.availability,
+                protocol: own.Protocol, content: own.Content, release: own.Release, limit: places.limit);
     }
 }

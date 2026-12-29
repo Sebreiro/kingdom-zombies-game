@@ -28,7 +28,10 @@ internal static class FoundationNativeRegression
         var services = new FoundationServices(identity: new LocalProfileService(directory:
                 System.Environment.GetEnvironmentVariable(variable: "KZ_PROFILE_ROOT")
                         ?? throw new InvalidDataException(message: "REGRESSION_PROFILE_ROOT")),
-                discovery: discovery, connection: () => throw new InvalidOperationException());
+                discovery: discovery, connection: () => throw new InvalidOperationException())
+        {
+            Own = PeerVersion.Unknown,
+        };
         FoundationCoordinator? coordinator = null;
         FoundationMenu menu = SelectionMenu(root: root, gateway: gateway, services: services,
                 coordinator: () => coordinator, back: () => coordinator = null);
@@ -353,8 +356,8 @@ internal static class FoundationNativeRegression
     private static SessionAdvertisement Advertisement(string id, string name, int occupied)
     {
         return new SessionAdvertisement(sessionId: id, sessionName: name, hostLabel: "Host", address: "127.0.0.1",
-                port: 47778, occupied: occupied, availability: "Available", protocol: 1,
-                content: FoundationProtocol.Content);
+                port: 47778, occupied: occupied, availability: "Available", protocol: PeerVersion.Unknown.Protocol,
+                content: PeerVersion.Unknown.Content, release: PeerVersion.Unknown.Release, limit: 4);
     }
 
     private static void Require(bool value, string message)

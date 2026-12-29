@@ -99,7 +99,8 @@ public sealed class FoundationLanAdmissionTests
                 expected: expected is "Available");
         var row = new SessionAdvertisement(sessionId: "id", sessionName: "Camp", hostLabel: "Host",
                 address: "127.0.0.1", port: 47778, occupied: 1,
-                availability: room.Host.Admission.Availability, protocol: 1, content: "x");
+                availability: room.Host.Admission.Availability, protocol: 1, content: "x",
+                release: "0.1.0", limit: 4);
         DiscoveryCodec.Decode(bytes: DiscoveryCodec.Encode(advertisement: row), address: "127.0.0.1")
                 .ShouldNotBeNull();
     }

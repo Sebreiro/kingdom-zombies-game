@@ -27,7 +27,8 @@ internal sealed class FoundationMenu
         _input = input;
         _copy = copy;
         _profilePane = new MenuProfilePane(root: root, gateway: gateway, services: services);
-        _browserPane = new MenuBrowserPane(root: root, gateway: gateway, services: services, input: input);
+        _browserPane = new MenuBrowserPane(root: root, gateway: gateway, services: services, input: input,
+                copy: copy);
     }
 
     /// <summary>Gets the profile controls of the main menu.</summary>
@@ -41,8 +42,8 @@ internal sealed class FoundationMenu
 
     internal void JoinSelected()
     {
-        if (_services.Browser.Selected is SessionAdvertisement selected && selected.Availability is "Available"
-                && selected.Occupied < 4)
+        if (_services.Browser.Selected is SessionAdvertisement selected && FoundationBrowser.Refusal(row: selected,
+                own: _services.Own).Reason is SessionReason.None)
         {
             _origin = "Browser/Footer/JoinSession";
             Submit(address: selected.Address + ":" + selected.Port.ToString(provider: CultureInfo.InvariantCulture),
@@ -109,7 +110,7 @@ internal sealed class FoundationMenu
         _root.GetNode<Label>(path: "Browser/Feedback").Text = "";
         _services.Discovery.Refresh();
         _root.GetNode<Label>(path: "Browser/Summary").Text = _profilePane.Summary();
-        _root.GetNode<Control>(path: "Browser/Refresh").GrabFocus();
+        _browserPane.Open();
     }
 
     internal void Tick(long nowMilliseconds)

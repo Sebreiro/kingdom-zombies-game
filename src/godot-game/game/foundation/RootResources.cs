@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using Godot;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Setup;
 using KingdomZombies.Proofs;
@@ -38,6 +39,15 @@ internal static class RootResources
         }
 
         return resources;
+    }
+
+    /// <summary>
+    /// Reads the present session file of this computer. A missing or wrong file is refused with its name and field.
+    /// </summary>
+    internal static SessionSettings Session(MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        return SessionSettings.Parse(json: Godot.FileAccess.GetFileAsBytes(path: "res://" + RunDocuments.SessionPath));
     }
 
     /// <summary>

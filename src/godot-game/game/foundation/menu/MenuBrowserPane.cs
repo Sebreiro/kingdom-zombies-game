@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Multiplayer.Abstractions;
 using KingdomZombies.Proofs;
 
@@ -16,12 +18,13 @@ namespace KingdomZombies.Foundation.Menu;
 internal sealed class MenuBrowserPane
 {
     internal MenuBrowserPane(Control root, MainThreadGateway gateway, FoundationServices services,
-            FoundationInput input)
+            FoundationInput input, FoundationCampCopy copy)
     {
         _root = root;
         _gateway = gateway;
         _services = services;
         _input = input;
+        _copy = copy;
     }
 
     internal void Lock(bool joining)
@@ -46,39 +49,12 @@ internal sealed class MenuBrowserPane
     {
         _gateway.RequireThread();
         string key = string.Join(separator: "|", values: _services.Browser.Rows.Select(selector: row =>
-                row.SessionId + row.SessionName + row.HostLabel + row.Address + row.Occupied + row.Availability));
+                string.Join(
+                        separator: "\n", row.SessionId, row.SessionName, row.HostLabel, row.Address, row.Port,
+                        row.Occupied, row.Limit, row.Availability, row.Protocol, row.Release, row.Content)));
         if (!StringComparer.Ordinal.Equals(x: key, y: _rowsKey))
         {
-            Control? focused = _root.GetViewport().GuiGetFocusOwner();
-            string previous = focused?.GetMeta(name: "session", @default: "").AsString() ?? "";
-            foreach (Button row in _rows)
-            {
-                row.GetParent().RemoveChild(node: row);
-                row.QueueFree();
-            }
-
-            _rows.Clear();
-            _rowsKey = key;
-            foreach (SessionAdvertisement advertisement in _services.Browser.Rows)
-            {
-                AddRow(advertisement: advertisement);
-            }
-
-            bool restored = false;
-            foreach (Button row in _rows)
-            {
-                if (StringComparer.Ordinal.Equals(x: previous, y: row.GetMeta(name: "session").AsString()))
-                {
-                    row.GrabFocus();
-                    restored = true;
-                }
-            }
-
-            if (previous.Length > 0 && !restored)
-            {
-                _root.GetNode<Control>(path: "Browser/Refresh").GrabFocus();
-            }
-
+            Rebuild(key: key);
         }
 
         foreach (Button row in _rows)
@@ -100,9 +76,25 @@ internal sealed class MenuBrowserPane
             row.AddThemeStyleboxOverride(name: "normal", stylebox: style);
         }
 
+        SessionRefusal refusal = _services.Browser.Selected is { } chosen
+                ? FoundationBrowser.Refusal(row: chosen, own: _services.Own) : SessionRefusal.None;
         _root.GetNode<Button>(path: "Browser/Footer/JoinSession").Disabled = _services.Browser.Selected is null
-                || _services.Browser.Selected.Availability is not "Available"
-                || _services.Browser.Selected.Occupied >= 4;
+                || refusal.Reason is not SessionReason.None;
+        Tell(text: _services.Explain(refusal: refusal, copy: _copy));
+    }
+
+    /// <summary>
+    /// Shows the present sessions of a list that has just opened. The keys start in it, or in the address field while
+    /// no session is known.
+    /// </summary>
+    internal void Open()
+    {
+        _gateway.RequireThread();
+        HideDetail();
+        Rows();
+        Button? row = _rows.Find(match: button => StringComparer.Ordinal.Equals(x: button.GetMeta(
+                name: "session").AsString(), y: _services.Browser.SelectedId)) ?? _rows.FirstOrDefault();
+        (row ?? _root.GetNode<Control>(path: "Browser/Address")).GrabFocus();
     }
 
     internal void HideDetail()
@@ -115,8 +107,62 @@ internal sealed class MenuBrowserPane
     private readonly MainThreadGateway _gateway;
     private readonly FoundationServices _services;
     private readonly FoundationInput _input;
+    private readonly FoundationCampCopy _copy;
     private readonly List<Button> _rows = [];
     private string _rowsKey = "";
+
+    /// <summary>Why the chosen session cannot be joined, as the feedback line shows it.</summary>
+    private string _told = "";
+
+    /// <summary>
+    /// Writes in the feedback line why the chosen session cannot be joined. It leaves every other message there alone.
+    /// </summary>
+    private void Tell(string text)
+    {
+        _gateway.RequireThread();
+        Label feedback = _root.GetNode<Label>(path: "Browser/Feedback");
+        if (!StringComparer.Ordinal.Equals(x: text, y: _told))
+        {
+            feedback.Text = text.Length > 0 || StringComparer.Ordinal.Equals(x: feedback.Text, y: _told) ? text
+                    : feedback.Text;
+            _told = text;
+        }
+    }
+
+    /// <summary>Makes the rows again. The keys stay in the row of the same session.</summary>
+    private void Rebuild(string key)
+    {
+        _gateway.RequireThread();
+        Control? focused = _root.GetViewport().GuiGetFocusOwner();
+        string previous = focused?.GetMeta(name: "session", @default: "").AsString() ?? "";
+        foreach (Button row in _rows)
+        {
+            row.GetParent().RemoveChild(node: row);
+            row.QueueFree();
+        }
+
+        _rows.Clear();
+        _rowsKey = key;
+        foreach (SessionAdvertisement advertisement in _services.Browser.Rows)
+        {
+            AddRow(advertisement: advertisement);
+        }
+
+        bool restored = false;
+        foreach (Button row in _rows)
+        {
+            if (StringComparer.Ordinal.Equals(x: previous, y: row.GetMeta(name: "session").AsString()))
+            {
+                row.GrabFocus();
+                restored = true;
+            }
+        }
+
+        if (previous.Length > 0 && !restored)
+        {
+            _root.GetNode<Control>(path: "Browser/Refresh").GrabFocus();
+        }
+    }
 
     private void AddRow(SessionAdvertisement advertisement)
     {
@@ -126,16 +172,13 @@ internal sealed class MenuBrowserPane
             Name = "Session" + _rows.Count.ToString(provider: CultureInfo.InvariantCulture),
             CustomMinimumSize = new Vector2(x: 0, y: 64),
             Alignment = HorizontalAlignment.Left,
-            TooltipText = advertisement.SessionName + "\n" + advertisement.HostLabel + "\n" + advertisement.Address
-                    + ":" + advertisement.Port.ToString(provider: CultureInfo.InvariantCulture),
-            ClipText = true,
         };
-        RowLabel(row: row, text: advertisement.SessionName, top: 0, size: 24, right: false);
-        RowLabel(row: row, text: advertisement.HostLabel.Length > 0 ? advertisement.HostLabel : advertisement.Address,
-                top: 36, size: 16, right: false);
-        RowLabel(row: row, text: advertisement.Occupied.ToString(provider: CultureInfo.InvariantCulture) + "/4",
-                top: 0, size: 24, right: true);
-        RowLabel(row: row, text: advertisement.Availability, top: 36, size: 16, right: true);
+        SessionRefusal refusal = FoundationBrowser.Refusal(row: advertisement, own: _services.Own);
+        Fill(row: row, left: [Line(text: advertisement.SessionName, size: 24),
+            Line(text: FoundationCopy.Host(row: advertisement), size: 16)],
+                right: [Line(text: FoundationCopy.Players(row: advertisement, copy: _copy), size: 16),
+                    Line(text: FoundationCopy.State(refusal: refusal, copy: _copy), size: 16,
+                            wrong: refusal.Reason is not SessionReason.None)]);
         row.SetMeta(name: "session", value: advertisement.SessionId);
         row.Pressed += () => SelectRow(session: advertisement.SessionId);
         row.FocusEntered += () => Detail(advertisement: advertisement);
@@ -154,30 +197,76 @@ internal sealed class MenuBrowserPane
         _gateway.RequireThread();
         _input.Clear();
         _services.Browser.Select(sessionId: advertisement.SessionId);
-        _root.GetNode<Label>(path: "Browser/Detail").Visible = true;
+        Tell(text: "");
+        _root.GetNode<Label>(path: "Browser/Detail").Visible = FoundationBrowser.Refusal(row: advertisement,
+                own: _services.Own).Reason is SessionReason.None;
         _root.GetNode<Label>(path: "Browser/Detail").Text = advertisement.SessionName + " · " + advertisement.Address
                 + ":" + advertisement.Port.ToString(provider: CultureInfo.InvariantCulture);
         _root.GetNode<ScrollContainer>(path: "Browser/Scroll").EnsureControlVisible(control:
                 _root.GetViewport().GuiGetFocusOwner());
     }
 
-    private void RowLabel(Button row, string text, int top, int size, bool right)
+    /// <summary>
+    /// Puts the lines of a row into two columns. A long name wraps, and the row grows with it. A name from the network
+    /// has at most four lines; a name of the game needs two.
+    /// </summary>
+    private void Fill(Button row, Label[] left, Label[] right)
+    {
+        _gateway.RequireThread();
+        var box = new MarginContainer { Name = "Box", MouseFilter = Control.MouseFilterEnum.Ignore };
+        box.SetAnchorsPreset(preset: Control.LayoutPreset.FullRect);
+        foreach ((string side, int width) in new[] { ("left", 16), ("right", 16), ("top", 4), ("bottom", 4) })
+        {
+            box.AddThemeConstantOverride(name: "margin_" + side, constant: width);
+        }
+
+        var columns = new HBoxContainer { Name = "Columns", MouseFilter = Control.MouseFilterEnum.Ignore };
+        columns.AddThemeConstantOverride(name: "separation", constant: 32);
+        columns.AddChild(node: Column(name: "Left", width: 0, lines: left));
+        columns.AddChild(node: Column(name: "Right", width: 320, lines: right));
+        box.AddChild(node: columns);
+        box.MinimumSizeChanged += () => row.CustomMinimumSize = new Vector2(x: 0, y: Math.Max(val1: 64,
+                val2: box.GetCombinedMinimumSize().Y));
+        row.AddChild(node: box);
+    }
+
+    private VBoxContainer Column(string name, int width, Label[] lines)
+    {
+        _gateway.RequireThread();
+        var column = new VBoxContainer
+        {
+            Name = name,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            CustomMinimumSize = new Vector2(x: width, y: 0),
+            SizeFlagsHorizontal = width > 0 ? Control.SizeFlags.Fill : Control.SizeFlags.ExpandFill,
+        };
+        column.AddThemeConstantOverride(name: "separation", constant: 0);
+        foreach (Label line in lines)
+        {
+            line.HorizontalAlignment = width > 0 ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+            column.AddChild(node: line);
+        }
+
+        return column;
+    }
+
+    private Label Line(string text, int size, bool wrong = false)
     {
         _gateway.RequireThread();
         var label = new Label
         {
             Text = text,
             MouseFilter = Control.MouseFilterEnum.Ignore,
-            AnchorRight = 1,
-            AnchorLeft = right ? 1 : 0,
-            OffsetLeft = right ? -120 : 16,
-            OffsetRight = right ? -16 : -136,
-            OffsetTop = top,
-            OffsetBottom = top + (size == 24 ? 36 : 24),
-            HorizontalAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            MaxLinesVisible = 4,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
         };
         label.AddThemeFontSizeOverride(name: "font_size", fontSize: size);
-        row.AddChild(node: label);
+        if (wrong)
+        {
+            label.AddThemeColorOverride(name: "font_color", color: StylePalette.WarningTint);
+        }
+
+        return label;
     }
 }

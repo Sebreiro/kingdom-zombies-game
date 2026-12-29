@@ -116,7 +116,8 @@ internal sealed class RunFlow
             }
 
             _coordinator = _services.Create(connected: run.Hosted,
-                    nowMilliseconds: () => _tools.Runtime.NowMilliseconds);
+                    nowMilliseconds: () => _tools.Runtime.NowMilliseconds,
+                    session: run.Hosted ? RootResources.Session(gateway: _tools.Gateway) : null);
             if (saved is not null)
             {
                 _coordinator.Resume(host: run.Hosted, port: RootPlaces.Port(), saved: saved);
@@ -407,17 +408,20 @@ internal sealed class RunFlow
                 save: _saves.Report, exit: _exit, notices: _tools.Scene.Notices, open: Screens.Describe())
         {
             End = new EndObservation(refusal: _tools.Runtime.End),
+            Sessions = SessionObservation.Of(services: _services),
         };
     }
 
     private void Advertise()
     {
         if (_tools.Runtime.Hosting && _coordinator is { Snapshot: FoundationSnapshot snapshot } host
-                && Current is { } run && _services.Identity.Selected is PlayerProfile profile)
+                && host.Session is { } session && Current is { } run && _services.Own is { } own
+                && _services.Identity.Selected is PlayerProfile profile)
         {
             _services.Discovery.Advertise(advertisement: RunAdvert.Of(snapshot: snapshot,
                     sessionName: run.Name, profile: profile,
-                    availability: host.Admission.Availability, port: RootPlaces.Port()));
+                    places: (host.Admission.Availability, session.Documents.Session.ParticipantLimit),
+                    port: RootPlaces.Port(), own: own));
         }
     }
 }

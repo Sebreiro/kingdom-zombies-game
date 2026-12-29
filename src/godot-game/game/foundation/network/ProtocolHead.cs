@@ -64,18 +64,7 @@ internal sealed record ProtocolHead
     /// <summary>Gets the first part that differs from the own version, or None.</summary>
     internal SessionReason Differs(PeerVersion own)
     {
-        if (Version.Protocol != own.Protocol)
-        {
-            return SessionReason.Protocol;
-        }
-
-        if (!StringComparer.Ordinal.Equals(x: Version.Release, y: own.Release))
-        {
-            return SessionReason.Release;
-        }
-
-        return StringComparer.Ordinal.Equals(x: Version.Content, y: own.Content) ? SessionReason.None
-                : SessionReason.Content;
+        return Version.Differs(own: own);
     }
 
     private const int MaximumKindLength = 32;

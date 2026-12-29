@@ -1,4 +1,6 @@
+using System;
 using System.Linq;
+using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation.Network;
 
@@ -29,4 +31,21 @@ internal sealed record PeerVersion
     internal bool Valid => Protocol >= 1 && Release.Length is >= 1 and <= MaximumReleaseLength
             && Release.All(predicate: letter => letter is >= ' ' and <= '~') && Content.Length == ContentLength
             && Content.All(predicate: char.IsAsciiHexDigitLower);
+
+    /// <summary>Gets the first part that differs from the own one: protocol, release, content.</summary>
+    internal SessionReason Differs(PeerVersion own)
+    {
+        if (Protocol != own.Protocol)
+        {
+            return SessionReason.Protocol;
+        }
+
+        if (!StringComparer.Ordinal.Equals(x: Release, y: own.Release))
+        {
+            return SessionReason.Release;
+        }
+
+        return StringComparer.Ordinal.Equals(x: Content, y: own.Content) ? SessionReason.None
+                : SessionReason.Content;
+    }
 }

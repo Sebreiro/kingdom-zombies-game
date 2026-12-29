@@ -5,7 +5,8 @@ public sealed class SessionAdvertisement
 {
     /// <summary>Creates a detached advertisement; receiving adapters supply the sender address.</summary>
     public SessionAdvertisement(string sessionId, string sessionName, string hostLabel, string address,
-            int port, int occupied, string availability, int protocol, string content)
+            int port, int occupied, string availability, int protocol, string content,
+            string release, int limit)
     {
         SessionId = sessionId;
         SessionName = sessionName;
@@ -16,6 +17,8 @@ public sealed class SessionAdvertisement
         Availability = availability;
         Protocol = protocol;
         Content = content;
+        Release = release;
+        Limit = limit;
     }
 
     /// <summary>Gets the exact session key, independent of labels and endpoints.</summary>
@@ -34,6 +37,10 @@ public sealed class SessionAdvertisement
     public string Availability { get; }
     /// <summary>Gets protocol compatibility.</summary>
     public int Protocol { get; }
-    /// <summary>Gets exact fixture content compatibility.</summary>
+    /// <summary>Gets the identity of the game content of the host.</summary>
     public string Content { get; }
+    /// <summary>Gets the game release of the host, or an empty text from a host that does not tell it.</summary>
+    public string Release { get; }
+    /// <summary>Gets the largest number of players of the run.</summary>
+    public int Limit { get; }
 }

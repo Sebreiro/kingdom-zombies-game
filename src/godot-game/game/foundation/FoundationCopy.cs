@@ -1,6 +1,8 @@
+using System;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Multiplayer.Abstractions;
 
 namespace KingdomZombies.Foundation;
 
@@ -22,7 +24,7 @@ internal static class FoundationCopy
             ]),
             SessionReason.Release => copy.Format(id: "join.refused.release", arguments:
             [
-                CampCopyArgument.Label(name: "hostRelease", value: refusal.HostRelease),
+                CampCopyArgument.Label(name: "hostRelease", value: Known(release: refusal.HostRelease)),
                 CampCopyArgument.Label(name: "release", value: own.Release),
             ]),
             SessionReason.Timeout => copy.Format(id: "join.timeout", arguments: CampCopyArgument.Integer(name: "count",
@@ -31,6 +33,45 @@ internal static class FoundationCopy
             SessionReason.None => "",
             _ => copy.Text(id: TextId(reason: refusal.Reason)),
         };
+    }
+
+    /// <summary>Gets the state of a session in the list, or why nobody can join it.</summary>
+    internal static string State(SessionRefusal refusal, FoundationCampCopy copy)
+    {
+        return refusal.Reason switch
+        {
+            SessionReason.Protocol => copy.Format(id: "lan.state.protocol", arguments: CampCopyArgument.Integer(
+                    name: "hostVersion", value: refusal.HostProtocol)),
+            SessionReason.Release => copy.Format(id: "lan.state.release", arguments: CampCopyArgument.Label(
+                    name: "hostRelease", value: Known(release: refusal.HostRelease))),
+            SessionReason.Content => copy.Text(id: "lan.state.content"),
+            SessionReason.Full => copy.Text(id: "lan.state.full"),
+            SessionReason.Ended => copy.Text(id: "lan.state.ended"),
+            _ => copy.Text(id: "lan.state.open"),
+        };
+    }
+
+    /// <summary>Gets how many play in a session of the list, and that its run goes on already.</summary>
+    internal static string Players(SessionAdvertisement row, FoundationCampCopy copy)
+    {
+        return copy.Format(id: "lan.players", arguments:
+        [
+            CampCopyArgument.Number(name: "current", value: row.Occupied),
+            CampCopyArgument.Number(name: "maximum", value: row.Limit),
+        ]) + " · " + copy.Text(id: "lan.progress");
+    }
+
+    /// <summary>Gets who hosts a session of the list and where.</summary>
+    internal static string Host(SessionAdvertisement row)
+    {
+        string place = row.Port == FoundationEndpoint.DefaultPort ? row.Address
+                : FormattableString.Invariant(formattable: $"{row.Address}:{row.Port}");
+        return row.HostLabel.Length > 0 ? row.HostLabel + " · " + place : place;
+    }
+
+    private static string Known(string release)
+    {
+        return release.Length > 0 ? release : "?";
     }
 
     /// <summary>Gets the key of a text without a value in it.</summary>

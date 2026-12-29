@@ -4,7 +4,6 @@ using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
-using System.Text;
 using KingdomZombies.Multiplayer.Abstractions;
 
 namespace KingdomZombies.Foundation.Network;
@@ -53,7 +52,7 @@ internal sealed class LanDiscoveryService : IDiscoveryService
             Open();
             if (_query)
             {
-                Send(bytes: Encoding.UTF8.GetBytes(s: "KZ8?"));
+                Send(bytes: _question);
                 _query = false;
             }
 
@@ -90,6 +89,8 @@ internal sealed class LanDiscoveryService : IDiscoveryService
         }
     }
 
+    /// <summary>Asks for sessions. It has no version, so that hosts of every version answer.</summary>
+    private static readonly byte[] _question = [.. "KZ?"u8];
     private static readonly IPAddress _group = IPAddress.Parse(ipString: "239.255.77.77");
     private readonly Dictionary<string, (SessionAdvertisement Advertisement, long Seen)> _sessions
             = new(comparer: StringComparer.Ordinal);
@@ -186,7 +187,7 @@ internal sealed class LanDiscoveryService : IDiscoveryService
                 continue;
             }
 
-            if (count == 4 && Encoding.UTF8.GetString(bytes: _receive, index: 0, count: count) is "KZ8?")
+            if (_receive.AsSpan(start: 0, length: count).SequenceEqual(other: _question))
             {
                 _nextAdvertisement = 0;
             }

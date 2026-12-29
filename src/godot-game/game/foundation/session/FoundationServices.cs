@@ -1,4 +1,5 @@
 using System;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;
@@ -29,7 +30,11 @@ internal sealed class FoundationServices
     /// </summary>
     internal PeerVersion? Own { get; set; }
 
-    internal FoundationCoordinator Create(bool connected, Func<long> nowMilliseconds)
+    /// <summary>
+    /// Makes the session of this player. <paramref name="session"/> is the present session file of this computer. It
+    /// says how long this side waits for the others. A run without a network has no use for it.
+    /// </summary>
+    internal FoundationCoordinator Create(bool connected, Func<long> nowMilliseconds, SessionSettings? session = null)
     {
         if (Identity.FailureReason.Length > 0)
         {
@@ -43,15 +48,24 @@ internal sealed class FoundationServices
             throw new InvalidOperationException(message: VersionMissing);
         }
 
-        return new FoundationCoordinator(playerId: profile.PlayerId, label: FoundationDisplay.Label(
+        var coordinator = new FoundationCoordinator(playerId: profile.PlayerId, label: FoundationDisplay.Label(
                 value: profile.DisplayName),
                 connection: connected ? _connection() : null, nowMilliseconds: nowMilliseconds, own: Own);
+        if (session is not null)
+        {
+            coordinator.Lifetime.LossMilliseconds = session.ConnectionLossSeconds * Second;
+            coordinator.Lifetime.JoinMilliseconds = session.JoinTimeoutSeconds * Second;
+        }
+
+        _join = coordinator.Lifetime.JoinMilliseconds;
+        return coordinator;
     }
 
     /// <summary>Gets what this player reads about the end of a session.</summary>
     internal string Explain(SessionRefusal refusal, FoundationCampCopy copy)
     {
-        return FoundationCopy.Reason(refusal: refusal, copy: copy, own: Own ?? PeerVersion.Unknown, joinSeconds: 30);
+        return FoundationCopy.Reason(refusal: refusal, copy: copy, own: Own ?? PeerVersion.Unknown,
+                joinSeconds: (int)(_join / Second));
     }
 
     internal void ReplaceDiscovery(IDiscoveryService discovery)
@@ -67,5 +81,7 @@ internal sealed class FoundationServices
                 error: Discovery.FailureReason);
     }
 
+    private const long Second = 1000;
     private readonly Func<IConnectionService> _connection;
+    private long _join;
 }
