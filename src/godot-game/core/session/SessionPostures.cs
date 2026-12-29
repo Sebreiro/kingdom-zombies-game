@@ -142,8 +142,8 @@ internal sealed class SessionPostures
                 _ = Publish(current: current, before: survivor, after: closed with
                 {
                     Draw = null,
-                    LeftShieldUp = false,
-                    RightShieldUp = false,
+                    LeftShield = null,
+                    RightShield = null,
                 });
             }
         }

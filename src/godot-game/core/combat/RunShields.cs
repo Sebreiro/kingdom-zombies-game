@@ -35,8 +35,8 @@ internal static class RunShields
         {
             return (CombatStatus.Accepted, survivor with
             {
-                LeftShieldUp = survivor.LeftShieldUp && hand is CombatHand.Right,
-                RightShieldUp = survivor.RightShieldUp && hand is CombatHand.Left,
+                LeftShield = hand is CombatHand.Right ? survivor.LeftShield : null,
+                RightShield = hand is CombatHand.Left ? survivor.RightShield : null,
             });
         }
 
@@ -47,20 +47,21 @@ internal static class RunShields
 
         RunCombatDefinitions rules = current.Definitions.Combat;
         InventoryItem? held = current.Inventory.Equipped(survivorId: survivor.Id, slot: Slot(hand: hand));
-        if (Usable(rules: rules, held: held) is null)
+        if (held is null || Usable(rules: rules, held: held) is null)
         {
             return (held is { Condition: 0 } && rules.ShieldByItem.ContainsKey(key: held.DefinitionId)
                     ? CombatStatus.BrokenWeapon : CombatStatus.HandsBusy, null);
         }
 
         RunSurvivor ready = RunPosture.WithBag(survivor: survivor, open: false, now: current.ElapsedMilliseconds);
-        return (CombatStatus.Accepted, hand is CombatHand.Left ? ready with { LeftShieldUp = true }
-                : ready with { RightShieldUp = true });
+        return (CombatStatus.Accepted, hand is CombatHand.Left ? ready with { LeftShield = held.Id }
+                : ready with { RightShield = held.Id });
     }
 
     /// <summary>
     /// Gets which shields a character holds up now, from the things in its two hands. Nobody holds one up who is dead
-    /// or inside a building. A survivor with a player holds up what the player raised, as long as that shield works.
+    /// or inside a building. A survivor with a player holds up the shield that the player raised, as long as it is
+    /// in that hand and works.
     /// Everybody else holds a shield that works up while a living enemy outside a building is at most the raise range
     /// of that shield away, measured along the ground; what the other hand does changes nothing. Only a character
     /// with a shield that works costs a look at the others.
@@ -77,7 +78,8 @@ internal static class RunShields
 
         if (population.Leased(survivorId: survivor.Id))
         {
-            return (leftRule is not null && survivor.LeftShieldUp, rightRule is not null && survivor.RightShieldUp);
+            return (leftRule is not null && survivor.LeftShield == left?.Id,
+                    rightRule is not null && survivor.RightShield == right?.Id);
         }
 
         decimal? enemy = NearestEnemy(population: population, survivor: survivor);
@@ -110,8 +112,8 @@ internal static class RunShields
                     : Raised(population: population, inventory: inventory, rules: rules, survivor: survivor);
             population = population.Replace(previous: survivor, current: survivor with
             {
-                LeftShieldUp = left,
-                RightShieldUp = right,
+                LeftShield = left ? survivor.LeftShield : null,
+                RightShield = right ? survivor.RightShield : null,
             });
         }
 
@@ -167,8 +169,8 @@ internal static class RunShields
         bool broke = frame.Inventory.Find(itemId: shield.Id) is { Condition: 0 };
         frame.Population = frame.Population.Replace(previous: target, current: !broke ? paid : paid with
         {
-            LeftShieldUp = paid.LeftShieldUp && rightUp,
-            RightShieldUp = paid.RightShieldUp && !rightUp,
+            LeftShield = rightUp ? paid.LeftShield : null,
+            RightShield = rightUp ? null : paid.RightShield,
         });
         return true;
     }
