@@ -558,3 +558,30 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** the sentence of the entry; the sentence of a respawn
 - **Chosen:** the sentence of a respawn, "You now control Survivor 5." The player has seen the death on the card and pressed Respawn itself, so nothing needs an explanation. The sentence of the entry stands only when the control is the first thing the player gets.
 - **Follow-up:** none
+
+## U-65: An exit from an older save does not delete the exit save of a later day
+
+- **Step:** execute, early review after 09-13
+- **Kind:** design
+- **Question or problem:** D-05 says that the next exit of a run replaces its exit save. D-07 says that loading an older save keeps the newer saves of the run. Both meet when a host leaves on day 12, loads a save of day 4 to look at it, and leaves again. Today the exit save of day 12 is then deleted without a question, and up to one day of play is lost.
+- **Options:** follow D-05 to the letter; a warning on the Leave page; keep an exit save that is further in the run than the new one
+- **Chosen:** a new exit save replaces every older exit save of its run that is not further in the run than itself. One that is further stays until the run has passed it or the player deletes it. This keeps the newer save, as D-07 asks, and in normal play a run still has one exit save. Keeping a file can be undone, deleting it cannot.
+- **Follow-up:** the final report names this to the creator, because it narrows D-05.
+
+## U-66: An early review, and which of its findings are repaired before 09-24
+
+- **Step:** execute, early review after 09-13
+- **Kind:** scope
+- **Question or problem:** four faults of this phase were found by chance after 09-12. Two fresh reviewers read the code up to `1e8237d7`. They found no P0, two P1, five different P2 (one by both) and 21 P3. The planned review is in 09-22, and later plans build on this code.
+- **Options:** repair everything in 09-22; repair the P1 and P2 now; repair everything now
+- **Chosen:** P1, P2 and the small P3 with a clear repair are repaired by fresh agents right after 09-14. The missing save with a watching guest is Task 3 of 09-14. The points about joining go to 09-15, the text for a lost host goes to 09-18, and the rest goes to the review of 09-22. The review of 09-22 stays as planned. LAN discovery keeps the network adapters of the game start. That fault is older than the phase, but the LAN screen of this phase says "Refresh to search again", so it is repaired here and gets no issue.
+- **Follow-up:** 09-15, 09-18, 09-22
+
+## U-67: What an error in the step of the world may block
+
+- **Step:** execute, early review after 09-13
+- **Kind:** design
+- **Question or problem:** when the step of the world fails in each frame, the saves and the way out behind it never run. Leave, Quit and closing the window then wait for ever. No shipped file is known to cause such an error.
+- **Options:** swallow the error and end the run; let the saves and the way out run and pass the error on as before
+- **Chosen:** the saves and the way out run in each frame, also after an error in the step, and the error still reaches the log and the tests. The player can always leave. No new text is needed.
+- **Follow-up:** none
