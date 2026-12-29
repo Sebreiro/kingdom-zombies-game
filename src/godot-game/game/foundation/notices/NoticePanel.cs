@@ -11,7 +11,7 @@ namespace KingdomZombies.Foundation.Notices;
 
 /// <summary>
 /// Draws the open notices, the node <c>Notices</c>, above the run menu and below the defeat screen. It decides nothing:
-/// the ledger says what shows and the frame says where. The mouse goes through every notice.
+/// the ledger says what shows and the frame says where. The mouse goes through every notice except on Dismiss.
 /// </summary>
 internal sealed class NoticePanel : IDisposable
 {
@@ -20,6 +20,7 @@ internal sealed class NoticePanel : IDisposable
         _context.Gateway.RequireThread();
         _layer?.QueueFree();
         _layer = null;
+        _dismiss = null;
         _boxes.Clear();
         _art?.Dispose();
         _art = null;
@@ -72,6 +73,29 @@ internal sealed class NoticePanel : IDisposable
         _widths.Clear();
     }
 
+    /// <summary>
+    /// Follows a raw event before the menu and the panels, and gets whether it belongs to Dismiss. The button itself
+    /// gets it from the engine.
+    /// </summary>
+    internal bool Takes(InputEvent input)
+    {
+        _context.Gateway.RequireThread();
+        return input switch
+        {
+            InputEventMouseButton mouse => _press.Takes(button: (int)mouse.ButtonIndex, pressed: mouse.Pressed,
+                    over: _dismiss is { } dismiss && dismiss.IsVisibleInTree()
+                            && dismiss.GetGlobalRect().HasPoint(point: mouse.Position)),
+            InputEventMouseMotion => _press.Moves(),
+            _ => false,
+        };
+    }
+
+    /// <summary>Forgets a press that goes on.</summary>
+    internal void LoseFocus()
+    {
+        _press.Clear();
+    }
+
     private const int Layer = 58;
 
     /// <summary>Between two notices of a stack, and between the text of one and its upper and lower edge.</summary>
@@ -84,11 +108,18 @@ internal sealed class NoticePanel : IDisposable
     /// <summary>A clock with one line. A higher one shows a hint about the night.</summary>
     private const float ClockLine = 24;
 
+    /// <summary>The Dismiss button in a stack. A longer word makes it wider.</summary>
+    private const float DismissHeight = 36;
+    private const float DismissLeast = 96;
+    private const float DismissMargin = 8;
+
     private readonly SurfaceContext _context;
     private readonly List<(Panel box, ColorRect bar, Label text)> _boxes = [];
     private readonly Dictionary<string, int> _widths = [];
+    private readonly NoticePress _press = new();
     private FoundationInventoryArt? _art;
     private Control? _layer;
+    private Button? _dismiss;
     private (InventoryModelRect area, ImmutableArray<NoticeRow> rows) _drawn;
 
     /// <summary>Reads what the screen shows from the nodes themselves, so no other view has to know the notices.
@@ -152,7 +183,41 @@ internal sealed class NoticePanel : IDisposable
         };
         _context.Root.AddChild(node: layer);
         layer.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
+        _dismiss = AddDismiss(layer: layer);
         return layer;
+    }
+
+    /// <summary>
+    /// Adds the one control of the notices. It never takes the focus, because a button with the focus stops the
+    /// survivor. Its margins are small, so its word fits into the lowest row.
+    /// </summary>
+    private Button AddDismiss(Control layer)
+    {
+        _context.Gateway.RequireThread();
+        var button = new Button
+        {
+            Name = "Dismiss",
+            Text = _context.Copy.Text(id: "save.dismiss"),
+            FocusMode = Control.FocusModeEnum.None,
+            MouseFilter = Control.MouseFilterEnum.Stop,
+            ClipText = true,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+            Visible = false,
+        };
+        button.AddThemeFontSizeOverride(name: "font_size", fontSize: StyleDecor.NoticeText);
+        layer.AddChild(node: button);
+        foreach (string state in new[] { "normal", "hover", "pressed" })
+        {
+            if (button.GetThemeStylebox(name: state).Duplicate() is StyleBox box)
+            {
+                box.ContentMarginLeft = box.ContentMarginRight = DismissMargin;
+                box.ContentMarginTop = box.ContentMarginBottom = 0;
+                button.AddThemeStyleboxOverride(name: state, stylebox: box);
+            }
+        }
+
+        button.Pressed += Ledger.Dismiss;
+        return button;
     }
 
     /// <summary>Puts one box for each row, below each other in a stack and side by side in a row.</summary>
@@ -164,6 +229,7 @@ internal sealed class NoticePanel : IDisposable
             _boxes.Add(item: AddBox(layer: layer, index: _boxes.Count));
         }
 
+        _dismiss?.Hide();
         float top = area.Y;
         for (int index = 0; index < _boxes.Count; index++)
         {
@@ -180,15 +246,38 @@ internal sealed class NoticePanel : IDisposable
             if (place is NoticePlace.LowerBand or NoticePlace.Map)
             {
                 Line(box: box, text: text, size: new Vector2(x: row.Width, y: area.Height));
+                PlaceDismiss(row: row, at: new Rect2(x: box.Position.X + row.Width - NoticeBand.DismissWidth, y: top,
+                        width: NoticeBand.DismissWidth, height: area.Height));
             }
             else
             {
                 Lines(box: box, text: text, width: row.Width);
+                if (row.Dismiss)
+                {
+                    float width = Measure(text: _context.Copy.Text(id: "save.dismiss")) + (2 * DismissMargin);
+                    PlaceDismiss(row: row, at: new Rect2(x: box.Position.X + text.Position.X, y: top + box.Size.Y,
+                            width: Math.Clamp(value: width, min: DismissLeast, max: text.Size.X),
+                            height: DismissHeight));
+                    box.Size += new Vector2(x: 0, y: DismissHeight + (2 * TextMargin));
+                }
+
                 top += box.Size.Y + StackGap;
             }
 
             bar.Color = row.Warning ? StylePalette.WarningTint : StylePalette.Accent;
             bar.Size = new Vector2(x: StyleDecor.NoticeBar, y: box.Size.Y);
+        }
+    }
+
+    /// <summary>Puts Dismiss into the box of the failed save.</summary>
+    private void PlaceDismiss(NoticeRow row, Rect2 at)
+    {
+        _context.Gateway.RequireThread();
+        if (row.Dismiss && _dismiss is { } button)
+        {
+            button.Position = at.Position;
+            button.Size = at.Size;
+            button.Show();
         }
     }
 
@@ -200,7 +289,7 @@ internal sealed class NoticePanel : IDisposable
         text.AutowrapMode = TextServer.AutowrapMode.Off;
         text.Position = new Vector2(x: StyleDecor.NoticeBar + margin, y: 0);
         text.UpdateMinimumSize();
-        text.Size = new Vector2(x: size.X - NoticeBand.BoxMargin, y: size.Y);
+        text.Size = new Vector2(x: text.GetMinimumSize().X, y: size.Y);
         box.Size = size;
     }
 
@@ -223,6 +312,7 @@ internal sealed class NoticePanel : IDisposable
         var box = new Panel { Name = "Box" + index, MouseFilter = Control.MouseFilterEnum.Ignore };
         box.AddThemeStyleboxOverride(name: "panel", stylebox: StyleDecor.NoticeBox(gateway: _context.Gateway));
         layer.AddChild(node: box);
+        layer.MoveChild(childNode: box, toIndex: index);
         var bar = new ColorRect { Name = "Bar", MouseFilter = Control.MouseFilterEnum.Ignore };
         box.AddChild(node: bar);
         var text = new Label

@@ -195,8 +195,8 @@ internal sealed class RunFlow
         return new RunMenuFacts
         {
             Copy = _tools.Scene.Copy,
-            Save = _saves.Report,
-            Seen = _saves.Report.Number,
+            Save = _notices.Line(report: _saves.Report),
+            Seen = _notices.Seen,
             Name = Current?.Name,
             Address = Current?.Hosted == true ? _address : null,
             Profile = _services.Identity.Selected?.DisplayName,
@@ -278,7 +278,8 @@ internal sealed class RunFlow
         _saves.Step(session: _coordinator?.Session, run: Current);
         if (Current is not null)
         {
-            _notices.Follow(report: _saves.Report, ended: _saves.Ended, now: _tools.Runtime.NowMilliseconds);
+            _notices.Follow(report: _saves.Report, ended: _saves.Ended, menu: _tools.Scene.MenuPage,
+                    now: _tools.Runtime.NowMilliseconds);
         }
 
         _closing?.Update(elapsedMilliseconds: 0);

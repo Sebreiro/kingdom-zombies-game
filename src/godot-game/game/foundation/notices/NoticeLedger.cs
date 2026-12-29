@@ -20,6 +20,9 @@ internal sealed class NoticeLedger
     /// <summary>Gets what the last <see cref="Show"/> put on the screen, for the frame record.</summary>
     internal (NoticePlace place, ImmutableArray<NoticeRow> rows) Shown { get; private set; } = (NoticePlace.Stack, []);
 
+    /// <summary>Gets whether a failed save is open, also while it has no place on the screen.</summary>
+    internal bool Failing => _entries.Exists(match: entry => entry.Kind is NoticeKind.SaveFailed);
+
     /// <summary>
     /// Opens a notice. The result of a save takes the row of the save that ran: a good one once that row was readable,
     /// a failure at once, also in the place of an older failure. <paramref name="brief"/> is the short text of a failed

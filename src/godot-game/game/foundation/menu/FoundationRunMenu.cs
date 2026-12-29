@@ -49,6 +49,9 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
 
     internal bool Open => _model.Open;
 
+    /// <summary>Gets the shown page, or null while the menu is closed.</summary>
+    internal RunMenuPage? Page => _model.Page;
+
     /// <summary>
     /// Opens the menu in a running session, also for a spectator and while a guest waits for the host. Returns false
     /// outside a run, where Escape belongs to the main menu and the browser.

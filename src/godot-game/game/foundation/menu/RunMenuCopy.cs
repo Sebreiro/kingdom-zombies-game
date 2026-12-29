@@ -89,11 +89,16 @@ internal static class RunMenuCopy
             SaveStage.Saving => (facts.Copy.Text(id: "save.saving"), false),
             SaveStage.Done when report.Number > seen => (facts.Copy.Text(id: dawn ? "save.auto-done"
                     : "save.done"), false),
-            SaveStage.Failed when report.Number > seen => (facts.Copy.Format(id: dawn ? "save.auto-failed"
-                    : "save.failed", arguments: [CampCopyArgument.Label(name: "reason",
-                            value: facts.Copy.Text(id: ReasonId(reason: report.Reason)))]), true),
+            SaveStage.Failed when report.Number > seen => (Failure(copy: facts.Copy, report: report), true),
             _ => ("", false),
         };
+    }
+
+    /// <summary>Gets the text of a save that failed, with its reason. The line and the notice both show it.</summary>
+    internal static string Failure(FoundationCampCopy copy, SaveReport report)
+    {
+        return copy.Format(id: report.Kind is SaveKind.Dawn ? "save.auto-failed" : "save.failed", arguments:
+                [CampCopyArgument.Label(name: "reason", value: copy.Text(id: ReasonId(reason: report.Reason)))]);
     }
 
     /// <summary>

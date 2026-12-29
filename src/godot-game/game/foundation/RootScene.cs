@@ -88,6 +88,9 @@ internal sealed class RootScene : IDisposable
     /// <summary>Gets the texts of the camp and the campaign.</summary>
     internal FoundationCampCopy Copy => _campaign.Copy;
 
+    /// <summary>Gets the shown page of the run menu, or null while it is closed.</summary>
+    internal RunMenuPage? MenuPage => _runMenu.Page;
+
     /// <summary>Gets the open notices of the run.</summary>
     internal NoticeLedger Notices => _campaign.Notices.Ledger;
 
@@ -120,6 +123,7 @@ internal sealed class RootScene : IDisposable
     internal void LoseFocus()
     {
         _runMenu.LoseFocus();
+        _campaign.Notices.LoseFocus();
         _inventory.LoseFocus();
         _worldInput.LoseFocus();
     }
@@ -258,11 +262,15 @@ internal sealed class RootScene : IDisposable
         _names.Settings.Restore(file: new ControlBindingFile(directory: directory));
     }
 
+    /// <summary>
+    /// Offers a raw event to the menu and the panels. A press on the Dismiss button of a notice goes to none of them,
+    /// so the button gets it as a normal control.
+    /// </summary>
     internal bool Route(InputEvent input)
     {
         _worldInput.Notice(input: input);
-        return _runMenu.Route(input: input) || !_runMenu.Open
-                && (_campaign.Route(input: input) || _camp.Input(input: input));
+        return !_campaign.Notices.Takes(input: input) && (_runMenu.Route(input: input) || !_runMenu.Open
+                && (_campaign.Route(input: input) || _camp.Input(input: input)));
     }
 
     /// <summary>

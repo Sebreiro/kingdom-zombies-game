@@ -102,9 +102,16 @@ internal sealed class RunMenuPanel : IDisposable
         }
 
         _overlay.Visible = true;
-        if (_overlay.GetIndex() != _overlay.GetParent().GetChildCount() - 1)
+        Node parent = _overlay.GetParent();
+        int last = parent.GetChildCount() - 1;
+        while (last > _overlay.GetIndex() && (string)parent.GetChild(idx: last).Name is "Notices" or "DefeatScreen")
         {
-            _overlay.MoveToFront();
+            last--;
+        }
+
+        if (last > _overlay.GetIndex())
+        {
+            parent.MoveChild(childNode: _overlay, toIndex: last);
         }
 
         _title.Text = RunMenuCopy.Title(page: page, role: role, copy: facts.Copy);

@@ -30,14 +30,13 @@ internal sealed class OutcomeCard : IDisposable
     internal OutcomeReport Report { get; private set; } = new();
 
     /// <summary>
-    /// Gets whether the shown card covers a point of the window. The readers of the raw mouse ask it; they know only
-    /// the scene root, so the name of the node is the link.
+    /// Gets whether the shown card or the Dismiss button of a notice covers a point of the window. The readers of the
+    /// raw mouse ask it; they know only the scene root, so the names of the nodes are the link.
     /// </summary>
     internal static bool Covers(Control root, Vector2 point)
     {
-        return root.GetNodeOrNull<Control>(path: "OutcomeCard") is { Visible: true } card && OutcomePointer.Covers(
-                card: new InventoryModelRect(x: (int)card.Position.X, y: (int)card.Position.Y, width: (int)card.Size.X,
-                        height: (int)card.Size.Y), x: point.X, y: point.Y);
+        return Holds(root: root, path: "OutcomeCard", point: point)
+                || Holds(root: root, path: "Notices/Dismiss", point: point);
     }
 
     /// <summary>Gets a point of the pointer as the inventory may use it, see <see cref="OutcomePointer.Allowed"/>.
@@ -107,6 +106,13 @@ internal sealed class OutcomeCard : IDisposable
     private Panel? _surface;
     private OutcomeView _drawn = new();
     private bool _spectator;
+
+    private static bool Holds(Control root, string path, Vector2 point)
+    {
+        return root.GetNodeOrNull<Control>(path: path) is { } node && node.IsVisibleInTree() && OutcomePointer.Covers(
+                card: new InventoryModelRect(x: (int)node.GlobalPosition.X, y: (int)node.GlobalPosition.Y,
+                        width: (int)node.Size.X, height: (int)node.Size.Y), x: point.X, y: point.Y);
+    }
 
     private Panel Build()
     {
