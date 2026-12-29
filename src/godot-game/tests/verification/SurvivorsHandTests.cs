@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -392,6 +393,51 @@ public sealed class SurvivorsHandTests
     }
 
     /// <summary>
+    /// The status of a player tells when each hand struck and when it is ready again, and whether the hand takes part
+    /// in an attack of the whole body. The client takes a time only when it can be true: a number that is not below
+    /// zero and not beyond every number, or nothing. The part of a hand is yes or no and nothing else.
+    /// </summary>
+    [Theory]
+    [InlineData("LeftAt", "0", true)]
+    [InlineData("LeftAt", "null", true)]
+    [InlineData("LeftAt", "-1", false)]
+    [InlineData("LeftAt", "\"0\"", false)]
+    [InlineData("LeftReady", "700.5", true)]
+    [InlineData("LeftReady", "-0.001", false)]
+    [InlineData("LeftReady", "true", false)]
+    [InlineData("RightAt", "12", true)]
+    [InlineData("RightAt", "-12", false)]
+    [InlineData("RightAt", "{}", false)]
+    [InlineData("RightReady", "900", true)]
+    [InlineData("RightReady", "1e30", false)]
+    [InlineData("RightReady", "\"900\"", false)]
+    [InlineData("RightReady", "[900]", false)]
+    [InlineData("LeftAttack", "false", true)]
+    [InlineData("LeftAttack", "1", false)]
+    [InlineData("LeftAttack", "null", false)]
+    [InlineData("RightAttack", "true", true)]
+    [InlineData("RightAttack", "\"true\"", false)]
+    public void Status_ForgedHandInterval_IsAcceptedOnlyWhenItCanBeTrue(string field, string value, bool valid)
+    {
+        ProtocolScope.ValidScopeBody(frame: StatusFrame(field: field, value: value)).ShouldBe(expected: valid);
+    }
+
+    /// <summary>A status without a field of the hands, as an older host sends it, does not have its shape.</summary>
+    [Theory]
+    [InlineData("LeftAt")]
+    [InlineData("LeftReady")]
+    [InlineData("RightAt")]
+    [InlineData("RightReady")]
+    [InlineData("LeftAttack")]
+    [InlineData("RightAttack")]
+    public void Status_WithoutAFieldOfTheHands_IsRefusedByItsShape(string field)
+    {
+        FoundationRunFrame frame = StatusFrame(field: field, value: null);
+        Should.Throw<System.IO.InvalidDataException>(actual: () => ProtocolScope.ValidScopeBody(frame: frame))
+                .Message.ShouldBe(expected: "WIRE_SHAPE");
+    }
+
+    /// <summary>
     /// Each hand counts its own melee strikes, and everybody sees the number of the running strike. A blow of both
     /// hands has the number of the hand that struck first, and an attack of the whole body starts the count anew.
     /// </summary>
@@ -490,6 +536,47 @@ public sealed class SurvivorsHandTests
     {
         session.Postures.Draw(controller: SurvivorsMeleeTests.Control(), sequence: sequence, drawn: true, aim: aim)
                 .ShouldBe(expected: CombatStatus.Accepted);
+    }
+
+    /// <summary>
+    /// Gets the status frame that the host sends to the player after a strike of the left fist, with another JSON
+    /// value in one field of its HUD, or without that field. The true status passes the check of the wire.
+    /// </summary>
+    private static FoundationRunFrame StatusFrame(string field, string? value)
+    {
+        FoundationSession session = SurvivorsMeleeTests.Start();
+        Status(session: session, hand: CombatHand.Left, sequence: 1).ShouldBe(expected: CombatStatus.Accepted);
+        (_, long generation, _, JsonElement header, _) = (session.ReadRunViews(identity:
+                (session.Snapshot.SessionId, "local", "host"))
+                ?? throw new System.InvalidOperationException(message: "CURRENT_RUN_VIEW")).views.Single(
+                        predicate: view => view.scope is "status");
+        JsonElement shown = header.GetProperty(propertyName: "Hud");
+        (shown.GetProperty(propertyName: "LeftAt").GetDecimal(), shown.GetProperty(propertyName: "LeftReady")
+                .GetDecimal(), shown.GetProperty(propertyName: "RightAt").ValueKind, shown.GetProperty(
+                        propertyName: "AttackAt").ValueKind).ShouldBe(expected: (0, 700, JsonValueKind.Null,
+                                JsonValueKind.Null));
+        var frame = new FoundationRunFrame
+        {
+            Scope = "status",
+            Epoch = generation,
+            View = 1,
+            Parts = 1,
+            Body = header,
+            Rows = [],
+        };
+        ProtocolScope.ValidScopeBody(frame: frame).ShouldBeTrue();
+        JsonObject body = JsonNode.Parse(json: header.GetRawText()).ShouldNotBeNull().AsObject();
+        JsonObject hud = body["Hud"].ShouldNotBeNull().AsObject();
+        if (value is null)
+        {
+            hud.Remove(propertyName: field).ShouldBeTrue();
+        }
+        else
+        {
+            hud[field] = JsonNode.Parse(json: value);
+        }
+
+        return frame with { Body = JsonSerializer.SerializeToElement(value: body) };
     }
 
     /// <summary>
