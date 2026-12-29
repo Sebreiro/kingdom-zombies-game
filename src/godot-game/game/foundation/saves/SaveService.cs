@@ -75,13 +75,14 @@ internal sealed class SaveService
     }
 
     /// <summary>
-    /// Runs once per frame after the run moved on. It gives out the results of the worker and then starts the next
-    /// save that waits.
+    /// Runs once per frame after the run moved on. It saves a run that reached a new day, gives out the results of the
+    /// worker and then starts the next save that waits.
     /// </summary>
     internal void Step(FoundationSession? session, OpenRun? run)
     {
         Ended = null;
         Follow(runId: session is null ? null : run?.RunId);
+        SaveAtDawn(session: session, run: run);
         for (int count = _results.Count; count > 0 && _results.TryDequeue(result: out Action? result); count--)
         {
             result();
@@ -146,6 +147,10 @@ internal sealed class SaveService
     /// <summary>The run whose saves the report shows.</summary>
     private string? _runId;
 
+    /// <summary>The session whose day was seen last, and that day.</summary>
+    private FoundationSession? _seen;
+    private int _day;
+
     private static SaveReason ReasonOf(Exception error, SaveReason other)
     {
         return error switch
@@ -163,6 +168,26 @@ internal sealed class SaveService
         {
             _runId = runId;
             Report = new SaveReport { Number = Report.Number };
+        }
+    }
+
+    /// <summary>
+    /// Saves a run whose day is higher than at the last look, with the state after everything of that dawn. The first
+    /// look at a new or loaded run is only kept. A guest has no run of its own.
+    /// </summary>
+    private void SaveAtDawn(FoundationSession? session, OpenRun? run)
+    {
+        if (session is null || run is null || RunPin.Look(session: session) is not { } look)
+        {
+            _seen = null;
+            return;
+        }
+
+        bool dawned = ReferenceEquals(objA: session, objB: _seen) && look.day > _day;
+        (_seen, _day) = (session, look.day);
+        if (dawned && session.Documents.Session.SavesAtDawn)
+        {
+            _ = Save(session: session, run: run, kind: SaveKind.Dawn);
         }
     }
 

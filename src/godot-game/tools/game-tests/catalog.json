@@ -4506,7 +4506,6 @@
       "runGroup": "persistence.headless",
       "order": 3,
       "owner": 9,
-      "status": "planned",
       "tier": 2,
       "title": "Keep every manual save and the newest three of five dawn saves",
       "requirements": [

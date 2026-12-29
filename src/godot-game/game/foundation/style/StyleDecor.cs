@@ -11,6 +11,12 @@ namespace KingdomZombies.Foundation.Style;
 /// </summary>
 internal sealed class StyleDecor
 {
+    /// <summary>The smallest height of a notice in play, the width of its bar and the space beside its text.</summary>
+    internal const float NoticeHeight = 36;
+    internal const float NoticeBar = 4;
+    internal const float NoticeMargin = 14;
+    internal const int NoticeText = 16;
+
     internal StyleDecor(StylePainter painter, MainThreadGateway gateway)
     {
         _painter = painter;
@@ -131,17 +137,11 @@ internal sealed class StyleDecor
     {
         gateway.RequireThread();
         float limit = label.Size.X;
-        var box = new StyleBoxFlat
-        {
-            BgColor = StylePalette.Panel with { A = 0.95f },
-            BorderColor = StylePalette.PanelLine,
-            AntiAliasing = false,
-            ContentMarginLeft = NoticeBar + NoticeMargin,
-            ContentMarginRight = NoticeMargin,
-            ContentMarginTop = 4,
-            ContentMarginBottom = 4,
-        };
-        box.SetBorderWidthAll(width: 1);
+        StyleBoxFlat box = NoticeBox(gateway: gateway);
+        box.ContentMarginLeft = NoticeBar + NoticeMargin;
+        box.ContentMarginRight = NoticeMargin;
+        box.ContentMarginTop = 4;
+        box.ContentMarginBottom = 4;
         label.Theme = theme;
         label.AddThemeStyleboxOverride(name: "normal", stylebox: box);
         label.AddThemeFontSizeOverride(name: "font_size", fontSize: NoticeText);
@@ -156,11 +156,21 @@ internal sealed class StyleDecor
                 color: StylePalette.Accent);
     }
 
+    /// <summary>Gives the box of a notice without the bar at its left end.</summary>
+    internal static StyleBoxFlat NoticeBox(MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        var box = new StyleBoxFlat
+        {
+            BgColor = StylePalette.Panel with { A = 0.95f },
+            BorderColor = StylePalette.PanelLine,
+            AntiAliasing = false,
+        };
+        box.SetBorderWidthAll(width: 1);
+        return box;
+    }
+
     private const float TapeHeight = 24;
-    private const float NoticeHeight = 36;
-    private const float NoticeBar = 4;
-    private const float NoticeMargin = 14;
-    private const int NoticeText = 16;
 
     private readonly StylePainter _painter;
     private readonly MainThreadGateway _gateway;

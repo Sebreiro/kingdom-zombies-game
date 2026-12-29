@@ -1,4 +1,7 @@
+using System.Collections.Immutable;
+using System.Linq;
 using System.Text.Json.Serialization;
+using KingdomZombies.Foundation.Notices;
 using KingdomZombies.Foundation.Saves;
 
 namespace KingdomZombies.Foundation.Automation;
@@ -9,8 +12,10 @@ namespace KingdomZombies.Foundation.Automation;
 /// </summary>
 internal sealed record PersistenceObservation
 {
-    internal PersistenceObservation(string screen, OpenRun? run, SaveReport save, LoadObservation? load = null)
+    internal PersistenceObservation(string screen, OpenRun? run, SaveReport save, NoticeLedger notices,
+            LoadObservation? load = null)
     {
+        _notices = notices;
         Screen = screen;
         RunId = run?.RunId;
         RunName = run?.Name;
@@ -31,4 +36,14 @@ internal sealed record PersistenceObservation
     /// <summary>Gets the state of the Load screen, or null while it does not show.</summary>
     [JsonInclude]
     internal LoadObservation? Load { get; init; }
+
+    /// <summary>
+    /// Gets the notices that stand on the screen. They are drawn after the rest of the frame, so they are read only
+    /// when the record is written.
+    /// </summary>
+    [JsonInclude]
+    internal ImmutableArray<NoticeObservation> Notices => [.. _notices.Shown.rows.Select(selector: row =>
+            new NoticeObservation(row: row, place: _notices.Shown.place))];
+
+    private readonly NoticeLedger _notices;
 }

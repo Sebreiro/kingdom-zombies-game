@@ -11,6 +11,7 @@ using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Menu;
+using KingdomZombies.Foundation.Notices;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Sound;
 using KingdomZombies.Foundation.Sound.Players;
@@ -87,6 +88,9 @@ internal sealed class RootScene : IDisposable
     /// <summary>Gets the texts of the camp and the campaign.</summary>
     internal FoundationCampCopy Copy => _campaign.Copy;
 
+    /// <summary>Gets the open notices of the run.</summary>
+    internal NoticeLedger Notices => _campaign.Notices.Ledger;
+
     internal void AttachWorld(Node2D world)
     {
         _worldInput.AttachWorld(world: world);
@@ -103,12 +107,13 @@ internal sealed class RootScene : IDisposable
     }
 
     /// <summary>
-    /// Keeps the sound page current and moves the music and every character sound on; it runs in every frame, in the
-    /// start menu too.
+    /// Keeps the sound page and the notices current and moves the music and every character sound on; it runs in every
+    /// frame, in the start menu too, and after everything else that draws.
     /// </summary>
     internal void Listen(Control root, double delta, long now)
     {
         _runMenu.Observe(now: now);
+        _campaign.Notices.Observe(now: now);
         _sound.Advance(parent: root, delta: delta, taken: _campAudio.Playing);
     }
 

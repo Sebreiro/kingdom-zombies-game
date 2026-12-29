@@ -7,6 +7,7 @@ using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Campaign.Surfaces;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Notices;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 
@@ -21,6 +22,7 @@ internal sealed class RootCampaign : IDisposable
     public void Dispose()
     {
         _defeat.Dispose();
+        _notices.Dispose();
         _outcome.Dispose();
         _map.Dispose();
         _rally.Dispose();
@@ -49,6 +51,7 @@ internal sealed class RootCampaign : IDisposable
         _rally = new RallyPanel(context: _context);
         _map = new MapWindow(context: _context);
         _outcome = new OutcomeCard(context: _context);
+        _notices = new NoticePanel(context: _context);
         _defeat = new DefeatScreen(context: _context);
         workspace.Changed = () =>
         {
@@ -65,6 +68,9 @@ internal sealed class RootCampaign : IDisposable
 
     /// <summary>Gets the texts of the camp and the campaign.</summary>
     internal FoundationCampCopy Copy => _context.Copy;
+
+    /// <summary>Gets the notices, which show in every frame and not only with a new state of the world.</summary>
+    internal NoticePanel Notices => _notices;
 
     /// <summary>Gets why the inventory cannot open while the map is open, or null.</summary>
     internal string? CaptureReason => Workspace.CaptureId is { } id ? _context.Copy.Text(id: id) : null;
@@ -153,6 +159,7 @@ internal sealed class RootCampaign : IDisposable
     {
         Workspace.Reset();
         _defeat.Reset();
+        _notices.Reset();
         _outcome.Reset();
         _map.Reset();
         _rally.Reset();
@@ -172,5 +179,6 @@ internal sealed class RootCampaign : IDisposable
     private readonly RallyPanel _rally;
     private readonly MapWindow _map;
     private readonly OutcomeCard _outcome;
+    private readonly NoticePanel _notices;
     private readonly DefeatScreen _defeat;
 }

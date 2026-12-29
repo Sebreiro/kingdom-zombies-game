@@ -9,6 +9,7 @@ using KingdomZombies.Foundation.Automation;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Menu;
+using KingdomZombies.Foundation.Notices;
 using KingdomZombies.Foundation.Saves;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Multiplayer.Abstractions;
@@ -25,6 +26,7 @@ internal sealed class RunFlow
         _tools = tools;
         _services = services;
         _saves = saves;
+        _notices = new SaveNotices(ledger: tools.Scene.Notices, copy: tools.Scene.Copy);
         Menu = new FoundationMenu(root: tools.Root, gateway: tools.Gateway, services: services,
                 join: () => Join?.Address(),
                 back: ReturnToMenu, coordinator: () => _coordinator, replace: value =>
@@ -274,6 +276,11 @@ internal sealed class RunFlow
         _tools.Gateway.RequireThread();
         _coordinator?.Update(elapsedMilliseconds: elapsed);
         _saves.Step(session: _coordinator?.Session, run: Current);
+        if (Current is not null)
+        {
+            _notices.Follow(report: _saves.Report, ended: _saves.Ended, now: _tools.Runtime.NowMilliseconds);
+        }
+
         _closing?.Update(elapsedMilliseconds: 0);
         _tools.Runtime.TickRetired();
         _choice.Step(request: _tools.Scene.TakeRequest(), hosting: _tools.Runtime.Hosting,
@@ -309,6 +316,7 @@ internal sealed class RunFlow
     private readonly RunTools _tools;
     private readonly FoundationServices _services;
     private readonly SaveService _saves;
+    private readonly SaveNotices _notices;
     private readonly RunStage _stage;
     private readonly OutcomeChoice _choice;
     private FoundationCoordinator? _coordinator;
@@ -366,8 +374,8 @@ internal sealed class RunFlow
         string screen = _tools.Root.GetNode<Control>(path: "Menu").Visible ? "Menu" : run;
         screen = _tools.Root.GetNode<Control>(path: "Browser").Visible ? "Browser" : screen;
         return new PersistenceObservation(screen: LoadList.Visit.Shown ? "Load" : screen, run: Current,
-                save: _saves.Report, load: LoadList.Visit.Shown ? new LoadObservation(model: LoadList.Visit.Model)
-                        : null);
+                save: _saves.Report, notices: _tools.Scene.Notices, load: LoadList.Visit.Shown
+                        ? new LoadObservation(model: LoadList.Visit.Model) : null);
     }
 
     private void Advertise()
