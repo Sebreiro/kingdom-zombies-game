@@ -103,7 +103,9 @@ const RETIRED_FIELDS={
  survivors:['controls','foodRecoveryTiming','appearance/bodyIds','appearance/crown','appearance/pack'],
  items:['definitions/*/nameKey','definitions/*/handlingSound','definitions/*/breakSound'],
  combat:['attacks/*/releaseSound','attacks/*/impactSound','bleeding','cosmeticAcid','criticalHits','headshots','penetration',
-  'handRules/fallback','handRules/npcZombieAutoRefill']};
+  'handRules/fallback','handRules/npcZombieAutoRefill'],
+ inventory:['accessSeconds','conditionDisplay','dragPolicy','hauling','identityPolicy','inspectionLayoutObligations','legacy',
+  'numberFormat','privateControlledInventories','ranges/rallyUnits','ranges/siteUnits','stash/automaticPlacement']};
 function isRetired(name,p){return (RETIRED_FIELDS[name]??[]).some(key=>new RegExp('^/'+key.replaceAll('*','\\d+')+'$').test(p));}
 // The path of the first retired member at this place or below it.
 function retiredIn(name,value,p){if(isRetired(name,p))return p;if(value===null||typeof value!=='object')return undefined;
@@ -259,9 +261,8 @@ function validateItemsCombat(docs,refs){const {items,combat:c,inventory:i}=docs,
   check(a.reductionFraction>=0&&a.reductionFraction<=1&&a.rawDamageWearFraction>=0&&a.rawDamageWearFraction<=1,combatFile,'/armor/'+n,a,'PROBABILITY_BOUNDS');}
  check(c.maximumReductionFraction>=0&&c.maximumReductionFraction<=1,combatFile,'/maximumReductionFraction',c.maximumReductionFraction,'PROBABILITY_BOUNDS');
  check(defs.find(x=>x.id===c.handRules.bowOtherHand)?.name==='Arrows',combatFile,'/handRules/bowOtherHand',c.handRules.bowOtherHand,'HAND_RELATIONSHIP');
- check(i.hauling.returnSoftLoadFraction>0&&i.hauling.returnSoftLoadFraction<=1,BASE+'config/inventory.json','/hauling/returnSoftLoadFraction',i.hauling.returnSoftLoadFraction,'LOAD_RELATIONSHIP');
  check(i.nesting.maximumLevels>=i.nesting.rootContainerLevel&&i.nesting.maximumLevels<=16,BASE+'config/inventory.json','/nesting/maximumLevels',i.nesting.maximumLevels,'NESTING_RELATIONSHIP');
- return {items:defs.length,attacks:attacks.size,projectiles:projectileIds.size,armor:armorIds.size,stashGrid:i.stash.pageGrid,maximumNesting:i.nesting.maximumLevels,haulKilograms:read(BASE+'config/survivors.json').load.softKilograms*i.hauling.returnSoftLoadFraction};
+ return {items:defs.length,attacks:attacks.size,projectiles:projectileIds.size,armor:armorIds.size,stashGrid:i.stash.pageGrid,maximumNesting:i.nesting.maximumLevels};
 }
 function itemsSource(docs,text){const expectedItems=roster(text),observations=[],{items,combat:c,inventory:i}=docs;
  const exact=(domain,p,value,expected,source)=>{check(equal(value,expected),BASE+'config/'+domain+'.json',p,value,'SOURCE_BASELINE');observations.push({domain,field:p,value,expected,source});};
@@ -287,7 +288,7 @@ function itemsSource(docs,text){const expectedItems=roster(text),observations=[]
  exact('inventory','/stash/pageGrid',i.stash.pageGrid,numbers(stashRow).slice(0,2),'5.2 stash grid');
  const words=['zero','one','two','three','four','five','six'];exact('inventory','/nesting/maximumLevels',i.nesting.maximumLevels,words.indexOf(nestingRow.split(' ')[0].toLowerCase()),'5.2 nesting');exact('inventory','/nesting/rootContainerLevel',i.nesting.rootContainerLevel,numbers(nestingRow)[0],'5.2 root level');exact('inventory','/quickSlots/count',i.quickSlots.count,words.indexOf(row(text,'5.2','Quick slots')[1].split(' ')[0].toLowerCase()),'5.2 quick references');
  const ranges=numbers(row(text,'4.1','Interaction distance')[1]);for(const key of Object.keys(i.ranges))exact('inventory','/ranges/'+key,i.ranges[key],ranges[key==='mainBuildingUnits'?0:1],'4.1 interaction distances');
- exact('inventory','/hauling/returnSoftLoadFraction',i.hauling.returnSoftLoadFraction,capture(section(text,'5.5'),/weight reaches (\d+)%/)/100,'5.5 hauling');exact('inventory','/cleanup/emptyDelaySeconds',i.cleanup.emptyDelaySeconds,capture(section(text,'5.5'),/expires after (\d+) seconds/),'5.5 physical cleanup');
+exact('inventory','/cleanup/emptyDelaySeconds',i.cleanup.emptyDelaySeconds,capture(section(text,'5.5'),/expires after (\d+) seconds/),'5.5 physical cleanup');
  exact('combat','/maximumReductionFraction',c.maximumReductionFraction,capture(section(text,'4.3'),/capped at (\d+)%/)/100,'4.3 armor cap');
  const contact=/At most (\w+) melee zombies can strike one structure and (\w+) can strike one survivor/.exec(section(text,'4.2'));need(contact,'SOURCE_CONTACT');exact('combat','/contactLimits/structure',c.contactLimits.structure,words.indexOf(contact[1]),'4.2 contact cap');exact('combat','/contactLimits/survivor',c.contactLimits.survivor,words.indexOf(contact[2]),'4.2 contact cap');
  exact('combat','/projectiles/1/targetRangeUnits',c.projectiles[1].targetRangeUnits,numbers(row(text,'4.3','Spitter natural spit')[3])[0],'4.3 spitter targeting range independent of flight lifetime');
@@ -303,21 +304,13 @@ function itemsSource(docs,text){const expectedItems=roster(text),observations=[]
  ['inventory','/stash/pageLimit',i.stash.pageLimit,'unlimited','5.4','unlimited aggregate space through new pages'],
  ['inventory','/stash/tierIndependent',i.stash.tierIndependent,true,'5.4','independent of building tier.'],
  ['inventory','/stash/remoteAccess',i.stash.remoteAccess,false,'5.4','There is no remote stash access.'],
- ['inventory','/stash/automaticPlacement',i.stash.automaticPlacement,['combine-compatible-stacks','fitting-empty-spaces','rotate-if-allowed','create-page'],'5.4','Automatic placement first combines compatible stacks'],
  ['inventory','/quickSlots/referencesOnly',i.quickSlots.referencesOnly,true,'5.2','no duplicate storage or independent supply'],
  ['inventory','/quickSlots/foodOnly',i.quickSlots.foodOnly,true,'5.2','references to food stacks in carried storage'],
  ['inventory','/quickSlots/invalidateWhenRemovedConsumedOrLost',i.quickSlots.invalidateWhenRemovedConsumedOrLost,true,'5.2','Removing it from the character, consuming it, or losing it invalidates the reference.'],
  ['inventory','/quickSlots/substituteSimilarStack',i.quickSlots.substituteSimilarStack,false,'5.2','Another similar stack is not silently substituted.'],
- ['inventory','/hauling/priority',i.hauling.priority,['money','ammunition','usable-combat-gear','food','containers','clothing','broken-gear'],'5.5','Loot priority is money, ammunition, usable combat gear, food, containers, clothing, then broken gear.'],
- ['inventory','/hauling/towerGuardsHaul',i.hauling.towerGuardsHaul,false,'5.5','Built-in tower guards never haul.'],
  ['inventory','/cleanup/nonemptyExpires',i.cleanup.nonemptyExpires,false,'5.5','Nonempty corpses and loot piles never expire because of age.'],
  ['inventory','/cleanup/addingItemCancels',i.cleanup.addingItemCancels,true,'5.5','Adding an item cancels that cleanup countdown.'],
- ['inventory','/cleanup/cosmeticsDeleteLoot',i.cleanup.cosmeticsDeleteLoot,false,'5.5','Visual fading cannot delete loot.'],
- ['inventory','/legacy',i.legacy,{preservePositions:true,preserveOrientation:true,preserveFootprints:true,preserveGridBounds:true,preserveContainment:true,markIncompatible:true,removalAllowed:true,invalidAdditionsAllowed:false,deeperInvalidNestingAllowed:false,destinationUsesCurrentDefinition:true,failedMoveRetainsSource:true,filledUnitExtraction:'legal-outer-placement-and-no-worse-invalid-internal-nesting',emptyAdoptsCurrentGrid:true,oversizeStackExtraction:'legal-substacks-no-truncation',illegalLoadoutCombatAllowed:false,persistThroughSaves:true,missingDefinition:'explicit-error-preserve-original-save'},'5.6','load saved layouts as they are and allow items to be taken out.'],
- ['inventory','/identityPolicy',i.identityPolicy,'one-owner-location-no-cycles','5.1','An item has exactly one owner/location.'],
- ['inventory','/accessSeconds',i.accessSeconds,0,'5.1','Transfers and equipping have no search delay or action timer.'],
- ['inventory','/privateControlledInventories',i.privateControlledInventories,true,'5.1','Other player-controlled inventories are private to their controllers.'],
- ['inventory','/dragPolicy',i.dragPolicy,'preview-until-valid-commit-preserve-on-close','5.1','Dragging previews a move; the actual transfer happens only when a valid destination accepts it.']];
+ ['inventory','/cleanup/cosmeticsDeleteLoot',i.cleanup.cosmeticsDeleteLoot,false,'5.5','Visual fading cannot delete loot.']];
  for(const args of checks)policy(...args);
  for(const item of items.definitions){if(!attackRows.some(x=>x[0]===item.name)&&!armorRows.some(x=>x[0]===item.name))exact('items','/definitions/'+items.definitions.indexOf(item)+'/conditionMaximum',item.conditionMaximum,null,'4.3 ordinary clothes bags belts do not wear;5.3 non-equipment');}
  // H24 compares both exact numeric identities and independent round-trip/display representations.
@@ -331,14 +324,14 @@ async function itemsCombat(context){const before=inputs(ITEMS_COMBAT,'fields-ite
  invalid('zero-weight','items','/definitions/0/weightKilograms',0,'BOUNDS');invalid('nonfinite-weight','items','/definitions/0/weightKilograms',NaN,'FINITE');invalid('fractional-footprint','items','/definitions/0/footprint/0',1.2,'INTEGER');invalid('negative-stack','items','/definitions/0/maxStack',-1,'BOUNDS');invalid('ordinal-item-id','items','/definitions/0/id','it-01','ITEM_REFERENCE');
  invalid('duplicate-item','items','/definitions/1/id','IT-01','DUPLICATE_ID',true);
  invalid('missing-icon','items','/definitions/0/appearance/canonicalIcon','missing','IMAGE_REFERENCE',true);invalid('missing-description-key','items','/definitions/0/descriptionKey','missing','TEXT_REFERENCE',true);
- invalid('unknown-obligation','inventory','/inspectionLayoutObligations/0','UI-99','CONTENT_REFERENCE');
+
  invalid('missing-fit-item','items','/definitions/1/appearance/fitItem','IT-03','FIT_REFERENCE',true);
  invalid('missing-fit-resource','items','/definitions/1/appearance/fitFile','content/animation/missing.json','RESOURCE_REFERENCE');
  invalid('wrong-text-case','items','/definitions/0/descriptionKey','Item.IT-01.description','TEXT_REFERENCE',true);
  invalid('zero-attack-interval','combat','/attacks/0/intervalSeconds',0,'BOUNDS');invalid('nonfinite-projectile','combat','/projectiles/0/lifetimeSeconds',Infinity,'FINITE');invalid('duplicate-attack','combat','/attacks/1/attackId','survivor.fists','DUPLICATE_ID',true);invalid('duplicate-projectile','combat','/projectiles/1/projectileId','arrow','DUPLICATE_ID',true);
  invalid('uppercase-attack','combat','/attacks/0/attackId','Survivor.fists','ORDINAL_ID',true);
  invalid('armor-mismatch','combat','/armor/0/maximumDurability',99,'ARMOR_RELATIONSHIP',true);
- invalid('haul-over-soft-load','inventory','/hauling/returnSoftLoadFraction',1.1,'LOAD_RELATIONSHIP',true);
+
  invalid('excessive-nesting','inventory','/nesting/maximumLevels',17,'NESTING_RELATIONSHIP',true);
  invalid('unknown-field','inventory','/hiddenFallback',true,'UNKNOWN_FIELD');
  retiredControls(controls,docs,schema.files);

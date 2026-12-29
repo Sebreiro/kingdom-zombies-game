@@ -21,6 +21,7 @@ This page is the list that U-06 asks for, and the handover between the two agent
 | `survivors.json` | 77 | 46 |
 | `items.json` | 678 | 588 |
 | `combat.json` | 177 | 147 |
+| `inventory.json` | 85 | 29 |
 
 ## Each field that nothing read
 
@@ -46,3 +47,8 @@ The effect test found these. The cases are those of U-06: **rule** is a sentence
 | `combat.json` | `criticalHits`, `headshots`, `penetration`, `bleeding` | rule | removed. Each says that the game does not have this |
 | `combat.json` | `handRules.fallback`, `handRules.npcZombieAutoRefill` | rule | removed |
 | `combat.json` | `projectiles[].targetRangeUnits` | stays | the spit reads it. The arrow has `null` there, so the test needs one row of a list with an effect |
+| `inventory.json` | `hauling` | copy | removed, 19 members. The game reads `hauling` of `jobs.json`. `economySource` compares the load share and the order of the loot with section 5.5 now, before with this copy |
+| `inventory.json` | `ranges.siteUnits`, `ranges.rallyUnits` | copy | removed. A building has its own `interactionRadius`; `WorldRanges` is unchanged |
+| `inventory.json` | `legacy` | rule | removed, 17 members |
+| `inventory.json` | `stash.automaticPlacement`, `identityPolicy`, `accessSeconds`, `privateControlledInventories`, `dragPolicy`, `numberFormat`, `conditionDisplay` | rule | removed |
+| `inventory.json` | `inspectionLayoutObligations` | art | removed |

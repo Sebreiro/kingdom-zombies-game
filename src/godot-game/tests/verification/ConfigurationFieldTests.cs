@@ -25,7 +25,7 @@ public sealed class ConfigurationFieldTests
     /// <summary>Gets the name of each file whose fields are checked.</summary>
     public static TheoryData<string> Files =>
     [
-        "run.json", "time.json", "survivors.json", "items.json", "combat.json",
+        "run.json", "time.json", "survivors.json", "items.json", "combat.json", "inventory.json",
     ];
 
     /// <summary>

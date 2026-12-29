@@ -529,7 +529,6 @@ public sealed class CampCoherenceTests
     internal const string MapPath = "content/config/map-sites.json";
 
     /// <summary>The packaged DT-04 inventory file.</summary>
-    internal const string InventoryPath = "content/config/inventory.json";
 
     /// <summary>The packaged DT-11 towers file.</summary>
     internal const string TowersPath = "content/config/towers.json";
@@ -1719,7 +1718,6 @@ public sealed class CampCoherenceTests
         FoundationSession restored = Restore(data: session.CaptureRunSnapshot(), read: Reconfigured(edits:
         [
             (JobsPath, "\"returnSoftLoadFraction\": 0.8,", "\"returnSoftLoadFraction\": 0.5,"),
-            (InventoryPath, "\"returnSoftLoadFraction\": 0.8,", "\"returnSoftLoadFraction\": 0.5,"),
             (JobsPath, "\"returnKilograms\": 16,", "\"returnKilograms\": 10,"),
         ]));
         restored.Step(elapsedMilliseconds: 1000);
