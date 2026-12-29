@@ -5881,7 +5881,7 @@ Source SHA256: `375b8199b0b8b0ff168f6cb5894cf5139bcbdb97fc081c4bee0329bcfe948d05
 
 ### src/godot-game/content/audio/generated.json
 
-Source SHA256: `84793a7d099728b04825f1177939b004d88390aa98f2d36682e379c4fd353645`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `1eb8bef85be9f2ac7ab80921b5158a6f67b41749011c5e2d4a4ebbe902815bb2`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5891,22 +5891,22 @@ Source SHA256: `84793a7d099728b04825f1177939b004d88390aa98f2d36682e379c4fd353645
 | `/version` | number | 1 |
 | `/bank` | object | complete children below |
 | `/bank/path` | string | "assets/audio/character.res" |
-| `/bank/bytes` | number | 3275568 |
-| `/bank/sha256` | string | "6f4618a30a08e9d14c6f6f09efc9f1239bb0e4ba13b04f425889aab34330749a" |
+| `/bank/bytes` | number | 3893268 |
+| `/bank/sha256` | string | "18b42b53a13ad95847dfcba1dfb576b4036eca45c6dfa056b1c50151f91d2542" |
 | `/bank/format` | string | "qoa" |
 | `/bank/rate` | number | 44100 |
 | `/bank/channels` | number | 1 |
 | `/cues` | array | complete children below |
 | `/cues/*` | object | complete children below |
 | `/cues/*/id` | string | "step.ground.walk" |
-| `/cues/*/use` | string | "Heel contact of a walking step on dirt, grass and leaves" |
+| `/cues/*/use` | string | "Heel contact of a walking step on trodden earth and bare soil" |
 | `/cues/*/gain` | number | 0.62 |
 | `/cues/*/pitch` | number | 0.06 |
 | `/cues/*/spread` | number | 0.2 |
 | `/cues/*/samples` | array | complete children below |
 | `/cues/*/samples/*` | object | complete children below |
 | `/cues/*/samples/*/id` | string | "step.ground.walk.1" |
-| `/cues/*/samples/*/offset` | number | 25089 |
+| `/cues/*/samples/*/offset` | number | 30826 |
 | `/cues/*/samples/*/length` | number | 6000 |
 | `/cues/*/samples/*/frames` | number | 14798 |
 | `/cues/*/samples/*/sha256` | string | "a8f40d678ec69b951945aa0d9d45d19794973437b83fb58010dc90299483c10a" |
@@ -10083,6 +10083,51 @@ Source SHA256: `6bdd2955ca227e07e93b8a718d551a127443a7cbd460085f3dc4ab7d1a4ff767
 | `/repairPolicy/destructionEndsOrder` | boolean | true |
 | `/repairPolicy/destructionRefund` | boolean | false |
 | `/repairPolicy/newDamageAfterClosure` | string | "new-explicit-purchase" |
+
+### src/godot-game/content/world/ground.json
+
+Source SHA256: `41b4a6a7f6b68447d4079a4968841e61f485a50da2aaff50f6d94028423bca7b`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+
+| Field shape | Type | Default/example and allowed representation |
+| --- | --- | --- |
+| `` | object | complete children below |
+| `/schemaVersion` | number | 1 |
+| `/id` | string | "world-ground" |
+| `/version` | number | 1 |
+| `/kind` | string | "vector-ground" |
+| `/generator` | string | "src/godot-game/tools/ground-art/generate.cjs" |
+| `/pixelsPerUnit` | number | 8 |
+| `/atlas` | object | complete children below |
+| `/atlas/path` | string | "assets/world/ground.svg" |
+| `/atlas/width` | number | 512 |
+| `/atlas/height` | number | 202 |
+| `/atlas/sha256` | string | "3a7ac520ef871c4fca205868caeae906feb8c5ebe2e4e25c7dcfb3123dea9e9b" |
+| `/tile` | object | complete children below |
+| `/tile/width` | number | 64 |
+| `/tile/above` | number | 6 |
+| `/tile/below` | number | 32 |
+| `/tile/joint` | number | 32 |
+| `/deep` | string | "#211a17" |
+| `/edges` | array | complete children below |
+| `/edges/*` | number | -320 |
+| `/kinds` | array | complete children below |
+| `/kinds/*` | object | complete children below |
+| `/kinds/*/id` | string | "yard" |
+| `/kinds/*/step` | string | "ground" |
+| `/kinds/*/tiles` | array | complete children below |
+| `/kinds/*/tiles/*` | array | complete children below |
+| `/kinds/*/tiles/*/*` | number | 2 |
+| `/joints` | array | complete children below |
+| `/joints/*` | object | complete children below |
+| `/joints/*/left` | string | "ash" |
+| `/joints/*/right` | string | "stone" |
+| `/joints/*/atlasRect` | array | complete children below |
+| `/joints/*/atlasRect/*` | number | 464 |
+| `/stretches` | array | complete children below |
+| `/stretches/*` | object | complete children below |
+| `/stretches/*/from` | number | -320 |
+| `/stretches/*/to` | number | -283 |
+| `/stretches/*/kind` | string | "ash" |
 
 ### src/godot-game/content/world/main-assemblies.json
 

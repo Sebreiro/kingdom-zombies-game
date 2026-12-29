@@ -32,6 +32,12 @@ internal static class ViewPlaces
         return frame with { X = frame.X + ((view.width - Width) / 2), Y = frame.Y + view.height - Height };
     }
 
+    /// <summary>Gets a frame in the middle that keeps its distance to the upper edge.</summary>
+    internal static InventoryModelRect High(InventoryModelRect frame, (int width, int height) view)
+    {
+        return frame with { X = frame.X + ((view.width - Width) / 2) };
+    }
+
     /// <summary>Gets a frame in the middle of both directions.</summary>
     internal static InventoryModelRect Middle(InventoryModelRect frame, (int width, int height) view)
     {

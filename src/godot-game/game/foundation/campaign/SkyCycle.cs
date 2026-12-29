@@ -98,8 +98,8 @@ internal static class SkyCycle
     /// <summary>The way of the sun in the day look: the place of the authored key <c>day</c>.</summary>
     private const double DayLookProgress = 3.0 / 8;
 
-    /// <summary>The screen row in which a body rises and sets.</summary>
-    private const double Horizon = 440;
+    /// <summary>The screen row in which a body rises and sets, always as far above the ground line.</summary>
+    private const double Horizon = WorldCamera.GroundScreenPixels - 100;
 
     /// <summary>How far a body stands above that row at its highest place.</summary>
     private const double Rise = 240;

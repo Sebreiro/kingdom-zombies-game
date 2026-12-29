@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Camp.Cues;
+using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Proofs;
 
@@ -52,7 +53,7 @@ internal sealed class FoundationStuckArrows : IDisposable
             }
 
             node.Position = new Vector2(x: (float)((arrow.Impact.At.x - frame.Origin) * 16 / 1000),
-                    y: 540 - (float)((arrow.Impact.At.y - frame.Ground) * 16 / 1000));
+                    y: WorldCamera.GroundWorldPixels - (float)((arrow.Impact.At.y - frame.Ground) * 16 / 1000));
             node.Rotation = (float)arrow.Rotation(now: now);
             node.Modulate = new Color(r: 1, g: 1, b: 1, a: (float)arrow.Opacity(now: now));
         }

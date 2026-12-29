@@ -8,9 +8,14 @@ namespace KingdomZombies.Foundation.Camp.Cues;
 /// </summary>
 internal static class CampCueStyle
 {
+    /// <summary>
+    /// The draw layer of the cues: just over the rally prompt, which can lie in their box, and under the aim of a bow
+    /// (14), the HUD (15) and every panel.
+    /// </summary>
+    internal const int Layer = 13;
+
     internal const int GapPixels = 8;
     internal const int StackGapPixels = 4;
-    internal const int GroundScreenY = 540;
     internal const int ActorTopPixels = 152;
     internal const string WaitingGlyph = "o";
     internal const string Backplate = "#191613";

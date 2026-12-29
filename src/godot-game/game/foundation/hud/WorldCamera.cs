@@ -13,13 +13,20 @@ internal static class WorldCamera
     /// </summary>
     internal const double Zoom = 2.5;
 
-    /// <summary>The screen row of the ground line; the zoom enlarges the world about it.</summary>
-    internal const int GroundScreenPixels = 540;
+    /// <summary>
+    /// The screen row of the ground line; the zoom enlarges the world about it. Below it are only the action row, whose
+    /// top is at row 648 in a view 720 px high, and the map strip.
+    /// </summary>
+    internal const int GroundScreenPixels = 624;
+
+    /// <summary>The Y of the ground line inside the world, in world pixels. It says nothing about the screen.</summary>
+    internal const int GroundWorldPixels = 540;
 
     /// <summary>The world node's screen offset that centres the view on a camera position in world pixels.</summary>
     internal static (double X, double Y) Offset(double camera)
     {
-        return (FoundationSpectator.HalfViewportPixels - (camera * Zoom), GroundScreenPixels * (1 - Zoom));
+        return (FoundationSpectator.HalfViewportPixels - (camera * Zoom),
+                GroundScreenPixels - (GroundWorldPixels * Zoom));
     }
 
     /// <summary>The camera position, in world pixels, that a world node offset shows at the screen centre.</summary>

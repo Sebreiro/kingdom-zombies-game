@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using KingdomZombies.Foundation.Controls;
+using KingdomZombies.Foundation.Hud;
 
 namespace KingdomZombies.Foundation;
 
@@ -119,7 +120,7 @@ internal sealed class FoundationInput
     internal static (decimal x, decimal y)? Aim(double localX, double localY, long origin, long ground)
     {
         double x = origin + localX * 1000 / 16;
-        double y = ground + (540 - localY) * 1000 / 16;
+        double y = ground + (WorldCamera.GroundWorldPixels - localY) * 1000 / 16;
         return double.IsFinite(d: x) && double.IsFinite(d: y) && x is >= -1000000000 and <= 1000000000
                 && y is >= -1000000000 and <= 1000000000 ? ((decimal)x, (decimal)y) : null;
     }

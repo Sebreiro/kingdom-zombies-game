@@ -35,6 +35,10 @@ The listener is the middle of the view. A sound fades with the distance and is s
 
 The diagnostics of a test run have a `sounds` record: the last 32 character sounds as `cue:actor`, how many started and how many play, the wanted and the sounding pieces of music with their gains, and the sounding outdoor beds. It works in a headless run too.
 
+## Ground
+
+[Ground](ground.md) describes the seven kinds of ground, how the game draws them, their steps and the ground line at screen row 624.
+
 ## Falling bodies and dropped items
 
 `foundation/physics/` holds a small solver in plain C# ([FallingBodies](../foundation/physics/FallingBodies.cs)). It moves on in fixed steps of the game clock, so it stands still in a pause, and the same start gives the same fall. A dropped item starts in the same way on every computer. A body starts from the pose in which each player saw it last, so its fall can differ a little between players. Bodies and items meet only the ground. When everything is slow, or at the latest four seconds after the first touch, the fall stops for good. A cloak settles for up to three seconds more.
@@ -66,6 +70,8 @@ The diagnostics of a test run have a `sounds` record: the last 32 character soun
 | Rally flag and prompt | [RallyBanner](../foundation/campaign/surfaces/RallyBanner.cs), [RallyPanel](../foundation/campaign/surfaces/RallyPanel.cs) | [RallyPrompt](../foundation/campaign/RallyPrompt.cs) |
 | Strip at the bottom and the map (action `Map`, shipped as M) | [MapStrip](../foundation/campaign/surfaces/MapStrip.cs), [MapWindow](../foundation/campaign/surfaces/MapWindow.cs) | [MapModel](../foundation/campaign/MapModel.cs) |
 | Victory card and defeat screen | [OutcomeCard](../foundation/campaign/surfaces/OutcomeCard.cs), [DefeatScreen](../foundation/campaign/surfaces/DefeatScreen.cs) | [OutcomeState](../foundation/campaign/OutcomeState.cs) |
+
+The rally prompt stands at the top of the playfield, from row 140, or 4 px below a lower hint, notice or roster ([RallyLayout](../foundation/campaign/RallyLayout.cs)).
 
 The layouts are made for a view of 1280 by 720 px. [ViewPlaces](../foundation/campaign/ViewPlaces.cs) moves the surfaces to their places in a window that is not 16:9.
 

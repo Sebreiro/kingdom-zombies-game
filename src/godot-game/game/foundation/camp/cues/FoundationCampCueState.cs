@@ -172,7 +172,7 @@ internal sealed class FoundationCampCueState
         }
 
         double x = scene.ScreenX(x: site.X);
-        int top = GroundScreenY - (int)Math.Round(value: art.TopPixels(site: site) * WorldCamera.Zoom,
+        int top = WorldCamera.GroundScreenPixels - (int)Math.Round(value: art.TopPixels(site: site) * WorldCamera.Zoom,
                 mode: MidpointRounding.AwayFromZero);
         if (site.Workers == 0)
         {
@@ -447,7 +447,7 @@ internal sealed class FoundationCampCueState
 
         internal double ScreenY(decimal y)
         {
-            return GroundScreenY - ((double)(y - Ground) * FoundationSpectator.PixelsPerUnit / 1000
+            return WorldCamera.GroundScreenPixels - ((double)(y - Ground) * FoundationSpectator.PixelsPerUnit / 1000
                     * WorldCamera.Zoom);
         }
     }

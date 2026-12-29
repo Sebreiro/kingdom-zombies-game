@@ -41,6 +41,7 @@ const assetPaths = [...clipPaths, fitsPath, ...bodyPacks, 'content/packs/corpses
   'content/packs/items-01-10.json', 'content/packs/items-11-24.json', 'content/packs/items-25-30.json',
   'content/packs/camp-buildings.json', 'content/packs/common.json',
   ...rigPaths, 'assets/buildings/camp-buildings.svg', 'assets/buildings/camp-buildings.svg.import',
+  'content/world/ground.json', 'assets/world/ground.svg', 'assets/world/ground.svg.import',
   'assets/common/donor-kit.png.import',
   'assets/equipment/items-01-10.png.import', 'assets/equipment/items-11-24.png.import',
   'assets/ui/InspectionTheme.tres.remap', 'foundation/Foundation.tscn.remap'];

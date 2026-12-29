@@ -814,24 +814,24 @@ public sealed class RallyPromptTests
         }
     }
 
-    /// <summary>The usual prompt has the frame of the contract, one line higher with a message.</summary>
+    /// <summary>The usual prompt has the frame of the contract, one line longer with a message.</summary>
     [Fact]
     public void Panel_UsualText_MeetsTheContractFrame()
     {
         RallyLayout usual = Layout(message: 0);
-        usual.Panel.ShouldBe(expected: new InventoryModelRect(x: 320, y: 544, width: 640, height: 96));
+        usual.Panel.ShouldBe(expected: new InventoryModelRect(x: 320, y: 140, width: 640, height: 96));
         (usual.SquadTop, usual.Action).ShouldBe(expected:
                 (32, new InventoryModelRect(x: 16, y: 56, width: 608, height: 32)));
         RallyLayout told = Layout(message: 1);
-        told.Panel.ShouldBe(expected: new InventoryModelRect(x: 320, y: 520, width: 640, height: 120));
+        told.Panel.ShouldBe(expected: new InventoryModelRect(x: 320, y: 140, width: 640, height: 120));
         (told.MessageTop, told.Action.Y).ShouldBe(expected: (56, 80));
     }
 
-    /// <summary>Every more line makes the panel 24 px higher, and its lower edge stays.</summary>
+    /// <summary>Every more line makes the panel 24 px higher, and its upper edge stays.</summary>
     [Fact]
-    public void Panel_MoreLines_GrowsUpward()
+    public void Panel_MoreLines_GrowsDownward()
     {
-        Layout(message: 2).Panel.ShouldBe(expected: new InventoryModelRect(x: 320, y: 496, width: 640, height: 144));
+        Layout(message: 2).Panel.ShouldBe(expected: new InventoryModelRect(x: 320, y: 140, width: 640, height: 144));
         RallyLayout[] higher =
         [
             Layout(message: 1),
@@ -842,9 +842,61 @@ public sealed class RallyPromptTests
         ];
         foreach (RallyLayout layout in higher)
         {
-            (layout.Panel.Height, layout.Panel.Y + layout.Panel.Height).ShouldBe(expected: (120, 640));
+            (layout.Panel.Height, layout.Panel.Y).ShouldBe(expected: (120, 140));
             (layout.Action.Y + layout.Action.Height).ShouldBe(expected: 112);
         }
+    }
+
+    /// <summary>
+    /// The panel stays at its row under a hint of the usual place and the rows of four players. It begins 4 px below a
+    /// hint that a clock of two lines moved down, a transfer notice, a notice of three lines in the slot at row 76 or a
+    /// waiting row of the roster. A notice of one or two lines leaves it alone.
+    /// </summary>
+    [Fact]
+    public void Drop_LowHintNoticeOrRoster_BeginsBelowIt()
+    {
+        RallyLayout.Drop(hint: null, transfer: null, notice: null, roster: null).ShouldBe(expected: 0);
+        RallyLayout.Drop(hint: 133, transfer: null, notice: null, roster: 128).ShouldBe(expected: 0);
+        RallyLayout.Drop(hint: 157, transfer: null, notice: null, roster: 128).ShouldBe(expected: 21);
+        RallyLayout.Drop(hint: 133, transfer: null, notice: null, roster: 152).ShouldBe(expected: 16);
+        RallyLayout.Drop(hint: 133, transfer: 165.2, notice: null, roster: 152).ShouldBe(expected: 30);
+        RallyLayout.Drop(hint: 133, transfer: null, notice: 112, roster: 128).ShouldBe(expected: 0);
+        RallyLayout.Drop(hint: 133, transfer: null, notice: 136, roster: 128).ShouldBe(expected: 0);
+        RallyLayout.Drop(hint: 133, transfer: null, notice: 156.5, roster: 152).ShouldBe(expected: 21);
+        RallyLayout.Drop(hint: 133, transfer: 165.2, notice: 199, roster: 152).ShouldBe(expected: 63);
+    }
+
+    /// <summary>
+    /// The cues of the camp can lie in the place of the prompt, for example the work bar of a high tower beside the
+    /// rally. They are drawn over it, and both stay below the panels and the victory card.
+    /// </summary>
+    [Fact]
+    public void Layers_CueInThePlaceOfThePrompt_IsDrawnOverIt()
+    {
+        InventoryModelRect prompt = RallyLayout.Of(title: 1, squad: 1, message: 0, offer: 1, reason: 0,
+                beside: true).Panel;
+        CampCueStyle.Box.Intersects(other: prompt).ShouldBeTrue();
+        CampCueStyle.Layer.ShouldBeGreaterThan(expected: RallyLayout.PanelLayer);
+        CampCueStyle.Layer.ShouldBeLessThan(expected: InventoryLayers.Workspace);
+        InventoryLayers.Workspace.ShouldBeLessThan(expected: OutcomeLayout.CardLayer);
+    }
+
+    /// <summary>
+    /// The victory card hides the prompt like a panel or the map, for the host and for a guest. After Continue it is
+    /// free again.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PromptFree_VictoryCardPanelOrMap_HidesThePrompt(bool hosting)
+    {
+        var play = new CampaignViewFrame { Hosting = hosting, Lan = true, Survivor = Owner, Generation = Epoch };
+        CampaignViewFrame card = play with { World = new CampaignWorld { Exists = true, VictoryShown = true } };
+        play.PromptFree.ShouldBeTrue();
+        (play with { PanelOpen = true }).PromptFree.ShouldBeFalse();
+        (play with { MapOpen = true }).PromptFree.ShouldBeFalse();
+        card.PromptFree.ShouldBeFalse();
+        (card with { World = card.World with { VictoryShown = false } }).PromptFree.ShouldBeTrue();
     }
 
     /// <summary>The reason stands 16 px beside the offer while 200 px are left there, and below it with less.</summary>

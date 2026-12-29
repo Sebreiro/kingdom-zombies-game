@@ -8,6 +8,7 @@ using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Camp.Tabs;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Controls;
+using KingdomZombies.Foundation.Ground;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Menu;
@@ -88,8 +89,10 @@ internal sealed class RootScene : IDisposable
     /// <summary>Gets the texts of the camp and the campaign.</summary>
     internal FoundationCampCopy Copy => _campaign.Copy;
 
+    /// <summary>Gives a new world its ground and lets the player act in it.</summary>
     internal void AttachWorld(Node2D world)
     {
+        GroundView.Build(world: world, map: GroundLoader.Load(gateway: _gateway), gateway: _gateway);
         _worldInput.AttachWorld(world: world);
     }
 

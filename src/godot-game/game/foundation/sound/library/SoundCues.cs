@@ -23,6 +23,9 @@ internal static class SoundCues
     [
         "step.ground.walk", "step.ground.run", "step.ground.back", "step.wood.walk", "step.wood.run", "step.wood.back",
         "step.stone.walk", "step.stone.run", "step.stone.back", "step.metal.walk", "step.metal.run", "step.metal.back",
+        "step.grass.walk", "step.grass.run", "step.grass.back", "step.leaves.walk", "step.leaves.run",
+        "step.leaves.back", "step.gravel.walk", "step.gravel.run", "step.gravel.back", "step.mud.walk", "step.mud.run",
+        "step.mud.back", "step.ash.walk", "step.ash.run", "step.ash.back",
         "jump.takeoff", "land.light", "land.heavy", "turn.scuff", "turn.skid", "cloth.move", "cloth.turn", "gear.move",
         "breath.calm.in", "breath.calm.out", "breath.run.in", "breath.run.out", "breath.tired.in", "breath.tired.out",
         "effort.strike", "effort.jump", "hurt", "death.breath", "death.fall",

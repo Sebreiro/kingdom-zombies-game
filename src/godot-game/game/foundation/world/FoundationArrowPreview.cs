@@ -118,7 +118,8 @@ internal sealed class FoundationArrowPreview : IDisposable
     private Vector2 Point(double x, double y)
     {
         _gateway.RequireThread();
-        return new Vector2(x: (float)((x - _origin.x) * 16 / 1000), y: 540 - (float)((y - _origin.ground) * 16 / 1000));
+        return new Vector2(x: (float)((x - _origin.x) * 16 / 1000),
+                y: WorldCamera.GroundWorldPixels - (float)((y - _origin.ground) * 16 / 1000));
     }
 
     private void Paint()

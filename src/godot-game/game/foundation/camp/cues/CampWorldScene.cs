@@ -9,7 +9,7 @@ namespace KingdomZombies.Foundation.Camp.Cues;
 /// </summary>
 internal sealed record CampWorldScene
 {
-    internal const float Ground = CampCueStyle.GroundScreenY;
+    internal const float Ground = WorldCamera.GroundWorldPixels;
 
     internal CampWorldScene(decimal origin, decimal ground, long elapsed)
     {

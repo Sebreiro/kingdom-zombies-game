@@ -633,7 +633,7 @@ public sealed partial class CampaignHudTests
     [Fact]
     public void Sky_Daylight_MovesTheSunFromLeftToRight()
     {
-        (long at, double x, double y)[] places = [(0, 0, 440), (300_000, 640, 200), (599_999, 1280, 440)];
+        (long at, double x, double y)[] places = [(0, 0, 524), (300_000, 640, 284), (599_999, 1280, 524)];
         foreach ((long at, double x, double y) in places)
         {
             SkyLook look = Daylight(elapsed: at);
@@ -680,7 +680,7 @@ public sealed partial class CampaignHudTests
         {
             SkyLook half = Sky(night: night, started: 5_000, ends: 45_000, elapsed: 25_000);
             (half.Body, half.X).ShouldBe(expected: (night ? "moon" : "sun", 640));
-            half.Y.ShouldBe(expected: 200, tolerance: 0.001);
+            half.Y.ShouldBe(expected: 284, tolerance: 0.001);
         }
     }
 
@@ -843,7 +843,7 @@ public sealed partial class CampaignHudTests
     public void Tint_NamedNodes_KeepFullBrightness()
     {
         string[] bright = ["Player", "Actor_1f", "NearbySelection", "ArrowPreview", "CampaignEffects"];
-        string[] dark = ["Ground", "GroundLine", "Building", "CampWorld", "RallyBanners", "CampArchers",
+        string[] dark = ["Ground", "GroundArt", "Building", "CampWorld", "RallyBanners", "CampArchers",
             "RunAppearance", "StuckArrows", "PortalEffects"];
         bright.Concat(second: dark).Where(predicate: SkyCycle.Tinted).ShouldBe(expected: dark);
     }

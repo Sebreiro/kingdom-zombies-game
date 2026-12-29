@@ -173,6 +173,32 @@ test('RallyBanner_InTheWorld_StandsBetweenTheBuildingsAndTheArchers', () => {
   assert.match(camp, /_posts = new Node2D \{ Name = ArchersNode, ZIndex = 0 \};/);
 });
 
+// The recorded prompt with the work bar of a tower over its middle. The numbers of the layers are those of the game.
+const layerNumber = (file, name) => Number(sourceFile(file).match(new RegExp('const int ' + name + ' = (\\d+);'))?.[1]);
+const cueAtPrompt = z => changed('prompt', (draw, at) => {
+  const panel = at(paths.rally);
+  panel.z = layerNumber('RallyLayout.cs', 'PanelLayer');
+  const box = {x: panel.x, y: panel.y, width: 80, height: 22};
+  draw.controls.push({...panel, ...box, z, path: 'CampCues/Cue_Work_left_tower_1/Label', text: 'Building',
+    drawn: {left: box.x - 40, right: box.x + 40, top: box.y - 11, bottom: box.y + 11}});
+});
+
+test('DrawLayers_PromptAndCues_LieBetweenTheWorldAndTheHud', () => {
+  const [prompt, cues] = [layerNumber('RallyLayout.cs', 'PanelLayer'), layerNumber('CampCueStyle.cs', 'Layer')];
+  const above = [layerNumber('FoundationArrowPreview.cs', 'LayerZ'), layerNumber('HudPaneCover.cs', 'HudLayer'),
+    Number(sourceFile('FoundationSpectatorPanel.cs').match(/ZIndex = (\d+),/)[1]),
+    layerNumber('InventoryLayers.cs', 'Workspace'), Number(sourceFile('MapWindow.cs').match(/ZIndex = (\d+);/)[1]),
+    Number(sourceFile('CampNotice.cs').match(/ZIndex = (\d+);/)[1]), layerNumber('OutcomeLayout.cs', 'CardLayer'),
+    layerNumber('RunMenuPanel.cs', 'LayerZ')];
+  // The names over the players are the highest things of the world in their place.
+  const world = Number(sourceFile('FoundationWorld.tscn').match(/z_index = (\d+)/)[1]);
+  assert(world < prompt && prompt < cues, [world, prompt, cues].join(' < '));
+  for (const layer of above) assert(cues < layer, cues + ' < ' + layer);
+  assert.match(sourceFile('RallyPanel.cs'), /panel\.ZIndex = RallyLayout\.PanelLayer;/);
+  assert.match(sourceFile('FoundationCampCues.cs'), /ZIndex = CampCueStyle\.Layer,/);
+  assert.equal(uncovered(cueAtPrompt(cues)), null, 'a work bar over the prompt');
+});
+
 test('Uncovered_CoveredControl_IsAViolation', async t => {
   for (const name of ['play', 'strip', 'map', 'camp', 'lanFourMap']) {
     await t.test('the recorded draw ' + name, () => assert.equal(uncovered(recorded[name]), null));
@@ -198,6 +224,10 @@ test('Uncovered_CoveredControl_IsAViolation', async t => {
     'the hint behind a tree': [changed('play', (draw, at) => { at(paths.hint).z = 0; }), /^Hint lies behind the things/],
     'the player list behind a portal': [changed('lanFourMap', (draw, at) => { at('Roster/Player1').z = 3; }),
       /^Roster\/Player1 lies behind the things/],
+    'the prompt with the victory card': [changed('card', draw => {
+      draw.controls.push(...recorded.prompt.controls.filter(({path: name}) => name === paths.rally));
+    }), /RallyPanel shows with the victory card/],
+    'a work bar under the prompt': [cueAtPrompt(10), /CampCues\/Cue_Work_left_tower_1\/Label lies under the prompt/],
     'a draw without controls': [changed('play', draw => { draw.controls = []; }), /no controls/],
     'a draw without a HUD record': [changed('play', draw => { delete draw.input.hud; }), /no HUD record/],
   };
@@ -913,7 +943,7 @@ test('RosterFits_MissingRowOrOpenInventory_IsAViolation', () => {
   assert.match(fits((draw, at) => { row(at).clipped = true; }), /Player2 is cut/);
   assert.match(fits((draw, at) => { move(row(at), 0, -24); }), /crosses a row/);
   assert.match(fits((draw, at) => { move(row(at), -700, 60); }), /slot of the notices/);
-  assert.match(fits((draw, at) => { move(row(at), -400, 500); }), /place of the prompt/);
+  assert.match(fits((draw, at) => { move(row(at), -300, 100); }), /place of the prompt/);
   assert.match(fits((draw, at) => { move(row(at), 200, 0); }), /leaves the view/);
 });
 
@@ -1842,7 +1872,7 @@ const portalDraw = (now, DestroyedAt = null) => ({drawFrame: 1, width: 1280, hei
 test('FlashSeen_DarkLateOrOtherPortal_IsAViolation', () => {
   const rocks = new Map(window.artOf('rocks').dots.map(([x, y, colour]) => [x + ' ' + y, colour]));
   const painted = (light, middle = 360) => ({width: 1280, at: (x, y) => {
-    const colour = rocks.get(Math.floor((x - middle) / 5 + 24) + ' ' + Math.floor((y - 540) / 5 + 70));
+    const colour = rocks.get(Math.floor((x - middle) / 5 + 24) + ' ' + Math.floor((y - 624) / 5 + 70));
     return (colour ?? [40, 60, 90]).slice(0, 3).map(value => Math.min(255, Math.round(value * (colour ? light : 1))));
   }});
   assert.equal(window.screenXOf(portalDraw(0), -100_000), 360);
@@ -1863,12 +1893,12 @@ test('FlashSeen_DarkLateOrOtherPortal_IsAViolation', () => {
   assert.match(flash, /PauseMilliseconds = 500;/);
   assert.match(sourceFile('PortalView.cs'), /GlowAlpha = 0\.6f;/);
   assert.match(sourceFile('PortalStage.cs'), /\("portal-front", -24, -68, 5\)/);
-  assert.match(sourceFile('CampCueStyle.cs'), /GroundScreenY = 540;/);
+  assert.match(sourceFile('WorldCamera.cs'), /GroundScreenPixels = 624;/);
 });
 
 test('BeamRight_NoBeamOrOtherSide_IsAViolation', () => {
   const [beam, ground] = [[138, 15, 92], [90, 80, 70]];
-  const side = (left, right) => ({width: 1280, at: (x, y) => (x < 360 ? left : right) && y > 400 && y < 530 ? beam : ground});
+  const side = (left, right) => ({width: 1280, at: (x, y) => (x < 360 ? left : right) && y > 484 && y < 614 ? beam : ground});
   const [lit, other, none] = [side(false, true), side(true, false), side(false, false)];
   const at = (age, picture) => ({draw: portalDraw(9000 + age, 9000), picture});
   const judge = (beams, ruin = at(7600, none)) => window.beamRight(beams, ruin, LeftPortal);
