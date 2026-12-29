@@ -4,9 +4,7 @@ using Godot;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Snapshot;
-#if DEBUG
 using KingdomZombies.Foundation.Automation;
-#endif
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Menu;
@@ -281,6 +279,7 @@ internal sealed class RunFlow
         }
 
         Advertise();
+        _tools.Diagnostics.Persistence = Describe();
     }
 
     /// <summary>Closes every session at the end of the game.</summary>
@@ -337,6 +336,15 @@ internal sealed class RunFlow
     {
         _tools.Root.GetNode<Label>(path: "Menu/Error").Text = text;
         _tools.Root.GetNode<Control>(path: "Menu/Error").Visible = true;
+    }
+
+    /// <summary>Describes the shown screen and the saves of the run for the frame record.</summary>
+    private PersistenceObservation Describe()
+    {
+        string run = Menu.DefeatDay is null ? "World" : "Defeat";
+        string screen = _tools.Root.GetNode<Control>(path: "Menu").Visible ? "Menu" : run;
+        screen = _tools.Root.GetNode<Control>(path: "Browser").Visible ? "Browser" : screen;
+        return new PersistenceObservation(screen: screen, run: Current, save: _saves.Report);
     }
 
     private void Advertise()

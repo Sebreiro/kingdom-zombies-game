@@ -24,6 +24,9 @@ internal sealed class FoundationDiagnostics
     /// <summary>Gets or sets what the campaign views show in this frame.</summary>
     internal CampaignObservation? Campaign { get; set; }
 
+    /// <summary>Gets or sets what the owner of the run knows about it and its saves in this frame.</summary>
+    internal PersistenceObservation? Persistence { get; set; }
+
     internal void Attach(Godot.Control root, MainThreadGateway gateway)
     {
         RecordLoadedAssemblies();
@@ -131,6 +134,7 @@ internal sealed class FoundationDiagnostics
             sounds = sounds?.Invoke(),
             campaign = Campaign?.With(wire: WireReport.Of(coordinator: coordinator, nowMilliseconds: nowMilliseconds)),
             campaignContinue = Continued(),
+            persistence = Persistence,
         });
         WriteRecord(output: output, coordinator: coordinator, nowMilliseconds: nowMilliseconds, compose: compose);
     }

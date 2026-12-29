@@ -8,6 +8,7 @@ const { runtime: expectedRuntime } = require('../verification/toolchain.json');
 const { launch, waitFor, frames, activate, actor, key, input, leave, stop, cleanup,
   prepareProject, startGame } = require('../lan-checks/network.cjs');
 const { GODOT_KEYS } = require('../gameplay-checks/run-menu.cjs');
+const { addresses } = require('../../tests/scenarios/persistence-prohibitions.cjs');
 
 function verifyOwner(row, peer, nonce) {
   assert.equal(row.nonce, nonce, 'OBSERVATION_NONCE');
@@ -204,6 +205,32 @@ async function verifyControls(peer, subject, deadline, tap, click, shown) {
   return { opened, changed, mouse, reset, scrolled };
 }
 
+// Save game writes one file of the run while the world goes on; the menu and the focus stay where they are.
+async function verifySave(peer, tap, shown, elapsed) {
+  await tap('down');
+  const before = await shown('Main', 'Save', 'Down reaches Save game', row => row.persistence.Save.Stage === 'Idle');
+  assert.equal(before.persistence.Screen, 'World', 'PERSISTENCE_SCREEN_WORLD');
+  assert.match(before.persistence.RunId, /^[0-9a-f]{32}$/, 'PERSISTENCE_RUN_ID');
+  assert.equal(before.persistence.RunName, before.profile.DisplayName + "'s camp", 'PERSISTENCE_RUN_NAME');
+  const pressedAt = Date.now();
+  await tap('enter');
+  const done = await shown('Main', 'Save', 'the save is finished and the menu stays open', row =>
+    row.persistence.Save.Stage === 'Done' && row.persistence.Save.Kind === 'Manual'
+      && row.persistence.Save.Number === before.persistence.Save.Number + 1);
+  const seconds = (Date.now() - pressedAt) / 1000;
+  await shown('Main', 'Save', 'the frames after the save', row => row.frame >= done.frame + 10);
+  const later = frames(peer).filter(row => row.frame <= done.frame + 10).at(-1);
+  assert.ok(elapsed(later) >= elapsed(before) + 200, 'SAVE_STOPS_THE_WORLD ' + (elapsed(later) - elapsed(before)));
+  const folder = path.join(peer.profileRoot, 'saves');
+  const files = fs.readdirSync(folder, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile());
+  assert.equal(files.length, 1, 'SAVE_ONE_FILE');
+  assert.match(files[0].name, /-manual\.kzsave$/, 'SAVE_FILE_NAME');
+  assert.equal(files[0].parentPath, path.join(folder, done.persistence.RunId), 'SAVE_FILE_PLACE');
+  assert.ok(fs.statSync(path.join(files[0].parentPath, files[0].name)).size > 0, 'SAVE_FILE_EMPTY');
+  assert.equal(addresses(JSON.stringify(done.persistence)), null, 'PERSISTENCE_ADDRESSES');
+  return { before, done, later, seconds, worldMilliseconds: elapsed(later) - elapsed(before) };
+}
+
 // Escape opens the in-run menu over a running world; its sound page changes the buses and saves; Escape closes it.
 async function verifyRunMenu(peer, subject, deadline, awaitRow) {
   const tap = async name => {
@@ -235,7 +262,9 @@ async function verifyRunMenu(peer, subject, deadline, awaitRow) {
   assert.deepEqual([running.runAction, running.runPose?.StrikeAt ?? null], [opened.runAction, null],
     'RUN_MENU_CLICK_DOES_NOT_ATTACK');
 
+  const save = await verifySave(peer, tap, shown, elapsed);
   await tap('down');
+  await shown('Main', 'Sound', 'Down goes on to Sound');
   await tap('enter');
   const sound = await shown('Sound', 'Master', 'Enter on Sound shows the volumes');
   assert.deepEqual(volumes(sound), { Master: 90, Effects: 40, Ambience: 60, Music: 50, Muted: false }, 'SAVED_VOLUMES');
@@ -276,7 +305,7 @@ async function verifyRunMenu(peer, subject, deadline, awaitRow) {
   const idle = await awaitRow(row => row.frame >= resumed.frame + 2, 'the old hold stays blocked after the menu');
   assert.ok(idle.polledRight && idle.direction === 0, 'RESUME_NEEDS_A_NEW_PRESS');
   await key(peer, subject, deadline, rightKey, false);
-  return { walking, opened, running, sound, reset, quieter, silent, muted, controls, resumed };
+  return { walking, opened, running, save, sound, reset, quieter, silent, muted, controls, resumed };
 }
 
 async function verifyFreshStart(peer, subject, deadline, awaitRow, seeded) {
@@ -446,8 +475,8 @@ async function verifyMapButton(peer, subject, deadline, awaitRow) {
     && JSON.stringify(row.runMenu.Bindings.Map) === JSON.stringify(wanted), label);
   // From the first field the row of the map, the last one, is three steps up: Back, Reset, map.
   const toMap = async () => {
-    for (const code of [escapeKey, GODOT_KEYS.down, GODOT_KEYS.down, GODOT_KEYS.enter, GODOT_KEYS.up, GODOT_KEYS.up,
-      GODOT_KEYS.up]) await tap(code);
+    for (const code of [escapeKey, GODOT_KEYS.down, GODOT_KEYS.down, GODOT_KEYS.down, GODOT_KEYS.enter, GODOT_KEYS.up,
+      GODOT_KEYS.up, GODOT_KEYS.up]) await tap(code);
   };
   const leave = async () => {
     await tap(escapeKey);
