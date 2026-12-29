@@ -6,9 +6,9 @@ const buildings=require('../camp-buildings.cjs');
 const PACK='src/godot-game/content/packs/ui-camp.json',DATA='src/godot-game/content/ui/camp-panels.json';
 const CODE='src/godot-game/inspection/CampLayouts.cs',TEST='src/godot-game/tests/verification/CampLayoutTests.cs';
 const PATHS=['content/ui/camp-panels.json','content/config/items.json','content/world/main-assemblies.json','content/world/defense-assemblies.json','content/world/map.json','content/packs/ui-identity.json','assets/ui/InspectionTheme.tres','assets/ui/LiberationSans.ttf','assets/ui/PerfectDOSVGA437.ttf','assets/ui/Fallback.ttf','assets/equipment/items-01-10.png','assets/equipment/items-11-24.png','assets/common/donor-kit.png'];
-// What the real tabs and panels read beside the pack: the game texts, the numbers of the buildings, the damage of the
-// products, and the drawings of the items and of the theme. The pack does not bind them.
-const EXTRA=['content/text/en.json','content/config/buildings.json','content/config/combat.json','content/animation/fits-a.json','assets/characters/rig/icons.svg','assets/ui/camp/last-camp.svg'];
+// What the real tabs and panels read beside the pack: the game texts, the numbers of the buildings, the facts of the
+// products (they need the combat and the food document), and the drawings of the items and of the theme. The pack does not bind them.
+const EXTRA=['content/text/en.json','content/config/buildings.json','content/config/combat.json','content/config/food-wildlife.json','content/animation/fits-a.json','assets/characters/rig/icons.svg','assets/ui/camp/last-camp.svg'];
 // The game numbers that the definitions of the document repeat.
 const JOBS='src/godot-game/content/config/jobs.json',BUILDINGS='src/godot-game/content/config/buildings.json';
 const PEOPLE=['normal','start','cash','crowd','controlled','pending','refused','destroyed','alarm'].map(x=>'people.'+x);
