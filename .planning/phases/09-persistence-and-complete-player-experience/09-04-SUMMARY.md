@@ -196,6 +196,8 @@ The targets were 1,000 ms and 500 ms. The slowest single write of the largest wo
 
 **Skipped on this system:** only `SaveListTests.List_LinkedFile_IsNotSeen`, because Windows does not let this user make a link to a file. Links to folders were tested with junctions, which need no right. `Delete_FileInUse_NamesTheReason` ran; on Linux it is skipped.
 
+**Changed after the plan, by the orchestrator:** `basic.pure` accepts no skipped test, so a `Skip` would have made it fail. Both tests now run on every system. `List_LinkWithTheNameOfASave_IsNotSeen` always tries a link to a folder with the name of a save, and a link to a file only where the user may make one. This Windows user may not, so the link to a file is **not proven here**. `Delete_FileInUse_NamesTheReason` checks on Linux that the open file is gone. `SaveListTests`: 17 of 17, none skipped.
+
 **RED and GREEN.** Task 1: test and code were written together, so its RED was not seen. Task 2: 33 of 34 tests failed first, two of them because of mistakes in the tests themselves; the last one guards a prohibition and was green. Task 3: 35 of 54 failed first. Task 4: 3 of 7 failed first; the other four say that nothing waits, so they were green with an empty stop. The classifier `check tdd-red-evidence` did not run. Tests stand in the same commit as their code.
 
 ## Deviations from the plan

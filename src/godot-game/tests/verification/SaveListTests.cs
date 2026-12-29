@@ -13,14 +13,6 @@ namespace KingdomZombies.Verification.Tests;
 [Trait("Tier", "1")]
 public sealed class SaveListTests : IDisposable
 {
-    /// <summary>Gets whether this system is Windows.</summary>
-    public static bool OnWindows => OperatingSystem.IsWindows();
-
-    /// <summary>
-    /// Gets whether this system lets the user make a link to a file. On Windows this needs a right of its own.
-    /// </summary>
-    public static bool CanLinkFile => _canLinkFile.Value;
-
     /// <summary>
     /// E-10: names in Cyrillic, in Japanese and with an emoji are listed as they were typed. Two runs with one name are
     /// two runs. A row has only a label, because a console may turn these letters into signs that break the list of the
@@ -221,19 +213,35 @@ public sealed class SaveListTests : IDisposable
         Should.Throw<SaveException>(actual: () => new SaveStore(directory: root).Read(entry: save));
     }
 
-    /// <summary>A linked file is not followed. Only its number counts, because the name is taken.</summary>
-    [Fact(Skip = "This system does not let the user make a link to a file.", SkipUnless = nameof(CanLinkFile))]
-    public void List_LinkedFile_IsNotSeen()
+    /// <summary>
+    /// A link with the name of a save is not followed. Only its number counts, because the name is taken. A link to a
+    /// folder is always tried. A link to a file is tried where the system lets the user make one: Windows needs a right
+    /// for it.
+    /// </summary>
+    [Fact]
+    public void List_LinkWithTheNameOfASave_IsNotSeen()
     {
         Put(sequence: 1);
-        string target = Path.Combine(path1: _folder, path2: "elsewhere.kzsave");
-        File.WriteAllBytes(path: target, bytes: SaveFileTests.Named(runId: First, sequence: 2,
+        string folder = Path.Combine(path1: _folder, path2: "elsewhere");
+        _ = Directory.CreateDirectory(path: folder);
+        string target = Path.Combine(path1: folder, path2: "save.kzsave");
+        File.WriteAllBytes(path: target, bytes: SaveFileTests.Named(runId: First, sequence: 3,
                 kind: SaveKind.Manual, savedAt: 1, name: "Elsewhere"));
-        _ = File.CreateSymbolicLink(path: PathOf(sequence: 2), pathToTarget: target);
+        Link(path: PathOf(sequence: 2), target: folder);
+        int last = LinkFile(path: PathOf(sequence: 3), target: target) ? 3 : 2;
         SaveEntry save = Store().List().Runs.ShouldHaveSingleItem().Saves.ShouldHaveSingleItem();
-        Store().Delete(entry: save with { Sequence = 2 }).ShouldBe(expected: SaveReason.Delete);
+        save.Sequence.ShouldBe(expected: 1);
+        for (int sequence = 2; sequence <= last; sequence++)
+        {
+            SaveEntry link = save with { Sequence = sequence };
+            Store().Delete(entry: link).ShouldBe(expected: SaveReason.Delete);
+            Should.Throw<SaveException>(actual: () => Store().Read(entry: link)).Reason.ShouldBe(
+                    expected: SaveReason.Read);
+            Path.Exists(path: PathOf(sequence: sequence)).ShouldBeTrue();
+        }
+
         File.Exists(path: target).ShouldBeTrue();
-        Store().Write(header: SaveStoreTests.Facts(), run: SaveStoreTests.Run).Sequence.ShouldBe(expected: 3);
+        Store().Write(header: SaveStoreTests.Facts(), run: SaveStoreTests.Run).Sequence.ShouldBe(expected: last + 1);
     }
 
     /// <summary>
@@ -344,8 +352,11 @@ public sealed class SaveListTests : IDisposable
         Store().List().Runs.ShouldHaveSingleItem().RunId.ShouldBe(expected: Second);
     }
 
-    /// <summary>A program has a save open, so Windows does not delete it. The other saves of the run go.</summary>
-    [Fact(Skip = "Linux deletes a file that is open.", SkipUnless = nameof(OnWindows))]
+    /// <summary>
+    /// A program has a save open, so Windows does not delete it. The other saves of the run go. Linux deletes a file
+    /// that is open, and the store then says that it is gone.
+    /// </summary>
+    [Fact]
     public void Delete_FileInUse_NamesTheReason()
     {
         Put(sequence: 1);
@@ -354,6 +365,13 @@ public sealed class SaveListTests : IDisposable
         using (new FileStream(path: PathOf(sequence: 1), mode: FileMode.Open, access: FileAccess.Read,
                 share: FileShare.Read))
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                Store().Delete(entry: save).ShouldBe(expected: SaveReason.None);
+                File.Exists(path: PathOf(sequence: 1)).ShouldBeFalse();
+                return;
+            }
+
             Store().Delete(entry: save).ShouldBe(expected: SaveReason.Delete);
             Store().DeleteRun(runId: First).ShouldBe(expected: SaveReason.Delete);
             File.Exists(path: PathOf(sequence: 2)).ShouldBeFalse();
@@ -423,25 +441,20 @@ public sealed class SaveListTests : IDisposable
     private const string First = SaveStoreTests.RunId;
     private const string Second = "fedcba9876543210fedcba9876543210";
     private static readonly string[] _kinds = ["manual", "dawn", "exit"];
-    private static readonly Lazy<bool> _canLinkFile = new(valueFactory: () =>
+    private readonly string _folder = SaveStoreTests.Folder();
+
+    /// <summary>Makes a link to a file. It gives false where the system does not let the user make one.</summary>
+    private static bool LinkFile(string path, string target)
     {
-        string folder = SaveStoreTests.Folder();
-        _ = Directory.CreateDirectory(path: folder);
         try
         {
-            _ = File.CreateSymbolicLink(path: Path.Combine(path1: folder, path2: "link"), pathToTarget: folder);
-            return true;
+            return File.CreateSymbolicLink(path: path, pathToTarget: target).LinkTarget is not null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             return false;
         }
-        finally
-        {
-            Directory.Delete(path: folder, recursive: true);
-        }
-    });
-    private readonly string _folder = SaveStoreTests.Folder();
+    }
 
     private static string PathIn(string folder, string runId, long sequence, SaveKind kind)
     {
