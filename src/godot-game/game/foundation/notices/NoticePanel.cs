@@ -11,7 +11,7 @@ namespace KingdomZombies.Foundation.Notices;
 
 /// <summary>
 /// Draws the open notices, the node <c>Notices</c>, above the run menu and below the defeat screen. It decides nothing:
-/// the ledger says what shows. The mouse goes through every notice.
+/// the ledger says what shows and the frame says where. The mouse goes through every notice.
 /// </summary>
 internal sealed class NoticePanel : IDisposable
 {
@@ -28,31 +28,34 @@ internal sealed class NoticePanel : IDisposable
     internal NoticePanel(SurfaceContext context)
     {
         _context = context;
+        Ledger = new NoticeLedger(measure: Measure);
     }
 
     /// <summary>Gets all open notices.</summary>
-    internal NoticeLedger Ledger { get; } = new();
+    internal NoticeLedger Ledger { get; }
 
     /// <summary>
     /// Shows what the ledger has now. Call it in every frame after all other views, also while no world draws, because
-    /// a notice goes away in its own time.
+    /// a notice goes away in its own time and gives way to a panel in the frame in which the panel opens.
     /// </summary>
     internal void Observe(long now)
     {
         _context.Gateway.RequireThread();
-        ImmutableArray<NoticeRow> rows = Ledger.Show(place: NoticePlace.Stack, width: StackWidth, now: now);
+        NoticeFrame frame = Frame();
+        InventoryModelRect area = frame.Area;
+        ImmutableArray<NoticeRow> rows = Ledger.Show(place: frame.Place, width: area.Width, now: now);
         if (rows.IsEmpty)
         {
             _layer?.Hide();
-            _drawn = rows;
+            _drawn = default;
             return;
         }
 
         Control layer = _layer ??= Build();
-        if (!rows.SequenceEqual(second: _drawn))
+        if (_drawn.area != area || _drawn.rows.IsDefault || !rows.SequenceEqual(second: _drawn.rows))
         {
-            _drawn = rows;
-            Fill(layer: layer, rows: rows);
+            _drawn = (area, rows);
+            Fill(layer: layer, place: frame.Place, area: area, rows: rows);
         }
 
         layer.Show();
@@ -64,24 +67,76 @@ internal sealed class NoticePanel : IDisposable
     {
         _context.Gateway.RequireThread();
         Ledger.Clear();
-        _drawn = [];
+        _drawn = default;
         _layer?.Hide();
+        _widths.Clear();
     }
 
     private const int Layer = 58;
-    private const int StackLeft = 984;
-    private const int StackTop = 12;
-    private const int StackWidth = 272;
 
     /// <summary>Between two notices of a stack, and between the text of one and its upper and lower edge.</summary>
     private const int StackGap = 8;
     private const int TextMargin = 4;
 
+    /// <summary>How far the box of the roster reaches beyond its rows.</summary>
+    private const float RosterMargin = 4;
+
+    /// <summary>A clock with one line. A higher one shows a hint about the night.</summary>
+    private const float ClockLine = 24;
+
     private readonly SurfaceContext _context;
-    private readonly List<(Panel box, Label text)> _boxes = [];
+    private readonly List<(Panel box, ColorRect bar, Label text)> _boxes = [];
+    private readonly Dictionary<string, int> _widths = [];
     private FoundationInventoryArt? _art;
     private Control? _layer;
-    private ImmutableArray<NoticeRow> _drawn = [];
+    private (InventoryModelRect area, ImmutableArray<NoticeRow> rows) _drawn;
+
+    /// <summary>Reads what the screen shows from the nodes themselves, so no other view has to know the notices.
+    /// </summary>
+    private NoticeFrame Frame()
+    {
+        _context.Gateway.RequireThread();
+        Vector2 view = _context.Root.GetViewportRect().Size;
+        Control? roster = Shown(path: "Roster");
+        Control? alarm = Shown(path: "AlarmSign");
+        return new NoticeFrame
+        {
+            View = ((int)view.X, (int)view.Y),
+            Defeat = _context.Workspace.Defeated,
+            Covered = (Shown(path: "InventoryWorkspace") ?? Shown(path: "CampWindow")) is not null,
+            Map = _context.Workspace.MapOpen,
+            Site = Shown(path: "SitePanel") is not null,
+            Roster = roster is null ? null : (int)MathF.Ceiling(x: roster.Position.Y + RosterMargin
+                    + roster.GetCombinedMinimumSize().Y),
+            Card = Shown(path: "OutcomeCard") is { } card ? (int)card.GetRect().End.Y : null,
+            Alarm = alarm is null ? null : (int)MathF.Ceiling(x: alarm.GetRect().End.X),
+            TallClock = Shown(path: "RunHud/ClockBackplate") is { Size.Y: > ClockLine },
+        };
+    }
+
+    /// <summary>Gets a node below the scene root that the player can see now, or null.</summary>
+    private Control? Shown(string path)
+    {
+        _context.Gateway.RequireThread();
+        return _context.Root.GetNodeOrNull<Control>(path: path) is { Modulate.A: > 0 } node
+                && node.IsVisibleInTree() ? node : null;
+    }
+
+    /// <summary>Measures a text in the font of the notices. It keeps the widths, because it runs in each frame.
+    /// </summary>
+    private int Measure(string text)
+    {
+        _context.Gateway.RequireThread();
+        if (!_widths.TryGetValue(key: text, value: out int width))
+        {
+            Control layer = _layer ??= Build();
+            width = (int)MathF.Ceiling(x: layer.GetThemeFont(name: "font", themeType: "Label").GetStringSize(text: text,
+                    fontSize: StyleDecor.NoticeText).X);
+            _widths.Add(key: text, value: width);
+        }
+
+        return width;
+    }
 
     private Control Build()
     {
@@ -100,10 +155,8 @@ internal sealed class NoticePanel : IDisposable
         return layer;
     }
 
-    /// <summary>
-    /// Puts one box for each row below the last one. A text that needs more lines makes its box higher.
-    /// </summary>
-    private void Fill(Control layer, ImmutableArray<NoticeRow> rows)
+    /// <summary>Puts one box for each row, below each other in a stack and side by side in a row.</summary>
+    private void Fill(Control layer, NoticePlace place, InventoryModelRect area, ImmutableArray<NoticeRow> rows)
     {
         _context.Gateway.RequireThread();
         while (_boxes.Count < rows.Length)
@@ -111,10 +164,10 @@ internal sealed class NoticePanel : IDisposable
             _boxes.Add(item: AddBox(layer: layer, index: _boxes.Count));
         }
 
-        float top = StackTop;
+        float top = area.Y;
         for (int index = 0; index < _boxes.Count; index++)
         {
-            (Panel box, Label text) = _boxes[index: index];
+            (Panel box, ColorRect bar, Label text) = _boxes[index: index];
             box.Visible = index < rows.Length;
             if (index >= rows.Length)
             {
@@ -123,35 +176,64 @@ internal sealed class NoticePanel : IDisposable
 
             NoticeRow row = rows[index];
             text.Text = row.Text;
-            text.Position = new Vector2(x: StyleDecor.NoticeBar + StyleDecor.NoticeMargin, y: TextMargin);
-            text.UpdateMinimumSize();
-            text.Size = new Vector2(x: row.Width - text.Position.X - StyleDecor.NoticeMargin, y: 0);
-            text.Size = new Vector2(x: text.Size.X, y: Math.Max(val1: StyleDecor.NoticeHeight - (2 * TextMargin),
-                    val2: text.GetLineCount() * text.GetLineHeight()));
-            box.Position = new Vector2(x: StackLeft, y: top);
-            box.Size = new Vector2(x: row.Width, y: text.Size.Y + (2 * TextMargin));
-            top += box.Size.Y + StackGap;
+            box.Position = new Vector2(x: area.X + row.Left, y: top);
+            if (place is NoticePlace.LowerBand or NoticePlace.Map)
+            {
+                Line(box: box, text: text, size: new Vector2(x: row.Width, y: area.Height));
+            }
+            else
+            {
+                Lines(box: box, text: text, width: row.Width);
+                top += box.Size.Y + StackGap;
+            }
+
+            bar.Color = row.Warning ? StylePalette.WarningTint : StylePalette.Accent;
+            bar.Size = new Vector2(x: StyleDecor.NoticeBar, y: box.Size.Y);
         }
     }
 
-    private (Panel box, Label text) AddBox(Control layer, int index)
+    /// <summary>Puts the text of a box into one line, for a row.</summary>
+    private void Line(Panel box, Label text, Vector2 size)
+    {
+        _context.Gateway.RequireThread();
+        float margin = (NoticeBand.BoxMargin - StyleDecor.NoticeBar) / 2;
+        text.AutowrapMode = TextServer.AutowrapMode.Off;
+        text.Position = new Vector2(x: StyleDecor.NoticeBar + margin, y: 0);
+        text.UpdateMinimumSize();
+        text.Size = new Vector2(x: size.X - NoticeBand.BoxMargin, y: size.Y);
+        box.Size = size;
+    }
+
+    /// <summary>Wraps the text of a box of a stack. A text that needs more lines makes its box higher.</summary>
+    private void Lines(Panel box, Label text, float width)
+    {
+        _context.Gateway.RequireThread();
+        text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        text.Position = new Vector2(x: StyleDecor.NoticeBar + StyleDecor.NoticeMargin, y: TextMargin);
+        text.UpdateMinimumSize();
+        text.Size = new Vector2(x: width - text.Position.X - StyleDecor.NoticeMargin, y: 0);
+        text.Size = new Vector2(x: text.Size.X, y: MathF.Max(x: StyleDecor.NoticeHeight - (2 * TextMargin),
+                y: text.GetLineCount() * text.GetLineHeight()));
+        box.Size = new Vector2(x: width, y: text.Size.Y + (2 * TextMargin));
+    }
+
+    private (Panel box, ColorRect bar, Label text) AddBox(Control layer, int index)
     {
         _context.Gateway.RequireThread();
         var box = new Panel { Name = "Box" + index, MouseFilter = Control.MouseFilterEnum.Ignore };
         box.AddThemeStyleboxOverride(name: "panel", stylebox: StyleDecor.NoticeBox(gateway: _context.Gateway));
         layer.AddChild(node: box);
+        var bar = new ColorRect { Name = "Bar", MouseFilter = Control.MouseFilterEnum.Ignore };
+        box.AddChild(node: bar);
         var text = new Label
         {
             Name = "Text",
             MouseFilter = Control.MouseFilterEnum.Ignore,
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
             VerticalAlignment = VerticalAlignment.Center,
         };
         text.AddThemeFontSizeOverride(name: "font_size", fontSize: StyleDecor.NoticeText);
         text.AddThemeColorOverride(name: "font_color", color: StylePalette.Text);
         box.AddChild(node: text);
-        box.Draw += () => box.DrawRect(rect: new Rect2(x: 0, y: 0, width: StyleDecor.NoticeBar, height: box.Size.Y),
-                color: StylePalette.Accent);
-        return (box, text);
+        return (box, bar, text);
     }
 }

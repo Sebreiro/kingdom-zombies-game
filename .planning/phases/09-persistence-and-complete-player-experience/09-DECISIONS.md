@@ -304,3 +304,11 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** leave the wrong hour; write the shift into each save; ask the time zone of the computer for the shift at the saved second
 - **Chosen:** `LocalClock.Shift` asks the time zone for the shift at the saved second. It gets the second as a number and reads no clock, so the reason of the rule holds. No rule was suppressed. The value for the time zone passes through `DateOnly.ToDateTime`, which the check does not report. Whoever reviews this can still prefer another way.
 - **Follow-up:** none
+
+## U-35: Which notice waits in a row that is too small
+- **Step:** execute 09-07
+- **Kind:** design
+- **Question or problem:** The UI specification says what fits into the lower band and on the map for lost connections and a failed save. It does not say what a less important notice does when a more important one has no room, or what a failed save does with the "Saving…" that must stay for 500 ms.
+- **Options:** nothing passes a notice that waits; a smaller notice may use the free room
+- **Chosen:** Each notice takes room by its importance, and a smaller one may use what a waiting one leaves free. Only lost connections keep their order: no later one passes an earlier one, so they take turns. The room that is left goes in equal parts to the names that are cut. A failed save takes the place of its "Saving…" at once, because a failure must not wait. A good save waits until the 500 ms are over.
+- **Follow-up:** none

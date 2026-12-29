@@ -11,72 +11,139 @@ namespace KingdomZombies.Foundation.Notices;
 /// </summary>
 internal sealed class NoticeLedger
 {
+    /// <summary>Uses <paramref name="measure"/> for the width of a text of 16 px.</summary>
+    internal NoticeLedger(Func<string, int> measure)
+    {
+        _measure = measure;
+    }
+
     /// <summary>Gets what the last <see cref="Show"/> put on the screen, for the frame record.</summary>
     internal (NoticePlace place, ImmutableArray<NoticeRow> rows) Shown { get; private set; } = (NoticePlace.Stack, []);
 
     /// <summary>
-    /// Opens a notice. A finished save takes the row of the one that ran, once that row was readable.
+    /// Opens a notice. The result of a save takes the row of the save that ran: a good one once that row was readable,
+    /// a failure at once, also in the place of an older failure. <paramref name="brief"/> is the short text of a failed
+    /// save, and for a notice about a player the name that may be cut.
     /// </summary>
-    internal void Add(NoticeKind kind, string text, long now)
+    internal void Add(NoticeKind kind, string text, long now, string? brief = null)
     {
-        Entry? running = kind is NoticeKind.Saved ? _entries.FirstOrDefault(predicate: entry => entry is
+        NoticeEntry? running = kind is NoticeKind.Saved or NoticeKind.SaveFailed ? _entries.FirstOrDefault(
+                predicate: entry => entry is { Kind: NoticeKind.Saving, Next: null }) : null;
+        long ready = kind is NoticeKind.Saved && running is not null ? running.From + SavingLeast : now;
+        var added = new NoticeEntry
         {
-            Kind: NoticeKind.Saving,
-            Next: null,
-        }) : null;
-        var added = new Entry { Kind = kind, Text = text, From = now };
-        if (running is null)
-        {
-            _entries.Add(item: added);
-        }
-        else
+            Kind = kind,
+            Text = text,
+            Brief = brief,
+            From = Math.Max(val1: now, val2: ready),
+        };
+        if (kind is NoticeKind.Saved && running is not null)
         {
             running.Next = added;
-            added.From = Math.Max(val1: now, val2: running.From + SavingLeast);
+            return;
         }
+
+        _entries.RemoveAll(match: entry => entry == running || kind is NoticeKind.SaveFailed && entry.Kind == kind);
+        _entries.Add(item: added);
     }
 
+    /// <summary>Closes every notice of a kind.</summary>
+    internal void Remove(NoticeKind kind)
+    {
+        _entries.RemoveAll(match: entry => entry.Kind == kind);
+    }
+
+    /// <summary>Closes the failed save.</summary>
+    internal void Dismiss()
+    {
+        Remove(kind: NoticeKind.SaveFailed);
+    }
+
+    /// <summary>Forgets everything at the end of a run and at a defeat.</summary>
     internal void Clear()
     {
         _entries.Clear();
         Shown = (Shown.place, []);
     }
 
-    /// <summary>Gets what stands on the screen now, in order.</summary>
+    /// <summary>Gets what stands on the screen now, in order. Until the next call it counts as seen.</summary>
     internal ImmutableArray<NoticeRow> Show(NoticePlace place, int width, long now)
+    {
+        Advance(now: now);
+        if (place is NoticePlace.Hidden)
+        {
+            _entries.Clear();
+        }
+
+        NoticeEntry[] sorted = [.. _entries.OrderBy(keySelector: entry => Rank(kind: entry.Kind))];
+        ImmutableArray<(NoticeEntry entry, NoticeRow row)> shown = place switch
+        {
+            NoticePlace.LowerBand => NoticeBand.Fit(entries: sorted, width: width, lost: LostInBand, measure: _measure),
+            NoticePlace.Map => NoticeBand.Fit(entries: sorted, width: width, lost: LostOnMap, measure: _measure),
+            _ => Stack(sorted: sorted, width: width),
+        };
+        foreach (NoticeEntry entry in _entries)
+        {
+            entry.Shown = shown.Any(predicate: pair => pair.entry == entry);
+        }
+
+        Shown = (place, [.. shown.Select(selector: pair => pair.row)]);
+        return Shown.rows;
+    }
+
+    private const int StackLimit = 3;
+
+    /// <summary>What a lost connection gets at least in a row.</summary>
+    private const int LostInBand = 240;
+    private const int LostOnMap = 200;
+    private const long SavingLeast = 500;
+    private const long SavedTime = 3000;
+    private const long PlayerTime = 4000;
+    private const long LostTime = 6000;
+    private readonly Func<string, int> _measure;
+    private readonly List<NoticeEntry> _entries = [];
+    private long _last;
+
+    /// <summary>A save that runs and one that is done stand in the order in which they came.</summary>
+    private static NoticeKind Rank(NoticeKind kind)
+    {
+        return kind is NoticeKind.Saved ? NoticeKind.Saving : kind;
+    }
+
+    /// <summary>
+    /// Takes the first three notices. A failed save beside three others is a fourth one, so it never waits here.
+    /// </summary>
+    private static ImmutableArray<(NoticeEntry entry, NoticeRow row)> Stack(NoticeEntry[] sorted, int width)
+    {
+        HashSet<NoticeEntry> others = [.. sorted.Where(predicate: entry => entry.Kind is not NoticeKind.SaveFailed)
+                .Take(count: StackLimit)];
+        return [.. sorted.Where(predicate: entry => entry.Kind is NoticeKind.SaveFailed || others.Contains(item: entry))
+                .Select(selector: entry => (entry, NoticeRow.Of(entry: entry, text: entry.Text, left: 0,
+                        width: width)))];
+    }
+
+    /// <summary>
+    /// Lets the time pass. A lost connection only gets older while it stands on the screen, everything else always.
+    /// </summary>
+    private void Advance(long now)
     {
         for (int index = 0; index < _entries.Count; index++)
         {
-            if (_entries[index: index].Next is { } next && now >= next.From)
+            NoticeEntry entry = _entries[index: index];
+            entry.Seen += entry.Shown ? now - _last : 0;
+            if (entry.Next is { } next && now >= next.From)
             {
                 _entries[index: index] = next;
             }
         }
 
-        _entries.RemoveAll(match: entry => entry.Kind is NoticeKind.Saved && now - entry.From >= SavedTime);
-        Shown = (place, [.. _entries.Take(count: StackLimit).Select(selector: entry => new NoticeRow
+        _last = now;
+        _entries.RemoveAll(match: entry => entry.Kind switch
         {
-            Kind = entry.Kind,
-            Text = entry.Text,
-            Width = width,
-        })]);
-        return Shown.rows;
-    }
-
-    private const int StackLimit = 3;
-    private const long SavingLeast = 500;
-    private const long SavedTime = 3000;
-    private readonly List<Entry> _entries = [];
-
-    private sealed class Entry
-    {
-        internal required NoticeKind Kind { get; init; }
-        internal required string Text { get; init; }
-
-        /// <summary>Gets or sets when the notice began, or begins.</summary>
-        internal required long From { get; set; }
-
-        /// <summary>Gets or sets what takes the row over as soon as it begins.</summary>
-        internal Entry? Next { get; set; }
+            NoticeKind.Lost => entry.Seen >= LostTime,
+            NoticeKind.Saved => now - entry.From >= SavedTime,
+            NoticeKind.Joined or NoticeKind.Left => now - entry.From >= PlayerTime,
+            _ => false,
+        });
     }
 }

@@ -18,4 +18,18 @@ internal sealed record NoticeRow
     internal int Left { get; init; }
 
     internal required int Width { get; init; }
+
+    /// <summary>Gives the row of an open notice with the button and the colour of its kind.</summary>
+    internal static NoticeRow Of(NoticeEntry entry, string text, int left, int width)
+    {
+        return new NoticeRow
+        {
+            Kind = entry.Kind,
+            Text = text,
+            Dismiss = entry.Kind is NoticeKind.SaveFailed,
+            Warning = entry.Kind is NoticeKind.Lost or NoticeKind.HostSilent or NoticeKind.SaveFailed,
+            Left = left,
+            Width = width,
+        };
+    }
 }
