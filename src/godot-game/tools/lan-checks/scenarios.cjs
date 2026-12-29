@@ -2,6 +2,7 @@
 // Ordinary menu/native-input scenarios. Importing this module never launches a process or sends input.
 const fs=require('node:fs'),path=require('node:path'),e=require('./evidence.cjs'),net=require('./network.cjs'),r=require('./rendered.cjs');
 const {WINDOWS_KEYS,leaveRun}=require('../gameplay-checks/run-menu.cjs');
+const {startRun}=require('./run-start.cjs');
 const {acquireLock}=require('../gameplay-checks/check.cjs');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const latest=peer=>r.draws(peer).at(-1);
@@ -46,7 +47,12 @@ async function menu(input,peer){
   else if(latest(peer)?.controls.find(row=>row.path==='Browser/Footer/Back')?.visible)await click(input,peer,'Browser/Footer/Back');
   await r.until([peer],()=>!latest(peer)?.snapshot&&latest(peer)?.controls.find(row=>row.path==='Menu/Host')?.visible,'ordinary menu');
 }
-async function host(input,peer){await menu(input,peer);await click(input,peer,'Menu/Host');await r.until([peer],()=>latest(peer)?.input.ready,'ordinary host ready');}
+// Starts a run from the main menu through the shared start step.
+async function start(input,peer,options={}){
+  return startRun({activate:control=>click(input,peer,control),record:()=>latest(peer)?.input,
+    wait:(check,name)=>r.until([peer],check,name+' '+peer.role)},options);
+}
+async function host(input,peer){await menu(input,peer);await start(input,peer,{hosted:true});await r.until([peer],()=>latest(peer)?.input.ready,'ordinary host ready');}
 async function browse(input,peer){await menu(input,peer);await click(input,peer,'Menu/Join');await r.until([peer],()=>latest(peer)?.controls.find(row=>row.path==='Browser/Address')?.visible,'ordinary browser');}
 async function join(input,peer,port){
   await browse(input,peer);await text(input,peer,'Browser/Address','127.0.0.1:'+port);await click(input,peer,'Browser/JoinAddress');
@@ -379,7 +385,7 @@ async function g3(state,catalogItem){
     const host=state.host;await require('./terminal.cjs').terminateExpected(host,item.id,'Deliberate final host-loss scenario');
     for(const peer of state.peers.slice(1))await r.until([peer],()=>!latest(peer)?.snapshot&&latest(peer)?.input.error?.startsWith('Connection lost'),'unexpected host-loss menu',13000);
     const guests=await take(state,{...item,roles:item.roles.filter(role=>role!=='host'),screen:'menu'});
-    for(const peer of state.peers.slice(1)){await click(state.input,peer,'Menu/Start');await r.until([peer],()=>latest(peer).input.ready,'usable solo after host loss');await menu(state.input,peer);}
+    for(const peer of state.peers.slice(1)){await start(state.input,peer);await r.until([peer],()=>latest(peer).input.ready,'usable solo after host loss');await menu(state.input,peer);}
     return {peers:[before.find(peer=>peer.role==='host'),...guests],hostCheckpoint:'pre-loss actual completed draw; exited host cannot produce a post-loss image'};
   }
   throw new Error('UNKNOWN_G3_CASE '+item.id);

@@ -158,7 +158,7 @@ async function run(mode) {
       async reset(){resets++;},async capture(checkpoint){
         const actor={ActorId:'actor',SessionId:'session',PositionSubunits:-8000,Facing:1,ElapsedMilliseconds:0};
         const state={checkpoint,actors:0,actor:null,startFocused:true,inputEvents:0};
-        if(checkpoint==='initial-scene')Object.assign(state,{actors:1,actor});
+        if(['run-or-settings','initial-scene'].includes(checkpoint))Object.assign(state,{actors:1,actor});
         if(checkpoint==='right-facing')Object.assign(state,{actors:1,actor:{...actor,PositionSubunits:-5000,ElapsedMilliseconds:1000},inputEvents:2});
         if(checkpoint==='left-facing')Object.assign(state,{actors:1,actor:{...actor,Facing:-1},inputEvents:3});
         return {state,image:{checkpoint,path:'fake-'+serial+++'.png'}};

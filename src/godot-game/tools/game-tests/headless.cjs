@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { runtime: expectedRuntime } = require('../verification/toolchain.json');
 const { launch, waitFor, frames, activate, actor, key, input, leave, stop, cleanup,
-  prepareProject } = require('../lan-checks/network.cjs');
+  prepareProject, startGame } = require('../lan-checks/network.cjs');
 const { GODOT_KEYS } = require('../gameplay-checks/run-menu.cjs');
 
 function verifyOwner(row, peer, nonce) {
@@ -286,7 +286,7 @@ async function verifyFreshStart(peer, subject, deadline, awaitRow, seeded) {
   const menu = await awaitRow(row => !row.ready && !row.snapshot && row.nativeActors === 0
     && row.direction === 0 && row.polledRight && row.lastInput?.key === GODOT_KEYS.enter,
   'main menu after leaving through the in-run menu while right remained physically pressed');
-  await activate(peer, subject, deadline, 'Menu/Start');
+  await startGame(peer, subject, deadline);
   const started = await awaitRow(row => readySolo(row, peer) && hasTransition(row, ordinary),
     'fresh ordinary run without the owned geometry');
   assert.notEqual(started.snapshot.SessionId, seeded.snapshot.SessionId, 'RESTART_SESSION_REUSED');
@@ -615,7 +615,7 @@ async function smoke(context, folder) {
       'ordinary main menu');
     assert.equal(menu.runtimeVersion, expectedRuntime, 'NATIVE_GAME_RUNTIME');
     startSound = await verifyStartSound(peer, subject, deadline, awaitRow);
-    await activate(peer, subject, deadline, 'Menu/Start');
+    await startGame(peer, subject, deadline);
     before = await awaitRow(row => readySolo(row, peer) && hasTransition(row, unsafe),
       'one owned solo actor with blocked stash and unsafe rest');
     await key(peer, subject, deadline, rightKey, true);

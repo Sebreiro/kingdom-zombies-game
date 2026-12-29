@@ -5,6 +5,7 @@ const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { spawn, spawnSync } = require('node:child_process');
 const runMenu = require('./run-menu.cjs');
+const { startRun, privateFolders } = require('../lan-checks/run-start.cjs');
 const MENU_KEYS = process.platform === 'win32' ? runMenu.WINDOWS_KEYS : runMenu.LINUX_KEYS;
 const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 function requireTrue(value, message) { if (!value) throw new Error(message); }
@@ -113,13 +114,11 @@ async function prepareRenderedProject(context, prepare = require('../lan-checks/
 function createSession(context, start = spawn) {
   const { root, directory, nonce, engine, env } = context;
   const width = 1280, height = 720;
-  const userData = path.join(directory, 'userdata');
-  fs.mkdirSync(userData);
+  const folders = privateFolders(directory);
+  fs.mkdirSync(folders.APPDATA);
   const launch = context.beforeGame?.('solo',directory,engine);
   const game = start(engine, ['--path', context.project ?? path.join(root, 'src/godot-game/game'), '--rendering-method', 'gl_compatibility', '--resolution', `${width}x${height}`], {
-    cwd: root, env: { ...(launch?.env ?? env), APPDATA:userData, LOCALAPPDATA:userData,
-      XDG_DATA_HOME:userData, XDG_CONFIG_HOME:userData, XDG_CACHE_HOME:userData, KZ_SOLO_NONCE: nonce, KZ_SOLO_OUTPUT: directory,
-      KZ_PROFILE_ROOT:path.join(directory,'profiles'),
+    cwd: root, env: { ...(launch?.env ?? env), ...folders, KZ_SOLO_NONCE: nonce, KZ_SOLO_OUTPUT: directory,
       ...(context.includeMenu?{KZ_SOLO_FAIL_ENTRY_ONCE:nonce}:{}) }, shell: false, windowsHide: false, detached:process.platform !== 'win32',
   });
   context.watchChild?.(game,launch);
@@ -196,11 +195,32 @@ async function tracer(context, scenario, session, logStart = session.log.length)
     images.push(captured.image); observations.push(captured.state);
     return captured.state;
   }
+  // Starts a run through the shared start step. press gives the input at the button of the menu, again the one at Start
+  // of the settings. answer(state) says that the start has ended, for a run by its actor. The pictures of this wait
+  // are no evidence.
+  async function start(press, again, answer = state => state.actors > 0) {
+    let state;
+    await startRun({
+      activate: control => (control === 'Setup/Start' ? again() : press()),
+      record: () => ({ready:answer(state), persistence:{Screen:state.actors === 0 && state.startFocused === false
+        && state.focusedControl === 'Start' ? 'Setup' : null}}),
+      async wait(check, name) {
+        const deadline = Date.now() + (context.budget?.(12000) ?? 12000);
+        while (Date.now() < deadline) {
+          state = (await session.capture('run-or-settings')).state;
+          const found = check();
+          if (found) return found;
+        }
+        throw new Error('RUN_START ' + name);
+      },
+    });
+  }
   try {
     await input('probe');
     const menu = await observe('launch-menu'); requireTrue(menu.actors === 0 && menu.startFocused, 'LAUNCH_MENU');
     const key = name => process.platform === 'win32' ? { a:65,d:68,Left:37,Right:39,Escape:27,Enter:13,space:32,Tab:9,Shift_L:16,Up:38,Down:40 }[name] : name;
     const send = (action,name) => input(action,0,0,key(name));
+    const enter = () => send('tap','Enter');
     // A survivor looks at the pointer and walks against its look only at the backward speed. So the pointer first goes
     // to the outermost column of the window on the side of the travel, wherever the camera stands.
     const walk = async name => {
@@ -210,11 +230,13 @@ async function tracer(context, scenario, session, logStart = session.log.length)
     if (scenario === 'rendered.menu') {
       await input('move',menu.startX,menu.startY); await observe('start-hover-focus');
       await require('./menu-navigation.cjs').check(send,observe,requireTrue);
-      await input('mouse-down',menu.startX,menu.startY); await observe('start-pressed'); await input('mouse-up',menu.startX,menu.startY);
+      await start(async () => {
+        await input('mouse-down',menu.startX,menu.startY); await observe('start-pressed'); await input('mouse-up',menu.startX,menu.startY);
+      }, enter, state => state.errorVisible);
       const error=await observe('recoverable-error');
       requireTrue(error.actors===0 && error.errorVisible && error.startFocused && error.menuVisible,'RECOVERABLE_MENU');
     }
-    if (scenario === 'rendered.menu') await send('tap','Enter'); else await input('click', menu.startX, menu.startY);
+    await start(scenario === 'rendered.menu' ? enter : () => input('click', menu.startX, menu.startY), enter);
     const initial = await observe('initial-scene'); requireTrue(initial.actors === 1 && initial.actor.PositionSubunits === -8000, 'START_ONE_ACTOR');
     requireTrue(!initial.errorVisible,'RETRY_ERROR_CLEARED');
     const intervals = [];
@@ -245,7 +267,9 @@ async function tracer(context, scenario, session, logStart = session.log.length)
       await session.leaveRun('down');
       const returned=await observe('held-return'); requireTrue(returned.actors===0,'HELD_ENTER_RETURN');
       await send('down','Enter'); requireTrue((await observe('repeat-enter-menu')).actors===0,'REPEATED_ENTER');
-      await send('up','Enter'); await send('down','Enter'); const restart=await observe('restart');
+      await send('up','Enter');
+      await start(() => send('down','Enter'), async () => { await send('up','Enter'); await send('down','Enter'); });
+      const restart=await observe('restart');
       requireTrue(restart.actors===1 && restart.actor.PositionSubunits===-8000 && restart.direction===0
         && restart.actor.ActorId!==initial.actor.ActorId && restart.actor.SessionId!==initial.actor.SessionId
         && restart.actor.PlayerId===initial.actor.PlayerId,'FRESH_RESTART');
@@ -254,12 +278,13 @@ async function tracer(context, scenario, session, logStart = session.log.length)
       await send('up','Enter'); await session.leaveRun('down');
       const again=await observe('return-with-held-enter'); requireTrue(again.actors===0,'RETURN_AGAIN');
       await send('down','Enter'); requireTrue((await observe('held-enter-menu')).actors===0,'HELD_ENTER_NO_START');
-      await send('up','Enter'); await send('tap','space'); const fresh=await observe('space-restart');
+      await send('up','Enter');
+      await start(() => send('tap','space'), () => send('tap','space')); const fresh=await observe('space-restart');
       requireTrue(fresh.actors===1 && fresh.direction===0 && fresh.actor.PositionSubunits===-8000,'SPACE_FRESH_RESTART');
       await send('up','d'); await send('up','Right');
       for(let index=0;index<3;index++) {
         await session.leaveRun(); requireTrue((await observe('rapid-return-'+index)).actors===0,'RAPID_ZERO');
-        await send('tap','Enter'); requireTrue((await observe('rapid-start-'+index)).actors===1,'RAPID_ONE');
+        await start(enter, enter); requireTrue((await observe('rapid-start-'+index)).actors===1,'RAPID_ONE');
       }
     }
     if (['rendered.directions','rendered.distance','rendered.world'].includes(scenario)) {

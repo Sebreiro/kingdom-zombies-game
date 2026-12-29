@@ -2343,3 +2343,47 @@ test('SurvivorsRendered_CopyHundredths_TruncateLikeFoundationCampCopy', () => {
   assert.equal(run.copy('camp.site.health', {current: 62.5, maximum: 250}), 'Health 62.5 / 250');
   assert.equal(run.copy('camp.site.health', {current: 0.0000001, maximum: 1.009}), 'Health 0 / 1');
 });
+
+// Every driver starts a run through run-start.cjs. The window driver clicks what the draw observer lists, so its run
+// starts with one click as long as a run opens at once, and with a second one on the settings of the run.
+test('Enter_SettingsOfTheRun_AreChangedBetweenTwoClicks', async t => {
+  const group = renderedGroup(t);
+  const [peer] = group.peers;
+  const steps = [];
+  const draw = (screen, ready, controls) => {
+    const row = writeDraw(peer, {ready, persistence: {Screen: screen},
+      survivors: ready ? {World: {}, FixtureName: null} : null}, controls);
+    // The same record once more, now with the session that the driver compares.
+    peer.frame += 1;
+    fs.appendFileSync(path.join(peer.directory, 'draws.ndjson'),
+      JSON.stringify({...row, drawFrame: peer.frame, snapshot: ready ? {SessionId: 'first'} : null}) + '\n');
+  };
+  const setup = control('Setup/Start', 'Start', {x: 900});
+  const input = fakeInput(group.directory, (_, request) => {
+    if (request.action !== 'click') return;
+    steps.push('click ' + request.x);
+    if (request.x === 900) draw('World', true, []);
+    else draw('Setup', false, [setup]);
+  });
+  const state = {...group, input};
+  writeDraw(peer, {inputEvents: 0}, [control('Menu/Host', 'Host', {x: 300}), control('Menu/Start', 'Start')]);
+  const current = await run.enter(state, peer, null, async driver => {
+    assert.equal(await driver.record().persistence.Screen, 'Setup');
+    steps.push('before');
+  });
+  assert.deepEqual(steps, ['click 300', 'before', 'click 900']);
+  assert.equal(current.snapshot.SessionId, 'first');
+});
+
+// The packaged probe sends signals inside one frame, so the picture after them stays the first one of the world.
+test('PackagedProbe_SettingsOfTheRun_StartInTheSameFrame', () => {
+  const {gameplayProbe} = require('./survivors-packaged.cjs').helpers;
+  const first = gameplayProbe.indexOf('menu.get_node("Start").pressed.emit()');
+  const found = gameplayProbe.indexOf('scene.get_node_or_null("Setup/Start")');
+  const second = gameplayProbe.indexOf('settings_start.pressed.emit()');
+  const picture = gameplayProbe.indexOf('await first_picture(scene)');
+  assert(first > 0 && first < found && found < second && second < picture, [first, found, second, picture].join(' '));
+  const between = gameplayProbe.slice(first, second);
+  assert.match(between, /if settings_start and settings_start\.is_visible_in_tree\(\):/);
+  assert.doesNotMatch(between, /await|timer/);
+});

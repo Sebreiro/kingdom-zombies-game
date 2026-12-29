@@ -7,6 +7,7 @@ const {createHash} = require('node:crypto');
 const render = require('../../tools/lan-checks/rendered.cjs');
 const terminal = require('../../tools/lan-checks/terminal.cjs');
 const runMenu = require('../../tools/gameplay-checks/run-menu.cjs');
+const {startRun} = require('../../tools/lan-checks/run-start.cjs');
 const {helpers: native} = require('./survivors-headless.cjs');
 
 const method = 'physical-SendInput';
@@ -410,12 +411,15 @@ async function moveUntil(state, peer, code, predicate, label, milliseconds = und
   finally { await press(state, peer, code, false); }
 }
 
-async function enter(state, peer, mode = null) {
+// `before` changes the settings of the run before it starts; without settings to change it fails.
+async function enter(state, peer, mode = null, before = null) {
   await focus(state, peer);
   native.seed(peer, mode);
-  const before = await choose(state, peer, named(peer.role === 'host' ? 'Menu/Host' : 'Menu/Start'));
+  const pressedAt = await startRun({activate: path => choose(state, peer, named(path)), record: () => last(peer)?.input,
+    wait: (check, name) => render.until([peer], check, name + ' ' + peer.role)},
+  {hosted: peer.role === 'host', before});
   const current = await committed(peer, input => input.ready && input.survivors.FixtureName === mode,
-    'fresh normal Start and current binding', before);
+    'fresh normal Start and current binding', pressedAt);
   if (peer.previousSession) assert.notEqual(current.snapshot.SessionId, peer.previousSession, 'fresh session identity');
   assert(!fs.existsSync(path.join(peer.directory, 'fixture.request')));
   peer.previousSession = current.snapshot.SessionId;

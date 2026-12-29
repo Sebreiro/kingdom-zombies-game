@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const {spawn}=require('node:child_process');
 const {acquireLock}=require('../gameplay-checks/check.cjs');
 const {GODOT_KEYS,leaveRun}=require('../gameplay-checks/run-menu.cjs');
-const {startRun}=require('./run-start.cjs');
+const {startRun,privateFolders}=require('./run-start.cjs');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function requireTrue(value,message){if(!value)throw new Error(message);}
 async function allocatePort(){
@@ -84,9 +84,9 @@ function claimWindowSlot(cover=null){
   return claim;
 }
 function launch(context,role,port,retainedRoot=null){
-  const directory=path.join(context.directory,role);fs.mkdirSync(directory);
-  const {engine,version}=engineIdentity();
-  const profileRoot=retainedRoot??path.join(directory,"profiles");fs.mkdirSync(profileRoot,{recursive:true});
+  const directory=path.join(context.directory,role),profileRoot=retainedRoot??path.join(directory,"profiles");
+  const folders=privateFolders(directory,profileRoot);fs.mkdirSync(directory);
+  const {engine,version}=engineIdentity();fs.mkdirSync(profileRoot,{recursive:true});
   const profileFile=path.join(profileRoot,"profiles.json");
   if(!fs.existsSync(profileFile)){const id=crypto.randomUUID().replaceAll("-","");fs.writeFileSync(profileFile,JSON.stringify({schema:1,selected:id,profiles:[{id,name:"Player 1",ordinal:1}]}));}
   const profile=JSON.parse(fs.readFileSync(profileFile)).selected;
@@ -94,14 +94,13 @@ function launch(context,role,port,retainedRoot=null){
   const args=context.rendered?['--path',context.project??path.join(context.root,'src/godot-game/game'),'--rendering-method','gl_compatibility','--resolution','1280x720',
     '--position',windowPosition(window.slot)]
     :['--headless','--path',context.project??path.join(context.root,'src/godot-game/game')];
-  const userData=path.join(directory,'userdata');fs.mkdirSync(userData);
+  fs.mkdirSync(folders.APPDATA);
   let attestation,child;
   try{
     attestation=context.beforeGame?.(role,directory,engine);
     child=spawn(engine,args,{cwd:context.root,windowsHide:!context.rendered,
-      env:{...(attestation?.env??context.env),APPDATA:userData,LOCALAPPDATA:userData,
-        XDG_DATA_HOME:userData,XDG_CONFIG_HOME:userData,XDG_CACHE_HOME:userData,KZ_LAN_NONCE:context.nonce,KZ_LAN_OUTPUT:directory,KZ_LAN_RUN_ROOT:context.runRoot??context.directory,
-        KZ_LAN_ROLE:role,KZ_LAN_INPUT_DRIVER:context.rendered?"declared-per-event-external-driver":"synthetic-native-ParseInputEvent",KZ_PROFILE_ROOT:profileRoot,KZ_LAN_PORT:String(port)},stdio:['ignore','pipe','pipe']});
+      env:{...(attestation?.env??context.env),...folders,KZ_LAN_NONCE:context.nonce,KZ_LAN_OUTPUT:directory,KZ_LAN_RUN_ROOT:context.runRoot??context.directory,
+        KZ_LAN_ROLE:role,KZ_LAN_INPUT_DRIVER:context.rendered?"declared-per-event-external-driver":"synthetic-native-ParseInputEvent",KZ_LAN_PORT:String(port)},stdio:['ignore','pipe','pipe']});
   }catch(error){window?.release();throw error;}
   if(window){child.once('exit',window.release);child.once('error',window.release);}
   context.watchChild?.(child,attestation);
@@ -212,7 +211,7 @@ async function tracer(context,item){
     unlock=acquireLock(context.root,context.nonce);const port=await allocatePort();
     const host=launch(context,'host',port);peers.push(host);
     await waitFor(peers,deadline,()=>frames(host).length>1,'host main scene');
-    await activate(host,context,deadline,'Menu/Host');
+    await startGame(host,context,deadline,{hosted:true,peers});
     await waitFor(peers,deadline,()=>frames(host).at(-1)?.ready,'host ready');
     const guest=launch(context,'guest',port);peers.push(guest);
     await waitFor(peers,deadline,()=>frames(guest).length>1,'guest main scene');
@@ -255,7 +254,7 @@ async function discoveryProfile(context,item){
     const host=launch(context,'discovery-host',port);peers.push(host);
     await waitFor(peers,deadline,()=>frames(host).length>1,'host menu');
     await input(host,context,deadline,{action:'regression-browser'});
-    await activate(host,context,deadline,'Menu/Host');
+    await startGame(host,context,deadline,{hosted:true,peers});
     await waitFor(peers,deadline,()=>frames(host).at(-1)?.ready,'host ready');
     const original=launch(context,'profile-before-restart',port);peers.push(original);
     await waitFor(peers,deadline,()=>frames(original).at(-1)?.profile?.PlayerId===original.profile,'original persisted profile');
@@ -314,7 +313,7 @@ async function fourPeer(context,item){
     unlock=acquireLock(context.root,context.nonce);const port=await allocatePort();
     const host=launch(context,'four-host',port);peers.push(host);
     await waitFor(peers,deadline,()=>frames(host).length>1,'host scene');
-    await activate(host,context,deadline,'Menu/Host');
+    await startGame(host,context,deadline,{hosted:true,peers});
     await waitFor(peers,deadline,()=>frames(host).at(-1)?.ready,'host ready');
     await key(host,context,deadline,68,true);
     const initial=actor(frames(host).at(-1),host.profile).PositionSubunits;
@@ -408,7 +407,7 @@ async function lifecycleSubject(context,peers,deadline,port){
   await waitFor(active,deadline,()=>frames(host).at(-1)?.nowMilliseconds-frames(host).find(row=>
     row.snapshot?.SessionId===firstSession)?.nowMilliseconds>1000,'host drain');
   await delay(300);
-  await activate(host,context,deadline,'Menu/Host');
+  await startGame(host,context,deadline,{hosted:true,peers:active});
   await waitFor(active,deadline,()=>frames(host).at(-1)?.ready,'fresh host');
   const secondSession=frames(host).at(-1).snapshot.SessionId;
   requireTrue(secondSession!==firstSession,'FRESH_SESSION_ID');
@@ -424,7 +423,7 @@ async function lifecycleSubject(context,peers,deadline,port){
   requireTrue(hostLossMilliseconds>=9000&&hostLossMilliseconds<13000,'HOST_RESPONSE_LOSS_BOUND');
   for(const guest of active.slice(1)){
     requireTrue(frames(guest).at(-1).nativeActors===0,'LOSS_REMOVES_PROJECTION');
-    await activate(guest,context,deadline,'Menu/Start');
+    await startGame(guest,context,deadline,{peers:active.slice(1)});
     await waitFor(active.slice(1),deadline,()=>frames(guest).at(-1)?.ready,'usable solo after loss');
     requireTrue(actor(frames(guest).at(-1),guest.profile).PositionSubunits===-8000,'FRESH_INPUT_AFTER_RETURN');
   }
@@ -438,7 +437,7 @@ async function lifetime(context,item){
     unlock=acquireLock(context.root,context.nonce);const port=await allocatePort();
     const host=launch(context,item.id==='network.idle-poll'?'idle-host':'life-host',port);peers.push(host);
     await waitFor(peers,deadline,()=>frames(host).length>1,'main scene');
-    await activate(host,context,deadline,'Menu/Host');
+    await startGame(host,context,deadline,{hosted:true,peers});
     await waitFor(peers,deadline,()=>frames(host).at(-1)?.ready,'host ready');
     let observations;
     if(item.id==='network.idle-poll'){

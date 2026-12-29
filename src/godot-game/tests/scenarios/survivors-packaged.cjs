@@ -194,6 +194,10 @@ func run_probe() -> void:
     await tree.process_frame
     var menu := scene.get_node("Menu")
     menu.get_node("Start").pressed.emit()
+    # The settings of the run open in the same frame, if there are any, and the run starts from there.
+    var settings_start := scene.get_node_or_null("Setup/Start") as Button
+    if settings_start and settings_start.is_visible_in_tree():
+        settings_start.pressed.emit()
     if OS.get_environment("KZ_PACKAGE_VARIANT") in ["normal", "upper"]:
         if not await first_picture(scene):
             fail("first picture without the character")
