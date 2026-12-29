@@ -232,7 +232,7 @@ internal static class RoleDuty
     /// Sends a warrior with its essentials to the post of its side (AC-16, R14): Guarding with TargetId the wall site
     /// ID or null for the refuge, walking there through ordinary movement within the local reach. Apply never
     /// Permit-gates Guarding, so walls are followed day and night; at its post with no intent the warrior is left free
-    /// for later hooks (DT-07 <c>warriorPriority</c>).
+    /// for later hooks.
     /// </summary>
     private static CampPolicyOutcome? Guard(CampPolicyContext context, RunSurvivor survivor,
             CampActivity activity)

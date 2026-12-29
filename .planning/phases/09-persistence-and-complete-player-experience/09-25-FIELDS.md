@@ -7,7 +7,7 @@ This page is the list that U-06 asks for, and the handover between the two agent
 | Task | State |
 | --- | --- |
 | 1: `run.json` and the participant limit | done |
-| 2: the other 15 shared files | open |
+| 2: the other 15 shared files | done |
 | 3: the two client files | open, for the second agent |
 | 4: purposes, ranges and the hash chain | open, for the second agent |
 
@@ -29,6 +29,12 @@ This page is the list that U-06 asks for, and the handover between the two agent
 | `towers.json` | 151 | 144 |
 | `zombies.json` | 158 | 156 |
 | `zombie-loot.json` | 271 | 265 |
+| `time.json` | 26 | 26 |
+| `buildings.json` | 194 | 194 |
+| `zombie-progression.json` | 142 | 142 |
+| `portals-assaults.json` | 86 | 86 |
+
+The last four had no field without an effect. `fields()` counts 4312 now, and the four places in `text-data.cjs` say so. `ZOMBIE_FIELD_COUNT` went from 571 to 563. `REMAINING_FIELD_COUNT` is still 1151.
 
 ## Each field that nothing read
 
@@ -54,7 +60,7 @@ The effect test found these. The cases are those of U-06: **rule** is a sentence
 | `combat.json` | `criticalHits`, `headshots`, `penetration`, `bleeding` | rule | removed. Each says that the game does not have this |
 | `combat.json` | `handRules.fallback`, `handRules.npcZombieAutoRefill` | rule | removed |
 | `combat.json` | `projectiles[].targetRangeUnits` | stays | the spit reads it. The arrow has `null` there, so the test needs one row of a list with an effect |
-| `inventory.json` | `hauling` | copy | removed, 19 members. The game reads `hauling` of `jobs.json`. `economySource` compares the load share and the order of the loot with section 5.5 now, before with this copy |
+| `inventory.json` | `hauling` | copy | removed, 11 members. The game reads `hauling` of `jobs.json`. `economySource` compares the load share and the order of the loot with section 5.5 now, before with this copy |
 | `inventory.json` | `ranges.siteUnits`, `ranges.rallyUnits` | copy | removed. A building has its own `interactionRadius`; `WorldRanges` is unchanged |
 | `inventory.json` | `legacy` | rule | removed, 17 members |
 | `inventory.json` | `stash.automaticPlacement`, `identityPolicy`, `accessSeconds`, `privateControlledInventories`, `dragPolicy`, `numberFormat`, `conditionDisplay` | rule | removed |
@@ -92,3 +98,80 @@ The effect test found these. The cases are those of U-06: **rule** is a sentence
 | `zombies.json` | `common.skin`, `common.equipmentAppearance` | art | removed. The rig has the tones |
 | `zombies.json` | `archetypes[].label` | stays | a text of `en.json` has it |
 | `zombie-loot.json` | `generation.continuingSources`, `generation.exceptions` | rule | removed, two lists with two rows each |
+
+No field got a new reader. The only one that is read now and was not read before is `session.participantLimit` (task 1). For no removed field section 12.2 names a value that the code has with another number. The nine fields that plan 11 writes are there with their old values.
+
+## How the test decides
+
+`ConfigurationFieldTests.Fields_EachHasAnEffect` runs for all 16 files. A field has an effect when one of these is true:
+
+- An object in its place is refused, or another value of the same kind gives another result in the loaded definitions.
+- A row of `en.json` has the field in its `sources` and the same text.
+- The short table `_screens` in the test names a source file that needs the engine, and this source has the name of the member as a string. The table has one row, `descriptionKey`.
+
+The rows of a list count as one field. A text and a number in the same place count as two.
+
+A removed field that comes back is refused by the data scripts (`RETIRED_FIELDS` in `data-foundation.cjs`, 13 tables, 191 paths, one negative control each). The game does not refuse it, because of D-06.
+
+## Comparison with START
+
+A scratch class wrote each loaded value and the run hashes of `SavedDaysTests.Play` to a file, at START and after each table. The class is deleted. Both files have 2154 lines. No line is lost, changed or new. Two plays at START gave the same file, and `nightSeconds` 299 instead of 300 changed one value line and all six run lines, so the comparison sees a change.
+
+These six lines are the same in the file of START and in the file after the last table:
+
+| Game time | Hash of the run |
+| --- | --- |
+| 1500000 | `7f2239a1bc14a5a20e37e21de6b50fe9ecb74bffc267408581f4b5b218d2e991` |
+| 1800000 | `8205c1c9b318243b632a21f52a70d0341f2643604afa6da7e90892afb9e3e607` |
+| 2400000 | `fa9c7b725d267bbceb69aec5de2182f3d5f82eb35a460fdcfaf93b571ff871d7` |
+| 2700000 | `3c7b4d5809136993a44b1ef0528b500322982f172458d9caf9f8f1843297a9d1` |
+| 3300000 | `290e66cd326b67538832553ea948b28429d3f8f8da7a79d56735d7f16849920f` |
+| 3600000 | `a9cf8201b493d4abd6c13c445888932bf445b370708b340f2e49833a81d7aa4c` |
+
+## Old saves (D-06)
+
+The scratch test `OldFiles_StillLoad` loaded the 17 files of START with the readers of now. The values are the same as with the new files. A run that started with the old files was saved and opened again. It kept the old files byte for byte and played on. 13 of the 17 files differ from the files of now. No reader refuses a removed field, and `compatibility` is unchanged.
+
+## Changed tests, and why
+
+| Test | Change |
+| --- | --- |
+| `CampHuntTests`, `CampRecruitTests`, `CampReservesTests`, `CampSafetyTests`, `SurvivorsInventoryTests`, `SurvivorsSnapshotTests`, `SurvivorsStashTests`, `SurvivorsSuccessionTests`, `OldLayoutTests` | the argument `playerLimit` of `StartSettings` is gone |
+| `PersistenceCopyTable` | the sample names `session.participantLimit` |
+| `CampaignTableRuleTests` | the list of fields that nobody reads has only `archetypes.label` |
+| `CampGuardTests` | the scale of the pictures comes from `world/map.json`, the check is the same |
+| `CampCoherenceTests` | the edit of the copy in `inventory.json` is gone; the edit in `jobs.json` stays |
+| `ConfigurationMutation` | got `Show`, which lists the loaded values |
+| `generate.test.cjs` of the rig | expects the name key that follows from the id |
+
+## Files outside of `files_modified`
+
+`tests/verification/OldLayoutTests.cs`, `PersistenceCopyTable.cs`, `CampGuardTests.cs` and `CampCoherenceTests.cs`; `tests/scenarios/campaign-headless-lan.cjs`; `tools/character-rig/lib/documents.cjs`; `core/camp/guards/GuardGeometry.cs` and `core/camp/duty/RoleDuty.cs` (comments only). `world.cjs` and `preview.cjs` did not change: they read `world/map.json`, not `map-sites.json`.
+
+## Checks at the end of task 2
+
+| Check | Result |
+| --- | --- |
+| `basic.strict-build` | PASS, also after the scratch class was deleted |
+| The test classes of the plan, with `ConfigurationExampleTests`, `CampWorldCueTests`, `SiteMarkerArtTests`, `FrozenConfigurationTests`, `CampCoherenceTests`, `CampTerritoryTests`, `CampHaulTests` and the scratch class | 414 of 414 passed, 66 s |
+| The three `Configuration*` test classes after the scratch class was deleted | 81 of 81 passed |
+| Six data scripts | PASS: foundation, items, economy, world, zombies, remaining |
+| `building-art/generate.test.cjs` and `character-rig/generate.test.cjs` | **FAIL: 31 of 32 passed, 1 failed** |
+| `camp-drivers`, `campaign-drivers` and `survivors-drivers` | 840 of 840 passed |
+
+The failed test is "the generator is deterministic and the game holds its current output", with `RIG_GENERATED_STALE`. `bow.json` and `locomotion-melee.json` store the hashes of `items.json` and `combat.json`. These four lines are the only difference in 37 generated files. The hash chain of task 4 repairs them (U-47). **Run this test again after the chain. It must be green then.**
+
+The world script builds the solution by itself with a limit of 60 seconds. After a change of a table it ran into the limit once. Build first, then run it.
+
+No game window and no scenario was run in tasks 1 and 2.
+
+## For tasks 3 and 4
+
+- Old until the chain of task 4 ran: `docs/content/fields.md`, `packs/text-data.json`, `pack-index.json`, `packs/delivery.json` and every stored hash of a changed table or documentation file. `asset-bindings.cjs --check` fails until then.
+- `--author` changes sources in `en.json` and `expanded.json`: the 30 rows `item.IT-xx.name` get `/definitions/<n>/name` instead of `/nameKey`, and the rows of the labels "Corpse" and "Stash" lose the source `map-sites.json /interaction/overlapSample`. No row loses its last source, so tasks 1 and 2 do not change the number of rows.
+- `field-notes.json` needs no entry for a removed path.
+- None of the changed fields touches `RUN_INVENTORY_BATCH`.
+
+## Decisions without the creator
+
+U-46 to U-49 in `09-DECISIONS.md`.

@@ -392,3 +392,35 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** `Retired` as planned; `Fixed` with the word to use
 - **Chosen:** `Fixed` with the word to use. `Retired` stays for old fields and for the old list entry `warnings`, which really have to go.
 - **Follow-up:** none
+
+## U-46: The run that the comparison plays
+- **Step:** execute 09-25
+- **Kind:** technical
+- **Question or problem:** The plan compares a played run before and after the change, and says that the run opens no save. In that run nobody of the host is alive in the third night, and the test script stops there.
+- **Options:** change the script; stop the run earlier; open the run again at each dusk and dawn, as the real test does
+- **Chosen:** Open it again, as `SavedDaysTests` does. Two plays give the same result, and one second less of night changes all six hashes.
+- **Follow-up:** none
+
+## U-47: A rig test that is red until the hash chain
+- **Step:** execute 09-25
+- **Kind:** technical
+- **Question or problem:** Task 2 asks for a green `generate.test.cjs` of the rig. This test compares the stored hashes of `items.json` and `combat.json`, and the hashes are repaired only in task 4.
+- **Options:** write the two animation files now; change the test; leave it red and say so
+- **Chosen:** Leave it red. Only the four hash lines differ in 37 files. The test did not change for this.
+- **Follow-up:** task 4 of 09-25 runs the test again after the chain; it must be green
+
+## U-48: The empty shape of the main building
+- **Step:** execute 09-25
+- **Kind:** technical
+- **Question or problem:** The three main tiers in `structures.json` had a `collision` with only a sentence in it. The reader asks for the object and refuses a shape in it.
+- **Options:** change two readers so that the object may be missing; keep an empty object
+- **Chosen:** Keep the empty object. No reader changes, so old saves load as before.
+- **Follow-up:** none
+
+## U-49: What counts as an effect of a field
+- **Step:** execute 09-25
+- **Kind:** technical
+- **Question or problem:** Some fields are read only by a screen or give a text its words, and in some lists only one row has a value that is read.
+- **Options:** list exceptions; remove the fields; count screens and texts as an effect
+- **Chosen:** A text of the catalog with the same words counts, and so does a screen that the test names with its source file. The rows of a list count as one field. So `descriptionKey` of an item stays, because the inspection hub shows it.
+- **Follow-up:** none

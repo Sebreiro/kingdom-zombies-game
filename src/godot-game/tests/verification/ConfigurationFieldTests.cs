@@ -24,11 +24,7 @@ public sealed class ConfigurationFieldTests
 {
     /// <summary>Gets the name of each file whose fields are checked.</summary>
     public static TheoryData<string> Files =>
-    [
-        "run.json", "time.json", "survivors.json", "items.json", "combat.json", "inventory.json", "jobs.json",
-        "food-wildlife.json", "map-sites.json", "structures.json", "towers.json", "zombies.json",
-        "zombie-loot.json",
-    ];
+            [.. RunDocuments.RulePaths.Select(selector: path => path[Folder.Length..])];
 
     /// <summary>
     /// Each field is read. An object in its place is refused, or another value of the same kind gives another result,
