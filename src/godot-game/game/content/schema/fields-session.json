@@ -173,8 +173,7 @@
           "allowed": {
             "minimum": 1,
             "maximum": 4,
-            "integer": true,
-            "follows": "Change /playerLimit of content/config/run.json too: both tables hold the same value."
+            "integer": true
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.14",

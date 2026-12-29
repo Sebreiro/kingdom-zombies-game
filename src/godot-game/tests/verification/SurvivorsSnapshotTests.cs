@@ -431,7 +431,7 @@ public sealed class SurvivorsSnapshotTests
     private static FoundationSession StartPopulation(int count)
     {
         RunDefinitions baseline = RunDefinitions.Default;
-        var start = new StartSettings(survivorCount: count, playerLimit: 4, role: "woodcutter",
+        var start = new StartSettings(survivorCount: count, role: "woodcutter",
                 outfit: baseline.StartingOutfit, stash: []);
         var vitals = new SurvivorSettings(maximumHealth: 100, maximumStamina: 100,
                 refugeUnits: 12, dangerUnits: 12);
@@ -446,7 +446,7 @@ public sealed class SurvivorsSnapshotTests
     private static FoundationSession StartWithChangedGeometry()
     {
         RunDefinitions baseline = RunDefinitions.Default;
-        var start = new StartSettings(survivorCount: baseline.SurvivorCount, playerLimit: 4,
+        var start = new StartSettings(survivorCount: baseline.SurvivorCount,
                 role: baseline.InitialRole, outfit: baseline.StartingOutfit, stash: []);
         var vitals = new SurvivorSettings(maximumHealth: baseline.MaximumHealth,
                 maximumStamina: baseline.MaximumStamina, refugeUnits: baseline.Ranges.RefugeUnits,

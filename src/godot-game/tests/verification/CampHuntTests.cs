@@ -484,7 +484,7 @@ public sealed class CampHuntTests
     internal static FoundationSession Pair()
     {
         RunDefinitions baseline = CampWildlifeTests.Configured(edits: CampWildlifeTests.Cap(cap: 0));
-        var start = new StartSettings(survivorCount: 2, playerLimit: 4, role: baseline.InitialRole,
+        var start = new StartSettings(survivorCount: 2, role: baseline.InitialRole,
                 outfit: baseline.StartingOutfit, stash: []);
         var vitals = new SurvivorSettings(maximumHealth: 100, maximumStamina: 100, refugeUnits: 12,
                 dangerUnits: 12);

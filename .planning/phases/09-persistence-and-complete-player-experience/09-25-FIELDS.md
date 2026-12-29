@@ -1,0 +1,32 @@
+# Fields of plan 09-25, START 0ce47de2
+
+This page is the list that U-06 asks for, and the handover between the two agents of plan 09-25. START is the commit before the first change. An old hash is the hash of a file at START.
+
+## State
+
+| Task | State |
+| --- | --- |
+| 1: `run.json` and the participant limit | done |
+| 2: the other 15 shared files | open |
+| 3: the two client files | open, for the second agent |
+| 4: purposes, ranges and the hash chain | open, for the second agent |
+
+## Numbers
+
+`fields()` counted 5012 at START. "Fields" counts every object, list, row and value of the file, like `fields()`.
+
+| File | Before | After |
+| --- | --- | --- |
+| `run.json` | 247 | 236 |
+
+## Each field that nothing read
+
+The effect test found these. The cases are those of U-06: **rule** is a sentence or a flag that only repeats a rule, **one value** could hold one value only, **copy** repeats a value that the game reads from another field, **art** points to an art or schema file. When a whole object went, its members are not listed.
+
+| File | Field | Case | What happened |
+| --- | --- | --- | --- |
+| `run.json` | `playerLimit` | copy, one value | removed. The limit is `session.participantLimit` of `session-save.json` (Rec-16) |
+| `run.json` | `defaultMap` | one value | removed. There is one map |
+| `run.json` | `livingPortals` | one value | removed. The portals stand in `map-sites.json` |
+| `run.json` | `outcomes` | rule | removed, six members |
+| `run.json` | `succession.reconnectPreviousPriority` | rule | removed |

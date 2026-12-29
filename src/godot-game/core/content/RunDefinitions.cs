@@ -32,7 +32,6 @@ internal sealed class RunDefinitions
             RunCampaignDefinitions? campaign = null, SessionSettings? session = null)
     {
         SurvivorCount = start.SurvivorCount;
-        PlayerLimit = start.PlayerLimit;
         InitialRole = start.Role;
         RespawnDelay = start.RespawnDelay;
         StartingOutfit = start.Outfit;
@@ -47,6 +46,7 @@ internal sealed class RunDefinitions
         Camp = camp ?? Default.Camp;
         Campaign = campaign ?? Default.Campaign;
         Session = session ?? Default.Session;
+        PlayerLimit = Session.ParticipantLimit;
         StashGrid = inventory.StashGrid;
         MaximumContainerLevels = inventory.MaximumContainerLevels;
         QuickSlotCount = inventory.QuickSlotCount;
@@ -68,6 +68,8 @@ internal sealed class RunDefinitions
     ];
     internal static RunDefinitions Default => _embedded.Value;
     internal int SurvivorCount { get; }
+
+    /// <summary>Gets the largest number of players in this run, from its own session file.</summary>
     internal int PlayerLimit { get; }
     internal string InitialRole { get; }
     internal decimal RespawnDelay { get; }
@@ -295,7 +297,6 @@ internal sealed class RunDefinitions
     private static StartSettings ReadStart(JsonElement root, ImmutableDictionary<string, ItemDefinition> items)
     {
         int survivors = Integer(parent: root, field: "startingSurvivors", minimum: 6, maximum: 6);
-        int players = Integer(parent: root, field: "playerLimit", minimum: 4, maximum: 4);
         string role = Text(parent: root, field: "initialUncontrolledRole");
         ImmutableArray<string> outfit = ReadOutfit(parent: root, field: "startingOutfit");
         Expect(parent: root, field: "startingOutfit", ("initialUncontrolledRole", "unassigned"));
@@ -312,8 +313,8 @@ internal sealed class RunDefinitions
                 ReadStartingStack(row: row, items: items, seen: seen))];
         Require(condition: stacks.Sum(selector: stack => stack.Count) <= MaximumStartingStacks,
                 field: "initialStash.stacks", place: stash, cause: FaultCause.Entries);
-        return new StartSettings(survivorCount: survivors, playerLimit: players, role: role, outfit: outfit,
-                stash: stacks, respawnDelay: ReadRespawnDelay(root: root));
+        return new StartSettings(survivorCount: survivors, role: role, outfit: outfit, stash: stacks,
+                respawnDelay: ReadRespawnDelay(root: root));
     }
 
     private static (StartSettings start, OpeningSettings opening) ReadRun(JsonElement root,

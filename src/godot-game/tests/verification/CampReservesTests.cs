@@ -501,7 +501,7 @@ public sealed class CampReservesTests
         {
             RunDefinitions baseline = RunDefinitions.Default;
             definitions = new RunDefinitions(start: new StartSettings(survivorCount: baseline.SurvivorCount,
-                    playerLimit: baseline.PlayerLimit, role: baseline.InitialRole, outfit: baseline.StartingOutfit,
+                    role: baseline.InitialRole, outfit: baseline.StartingOutfit,
                     stash: stacks, respawnDelay: baseline.RespawnDelay), survivors: new SurvivorSettings(
                             maximumHealth: baseline.MaximumHealth, maximumStamina: baseline.MaximumStamina,
                             refugeUnits: 12, dangerUnits: 12, locomotion: baseline.Locomotion,

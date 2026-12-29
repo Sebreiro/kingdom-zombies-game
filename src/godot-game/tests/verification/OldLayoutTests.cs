@@ -249,7 +249,7 @@ public sealed class OldLayoutTests
     {
         RunDefinitions shipped = RunDefinitions.Default;
         return new RunDefinitions(start: new StartSettings(survivorCount: shipped.SurvivorCount,
-                playerLimit: shipped.PlayerLimit, role: shipped.InitialRole, outfit: shipped.StartingOutfit,
+                role: shipped.InitialRole, outfit: shipped.StartingOutfit,
                 stash: [], respawnDelay: shipped.RespawnDelay), survivors: new SurvivorSettings(
                         maximumHealth: shipped.MaximumHealth, maximumStamina: shipped.MaximumStamina,
                         refugeUnits: shipped.Ranges.RefugeUnits, dangerUnits: shipped.Ranges.DangerUnits,

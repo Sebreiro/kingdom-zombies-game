@@ -370,9 +370,9 @@ async function startOf(state, peers) {
     portals: audit.Portals.map(({Id, Health, Maximum}) => ({Id, Health, Maximum}))};
 }
 
-function expectedStart({run}) {
+function expectedStart({run, map}) {
   const worn = Array(run.startingSurvivors).fill(run.startingOutfit).flat();
-  return {survivors: run.startingSurvivors, portals: run.livingPortals, kit: totals([
+  return {survivors: run.startingSurvivors, portals: map.portals.length, kit: totals([
     ...run.initialStash.map(({item, quantity}) => ({definition: item, quantity})),
     ...worn.map(definition => ({definition, quantity: 1}))])};
 }

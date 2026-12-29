@@ -290,7 +290,7 @@ public sealed class SurvivorsStashTests
         RunDefinitions baseline = RunDefinitions.Default;
         var settings = new InventorySettings(stashGrid: new GridSize(width: 4, height: 4),
                 maximumContainerLevels: 3, quickSlotCount: 4, localUnits: 3, stashUnits: 4);
-        var start = new StartSettings(survivorCount: 8, playerLimit: 4, role: "unassigned",
+        var start = new StartSettings(survivorCount: 8, role: "unassigned",
                 outfit: baseline.StartingOutfit, stash: stacks);
         var survivors = new SurvivorSettings(maximumHealth: 100, maximumStamina: 100,
                 refugeUnits: 12, dangerUnits: 12);

@@ -537,7 +537,7 @@ public sealed class SurvivorsInventoryTests
                 maxStack: arrows.MaxStack, weightKilograms: arrows.WeightKilograms, rotatable: arrows.Rotatable,
                 slot: arrows.Slot, storage: arrows.Storage, maximumCondition: 2m, appearance: arrows.Appearance);
         var definitions = new RunDefinitions(start: new StartSettings(survivorCount: baseline.SurvivorCount,
-                playerLimit: baseline.PlayerLimit, role: baseline.InitialRole, outfit: baseline.StartingOutfit,
+                role: baseline.InitialRole, outfit: baseline.StartingOutfit,
                 stash: baseline.StartingStash), survivors: new SurvivorSettings(
                         maximumHealth: baseline.MaximumHealth, maximumStamina: baseline.MaximumStamina,
                         refugeUnits: 12, dangerUnits: 12),

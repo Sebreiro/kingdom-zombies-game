@@ -1,0 +1,220 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json.Nodes;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Saves;
+using KingdomZombies.Core.Session;
+using Shouldly;
+using Xunit;
+
+namespace KingdomZombies.Verification.Tests;
+
+/// <summary>
+/// Proves that a host who edits a field of a configuration file gets an effect or an error, and that each field is
+/// documented. A new field that nothing reads fails here.
+/// </summary>
+[Trait("Tier", "1")]
+public sealed class ConfigurationFieldTests
+{
+    /// <summary>Gets the name of each file whose fields are checked.</summary>
+    public static TheoryData<string> Files => ["run.json"];
+
+    /// <summary>
+    /// Each field is read. An object in its place is refused, or another value of the same kind gives another result.
+    /// There is no list of exceptions.
+    /// </summary>
+    [Theory]
+    [MemberData(memberName: nameof(Files))]
+    public void Fields_EachHasAnEffect(string file)
+    {
+        string json = Shipped(file: file);
+        string[] unread = [.. ConfigurationMutation.Fields(json: json).Where(predicate: field =>
+                field is not "id" and not "version" && !HasEffect(file: file, json: json, field: field))
+                .Order(comparer: StringComparer.Ordinal)];
+        unread.ShouldBeEmpty(customMessage: string.Join(separator: '\n', values: unread));
+    }
+
+    /// <summary>
+    /// Each field, each row and the whole file have exactly one entry with a purpose, a unit, the shipped value, the
+    /// allowed values and the relationships. No entry stands there without its field.
+    /// </summary>
+    [Theory]
+    [MemberData(memberName: nameof(Files))]
+    public void Fields_EachIsDocumented(string file)
+    {
+        var values = new Dictionary<string, JsonNode?>(comparer: StringComparer.Ordinal);
+        Collect(node: Node(json: Shipped(file: file)), path: "", values: values);
+        ILookup<string, JsonNode> entries = Entries(file: file).ToLookup(keySelector: entry =>
+                Text(entry: entry, name: "path"), comparer: StringComparer.Ordinal);
+        string[] wrong =
+        [
+            .. entries.Where(predicate: group => !values.ContainsKey(key: group.Key)).Select(selector: group =>
+                    "no field: " + group.Key),
+            .. values.Where(predicate: pair => entries[key: pair.Key].Count() != 1).Select(selector: pair =>
+                    "not one entry: " + pair.Key),
+            .. values.SelectMany(selector: pair => entries[key: pair.Key].Where(predicate: entry =>
+                    !IsComplete(entry: entry, value: pair.Value)).Select(selector: _ => "wrong entry: " + pair.Key)),
+        ];
+        wrong.ShouldBeEmpty(customMessage: string.Join(separator: '\n', values: wrong));
+    }
+
+    /// <summary>
+    /// A host who sets the limit to 2 gets a run for two players. The run keeps it after a save and a load, although
+    /// the file of the game says 4.
+    /// </summary>
+    [Fact]
+    public void ParticipantLimit_Two_RefusesTheThirdPlayer()
+    {
+        RunDefinitions.Default.PlayerLimit.ShouldBe(expected: 4);
+        string two = ConfigurationMutation.With(json: Shipped(file: "session-save.json"),
+                path: "session.participantLimit", raw: "2");
+        var session = FoundationSession.CreateFromResources(sessionId: "combat", playerId: "host",
+                actorId: "host.actor", secret: "field", read: Replaced(file: "session-save.json", json: two));
+        for (int load = 0; load < 2; load++)
+        {
+            Joins(session: session, player: "guest-one", load: load).ShouldBeTrue();
+            session.Roster.IsFull.ShouldBeTrue();
+            session.Roster.HasPlace.ShouldBeFalse();
+            Joins(session: session, player: "guest-two", load: load).ShouldBeFalse();
+            session = RunResume.Open(saved: SavedRun.FromBody(json: SavedRunTests.Body(session: session)),
+                    sessionId: "combat", playerId: "host", actorId: "host.opened", label: "host");
+            session.Snapshot.Participants.Length.ShouldBe(expected: 1);
+        }
+    }
+
+    private const string Folder = "content/config/";
+    private static readonly Lazy<ImmutableArray<string>> _loaded = new(valueFactory: () =>
+            ConfigurationMutation.Show(definitions: RunDefinitions.Default));
+    private static readonly Lazy<ImmutableArray<JsonNode>> _documentation = new(valueFactory: () =>
+            [.. Directory.EnumerateFiles(path: Path.Combine(path1: ProofProtocol.Root,
+                    path2: "src/godot-game/game/content/schema"), searchPattern: "fields-*.json").SelectMany(
+                            selector: path => Node(json: File.ReadAllText(path: path))["files"].ShouldNotBeNull()
+                                    .AsArray().Select(selector: row => row.ShouldNotBeNull()))]);
+
+    /// <summary>Lets a player join with a new connection for each load.</summary>
+    private static bool Joins(FoundationSession session, string player, int load)
+    {
+        string binding = FormattableString.Invariant(formattable: $"{player}.{load}");
+        return session.AddParticipant(bindingId: binding, playerId: player, actorId: binding + ".actor",
+                label: player);
+    }
+
+    /// <summary>
+    /// Says whether another value at this place is refused or gives another result, first an object and then a value of
+    /// the same kind.
+    /// </summary>
+    private static bool HasEffect(string file, string json, string field)
+    {
+        return new[] { "{}", Other(file: file, field: field, value: ConfigurationMutation.At(json: json,
+                path: field)) }.Any(predicate: raw => ChangesTheRun(file: file, json: ConfigurationMutation.With(
+                        json: json, path: field, raw: raw)));
+    }
+
+    private static bool ChangesTheRun(string file, string json)
+    {
+        try
+        {
+            return !ConfigurationMutation.Show(definitions: RunDocuments.Read(read: Replaced(file: file, json: json))
+                    .Definitions).SequenceEqual(second: _loaded.Value, comparer: StringComparer.Ordinal);
+        }
+        catch (InvalidDataException)
+        {
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Gets another value of the same kind, written as JSON: a number at the other end of its documented range, the
+    /// other flag, another name, or a list with one row less.
+    /// </summary>
+    private static string Other(string file, string field, JsonNode? value)
+    {
+        if (value is JsonArray { Count: > 0 } rows)
+        {
+            rows.RemoveAt(index: rows.Count - 1);
+            return rows.ToJsonString();
+        }
+
+        if (value is not JsonValue plain)
+        {
+            return "null";
+        }
+
+        if (plain.TryGetValue(value: out bool flag))
+        {
+            return flag ? "false" : "true";
+        }
+
+        if (!plain.TryGetValue(value: out decimal number))
+        {
+            return "\"another-name\"";
+        }
+
+        JsonNode? allowed = Entries(file: file).FirstOrDefault(predicate: entry => StringComparer.Ordinal.Equals(
+                x: Text(entry: entry, name: "path"), y: "/" + field.Replace(oldChar: '.', newChar: '/')))?["allowed"];
+        decimal maximum = allowed?["maximum"]?.GetValue<decimal>() ?? number + 1;
+        return (maximum != number ? maximum : allowed?["minimum"]?.GetValue<decimal>() ?? number - 1).ToString(
+                provider: CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Gives the shipped files with another text for one of them.</summary>
+    private static Func<string, int, byte[]?> Replaced(string file, string json)
+    {
+        byte[] bytes = Encoding.UTF8.GetBytes(s: json);
+        return (path, limit) => StringComparer.Ordinal.Equals(x: path, y: Folder + file) ? bytes
+                : SurvivorsLoadTests.Resource(path: path, limit: limit);
+    }
+
+    private static string Shipped(string file)
+    {
+        return Encoding.UTF8.GetString(bytes: SurvivorsLoadTests.Resource(path: Folder + file,
+                limit: RunDocuments.MaximumDocumentBytes));
+    }
+
+    private static JsonNode Node(string json)
+    {
+        return JsonNode.Parse(json: json).ShouldNotBeNull();
+    }
+
+    private static string Text(JsonNode entry, string name)
+    {
+        return entry[name] is JsonValue value && value.TryGetValue(value: out string? text) ? text : "";
+    }
+
+    /// <summary>Gets the entries of one file from all pages with documentation.</summary>
+    private static IEnumerable<JsonNode> Entries(string file)
+    {
+        return _documentation.Value.Where(predicate: page => Text(entry: page, name: "path").EndsWith(
+                value: "/" + Folder + file, comparisonType: StringComparison.Ordinal)).SelectMany(selector: page =>
+                        page["fields"].ShouldNotBeNull().AsArray().Select(selector: row => row.ShouldNotBeNull()));
+    }
+
+    private static bool IsComplete(JsonNode entry, JsonNode? value)
+    {
+        return Text(entry: entry, name: "meaning").Length > 10 && Text(entry: entry, name: "unit").Length > 0
+                && entry["allowed"] is JsonObject && entry["dependencies"] is JsonArray { Count: > 0 }
+                && entry.AsObject().ContainsKey(propertyName: "default")
+                && JsonNode.DeepEquals(node1: entry["default"], node2: value);
+    }
+
+    private static void Collect(JsonNode? node, string path, Dictionary<string, JsonNode?> values)
+    {
+        values.Add(key: path, value: node);
+        IEnumerable<(string step, JsonNode? child)> children = node switch
+        {
+            JsonObject members => members.Select(selector: member => (member.Key, member.Value)),
+            JsonArray rows => rows.Select(selector: (row, index) => (index.ToString(
+                    provider: CultureInfo.InvariantCulture), row)),
+            _ => [],
+        };
+        foreach ((string step, JsonNode? child) in children)
+        {
+            Collect(node: child, path: path + "/" + step, values: values);
+        }
+    }
+}

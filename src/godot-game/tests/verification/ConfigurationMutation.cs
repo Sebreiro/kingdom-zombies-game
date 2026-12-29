@@ -1,9 +1,13 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
+using System.Reflection;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using KingdomZombies.Core.Content;
 using Shouldly;
 
 namespace KingdomZombies.Verification.Tests;
@@ -90,6 +94,78 @@ internal static class ConfigurationMutation
         }
 
         return root.ToJsonString();
+    }
+
+    /// <summary>
+    /// Gets every value that the loaded files gave to the game, one line for each, like <c>Camp.Time.Night = 300</c>.
+    /// It reads the stored fields and not the properties, so a value that is only computed does not stand here twice.
+    /// Rows of a list have their index. The entries of a table stand in the order of their keys.
+    /// </summary>
+    internal static ImmutableArray<string> Show(RunDefinitions definitions)
+    {
+        ImmutableArray<string>.Builder lines = ImmutableArray.CreateBuilder<string>();
+        Show(value: definitions, path: "", depth: 0, lines: lines);
+        return lines.ToImmutable();
+    }
+
+    private const int MaximumDepth = 24;
+
+    private static void Show(object? value, string path, int depth, ImmutableArray<string>.Builder lines)
+    {
+        depth.ShouldBeLessThan(expected: MaximumDepth, customMessage: path);
+        if (value is null or string or decimal or JsonElement || value.GetType() is { IsPrimitive: true }
+                or { IsEnum: true })
+        {
+            string text = value is JsonElement json ? json.GetRawText() : string.Create(
+                    provider: CultureInfo.InvariantCulture, handler: $"{value ?? "nothing"}");
+            lines.Add(item: path + " = " + text);
+            return;
+        }
+
+        if (value is IEnumerable)
+        {
+            (string step, object? child)[] rows = [.. Rows(value: value)];
+            lines.Add(item: path + ".Count = " + rows.Length.ToString(provider: CultureInfo.InvariantCulture));
+            foreach ((string step, object? child) in rows)
+            {
+                Show(value: child, path: path + "." + step, depth: depth + 1, lines: lines);
+            }
+
+            return;
+        }
+
+        foreach ((string name, object? child) in Stored(value: value))
+        {
+            Show(value: child, path: path.Length == 0 ? name : path + "." + name, depth: depth + 1, lines: lines);
+        }
+    }
+
+    private static IEnumerable<(string step, object? child)> Rows(object value)
+    {
+        return value is IDictionary table
+                ? table.Keys.Cast<string>().Order(comparer: StringComparer.Ordinal).Select(selector: key =>
+                        (key, table[key: key]))
+                : ((IEnumerable)value).Cast<object?>().Select(selector: (row, index) => (index.ToString(
+                        provider: CultureInfo.InvariantCulture), row));
+    }
+
+    /// <summary>Gets the stored fields of a value of the core or of a tuple, with those of its base types.</summary>
+    private static IEnumerable<(string name, object? value)> Stored(object value)
+    {
+        Type type = value.GetType();
+        string full = type.FullName ?? "";
+        (type.Assembly == typeof(RunDefinitions).Assembly || full.StartsWith(value: "System.ValueTuple",
+                comparisonType: StringComparison.Ordinal)).ShouldBeTrue(customMessage: full);
+        for (Type? part = type; part is not null && part != typeof(object); part = part.BaseType)
+        {
+            foreach (FieldInfo field in part.GetFields(bindingAttr: BindingFlags.Instance | BindingFlags.Public
+                    | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+            {
+                string name = field.Name.Split(separator: ['<', '>'],
+                        options: StringSplitOptions.RemoveEmptyEntries)[0];
+                yield return (name, field.GetValue(obj: value));
+            }
+        }
     }
 
     private static JsonNode Root(string json)
