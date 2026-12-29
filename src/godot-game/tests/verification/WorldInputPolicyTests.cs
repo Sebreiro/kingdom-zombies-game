@@ -1,5 +1,6 @@
 using System.Linq;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.World;
 using Shouldly;
@@ -101,7 +102,7 @@ public sealed class WorldInputPolicyTests
     [Fact]
     public void Attack_MeleeHeld_FightsWhileItStrikes()
     {
-        var attack = new FoundationAttackInput();
+        var attack = new FoundationHandInput(right: false);
         EquipmentProjectionSubject ready = Subject(left: "Empty");
         EquipmentProjectionSubject striking = Subject(left: "Empty", strike: (100, 800));
         attack.Fighting(now: 0).ShouldBeFalse();
@@ -110,7 +111,7 @@ public sealed class WorldInputPolicyTests
         attack.Hold(held: true, aim: (100, 200), actor: striking, elapsed: 150, now: 150);
         attack.Fighting(now: 5000).ShouldBeTrue(customMessage: "the strike showed, the next one follows");
         attack.Hold(held: true, aim: (100, 200), actor: ready, elapsed: 800, now: 800)
-                .ShouldBe(expected: ("attack", (100, 200)));
+                .ShouldBe(expected: ("attack", "left", (100, 200)));
         attack.Fighting(now: 1299).ShouldBeTrue();
         attack.Hold(held: true, aim: (100, 200), actor: ready, elapsed: 1300, now: 1300).ShouldBeNull();
         attack.Fighting(now: 1300).ShouldBeFalse(customMessage: "refused");
@@ -148,20 +149,20 @@ public sealed class WorldInputPolicyTests
     [Fact]
     public void Attack_Bow_DrawsAimsAndShoots()
     {
-        var attack = new FoundationAttackInput();
+        var attack = new FoundationHandInput(right: false);
         EquipmentProjectionSubject bow = Subject(left: "IT-07");
         attack.Drawing.ShouldBeFalse();
-        attack.Press(aim: (100, 200), actor: bow, now: 1000).ShouldBe(expected: ("draw", (100, 200)));
+        attack.Press(aim: (100, 200), actor: bow, now: 1000).ShouldBe(expected: ("draw", null, (100, 200)));
         attack.Drawing.ShouldBeTrue();
         attack.Hold(held: true, aim: (900, 200), actor: bow, elapsed: 0, now: 1099).ShouldBeNull();
         attack.Hold(held: true, aim: (900, 200), actor: bow, elapsed: 0, now: 1100)
-                .ShouldBe(expected: ("draw", (900, 200)));
+                .ShouldBe(expected: ("draw", null, (900, 200)));
         attack.Hold(held: true, aim: (999, 101), actor: bow, elapsed: 0, now: 1300).ShouldBeNull();
         attack.Hold(held: true, aim: (999, 100), actor: bow, elapsed: 0, now: 1300)
-                .ShouldBe(expected: ("draw", (999, 100)));
+                .ShouldBe(expected: ("draw", null, (999, 100)));
         attack.Hold(held: true, aim: null, actor: bow, elapsed: 0, now: 1500).ShouldBeNull();
         attack.Hold(held: false, aim: (950, 100), actor: bow, elapsed: 0, now: 1501)
-                .ShouldBe(expected: ("attack", (950, 100)));
+                .ShouldBe(expected: ("attack", "left", (950, 100)));
         attack.Drawing.ShouldBeFalse();
         attack.Hold(held: false, aim: (950, 100), actor: bow, elapsed: 0, now: 1502).ShouldBeNull();
         attack.Cancel().ShouldBeNull();
@@ -173,14 +174,14 @@ public sealed class WorldInputPolicyTests
     [Fact]
     public void Attack_BowReleasedTooEarly_ShootsWhenReady()
     {
-        var attack = new FoundationAttackInput();
+        var attack = new FoundationHandInput(right: false);
         EquipmentProjectionSubject recovering = Subject(left: "IT-07", strike: (1000, 2200));
         attack.Press(aim: (100, 200), actor: recovering, now: 0).kind.ShouldBe(expected: "draw");
         attack.Hold(held: false, aim: (100, 200), actor: recovering, elapsed: 2199, now: 500).ShouldBeNull();
         attack.Hold(held: false, aim: (500, 200), actor: recovering, elapsed: 2199, now: 501)
-                .ShouldBe(expected: ("draw", (500, 200)));
+                .ShouldBe(expected: ("draw", null, (500, 200)));
         attack.Hold(held: false, aim: (500, 200), actor: recovering, elapsed: 2200, now: 502)
-                .ShouldBe(expected: ("attack", (500, 200)));
+                .ShouldBe(expected: ("attack", "left", (500, 200)));
     }
 
     /// <summary>
@@ -201,7 +202,7 @@ public sealed class WorldInputPolicyTests
 
         input.Release(down: key => key == Still);
         keys.Where(predicate: key => input.Held(key: key)).ShouldBe(expected: [Still]);
-        input.AttackHeld.ShouldBeTrue();
+        input.Held(action: ControlAction.RightHand).ShouldBeTrue();
         foreach (int key in keys)
         {
             input.Set(key: key, pressed: true);
@@ -222,28 +223,28 @@ public sealed class WorldInputPolicyTests
     {
         var input = new FoundationInput();
         input.Mouse(pressed: true);
-        input.AttackHeld.ShouldBeTrue();
+        input.Held(action: ControlAction.RightHand).ShouldBeTrue();
         input.Mouse(pressed: false);
-        input.AttackHeld.ShouldBeFalse();
+        input.Held(action: ControlAction.RightHand).ShouldBeFalse();
         input.Mouse(pressed: true);
         input.SetContext(gameplay: false);
         input.SetContext(gameplay: true);
-        input.AttackHeld.ShouldBeFalse();
+        input.Held(action: ControlAction.RightHand).ShouldBeFalse();
         input.Mouse(pressed: true);
-        input.AttackHeld.ShouldBeFalse();
+        input.Held(action: ControlAction.RightHand).ShouldBeFalse();
         input.Mouse(pressed: false);
         input.Mouse(pressed: true);
-        input.AttackHeld.ShouldBeTrue();
+        input.Held(action: ControlAction.RightHand).ShouldBeTrue();
     }
 
     /// <summary>Losing the input or the arrows lets the string down once and never shoots.</summary>
     [Fact]
     public void Attack_BowInterrupted_LetsTheStringDown()
     {
-        var attack = new FoundationAttackInput();
+        var attack = new FoundationHandInput(right: false);
         EquipmentProjectionSubject bow = Subject(left: "IT-07");
         _ = attack.Press(aim: (100, 200), actor: bow, now: 0);
-        attack.Cancel().ShouldBe(expected: ("draw", null));
+        attack.Cancel().ShouldBe(expected: ("draw", null, null));
         attack.Cancel().ShouldBeNull();
         attack.Hold(held: false, aim: (100, 200), actor: bow, elapsed: 0, now: 9).ShouldBeNull();
         foreach (EquipmentProjectionSubject? changed in new[] { Subject(left: "IT-07", arrows: false), null,
@@ -251,7 +252,7 @@ public sealed class WorldInputPolicyTests
         {
             _ = attack.Press(aim: (100, 200), actor: bow, now: 0);
             attack.Hold(held: true, aim: (100, 200), actor: changed, elapsed: 0, now: 5)
-                    .ShouldBe(expected: ("draw", null));
+                    .ShouldBe(expected: ("draw", null, null));
             attack.Drawing.ShouldBeFalse();
         }
     }
@@ -260,13 +261,13 @@ public sealed class WorldInputPolicyTests
     [Fact]
     public void Attack_UnusableBow_AsksOnce()
     {
-        var attack = new FoundationAttackInput();
+        var attack = new FoundationHandInput(right: false);
         EquipmentProjectionSubject empty = Subject(left: "IT-07", arrows: false);
-        attack.Press(aim: (1, 2), actor: empty, now: 0).ShouldBe(expected: ("attack", (1, 2)));
+        attack.Press(aim: (1, 2), actor: empty, now: 0).ShouldBe(expected: ("attack", "left", (1, 2)));
         attack.Hold(held: true, aim: (1, 2), actor: empty, elapsed: 0, now: 900).ShouldBeNull();
         attack.Press(aim: (1, 2), actor: Subject(left: "IT-07", broken: true), now: 0)
-                .ShouldBe(expected: ("attack", (1, 2)));
-        attack.Press(aim: (1, 2), actor: null, now: 0).ShouldBe(expected: ("attack", (1, 2)));
+                .ShouldBe(expected: ("attack", "left", (1, 2)));
+        attack.Press(aim: (1, 2), actor: null, now: 0).ShouldBe(expected: ("attack", "left", (1, 2)));
         attack.Hold(held: true, aim: (1, 2), actor: null, elapsed: 0, now: 900).ShouldBeNull();
     }
 
@@ -276,14 +277,14 @@ public sealed class WorldInputPolicyTests
     [Fact]
     public void Attack_MeleeHeld_RepeatsAfterEachStrike()
     {
-        var attack = new FoundationAttackInput();
+        var attack = new FoundationHandInput(right: false);
         EquipmentProjectionSubject rest = Subject(left: "IT-03");
         EquipmentProjectionSubject strike = Subject(left: "IT-03", strike: (0, 600));
-        attack.Press(aim: (1, 2), actor: rest, now: 0).ShouldBe(expected: ("attack", (1, 2)));
+        attack.Press(aim: (1, 2), actor: rest, now: 0).ShouldBe(expected: ("attack", "left", (1, 2)));
         attack.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 0, now: 1).ShouldBeNull();
         attack.Hold(held: true, aim: (3, 4), actor: strike, elapsed: 100, now: 100).ShouldBeNull();
         attack.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 600, now: 600)
-                .ShouldBe(expected: ("attack", (3, 4)));
+                .ShouldBe(expected: ("attack", "left", (3, 4)));
         attack.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 700, now: 700).ShouldBeNull();
         attack.Hold(held: true, aim: (3, 4), actor: strike, elapsed: 800, now: 800).ShouldBeNull();
         attack.Hold(held: false, aim: (3, 4), actor: strike, elapsed: 900, now: 900).ShouldBeNull();

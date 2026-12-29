@@ -6,7 +6,9 @@ namespace KingdomZombies.Foundation.Sound.Characters;
 /// <summary>
 /// Which hand strikes, with what, and when the drawn blow lands: the one place that must agree with the rig
 /// (RigStrike). One weapon strikes with its own hand and two weapons strike one after the other, right then left.
-/// Fists take turns, right and left, by the public count of the strikes, so every computer hears the same hand.
+/// Fists take turns, right and left, by the public count of the strikes, so every computer hears the same hand. A
+/// player's strike names its hand: that hand strikes alone with what it holds, and hands that struck together strike
+/// one after the other, right then left.
 /// </summary>
 internal static class SoundHands
 {
@@ -20,10 +22,17 @@ internal static class SoundHands
     {
         string? right = SoundWear.Weapon(hand: actor.Right);
         string? left = SoundWear.Weapon(hand: actor.Left);
-        if (right is not null && left is not null)
+        if (actor.StrikeHand is "left" or "right")
         {
-            return [new SoundBlow { Right = true, Weapon = right, Contact = LeadMilliseconds },
-                new SoundBlow { Right = false, Weapon = left, Contact = SecondMilliseconds }];
+            bool rightHand = actor.StrikeHand is "right";
+            return [new SoundBlow { Right = rightHand, Weapon = (rightHand ? right : left) ?? Fists,
+                Contact = LeadMilliseconds }];
+        }
+
+        if (actor.StrikeHand is not null || (right is not null && left is not null))
+        {
+            return [new SoundBlow { Right = true, Weapon = right ?? Fists, Contact = LeadMilliseconds },
+                new SoundBlow { Right = false, Weapon = left ?? Fists, Contact = SecondMilliseconds }];
         }
 
         return
@@ -31,11 +40,13 @@ internal static class SoundHands
             new SoundBlow
             {
                 Right = (right ?? left) is null ? Fist(actor: actor) : right is not null,
-                Weapon = right ?? left ?? "fist",
+                Weapon = right ?? left ?? Fists,
                 Contact = LeadMilliseconds,
             },
         ];
     }
+
+    private const string Fists = "fist";
 
     /// <summary>Gets whether the right fist strikes: the free one, or both by turns.</summary>
     private static bool Fist(EquipmentProjectionSubject actor)

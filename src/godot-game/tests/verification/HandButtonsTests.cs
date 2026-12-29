@@ -1,0 +1,190 @@
+using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.World;
+using Shouldly;
+using Xunit;
+
+namespace KingdomZombies.Verification.Tests;
+
+/// <summary>
+/// Proves what the buttons of the two hands ask the host for: each hand for itself with what it holds, the repeated
+/// strike beside the strikes of the other hand, and the two ways to let the string of a drawn bow down.
+/// </summary>
+[Trait("Tier", "1")]
+public sealed class HandButtonsTests
+{
+    /// <summary>What a hand holds decides what its button does; the other hand only matters to a bow.</summary>
+    [Fact]
+    public void Hand_Use_FollowsWhatTheHandHolds()
+    {
+        var left = new FoundationHandInput(right: false);
+        var right = new FoundationHandInput(right: true);
+        (left.Name, right.Name).ShouldBe(expected: ("left", "right"));
+        EquipmentProjectionSubject archer = Subject(left: "IT-07", right: "IT-02");
+        (left.Use(actor: archer), right.Use(actor: archer)).ShouldBe(expected: (HandUse.Draw, HandUse.Ask));
+        EquipmentProjectionSubject mirrored = Subject(left: "IT-02", right: "IT-07");
+        (left.Use(actor: mirrored), right.Use(actor: mirrored)).ShouldBe(expected: (HandUse.Ask, HandUse.Draw));
+        EquipmentProjectionSubject without = Subject(left: "IT-07");
+        (left.Use(actor: without), right.Use(actor: without)).ShouldBe(expected: (HandUse.Ask, HandUse.Strike));
+        EquipmentProjectionSubject armed = Subject(left: "IT-03", right: "IT-25");
+        (left.Use(actor: armed), right.Use(actor: armed)).ShouldBe(expected: (HandUse.Strike, HandUse.Strike));
+        (left.Use(actor: null), right.Use(actor: null)).ShouldBe(expected: (HandUse.Ask, HandUse.Ask));
+    }
+
+    /// <summary>Each button asks for the attack of its own hand, also when both are pressed together.</summary>
+    [Fact]
+    public void Buttons_EachHand_AsksForItsOwnAttack()
+    {
+        var hands = new FoundationHandsInput();
+        EquipmentProjectionSubject rest = Subject(left: "IT-03", right: "IT-04");
+        hands.Fighting(now: 0).ShouldBeFalse();
+        hands.Press(right: true, aim: (1, 2), actor: rest, now: 0).ShouldBe(expected: ("attack", "right", (1, 2)));
+        hands.Press(right: false, aim: (3, 4), actor: rest, now: 5).ShouldBe(expected: ("attack", "left", (3, 4)));
+        hands.Fighting(now: 100).ShouldBeTrue();
+        EquipmentProjectionSubject together = Subject(left: "IT-03", right: "IT-04", strike: (0, 900), hand: "both");
+        foreach (bool right in new[] { true, false })
+        {
+            hands.Hold(right: right, held: true, aim: (5, 6), actor: together, elapsed: 100, now: 100)
+                    .ShouldBeNull();
+        }
+
+        hands.Hold(right: true, held: true, aim: (5, 6), actor: rest, elapsed: 900, now: 900)
+                .ShouldBe(expected: ("attack", "right", (5, 6)));
+        hands.Hold(right: false, held: false, aim: (5, 6), actor: rest, elapsed: 900, now: 900).ShouldBeNull();
+        hands.Hold(right: false, held: true, aim: (5, 6), actor: rest, elapsed: 950, now: 950).ShouldBeNull();
+        hands.Cancel().ShouldBeNull();
+        hands.Fighting(now: 950).ShouldBeFalse();
+        hands.Hold(right: true, held: true, aim: (5, 6), actor: rest, elapsed: 2000, now: 2000).ShouldBeNull();
+    }
+
+    /// <summary>
+    /// The view shows the latest strike only. A held hand whose strike is hidden by a strike of the other hand waits
+    /// for the end of its own strike and then strikes again. A strike of the other hand alone is no answer to a press.
+    /// </summary>
+    [Fact]
+    public void Hand_HeldBesideTheOtherHand_RepeatsItsOwnStrike()
+    {
+        var left = new FoundationHandInput(right: false);
+        EquipmentProjectionSubject rest = Subject(left: "IT-03", right: "IT-04");
+        EquipmentProjectionSubject other = Subject(left: "IT-03", right: "IT-04", strike: (100, 1000), hand: "right");
+        left.Press(aim: (1, 2), actor: rest, now: 0).ShouldBe(expected: ("attack", "left", (1, 2)));
+        left.Hold(held: true, aim: (1, 2), actor: Subject(left: "IT-03", right: "IT-04", strike: (0, 500),
+                hand: "left"), elapsed: 50, now: 50).ShouldBeNull();
+        left.Hold(held: true, aim: (1, 2), actor: other, elapsed: 499, now: 499).ShouldBeNull();
+        left.Hold(held: true, aim: (3, 4), actor: other, elapsed: 500, now: 500)
+                .ShouldBe(expected: ("attack", "left", (3, 4)));
+        left.Hold(held: true, aim: (3, 4), actor: other, elapsed: 516, now: 516).ShouldBeNull();
+        left.Fighting(now: 516).ShouldBeTrue();
+        left.Hold(held: true, aim: (3, 4), actor: Subject(left: "IT-03", right: "IT-04", strike: (500, 1000),
+                hand: "left"), elapsed: 600, now: 600).ShouldBeNull();
+        left.Hold(held: true, aim: (3, 4), actor: rest, elapsed: 1000, now: 1000)
+                .ShouldBe(expected: ("attack", "left", (3, 4)));
+        var refused = new FoundationHandInput(right: false);
+        _ = refused.Press(aim: (1, 2), actor: rest, now: 0);
+        refused.Hold(held: true, aim: (1, 2), actor: other, elapsed: 200, now: 200).ShouldBeNull();
+        refused.Hold(held: true, aim: (1, 2), actor: rest, elapsed: 1000, now: 1000).ShouldBeNull();
+        refused.Fighting(now: 1000).ShouldBeFalse(customMessage: "only the other hand struck");
+        var whole = new FoundationHandInput(right: false);
+        _ = whole.Press(aim: (1, 2), actor: rest, now: 0);
+        whole.Hold(held: true, aim: (1, 2), actor: Subject(left: "IT-03", right: "IT-04", strike: (0, 900)),
+                elapsed: 100, now: 100).ShouldBeNull();
+        whole.Hold(held: true, aim: (1, 2), actor: rest, elapsed: 900, now: 900)
+                .ShouldBe(expected: ("attack", "left", (1, 2)));
+    }
+
+    /// <summary>
+    /// The cancel button lets the string down without a shot. The button of the bow hand that is still held draws
+    /// nothing and shoots nothing until it is pressed anew. A draw that only the host still shows ends too.
+    /// </summary>
+    [Fact]
+    public void CancelShot_DrawnBow_LetsTheStringDownUntilANewPress()
+    {
+        var hands = new FoundationHandsInput();
+        EquipmentProjectionSubject archer = Subject(left: "IT-07", right: "IT-02");
+        hands.LetDown(actor: archer).ShouldBeNull();
+        hands.Press(right: false, aim: (100, 200), actor: archer, now: 0)
+                .ShouldBe(expected: ("draw", null, (100, 200)));
+        hands.Drawing.ShouldBeTrue();
+        hands.LetDown(actor: archer).ShouldBe(expected: ("draw", null, null));
+        hands.Drawing.ShouldBeFalse();
+        hands.Fighting(now: 10).ShouldBeFalse();
+        hands.LetDown(actor: archer).ShouldBeNull();
+        hands.Hold(right: false, held: true, aim: (900, 200), actor: archer, elapsed: 0, now: 500).ShouldBeNull();
+        hands.Hold(right: false, held: false, aim: (900, 200), actor: archer, elapsed: 0, now: 600).ShouldBeNull();
+        hands.Press(right: false, aim: (100, 200), actor: archer, now: 700)
+                .ShouldBe(expected: ("draw", null, (100, 200)));
+        hands.Hold(right: false, held: false, aim: (100, 200), actor: archer, elapsed: 0, now: 800)
+                .ShouldBe(expected: ("attack", "left", (100, 200)));
+        var forgotten = new FoundationHandsInput();
+        forgotten.LetDown(actor: Subject(left: "IT-07", right: "IT-02", drawAt: 5))
+                .ShouldBe(expected: ("draw", null, null));
+        forgotten.LetDown(actor: null).ShouldBeNull();
+        var striking = new FoundationHandsInput();
+        EquipmentProjectionSubject armed = Subject(left: "IT-03");
+        _ = striking.Press(right: false, aim: (1, 2), actor: armed, now: 0);
+        striking.LetDown(actor: armed).ShouldBeNull();
+        striking.Fighting(now: 10).ShouldBeTrue(customMessage: "the cancel button ends no strike");
+    }
+
+    /// <summary>
+    /// While one hand draws the bow, the button of the hand with the arrows lets the string down, on either side.
+    /// Without a draw that button asks the host once, which answers that the hand is busy.
+    /// </summary>
+    [Fact]
+    public void ArrowHand_Button_LetsTheStringDown()
+    {
+        foreach (bool bowRight in new[] { false, true })
+        {
+            var hands = new FoundationHandsInput();
+            EquipmentProjectionSubject archer = bowRight ? Subject(left: "IT-02", right: "IT-07")
+                    : Subject(left: "IT-07", right: "IT-02");
+            hands.Press(right: bowRight, aim: (100, 200), actor: archer, now: 0)
+                    .ShouldBe(expected: ("draw", null, (100, 200)));
+            hands.Press(right: !bowRight, aim: (5, 6), actor: archer, now: 100)
+                    .ShouldBe(expected: ("draw", null, null));
+            hands.Drawing.ShouldBeFalse();
+            foreach (bool right in new[] { true, false })
+            {
+                hands.Hold(right: right, held: true, aim: (900, 200), actor: archer, elapsed: 0, now: 500)
+                        .ShouldBeNull();
+            }
+
+            hands.Hold(right: bowRight, held: false, aim: (900, 200), actor: archer, elapsed: 0, now: 600)
+                    .ShouldBeNull();
+            hands.Fighting(now: 600).ShouldBeFalse();
+            hands.Press(right: !bowRight, aim: (5, 6), actor: archer, now: 700)
+                    .ShouldBe(expected: ("attack", bowRight ? "left" : "right", (5, 6)));
+            hands.Hold(right: !bowRight, held: true, aim: (5, 6), actor: archer, elapsed: 0, now: 1300)
+                    .ShouldBeNull();
+            hands.Fighting(now: 1300).ShouldBeFalse();
+        }
+    }
+
+    /// <summary>Losing the input ends both holds and lets the string down once.</summary>
+    [Fact]
+    public void Hands_LostInput_EndBothHolds()
+    {
+        var hands = new FoundationHandsInput();
+        EquipmentProjectionSubject archer = Subject(left: "IT-07", right: "IT-02");
+        _ = hands.Press(right: false, aim: (100, 200), actor: archer, now: 0);
+        hands.Cancel().ShouldBe(expected: ("draw", null, null));
+        hands.Cancel().ShouldBeNull();
+        var mirrored = new FoundationHandsInput();
+        _ = mirrored.Press(right: true, aim: (100, 200), actor: Subject(left: "IT-02", right: "IT-07"), now: 0);
+        mirrored.Cancel().ShouldBe(expected: ("draw", null, null));
+        mirrored.Drawing.ShouldBeFalse();
+    }
+
+    private static EquipmentProjectionSubject Subject(string left = "Empty", string right = "Empty",
+            (double start, double end)? strike = null, string? hand = null, double? drawAt = null)
+    {
+        return new EquipmentProjectionSubject(id: "survivor-01", body: "CH-01", at: (0, 0), facing: 1,
+                layers: [new EquipmentProjectionLayer(slot: "left", item: left, broken: false),
+                    new EquipmentProjectionLayer(slot: "right", item: right, broken: false)], crowned: false,
+                hostile: false, movement: "idle", strikeAt: strike?.start, strikeUntil: strike?.end,
+                arrowReady: (left, right) is ("IT-07", "IT-02") or ("IT-02", "IT-07"))
+        {
+            StrikeHand = hand,
+            DrawAt = drawAt,
+        };
+    }
+}
