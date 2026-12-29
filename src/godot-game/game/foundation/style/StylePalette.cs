@@ -57,6 +57,7 @@ internal static class StylePalette
 
     /// <summary>The ground of every start screen, also the text on its filled button.</summary>
     internal static readonly Color StartGround = new(code: "#18252b");
+    internal static readonly Color StartCover = new(r: 0, g: 0, b: 0, a: 0.6f);
     internal static readonly Color StartText = new(code: "#f4f2e8");
     internal static readonly Color StartQuiet = new(code: "#b8bdb2");
 

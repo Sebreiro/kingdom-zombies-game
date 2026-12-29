@@ -1,6 +1,9 @@
 using System;
+using System.Globalization;
+using System.Linq;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Saves;
 
 namespace KingdomZombies.Foundation.Setup;
@@ -15,18 +18,23 @@ internal sealed class SaveText
         _time = time;
     }
 
-    /// <summary>Gets the kind and the day of a save.</summary>
+    /// <summary>Gets the kind and the day of a save. A file that shows no day has a text of its own.</summary>
     internal string Label(SaveEntry entry)
     {
-        bool night = entry.Header?.Night == true;
-        string id = entry.Kind switch
+        if (entry.Header is not { Day: > 0 } header)
         {
-            SaveKind.Dawn => "save.label.autosave",
-            SaveKind.Exit => night ? "save.label.exit-night" : "save.label.exit",
-            _ => night ? "save.label.manual-night" : "save.label.manual",
+            return _copy.Text(id: "save.label.unknown");
+        }
+
+        string id = (entry.Kind, header.Night) switch
+        {
+            (SaveKind.Dawn, _) => "save.label.autosave",
+            (SaveKind.Exit, true) => "save.label.exit-night",
+            (SaveKind.Exit, false) => "save.label.exit",
+            (_, true) => "save.label.manual-night",
+            _ => "save.label.manual",
         };
-        return _copy.Format(id: id, arguments: [CampCopyArgument.Integer(name: "day",
-                value: entry.Header?.Day ?? 0)]);
+        return _copy.Format(id: id, arguments: [CampCopyArgument.Integer(name: "day", value: header.Day)]);
     }
 
     /// <summary>Gets the name of a run.</summary>
@@ -35,26 +43,95 @@ internal sealed class SaveText
         return run.Name ?? _copy.Text(id: "load.run.unknown");
     }
 
-    /// <summary>Gets the line below the name of a run: its day, the number of its saves and its time.</summary>
+    /// <summary>
+    /// Gets the line below the name of a run: its day, the number of its saves and its time. Day and time come from the
+    /// newest save that shows a day.
+    /// </summary>
     internal string Facts(RunEntry run)
     {
-        return _copy.Format(id: "load.run.facts", arguments:
-        [
-            CampCopyArgument.Integer(name: "day", value: run.Saves[0].Header?.Day ?? 0),
-            CampCopyArgument.Integer(name: "count", value: run.Saves.Length),
-            CampCopyArgument.Label(name: "value", value: Time(seconds: run.Saves[0].SavedAt)),
-        ]);
+        SaveEntry? known = run.Saves.FirstOrDefault(predicate: save => save.Header is { Day: > 0 });
+        var count = CampCopyArgument.Integer(name: "count", value: run.Saves.Length);
+        var time = CampCopyArgument.Label(name: "value",
+                value: Time(seconds: (known ?? run.Saves[0]).SavedAt));
+        return known?.Header is not { } header
+                ? _copy.Format(id: "load.run.facts-unknown", arguments: [count, time])
+                : _copy.Format(id: "load.run.facts", arguments:
+                        [CampCopyArgument.Integer(name: "day", value: header.Day), count, time]);
     }
 
     /// <summary>Gets the second line of a save: its run, its result and whether it can be loaded.</summary>
     internal string Row(RunEntry run, SaveEntry entry)
     {
+        string outcome = entry.Header switch
+        {
+            null => "save.outcome.unknown",
+            { Day: <= 0 } when !entry.Loadable => "save.outcome.unknown",
+            { Victory: true } => "save.outcome.victory",
+            _ => "save.outcome.progress",
+        };
+        string status = entry.Reason switch
+        {
+            SaveReason.None => "load.status.ok",
+            SaveReason.Release => "load.status.incompatible",
+            _ => "load.status.damaged",
+        };
         return _copy.Format(id: "load.row.facts", arguments:
         [
+            CampCopyArgument.Label(name: "run", value: entry.Header?.RunName is { Length: > 0 } name ? name
+                    : Name(run: run)),
+            CampCopyArgument.Label(name: "outcome", value: _copy.Text(id: outcome)),
+            CampCopyArgument.Label(name: "status", value: _copy.Text(id: status)),
+        ]);
+    }
+
+    /// <summary>Gets why a save of the list cannot be loaded.</summary>
+    internal string Fault(SaveEntry entry)
+    {
+        if (entry is not { Reason: SaveReason.Release, Header: { } header })
+        {
+            return Because(id: "load.reason.damaged", reason: entry.Reason);
+        }
+
+        string release = header.Release.Length > 0 ? header.Release
+                : header.Compatibility.ToString(provider: CultureInfo.InvariantCulture);
+        return _copy.Format(id: "load.reason.release", arguments:
+                [CampCopyArgument.Label(name: "release", value: release)]);
+    }
+
+    /// <summary>Gets why a save that looked good was not loaded.</summary>
+    internal string Failed(SaveEntry entry, SaveReason reason)
+    {
+        return _copy.Format(id: "load.failed", arguments:
+        [
+            CampCopyArgument.Label(name: "save", value: Label(entry: entry)),
+            CampCopyArgument.Label(name: "reason", value: Reason(reason: reason)),
+        ]);
+    }
+
+    /// <summary>Gets a text whose only part is the reason.</summary>
+    internal string Because(string id, SaveReason reason)
+    {
+        return _copy.Format(id: id, arguments:
+                [CampCopyArgument.Label(name: "reason", value: Reason(reason: reason))]);
+    }
+
+    /// <summary>Gets what the question before the delete of a save says.</summary>
+    internal string DeleteSave(RunEntry run, SaveEntry entry)
+    {
+        return _copy.Format(id: "load.delete-save.text", arguments:
+        [
+            CampCopyArgument.Label(name: "save", value: Label(entry: entry)),
             CampCopyArgument.Label(name: "run", value: Name(run: run)),
-            CampCopyArgument.Label(name: "outcome", value: _copy.Text(id: entry.Header?.Victory == true
-                    ? "save.outcome.victory" : "save.outcome.progress")),
-            CampCopyArgument.Label(name: "status", value: _copy.Text(id: "load.status.ok")),
+        ]);
+    }
+
+    /// <summary>Gets what the question before the delete of a run says.</summary>
+    internal string DeleteRun(RunEntry run)
+    {
+        return _copy.Format(id: "load.delete-run.text", arguments:
+        [
+            CampCopyArgument.Label(name: "run", value: Name(run: run)),
+            CampCopyArgument.Integer(name: "count", value: run.Saves.Length),
         ]);
     }
 
@@ -66,4 +143,13 @@ internal sealed class SaveText
 
     private readonly FoundationCampCopy _copy;
     private readonly Func<long, string> _time;
+
+    /// <summary>
+    /// Gets the text of a reason. A file that turns out to be from another release needs content that is not here.
+    /// </summary>
+    private string Reason(SaveReason reason)
+    {
+        return _copy.Text(id: RunMenuCopy.ReasonId(reason: reason is SaveReason.Release ? SaveReason.UnknownContent
+                : reason));
+    }
 }

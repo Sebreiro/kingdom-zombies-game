@@ -25,11 +25,11 @@ internal sealed class LoadVisit
     internal bool Shown { get; private set; }
 
     /// <summary>Shows the screen and reads the list of the saves again.</summary>
-    internal void Open()
+    internal void Open(long now)
     {
         Shown = true;
         _number++;
-        Model.Open();
+        Model.Open(now: now);
         _saves.List(done: Answer<RunListing>(take: Model.Take));
     }
 
@@ -46,6 +46,14 @@ internal sealed class LoadVisit
         {
             case LoadAction.Solo or LoadAction.Hosted when Model.Save is { } save:
                 _load(arg1: save, arg2: action is LoadAction.Hosted);
+                break;
+            case LoadAction.DeleteSave when Model.Save is { } save:
+                _saves.Delete(entry: save, done: Answer<SaveReason>(take: reason => Model.Deleted(entry: save,
+                        reason: reason)));
+                break;
+            case LoadAction.DeleteRun when Model.Run is { } run:
+                _saves.DeleteRun(runId: run.RunId, done: Answer<SaveReason>(take: reason => Dropped(
+                        runId: run.RunId, reason: reason)));
                 break;
             case LoadAction.Back:
                 _back();
@@ -76,6 +84,16 @@ internal sealed class LoadVisit
     private readonly Action<SaveEntry, bool> _load;
     private readonly Action _back;
     private long _number;
+
+    /// <summary>Ends the delete of a run. After a failure a new list shows what is left of it.</summary>
+    private void Dropped(string runId, SaveReason reason)
+    {
+        Model.Deleted(runId: runId, reason: reason);
+        if (reason is not (SaveReason.None or SaveReason.Gone))
+        {
+            _saves.List(done: Answer<RunListing>(take: Model.Take));
+        }
+    }
 
     /// <summary>Passes an answer on only while the visit of now goes on.</summary>
     private Action<T> Answer<T>(Action<T> take)

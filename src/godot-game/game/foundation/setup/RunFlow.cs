@@ -211,7 +211,7 @@ internal sealed class RunFlow
 
         _tools.Input.Clear();
         _tools.Root.GetNode<Control>(path: "Menu").Visible = false;
-        LoadList.Visit.Open();
+        LoadList.Visit.Open(now: checked((long)Time.GetTicksMsec()));
         LoadList.Show();
     }
 

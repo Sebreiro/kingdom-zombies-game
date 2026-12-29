@@ -30,11 +30,24 @@ internal sealed class LoadScreen
         runs.Text = _copy.Text(id: "load.runs");
         _runs = Pane(target: LoadFocus.Runs, place: new Rect2(x: 80, y: 120, width: 400, height: 512));
         _saves = Pane(target: LoadFocus.Saves, place: new Rect2(x: 496, y: 120, width: 704, height: 448));
+        _heading = Heading(name: "SavesTitle", size: 24, place: new Rect2(x: 496, y: 80, width: 704, height: 32));
+        _heading.MaxLinesVisible = 2;
+        _heading.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _notice = Heading(name: "Notice", size: 24, place: new Rect2(x: 80, y: 280, width: 1120, height: 64));
+        _note = Heading(name: "Note", size: 16, place: new Rect2(x: 80, y: 352, width: 1120, height: 32));
+        _notice.VerticalAlignment = VerticalAlignment.Bottom;
+        _note.HorizontalAlignment = HorizontalAlignment.Center;
         _reason = StartLook.Text(name: "Reason", size: 16, gateway: tools.Gateway);
         Place(control: _reason, place: new Rect2(x: 496, y: 576, width: 704, height: 56));
         AddButton(target: LoadFocus.Solo, text: "load.solo", left: 496, width: 176);
+        AddButton(target: LoadFocus.Hosted, text: "load.hosted", left: 688, width: 176);
+        AddButton(target: LoadFocus.DeleteSave, text: "load.delete-save", left: 880, width: 176);
+        AddButton(target: LoadFocus.DeleteRun, text: "load.delete-run", left: 80, width: 192);
         AddButton(target: LoadFocus.Back, text: "load.back", left: 1072, width: 128);
         StartLook.Fill(button: _buttons[LoadFocus.Solo], gateway: tools.Gateway);
+        _question = new LoadQuestionPane(parent: _screen, copy: _copy, gateway: tools.Gateway,
+                click: target => Visit.Do(action: Visit.Model.Click(target: target, row: 0)),
+                look: target => Visit.Model.Look(target: target));
     }
 
     /// <summary>Gets the present visit with its model.</summary>
@@ -77,12 +90,19 @@ internal sealed class LoadScreen
         LoadModel model = Visit.Model;
         _runs.Show(rows: model.Runs, focused: model.Focus is LoadFocus.Runs);
         _saves.Show(rows: model.Saves, focused: model.Focus is LoadFocus.Saves);
-        _reason.Text = model.Message;
-        _buttons[LoadFocus.Solo].Disabled = model.Save?.Loadable != true;
+        ShowTexts(model: model);
+        foreach ((LoadFocus name, Button button) in _buttons)
+        {
+            button.Disabled = !model.Enabled(target: name);
+        }
+
+        _question.Show(model: model);
         Control target = model.Focus switch
         {
             LoadFocus.Runs => _runs.Target,
             LoadFocus.Saves => _saves.Target,
+            LoadFocus.Keep => _question.Keep,
+            LoadFocus.Delete => _question.Delete,
             _ => null,
         } ?? _buttons.GetValueOrDefault(key: model.Focus) ?? _buttons[LoadFocus.Back];
         if (!target.HasFocus())
@@ -92,12 +112,18 @@ internal sealed class LoadScreen
     }
 
     private const int HalfWidth = 640;
+    private const int ListTop = 120;
+    private const int SecondLine = 28;
     private readonly RunTools _tools;
     private readonly FoundationCampCopy _copy;
     private readonly Control _screen;
     private readonly LoadListPane _runs;
     private readonly LoadListPane _saves;
     private readonly Label _reason;
+    private readonly Label _heading;
+    private readonly Label _notice;
+    private readonly Label _note;
+    private readonly LoadQuestionPane _question;
     private readonly Dictionary<LoadFocus, Button> _buttons = [];
 
     private static Control Cover(RunTools tools)
@@ -107,6 +133,21 @@ internal sealed class LoadScreen
         tools.Root.AddChild(node: screen);
         screen.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
         return screen;
+    }
+
+    /// <summary>
+    /// Writes the texts of the present state. A name that needs a second line in the heading pushes the saves down.
+    /// </summary>
+    private void ShowTexts(LoadModel model)
+    {
+        _tools.Gateway.RequireThread();
+        _reason.Text = model.Message;
+        _heading.Text = model.Heading;
+        _saves.Scroll.OffsetTop = ListTop + (_heading.GetLineCount() > 1 ? SecondLine : 0);
+        (string title, string note)? notice = model.Notice(now: checked((long)Time.GetTicksMsec()));
+        _notice.Text = notice?.title ?? "";
+        _note.Text = notice?.note ?? "";
+        _notice.HorizontalAlignment = model.Listed ? HorizontalAlignment.Center : HorizontalAlignment.Left;
     }
 
     /// <summary>Puts a control at its place in a view of 1280 x 720. A wider window keeps it in the middle.</summary>
