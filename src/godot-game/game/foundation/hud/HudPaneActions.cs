@@ -75,9 +75,9 @@ internal sealed class HudPaneActions
     {
         _gateway.RequireThread();
         DrawTile(tile: _left, item: state.Left, shade: state.LeftShade,
-                quietEmpty: state.QuietEmptyHand(left: true));
+                quietEmpty: state.QuietEmptyHand(left: true), raised: state.LeftShieldUp);
         DrawTile(tile: _right, item: state.Right, shade: state.RightShade,
-                quietEmpty: state.QuietEmptyHand(left: false));
+                quietEmpty: state.QuietEmptyHand(left: false), raised: state.RightShieldUp);
         UpdateAmmo(count: state.Ammo);
         for (int index = 0; index < _food.Length; index++)
         {
@@ -148,7 +148,8 @@ internal sealed class HudPaneActions
                 title: label, width: width);
     }
 
-    private void DrawTile(Tile? tile, HudStateItem? item, decimal shade, bool quietEmpty = false)
+    private void DrawTile(Tile? tile, HudStateItem? item, decimal shade, bool quietEmpty = false,
+            bool raised = false)
     {
         _gateway.RequireThread();
         if (tile is null)
@@ -162,10 +163,10 @@ internal sealed class HudPaneActions
         tile.Value.Size = new Vector2(x: item is null ? tile.Width - 8 : tile.Width - 39, y: 22);
         tile.Value.TextOverrunBehavior = item is null ? TextServer.OverrunBehavior.NoTrimming
                 : TextServer.OverrunBehavior.TrimEllipsis;
-        tile.Value.Text = item is null ? quietEmpty ? "" : "empty"
-                : item.Condition == 0 ? "× Broken" : HudState.Number(value: item.Quantity);
-        string wear = item is { Condition: { } condition, Maximum: { } maximum }
-                ? "\nDurability " + HudState.Number(value: condition) + " / " + HudState.Number(value: maximum) : "";
+        tile.Value.Text = HudState.HandText(item: item, quietEmpty: quietEmpty, raised: raised);
+        string wear = (item is { Condition: { } condition, Maximum: { } maximum }
+                ? "\nDurability " + HudState.Number(value: condition) + " / " + HudState.Number(value: maximum) : "")
+                + (raised && item is { Condition: not 0 } ? "\nRaised" : "");
         tile.Box.TooltipText = item is null ? quietEmpty ? "" : tile.Title + " empty"
                 : name + " · " + HudState.Number(value: item.Quantity) + Facts(definition: item.Definition) + wear;
         tile.Condition.Visible = item?.Maximum is > 0;
