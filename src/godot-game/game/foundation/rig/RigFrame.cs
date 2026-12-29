@@ -33,13 +33,6 @@ internal sealed record RigFrame
     internal double UpperMix { get; init; }
     internal double FullMix { get; init; }
     internal double BowDraw { get; init; }
-
-    /// <summary>Gets how far the shield of the left hand is up, from 0 to 1.</summary>
-    internal double GuardLeft { get; init; }
-
-    /// <summary>Gets how far the shield of the right hand is up, from 0 to 1.</summary>
-    internal double GuardRight { get; init; }
-
     internal double Lean { get; init; }
     internal double Tired { get; init; }
     internal double Flinch { get; init; }

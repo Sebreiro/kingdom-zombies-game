@@ -25,10 +25,7 @@ internal sealed record EquipmentProjectionImpact
     /// <summary>Gets the velocity at the contact in subunits per millisecond; it tilts an arrow stuck here.</summary>
     internal (double x, double y) Velocity { get; }
 
-    /// <summary>
-    /// Gets what the arrow met: Terrain, Defense, Survivor (zombies too), Wildlife or Portal, or Shield when the raised
-    /// shield of the target stopped it and nobody was hit.
-    /// </summary>
+    /// <summary>Gets what the arrow met: Terrain, Defense, Survivor (zombies too), Wildlife or Portal.</summary>
     internal string Kind { get; }
 
     /// <summary>

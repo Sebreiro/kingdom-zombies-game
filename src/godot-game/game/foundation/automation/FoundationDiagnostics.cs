@@ -294,21 +294,9 @@ internal sealed class FoundationDiagnostics
         return nearby.HasValue ? new { nearby.Value.kind, nearby.Value.page } : null;
     }
 
-    /// <summary>Gets the numbers of the HUD and the text that the tile of each hand shows.</summary>
     private static object? HudView(FoundationHudState? hud)
     {
-        return hud is null ? null : new
-        {
-            hud.Health,
-            hud.Stamina,
-            hud.Load,
-            hud.Ammo,
-            slots = hud.Food.Length,
-            left = FoundationHudState.HandText(item: hud.Left, quietEmpty: hud.QuietEmptyHand(left: true),
-                    raised: hud.LeftShieldUp),
-            right = FoundationHudState.HandText(item: hud.Right, quietEmpty: hud.QuietEmptyHand(left: false),
-                    raised: hud.RightShieldUp),
-        };
+        return hud is null ? null : new { hud.Health, hud.Stamina, hud.Load, hud.Ammo, slots = hud.Food.Length };
     }
 
     private static object? WorldCueView(IReadOnlyList<string>? worldCues, IReadOnlyList<string>? cueShown)

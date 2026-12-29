@@ -51,8 +51,6 @@ internal sealed class RootScene : IDisposable
         _worldInput = new FoundationWorldInput(root: root, gateway: gateway, input: input,
                 coordinator: coordinator, workspace: workspace, view: () => (_spectator.State.CanDrive,
                 _campaign?.Workspace.MapOpen == true, _spectator.Focused),
-                shield: ShieldKinds.Read(combat: InventoryDocuments.Read(gateway: gateway,
-                        path: InventoryDocuments.Combat)),
                 strike: right => right ? _hud?.Current?.RightStrike : _hud?.Current?.LeftStrike);
         _inventory = new FoundationInventoryWorkspace(root: root, gateway: gateway, coordinator: coordinator,
                 controls: input.Controls, names: _names);

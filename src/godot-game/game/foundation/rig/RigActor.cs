@@ -150,8 +150,7 @@ internal sealed class RigActor : IDisposable
         _tree.Set(property: _seeks[frame.Loco], value: (float)frame.LocoSeek);
         Act(frame: frame);
         ReadOnlySpan<double> blends = [frame.IdleBlend, frame.GaitBlend, frame.UpperMix, frame.FullMix, frame.BowDraw,
-            frame.BowDraw, frame.BowDraw, frame.BowDraw, frame.Lean, frame.Tired, frame.Flinch,
-            frame.GuardLeft, frame.GuardRight];
+            frame.BowDraw, frame.BowDraw, frame.BowDraw, frame.Lean, frame.Tired, frame.Flinch];
         for (int index = 0; index < blends.Length; index++)
         {
             float value = (float)blends[index];
@@ -204,8 +203,7 @@ internal sealed class RigActor : IDisposable
         "parameters/Gait/blend_position", "parameters/UpperMix/blend_amount", "parameters/FullMix/blend_amount",
         "parameters/BowFront/blend_position", "parameters/BowBack/blend_position",
         "parameters/FullBowFront/blend_position", "parameters/FullBowBack/blend_position",
-        "parameters/Lean/add_amount", "parameters/Tired/add_amount", "parameters/Flinch/add_amount",
-        "parameters/GuardLeft/blend_amount", "parameters/GuardRight/blend_amount"];
+        "parameters/Lean/add_amount", "parameters/Tired/add_amount", "parameters/Flinch/add_amount"];
 
     private readonly MainThreadGateway _gateway;
     private readonly Node2D _rig;

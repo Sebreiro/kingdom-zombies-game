@@ -412,8 +412,6 @@ internal static class CampJobWire
                 Right = (object?)null,
                 LeftAttack = false,
                 RightAttack = false,
-                LeftShieldUp = false,
-                RightShieldUp = false,
                 Ammo = (int?)null,
                 FlinchAt = (int?)null,
                 AttackAt = (int?)null,

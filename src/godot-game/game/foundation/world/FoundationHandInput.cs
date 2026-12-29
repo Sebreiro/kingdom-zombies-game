@@ -4,11 +4,10 @@ using KingdomZombies.Foundation.Inventory;
 namespace KingdomZombies.Foundation.World;
 
 /// <summary>
-/// Turns the held button of one hand into requests: "attack" with the hand and an aim, "draw" with an aim, "draw"
-/// without one to let the string down, "guard" with the hand and an aim to raise its shield and "guard" without an aim
-/// to lower it. What the hand holds decides, see <see cref="HandUse"/>. With a usable bow a press draws, holding moves
-/// the aim and a release shoots. With a shield a press raises it and a release lowers it. Otherwise a press strikes
-/// with this hand, and holding strikes again each time the own attack interval of the hand is over.
+/// Turns the held button of one hand into requests: "attack" with the hand and an aim, "draw" with an aim, and "draw"
+/// without one to let the string down. What the hand holds decides, see <see cref="HandUse"/>. With a usable bow a
+/// press draws, holding moves the aim and a release shoots. Otherwise a press strikes with this hand, and holding
+/// strikes again each time the own attack interval of the hand is over.
 /// </summary>
 internal sealed class FoundationHandInput
 {
@@ -21,11 +20,9 @@ internal sealed class FoundationHandInput
     /// <summary>How long a strike that was asked for may take to show. One that never shows was refused.</summary>
     internal const long AnswerMilliseconds = 500;
 
-    /// <summary>Makes the button of one hand. The check says which item is a shield; without one nothing is.</summary>
-    internal FoundationHandInput(bool right, Func<string, bool>? shield = null)
+    internal FoundationHandInput(bool right)
     {
         _right = right;
-        _shield = shield ?? (_ => false);
     }
 
     /// <summary>Gets the name of the hand in a request and in the public view.</summary>
@@ -34,16 +31,13 @@ internal sealed class FoundationHandInput
     /// <summary>Gets whether the button draws the bow now, before the host shows it too.</summary>
     internal bool Drawing => _drawn.HasValue;
 
-    /// <summary>Gets whether the button holds the shield of this hand up now, before the host shows it too.</summary>
-    internal bool Guarding { get; private set; }
-
     /// <summary>
-    /// Gets whether the button fights now: it draws, it holds a shield up, or it strikes and goes on striking. A held
-    /// button whose strike was refused does not, so an exhausted survivor can still run away from the pointer.
+    /// Gets whether the button fights now: it draws, or it strikes and goes on striking. A held button whose strike was
+    /// refused does not, so an exhausted survivor can still run away from the pointer.
     /// </summary>
     internal bool Fighting(long now)
     {
-        return Drawing || Guarding || (_swinging && (_struck || now - _sentAt < AnswerMilliseconds));
+        return Drawing || (_swinging && (_struck || now - _sentAt < AnswerMilliseconds));
     }
 
     /// <summary>Gets what the button does with the thing that the hand holds now.</summary>
@@ -54,12 +48,11 @@ internal sealed class FoundationHandInput
             return HandUse.Ask;
         }
 
-        string held = Held(actor: actor).Item;
-        return held switch
+        return (_right ? actor.Right : actor.Left).Item switch
         {
             Bow => FoundationEquipmentProjection.CanDraw(subject: actor) ? HandUse.Draw : HandUse.Ask,
             Arrows => (_right ? actor.Left : actor.Right).Item is Bow ? HandUse.Rest : HandUse.Ask,
-            _ => _shield(arg: held) ? HandUse.Guard : HandUse.Strike,
+            _ => HandUse.Strike,
         };
     }
 
@@ -74,13 +67,11 @@ internal sealed class FoundationHandInput
         _until = null;
         _swinging = use is HandUse.Strike;
         _drawn = use is HandUse.Draw ? aim : null;
-        Guarding = use is HandUse.Guard && actor is not null && !Held(actor: actor).Broken;
         _sentAt = now;
         return use switch
         {
             HandUse.Rest => null,
             HandUse.Draw => ("draw", null, aim),
-            HandUse.Guard => ("guard", Name, aim),
             _ => ("attack", Name, aim),
         };
     }
@@ -97,11 +88,6 @@ internal sealed class FoundationHandInput
         if (!_swinging)
         {
             _last = own?.at;
-        }
-
-        if (Guarding || Shown(actor: actor))
-        {
-            return Guard(held: held, aim: aim, actor: actor, now: now);
         }
 
         if (_drawn is not { } last)
@@ -145,22 +131,19 @@ internal sealed class FoundationHandInput
     }
 
     /// <summary>
-    /// Ends the hold without a shot, when the world loses the input; gets the request that lets the string down or
-    /// lowers the shield, or null when nothing is drawn and no shield is up.
+    /// Ends the hold without a shot, when the world loses the input; gets the request that lets the string down, or
+    /// null when nothing is drawn.
     /// </summary>
     internal (string kind, string? hand, (decimal x, decimal y)? aim)? Cancel()
     {
         _swinging = false;
-        bool guarding = Guarding;
-        Guarding = false;
-        return guarding ? ("guard", Name, null) : LetDown();
+        return LetDown();
     }
 
     private const string Bow = "IT-07";
     private const string Arrows = "IT-02";
 
     private readonly bool _right;
-    private readonly Func<string, bool> _shield;
     private (decimal x, decimal y)? _drawn;
     private long _sentAt;
     private bool _swinging;
@@ -174,44 +157,6 @@ internal sealed class FoundationHandInput
 
     /// <summary>The begin of the last strike of this hand that the button knows.</summary>
     private decimal? _last;
-
-    private EquipmentProjectionLayer Held(EquipmentProjectionSubject actor)
-    {
-        return _right ? actor.Right : actor.Left;
-    }
-
-    /// <summary>Gets whether the host shows the shield of this hand up.</summary>
-    private bool Shown(EquipmentProjectionSubject? actor)
-    {
-        return actor is not null && (_right ? actor.RightShieldUp : actor.LeftShieldUp);
-    }
-
-    /// <summary>
-    /// Keeps the shield up while the button is held and lowers it at the release, and also when the hand no longer
-    /// holds a shield that works. When the host and the button disagree for longer than an answer takes, as after a
-    /// break of the connection, the host is asked again, at most once in the time of an answer: to raise the shield
-    /// that the held button wants up, and to lower the one that no button holds.
-    /// </summary>
-    private (string kind, string? hand, (decimal x, decimal y)? aim)? Guard(bool held, (decimal x, decimal y)? aim,
-            EquipmentProjectionSubject? actor, long now)
-    {
-        bool holding = Guarding && held && actor is not null && Use(actor: actor) is HandUse.Guard
-                && !Held(actor: actor).Broken;
-        if (Guarding && !holding)
-        {
-            Guarding = false;
-            _sentAt = now;
-            return ("guard", Name, null);
-        }
-
-        if (holding == Shown(actor: actor) || (holding && aim is null) || now - _sentAt < AnswerMilliseconds)
-        {
-            return null;
-        }
-
-        _sentAt = now;
-        return ("guard", Name, holding ? aim : null);
-    }
 
     /// <summary>
     /// Strikes again while the button is held. A strike of this hand that began after the press is the answer of the

@@ -37,12 +37,6 @@ internal sealed class FoundationHudState
     internal HudStateItem? Right { get; private init; }
     internal bool LeftAttack { get; private init; }
     internal bool RightAttack { get; private init; }
-
-    /// <summary>Gets whether the survivor holds the shield of its left hand up.</summary>
-    internal bool LeftShieldUp { get; private init; }
-
-    /// <summary>Gets whether the survivor holds the shield of its right hand up.</summary>
-    internal bool RightShieldUp { get; private init; }
     internal int? Ammo { get; private init; }
     internal decimal? FlinchAt { get; private init; }
 
@@ -130,8 +124,6 @@ internal sealed class FoundationHudState
             Right = ReadItem(value: hud.GetProperty(propertyName: nameof(Right))),
             LeftAttack = leftAttack,
             RightAttack = rightAttack,
-            LeftShieldUp = hud.GetProperty(propertyName: nameof(LeftShieldUp)).GetBoolean(),
-            RightShieldUp = hud.GetProperty(propertyName: nameof(RightShieldUp)).GetBoolean(),
             Ammo = (int?)Optional(value: hud, field: "Ammo"),
             FlinchAt = Optional(value: hud, field: "FlinchAt"),
             LeftShade = Math.Max(val1: leftAttack ? body : 0, val2: Sweep(elapsed: elapsed, from: left?.at,
@@ -232,24 +224,14 @@ internal sealed class FoundationHudState
     }
 
     /// <summary>
-    /// Gets the text in the tile of a hand: nothing or "empty" for a free hand, "× Broken" for a broken thing,
-    /// "Raised" for a shield that is up, and else how many the hand holds.
-    /// </summary>
-    internal static string HandText(HudStateItem? item, bool quietEmpty, bool raised)
-    {
-        return item is null ? quietEmpty ? "" : "empty"
-                : item.Condition == 0 ? "× Broken" : raised ? "Raised" : Number(value: item.Quantity);
-    }
-
-    /// <summary>
-    /// Gets which hand tiles the notice of a refused attack or shield marks. The attack or the shield of one hand marks
-    /// the tile of that hand alone, whatever it holds. An attack of the whole body and a draw of the bow name no hand:
-    /// they mark the hands that take part in an attack of the whole body, which is the hand with the bow for an
-    /// archer. A notice about food, or no notice, marks no hand.
+    /// Gets which hand tiles the notice of a refused attack marks. The attack of one hand marks the tile of that hand
+    /// alone, whatever it holds. An attack of the whole body and a draw of the bow name no hand: they mark the hands
+    /// that take part in an attack of the whole body, which is the hand with the bow for an archer. A notice about
+    /// food, or no notice, marks no hand.
     /// </summary>
     internal (bool left, bool right) RefusedHands(string? kind, string? hand)
     {
-        if (kind is not ("attack" or "guard"))
+        if (kind is not "attack")
         {
             return (false, false);
         }
@@ -270,7 +252,6 @@ internal sealed class FoundationHudState
             ("attack", "InsufficientStamina") => "Not enough stamina to attack.",
             ("attack", "BrokenWeapon") => "Weapon broken. Free that hand or change weapons.",
             ("attack", "HandsBusy" or "IncompatibleHands") => "That hand holds no weapon.",
-            ("guard", "BrokenWeapon") => "Shield broken. It cannot be raised.",
             ("food", "Cooldown") => "Food cooling down.",
             ("food", "StaleFood" or "InvalidFood") => "Food stack unavailable. Assign carried food.",
             ("jump", "Overloaded") => "Too much weight to jump.",

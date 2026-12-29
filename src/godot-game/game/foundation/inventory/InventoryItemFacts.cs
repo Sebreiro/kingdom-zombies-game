@@ -12,23 +12,22 @@ namespace KingdomZombies.Foundation.Inventory;
 /// <summary>
 /// Builds the details text of an item: the full name, the numbers of the item, and then the weight, the quantity, the
 /// durability, the storage and how many items a container holds. The numbers are the damage of a weapon and the
-/// stamina that one use of it costs, the armor of a protective piece, the stamina that a shield costs for each
-/// thing it stops, and the health and the stamina that a food gives. They come from the attack rows, the armor rows
-/// and the shield rows of the combat document and from the food rows of the food document, because the item rows of
-/// the host carry none of them. It does not touch the engine.
+/// stamina that one use of it costs, the armor of a protective piece, and the health and the stamina that a food
+/// gives. They come from the attack rows and the armor rows of the combat document and from the food rows of the food
+/// document, because the item rows of the host carry none of them. It does not touch the engine.
 /// </summary>
 internal sealed class InventoryItemFacts
 {
     /// <summary>
-    /// Reads the number lines of every item that a row of a table names, in the order the details show them: the damage
-    /// and the stamina cost of an attack row, the armor in percent of an armor row, the stamina cost of a shield row,
-    /// the health and the stamina of a food row. An attack row with a projectile is a shot, every other one is a
-    /// strike. A row whose item reference is null names no item: these are the fists and the spit. A document without
-    /// one of its tables fails with INVENTORY_FACTS and the table name. A row that is no object, has no item reference,
-    /// has an empty one, has no number, names an item a second time, or is an attack row whose projectile is missing or
-    /// is neither null nor a name fails with INVENTORY_FACTS, the table name and the row number from 0. The range of a
-    /// number is not checked here: the core reads these documents strictly when it loads the content. A new kind of
-    /// number is one more table in this list, at the place of its line.
+    /// Reads the number lines of every item that a row of a table names, in the order the details show them: the
+    /// damage and the stamina cost of an attack row, the armor in percent of an armor row, the health and the stamina
+    /// of a food row. An attack row with a projectile is a shot, every other one is a strike. A row whose item
+    /// reference is null names no item: these are the fists and the spit. A document without one of its tables fails
+    /// with INVENTORY_FACTS and the table name. A row that is no object, has no item reference, has an empty one, has
+    /// no number, names an item a second time, or is an attack row whose projectile is missing or is neither null nor
+    /// a name fails with INVENTORY_FACTS, the table name and the row number from 0. The range of a number is not
+    /// checked here: the core reads these documents strictly when it loads the content. A new kind of number is one
+    /// more table in this list, at the place of its line.
     /// </summary>
     internal static InventoryItemFacts Read(JsonElement combat, JsonElement food)
     {
@@ -39,8 +38,6 @@ internal sealed class InventoryItemFacts
                     Use(row: row) is { } use ? "Stamina " + amount + " per " + use : null),
             Table(document: combat, table: "armor", member: "reductionFraction", line: (_, amount) =>
                     "Armor " + amount + "%", scale: 100),
-            Table(document: combat, table: "shields", member: "staminaCost", line: (_, amount) =>
-                    "Stamina " + amount + " per block"),
             Table(document: food, table: "food", member: "health", line: (_, amount) => "Health +" + amount),
             Table(document: food, table: "food", member: "stamina", line: (_, amount) => "Stamina +" + amount),
         ]);
@@ -48,7 +45,7 @@ internal sealed class InventoryItemFacts
 
     /// <summary>
     /// Gets the number lines of an item id, each only when the item has it: Damage and Stamina per strike or per shot
-    /// of a weapon, Armor of a protective piece, Stamina per block of a shield, Health and Stamina of a food.
+    /// of a weapon, Armor of a protective piece, Health and Stamina of a food.
     /// </summary>
     internal ImmutableArray<string> Lines(string definition)
     {
