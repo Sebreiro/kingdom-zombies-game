@@ -698,12 +698,12 @@ Show the game's settings on the screen where the host starts a session (creator 
 4. Players have independent cameras and shared explored minimap knowledge, preserved through actual save/load/late join, with identifiable teammates and no unexplored-threat leakage. Every required menu/HUD/people/sale/inventory/stash/loot/building/rally/map/spectator/save/outcome interaction is usable; panel priority, overlapping targets, access loss, and focus prevent background attacks/purchases, while spectators can follow and inspect permitted status without mutating the camp.
 5. Each player retains independent audio/binding preferences, can remap essential actions and restore defaults, and can use readable 1280x720/1920x1080 layouts. Required effects/ambience work in play, critical warnings remain visible when muted, and the English catalog/layouts pass longer-string checks without gameplay text trapped in artwork.
 
-**Plans:** 1/26 plans executed
+**Plans:** 2/26 plans executed
 
 Plans:
 **Wave 1**
 - [x] 09-01-PLAN.md — Test base: one start step for all drivers, private folders, debug switches, planned rows, judges
-- [ ] 09-02-PLAN.md — Specification and planning documents, session file with real values, release number
+- [x] 09-02-PLAN.md — Specification and planning documents, session file with real values, release number
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 09-03-PLAN.md — Open a run from its saved state in core
@@ -878,7 +878,7 @@ Execution order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11
 | 6. Survivors, inventory, and combat | 26/26 | Complete    | 2026-11-30 |
 | 7. Camp economy and development | 32/32 | Complete | 2026-12-07 |
 | 8. Zombie campaign and outcomes | 44/44 | Complete | 2026-12-27 |
-| 9. Persistence and complete player experience | 1/26 | In Progress | - |
+| 9. Persistence and complete player experience | 2/26 | In Progress | - |
 | 10. Release validation and balancing | 0/TBD | Not started | - |
 | 11. Nightly full regression testing | 0/TBD | Not started | - |
 | 12. Stash and inventory filtering | 0/TBD | Not started | - |
