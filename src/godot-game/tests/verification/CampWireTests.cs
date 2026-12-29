@@ -105,7 +105,7 @@ public sealed class CampWireTests
         session.Snapshot.Revision.ShouldBe(expected: dead);
     }
 
-    /// <summary>Every camp kind decodes as an action, an unknown kind rejects and version 6 is incompatible.</summary>
+    /// <summary>Every camp kind decodes as an action, an unknown kind rejects and version 8 is incompatible.</summary>
     [Fact]
     public void CampEnvelope_EachCampKind_DecodesAndUnknownKindRejects()
     {
@@ -122,9 +122,9 @@ public sealed class CampWireTests
                 .ShouldBe(expected: "InvalidAction");
         string hello = Encoding.UTF8.GetString(bytes: FoundationProtocol.Encode(envelope: new FoundationEnvelope(
                 kind: "hello", playerId: "peer", label: "Guest")));
-        hello.ShouldContain(expected: "\"ProtocolVersion\":8");
-        byte[] old = Encoding.UTF8.GetBytes(s: hello.Replace(oldValue: "\"ProtocolVersion\":8",
-                newValue: "\"ProtocolVersion\":7", comparisonType: StringComparison.Ordinal));
+        hello.ShouldStartWith(expected: "{\"ProtocolVersion\":9,");
+        byte[] old = Encoding.UTF8.GetBytes(s: hello.Replace(oldValue: "\"ProtocolVersion\":9",
+                newValue: "\"ProtocolVersion\":8", comparisonType: StringComparison.Ordinal));
         Should.Throw<InvalidDataException>(actual: () => FoundationProtocol.Decode(bytes: old)).Message
                 .ShouldBe(expected: "WIRE_INCOMPATIBLE");
     }

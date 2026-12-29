@@ -1,0 +1,41 @@
+namespace KingdomZombies.Foundation.Session;
+
+/// <summary>
+/// The end of a session as this player learns it. It holds the version of the host only when that is the reason, and
+/// never a text: each player reads his own.
+/// </summary>
+internal sealed record SessionRefusal
+{
+    internal SessionRefusal(SessionReason reason, int hostProtocol = 0, string hostRelease = "")
+    {
+        Reason = reason;
+        HostProtocol = hostProtocol;
+        HostRelease = hostRelease;
+    }
+
+    internal static SessionRefusal None { get; } = new(reason: SessionReason.None);
+    internal SessionReason Reason { get; }
+
+    /// <summary>Gets the number of the network format of the host, or 0.</summary>
+    internal int HostProtocol { get; }
+
+    /// <summary>Gets the release of the host, or an empty text.</summary>
+    internal string HostRelease { get; }
+
+    /// <summary>Gets the code word of a reason in a refusal and in the events of a host.</summary>
+    internal static string Code(SessionReason reason)
+    {
+        return reason switch
+        {
+            SessionReason.Full => "full",
+            SessionReason.Ended => "ended",
+            SessionReason.Connected => "connected",
+            SessionReason.Protocol => "protocol",
+            SessionReason.Release => "release",
+            SessionReason.Content => "content",
+            SessionReason.Closed => "closed",
+            SessionReason.Gone => "gone",
+            _ => "",
+        };
+    }
+}

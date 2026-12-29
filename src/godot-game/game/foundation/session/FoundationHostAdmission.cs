@@ -89,6 +89,17 @@ internal sealed class FoundationHostAdmission
         Link.RecordEvent(value: "admission-rejected:" + reason);
     }
 
+    /// <summary>
+    /// Answers the greeting of a player with another game. The own head in front of the answer tells the difference, so
+    /// the word is only "closed". Nothing about the attempt is kept.
+    /// </summary>
+    internal void RefuseOther(int sender, SessionReason part)
+    {
+        Link.Send(peer: sender, envelope: new FoundationEnvelope(kind: "reject", reason: SessionRefusal.Code(
+                reason: SessionReason.Closed)));
+        Link.RecordEvent(value: "admission-rejected:" + SessionRefusal.Code(reason: part));
+    }
+
     internal void ExpireAdmissions(long now)
     {
         foreach ((int sender, FoundationAdmissionHistory history) in _admissions.ToArray())

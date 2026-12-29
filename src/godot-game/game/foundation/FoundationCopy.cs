@@ -1,10 +1,34 @@
 using System;
+using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation;
 
 /// <summary>Maps developer protocol reasons to the approved recoverable English player copy.</summary>
 internal static class FoundationCopy
 {
+    /// <summary>Gets what a player reads when his game and that of the host differ.</summary>
+    internal static string Reason(SessionRefusal refusal, FoundationCampCopy copy, PeerVersion? own)
+    {
+        own ??= PeerVersion.Unknown;
+        return refusal.Reason switch
+        {
+            SessionReason.Protocol => copy.Format(id: "join.refused.protocol", arguments:
+            [
+                CampCopyArgument.Integer(name: "hostVersion", value: refusal.HostProtocol),
+                CampCopyArgument.Integer(name: "version", value: own.Protocol),
+            ]),
+            SessionReason.Release => copy.Format(id: "join.refused.release", arguments:
+            [
+                CampCopyArgument.Label(name: "hostRelease", value: refusal.HostRelease),
+                CampCopyArgument.Label(name: "release", value: own.Release),
+            ]),
+            SessionReason.Content => copy.Text(id: "join.refused.content"),
+            _ => "",
+        };
+    }
+
     internal static string Error(string reason)
     {
         if (reason.StartsWith(value: "Full", comparisonType: StringComparison.Ordinal))

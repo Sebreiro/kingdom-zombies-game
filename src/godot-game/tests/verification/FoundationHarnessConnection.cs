@@ -16,10 +16,15 @@ internal sealed class FoundationHarnessConnection : IConnectionService
     }
     public void Host(int port) { Connected = true; }
     public void Join(string address, int port) { Connected = true; }
+
+    /// <summary>Keeps every message, and reads those of the own network format.</summary>
     public void Send(int peer, ReadOnlyMemory<byte> payload, bool reliable = true)
     {
         WireSent.Add(item: (peer, payload.ToArray(), reliable));
-        Sent.Add(item: (peer, FoundationProtocol.Decode(bytes: payload), reliable));
+        if (ProtocolHead.Read(bytes: payload.Span).Version.Protocol == FoundationProtocol.Version)
+        {
+            Sent.Add(item: (peer, FoundationProtocol.Decode(bytes: payload), reliable));
+        }
     }
 
     public IReadOnlyList<ConnectionPacket> Poll(int maximumPackets)

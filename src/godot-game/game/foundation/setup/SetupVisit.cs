@@ -3,6 +3,7 @@ using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Saves;
+using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation.Setup;
 
@@ -101,8 +102,8 @@ internal sealed class SetupVisit
             return;
         }
 
-        bool network = model.Hosted && error.Message.StartsWith(value: "ENET_ERROR:",
-                comparisonType: StringComparison.Ordinal);
+        bool network = model.Hosted && (error.Message is FoundationServices.VersionMissing
+                || error.Message.StartsWith(value: "ENET_ERROR:", comparisonType: StringComparison.Ordinal));
         if (_entry is { } entry && !network)
         {
             Model = null;

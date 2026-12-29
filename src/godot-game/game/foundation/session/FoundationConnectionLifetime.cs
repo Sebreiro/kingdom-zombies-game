@@ -87,9 +87,10 @@ internal sealed class FoundationConnectionLifetime
         Publisher.BroadcastState();
     }
 
-    internal void Fail(string reason)
+    internal void Fail(string reason, SessionRefusal? end = null)
     {
         Error = reason;
+        _owner.End = end ?? SessionRefusal.None;
         BeginClose(drain: false);
     }
 
@@ -151,6 +152,12 @@ internal sealed class FoundationConnectionLifetime
 
             try
             {
+                if (ProtocolHead.Read(bytes: packet.Payload.Span).Differs(own: Link.Own) is not SessionReason.None)
+                {
+                    Link.RejectedPackets++;
+                    continue;
+                }
+
                 FoundationEnvelope envelope = FoundationProtocol.Decode(bytes: packet.Payload);
                 if (Link.Peers.TryGetValue(key: packet.Sender, value: out FoundationPeerBinding? peer)
                         && envelope.Kind is "end-ack" && FoundationPeerLink.Bound(envelope: envelope, peer: peer)

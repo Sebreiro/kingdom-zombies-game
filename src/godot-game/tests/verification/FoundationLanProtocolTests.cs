@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
@@ -61,6 +63,148 @@ public sealed class FoundationLanProtocolTests
         ProofProtocol.Record(id: "core.protocol", diagnostic: "DETACHED_SHAPE_CONTENT_OWNER_REVISION_ATOMICITY");
     }
 
+    /// <summary>
+    /// Two players with another network format, release or content name the same part, also when all three differ. The
+    /// guest gets no place and no world, and a second greeting gets the same answer.
+    /// </summary>
+    [Theory]
+    [InlineData("Protocol", 1, "1.4.0", 'a')]
+    [InlineData("Protocol", 1, "0.1.0", 'b')]
+    [InlineData("Release", 0, "1.4.0", 'a')]
+    [InlineData("Release", 0, "1.4.0", 'b')]
+    [InlineData("Content", 0, "0.1.0", 'a')]
+    public void Phase09_E039_EachPart_IsNamedByBothSides(string part, int step, string release, char digit)
+    {
+        PeerVersion mine = Version(release: "0.1.0", digit: 'b');
+        PeerVersion other = Version(release: release, digit: digit) with { Protocol = mine.Protocol + step };
+        var port = new FoundationHarnessConnection();
+        var host = new FoundationCoordinator(playerId: "host", label: "Host", connection: port, own: mine);
+        host.Start(host: true);
+        int[] order = [2, 2];
+        foreach (int sender in order)
+        {
+            port.Raw(sender: sender, payload: Hello(own: other));
+            host.Update(elapsedMilliseconds: 0);
+        }
+
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
+        host.AdmissionHistoryCount.ShouldBe(expected: 0);
+        host.RejectedPackets.ShouldBe(expected: 0);
+        string named = "admission-rejected:" + part.ToLowerInvariant();
+        host.Events.Count(predicate: row => StringComparer.Ordinal.Equals(x: row, y: named)).ShouldBe(expected: 2);
+        byte[][] answers = [.. port.WireSent.Where(predicate: row => row.Peer == 2).Select(
+                selector: row => row.Payload)];
+        answers.Length.ShouldBe(expected: 2);
+        answers[1].ShouldBe(expected: answers[0]);
+        ProtocolHead.Read(bytes: answers[0]).ShouldBe(expected: new ProtocolHead { Version = mine, Kind = "reject" });
+
+        FoundationCoordinator guest = Joining(own: other, port: out FoundationHarnessConnection guestPort);
+        guestPort.Raw(sender: 1, payload: answers[0]);
+        guest.Update(elapsedMilliseconds: 0);
+        guest.End.ShouldBe(expected: new SessionRefusal(reason: Enum.Parse<SessionReason>(value: part),
+                hostProtocol: mine.Protocol, hostRelease: "0.1.0"));
+        (guest.Closed, guest.Snapshot, guest.InstalledRevision).ShouldBe(expected: (true, null, -1));
+    }
+
+    /// <summary>A head with a wrong form is counted on both sides and changes nothing.</summary>
+    [Theory]
+    [InlineData("first")]
+    [InlineData("order")]
+    [InlineData("number")]
+    [InlineData("release")]
+    [InlineData("letters")]
+    [InlineData("content")]
+    [InlineData("kind")]
+    [InlineData("cut")]
+    public void Head_WrongForm_IsCountedAndChangesNothing(string fault)
+    {
+        string good = Encoding.UTF8.GetString(bytes: Hello(own: Version(release: "0.1.0", digit: 'b')));
+        ProtocolHead.Read(bytes: Encoding.UTF8.GetBytes(s: good)).Kind.ShouldBe(expected: "hello");
+        string content = Version(release: "0", digit: 'b').Content;
+        string bad = fault switch
+        {
+            "first" => good.Replace(oldValue: "ProtocolVersion", newValue: "Protocol",
+                    comparisonType: StringComparison.Ordinal),
+            "order" => "{\"Release\":\"0.1.0\"," + good[1..],
+            "number" => "{\"ProtocolVersion\":0" + good[good.IndexOf(value: ',')..],
+            "release" => good.Replace(oldValue: "0.1.0", newValue: new string(c: '1', count: 33),
+                    comparisonType: StringComparison.Ordinal),
+            "letters" => good.Replace(oldValue: "0.1.0", newValue: "0.1.\u00e9",
+                    comparisonType: StringComparison.Ordinal),
+            "content" => good.Replace(oldValue: content, newValue: content[1..],
+                    comparisonType: StringComparison.Ordinal),
+            "kind" => good.Replace(oldValue: "hello", newValue: "", comparisonType: StringComparison.Ordinal),
+            _ => good[..60],
+        };
+        byte[] bytes = Encoding.UTF8.GetBytes(s: bad);
+        Should.Throw<InvalidDataException>(actual: () => ProtocolHead.Read(bytes: bytes)).Message
+                .ShouldBe(expected: "WIRE_HEAD");
+        var port = new FoundationHarnessConnection();
+        var host = new FoundationCoordinator(playerId: "host", label: "Host", connection: port);
+        host.Start(host: true);
+        port.Raw(sender: 2, payload: bytes);
+        host.Update(elapsedMilliseconds: 0);
+        (host.RejectedPackets, host.AdmissionHistoryCount).ShouldBe(expected: (1, 0));
+        port.Sent.ShouldNotContain(elementPredicate: row => row.Peer == 2);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
+
+        FoundationCoordinator guest = Joining(own: PeerVersion.Unknown,
+                port: out FoundationHarnessConnection guestPort);
+        guestPort.Raw(sender: 1, payload: bytes);
+        guest.Update(elapsedMilliseconds: 0);
+        (guest.RejectedPackets, guest.Closed, guest.End.Reason).ShouldBe(expected: (1, false, SessionReason.None));
+    }
+
+    /// <summary>
+    /// A stranger with another game cannot disturb a session that already runs: only his greeting gets an answer, and
+    /// a guest inside leaves for no such message.
+    /// </summary>
+    [Fact]
+    public void OtherVersion_BesideAGreeting_IsOnlyCounted()
+    {
+        PeerVersion other = Version(release: "9", digit: 'a');
+        var port = new FoundationHarnessConnection();
+        var host = new FoundationCoordinator(playerId: "host", label: "Host", connection: port);
+        host.Start(host: true);
+        foreach (string kind in new[] { "action", "bye", "a-kind-of-tomorrow" })
+        {
+            port.Raw(sender: 2, payload: ProtocolHead.Write(own: other, envelope: new FoundationEnvelope(kind: kind)));
+        }
+
+        host.Update(elapsedMilliseconds: 0);
+        host.RejectedPackets.ShouldBe(expected: 3);
+        port.Sent.ShouldNotContain(elementPredicate: row => row.Peer == 2);
+
+        FoundationCoordinator guest = Joining(own: PeerVersion.Unknown,
+                port: out FoundationHarnessConnection guestPort);
+        var session = new FoundationSession(sessionId: "s", playerId: "host", actorId: "a1", secret: "s");
+        session.AddParticipant(bindingId: "b2", playerId: "guest", actorId: "a2", label: "Guest").ShouldBeTrue();
+        guestPort.Enqueue(sender: 1, envelope: new FoundationEnvelope(kind: "baseline", sessionId: "s",
+                playerId: "guest", actorId: "a2", bindingId: "b2", revision: session.Snapshot.Revision,
+                snapshot: session.Snapshot, attemptId: guestPort.Sent[0].Envelope.AttemptId));
+        guest.Update(elapsedMilliseconds: 0);
+        guestPort.Raw(sender: 1, payload: ProtocolHead.Write(own: other, envelope: new FoundationEnvelope(
+                kind: "reject")));
+        guest.Update(elapsedMilliseconds: 0);
+        (guest.RejectedPackets, guest.Closed, guest.End.Reason).ShouldBe(expected: (1, false, SessionReason.None));
+    }
+
+    /// <summary>The longest release has its place in every part of a view, so no part grows over its limit.</summary>
+    [Fact]
+    public void EncodeView_LongestRelease_KeepsEveryPartInItsLimit()
+    {
+        PeerVersion own = Version(release: new string(c: 'r', count: PeerVersion.MaximumReleaseLength), digit: 'b');
+        JsonElement row = JsonSerializer.SerializeToElement(value: new { });
+        ImmutableArray<byte[]> parts = FoundationProtocol.EncodeView(rows: [.. Enumerable.Repeat(element: row,
+                count: 40_000)], envelope: frame => new FoundationEnvelope(kind: "view-part", game: frame),
+                template: new FoundationRunFrame(), maximumRows: 40_000, own: own);
+        parts.Length.ShouldBeGreaterThan(expected: 3);
+        const int Limit = FoundationProtocol.MaximumBytes - FoundationProtocol.NativeHeaderBytes;
+        parts.ShouldAllBe(elementPredicate: part => part.Length <= Limit);
+        parts[0].Length.ShouldBeGreaterThan(expected: Limit - 16);
+        parts.ShouldAllBe(elementPredicate: part => ProtocolHead.Read(bytes: part).Version == own);
+    }
+
     /// <summary>A roster and the guest wire accept actors at the travel limit and reject one subunit beyond.</summary>
     [Fact]
     public void Roster_TravelLimitEdges_AcceptOnlyInside()
@@ -95,6 +239,31 @@ public sealed class FoundationLanProtocolTests
         guest.Ready.ShouldBeTrue();
         guest.Snapshot.ShouldNotBeNull().Participants.All(predicate: participant =>
                 participant.Actor.PositionSubunits == RunWorld.TravelLimitSubunits).ShouldBeTrue();
+    }
+
+    private static PeerVersion Version(string release, char digit)
+    {
+        return new PeerVersion
+        {
+            Protocol = FoundationProtocol.Version,
+            Release = release,
+            Content = new string(c: digit, count: PeerVersion.ContentLength),
+        };
+    }
+
+    private static byte[] Hello(PeerVersion own)
+    {
+        return FoundationProtocol.Encode(envelope: new FoundationEnvelope(kind: "hello", playerId: "guest",
+                label: "Guest", attemptId: "attempt"), own: own);
+    }
+
+    private static FoundationCoordinator Joining(PeerVersion own, out FoundationHarnessConnection port)
+    {
+        port = new FoundationHarnessConnection();
+        var guest = new FoundationCoordinator(playerId: "guest", label: "Guest", connection: port, own: own);
+        guest.Join(address: "test", port: 24680);
+        guest.Update(elapsedMilliseconds: 0);
+        return guest;
     }
 
     private static void CheckActorTime()

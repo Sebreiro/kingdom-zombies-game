@@ -23,6 +23,7 @@ internal sealed class RunFlow
     {
         _tools = tools;
         _services = services;
+        services.Own = RootPlaces.OwnVersion();
         _saves = saves;
         _notices = new SaveNotices(ledger: tools.Scene.Notices, copy: tools.Scene.Copy);
         Menu = new FoundationMenu(root: tools.Root, gateway: tools.Gateway, services: services,
@@ -267,7 +268,8 @@ internal sealed class RunFlow
 
         if (_coordinator?.Finished == true)
         {
-            Finish(reason: _coordinator.Error);
+            Finish(reason: _coordinator.End.Reason is SessionReason.None ? _coordinator.Error
+                    : FoundationCopy.Reason(refusal: _coordinator.End, copy: _tools.Scene.Copy, own: _services.Own));
         }
 
         if (_coordinator?.Ready == true)

@@ -19,7 +19,7 @@ internal sealed class FoundationPublicWorld
     internal const int MaximumRows = 262144;
 
     /// <summary>Encodes the state with its world as one payload, or gives null when the world is too large.</summary>
-    internal static byte[]? EncodeState(FoundationSnapshot roster, JsonElement? world)
+    internal static byte[]? EncodeState(FoundationSnapshot roster, JsonElement? world, PeerVersion? own = null)
     {
         FoundationEnvelope Envelope(JsonElement? body)
         {
@@ -30,7 +30,7 @@ internal sealed class FoundationPublicWorld
         if (world is { } full)
         {
             JsonElement empty = JsonSerializer.SerializeToElement(value: new { });
-            int around = FoundationProtocol.Encode(envelope: Envelope(body: empty)).Length
+            int around = FoundationProtocol.Encode(envelope: Envelope(body: empty), own: own).Length
                     - JsonMarshal.GetRawUtf8Value(element: empty).Length;
             if (around + JsonMarshal.GetRawUtf8Value(element: full).Length
                     > FoundationProtocol.MaximumBytes - FoundationProtocol.NativeHeaderBytes)
@@ -39,14 +39,15 @@ internal sealed class FoundationPublicWorld
             }
         }
 
-        return FoundationProtocol.Encode(envelope: Envelope(body: world));
+        return FoundationProtocol.Encode(envelope: Envelope(body: world), own: own);
     }
 
     /// <summary>
     /// Encodes the world as parts. They carry no attempt ID, so every guest can get the same bytes: a connection
     /// belongs to one attempt already.
     /// </summary>
-    internal static ImmutableArray<byte[]> Encode(FoundationSnapshot roster, JsonElement world)
+    internal static ImmutableArray<byte[]> Encode(FoundationSnapshot roster, JsonElement world,
+            PeerVersion? own = null)
     {
         JsonElement header = Header(world: world);
         var frame = new FoundationRunFrame { Body = header };
@@ -60,7 +61,7 @@ internal sealed class FoundationPublicWorld
                 .GetProperty(propertyName: name).EnumerateArray().Select(selector: row =>
                         JsonSerializer.SerializeToElement(value: new { Collection = name, Row = row })))];
         return FoundationProtocol.EncodeView(rows: rows, envelope: Envelope, template: frame,
-                maximumParts: MaximumParts, maximumRows: MaximumRows);
+                maximumParts: MaximumParts, maximumRows: MaximumRows, own: own);
     }
 
     /// <summary>

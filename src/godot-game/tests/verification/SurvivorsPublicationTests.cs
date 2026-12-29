@@ -39,8 +39,9 @@ public sealed class SurvivorsPublicationTests
     public void GameplayVersion_CurrentEpoch_IdentifiesScopedPublicationFrames()
     {
         var hello = new FoundationEnvelope(kind: "hello", playerId: "peer", label: "Guest");
-        FoundationProtocol.Decode(bytes: FoundationProtocol.Encode(envelope: hello)).ProtocolVersion
-                .ShouldBe(expected: 8);
+        byte[] bytes = FoundationProtocol.Encode(envelope: hello);
+        ProtocolHead.Read(bytes: bytes).Version.Protocol.ShouldBe(expected: 9);
+        FoundationProtocol.Decode(bytes: bytes).Kind.ShouldBe(expected: "hello");
     }
 
     /// <summary>Real oversized wire parts keep roster and world paired while private death fencing proceeds.</summary>

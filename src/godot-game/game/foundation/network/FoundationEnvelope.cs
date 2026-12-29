@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Session;
 
@@ -8,7 +9,8 @@ internal sealed class FoundationEnvelope
 {
     public FoundationEnvelope(string kind, string sessionId = "", string playerId = "", string actorId = "",
             string bindingId = "", string label = "", long sequence = 0, int direction = 0, long revision = 0,
-            FoundationSnapshot? snapshot = null, string attemptId = "", FoundationRunFrame? game = null)
+            FoundationSnapshot? snapshot = null, string attemptId = "", FoundationRunFrame? game = null,
+            string reason = "")
     {
         Kind = kind;
         SessionId = sessionId;
@@ -21,9 +23,12 @@ internal sealed class FoundationEnvelope
         Revision = revision;
         Snapshot = snapshot;
         AttemptId = attemptId;
+        Reason = reason;
         Game = game;
     }
 
+    /// <summary>Gets the kind. It stands in the head before the other fields.</summary>
+    [JsonIgnore]
     public string Kind { get; }
     public string SessionId { get; }
     public string PlayerId { get; }
@@ -35,7 +40,8 @@ internal sealed class FoundationEnvelope
     public long Revision { get; }
     public FoundationSnapshot? Snapshot { get; }
     public string AttemptId { get; }
+
+    /// <summary>Gets the code word of a refusal. Every other kind has an empty one.</summary>
+    public string Reason { get; }
     public FoundationRunFrame? Game { get; }
-    public int ProtocolVersion { get; } = FoundationProtocol.Version;
-    public string ContentId { get; } = FoundationProtocol.Content;
 }

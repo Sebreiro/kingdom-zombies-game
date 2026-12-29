@@ -42,6 +42,30 @@ internal static class RootPlaces
     }
 
     /// <summary>
+    /// Reads which game this player runs. Without a readable list of the content it is null, and the log names the
+    /// cause: a run alone still works, but nobody can host or join.
+    /// </summary>
+    internal static PeerVersion? OwnVersion()
+    {
+        try
+        {
+            byte[] index = Godot.FileAccess.GetFileAsBytes(path: ContentIdentity.IndexPath);
+            var own = new PeerVersion
+            {
+                Protocol = FoundationProtocol.Version,
+                Release = Release(),
+                Content = ContentIdentity.Of(packIndex: index),
+            };
+            return own.Valid ? own : throw new InvalidDataException(message: "GAME_RELEASE_FORM");
+        }
+        catch (Exception error) when (error is InvalidDataException or InvalidOperationException)
+        {
+            GD.Print(what: "No LAN sessions: " + error.Message);
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Gets the time of the last change of a file in Unix seconds, or 0 when it cannot be read. It touches no node, so
     /// a worker may call it.
     /// </summary>

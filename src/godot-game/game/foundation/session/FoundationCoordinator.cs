@@ -17,13 +17,13 @@ namespace KingdomZombies.Foundation.Session;
 internal sealed class FoundationCoordinator
 {
     internal FoundationCoordinator(string playerId, string label, IConnectionService? connection = null,
-            Func<long>? nowMilliseconds = null)
+            Func<long>? nowMilliseconds = null, PeerVersion? own = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(argument: playerId);
         ArgumentException.ThrowIfNullOrWhiteSpace(argument: label);
         PlayerId = playerId;
         _link = new FoundationPeerLink(label: label, connection: connection,
-                nowMilliseconds: nowMilliseconds ?? (() => 0));
+                nowMilliseconds: nowMilliseconds ?? (() => 0), own: own ?? PeerVersion.Unknown);
         _requests = new FoundationRunRequests(owner: this);
         _router = new FoundationRunRouter(owner: this);
         _access = new FoundationRunAccess(owner: this);
@@ -46,6 +46,9 @@ internal sealed class FoundationCoordinator
     { get; private set; }
     internal bool WaitingForHost => Ready && !IsHost && Link.Connection?.Connected != true;
     internal string Error { get; set; } = "";
+
+    /// <summary>Gets or sets why this session ended by itself.</summary>
+    internal SessionRefusal End { get; set; } = SessionRefusal.None;
     internal long InstalledRevision { get; set; } = -1;
     internal long AcceptedIntents => Router.AcceptedIntents;
     internal FoundationMovementCommand? LastAcceptedIntent => Router.LastAcceptedIntent;
@@ -309,6 +312,14 @@ internal sealed class FoundationCoordinator
 
             try
             {
+                var head = ProtocolHead.Read(bytes: packet.Payload.Span);
+                SessionReason part = head.Differs(own: Link.Own);
+                if (part is not SessionReason.None)
+                {
+                    ReceiveOther(sender: packet.Sender, head: head, part: part);
+                    continue;
+                }
+
                 FoundationEnvelope envelope = FoundationProtocol.Decode(bytes: packet.Payload);
                 if (_session is not null)
                 {
@@ -323,21 +334,33 @@ internal sealed class FoundationCoordinator
                     or InvalidOperationException or KeyNotFoundException or OverflowException or FormatException)
             {
                 Link.RejectedPackets++;
-                string reason = error.Message is "WIRE_INCOMPATIBLE" ? "incompatible" : "invalid";
-                Link.RecordEvent(value: "packet-rejected:" + reason);
-                if (IsHost && error is InvalidDataException && error.Message is "WIRE_INCOMPATIBLE")
-                {
-                    Admission.Reject(sender: packet.Sender, reason: "Incompatible protocol or content.");
-                }
-                else if (!IsHost && Replica.Remote is null && error is InvalidDataException
-                        && error.Message is "WIRE_INCOMPATIBLE")
-                {
-                    Lifetime.Fail(reason: "Incompatible protocol or content. Choose another session.");
-                }
+                Link.RecordEvent(value: "packet-rejected:invalid");
             }
         }
 
         Router.FinishRespawnPoll();
+    }
+
+    /// <summary>
+    /// Takes a message of a player with another game. Nothing behind its head is read. A host answers a greeting under
+    /// its own head, so that the other side names the same part, and a guest gives up its attempt to join.
+    /// </summary>
+    private void ReceiveOther(int sender, ProtocolHead head, SessionReason part)
+    {
+        if (IsHost && head.Kind is "hello")
+        {
+            Admission.RefuseOther(sender: sender, part: part);
+        }
+        else if (!IsHost && sender == 1 && Replica.Remote is null)
+        {
+            Lifetime.Fail(reason: "", end: new SessionRefusal(reason: part, hostProtocol: head.Version.Protocol,
+                    hostRelease: head.Version.Release));
+        }
+        else
+        {
+            Link.RejectedPackets++;
+            Link.RecordEvent(value: "packet-rejected:other-version");
+        }
     }
 
     /// <summary>

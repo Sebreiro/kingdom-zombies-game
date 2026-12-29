@@ -52,7 +52,10 @@ internal static class FoundationServiceSubstitutionProof
     {
         using var original = new LanDiscoveryService();
         var port = new FoundationHarnessConnection();
-        var services = new FoundationServices(identity: identity, discovery: original, connection: () => port);
+        var services = new FoundationServices(identity: identity, discovery: original, connection: () => port)
+        {
+            Own = PeerVersion.Unknown,
+        };
         using var replacement = new FoundationDiscoveryReplacement
         {
             Rows = [FoundationLanServicesTests.Advertisement(id: "replacement-session")],
@@ -81,7 +84,10 @@ internal static class FoundationServiceSubstitutionProof
         manual.Ready.ShouldBeTrue();
         manual.Close();
         var unavailable = new FoundationServices(identity: identity, discovery: replacement,
-                connection: () => throw new InvalidOperationException(message: "Connection unavailable"));
+                connection: () => throw new InvalidOperationException(message: "Connection unavailable"))
+        {
+            Own = PeerVersion.Unknown,
+        };
         Should.Throw<InvalidOperationException>(actual: () => unavailable.Create(connected: true,
                 nowMilliseconds: () => 0)).Message.ShouldBe(expected: "Connection unavailable");
     }
@@ -91,7 +97,10 @@ internal static class FoundationServiceSubstitutionProof
         using var discovery = new LanDiscoveryService();
         var port = new FoundationHarnessConnection();
         var replacement = new FoundationIdentityReplacement(profile: profile);
-        var services = new FoundationServices(identity: replacement, discovery: discovery, connection: () => port);
+        var services = new FoundationServices(identity: replacement, discovery: discovery, connection: () => port)
+        {
+            Own = PeerVersion.Unknown,
+        };
         FoundationCoordinator guest = services.Create(connected: true, nowMilliseconds: () => 0);
         guest.Join(address: "127.0.0.1", port: 50001);
         ReadyAndMove(guest: guest, guestPort: port, profile: profile);
@@ -104,7 +113,10 @@ internal static class FoundationServiceSubstitutionProof
     {
         using var discovery = new LanDiscoveryService();
         var replacement = new FoundationConnectionReplacement();
-        var services = new FoundationServices(identity: identity, discovery: discovery, connection: () => replacement);
+        var services = new FoundationServices(identity: identity, discovery: discovery, connection: () => replacement)
+        {
+            Own = PeerVersion.Unknown,
+        };
         FoundationCoordinator guest = services.Create(connected: true, nowMilliseconds: () => 0);
         guest.Join(address: "127.0.0.1", port: 50002);
         ReadyAndMove(guest: guest, guestPort: replacement.Subject, profile: profile);

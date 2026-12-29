@@ -178,9 +178,10 @@ internal sealed class FoundationRunPublisher
         {
             JsonElement? world = Session?.ReadRunPublic() is { } current
                     && current.roster.Revision == state.Revision ? current.world : null;
-            byte[]? single = FoundationPublicWorld.EncodeState(roster: state, world: world);
+            byte[]? single = FoundationPublicWorld.EncodeState(roster: state, world: world, own: Link.Own);
             last = (state, single is null && world is { } large
-                    ? FoundationPublicWorld.Encode(roster: state, world: large) : [single ?? []], single is null);
+                    ? FoundationPublicWorld.Encode(roster: state, world: large, own: Link.Own)
+                    : [single ?? []], single is null);
             _shared = last;
         }
 
@@ -245,7 +246,7 @@ internal sealed class FoundationRunPublisher
         {
             ImmutableArray<byte[]> parts = FoundationProtocol.EncodeView(rows: rows, envelope: part =>
                     RunViewEnvelope(peer: peer, kind: "view-part", revision: revision, correlation: correlation,
-                            frame: part), template: frame);
+                            frame: part), template: frame, own: Link.Own);
             foreach (byte[] bytes in parts)
             {
                 Link.Connection.Send(peer: sender, payload: bytes);

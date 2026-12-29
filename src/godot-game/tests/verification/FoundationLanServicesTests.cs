@@ -77,6 +77,12 @@ public sealed class FoundationLanServicesTests
                 connection: () => new FoundationHarnessConnection());
         Should.Throw<InvalidOperationException>(actual: () => services.Create(connected: true,
                 nowMilliseconds: () => 0)).Message.ShouldBe(expected: "Identity unavailable");
+        var known = new FoundationServices(identity: new FoundationIdentityReplacement(profile: new PlayerProfile(
+                playerId: "p", displayName: "Known", ordinal: 1)), discovery: discovery,
+                connection: () => new FoundationHarnessConnection());
+        Should.Throw<InvalidOperationException>(actual: () => known.Create(connected: true,
+                nowMilliseconds: () => 0)).Message.ShouldBe(expected: FoundationServices.VersionMissing);
+        known.Create(connected: false, nowMilliseconds: () => 0).PlayerId.ShouldBe(expected: "p");
         FoundationServiceSubstitutionProof.Run();
     }
 

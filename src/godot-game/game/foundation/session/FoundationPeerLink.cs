@@ -8,17 +8,22 @@ namespace KingdomZombies.Foundation.Session;
 /// <summary>The coordinator's end of the wire: connection, peer table, attempt, clock and event log.</summary>
 internal sealed class FoundationPeerLink
 {
-    internal FoundationPeerLink(string label, IConnectionService? connection, Func<long> nowMilliseconds)
+    internal FoundationPeerLink(string label, IConnectionService? connection, Func<long> nowMilliseconds,
+            PeerVersion own)
     {
         _label = label;
         _connection = connection;
         _generation = connection?.Generation ?? "solo";
         _nowMilliseconds = nowMilliseconds;
+        Own = own;
     }
 
     internal IConnectionService? Connection => _connection;
     internal string Generation => _generation;
     internal string Label => _label;
+
+    /// <summary>Gets the version of this player. It stands before every message.</summary>
+    internal PeerVersion Own { get; }
     internal string Attempt => _attempt;
     internal Dictionary<int, FoundationPeerBinding> Peers => _peers;
     internal IReadOnlyList<string> Events => _events;
@@ -40,7 +45,7 @@ internal sealed class FoundationPeerLink
     {
         if (_connection?.Connected == true)
         {
-            _connection.Send(peer: peer, payload: FoundationProtocol.Encode(envelope: envelope),
+            _connection.Send(peer: peer, payload: FoundationProtocol.Encode(envelope: envelope, own: Own),
                     reliable: envelope.Kind is not "state");
         }
     }
