@@ -2694,7 +2694,6 @@
         "fields.json",
         "source-crosswalk.json",
         "negative-controls.json",
-        "reference-status.json",
         "result.json"
       ],
       "title": "Complete portal assault session save presentation and local preferences definitions",

@@ -999,11 +999,15 @@ test('SpectatorCenter_CameraLimit_MatchesFoundationSpectator', () => {
   const constant = name => Number(spectator.match(new RegExp('const \\w+ ' + name + ' = ([\\d_]+);'))[1]
     .replaceAll('_', ''));
   // The world is drawn enlarged (WorldCamera.Zoom), so the half viewport covers fewer world pixels.
-  const zoom = Number(sourceFile('WorldCamera.cs').match(/const double Zoom = ([\d.]+);/)[1]);
+  // The zoom shows the units of presentation.json on a screen of 1280 px.
+  const view = JSON.parse(fs.readFileSync(path.join(gameProject, 'content/config/presentation.json'), 'utf8'));
+  assert(sourceFile('WorldCamera.cs').replace(/\s+/g, ' ').includes('return 2 * FoundationSpectator.HalfViewportPixels'
+    + ' / (settings.HorizontalUnits * FoundationSpectator.PixelsPerUnit);'), 'the zoom follows from the width');
+  const zoom = 2 * constant('HalfViewportPixels') / (view.camera.horizontalUnits * constant('PixelsPerUnit'));
   assert.equal(zoom, 2.5);
   const limit = constant('TravelLimitSubunits') * constant('PixelsPerUnit') / 1000
     - constant('HalfViewportPixels') / zoom;
-  assert(spectator.replace(/\s+/g, ' ').includes('CameraLimitPixels = (TravelLimitSubunits * PixelsPerUnit / 1000)'
+  assert(spectator.replace(/\s+/g, ' ').includes('CameraLimitPixels => (TravelLimitSubunits * PixelsPerUnit / 1000)'
     + ' - (HalfViewportPixels / WorldCamera.Zoom);'), 'the limit is the travel limit minus the zoomed half viewport');
   const source = fs.readFileSync(lanFile, 'utf8');
   const clamp = Number(source.match(/const cameraLimitPixels = (\d+);/)?.[1]);

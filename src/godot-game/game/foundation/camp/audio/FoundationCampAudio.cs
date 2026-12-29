@@ -6,6 +6,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
 using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Sound;
 using Json = KingdomZombies.Foundation.Camp.Audio.CampAudioJson;
 
@@ -264,7 +265,8 @@ internal static class FoundationCampAudio
     {
         (long Serial, string RouteId, int Priority)[] same = [.. active.Where(predicate: play =>
                 StringComparer.Ordinal.Equals(x: play.RouteId, y: incoming.Id))];
-        IReadOnlyList<(long Serial, string RouteId, int Priority)> pool = same.Length >= incoming.MaximumOverlap
+        int overlap = Math.Min(val1: incoming.MaximumOverlap, val2: PresentationSettings.Current.EffectLimit);
+        IReadOnlyList<(long Serial, string RouteId, int Priority)> pool = same.Length >= overlap
                 ? same : active.Count >= limit ? active : [];
         if (pool.Count == 0)
         {

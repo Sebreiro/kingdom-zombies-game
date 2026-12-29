@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 using CampAudio = KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio;
@@ -302,7 +303,8 @@ internal sealed class CampAudioPlayer : IDisposable
             active.Add(item: (item.Serial, item.RouteId, item.Priority));
         }
 
-        if (CampAudio.Victim(active: active, incoming: route, limit: _catalog.Mix.ConcurrentLimit) is long victim)
+        int limit = Math.Min(val1: _catalog.Mix.ConcurrentLimit, val2: PresentationSettings.Current.SoundLimit);
+        if (CampAudio.Victim(active: active, incoming: route, limit: limit) is long victim)
         {
             Stop(serial: victim);
         }

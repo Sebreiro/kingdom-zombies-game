@@ -37,8 +37,9 @@ function section(text,id){const start=text.indexOf('### '+id+' ');need(start>=0,
 // Specification sections 17.7 and 17.14 replaced sentences of older sections. A field whose rule changed there takes its
 // source from the paragraph that holds now; every other field takes the first text of its own section that was not
 // replaced. A rule names its section as a fourth member; without it the section is 17.7.
-const CURRENT_SECTION='17.7',SAVE_SECTION='17.14',CURRENT_SECTIONS=[CURRENT_SECTION,SAVE_SECTION];
+const CURRENT_SECTION='17.7',SAVE_SECTION='17.14',CAMERA_SECTION='17.1',CURRENT_SECTIONS=[CAMERA_SECTION,CURRENT_SECTION,SAVE_SECTION];
 const CURRENT_RULES=[
+ ['presentation',/^\/camera\/horizontalUnits$/,'Camera.',CAMERA_SECTION],
  ['zombie-progression',/^\/regular(\/source)?$/,'Wave sources (D-01).'],
  ['zombie-progression',/^\/queues(\/corpseCap)?$/,'No limit on living zombies (D-02).'],
  ['zombie-progression',/^\/queues\//,'Releases and ready times (D-04, D-08).'],
@@ -98,6 +99,8 @@ function validateDocument(file,data,definition,refs){
 // Fields that nothing in the game read, and fields of replaced rules. Neither a table nor its documentation may carry one
 // again. A path has slashes between its names and a * for each row of a list. The members of a removed field are not listed.
 const RETIRED_FIELDS={
+ presentation:['camera/aspect','camera/clampToMap','camera/independentPerPlayer','camera/mapRef','minimap','ui','preview','effects',...['contract','physicalResourceStatus','legacyConsumerStatus','catalogOwner','integrationOwner','priority','buses','ambience','warningsVisibleWhenMuted','autoAuditionOnSelection','auditionControls','musicRequired','voiceRequired','eventContracts'].map(x=>'audio/'+x)],
+ 'local-preferences':['scope','hostBalanceOverride','display','audio/minimumPercent','audio/maximumPercent','audio/independent','bindings/*/mode','rebinding','settingsRef'],
  run:['activeZombieCap','playerLimit','defaultMap','livingPortals','outcomes','succession/reconnectPreviousPriority'],
  time:['regularWavesPerLivingPortalPerNight'],
  survivors:['controls','foodRecoveryTiming','appearance/bodyIds','appearance/crown','appearance/pack'],

@@ -1,4 +1,5 @@
 using System;
+using KingdomZombies.Foundation.Hud;
 
 namespace KingdomZombies.Foundation.Sound.Characters;
 
@@ -70,19 +71,19 @@ internal static class SoundRank
     }
 
     /// <summary>
-    /// Gets how many instances of a cue may sound at once: four at most (section 13.4). The work of the camp gets two,
-    /// so that several buildings or foragers never add up to a wall of noise.
+    /// Gets how many instances of a cue may sound at once: four at most (section 13.4), or as many as
+    /// <c>presentation.json</c> says. The work of the camp gets two, so that several buildings or foragers never add
+    /// up to a wall of noise.
     /// </summary>
-    internal static int Overlap(string cue)
+    internal static int Overlap(string cue, PresentationSettings? settings = null)
     {
+        int limit = (settings ?? PresentationSettings.Current).EffectLimit;
         return Family(cue: cue) switch
         {
-            "cloth" or "gear" or "breath" or "saw" or "workshop" or "forage" => 2,
-            _ => cue is "zombie.moan" ? 3 : MaximumOverlap,
+            "cloth" or "gear" or "breath" or "saw" or "workshop" or "forage" => Math.Min(val1: 2, val2: limit),
+            _ => cue is "zombie.moan" ? Math.Min(val1: 3, val2: limit) : limit,
         };
     }
-
-    private const int MaximumOverlap = 4;
 
     private static string Family(string cue)
     {

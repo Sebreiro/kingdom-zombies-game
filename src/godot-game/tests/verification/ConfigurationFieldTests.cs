@@ -10,6 +10,9 @@ using System.Text.Json.Nodes;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Controls;
+using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Sound;
 using Shouldly;
 using Xunit;
 
@@ -24,7 +27,7 @@ public sealed class ConfigurationFieldTests
 {
     /// <summary>Gets the name of each file whose fields are checked.</summary>
     public static TheoryData<string> Files =>
-            [.. RunDocuments.RulePaths.Select(selector: path => path[Folder.Length..])];
+            [.. RunDocuments.RulePaths.Concat(second: _clientFiles).Select(selector: path => path[Folder.Length..])];
 
     /// <summary>
     /// Each field is read. An object in its place is refused, or another value of the same kind gives another result,
@@ -97,6 +100,9 @@ public sealed class ConfigurationFieldTests
 
     private const string Folder = "content/config/";
     private const string Source = "src/godot-game/";
+
+    /// <summary>The files of one computer. No run and no save holds them, and the game has its own readers.</summary>
+    private static readonly ImmutableArray<string> _clientFiles = [ControlDefaults.Path, PresentationSettings.Path];
 
     /// <summary>The fields that only a screen reads, with its source and the name of the member.</summary>
     private static readonly ImmutableDictionary<string, (string source, string member)> _screens =
@@ -182,6 +188,12 @@ public sealed class ConfigurationFieldTests
     {
         try
         {
+            if (IsClient(file: file))
+            {
+                return !Client(json: json).SequenceEqual(second: Client(json: Shipped(file: file)),
+                        comparer: StringComparer.Ordinal);
+            }
+
             return !ConfigurationMutation.Show(definitions: RunDocuments.Read(read: Replaced(file: file, json: json))
                     .Definitions).SequenceEqual(second: _loaded.Value, comparer: StringComparer.Ordinal);
         }
@@ -189,6 +201,36 @@ public sealed class ConfigurationFieldTests
         {
             return true;
         }
+    }
+
+    private static bool IsClient(string file)
+    {
+        return _clientFiles.Contains(value: Folder + file, comparer: StringComparer.Ordinal);
+    }
+
+    /// <summary>Gets every value that the readers of the game take from a file of one computer.</summary>
+    private static ImmutableArray<string> Client(string json)
+    {
+        byte[] bytes = Encoding.UTF8.GetBytes(s: json);
+        if (Node(json: json)["camera"] is not null)
+        {
+            var view = PresentationSettings.Read(presentation: bytes);
+            return [Line(value: view.HorizontalUnits), Line(value: view.SmoothingSeconds),
+                Line(value: view.SoundLimit), Line(value: view.EffectLimit)];
+        }
+
+        var volumes = SoundVolumes.ReadDefaults(preferences: bytes);
+        ControlBindings buttons = ControlDefaults.Read(preferences: bytes);
+        return [.. Enum.GetValues<SoundBus>().Select(selector: bus => Line(value: volumes.Percent(bus: bus))),
+            .. ControlBindings.Actions.SelectMany(selector: action => new[]
+            {
+                Line(value: buttons.Of(action: action).Primary), Line(value: buttons.Of(action: action).Secondary),
+            })];
+    }
+
+    private static string Line(IFormattable? value)
+    {
+        return value?.ToString(format: null, formatProvider: CultureInfo.InvariantCulture) ?? "none";
     }
 
     /// <summary>
@@ -235,6 +277,12 @@ public sealed class ConfigurationFieldTests
 
     private static string Shipped(string file)
     {
+        if (IsClient(file: file))
+        {
+            return File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: Source + "game/" + Folder
+                    + file));
+        }
+
         return Encoding.UTF8.GetString(bytes: SurvivorsLoadTests.Resource(path: Folder + file,
                 limit: RunDocuments.MaximumDocumentBytes));
     }

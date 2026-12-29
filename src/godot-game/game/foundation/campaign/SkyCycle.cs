@@ -104,7 +104,7 @@ internal static class SkyCycle
     /// <summary>How far a body stands above that row at its highest place.</summary>
     private const double Rise = 240;
 
-    private const double PixelsPerUnit = FoundationSpectator.PixelsPerUnit * WorldCamera.Zoom;
+    private static double PixelsPerUnit => FoundationSpectator.PixelsPerUnit * WorldCamera.Zoom;
 
     /// <summary>Blends the two nearest keys in a straight line.</summary>
     private static ((double r, double g, double b) sky, (double r, double g, double b) tint) Light(double place,

@@ -32,7 +32,7 @@ internal sealed class FoundationSpectator
     /// <summary>
     /// The camera centre limit in world pixels: the travel limit minus the half viewport the zoom leaves (4 864).
     /// </summary>
-    internal const double CameraLimitPixels = (TravelLimitSubunits * PixelsPerUnit / 1000)
+    internal static double CameraLimitPixels => (TravelLimitSubunits * PixelsPerUnit / 1000)
             - (HalfViewportPixels / WorldCamera.Zoom);
 
     internal bool CanDrive { get; private set; }

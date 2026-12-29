@@ -115,7 +115,8 @@ internal static class FoundationView
         double previous = world.GetMeta(name: "projection_tick", @default: -1).AsDouble();
         double seconds = Math.Clamp(value: (now - previous) / 1000, min: 0, max: 0.25);
         double shown = WorldCamera.At(worldOffsetX: world.Position.X);
-        float camera = previous < 0 ? target : (float)(shown + ((target - shown) * (1 - Math.Exp(d: -seconds / 0.15))));
+        float camera = previous < 0 ? target : (float)WorldCamera.Follow(shown: shown, target: target,
+                seconds: seconds, settings: PresentationSettings.Current);
         camera = float.IsFinite(f: camera) ? camera : target;
         Place(world: world, camera: Math.Clamp(value: camera,
                 min: -(float)FoundationSpectator.CameraLimitPixels,
@@ -123,8 +124,9 @@ internal static class FoundationView
         world.SetMeta(name: "projection_tick", value: now);
     }
 
-    private const float Zoom = (float)WorldCamera.Zoom;
     private const float MarkerTop = CampCueStyle.ActorTopPixels;
+
+    private static float Zoom => (float)WorldCamera.Zoom;
 
     private static void Place(Node2D world, double camera)
     {

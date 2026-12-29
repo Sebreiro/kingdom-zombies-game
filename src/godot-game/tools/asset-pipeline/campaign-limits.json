@@ -109,5 +109,19 @@
     "/hostSettings/retaliationWavePercent/minimum": {"minimum": 1, "maximum": 1000, "integer": true, "follows": "It is at most /hostSettings/retaliationWavePercent/maximum."},
     "/hostSettings/retaliationWavePercent/maximum": {"minimum": 1, "maximum": 1000, "integer": true, "follows": "It is at least /hostSettings/retaliationWavePercent/minimum."},
     "/hostSettings/retaliationWavePercent/step": {"minimum": 1, "maximum": 1000, "integer": true}
+  },
+  "presentation.json": {
+    "/version": {"minimum": 1, "maximum": 1, "integer": true},
+    "/camera/horizontalUnits": {"minimum": 20, "maximum": 80, "integer": false},
+    "/camera/smoothingSeconds": {"minimum": 0.01, "maximum": 2, "integer": false},
+    "/audio/gameplayConcurrentLimit": {"minimum": 1, "maximum": 64, "integer": true, "follows": "It is at least /audio/repeatedEffectLimit."},
+    "/audio/repeatedEffectLimit": {"minimum": 1, "maximum": 16, "integer": true, "follows": "It is at most /audio/gameplayConcurrentLimit."}
+  },
+  "local-preferences.json": {
+    "/version": {"minimum": 1, "maximum": 1, "integer": true},
+    "/audio/masterPercent": {"minimum": 0, "maximum": 100, "integer": true, "follows": "It is a multiple of 5."},
+    "/audio/effectsPercent": {"minimum": 0, "maximum": 100, "integer": true, "follows": "It is a multiple of 5."},
+    "/audio/ambiencePercent": {"minimum": 0, "maximum": 100, "integer": true, "follows": "It is a multiple of 5."},
+    "/audio/musicPercent": {"minimum": 0, "maximum": 100, "integer": true, "follows": "It is a multiple of 5."}
   }
 }

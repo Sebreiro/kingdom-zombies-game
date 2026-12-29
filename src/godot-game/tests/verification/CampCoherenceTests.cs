@@ -528,8 +528,6 @@ public sealed class CampCoherenceTests
     /// <summary>The packaged DT-09 map sites file.</summary>
     internal const string MapPath = "content/config/map-sites.json";
 
-    /// <summary>The packaged DT-04 inventory file.</summary>
-
     /// <summary>The packaged DT-11 towers file.</summary>
     internal const string TowersPath = "content/config/towers.json";
 

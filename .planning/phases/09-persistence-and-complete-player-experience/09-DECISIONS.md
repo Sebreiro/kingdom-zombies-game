@@ -424,3 +424,19 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** list exceptions; remove the fields; count screens and texts as an effect
 - **Chosen:** A text of the catalog with the same words counts, and so does a screen that the test names with its source file. The rows of a list count as one field. So `descriptionKey` of an item stays, because the inspection hub shows it.
 - **Follow-up:** none
+
+## U-50: The one file that refuses unknown fields
+- **Step:** execute 09-25
+- **Kind:** technical
+- **Question or problem:** A new test shows that a run file with a field that the game does not know still loads. This is needed for old saves (D-06). `buildings.json` is strict since phase 7: its reader refuses each unknown field, and an older test asks for exactly this.
+- **Options:** make the reader tolerant and change the older test; keep it strict and leave the file out of the new test
+- **Chosen:** Keep it strict. No field was ever removed from this file, so every old save loads. The new test covers the other 16 files and says why this one is missing.
+- **Follow-up:** whoever removes a field from `buildings.json` must let the reader accept the old field first
+
+## U-51: The sound limits also hold for the sounds of the camp
+- **Step:** execute 09-25
+- **Kind:** design
+- **Question or problem:** The camp has its own player of sounds with the limits of `content/audio/events.json` (24 and 4). A host who sets a lower limit in `presentation.json` would still hear up to 24 camp sounds.
+- **Options:** leave the camp player as it is; let it use the lower of both limits
+- **Chosen:** The lower of both. With the shipped values nothing changes.
+- **Follow-up:** none

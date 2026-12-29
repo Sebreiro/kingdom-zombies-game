@@ -8,7 +8,7 @@ This page is the list that U-06 asks for, and the handover between the two agent
 | --- | --- |
 | 1: `run.json` and the participant limit | done |
 | 2: the other 15 shared files | done |
-| 3: the two client files | open, for the second agent |
+| 3: the two client files | done |
 | 4: purposes, ranges and the hash chain | open, for the second agent |
 
 ## Numbers
@@ -33,8 +33,11 @@ This page is the list that U-06 asks for, and the handover between the two agent
 | `buildings.json` | 194 | 194 |
 | `zombie-progression.json` | 142 | 142 |
 | `portals-assaults.json` | 86 | 86 |
+| `session-save.json` | 36 | 36 |
+| `presentation.json` | 916 | 9 |
+| `local-preferences.json` | 113 | 71 |
 
-The last four had no field without an effect. `fields()` counts 4312 now, and the four places in `text-data.cjs` say so. `ZOMBIE_FIELD_COUNT` went from 571 to 563. `REMAINING_FIELD_COUNT` is still 1151.
+The last four had no field without an effect. `fields()` counted 4312 after task 2 and counts 3363 after task 3; the four places in `text-data.cjs` say so. `ZOMBIE_FIELD_COUNT` went from 571 to 563, and `REMAINING_FIELD_COUNT` from 1151 to 202.
 
 ## Each field that nothing read
 
@@ -100,6 +103,27 @@ The effect test found these. The cases are those of U-06: **rule** is a sentence
 | `zombie-loot.json` | `generation.continuingSources`, `generation.exceptions` | rule | removed, two lists with two rows each |
 
 No field got a new reader. The only one that is read now and was not read before is `session.participantLimit` (task 1). For no removed field section 12.2 names a value that the code has with another number. The nine fields that plan 11 writes are there with their old values.
+
+### The two files of one computer (task 3)
+
+No code read these fields. The effects, the lights and the sound routes of the game come from `packs/effects-portals.json`, `world/map.json` and `content/audio/events.json`.
+
+| File | Field | Case | What happened |
+| --- | --- | --- | --- |
+| `presentation.json` | `camera.horizontalUnits` | read now | the width of the view comes from it. It said 80, and the game has shown 32 since section 17.1. It says 32 now |
+| `presentation.json` | `camera.smoothingSeconds`, `audio.gameplayConcurrentLimit`, `audio.repeatedEffectLimit` | read now | the numbers in the code are gone |
+| `presentation.json` | `camera.aspect`, `clampToMap`, `independentPerPlayer`, `mapRef` | rule | removed |
+| `presentation.json` | `minimap`, `preview` | rule | removed. The reveal distance stands in `map-sites.json` |
+| `presentation.json` | `ui` | art | removed. The theme has these values, and there are no display settings (U-06) |
+| `presentation.json` | `effects` | copy | removed with its 51 profiles, the light of the day and the fire light |
+| `presentation.json` | `audio`: all but the two limits | rule, copy | removed with its 30 event rows |
+| `local-preferences.json` | `bindings` | read now | the shipped buttons come from it. `Ctrl+Click` is `Ctrl` now and `Shift+Drag` is `Shift`, as in the game |
+| `local-preferences.json` | the rows `aim` and `close-panel-menu` | one value | removed. The mouse and Escape cannot be changed |
+| `local-preferences.json` | `bindings[].mode`, `rebinding`, `scope`, `hostBalanceOverride` | rule | removed |
+| `local-preferences.json` | `display` | rule | removed. There are no display settings |
+| `local-preferences.json` | `audio.minimumPercent`, `maximumPercent`, `independent` | one value | removed |
+| `local-preferences.json` | `settingsRef` | art | removed |
+| both | `fieldDocumentation` | | moved to `schema/fields-session.json` for the fields that stay |
 
 ## How the test decides
 

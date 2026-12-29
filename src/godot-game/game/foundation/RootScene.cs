@@ -269,7 +269,8 @@ internal sealed class RootScene : IDisposable
     internal void Restore(string directory)
     {
         Sound.Restore(file: new SoundPreferenceFile(directory: directory));
-        _names.Settings.Restore(file: new ControlBindingFile(directory: directory));
+        _names.Settings.Restore(file: new ControlBindingFile(directory: directory),
+                defaults: RootClientFiles.Buttons(gateway: _gateway));
     }
 
     /// <summary>

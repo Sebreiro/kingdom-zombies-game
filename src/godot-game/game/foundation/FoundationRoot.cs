@@ -4,6 +4,7 @@ using KingdomZombies.Foundation.Automation;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign.Surfaces;
 using KingdomZombies.Foundation.Controls;
+using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Saves;
@@ -20,6 +21,7 @@ public sealed partial class FoundationRoot : Control
     public FoundationRoot()
     {
         _gateway.RequireThread();
+        PresentationSettings.Use(settings: RootClientFiles.Presentation(gateway: _gateway));
         FoundationCampCopy copy = CampCopyLoader.Load(gateway: _gateway);
         _scene = new RootScene(root: this, gateway: _gateway, input: _input, copy: copy,
                 coordinator: () => _flow?.Coordinator, workspace: () => WorkspaceInput,

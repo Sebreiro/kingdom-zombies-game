@@ -20,9 +20,13 @@ internal sealed class ControlBindingFile
         _file = new LocalSettingsFile(directory: directory, name: FileName, schema: Schema, publish: publish);
     }
 
-    internal ControlBindings Read()
+    /// <summary>
+    /// Reads the own buttons. The defaults take the place of what is missing; without them the shipped ones do.
+    /// </summary>
+    internal ControlBindings Read(ControlBindings? defaults = null)
     {
-        return _file.Read(section: "bindings", read: Bindings, fallback: ControlBindings.Defaults);
+        return _file.Read(section: "bindings", read: section => Bindings(section: section, defaults: defaults),
+                fallback: defaults ?? ControlBindings.Defaults);
     }
 
     /// <summary>Replaces the file. Returns false when the computer refuses it; the file then stays as it was.</summary>
@@ -45,7 +49,7 @@ internal sealed class ControlBindingFile
 
     private readonly LocalSettingsFile _file;
 
-    private static ControlBindings Bindings(JsonElement section)
+    private static ControlBindings Bindings(JsonElement section, ControlBindings? defaults)
     {
         var stored = new Dictionary<ControlAction, ControlBinding>();
         foreach (ControlAction action in ControlBindings.Actions)
@@ -58,7 +62,7 @@ internal sealed class ControlBindingFile
             }
         }
 
-        return ControlBindings.Repair(stored: stored);
+        return ControlBindings.Repair(stored: stored, defaults: defaults);
     }
 
     private static bool Valid(ControlAction action, JsonElement code)
