@@ -10,7 +10,7 @@ The ROADMAP goal is not written as a story. This one restates it and adds nothin
 
 **First complete slice, done by plan 09-06.** The host starts a run, presses Save game while the world goes on, leaves, opens Load game, sees the run name, day, result, time, kind and compatibility of each save, chooses Load solo or Load hosted, and goes on from the saved moment. Everything after 09-06 makes this slice safer, wider or clearer.
 
-**Shape: 26 plans in 21 waves.** 01 to 23 keep the numbers of the research, because the validation page uses them. Three plans were split, each into two kinds of work. The new halves are 24, 25 and 26, so no number has a second meaning.
+**Shape: 26 plans in 22 waves.** 01 to 23 keep the numbers of the research, because the validation page uses them. Three plans were split, each into two kinds of work. The new halves are 24, 25 and 26, so no number has a second meaning.
 
 | Split | First half | New half | Reason |
 | --- | --- | --- | --- |
@@ -60,13 +60,13 @@ A plan writes full paths in its front matter and in `<files>`. A plan number wit
 | 09-24 | Who joined, left or lost the connection, and the name label | 14 | 09-07, 09-14 | SESSION-02, SESSION-05 |
 | 09-15 | The rules of the run for everybody, loading screen, host loss | 15 | 09-11, 09-24 | SESSION-03, SESSION-06, SAVE-06 |
 | 09-16 | Settings per profile and the recovery line | 16 | 09-08, 09-11, 09-15 | DATA-04, UX-04, SAVE-04, SESSION-06 |
-| 09-17 | Target selector | 16 | 09-01, 09-26 | UX-02 |
-| 09-18 | All texts in the catalog, names in every script | 17 | 09-16, 09-17, 09-25 | UX-07 |
-| 09-19 | Inventory texts, visible warnings, small faults | 18 | 09-18 | UX-06, UX-07 |
-| 09-20 | Inspection hub rows of the handoff | 18 | 09-18 | ASSET-04 |
-| 09-21 | Window rows and the walk over all screens | 19 | 09-19, 09-20 | UX-01, UX-02, UX-03, UX-05, UX-06, UX-07, WORLD-06, WORLD-07 |
-| 09-22 | Merge, review and a look at real pictures | 20 | 09-21 | SAVE-06, SAVE-07, SAVE-08 |
-| 09-23 | The one full pass | 21 | 09-22 | WORLD-04, WORLD-06, WORLD-07, SESSION-01, SESSION-02, SESSION-03, SESSION-04, SESSION-05, SESSION-06, SAVE-01, SAVE-02, SAVE-03, SAVE-04, SAVE-05, SAVE-06, SAVE-07, SAVE-08, DATA-01, DATA-02, DATA-03, DATA-04, UX-01, UX-02, UX-03, UX-04, UX-05, UX-06, UX-07, ASSET-04 |
+| 09-17 | Target selector | 17 | 09-01, 09-16, 09-26 | UX-02 |
+| 09-18 | All texts in the catalog, names in every script | 18 | 09-16, 09-17, 09-25 | UX-07 |
+| 09-19 | Inventory texts, visible warnings, small faults | 19 | 09-18 | UX-06, UX-07 |
+| 09-20 | Inspection hub rows of the handoff | 19 | 09-18 | ASSET-04 |
+| 09-21 | Window rows and the walk over all screens | 20 | 09-19, 09-20 | UX-01, UX-02, UX-03, UX-05, UX-06, UX-07, WORLD-06, WORLD-07 |
+| 09-22 | Merge, review and a look at real pictures | 21 | 09-21 | SAVE-06, SAVE-07, SAVE-08 |
+| 09-23 | The one full pass | 22 | 09-22 | WORLD-04, WORLD-06, WORLD-07, SESSION-01, SESSION-02, SESSION-03, SESSION-04, SESSION-05, SESSION-06, SAVE-01, SAVE-02, SAVE-03, SAVE-04, SAVE-05, SAVE-06, SAVE-07, SAVE-08, DATA-01, DATA-02, DATA-03, DATA-04, UX-01, UX-02, UX-03, UX-04, UX-05, UX-06, UX-07, ASSET-04 |
 
 Size: M leaves an agent room to spare, L is the most that one fresh agent should get. It is a judgement, not a measurement.
 
@@ -207,7 +207,7 @@ public enum RunSetting { StartNight, DayLength, NightLength, StageDays, NightWav
 `System.IO.InvalidDataException` is sealed, so no type of ours can derive from it (U-23). The readers go on throwing `InvalidDataException` with the present message, and every present catch and test stays as it is. The parts travel inside:
 
 - `core/content/DefinitionFault.cs`: `public sealed record DefinitionFault`, a plain value and no exception. `public static DefinitionFault? Of(Exception? error)` finds it in an exception or in its inner ones, or gives null.
-- `core/content/DefinitionCause.cs`: `internal sealed class DefinitionCause : Exception` holds the fault. It is the inner exception of the `InvalidDataException`; the first error is the inner exception of the cause.
+- `core/content/DefinitionCause.cs`: `internal sealed class DefinitionCause : Exception` holds the fault (`Fault`) and the place in the file (`Place`). Like every own exception it has the three standard constructors, because RCS1194 is on. It is the inner exception of the `InvalidDataException`; the first error is the inner exception of the cause.
 - The game assembly makes the few errors that it finds itself through the public constructor of `DefinitionFault`, and an error to throw through one public method of 10.
 
 | Member | Meaning |
@@ -280,7 +280,7 @@ public static class SaveContainer            // 04
     public static byte[] Write(SaveHeader header, SavedRun run);           // fills the three body fields itself
     public static (SaveHeader? header, SaveReason reason) Check(ReadOnlyMemory<byte> file);  // whole file, never throws
     public static SavedRun Read(ReadOnlyMemory<byte> file, SaveConversions? conversions = null); }  // throws SaveException
-public sealed class SaveException : Exception { public SaveReason Reason { get; } }  // neither an IOException nor an InvalidDataException
+public sealed class SaveException : Exception { public SaveReason Reason { get; init; } }  // the three standard constructors (RCS1194);  // neither an IOException nor an InvalidDataException
 public sealed class SaveConversions;         // 04 creates it with no step, 09 gives it steps
 ```
 
@@ -540,7 +540,7 @@ From 05 on no plan writes a player text in code. A plan that needs another text 
 | Save reader | Owner 06: `S/persistence-records.cjs` with `readSave(file)`, `writeSave(header, body)`, `hashes(folder)` |
 | Kill rows | `T/lan-checks/terminal.cjs` allows a kill only for named cases. 15 adds `persistence.headless.lan.loss`, 16 adds `persistence.headless.killed`, 21 adds `persistence.lan.loss` |
 
-The rows of the target selector go into the present block `campaign` of the record as `Targets` (17), because 16 and 17 share a wave. Fields of `persistence` and who fills them:
+The rows of the target selector go into the present block `campaign` of the record as `Targets` (17), because 16 and 17 were planned side by side. Fields of `persistence` and who fills them:
 
 | Field | Values | Plan |
 | --- | --- | --- |
@@ -604,78 +604,111 @@ The full list of each plan is in section 5. This section covers files that more 
 
 ### 3.1 Single-writer order
 
-A later plan reads the summary of the plan before it in the row and adds to its work.
+A later plan reads the summary of the plan before it in the row and adds to its work. The table is made from `files_modified` of the plans, in the order of the waves. Where this outline and a plan differ in another place, the plan is right.
 
-| File | Order of plans |
+| Order of plans | Files |
 | --- | --- |
-| **Hash chain:** `D/pack-index.json`, `D/packs/text-data.json` and the other pack files, `docs/content/fields.md`, `T/asset-pipeline/cases/text-data.cjs` | 02, 26, 25, 18, 22 |
-| `specs/0.1/*`, `.planning/REQUIREMENTS.md`, `.planning/ROADMAP.md` | 02, then 22 |
-| `D/config/*`, `D/schema/*`, `T/asset-pipeline/cases/data-*.cjs` | 02 (session file only), 25 |
-| `src/godot-game/game/project.godot` | 02, 18 |
-| `D/text/en.json`, `D/text/expanded.json` | 26, 18 |
-| `RequiredIds` in `F/camp/FoundationCampCopy.cs`, `V/CampCopyTests.cs` | 26, 18, 19 |
-| `T/game-tests/catalog.json`, `P9/09-SCENARIOS.md` | 01, 06, 07, 08, 11, 12, 13, 14, 24, 15, 16, 21 |
-| `T/game-tests/catalog.cjs` | 20 |
-| `T/game-tests/catalog.test.cjs` | 01, 20, 21 |
-| `T/game-tests/basic.cjs` (list of self-tests) | 01, 18, 21 |
-| `V/KingdomZombies.Verification.Tests.csproj` | **05 only.** It adds every `Compile Remove` pattern of the phase, see below |
-| `core/KingdomZombies.Core.csproj` | 03 |
-| `core/content/RunDefinitions.cs` | 03, 10, 25 |
-| `core/content/RunDocuments.cs` | 03, 10, 15 |
-| `core/content/SessionSettings.cs` | 03, 10 |
-| `core/content/RunSettings.cs` | 03, 11 |
-| `core/session/FoundationSession.cs` | 03 |
-| `core/session/SessionPersistence.cs`, `RunResume.cs` | 03, 13, 14 |
-| `core/session/SessionLinks.cs` | 03, 13 |
-| `core/session/EntryKind.cs`, `F/notices/EntryText.cs` | 13, 14 |
-| `core/session/SessionRoster.cs` | 25, 13, 14 |
-| `core/population/RunPopulation.cs` | 13, 14 |
-| `core/snapshot/RunSnapshotCodec.cs` | 03, 14 |
-| `core/saves/SaveContainer.cs`, `SaveConversions.cs` | 04, 09 |
-| `F/RootPlaces.cs` | 04 |
-| `F/RootResources.cs` | 10, 11, 15 |
-| `F/FoundationRoot.cs` | 05, 08 |
-| `F/RootScene.cs` | 05, 07, 15, 16 |
-| `F/RootCampaign.cs` | 07, 17 |
-| `F/Foundation.tscn` | 06, 12, 16, 18 |
-| `F/setup/RunFlow.cs` | 05, 06, 07, 08, 11, 12, 24, 15, 16 |
-| `F/setup/RunAdvert.cs` | 05, 11, 12 |
-| `F/saves/SaveService.cs` | 05, 07, 08 |
-| `F/menu/FoundationMenu.cs` | 05, 06, 11, 12, 16, 18 |
-| `F/menu/RunMenuModel.cs` | 05, 06, 08, 16 |
-| `F/menu/RunMenuCopy.cs` | 05, 08, 16, 18 |
-| `F/menu/RunMenuPanel.cs`, `RunMenuEntry.cs`, `RunMenuAction.cs` | 05, 08 |
-| `F/menu/FoundationRunMenu.cs` | 05, 06, 08 |
-| `F/menu/RunMenuPage.cs` | 06, 08 |
-| `F/menu/FoundationBrowser.cs`, `F/network/LanDiscoveryService.cs` | 12, 18 |
-| `F/menu/LocalProfileService.cs` | 16, 18 |
-| `F/campaign/OutcomeState.cs` | 06, 12 |
-| `F/campaign/OutcomeChoice.cs` | 06, 08, 11 |
-| `F/campaign/surfaces/SurfaceContext.cs` | 07 |
-| `F/session/FoundationCoordinator.cs` | 06, 12, 13, 15, 18 |
-| `F/session/FoundationHostAdmission.cs`, `FoundationGuestReplica.cs` | 12, 13, 14, 24, 15 |
-| `F/session/FoundationConnectionLifetime.cs` | 12, 13, 15 |
-| `F/network/FoundationProtocol.cs`, `ProtocolFrame.cs` | 12, 13, 14, 24, 15 |
-| `src/godot-game/multiplayer-abstractions/SessionAdvertisement.cs` | 12 |
-| `F/FoundationCopy.cs` | 12, 18 |
-| `F/hud/FoundationSpectatorPanel.cs` | 13, 14, 18 |
-| `F/hud/HudPaneCover.cs` | 07, 19 |
-| `F/automation/FoundationAutomation.cs` | 01, 08 |
-| `F/automation/PersistenceObservation.cs` | 05, 06, 07, 08, 11, 12, 13, 15, 16 |
-| `F/automation/FoundationDrawObserver.cs` | 21 |
-| `S/survivors-rendered.cjs` | 01 (start step), 21 (`textLayers`) |
-| `T/lan-checks/network.cjs` | 01, 12, 15, 21 |
-| `T/lan-checks/terminal.cjs` | 15, 16, 21 |
-| `T/gameplay-checks/run-menu.cjs` | 05, 08 |
-| `T/gameplay-checks/menu-navigation.cjs` | 06, 16 |
-| `S/persistence-headless.cjs` | 01, 06, 07, 08, 11, 16 |
-| `S/persistence-headless-lan.cjs` | 01, 12, 13, 14, 15 |
-| `S/persistence/return.cjs` / `S/persistence/join.cjs` | 13, 24 / 14, 24 |
-| `S/persistence-drivers.test.cjs` | 01, 06, and each later plan for its own case |
-| `S/camp-headless.cjs` | 01, 17 |
-| `T/player-text/allow.json` | 18, 19 |
-| `core/camp/definitions/`, `core/campaign/definitions/` | 10, 25 |
-| `docs/architecture/` | 09, 13 |
+| 01, 06, 07, 08, 25, 11, 12, 13, 14, 24, 15, 16, 18, 21, 22 | `T/game-tests/catalog.json` |
+| 01, 06, 07, 08, 11, 12, 13, 14, 24, 15, 16, 21 | `P9/09-SCENARIOS.md` |
+| 01, 06, 07, 08, 11, 12, 13, 14, 24, 15, 16 | `S/persistence-drivers.test.cjs` |
+| 05, 06, 07, 08, 25, 13, 24, 15, 16, 18, 19 | `F/RootScene.cs` |
+| 05, 06, 07, 08, 11, 12, 13, 24, 15, 16 | `F/setup/RunFlow.cs` |
+| 05, 06, 07, 08, 11, 12, 13, 15, 16 | `F/automation/PersistenceObservation.cs` |
+| 05, 06, 11, 12, 15, 16, 18 | `F/menu/FoundationMenu.cs` |
+| 01, 06, 07, 08, 11, 16 | `S/persistence-headless.cjs` |
+| 01, 08, 11, 13, 17, 19 | `S/survivors-drivers.test.cjs` |
+| 05, 06, 07, 08, 16, 18 | `F/menu/RunMenuPanel.cs` |
+| 06, 12, 13, 24, 15, 18 | `F/session/FoundationCoordinator.cs` |
+| 01, 05, 06, 13, 16 | `T/game-tests/headless.cjs` |
+| 01, 12, 13, 14, 15 | `S/persistence-headless-lan.cjs` |
+| 02, 26, 25, 18, 22 | `D/pack-index.json`, `D/packs/compatibility.json`, `D/packs/delivery.json`, `D/packs/text-data.json`, `T/asset-pipeline/cases/text-data.cjs`, `docs/content/fields.md` |
+| 05, 06, 08, 16, 18 | `F/menu/RunMenuCopy.cs`, `V/RunMenuModelTests.cs` |
+| 05, 06, 08, 25, 18 | `F/FoundationRoot.cs` |
+| 06, 12, 15, 16, 18 | `F/Foundation.tscn` |
+| 08, 12, 13, 14, 15 | `V/FoundationLanLifecycleTests.cs` |
+| 12, 13, 14, 24, 15 | `F/network/FoundationProtocol.cs`, `F/network/ProtocolFrame.cs`, `F/session/FoundationGuestReplica.cs`, `F/session/FoundationHostAdmission.cs` |
+| 12, 13, 24, 15, 18 | `F/session/FoundationConnectionLifetime.cs` |
+| 26, 06, 08, 12, 18 | `V/OutcomeCardTests.cs` |
+| 01, 06, 08, 11 | `T/gameplay-checks/rendered.cjs` |
+| 01, 06, 12, 15 | `T/lan-checks/scenarios.cjs` |
+| 01, 12, 15, 21 | `T/lan-checks/network.cjs` |
+| 01, 18, 20, 21 | `T/game-tests/basic.cjs` |
+| 05, 06, 07, 08 | `F/menu/RunMenuFacts.cs` |
+| 05, 06, 08, 16 | `F/menu/RunMenuModel.cs` |
+| 05, 06, 08, 18 | `F/menu/FoundationRunMenu.cs` |
+| 06, 15, 18, 21 | `F/automation/FoundationDrawObserver.cs` |
+| 12, 14, 15, 18 | `V/FoundationServiceSubstitutionProof.cs` |
+| 13, 14, 18, 19 | `F/hud/FoundationSpectatorPanel.cs`, `V/SurvivorsUiStateTests.cs` |
+| 25, 13, 14, 18 | `F/hud/FoundationSpectator.cs` |
+| 26, 25, 18, 22 | `D/text/en.json`, `D/text/expanded.json` |
+| 01, 08, 11 | `S/survivors-packaged.cjs` |
+| 01, 17, 21 | `S/survivors-rendered.cjs` |
+| 01, 20, 21 | `T/game-tests/catalog.test.cjs` |
+| 02, 25, 18 | `T/README.md` |
+| 02, 25, 22 | `D/packs/ui-camp.json`, `D/packs/ui-inventory.json`, `D/packs/ui-legacy-stash.json`, `D/schema/fields-foundation.json`, `D/schema/fields-items-combat.json`, `T/asset-pipeline/required-cases.json` |
+| 03, 10, 15 | `core/content/RunDocuments.cs` |
+| 03, 10, 25 | `core/content/RunDefinitions.cs` |
+| 03, 13, 14 | `core/session/RunResume.cs`, `core/session/SessionPersistence.cs` |
+| 03, 25, 14 | `V/SurvivorsSnapshotTests.cs` |
+| 05, 07, 08 | `F/saves/SaveService.cs`, `V/SaveServiceTests.cs` |
+| 05, 11, 12 | `F/setup/RunAdvert.cs` |
+| 05, 12, 18 | `F/automation/FoundationDiagnostics.cs` |
+| 06, 07, 17 | `F/campaign/surfaces/OutcomeCard.cs` |
+| 06, 08, 12 | `F/campaign/OutcomeState.cs` |
+| 10, 11, 15 | `F/RootResources.cs` |
+| 11, 15, 16 | `F/setup/StartScreen.cs` |
+| 12, 14, 15 | `V/FoundationLanAuthorityTests.cs`, `V/FoundationLanProtocolTests.cs` |
+| 12, 14, 18 | `V/CampaignSurfaceTests.cs` |
+| 12, 15, 18 | `F/automation/FoundationNativeRegression.cs`, `F/menu/MenuBrowserPane.cs` |
+| 15, 16, 21 | `T/lan-checks/terminal.cjs` |
+| 15, 17, 19 | `F/camp/tabs/CampSiteFlow.cs` |
+| 15, 18, 19 | `F/inventory/FoundationInventoryArt.cs` |
+| 25, 24, 18 | `F/session/FoundationView.cs` |
+| 26, 17, 18 | `V/CampaignHudTests.cs` |
+| 26, 18, 19 | `F/camp/FoundationCampCopy.cs`, `V/CampCopyTests.cs` |
+| 01, 08 | `F/automation/FoundationAutomation.cs` |
+| 01, 11 | `S/persistence-session.cjs` |
+| 01, 14 | `V/CampaignFixtureTests.cs` |
+| 01, 17 | `S/camp-headless.cjs`, `S/survivors-headless.cjs` |
+| 02, 25 | `D/config/presentation.json`, `D/schema/fields-session.json`, `D/schema/fields-world.json`, `T/asset-pipeline/campaign-limits.json`, `T/asset-pipeline/cases/data-camp.cjs`, `T/asset-pipeline/cases/data-campaign.cjs`, `T/asset-pipeline/cases/data-foundation.cjs` |
+| 03, 09 | `core/snapshot/SnapshotInventoryRecords.cs` |
+| 03, 10 | `V/CampDefinitionsTests.cs`, `core/content/HostRange.cs`, `core/content/HostSettings.cs`, `core/content/SessionSettings.cs` |
+| 03, 11 | `core/content/RunSettings.cs` |
+| 03, 13 | `core/session/SessionLinks.cs` |
+| 03, 14 | `V/CampaignDefinitionsTests.cs`, `core/session/FoundationSession.cs`, `core/session/ResumeEdits.cs`, `core/snapshot/RunSnapshotCodec.cs` |
+| 03, 18 | `core/session/SessionOpening.cs` |
+| 04, 09 | `V/CampaignCostTests.cs`, `core/saves/SaveContainer.cs`, `core/saves/SaveConversions.cs`, `core/saves/SaveHeaderText.cs` |
+| 05, 06 | `F/menu/RunMenuMainPane.cs` |
+| 05, 08 | `F/menu/RunMenuAction.cs`, `F/menu/RunMenuEntry.cs`, `F/session/FoundationRuntimeState.cs`, `T/gameplay-checks/run-menu.cjs` |
+| 05, 15 | `F/setup/RunStage.cs` |
+| 05, 18 | `F/menu/RunMenuControlsPane.cs` |
+| 05, 25 | `V/KingdomZombies.Verification.Tests.csproj` |
+| 06, 08 | `F/campaign/OutcomeChoice.cs`, `F/campaign/surfaces/DefeatScreen.cs`, `F/menu/RunMenuPage.cs` |
+| 06, 11 | `F/setup/LoadModel.cs`, `F/setup/LoadScreen.cs`, `S/persistence/battle.cjs`, `S/persistence/list.cjs`, `V/LoadModelTests.cs` |
+| 06, 16 | `T/gameplay-checks/menu-navigation.cjs` |
+| 06, 17 | `S/campaign-headless.cjs`, `S/campaign-window.cjs` |
+| 07, 11 | `S/persistence/saves.cjs` |
+| 07, 17 | `F/RootCampaign.cs` |
+| 07, 24 | `F/notices/NoticeLedger.cs`, `V/NoticeLedgerTests.cs` |
+| 08, 11 | `S/persistence/exit.cjs` |
+| 08, 17 | `F/campaign/CampaignWorkspace.cs` |
+| 10, 25 | `V/ConfigurationMutation.cs` |
+| 11, 17 | `S/campaign-solo.cjs` |
+| 12, 13 | `F/network/FoundationEnvelope.cs`, `F/session/FoundationRunPublisher.cs` |
+| 12, 14 | `V/CampDefeatTests.cs`, `V/CampWireTests.cs`, `V/FoundationLanAdmissionTests.cs`, `V/HostileRowsTests.cs`, `V/SurvivorsPublicationTests.cs` |
+| 12, 18 | `F/FoundationCopy.cs`, `F/menu/FoundationBrowser.cs`, `F/network/LanDiscoveryService.cs`, `F/session/FoundationServices.cs`, `V/FoundationLanServicesTests.cs` |
+| 13, 14 | `F/notices/EntryText.cs`, `V/SessionReturnTests.cs`, `core/population/RunPopulation.cs`, `core/session/EntryKind.cs`, `core/session/SessionRoster.cs` |
+| 13, 24 | `F/session/JoinedState.cs`, `S/persistence/return.cjs` |
+| 14, 24 | `S/persistence/join.cjs` |
+| 16, 18 | `F/menu/LocalProfileService.cs`, `F/menu/MenuProfilePane.cs`, `V/SoundSettingsTests.cs` |
+| 17, 18 | `V/CampSitePanelTests.cs` |
+| 17, 19 | `F/inventory/FoundationInventoryWorkspace.cs`, `F/inventory/InventoryPaneExternal.cs`, `S/survivors-solo.cjs` |
+| 18, 19 | `F/hud/FoundationHudState.cs`, `F/hud/HudPaneActions.cs`, `F/hud/HudPaneCover.cs`, `F/hud/HudPaneVitals.cs`, `P9/09-18-words.json`, `T/player-text/allow.json`, `T/player-text/scan.test.cjs`, `src/godot-game/game/inspection/camp/CampSiteStage.cs` |
+| 22, 23 | `P9/09-REVIEW.md` |
+| 24, 18 | `F/hud/FoundationHud.cs` |
+| 25, 14 | `V/CampReservesTests.cs`, `V/SurvivorsInventoryTests.cs`, `V/SurvivorsStashTests.cs`, `V/SurvivorsSuccessionTests.cs` |
+| 25, 16 | `F/controls/ControlBindingFile.cs` |
+| 25, 22 | `D/animation/bow.json`, `D/animation/locomotion-melee.json` |
 
 The `Compile Remove` patterns of 05, all under `../../game/foundation/`: `setup/RunFlow.cs`, `setup/*Screen.cs`, `setup/*Pane.cs`, `notices/*Panel.cs`, `menu/RunMenu*Pane.cs`, `hud/SpectatorWaitingCard.cs`. `campaign/surfaces/**`, `menu/Menu*Pane.cs` and `Root*.cs` are covered already. A pattern without a file does no harm. **A new file that uses the engine must have a name that fits one of these patterns.** Every other new client file is engine free and is compiled into the tests.
 
