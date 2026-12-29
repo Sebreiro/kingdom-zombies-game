@@ -78,6 +78,9 @@ internal sealed class RallyPanel : IDisposable
     /// <summary>How much of the steel covers the world.</summary>
     private const float Opacity = 0.88f;
 
+    /// <summary>How far the box of the roster reaches beyond its rows.</summary>
+    private const float RosterMargin = 4;
+
     /// <summary>The place of short notices, shared with the camp window and the inventory.</summary>
     private static readonly InventoryModelRect _slot = new(x: 24, y: 76, width: 580, height: 36);
 
@@ -122,11 +125,12 @@ internal sealed class RallyPanel : IDisposable
     {
         _context.Gateway.RequireThread();
         InventoryModelRect place = ViewPlaces.High(frame: _frame, view: view);
-        bool besideRoster = _context.Root.GetNode<Control>(path: "Roster").Position.X >= place.X + place.Width;
+        bool besideRoster = _context.Root.GetNode<Control>(path: "Roster").Position.X - RosterMargin
+                >= place.X + place.Width;
         double? notice = SlotNotices().Select(selector: label => (double?)label.GetRect().End.Y).Max();
         _surface?.Position = new Vector2(x: place.X, y: place.Y + RallyLayout.Drop(hint: Bottom(name: "Hint"),
                 transfer: Bottom(name: "ControlTransferred"), notice: notice,
-                roster: besideRoster ? null : Bottom(name: "Roster")));
+                roster: besideRoster ? null : Bottom(name: "Roster") + RosterMargin));
     }
 
     /// <summary>
