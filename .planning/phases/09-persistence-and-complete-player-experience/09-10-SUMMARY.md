@@ -94,7 +94,7 @@ coverage:
         status: pass
     human_judgment: false
 metrics:
-  duration: 85 min
+  duration: 78 min
   completed: 2026-12-29
 actuals:
   tokens: 75500
