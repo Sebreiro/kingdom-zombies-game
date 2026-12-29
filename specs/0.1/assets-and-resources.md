@@ -369,6 +369,8 @@ The game draws the three buildings in front of the plants and behind people, ani
 | EN-10 | Explored-map representation | Generate from EN-01; reuse K25 symbols | Shared reveal mask, known portal/defense states, current player and teammates, moving camp borders; undiscovered portals remain hidden |
 | EN-11 | Environmental prop kit | Reuse small K01/K02/K06 details | Stones, grass, bushes, roots, logs/stumps, firepit details sufficient to finish the one map; variation from a small coherent kit |
 
+**Amended 2026-12-28 (quick 261228-g7t, [specification 17.13](initial-spec.md#1713-ground-of-several-kinds-and-a-lower-ground-line-2026-12-28-quick-261228-g7t)):** EN-02 is seven kinds of ground. The [ground art generator](../../src/godot-game/tools/ground-art/docs/README.md) draws them, with the earth below the surface and the borders between two kinds, into [ground.svg](../../src/godot-game/game/assets/world/ground.svg), and names in `content/world/ground.json` which kind lies where. No donor picture of K02 is in it. It adds no entry to the register of 180 requirements.
+
 Map edge art and portal barriers need separate authored collision/navigation data. Wood, stones, and leaves used decoratively do not become harvestable material items. Rivers, reflections, rain, seasonal variants, towns, cars, and extra apocalypse landmarks are optional art exploration and are not minimum completion requirements.
 
 ## 8. Effects, projectiles, and material resources
@@ -475,6 +477,8 @@ Each row is a required event category; categories may share suitable recordings.
 | AU-28 | Local fire and environmental wind | `R:4441` `env_homefire`, M; `S2:152` `amblayer_forest_123_wind01_loop_q0003`, C | Reuse positional fire and restrained wind; optional layer, not a weather mechanic |
 | AU-29 | Cosmetic bloater splash | AU-08 wet ingredients, C | Adapt or generate wet burst/death layer; no lingering hazard loop after the stain remains |
 | AU-30 | Gathering, loot pickup/carry delivery, cloth/bag handling | AU-18 small handling/confirmation; no complete vegetation/bag bank verified | Reuse trimmed suitable handling sounds, generate missing rustle/contact detail; actual item transfer remains the source of the event |
+
+**Amended 2026-12-28 (quick 261228-g7t, [specification 17.13](initial-spec.md#1713-ground-of-several-kinds-and-a-lower-ground-line-2026-12-28-quick-261228-g7t)):** the steps of AU-01 have their own sound on each kind of ground: trodden earth, grass, leaves, gravel, mud and ash, beside wood, stone and metal. The [character audio generator](../../src/godot-game/tools/character-audio/docs/README.md) computes all of them.
 
 For every chosen recording, export the complete audio payload to a supported production format and record duration, channel count, rate, trim, loop points, gain, and source locator. Audition for unwanted music, creature identity, spoken words, clipping, silence, and loop seams. Keep stereo ambience; choose appropriate positional playback for effects. Recording reuse does not require preserving the original game's mixer.
 

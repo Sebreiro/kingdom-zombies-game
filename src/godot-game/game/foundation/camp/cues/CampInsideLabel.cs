@@ -87,7 +87,7 @@ internal sealed record CampInsideLabel
     /// </summary>
     private static Rect Above(double middle, double height)
     {
-        int top = GroundScreenY - (int)Math.Round(value: Math.Max(val1: height, val2: ActorTopPixels),
+        int top = WorldCamera.GroundScreenPixels - (int)Math.Round(value: Math.Max(val1: height, val2: ActorTopPixels),
                 mode: MidpointRounding.AwayFromZero);
         return new Rect(x: (int)Math.Round(value: middle - (Width / 2.0), mode: MidpointRounding.AwayFromZero),
                 y: top - GapPixels - Height, width: Width, height: Height);

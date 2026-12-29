@@ -385,7 +385,7 @@ function hear(state, peer, before, source, cues, label) {
 }
 
 async function shot(state, peer) {
-  for (const pressed of [true, false]) await inject(state, peer, {action: 'click-world', x: 760, y: 370, pressed});
+  for (const pressed of [true, false]) await inject(state, peer, {action: 'click-world', x: 760, y: 454, pressed});
 }
 
 async function world(state) {
@@ -588,7 +588,7 @@ async function combat(state) {
 }
 
 // The pointer rests far to the left at the release height of 1.6 u, so each arrow leaves level over free ground.
-const level = {x: 0, y: 476};
+const level = {x: 0, y: 560};
 const button = (state, peer, pressed) => inject(state, peer, {action: 'click-world', ...level, pressed});
 const drawing = row => Number.isFinite(actor(row)?.DrawAt);
 

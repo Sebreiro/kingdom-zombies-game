@@ -13,8 +13,8 @@ const assemblyPath = 'src/godot-game/tests/verification/bin/Debug/net10.0/Kingdo
 // About 3,800 tests one after another take 3 to 4 minutes, longer on a busy PC and on the Windows runner of GitHub.
 const testOptions = ['--no-ansi', '--progress', 'off', '--parallel', 'none', '--timeout', '360s'];
 // The node tests that basic.repository runs in every pull request: the catalog and runner tests, the proofs of the
-// verification runner's discovery guards, the Godot locator tests, which need no Godot, the tests of the four
-// generators, which compare the committed character rigs, sounds, interface sheet and building sheet with a new
+// verification runner's discovery guards, the Godot locator tests, which need no Godot, the tests of the five
+// generators, which compare the committed character rigs, sounds, interface, building and ground sheets with a new
 // generation, the tests of what the network, survivors, camp, campaign and save drivers decide without a game, the
 // tests of the one start step of all drivers and of the private folders of every launcher, and the proofs that each of
 // the eight prohibitions of the campaign and of the two of the saves finds a broken subject.
@@ -27,6 +27,7 @@ const repositoryControls = [
   tools + '/character-audio/generate.test.cjs',
   tools + '/interface-art/generate.test.cjs',
   tools + '/building-art/generate.test.cjs',
+  tools + '/ground-art/generate.test.cjs',
   tools + '/lan-checks/navigation.test.cjs',
   tools + '/lan-checks/timing.test.cjs',
   tools + '/lan-checks/run-start.test.cjs',

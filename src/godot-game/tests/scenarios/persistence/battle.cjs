@@ -127,7 +127,7 @@ async function commands(state, peer) {
   await camp.move(state, peer, key.right, row => place(row) > StashWay, 'the way to the stash after the load');
   const before = session.newest(peer);
   for (const pressed of [true, false]) {
-    await native.inject(state, peer, {action: 'click-world', x: 760, y: 370, pressed});
+    await native.inject(state, peer, {action: 'click-world', x: 760, y: 454, pressed});
   }
   const blow = await native.receipt(state, peer, 'attack', before, 'a blow after the load');
   assert.equal(blow.runAction.status, 'Accepted', 'a blow after the load');

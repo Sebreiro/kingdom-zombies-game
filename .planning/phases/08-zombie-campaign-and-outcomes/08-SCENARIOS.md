@@ -425,7 +425,7 @@ A picture is taken only when the older rules of a settled view hold and no campa
 | `campaign-portal-intact`, `-damaged`, `-badly`, `-last`, `-ruin` | The look of the portal at its health |
 | `campaign-portal-clip` (about 37) | The fall of the portal without a jump between two pictures |
 | `campaign-portal-beyond` | The player behind the ruin |
-| `campaign-rally-no-target`, `-not-ready`, `-no-money`, `-ready`, `-out`, `-recall`, `-returning` | The prompt at the bottom. In the first one also the food and the cue of the work on the ground |
+| `campaign-rally-no-target`, `-not-ready`, `-no-money`, `-ready`, `-out`, `-recall`, `-returning` | The prompt at the top of the playfield, from y 140, below the hint. In the first one also the food and the cue of the work on the ground |
 | `campaign-rally-camp` | The camp window that E opened at the main building |
 | `campaign-rally-portal-intact`, `-flash` | The first left portal before a hit and at most 110 ms after it. The rocks are brighter in the second one |
 | `campaign-rally-portal-beam`, `-beam-late`, `-ruin` | The beam to the right of the left portal, 1.3 s and 2.9 s after the destruction, and the ruin without it |

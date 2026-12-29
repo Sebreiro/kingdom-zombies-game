@@ -34,10 +34,10 @@ function read(file){const name=inside(ROOT,file),stat=fs.statSync(name);check(st
 function source(){let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(content.bytes(ROOT,SPEC));}catch(error){need(false,'SOURCE_READ',error.message);}
  need(text.length>0&&text.length<=1048576&&!text.includes('\r'),'SOURCE_READ',SPEC);return text;}
 function section(text,id){const start=text.indexOf('### '+id+' ');need(start>=0,'SOURCE_SECTION',id);return text.slice(start).split(/\n(?=###? )/)[0];}
-// Specification sections 17.7 and 17.13 replaced sentences of older sections. A field whose rule changed there takes its
+// Specification sections 17.7 and 17.14 replaced sentences of older sections. A field whose rule changed there takes its
 // source from the paragraph that holds now; every other field takes the first text of its own section that was not
 // replaced. A rule names its section as a fourth member; without it the section is 17.7.
-const CURRENT_SECTION='17.7',SAVE_SECTION='17.13',CURRENT_SECTIONS=[CURRENT_SECTION,SAVE_SECTION];
+const CURRENT_SECTION='17.7',SAVE_SECTION='17.14',CURRENT_SECTIONS=[CURRENT_SECTION,SAVE_SECTION];
 const CURRENT_RULES=[
  ['zombie-progression',/^\/regular(\/source)?$/,'Wave sources (D-01).'],
  ['zombie-progression',/^\/queues(\/corpseCap)?$/,'No limit on living zombies (D-02).'],

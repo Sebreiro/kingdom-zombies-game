@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
@@ -66,7 +67,8 @@ internal sealed class InventoryPaneTarget
 
         _targetMarker.Position = new Vector2(x: (float)((point.x
                 - data.GetProperty(propertyName: "OriginX").GetDouble()) * 16 / 1000),
-                y: 540 - (float)((point.y - data.GetProperty(propertyName: "Ground").GetDouble()) * 16 / 1000));
+                y: WorldCamera.GroundWorldPixels - (float)((point.y
+                        - data.GetProperty(propertyName: "Ground").GetDouble()) * 16 / 1000));
     }
 
     internal void InspectExternal()

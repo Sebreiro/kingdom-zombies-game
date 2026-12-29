@@ -85,15 +85,15 @@ public sealed class CampBuildingCueTests
     /// and never lower than the name of a player in front of it.
     /// </summary>
     [Theory]
-    [InlineData("main", "Main", 1, 352)]
-    [InlineData("main", "Main", 2, 349)]
-    [InlineData("main", "Main", 3, 349)]
-    [InlineData(Barracks, "Barracks", 1, 352)]
-    [InlineData(Barracks, "Barracks", 2, 352)]
-    [InlineData(Barracks, "Barracks", 3, 352)]
-    [InlineData(Sawmill, "Sawmill", 1, 352)]
-    [InlineData(Sawmill, "Sawmill", 2, 352)]
-    [InlineData(Sawmill, "Sawmill", 3, 352)]
+    [InlineData("main", "Main", 1, 436)]
+    [InlineData("main", "Main", 2, 433)]
+    [InlineData("main", "Main", 3, 433)]
+    [InlineData(Barracks, "Barracks", 1, 436)]
+    [InlineData(Barracks, "Barracks", 2, 436)]
+    [InlineData(Barracks, "Barracks", 3, 436)]
+    [InlineData(Sawmill, "Sawmill", 1, 436)]
+    [InlineData(Sawmill, "Sawmill", 2, 436)]
+    [InlineData(Sawmill, "Sawmill", 3, 436)]
     public void Label_StandsOverItsBuilding(string id, string kind, int tier, int top)
     {
         CampInsideLabel label = Labels(world: World(sites: [(id, kind, -6700, tier, 12)])).ShouldHaveSingleItem();
@@ -126,15 +126,15 @@ public sealed class CampBuildingCueTests
     public void Label_PlaceIsTaken_MovesUp()
     {
         JsonElement world = World(sites: [(Barracks, "Barracks", -6700, 1, 2)]);
-        Labels(world: world, taken: [new Rect(x: 300, y: 360, width: 100, height: 20)]).ShouldHaveSingleItem()
-                .Frame.Y.ShouldBe(expected: 328);
-        Labels(world: world, taken: [new Rect(x: 460, y: 360, width: 100, height: 20)]).ShouldHaveSingleItem()
-                .Frame.Y.ShouldBe(expected: 352);
-        Labels(world: world, taken: [new Rect(x: 300, y: 140, width: 100, height: 240)]).ShouldHaveSingleItem()
+        Labels(world: world, taken: [new Rect(x: 300, y: 444, width: 100, height: 20)]).ShouldHaveSingleItem()
+                .Frame.Y.ShouldBe(expected: 412);
+        Labels(world: world, taken: [new Rect(x: 460, y: 444, width: 100, height: 20)]).ShouldHaveSingleItem()
+                .Frame.Y.ShouldBe(expected: 436);
+        Labels(world: world, taken: [new Rect(x: 300, y: 140, width: 100, height: 324)]).ShouldHaveSingleItem()
                 .Frame.Y.ShouldBe(expected: 136);
         ImmutableArray<CampInsideLabel> two = Labels(world: World(sites:
                 [(Barracks, "Barracks", -3000, 1, 2), ("main", "Main", 0, 1, 4)]));
-        two.Select(selector: label => label.Frame.Y).ShouldBe(expected: [352, 320]);
+        two.Select(selector: label => label.Frame.Y).ShouldBe(expected: [436, 404]);
         two[0].Frame.Intersects(other: two[1].Frame).ShouldBeFalse();
     }
 

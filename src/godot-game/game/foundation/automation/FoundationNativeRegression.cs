@@ -88,8 +88,8 @@ internal static class FoundationNativeRegression
                     message: "OPAQUE_ACTOR_PROJECTION_COLLISION");
             foreach (string id in sample.Ids)
             {
-                Require(value: world.GetNode<Node2D>(path: FoundationActorNode.Name(actorId: id)).Position.Y == 540,
-                        message: "OPAQUE_ACTOR_PROJECTION");
+                Require(value: world.GetNode<Node2D>(path: FoundationActorNode.Name(actorId: id)).Position.Y
+                        == WorldCamera.GroundWorldPixels, message: "OPAQUE_ACTOR_PROJECTION");
             }
         }
 

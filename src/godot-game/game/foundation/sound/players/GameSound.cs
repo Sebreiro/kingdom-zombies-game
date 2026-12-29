@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Camp.Cues;
+using KingdomZombies.Foundation.Ground;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
 using KingdomZombies.Foundation.Sound.Characters;
@@ -34,7 +35,10 @@ internal sealed class GameSound : IDisposable
         (long saw, long workshop) times = CampBuildingReader.Presentation(buildings: SoundBank.Read(gateway: gateway,
                 path: BuildingsPath, maximum: SoundCatalogReader.MaximumDocumentBytes));
         return new GameSound(gateway: gateway, bank: SoundBank.Load(gateway: gateway), times: times,
-                seed: Time.GetTicksUsec());
+                seed: Time.GetTicksUsec())
+        {
+            _ground = GroundLoader.Load(gateway: gateway),
+        };
     }
 
     /// <summary>Hears one drawn frame of a run; <paramref name="camera"/> is the middle of the view in subunits.
@@ -46,7 +50,7 @@ internal sealed class GameSound : IDisposable
         _gateway.RequireThread();
         if (!ReferenceEquals(objA: frame, objB: _scene?.Frame))
         {
-            _terrain = world is { } known ? SoundTerrain.Read(world: known) : SoundTerrain.Soil;
+            _terrain = world is { } known ? SoundTerrain.Read(world: known, ground: _ground) : SoundTerrain.Soil;
         }
 
         _scene = new SoundScene
@@ -150,6 +154,9 @@ internal sealed class GameSound : IDisposable
 
     /// <summary>The time of one stroke of the saw and the time between two sounds of a workshop.</summary>
     private readonly (long saw, long workshop) _times;
+
+    /// <summary>The kinds of ground of the map, for the step of a foot.</summary>
+    private GroundMap? _ground;
     private readonly CharacterSounds _sounds;
     private readonly SoundVoicePool _voices;
     private readonly SoundLoopPlayer _music;

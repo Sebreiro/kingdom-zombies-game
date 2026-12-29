@@ -643,7 +643,8 @@ test('CampCatalog_Impact_SelectsOnlyCampRows', () => {
     'src/godot-game/game/content/packs/text-data.json', 'src/godot-game/tests/scenarios/',
     'src/godot-game/tools/lan-checks/', campProcedure, 'src/godot-game/tools/building-art/',
     'src/godot-game/game/assets/buildings/camp-buildings.svg',
-    'src/godot-game/game/content/packs/camp-buildings.json']);
+    'src/godot-game/game/content/packs/camp-buildings.json', 'src/godot-game/tools/ground-art/',
+    'src/godot-game/game/assets/world/ground.svg', 'src/godot-game/game/content/world/ground.json']);
 });
 
 // Every run screen draws the generated rust and blood sheet, so the sheet and its generator reach the inventory, the
@@ -683,6 +684,18 @@ test('BuildingArt_Change_SelectsTheCampCases', () => {
     'tools/building-art/generate.cjs']) {
     const chosen = ids(select(catalog, {mode: 'phase-end', value: 8, changes: ['src/godot-game/' + file]}).selected);
     assert(chosen.includes('camp.solo.window'), file + ' camp.solo.window');
+  }
+});
+
+// Every run screen shows the generated ground, so its sheet, its document and its generator reach the pictures of the
+// world, the camp and the campaign.
+test('GroundArt_Change_SelectsTheWorldPictures', () => {
+  const catalog = loadCatalog(root);
+  for (const file of ['game/assets/world/ground.svg', 'game/content/world/ground.json', 'tools/ground-art/generate.cjs']) {
+    const chosen = ids(select(catalog, {mode: 'phase-end', value: 8, changes: ['src/godot-game/' + file]}).selected);
+    for (const id of ['camp.solo.window', 'campaign.solo.portal', 'gameplay-checks.rendered.world']) {
+      assert(chosen.includes(id), file + ' ' + id);
+    }
   }
 });
 
@@ -984,7 +997,8 @@ test('CampaignCatalog_Impact_SelectsCampaignRows', () => {
     'src/godot-game/tools/lan-checks/network.cjs', 'src/godot-game/game/assets/ui/camp/last-camp.svg',
     'src/godot-game/tools/interface-art/generate.cjs', 'src/godot-game/tools/building-art/generate.cjs',
     'src/godot-game/game/assets/buildings/camp-buildings.svg',
-    'src/godot-game/game/content/packs/camp-buildings.json']) {
+    'src/godot-game/game/content/packs/camp-buildings.json', 'src/godot-game/tools/ground-art/generate.cjs',
+    'src/godot-game/game/assets/world/ground.svg', 'src/godot-game/game/content/world/ground.json']) {
     const chosen = select(catalog, {mode: 'phase-end', value: 9, changes: [file]}).selected
       .filter(row => row.tags.includes('campaign'));
     assert.deepEqual(ids(chosen), stored, file);

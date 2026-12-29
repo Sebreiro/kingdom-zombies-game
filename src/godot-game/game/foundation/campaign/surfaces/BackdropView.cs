@@ -129,6 +129,9 @@ internal sealed class BackdropView : IDisposable
     private const float MiddleOak = 150;
     private const float NearOak = 280;
 
+    /// <summary>The empty authored rows below the foot of both trunks in their pictures.</summary>
+    private const float BelowTrunk = 2;
+
     /// <summary>The near forest is a dark shape, so nobody takes it for the trees of the camp.</summary>
     private static readonly Color _nearColour = new(r: 0.30f, g: 0.36f, b: 0.34f);
 
@@ -228,7 +231,7 @@ internal sealed class BackdropView : IDisposable
         _context.Gateway.RequireThread();
         Piece trunk = Named(nodes: nodes, id: "middle_trunk_" + number);
         Piece leaves = Named(nodes: nodes, id: "middle_leaves_" + number);
-        float foot = trunk.Y + Height(piece: trunk);
+        float foot = trunk.Y + Height(piece: trunk) - BelowTrunk;
         return [trunk with { X = 0, Y = trunk.Y - foot },
             leaves with { X = leaves.X - trunk.X, Y = leaves.Y - foot }];
     }

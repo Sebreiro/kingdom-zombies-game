@@ -20,9 +20,9 @@
       "text": "### 11.2 Applying changed host settings\n\nCurrent host configuration applies on new-run start and on loading existing saves. It does not live-reload during a running session. Guests use the host's effective settings.\n\n**Proposed supporting rules:**\n\n- Recalculate character/item behavior from current definitions; clamp current health, stamina, and durability if a new maximum is lower. Raising a maximum does not automatically heal or repair.\n- Preserve inventory ownership and legacy placement under section 5.6.\n- Keep the saved phase and fractional phase progress when day/night durations change. Loading is not itself a dawn event.\n- Recalculate the escalation stage from the saved day and current interval/stage table. Future generated waves use the new progression.\n- Preserve already accepted payments, already generated items, paid work completed, and pending wave commitments. Do not charge again, refund price differences automatically, or reroll an existing event.\n- Current worker speeds and future purchase prices apply normally. Already purchased construction/clearing retains its remaining work quantity; an already-paid repair retains its full-health target without another fee, including after a maximum-health setting changes.\n- If a new population cap is below the saved population, keep existing characters and block further purchases/spawns as appropriate until below the cap.\n- Unknown required definitions or corrupt data produce actionable errors and keep the original save intact.\n- Compatibility checks distinguish valid balance changes from missing required content. Joining with incompatible gameplay/content must fail clearly before granting control.\n"
     },
     {
-      "id": "17.13",
-      "sha256": "e999b6922d8137d15277e7d2a1deba753b00367ab79376d5e9e461c696eab1c3",
-      "text": "### 17.13 Saves, run settings and frozen configuration (2026-12-29, phase 9)\n\nRequested by the creator, who made these decisions on 2026-12-28. The [phase specification](../../.planning/phases/09-persistence-and-complete-player-experience/09-SPEC.md) has them in full. This amendment brings the older text above to them. The tables of sections 12.2 and 13.1 and the scenarios A-42, A-43 and A-46 have the current text.\n\n- **A run keeps its configuration.** A run is played to its end with the configuration it was started with. Every save holds this configuration, and a loaded run uses it. Changed files and changed settings count for new runs only. This replaces \"Current host configuration applies on new-run start and on loading existing saves\" in section 11.2. The rules below that sentence apply only when a save of an older format is converted. Guests use the rules of the host's run.\n- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed.\n- **Autosaves and the exit save.** The game writes one autosave at each dawn, and each run keeps its latest three (D-05). A normal exit writes the exit save. Each run has one exit save, the next exit of the same run replaces it, and it does not count among the three. The session file sets the number of kept autosaves and can turn the save at dawn off. The exit save has no switch. This replaces \"Autosave at dawn and on normal session exit\" in section 11.1.\n- **No save of a defeat.** A defeat writes no save, and leaving the defeat screen writes none (D-08). Earlier saves stay. A victory is saved as before. This replaces \"A defeated or victorious exit may save that terminal/continued state\" in section 11.1.\n- **Older saves and old layouts.** Every save of an older format of the same major release loads (D-06). The game converts a copy and leaves the file as it was. A layout that does not fit any more comes only from such a save; sections 5.6 and 11.1 apply to it.\n- **Session file.** The session file holds the participant limit (1 to 4), the time until a connection counts as lost (3 to 60 seconds), the time to join (5 to 120 seconds) and the number of kept autosaves (1 to 100). The limit and the autosaves belong to the run. The two times belong to the computer that waits.\n- **What a configuration file holds.** A configuration file holds only values that the game reads. A sentence about a rule, or a field that can hold only one value, is no setting. It stands here and in the field documentation (U-06). This adds to section 12.2.\n- **No display settings.** The game has no setting for window mode, resolution or interface scale. It stays readable at 1280×720 and 1920×1080. This replaces the first three of the \"Proposed presentation settings\" in section 13.2 and closes the open point of section 17.6.\n- **Settings of a profile.** Sound volumes and buttons belong to the profile of the player (U-14). A save or a host changes none of them. A profile without own settings first gets a copy of those the computer had.\n- **Hosting without a lobby.** The run settings screen takes the place of the lobby (Rec-5). A hosted session is visible on the LAN from Start on, and others join while the world runs.\n- **Three warnings.** Damage, approaching night and a lost connection are visible with a panel open and without sound. Retaliation has no warning, as section 17.7 says (U-03).\n- **Unchanged.** Unlimited manual saves, the failure rules of section 11.1, section 13.4, the stage table and all prices.\n"
+      "id": "17.14",
+      "sha256": "7111a3cf3d8a16a622764661e404dccf57c804807670f68eca175dcdbf05e6d2",
+      "text": "### 17.14 Saves, run settings and frozen configuration (2026-12-29, phase 9)\n\nRequested by the creator, who made these decisions on 2026-12-28. The [phase specification](../../.planning/phases/09-persistence-and-complete-player-experience/09-SPEC.md) has them in full. This amendment brings the older text above to them. The tables of sections 12.2 and 13.1 and the scenarios A-42, A-43 and A-46 have the current text.\n\n- **A run keeps its configuration.** A run is played to its end with the configuration it was started with. Every save holds this configuration, and a loaded run uses it. Changed files and changed settings count for new runs only. This replaces \"Current host configuration applies on new-run start and on loading existing saves\" in section 11.2. The rules below that sentence apply only when a save of an older format is converted. Guests use the rules of the host's run.\n- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed.\n- **Autosaves and the exit save.** The game writes one autosave at each dawn, and each run keeps its latest three (D-05). A normal exit writes the exit save. Each run has one exit save, the next exit of the same run replaces it, and it does not count among the three. The session file sets the number of kept autosaves and can turn the save at dawn off. The exit save has no switch. This replaces \"Autosave at dawn and on normal session exit\" in section 11.1.\n- **No save of a defeat.** A defeat writes no save, and leaving the defeat screen writes none (D-08). Earlier saves stay. A victory is saved as before. This replaces \"A defeated or victorious exit may save that terminal/continued state\" in section 11.1.\n- **Older saves and old layouts.** Every save of an older format of the same major release loads (D-06). The game converts a copy and leaves the file as it was. A layout that does not fit any more comes only from such a save; sections 5.6 and 11.1 apply to it.\n- **Session file.** The session file holds the participant limit (1 to 4), the time until a connection counts as lost (3 to 60 seconds), the time to join (5 to 120 seconds) and the number of kept autosaves (1 to 100). The limit and the autosaves belong to the run. The two times belong to the computer that waits.\n- **What a configuration file holds.** A configuration file holds only values that the game reads. A sentence about a rule, or a field that can hold only one value, is no setting. It stands here and in the field documentation (U-06). This adds to section 12.2.\n- **No display settings.** The game has no setting for window mode, resolution or interface scale. It stays readable at 1280×720 and 1920×1080. This replaces the first three of the \"Proposed presentation settings\" in section 13.2 and closes the open point of section 17.6.\n- **Settings of a profile.** Sound volumes and buttons belong to the profile of the player (U-14). A save or a host changes none of them. A profile without own settings first gets a copy of those the computer had.\n- **Hosting without a lobby.** The run settings screen takes the place of the lobby (Rec-5). A hosted session is visible on the LAN from Start on, and others join while the world runs.\n- **Three warnings.** Damage, approaching night and a lost connection are visible with a panel open and without sound. Retaliation has no warning, as section 17.7 says (U-03).\n- **Unchanged.** Unlimited manual saves, the failure rules of section 11.1, section 13.4, the stage table and all prices.\n"
     }
   ],
   "files": [
@@ -153,12 +153,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/session"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Session file.** The session file holds the participant limit (1 to 4), the time until a connection counts as lost (3 to 60 seconds), the time to join (5 to 120 seconds) and the number of kept autosaves (1 to 100). The limit and the autosaves belong to the run. The two times belong to the computer that waits."
           },
           "referenceKind": "none"
@@ -177,12 +177,12 @@
             "follows": "Change /playerLimit of content/config/run.json too: both tables hold the same value."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/session"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Session file.** The session file holds the participant limit (1 to 4), the time until a connection counts as lost (3 to 60 seconds), the time to join (5 to 120 seconds) and the number of kept autosaves (1 to 100). The limit and the autosaves belong to the run. The two times belong to the computer that waits."
           },
           "referenceKind": "none"
@@ -200,12 +200,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/session"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Session file.** The session file holds the participant limit (1 to 4), the time until a connection counts as lost (3 to 60 seconds), the time to join (5 to 120 seconds) and the number of kept autosaves (1 to 100). The limit and the autosaves belong to the run. The two times belong to the computer that waits."
           },
           "referenceKind": "none"
@@ -223,12 +223,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/session"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Session file.** The session file holds the participant limit (1 to 4), the time until a connection counts as lost (3 to 60 seconds), the time to join (5 to 120 seconds) and the number of kept autosaves (1 to 100). The limit and the autosaves belong to the run. The two times belong to the computer that waits."
           },
           "referenceKind": "none"
@@ -247,12 +247,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/saves"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Autosaves and the exit save.** The game writes one autosave at each dawn, and each run keeps its latest three (D-05). A normal exit writes the exit save. Each run has one exit save, the next exit of the same run replaces it, and it does not count among the three. The session file sets the number of kept autosaves and can turn the save at dawn off. The exit save has no switch. This replaces \"Autosave at dawn and on normal session exit\" in section 11.1."
           },
           "referenceKind": "none"
@@ -270,12 +270,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/saves"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Autosaves and the exit save.** The game writes one autosave at each dawn, and each run keeps its latest three (D-05). A normal exit writes the exit save. Each run has one exit save, the next exit of the same run replaces it, and it does not count among the three. The session file sets the number of kept autosaves and can turn the save at dawn off. The exit save has no switch. This replaces \"Autosave at dawn and on normal session exit\" in section 11.1."
           },
           "referenceKind": "none"
@@ -294,12 +294,12 @@
             "maxItems": 1
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/saves"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Autosaves and the exit save.** The game writes one autosave at each dawn, and each run keeps its latest three (D-05). A normal exit writes the exit save. Each run has one exit save, the next exit of the same run replaces it, and it does not count among the three. The session file sets the number of kept autosaves and can turn the save at dawn off. The exit save has no switch. This replaces \"Autosave at dawn and on normal session exit\" in section 11.1."
           },
           "referenceKind": "none"
@@ -317,12 +317,12 @@
             ]
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/saves"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Autosaves and the exit save.** The game writes one autosave at each dawn, and each run keeps its latest three (D-05). A normal exit writes the exit save. Each run has one exit save, the next exit of the same run replaces it, and it does not count among the three. The session file sets the number of kept autosaves and can turn the save at dawn off. The exit save has no switch. This replaces \"Autosave at dawn and on normal session exit\" in section 11.1."
           },
           "referenceKind": "none"
@@ -367,12 +367,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -390,12 +390,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -414,12 +414,12 @@
             "follows": "It is at most /hostSettings/startNight/maximum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -438,12 +438,12 @@
             "follows": "It is at least /hostSettings/startNight/minimum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -461,12 +461,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -484,12 +484,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -508,12 +508,12 @@
             "follows": "It is at most /hostSettings/dayMinutes/maximum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -532,12 +532,12 @@
             "follows": "It is at least /hostSettings/dayMinutes/minimum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -555,12 +555,12 @@
             "integer": false
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -578,12 +578,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -602,12 +602,12 @@
             "follows": "It is at most /hostSettings/nightMinutes/maximum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -626,12 +626,12 @@
             "follows": "It is at least /hostSettings/nightMinutes/minimum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -649,12 +649,12 @@
             "integer": false
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -672,12 +672,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -696,12 +696,12 @@
             "follows": "It is at most /hostSettings/stageDays/maximum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -720,12 +720,12 @@
             "follows": "It is at least /hostSettings/stageDays/minimum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -743,12 +743,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -766,12 +766,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -790,12 +790,12 @@
             "follows": "It is at most /hostSettings/nightWavePercent/maximum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -814,12 +814,12 @@
             "follows": "It is at least /hostSettings/nightWavePercent/minimum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -837,12 +837,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -860,12 +860,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -884,12 +884,12 @@
             "follows": "It is at most /hostSettings/retaliationWavePercent/maximum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -908,12 +908,12 @@
             "follows": "It is at least /hostSettings/retaliationWavePercent/minimum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -931,12 +931,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.13",
+            "specs/0.1/initial-spec.md#17.14",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.13",
+            "section": "17.14",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"

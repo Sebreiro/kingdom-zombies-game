@@ -78,7 +78,7 @@ internal static class FoundationView
             }
 
             remote.Position = new Vector2(x: participant.Actor.PositionSubunits
-                    * (float)FoundationSpectator.PixelsPerUnit / 1000, y: 540);
+                    * (float)FoundationSpectator.PixelsPerUnit / 1000, y: WorldCamera.GroundWorldPixels);
             remote.Visible = !own || ownLiving;
             Turn(actor: remote, facing: participant.Actor.Facing);
             Color color = own ? new Color(r: 0.941f, g: 0.769f, b: 0.416f)
@@ -107,7 +107,7 @@ internal static class FoundationView
         Node2D player = world.GetNode<Node2D>(path: "Player");
         float x = actor.PositionSubunits * (float)FoundationSpectator.PixelsPerUnit / 1000;
         x = float.IsFinite(f: x) ? x : 0;
-        player.Position = new Vector2(x: x, y: 540);
+        player.Position = new Vector2(x: x, y: WorldCamera.GroundWorldPixels);
         Turn(actor: player, facing: actor.Facing);
         float target = Math.Clamp(value: x, min: -(float)FoundationSpectator.CameraLimitPixels,
                 max: (float)FoundationSpectator.CameraLimitPixels);

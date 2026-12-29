@@ -1129,7 +1129,7 @@ Requested by the creator. It changes how the screens inside a run look and where
 - **Survivor.** The survivor between the equipment slots is drawn in full colour and wears the current clothing, armor and bags. This replaces "Character silhouette" in the Inventory row of section 13.1.
 - **Names of nearby inventories.** The stash is always "Camp stash". A survivor has the number of the People tab, for example "Survivor 7". Corpses and loot piles are numbered in the order the player first sees their names, for example "Corpse 1" and "Loot pile 2"; two players can have different numbers for the same pile. A name stays the same while the list changes, two inventories never share one, and no name shows an internal id.
 - **Unchanged.** Item rules, transfers, controls, all other wording, keyboard focus order, saves and network data. The stash filter of section 13.1 is still later work.
-- **Open, dropped on 2026-12-28.** At an interface scale of 150% in a 1280×720 window the three panels do not fit. The game gets no interface scale setting, so this case cannot happen ([section 17.13](#1713-saves-run-settings-and-frozen-configuration-2026-12-29-phase-9)).
+- **Open, dropped on 2026-12-28.** At an interface scale of 150% in a 1280×720 window the three panels do not fit. The game gets no interface scale setting, so this case cannot happen ([section 17.14](#1714-saves-run-settings-and-frozen-configuration-2026-12-29-phase-9)).
 
 ### 17.7 Zombie campaign rules (2026-12-22, phase 8)
 
@@ -1288,7 +1288,18 @@ Requested by the creator. It changes how death and dropped items look, and how t
 - **Dropping.** The right-click menu keeps "Drop". While the player drags a whole carried item, the inventory also shows the field "Drop on the ground" in its bottom row. This is the confirmed world-drop target of section 13.2: a release anywhere else outside the grids still changes nothing.
 - **Picking up.** A loot pile opens like a corpse, with Interact. When the own inventory opens while a corpse or a loot pile is in reach, it now also shows the third panel, so what lies on the ground can be taken there too. The panel then offers only corpses and loot piles. The stash and other survivors still open only with Interact.
 
-### 17.13 Saves, run settings and frozen configuration (2026-12-29, phase 9)
+### 17.13 Ground of several kinds and a lower ground line (2026-12-28, quick 261228-g7t)
+
+Requested by the creator. It changes how the ground looks and sounds and where it lies on the screen. It changes no rule, no save and no network message.
+
+- **Kinds of ground.** The map has seven kinds of ground in fixed stretches: the trodden earth of the camp, meadow grass, forest floor under the trees of the clearings, gravel, wet mud, burnt earth with ash around every portal and at both ends of the map, and the stone base a portal stands on. The two sides of the camp differ.
+- **Pictures.** Each kind has its own picture of the surface the feet touch, of the small things that stand on it and of the earth below it. The pictures take the place of the one dark colour and of the white ground line. Where two kinds meet, the border is ragged. The light of the day falls on the ground as on the buildings.
+- **Step sounds.** A walking, running or backward step of a survivor sounds like the kind of ground under the foot. A structure still comes first: boards at a wooden wall, tower or floor, plates at a metal one.
+- **Lower ground line.** In a view of 1280 by 720 px the ground line lies at row 624 instead of row 540. Below it are only the action row and the strip of the map. The sky, the hills and the forests moved down with it.
+- **Rally prompt.** The prompt at a rally point stood in the band below the old ground line. It now stands at the top of the playfield, below the hint, and grows downward with its text.
+- **Made in the repository.** A generator draws the pictures, and the sound generator computes the steps. Nothing comes from a recording or from another game.
+
+### 17.14 Saves, run settings and frozen configuration (2026-12-29, phase 9)
 
 Requested by the creator, who made these decisions on 2026-12-28. The [phase specification](../../.planning/phases/09-persistence-and-complete-player-experience/09-SPEC.md) has them in full. This amendment brings the older text above to them. The tables of sections 12.2 and 13.1 and the scenarios A-42, A-43 and A-46 have the current text.
 

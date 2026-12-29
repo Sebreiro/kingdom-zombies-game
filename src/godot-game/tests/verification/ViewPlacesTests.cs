@@ -25,8 +25,8 @@ public sealed class ViewPlacesTests
         (int width, int height) view = View(width: width, height: height);
         view.ShouldBe(expected: (1280, 720));
         ViewPlaces.Strip(view: view).ShouldBe(expected: Rect(x: 24, y: 700, width: 1232, height: 16));
-        Prompt(message: 0, view: view).ShouldBe(expected: Rect(x: 320, y: 544, width: 640, height: 96));
-        Prompt(message: 1, view: view).ShouldBe(expected: Rect(x: 320, y: 520, width: 640, height: 120));
+        Prompt(message: 0, view: view).ShouldBe(expected: Rect(x: 320, y: 140, width: 640, height: 96));
+        Prompt(message: 1, view: view).ShouldBe(expected: Rect(x: 320, y: 140, width: 640, height: 120));
         ViewPlaces.CardLeft(width: 432, view: view, spectator: false).ShouldBe(expected: 424);
         ViewPlaces.CardLeft(width: 473, view: view, spectator: false).ShouldBe(expected: 404);
         ViewPlaces.CardLeft(width: 560, view: view, spectator: false).ShouldBe(expected: 360);
@@ -106,8 +106,7 @@ public sealed class ViewPlacesTests
 
         InventoryModelRect defeat = middle[key: "defeat"];
         ((2 * defeat.Y) + defeat.Height).ShouldBeInRange(from: view.height - 2, to: view.height + 2);
-        InventoryModelRect prompt = middle[key: "prompt"];
-        (actions.Y - prompt.Y - prompt.Height).ShouldBe(expected: 8);
+        (middle[key: "prompt"].Y, middle[key: "prompt with a message"].Y).ShouldBe(expected: (140, 140));
     }
 
     private static void Inside(string name, InventoryModelRect at, (int width, int height) view,
@@ -147,7 +146,7 @@ public sealed class ViewPlacesTests
 
     private static InventoryModelRect Prompt(int message, (int width, int height) view)
     {
-        return ViewPlaces.Low(frame: RallyLayout.Of(title: 1, squad: 1, message: message, offer: 1, reason: 0,
+        return ViewPlaces.High(frame: RallyLayout.Of(title: 1, squad: 1, message: message, offer: 1, reason: 0,
                 beside: true).Panel, view: view);
     }
 

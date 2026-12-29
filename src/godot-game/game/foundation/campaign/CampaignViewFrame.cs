@@ -60,4 +60,10 @@ internal sealed record CampaignViewFrame
     /// Gets whether the in-run menu, the inventory, the camp window or a site panel is open. The map does not count.
     /// </summary>
     internal bool PanelOpen { get; init; }
+
+    /// <summary>
+    /// Gets whether the prompt of a rally may show and take its key. A panel, the map and the victory card each hide
+    /// it, for the host and for a guest alike; the card lies over the middle of its place.
+    /// </summary>
+    internal bool PromptFree => !PanelOpen && !MapOpen && !World.VictoryShown;
 }

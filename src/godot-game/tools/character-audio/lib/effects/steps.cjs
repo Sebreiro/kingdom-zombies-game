@@ -1,9 +1,9 @@
 'use strict';
 
-// Feet: steps on four grounds in three gaits, take-off, landings, turning scuffs and skids. A step is two contacts, the
+// Feet: steps on nine grounds in three gaits, take-off, landings, turning scuffs and skids. A step is two contacts, the
 // heel and the ball of the foot; running joins them, walking backward puts the ball down first and drags it.
 
-const {blend, bump, grit, level, lowPass, pink, place, ring, shape, silence, strike, sweep, thump, varied, wander,
+const {blend, bubbles, bump, grit, level, lowPass, pink, place, ring, shape, silence, strike, sweep, thump, varied, wander,
   white, outdoors} = require('../synth.cjs');
 const {curve, smooth} = require('../math.cjs');
 
@@ -16,6 +16,8 @@ const STONE = [
   [148, 0.01, 0.16], [410, 0.006, 0.34], [1240, 0.0045, 0.35], [1980, 0.0042, 0.4], [2870, 0.0036, 0.42], [3920, 0.003, 0.3],
   [5350, 0.0024, 0.2],
 ];
+// A dry twig that breaks under the sole.
+const TWIG = [[760, 0.006, 0.5], [1420, 0.005, 0.7], [2380, 0.004, 0.6], [3900, 0.003, 0.4]];
 const METAL = [
   [138, 0.04, 0.25], [226, 0.06, 0.45], [371, 0.075, 0.6], [548, 0.08, 0.6], [823, 0.07, 0.55], [1187, 0.06, 0.5],
   [1694, 0.048, 0.42], [2411, 0.036, 0.36], [3370, 0.026, 0.28], [4720, 0.018, 0.2],
@@ -73,6 +75,84 @@ const CONTACT = {
     const loose = level(ring(bump(0.0007), varied(rng, METAL.slice(3), 0.05), seconds), 1);
     return blend(seconds, [[sheet, 0, 0.75 * weight], [sole, 0, 0.18], [loose, rng.range(0.018, 0.034), 0.13 * weight]]);
   },
+  // Meadow: the turf gives way with a soft thump, and the blades brush the shoe.
+  grass(rng, weight, soft) {
+    const seconds = 0.24;
+    const body = level(thump(rng.range(88, 104), rng.range(52, 60), 0.024 + 0.012 * weight, 0.005 + soft * 0.005, seconds), 1);
+    const turf = level(
+      shape(lowPass(pink(rng, seconds), rng.range(520, 760), 44100), strike(0.004 + soft * 0.008, 0.02 + soft * 0.012)),
+      1,
+    );
+    const brush = rng.range(2100, 2900);
+    const blades = level(
+      shape(sweep(white(rng, seconds), () => brush, () => 0.9, 44100), strike(0.006 + soft * 0.014, 0.03 + soft * 0.03)),
+      1,
+    );
+    const stems = level(grit(rng, seconds, (t) => 900 * strike(0.006 + soft * 0.012, 0.035 + soft * 0.02)(t),
+      {low: 1800, high: 7500, short: 0.0003, long: 0.0016}), 1);
+    return blend(seconds, [[body, 0, 0.24 * weight * weight], [turf, 0, 0.5 * weight], [blades, 0.002, 0.24], [stems, 0.003, 0.14]]);
+  },
+  // Forest floor: dry leaves crunch in hundreds of ticks, and now and then a twig breaks.
+  leaves(rng, weight, soft) {
+    const seconds = 0.3;
+    const body = level(thump(rng.range(92, 110), rng.range(54, 62), 0.018 + 0.01 * weight, 0.004 + soft * 0.004, seconds), 1);
+    const crunch = level(grit(rng, seconds, (t) => 5200 * strike(0.004 + soft * 0.014, 0.04 + soft * 0.03)(t),
+      {low: 1400, high: 9000, short: 0.0003, long: 0.0022, contrast: 4}), 1);
+    const dry = rng.range(4200, 5600);
+    const rustle = level(
+      shape(sweep(white(rng, seconds), () => dry, () => 0.6, 44100), strike(0.004 + soft * 0.01, 0.045 + soft * 0.03)),
+      1,
+    );
+    const parts = [[body, 0, 0.14 * weight * weight], [crunch, 0.001, 0.62], [rustle, 0.002, 0.3]];
+    if (rng.next() < 0.3) {
+      parts.push([level(ring(bump(0.0004), varied(rng, TWIG, 0.15), 0.08), 1), rng.range(0.01, 0.05), 0.3 * weight]);
+    }
+    return blend(seconds, parts);
+  },
+  // Gravel: pebbles knock and grind against each other.
+  gravel(rng, weight, soft) {
+    const seconds = 0.26;
+    const stones = level(grit(rng, seconds, (t) => 3400 * strike(0.002 + soft * 0.008, 0.03 + soft * 0.025)(t),
+      {low: 2200, high: 9500, short: 0.0002, long: 0.0014, contrast: 2.2}), 1);
+    const knocks = level(grit(rng, seconds, (t) => 420 * strike(0.002, 0.04 + soft * 0.02)(t),
+      {low: 700, high: 2600, short: 0.0012, long: 0.005, contrast: 2, sparse: 20}), 1);
+    const rub = rng.range(2400, 3200);
+    const grind = level(
+      shape(sweep(pink(rng, seconds), () => rub, () => 0.8, 44100), strike(0.003 + soft * 0.008, 0.03 + soft * 0.02)),
+      1,
+    );
+    const body = level(thump(rng.range(100, 118), 66, 0.014, 0.003, seconds), 1);
+    return blend(seconds, [[stones, 0.001, 0.6], [knocks, 0.002, 0.42 * weight], [grind, 0, 0.3], [body, 0, 0.24 * weight]]);
+  },
+  // Mud: the foot sinks with a low thump, the mud closes around it and lets go with a suck.
+  mud(rng, weight, soft) {
+    const seconds = 0.34;
+    const body = level(thump(rng.range(84, 98), rng.range(46, 54), 0.03 + 0.014 * weight, 0.006 + soft * 0.006, seconds), 1);
+    const squelch = level(
+      shape(
+        sweep(pink(rng, seconds), (t) => 520 + 900 * curve([[0, 0], [0.03, 1], [0.12, 0.35], [seconds, 0.2]], t), () => 2.2, 44100),
+        strike(0.006 + soft * 0.01, 0.05 + soft * 0.03),
+      ),
+      1,
+    );
+    const wet = level(bubbles(rng, seconds, (t) => 260 * strike(0.008, 0.07)(t), {low: 300, high: 1500, rise: 0.6, sparse: 20}), 1);
+    const smack = level(shape(lowPass(white(rng, seconds), 2400, 44100), strike(0.001, 0.006 + soft * 0.01)), 1);
+    return blend(seconds, [[body, 0, 0.3 * weight * weight], [squelch, 0.002, 0.55], [wet, 0.01, 0.4], [smack, 0, 0.2 * weight]]);
+  },
+  // Ash and burnt earth: a muffled puff of powder, and brittle cinders that break.
+  ash(rng, weight, soft) {
+    const seconds = 0.26;
+    const body = level(thump(rng.range(80, 94), rng.range(50, 58), 0.022 + 0.01 * weight, 0.006 + soft * 0.005, seconds), 1);
+    const puff = level(
+      shape(lowPass(pink(rng, seconds), rng.range(1300, 1700), 44100), strike(0.006 + soft * 0.012, 0.04 + soft * 0.025)),
+      1,
+    );
+    const cinders = level(grit(rng, seconds, (t) => 700 * strike(0.004 + soft * 0.01, 0.05 + soft * 0.02)(t),
+      {low: 2600, high: 7000, short: 0.0004, long: 0.003, contrast: 5, sparse: 30}), 1);
+    const fine = rng.range(5200, 6400);
+    const dust = level(shape(sweep(white(rng, seconds), () => fine, () => 0.5, 44100), strike(0.01 + soft * 0.015, 0.06)), 1);
+    return blend(seconds, [[body, 0, 0.2 * weight * weight], [puff, 0, 0.6 * weight], [cinders, 0.002, 0.3], [dust, 0.004, 0.12]]);
+  },
 };
 
 // The sole sliding over the ground: noise and grains that follow the sliding speed.
@@ -81,6 +161,11 @@ const SLIDE = {
   wood: {center: 1150, quality: 0.9, low: 700, high: 4200, grains: 700, hiss: 1},
   stone: {center: 2700, quality: 0.8, low: 1900, high: 8500, grains: 2100, hiss: 0.7},
   metal: {center: 2200, quality: 1.3, low: 1500, high: 7000, grains: 800, hiss: 1},
+  grass: {center: 3200, quality: 0.8, low: 1800, high: 7000, grains: 900, hiss: 1},
+  leaves: {center: 3800, quality: 0.6, low: 1400, high: 9000, grains: 3600, hiss: 0.7},
+  gravel: {center: 2600, quality: 0.8, low: 2000, high: 9000, grains: 3000, hiss: 0.6},
+  mud: {center: 700, quality: 1.6, low: 300, high: 1800, grains: 300, hiss: 1},
+  ash: {center: 1500, quality: 0.6, low: 2400, high: 6500, grains: 500, hiss: 0.9},
 };
 
 function slide(rng, surface, seconds, speed) {
@@ -181,10 +266,14 @@ const skid = (rng) => {
   ]));
 };
 
+// The kinds of ground of the map (the ground art generator names the same ones in `step`) and what a structure is
+// made of.
 const SURFACES = {
-  ground: 'dirt, grass and leaves', wood: 'planks and floors', stone: 'stone and packed rubble', metal: 'metal plates and grates',
+  ground: 'trodden earth and bare soil', wood: 'planks and floors', stone: 'stone and packed rubble',
+  metal: 'metal plates and grates', grass: 'meadow grass', leaves: 'the dry leaves and twigs of the forest floor',
+  gravel: 'loose gravel and pebbles', mud: 'wet mud', ash: 'ash and burnt earth',
 };
-const LOUDNESS = {ground: -24, wood: -23, stone: -24, metal: -23};
+const LOUDNESS = {ground: -24, wood: -23, stone: -24, metal: -23, grass: -25, leaves: -23.5, gravel: -23, mud: -24, ash: -25.5};
 
 const cues = Object.keys(SURFACES).flatMap((surface) => [
   {

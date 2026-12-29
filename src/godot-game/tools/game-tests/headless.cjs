@@ -360,9 +360,9 @@ async function verifyActionInput(peer, subject, deadline, awaitRow) {
   await key(peer, subject, deadline, shift, false);
   await awaitRow(row => row.runPose?.Height === 0 && row.direction === 0, 'returned to ground after release');
 
-  // The world is drawn 2.5 times enlarged about the ground line at screen y 540 (WorldCamera.Zoom), 16 world pixels per
-  // unit: screen y 470 is 70 screen px = 28 world px = 1.75 u above the ground.
-  const click = pressed => input(peer, subject, deadline, {action: 'click-world', x: 640, y: 470, pressed});
+  // The world is drawn 2.5 times enlarged about the ground line at screen y 624 (WorldCamera.Zoom), 16 world pixels per
+  // unit: screen y 554 is 70 screen px = 28 world px = 1.75 u above the ground.
+  const click = pressed => input(peer, subject, deadline, {action: 'click-world', x: 640, y: 554, pressed});
   await click(true);
   const attack = await awaitRow(row => row.runPose?.StrikeAt != null && row.runAction?.status === 'Accepted',
     'ordinary left click reaches one current melee action through the world GUI surface');

@@ -10,13 +10,10 @@ content_margin_bottom = 4.0
 [node name="World" type="Node2D"]
 
 [node name="Ground" type="Polygon2D" parent="."]
-polygon = PackedVector2Array(-5120, 540, 5120, 540, 5120, 720, -5120, 720)
-color = Color(0.208, 0.263, 0.247, 1)
+polygon = PackedVector2Array(-8192, 542, 8192, 542, 8192, 4636, -8192, 4636)
+color = Color(0.129, 0.102, 0.09, 1)
 
-[node name="GroundLine" type="Line2D" parent="."]
-points = PackedVector2Array(-5120, 540, 5120, 540)
-width = 2.0
-default_color = Color(0.957, 0.949, 0.91, 1)
+[node name="GroundArt" type="Node2D" parent="."]
 
 [node name="Building" type="Polygon2D" parent="."]
 polygon = PackedVector2Array(-64, 540, -64, 492, 0, 478, 64, 492, 64, 540)

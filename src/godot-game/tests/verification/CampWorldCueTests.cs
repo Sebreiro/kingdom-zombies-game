@@ -65,7 +65,7 @@ public sealed class CampWorldCueTests
         (waiting.Frame.Width, waiting.Frame.Height).ShouldBe(expected: (96, 32));
         waiting.Frame.X.ShouldBe(expected: (int)Math.Round(value: Anchor(readback: bought, x: frame.X) - 48,
                 mode: MidpointRounding.AwayFromZero));
-        (waiting.Frame.Y + waiting.Frame.Height).ShouldBe(expected: 540 - 240 - 8);
+        (waiting.Frame.Y + waiting.Frame.Height).ShouldBe(expected: 624 - 240 - 8);
         Inside(cue: waiting);
         CampCrew.Workers(session: SurvivorsPublicationTests.Session(coordinator: solo));
         FoundationRunReadback working = Staffed(coordinator: solo);
@@ -189,7 +189,7 @@ public sealed class CampWorldCueTests
         object main = Site(id: "main", kind: "Main", side: "Center", x: 0, tier: 3, health: 3000, maximum: 3200,
                 order: "Repair", workers: 1);
         Cue repair = Cues(copy: copy, art: art, world: World(sites: [main], actorX: 0)).ShouldHaveSingleItem();
-        repair.Frame.Y.ShouldBe(expected: 337);
+        repair.Frame.Y.ShouldBe(expected: 421);
         Cues(copy: copy, art: art, world: World(sites: [Staffed(id: Wall, x: -39_375)], actorX: -39_375))
                 .ShouldHaveSingleItem().Frame.X.ShouldBe(expected: 24);
         Cues(copy: copy, art: art, world: World(sites: [Staffed(id: Wall, x: 39_375)], actorX: 39_375))
@@ -199,7 +199,7 @@ public sealed class CampWorldCueTests
         Cue tower = stacked.Single(predicate: cue => StringComparer.Ordinal.Equals(x: cue.Subject, y: Tower));
         Cue wall = stacked.Single(predicate: cue => StringComparer.Ordinal.Equals(x: cue.Subject, y: Wall));
         (tower.Frame.X - wall.Frame.X).ShouldBe(expected: 80);
-        (tower.Frame.Y + tower.Frame.Height).ShouldBe(expected: 540 - 240 - 8);
+        (tower.Frame.Y + tower.Frame.Height).ShouldBe(expected: 624 - 240 - 8);
         wall.Frame.Y.ShouldBe(expected: tower.Frame.Y - 4 - wall.Frame.Height);
         object[] high = [new { Id = Owner, X = 0m, Y = 0m }, new { Id = Second, X = 1000m, Y = 20_000m }];
         Cue raised = Cues(copy: copy, art: art, world: World(sites: [], actorX: null, actors: high,
@@ -213,7 +213,7 @@ public sealed class CampWorldCueTests
     }
 
     /// <summary>
-    /// The frame of a workshop is lower than the name of a player in front of it (y 387 to 419), so its sign and its
+    /// The frame of a workshop is lower than the name of a player in front of it (y 471 to 503), so its sign and its
     /// work bar move up over that name with 4 px between them. A name beside them moves neither.
     /// </summary>
     [Theory]
@@ -226,11 +226,11 @@ public sealed class CampWorldCueTests
         JsonElement world = World(sites: [site], actorX: 0);
         FoundationCampCopy copy = CampTabTests.English();
         Art art = Packaged();
-        var name = new Rect(x: 592, y: 387, width: 96, height: 32);
+        var name = new Rect(x: 592, y: 471, width: 96, height: 32);
         Cue alone = Cues(copy: copy, art: art, world: world).ShouldHaveSingleItem();
         alone.Frame.Intersects(other: name).ShouldBeTrue(customMessage: "the picture is lower than the name");
         Cue over = Cues(copy: copy, art: art, world: world, names: name).ShouldHaveSingleItem();
-        over.Frame.ShouldBe(expected: alone.Frame with { Y = 387 - 4 - alone.Frame.Height });
+        over.Frame.ShouldBe(expected: alone.Frame with { Y = 471 - 4 - alone.Frame.Height });
         Cues(copy: copy, art: art, world: world, names: name with { X = 700 }).ShouldHaveSingleItem()
                 .Frame.ShouldBe(expected: alone.Frame);
     }
@@ -248,7 +248,7 @@ public sealed class CampWorldCueTests
         Cue cue = Cues(copy: copy, art: art, world: Pair(events: danger)).ShouldHaveSingleItem();
         (cue.Kind, cue.Glyph, cue.Label, cue.Emphasis, cue.Subject, cue.EventId).ShouldBe(
                 expected: (CueKind.Danger, "!", "Danger", true, Second, (long?)7));
-        (cue.Frame.Y + cue.Frame.Height).ShouldBe(expected: 540 - 152 - 8);
+        (cue.Frame.Y + cue.Frame.Height).ShouldBe(expected: 624 - 152 - 8);
         Cue night = Cues(copy: copy, art: art, world: Pair(events: [Event(id: 8, kind: "InterruptedNightfall",
                 at: 5000, subject: Second)])).ShouldHaveSingleItem();
         (night.Kind, night.Glyph, night.Label, night.Emphasis).ShouldBe(
@@ -289,7 +289,7 @@ public sealed class CampWorldCueTests
         state.Shown.Count.ShouldBe(expected: 14);
         ImmutableArray<Cue> drawn = [.. cues.Where(predicate: cue => !cue.Shared)];
         drawn.Select(selector: cue => (cue.Subject, cue.Frame.Y)).ShouldBe(expected:
-                [(crowd[0], 348), (Far, 348), (Late, 312)]);
+                [(crowd[0], 432), (Far, 432), (Late, 396)]);
         cues.Where(predicate: cue => cue.Shared).ShouldAllBe(elementPredicate: cue => cue.Frame == drawn[0].Frame);
     }
 
@@ -307,7 +307,7 @@ public sealed class CampWorldCueTests
                 world: World(sites: [], actorX: null, events: events, actors: actors));
         cues.Select(selector: cue => (cue.Subject, cue.Shared, cue.Frame.X, cue.Frame.Y)).ShouldBe(expected:
         [
-            ("survivor-01", false, 24, 348), ("survivor-02", true, 24, 348), ("survivor-03", false, 202, 348),
+            ("survivor-01", false, 24, 432), ("survivor-02", true, 24, 432), ("survivor-03", false, 202, 432),
         ]);
     }
 

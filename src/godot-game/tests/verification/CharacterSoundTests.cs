@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Foundation.Ground;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
 using KingdomZombies.Foundation.Sound.Characters;
@@ -50,6 +52,34 @@ public sealed class CharacterSoundTests
         stage.Terrain.Night.ShouldBeTrue();
         stage.Terrain.Camp.ShouldBe(expected: (-5_000, 25_000));
         stage.Terrain.Structure(id: "wall").ShouldBe(expected: "metal");
+    }
+
+    /// <summary>
+    /// Outside every structure a step sounds like the kind of ground the map has there. The ground counts from the
+    /// middle of the map, and a structure still comes first.
+    /// </summary>
+    [Theory]
+    [InlineData(0, "step.ground.walk")]
+    [InlineData(20_000, "step.grass.walk")]
+    [InlineData(50_000, "step.leaves.walk")]
+    [InlineData(37_000, "step.gravel.walk")]
+    [InlineData(-170_000, "step.mud.walk")]
+    [InlineData(-95_000, "step.ash.walk")]
+    [InlineData(100_000, "step.stone.walk")]
+    [InlineData(-25_000, "step.wood.walk")]
+    public void Step_OnTheMap_SoundsLikeTheGroundThere(double x, string cue)
+    {
+        const double Origin = 500_000;
+        using var world = JsonDocument.Parse(json: """
+                {"OriginX":500000,"Sites":[
+                  {"Id":"wall","Kind":"Wall","Tier":1,"State":"Completed","X":475000}],"Portals":[]}
+                """);
+        GroundMap ground = GroundReader.Parse(bytes: File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game", path3: GroundReader.DocumentPath)));
+        var stage = new SoundStage { Terrain = SoundTerrain.Read(world: world.RootElement, ground: ground) };
+        stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, x: Origin + x);
+        _ = stage.Play().Play(milliseconds: 1, (SoundStage.Me, RigBeatKind.StepWalk, 0.3));
+        stage.Take().ShouldContain(expected: cue, comparer: StringComparer.Ordinal);
     }
 
     /// <summary>A zombie drags its feet, and armour or a pack rattles instead of plain cloth.</summary>

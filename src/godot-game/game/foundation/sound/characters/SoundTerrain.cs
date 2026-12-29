@@ -3,13 +3,15 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Foundation.Ground;
 
 namespace KingdomZombies.Foundation.Sound.Characters;
 
 /// <summary>
 /// What the public world says about the places of sounds: the ground under a foot, the structures that stand, the
-/// camp's borders and the time of day. The map is one stretch of soil, so only the structures change a step: boards
-/// at a wooden wall, tower or shelter, plates at a metal one, and the stones a portal stands on.
+/// camp's borders and the time of day. A structure comes first: boards at a wooden wall, tower or shelter, plates at
+/// a metal one, and the stones a known portal stands on. Everywhere else the step is that of the kind of ground the
+/// map has there (<see cref="GroundMap"/>): trodden earth, grass, leaves, gravel, mud, ash or stone.
 /// </summary>
 internal sealed class SoundTerrain
 {
@@ -35,12 +37,22 @@ internal sealed class SoundTerrain
 
     internal bool Night { get; }
 
+    /// <summary>Gets the kinds of ground of the map, or null for plain soil everywhere.</summary>
+    internal GroundMap? Map { get; init; }
+
+    /// <summary>Gets the middle of the map in the subunits of the world, from which the ground counts.</summary>
+    internal double Origin { get; init; }
+
     /// <summary>
     /// Gets the walls, towers and the main building that stand, with the unfinished frames, and the known portals.
     /// </summary>
     internal ImmutableArray<SoundWall> Walls { get; }
 
-    internal static SoundTerrain Read(JsonElement world)
+    /// <summary>
+    /// Reads the public world. With <paramref name="ground"/> a step outside every structure takes the surface of
+    /// the map there; without it every such step is on plain soil.
+    /// </summary>
+    internal static SoundTerrain Read(JsonElement world, GroundMap? ground = null)
     {
         ImmutableArray<(double From, double To, string Surface)>.Builder patches =
                 ImmutableArray.CreateBuilder<(double From, double To, string Surface)>();
@@ -73,8 +85,14 @@ internal sealed class SoundTerrain
                 & world.TryGetProperty(propertyName: "CampRight", value: out JsonElement right);
         bool night = world.TryGetProperty(propertyName: "Clock", value: out JsonElement clock)
                 && clock.GetProperty(propertyName: nameof(Night)).GetBoolean();
+        double origin = world.TryGetProperty(propertyName: "OriginX", value: out JsonElement middle)
+                && middle.ValueKind is JsonValueKind.Number ? middle.GetDouble() : 0;
         return new SoundTerrain(patches: patches.ToImmutable(), walls: walls.ToImmutable(),
-                camp: camp ? (left.GetDouble(), right.GetDouble()) : null, night: night);
+                camp: camp ? (left.GetDouble(), right.GetDouble()) : null, night: night)
+        {
+            Map = ground,
+            Origin = origin,
+        };
     }
 
     /// <summary>Gets the surface under a foot at a place on the map.</summary>
@@ -88,7 +106,7 @@ internal sealed class SoundTerrain
             }
         }
 
-        return Ground;
+        return Map?.StepAt(x: x - Origin) ?? Ground;
     }
 
     /// <summary>Gets what the structure of an ID is made of; an unknown one is wood.</summary>
