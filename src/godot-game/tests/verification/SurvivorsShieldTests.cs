@@ -494,6 +494,36 @@ public sealed class SurvivorsShieldTests
     }
 
     /// <summary>
+    /// A survivor whose player leaves goes at once to a player who waits for one. The shield that the first player
+    /// held up is down then: the new player did not raise it.
+    /// </summary>
+    [Fact]
+    public void Shield_OfASurvivorThatGoesToAWaitingPlayer_IsDown()
+    {
+        FoundationSession session = CampDefeatTests.Away();
+        ItemActionController guest = SurvivorsDeathTests.Join(session: session);
+        _ = SurvivorsDeathTests.Join(session: session, binding: "third");
+        string freed = session.Population.FindLivingControl(bindingId: "guest").ShouldNotBeNull().SurvivorId;
+        CampDefeatTests.Slay(session: session, victims: [.. CampDefeatTests.People(session: session).Where(
+                predicate: id => id is not SurvivorsMeleeTests.Owner && !StringComparer.Ordinal.Equals(x: id,
+                        y: freed))]);
+        session.Step(elapsedMilliseconds: (long)session.Definitions.RespawnDelay);
+        long death = session.ReadSuccession(bindingId: "third").ShouldNotBeNull().DeathGeneration
+                .GetValueOrDefault();
+        session.RequestRespawns(requests: [new SuccessionRequest(sessionId: "combat", bindingId: "third",
+                deathGeneration: death, sequence: 1)]).Single().Status.ShouldBe(expected: SuccessionStatus.Waiting);
+        _ = SurvivorsMeleeTests.Equip(session: session, id: Shield, slot: "left-hand", owner: freed);
+        session.Postures.Guard(controller: guest, sequence: 1, hand: CombatHand.Left, raised: true).ShouldBe(
+                expected: CombatStatus.Accepted);
+        Up(session: session, id: freed).ShouldBe(expected: (true, false));
+        session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
+        session.Population.FindLivingControl(bindingId: "third").ShouldNotBeNull().SurvivorId.ShouldBe(
+                expected: freed);
+        Up(session: session, id: freed).ShouldBe(expected: (false, false));
+        Seen(session: session, id: freed).LeftShieldUp.ShouldBeFalse();
+    }
+
+    /// <summary>
     /// A raised shield is not saved: the file of a run with a shield up is the file of the same run with it down, but
     /// for the number of the revision, and a loaded run has every shield down.
     /// </summary>

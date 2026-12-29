@@ -113,9 +113,19 @@ internal sealed class RunPopulation
                 issuedBindings: IssuedBindings.Add(item: bindingId), lastControlGeneration: generation);
     }
 
+    /// <summary>
+    /// Ends the control of a binding. The survivor that it led lowers the shields that its player held up, so a player
+    /// who gets the survivor in the same moment does not hold up what it never raised.
+    /// </summary>
     internal RunPopulation Release(string bindingId)
     {
-        return new RunPopulation(survivors: Survivors, leases: Leases.RemoveAll(match: lease =>
+        ImmutableArray<RunSurvivor> survivors = Survivors;
+        if (FindLease(bindingId: bindingId) is { } ended && ForLease(lease: ended) is { ShieldUp: true } led)
+        {
+            survivors = survivors.Replace(oldValue: led, newValue: led with { LeftShield = null, RightShield = null });
+        }
+
+        return new RunPopulation(survivors: survivors, leases: Leases.RemoveAll(match: lease =>
                 StringComparer.Ordinal.Equals(x: lease.BindingId, y: bindingId)),
                 issuedBindings: IssuedBindings, lastControlGeneration: LastControlGeneration);
     }
