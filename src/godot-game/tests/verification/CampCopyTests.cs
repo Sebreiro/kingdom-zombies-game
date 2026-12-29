@@ -27,13 +27,16 @@ public sealed class CampCopyTests
                 .ShouldStartWith(expected: "CAMP_COPY_ARGUMENT");
     }
 
-    /// <summary>A catalog without a required camp row is rejected before any copy is served.</summary>
+    /// <summary>A catalog without a required row is rejected before any copy is served.</summary>
     [Fact]
     public void Parse_MissingCampRow_RejectsTheCatalog()
     {
-        byte[] mutated = Mutate(bytes: English(), change: root => Remove(root: root, id: "camp.survivor.name"));
-        Should.Throw<InvalidDataException>(actual: () => FoundationCampCopy.Parse(catalog: mutated,
-                catalogId: "TXT-01")).Message.ShouldStartWith(expected: "CAMP_COPY_MISSING camp.survivor.name");
+        foreach (string id in new[] { "camp.survivor.name", "config.error.line" })
+        {
+            byte[] mutated = Mutate(bytes: English(), change: root => Remove(root: root, id: id));
+            Should.Throw<InvalidDataException>(actual: () => FoundationCampCopy.Parse(catalog: mutated,
+                    catalogId: "TXT-01")).Message.ShouldStartWith(expected: "CAMP_COPY_MISSING " + id);
+        }
     }
 
     /// <summary>Every packaged camp row is required, and the reused item and tier names are served.</summary>
@@ -41,7 +44,7 @@ public sealed class CampCopyTests
     public void Parse_PackagedCatalog_ServesEveryCampRow()
     {
         var copy = FoundationCampCopy.Parse(catalog: English(), catalogId: "TXT-01");
-        FoundationCampCopy.RequiredIds.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 339);
+        FoundationCampCopy.RequiredIds.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 552);
         string[] required = [.. FoundationCampCopy.RequiredIds
                 .Where(predicate: id => id.StartsWith(value: "camp.", comparisonType: StringComparison.Ordinal))
                 .Order(comparer: StringComparer.Ordinal)];
