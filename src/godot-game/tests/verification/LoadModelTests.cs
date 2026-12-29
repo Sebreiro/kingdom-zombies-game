@@ -331,19 +331,19 @@ public sealed class LoadModelTests
 
     /// <summary>Each reason has its fixed text in its place. No path and no text of an error is ever shown.</summary>
     [Theory]
-    [InlineData("row", SaveReason.Read, "This save is damaged: The file cannot be opened.")]
-    [InlineData("row", SaveReason.Cut, "This save is damaged: The file is incomplete.")]
-    [InlineData("row", SaveReason.Empty, "This save is damaged: The file is empty.")]
-    [InlineData("row", SaveReason.Changed, "This save is damaged: The content of the file is wrong.")]
-    [InlineData("row", SaveReason.Release, "This save is from release 0.1.0. This game cannot load it.")]
+    [InlineData("damaged", SaveReason.Read, "The file cannot be opened.")]
+    [InlineData("damaged", SaveReason.Cut, "The file is incomplete.")]
+    [InlineData("damaged", SaveReason.Empty, "The file is empty.")]
+    [InlineData("damaged", SaveReason.Changed, "The content of the file is wrong.")]
+    [InlineData("release", SaveReason.Release, "This game cannot load it.")]
     [InlineData("load", SaveReason.UnknownContent, "It needs content that this game does not have.")]
     [InlineData("load", SaveReason.Changed, "The content of the file is wrong.")]
     [InlineData("load", SaveReason.Read, "The file cannot be opened.")]
     [InlineData("delete", SaveReason.Delete, "Not deleted: The file is in use or protected.")]
     public void Message_EachReason_HasItsText(string place, SaveReason known, string expected)
     {
-        LoadModel model = Model(runs: [Run(saves: [place is "row" ? Bad(sequence: 1, reason: known, facts: true)
-                : Good(sequence: 1)])]);
+        LoadModel model = Model(runs: [Run(saves: [place is "damaged" or "release"
+                ? Bad(sequence: 1, reason: known, facts: true) : Good(sequence: 1)])]);
         switch (place)
         {
             case "load":
@@ -354,7 +354,14 @@ public sealed class LoadModelTests
                 break;
         }
 
-        model.Message.ShouldBe(expected: (place is "load" ? "Manual save · Day 4 was not loaded: " : "") + expected);
+        string start = place switch
+        {
+            "damaged" => "This save is damaged: ",
+            "release" => "This save is from release 0.1.0. ",
+            "load" => "Manual save · Day 4 was not loaded: ",
+            _ => "",
+        };
+        model.Message.ShouldBe(expected: start + expected);
         model.Reason.ShouldBe(expected: known);
     }
 

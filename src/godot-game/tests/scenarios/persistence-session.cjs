@@ -50,12 +50,12 @@ async function again(state, role) {
   return peer;
 }
 
-/** Leaves an open run, ends the process of a role with an ordinary Quit and starts the role again. */
-async function restart(state, role, exitMs = 10_000) {
+/** Leaves an open run, ends the process of a role with an ordinary Quit and starts it again. `quit` presses the button. */
+async function restart(state, role, exitMs = 10_000, quit = network.stop) {
   const peer = state.peers.find(entry => entry.role === role);
   assert(peer, role + ' does not run');
   await native.endRun(state, peer);
-  await network.stop(peer, state, Date.now() + 7000);
+  await quit(peer, state, Date.now() + 7000);
   const deadline = Date.now() + exitMs;
   while (!peer.exit && Date.now() < deadline) await delay(25);
   assert(peer.exit, 'RESTART_EXIT ' + role + ' did not end within ' + exitMs + ' ms');
@@ -63,6 +63,17 @@ async function restart(state, role, exitMs = 10_000) {
   await network.cleanup(peer);
   retire(state, peer);
   return again(state, role);
+}
+
+/** Presses Quit of the main menu with the mouse. The process ends inside the press, so nobody waits for its answer. */
+async function quitByMouse(peer, state, deadline) {
+  const click = {action: 'click-control', control: 'Menu/Quit'};
+  await network.input(peer, state, deadline, {...click, pressed: true});
+  terminal.requestQuit(peer);
+  const file = path.join(peer.directory, 'input.request');
+  fs.writeFileSync(file + '.tmp', JSON.stringify({nonce: state.nonce, sequence: ++peer.sequence, ...click,
+    pressed: false}));
+  fs.renameSync(file + '.tmp', file);
 }
 
 /**
@@ -114,6 +125,12 @@ async function saveGame(state, peer) {
   return {runId, before, done, ...added[0], ...readSave(added[0].file)};
 }
 
+/**
+ * Stops the time of the frames, or lets it go on. While it stands, only `fixture-step` moves the world, so two runs
+ * can take exactly the same steps. The game keeps this over the end of a run, so a row lets the time go on at its end.
+ */
+const holdTime = (state, peer, held) => native.inject(state, peer, {action: 'fixture-hold', Held: held});
+
 /** The role of a player in its run. Only the open run menu tells it. */
 async function roleOf(state, peer) {
   await press(state, peer, keys.escape);
@@ -146,4 +163,5 @@ async function load(state, peer, save, {hosted = false} = {}) {
   return first;
 }
 
-module.exports = {again, restart, lose, fill, savesOf, seen, press, saveGame, roleOf, openLoad, select, load};
+module.exports = {newest, again, restart, quitByMouse, lose, fill, savesOf, seen, press, saveGame, holdTime,
+  roleOf, openLoad, select, load};

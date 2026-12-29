@@ -13,6 +13,9 @@ const {helpers: native} = require('./survivors-headless.cjs');
 const {again, restart, lose, fill, savesOf} = require('./persistence-session.cjs');
 const {loadCatalog} = require('../../tools/game-tests/catalog.cjs');
 const solo = require('./persistence-headless.cjs');
+const {readSave, writeSave, unlike, saveRow, runRow, timeText, hashes} = require('./persistence-records.cjs');
+const {resumed, sameBattle} = require('./persistence/battle.cjs');
+const {listed, removed} = require('./persistence/list.cjs');
 const lan = require('./persistence-headless-lan.cjs');
 
 // A group with one or more running roles whose processes only write down what happens to them.
@@ -200,4 +203,150 @@ test('Drivers_Contract_IsTheOneOfTheRunner', () => {
     for (const name of ['open', 'reset', 'close', 'budgetMs']) assert.equal(typeof driver[name], 'function', name);
     assert(driver.endFiles.length > 0 && driver.endFiles.every(entry => entry instanceof RegExp));
   }
+});
+
+const header = {format: 1, compatibility: 1, release: '0.1.0', runId: 'a'.repeat(32), runName: "Ann's \u5e9f camp",
+  kind: 'manual', sequence: 7, day: 2, night: true, result: 'in-progress', savedAt: 1_790_000_000};
+
+function folder(t) {
+  const made = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-saves-'));
+  t.after(() => fs.rmSync(made, {recursive: true, force: true}));
+  return made;
+}
+
+test('WriteSave_FactsAndRun_ComeBackFromReadSave', t => {
+  const file = path.join(folder(t), 'save');
+  const body = {run: {Elapsed: 12, Name: 'one "quoted" name'}, documents: {}};
+  fs.writeFileSync(file, writeSave(header, body));
+  const read = readSave(file);
+  assert.deepEqual(read.body, body);
+  assert.deepEqual({...read.header, bodyLength: 0, bodyLimit: 0, bodySha256: ''},
+    {...header, bodyLength: 0, bodyLimit: 0, bodySha256: ''});
+  assert.equal(read.header.bodyLimit, Buffer.byteLength(JSON.stringify(body)));
+  assert.equal(unlike(file), null);
+});
+
+test('ReadSave_ChangedOrCutFile_NamesTheWrongPart', t => {
+  const file = path.join(folder(t), 'save');
+  const whole = writeSave(header, {run: {Elapsed: 12}});
+  const changed = at => {
+    const bytes = Buffer.from(whole);
+    bytes[at < 0 ? bytes.length + at : at] ^= 1;
+    return bytes;
+  };
+  for (const [bytes, part] of [[changed(0), /SAVE_MARK/], [changed(20), /SAVE_HEADER/], [changed(-1), /SAVE_BODY/],
+    [whole.subarray(0, -1), /SAVE_LENGTH/], [Buffer.alloc(0), /SAVE_MARK/]]) {
+    fs.writeFileSync(file, bytes);
+    assert.throws(() => readSave(file), part);
+  }
+});
+
+test('Unlike_FileWithOtherSpacing_NamesTheBody', t => {
+  const file = path.join(folder(t), 'save');
+  const zlib = require('node:zlib');
+  const crypto = require('node:crypto');
+  const digest = bytes => crypto.createHash('sha256').update(bytes).digest();
+  const packed = zlib.gzipSync('{"run": 1}');
+  const text = Buffer.from(JSON.stringify({...header, bodyLength: packed.length, bodyLimit: 10,
+    bodySha256: digest(packed).toString('hex')}));
+  const length = Buffer.alloc(4);
+  length.writeUInt32LE(text.length);
+  fs.writeFileSync(file, Buffer.concat([Buffer.from('KZSAVE01'), length, text, digest(text), packed]));
+  assert.equal(unlike(file), 'body');
+});
+
+test('Rows_Header_TellTheSixFacts', () => {
+  assert.equal(saveRow(header), 'Manual save · Day 2 night | ' + timeText(header.savedAt)
+    + " | Ann's \u5e9f camp · In progress · Compatible");
+  assert.equal(saveRow({...header, kind: 'dawn', result: 'victory'}, 'Damaged'), 'Autosave · Day 2 | '
+    + timeText(header.savedAt) + " | Ann's \u5e9f camp · Victory · Damaged");
+  assert.equal(runRow(header, 1), "Ann's \u5e9f camp |  | Day 2 · 1 save · " + timeText(header.savedAt));
+  assert.match(timeText(header.savedAt), /^2026-09-2[12] \d\d:\d\d$/);
+});
+
+function loaded() {
+  const save = {header, body: {run: {Elapsed: 3000, Population: {Leases: [{BindingId: 'local', SurvivorId: 's1'}],
+    Survivors: [{Id: 's1', Position: -8000, Health: 90}]}}}};
+  const first = {persistence: {RunId: header.runId}, hud: {Health: 90}, survivors: {control: 's1',
+    World: {Elapsed: 3010, Actors: [{Id: 's1', X: -8000}]}}};
+  return {save, first};
+}
+
+test('Resumed_SavedMoment_PassesAndEachOtherOneIsNamed', () => {
+  assert.equal(resumed(loaded()), null);
+  for (const [spoil, fault] of [[row => { row.first.survivors.World.Elapsed = 2999; }, /time/],
+    [row => { row.first.survivors.World.Elapsed = 4001; }, /time/], [row => { row.first.hud.Health = 91; }, /health/],
+    [row => { row.first.survivors.World.Actors[0].X = 0; }, /stands/],
+    [row => { row.first.persistence.RunId = 'b'; }, /run/],
+    [row => { row.save.body.run.Population.Survivors = []; }, /no own survivor/]]) {
+    const row = loaded();
+    spoil(row);
+    assert.match(resumed(row), fault);
+  }
+  assert.match(resumed({}), /no own survivor/);
+});
+
+function fight() {
+  const body = (Elapsed, X) => ({run: {SessionId: 'one', Revision: Elapsed, Elapsed,
+    Participants: [{ActorId: 'a', Label: 'x', Position: 1}], World: {Hostiles: [{Id: 'z1', X}]},
+    Population: {Survivors: [{Id: 's1', Health: 80}], Leases: [{SessionId: 'one'}]}, Inventory: {Items: []},
+    Camp: {Sites: {main: 900}, People: []}, Campaign: {Waves: [], Zombies: [{Id: 'z1'}], Outcome: {DefeatAt: null}},
+    Loot: {Deaths: [{SurvivorId: 'z0'}]}, Intents: [{Sequence: 1}]}});
+  const came = body(6000, 40);
+  Object.assign(came.run, {SessionId: 'two', Revision: 1, Intents: [{Sequence: 2}]});
+  Object.assign(came.run.Participants[0], {ActorId: 'b', Label: 'y'});
+  came.run.Population.Leases[0].SessionId = 'two';
+  return {saved: body(1000, 90), went: body(6000, 40), came, wounded: {zombies: ['z1'], people: ['s1']}, span: 5000};
+}
+
+test('SameBattle_SameWorld_PassesAndEachDifferenceIsNamed', () => {
+  assert.equal(sameBattle(fight()), null, 'only the session and the player differ');
+  for (const [spoil, fault] of [
+    [row => { row.came.run.Population.Survivors[0].Health = 81; }, /Survivors\.0\.Health is 80 and 81/],
+    [row => { row.came.run.World.Hostiles[0].X = 41; }, /Hostiles\.0\.X/],
+    [row => { row.came.run.Camp.Sites.main = 899; }, /Sites\.main/],
+    [row => { row.came.run.Inventory.Items.push({Id: 1}); }, /Items\.0/],
+    [row => { row.came.run.Participants[0].Position = 2; }, /Position/],
+    [row => { row.came.run.Elapsed = 6001; }, /Elapsed/]]) {
+    const row = fight();
+    spoil(row);
+    assert.match(sameBattle(row), fault);
+  }
+});
+
+test('SameBattle_NoBattle_IsRefused', () => {
+  for (const [spoil, fault] of [[row => { row.wounded.zombies = []; }, /no wounded zombies/],
+    [row => { row.wounded.people = []; }, /no wounded people/],
+    [row => { row.saved.run.Loot.Deaths = []; }, /no corpse/],
+    [row => { row.saved.run.World.Hostiles = []; }, /saved is not a whole battle/],
+    [row => { delete row.came; }, /came is not a whole battle/],
+    [row => { row.saved.run.World = row.went.run.World; }, /nothing happened/],
+    [row => { row.went.run.Elapsed = 5999; }, /did not take the steps/]]) {
+    const row = fight();
+    spoil(row);
+    assert.match(sameBattle(row), fault);
+  }
+});
+
+test('Listed_Rows_PassInTheirOrderAndNothingElse', () => {
+  const row = (Sequence, more = {}) => ({RunId: 'a', Sequence, Run: 'r', Row: 'w' + Sequence, Loadable: true,
+    Reason: 'None', Message: '', ...more});
+  const expected = [row(2), row(1)];
+  assert.equal(listed({rows: [row(2), row(1)], expected}), null);
+  for (const [rows, fault] of [[[row(1), row(2)], /Sequence/], [[row(2)], /1 rows/], [[], /no row/],
+    [[row(2), row(1, {Loadable: false})], /Loadable/], [[row(2), row(1, {Message: undefined})], /has no Message/]]) {
+    assert.match(listed({rows, expected}), fault);
+  }
+  assert.match(listed({rows: expected, expected: []}), /no row/);
+});
+
+test('Removed_NamedFiles_AreGoneAndTheRestIsUntouched', t => {
+  const before = {a: '1', b: '2', c: '3'};
+  assert.equal(removed({before, after: {b: '2', c: '3'}, gone: ['a']}), null);
+  for (const [after, gone, fault] of [[{b: '2'}, ['a'], /c is gone too/], [before, ['a'], /a is still there/],
+    [{b: '9', c: '3'}, ['a'], /b has changed/], [{...before, d: '4'}, [], /d has changed/], [{}, ['x'], /x was not/]]) {
+    assert.match(removed({before, after, gone}), fault);
+  }
+  assert.match(removed({before: {}, after: {}, gone: []}), /no file/);
+  assert.deepEqual(hashes(path.join(folder(t), 'none')), {});
 });

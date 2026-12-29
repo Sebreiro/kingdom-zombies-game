@@ -131,6 +131,9 @@ public sealed partial class FoundationRoot : Control
         double exact = delta * 1000 + _runtime.Remainder;
         long elapsed = checked((long)exact);
         _runtime.Remainder = exact - elapsed;
+#if DEBUG
+        elapsed = FoundationAutomation.Elapsed(milliseconds: elapsed);
+#endif
         _scene.Move();
         _flow?.Step(elapsed: elapsed);
         _scene.Listen(root: this, delta: delta, now: _runtime.NowMilliseconds);

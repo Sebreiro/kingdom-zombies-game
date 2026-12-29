@@ -19,6 +19,17 @@ internal static class FoundationAutomation
     /// </summary>
     internal static object? CampaignContinue { get; private set; }
 
+#if DEBUG
+    /// <summary>
+    /// Gets the time of a frame for the run. While a driver holds the clock it is 0, in every run that follows too, and
+    /// only its own steps move the world. So two runs can take exactly the same steps.
+    /// </summary>
+    internal static long Elapsed(long milliseconds)
+    {
+        return _held ? 0 : milliseconds;
+    }
+#endif
+
     internal static int Port(int fallback)
     {
         string? value = System.Environment.GetEnvironmentVariable(variable: "KZ_LAN_PORT");
@@ -116,6 +127,10 @@ internal static class FoundationAutomation
                 + "\n");
     }
 
+#if DEBUG
+    private static bool _held;
+#endif
+
     private static string? ReadRequest(string file)
     {
         try
@@ -186,6 +201,12 @@ internal static class FoundationAutomation
     /// <summary>Delivers a lethal-attack observation or a fixture action; false when the request is neither.</summary>
     private static bool DeliverFixture(string action, JsonElement request, FoundationCoordinator? coordinator)
     {
+        if (action is "fixture-hold" && FixtureOwned())
+        {
+            _held = request.GetProperty(propertyName: "Held").GetBoolean();
+            return true;
+        }
+
         if (action is "spectator-proof-lethal" && DisplayServer.GetName() is "headless"
                 && coordinator?.ObserveLethalAttack() == true)
         {

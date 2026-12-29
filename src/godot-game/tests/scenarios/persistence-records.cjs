@@ -40,6 +40,33 @@ function writeSave(header, body) {
   return Buffer.concat([mark, length, text, sum(text), packed]);
 }
 
+// JSON text with one way to write a sign and a number. The game writes a quote inside a text as its code, and it keeps
+// the zeros behind the point that a calculation left, as in 12.00.
+const plainText = text => text.replace(/\\(?:u([\da-f]{4})|.)/gi,
+  (whole, code) => code ? JSON.stringify(String.fromCharCode(parseInt(code, 16))).slice(1, -1) : whole)
+  .replace(/(\d\.\d*?)0+(?!\d)/g, '$1').replace(/(\d)\.(?!\d)/g, '$1');
+
+// The parts of a save. The packed run is unpacked, because two programs pack the same text differently.
+function partsOf(bytes) {
+  const headerEnd = startBytes + bytes.readUInt32LE(mark.length);
+  const header = plainText(bytes.subarray(startBytes, headerEnd).toString('utf8'))
+    .replace(/"bodyL(ength|imit)":\d+/g, '"bodyL$1":0').replace(/"bodySha256":"[\da-f]{64}"/, '"bodySha256":""');
+  return {mark: bytes.subarray(0, mark.length).toString('latin1'), header,
+    body: plainText(zlib.gunzipSync(bytes.subarray(headerEnd + sumBytes)).toString('utf8'))};
+}
+
+/**
+ * Null when `writeSave` gives the bytes of a file of the game back, else the first part that differs. Only the packing,
+ * the lengths and the sum that follow from it, and the way to write a special sign or a number may differ. `readSave`
+ * has already checked the lengths and the check sums of the file. A long run can hold numbers with more digits than
+ * JavaScript keeps, so this takes the save of a short one.
+ */
+function unlike(file) {
+  const {header, body} = readSave(file);
+  const [game, own] = [partsOf(fs.readFileSync(file)), partsOf(writeSave(header, body))];
+  return ['mark', 'header', 'body'].find(name => game[name] !== own[name]) ?? null;
+}
+
 /** SHA-256 of each file below a folder, by its path in the folder. A folder that is not there has no file. */
 function hashes(folder) {
   if (!fs.existsSync(folder)) return {};
@@ -59,6 +86,30 @@ function savesIn(folder) {
 
 /** The highest number in the folder of a run, or 0. */
 const highest = folder => savesIn(folder).at(-1)?.sequence ?? 0;
+
+const dayText = ({day, night}) => 'Day ' + day + (night ? ' night' : '');
+const kindText = {manual: 'Manual save', dawn: 'Autosave', exit: 'Exit save'};
+const resultText = {'in-progress': 'In progress', victory: 'Victory'};
+const two = number => String(number).padStart(2, '0');
+
+/** The local time of a save as its row shows it, for example 2026-12-28 14:05. */
+function timeText(seconds) {
+  const at = new Date(seconds * 1000);
+  return at.getFullYear() + '-' + two(at.getMonth() + 1) + '-' + two(at.getDate()) + ' ' + two(at.getHours()) + ':'
+    + two(at.getMinutes());
+}
+
+/** The kind and the day of a save as its row shows them. */
+const labelOf = header => kindText[header.kind] + ' · '
+  + dayText(header.kind === 'dawn' ? {day: header.day} : header);
+
+/** The row of a save on the Load screen. */
+const saveRow = (header, status = 'Compatible') => [labelOf(header), timeText(header.savedAt),
+  [header.runName, resultText[header.result], status].join(' · ')].join(' | ');
+
+/** The row of a run with so many saves, by the facts of its newest save. */
+const runRow = (header, count) => [header.runName, '', ['Day ' + header.day,
+  count + (count === 1 ? ' save' : ' saves'), timeText(header.savedAt)].join(' · ')].join(' | ');
 
 const keys = {left: 4194319, up: 4194320, right: 4194321, down: 4194322};
 
@@ -95,4 +146,5 @@ async function selectSave(press, read, {runId, sequence}) {
   return load;
 }
 
-module.exports = {readSave, writeSave, hashes, highest, savesIn, selectSave};
+module.exports = {readSave, writeSave, unlike, hashes, highest, savesIn, timeText, labelOf, saveRow, runRow,
+  selectSave};

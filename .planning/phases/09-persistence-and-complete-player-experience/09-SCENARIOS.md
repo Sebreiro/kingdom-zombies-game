@@ -23,6 +23,7 @@ They exist only in a debug build and only in the owned folder of a test run.
 | --- | --- |
 | Start | Every driver starts a run with `startRun` of [run-start.cjs](../../../src/godot-game/tools/lan-checks/run-start.cjs). It presses New solo run or New hosted run and, when the settings of the run open, Start there. It never tries twice |
 | Action `fixture-step` | Moves a run by 1 to 180,000 ms. It works in each run of a solo player or a host, also in an ordinary or a loaded one. A guest is refused. All other fixture actions of Phase 8 still need a run that a fixture started |
+| Action `fixture-hold` | `{action: "fixture-hold", Held}` stops the time of the frames for the run, or lets it go on. `holdTime` sends it. While it stands, only `fixture-step` moves the world, so two runs can take exactly the same steps. The game keeps it over the end of a run, so the row lets the time go on at its end, also after an error |
 | Action `text` | `{action: "text", control, text}` writes a text into a named field, which tells its change as if a player typed. `fill` sends it. A field that is missing, hidden or not editable fails with `DRIVER_CONTROL` and its name. It works with and without a window |
 
 ## End and new start of a process
@@ -149,8 +150,8 @@ The plan that turns a row on writes its measured seconds here. The allowance of 
 
 | Row | Measured passes in s | Allowance in s |
 | --- | --- | --- |
-| battle | open | open |
-| list | open | open |
+| battle | 61.5, 62.9, 65.4 | 100 |
+| list | 36.3, 33.1, 32.1 | 60 |
 | saves | open | open |
 | exit | open | open |
 | settings | open | open |

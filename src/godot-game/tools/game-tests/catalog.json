@@ -4459,7 +4459,6 @@
       "runGroup": "persistence.headless",
       "order": 2,
       "owner": 9,
-      "status": "planned",
       "tier": 2,
       "title": "Read, refuse and delete prepared saves in the Load list",
       "requirements": [

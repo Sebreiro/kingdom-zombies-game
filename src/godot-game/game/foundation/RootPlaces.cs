@@ -5,6 +5,7 @@ using Godot;
 using KingdomZombies.Foundation.Automation;
 #endif
 using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Setup;
 
 namespace KingdomZombies.Foundation;
 
@@ -50,12 +51,11 @@ internal static class RootPlaces
     }
 
     /// <summary>
-    /// Writes Unix seconds as the local time, for example 2026-12-28 14:05. The shift of today is used for every time,
-    /// because the engine knows no other one.
+    /// Writes Unix seconds as the local time of that moment, for example 2026-12-28 14:05.
     /// </summary>
     internal static string LocalTime(long seconds)
     {
-        long shift = Time.GetTimeZoneFromSystem()["bias"].AsInt64() * 60;
+        long shift = LocalClock.Shift(seconds: seconds, zone: TimeZoneInfo.Local);
         return Time.GetDatetimeStringFromUnixTime(unixTimeVal: seconds + shift, useSpace: true)[..^3];
     }
 

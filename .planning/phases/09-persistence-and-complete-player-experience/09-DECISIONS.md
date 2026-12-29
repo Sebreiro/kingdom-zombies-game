@@ -268,3 +268,39 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** no answer; the answer null as for a run that ended first
 - **Chosen:** The replaced save gets null, because no file was made for it. After a failed exit save a waiting dawn save always goes first, also when the exit save is asked again at once.
 - **Follow-up:** none
+
+## U-31: What the Load screen shows when a fact is missing
+- **Step:** execute 09-06
+- **Kind:** design
+- **Question or problem:** The page of the screens does not say what a row shows when its file gives no facts, or what the screen does when only a part of the folder can be read.
+- **Options:** leave the fact out; guess it from the file name; say that it is unknown
+- **Chosen:** Nothing is guessed that the file does not prove:
+  - A save without facts is called "Damaged save", has the time of its file, the name of its run and "Result unknown". A run without any name is "Unknown run".
+  - When some runs can be read and others not, the rows show and the reason stands in the reason area. When no run can be read, the reason stands in the middle, only Back works and has the focus.
+  - A file that is gone at the moment of a load or a delete only leaves the list. The next row takes the selection.
+  - A save that turns out to need another release while it loads shows the text of unknown content.
+- **Follow-up:** none
+
+## U-32: The focus in the main menu
+- **Step:** execute 09-06
+- **Kind:** design
+- **Question or problem:** The six entries stand in two columns. The plan does not say where Up from the first row leads, or which entry has the focus after a start that failed.
+- **Options:** stop at the edge; go round in the column
+- **Chosen:** The arrows go round in their column and their row. The focus comes back to the entry that opened a screen. After a run, also after a start that failed, it is on New solo run. Messages that named buttons of the old menu have new texts without those names.
+- **Follow-up:** none
+
+## U-33: A clock that stands for the saved battle
+- **Step:** execute 09-06
+- **Kind:** design
+- **Question or problem:** The row `battle` compares two runs after the same 50 steps. The time of the frames also moves the world between the steps, and it is never the same twice, so the two runs could not be equal.
+- **Options:** compare with a tolerance; compare only a few facts; let a test stop the time of the frames
+- **Chosen:** A debug build takes the driver request `fixture-hold`. While it holds, a frame gives the run 0 ms and only `fixture-step` moves the world. It works only in a process that a test owns, and a release build does not have it. So the row compares the whole saved run without a tolerance. Only the session, the revision number, the number of the next command, and the name and the actor of the player may differ.
+- **Follow-up:** none
+
+## U-34: The hour of a summer save in winter
+- **Step:** execute 09-06
+- **Kind:** bug
+- **Question or problem:** The row `list` found that each save showed its time with the clock shift of today. A save from September showed one hour too early in December. The build forbids `DateTime` by name, so that no game code reads a clock of its own, and the engine knows only the shift of today.
+- **Options:** leave the wrong hour; write the shift into each save; ask the time zone of the computer for the shift at the saved second
+- **Chosen:** `LocalClock.Shift` asks the time zone for the shift at the saved second. It gets the second as a number and reads no clock, so the reason of the rule holds. No rule was suppressed. The value for the time zone passes through `DateOnly.ToDateTime`, which the check does not report. Whoever reviews this can still prefer another way.
+- **Follow-up:** none
