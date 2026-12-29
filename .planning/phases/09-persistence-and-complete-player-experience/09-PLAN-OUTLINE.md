@@ -633,6 +633,7 @@ A later plan reads the summary of the plan before it in the row and adds to its 
 | 26, 06, 08, 12, 18 | `V/OutcomeCardTests.cs` |
 | 01, 06, 08, 11 | `T/gameplay-checks/rendered.cjs` |
 | 01, 06, 12, 15 | `T/lan-checks/scenarios.cjs` |
+| 01, 08, 20, 21 | `T/game-tests/catalog.test.cjs` |
 | 01, 12, 15, 21 | `T/lan-checks/network.cjs` |
 | 01, 18, 20, 21 | `T/game-tests/basic.cjs` |
 | 05, 06, 07, 08 | `F/menu/RunMenuFacts.cs` |
@@ -645,7 +646,6 @@ A later plan reads the summary of the plan before it in the row and adds to its 
 | 26, 25, 18, 22 | `D/text/en.json`, `D/text/expanded.json` |
 | 01, 08, 11 | `S/survivors-packaged.cjs` |
 | 01, 17, 21 | `S/survivors-rendered.cjs` |
-| 01, 20, 21 | `T/game-tests/catalog.test.cjs` |
 | 02, 25, 18 | `T/README.md` |
 | 02, 25, 22 | `D/packs/ui-camp.json`, `D/packs/ui-inventory.json`, `D/packs/ui-legacy-stash.json`, `D/schema/fields-foundation.json`, `D/schema/fields-items-combat.json`, `T/asset-pipeline/required-cases.json` |
 | 03, 10, 15 | `core/content/RunDocuments.cs` |
@@ -707,7 +707,8 @@ A later plan reads the summary of the plan before it in the row and adds to its 
 | 17, 19 | `F/inventory/FoundationInventoryWorkspace.cs`, `F/inventory/InventoryPaneExternal.cs`, `S/survivors-solo.cjs` |
 | 18, 19 | `F/hud/FoundationHudState.cs`, `F/hud/HudPaneActions.cs`, `F/hud/HudPaneCover.cs`, `F/hud/HudPaneVitals.cs`, `P9/09-18-words.json`, `T/player-text/allow.json`, `T/player-text/scan.test.cjs`, `src/godot-game/game/inspection/camp/CampSiteStage.cs` |
 | 22, 23 | `P9/09-REVIEW.md` |
-| 24, 18 | `F/hud/FoundationHud.cs` |
+| 24, 17 | `F/inventory/FoundationBagWorkspace.cs` |
+| 24, 18 | `F/hud/FoundationHud.cs`, `F/session/FoundationRunRequests.cs` |
 | 25, 14 | `V/CampReservesTests.cs`, `V/SurvivorsInventoryTests.cs`, `V/SurvivorsStashTests.cs`, `V/SurvivorsSuccessionTests.cs` |
 | 25, 16 | `F/controls/ControlBindingFile.cs` |
 | 25, 22 | `D/animation/bow.json`, `D/animation/locomotion-melee.json` |
