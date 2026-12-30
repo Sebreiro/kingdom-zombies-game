@@ -181,6 +181,7 @@
     "downSeconds": 0.8,
     "riseSeconds": 0.6,
     "steadySeconds": 1.5,
+    "hurtHealthFraction": 0.35,
     "heavy": {
       "forceFactor": 2,
       "damageFactor": 1.5,

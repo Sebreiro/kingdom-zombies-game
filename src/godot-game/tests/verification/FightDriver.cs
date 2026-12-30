@@ -52,6 +52,7 @@ internal static class FightDriver
         Change(session: session, id: id, edit: row => RunPosture.Rest(survivor: row, now: now) with
         {
             DownAt = now,
+            DownSide = 1,
             ActsAt = now + rule.Down + rule.Rise,
             LandsAt = null,
         });
@@ -79,10 +80,13 @@ internal static class FightDriver
                 calm.Replace(previous: row, current: row with
                 {
                     LastHit = null,
+                    Hits = 0,
                     StaggerUntil = null,
                     DownAt = null,
+                    DownSide = 0,
                     ActsAt = null,
                     LandsAt = null,
+                    LandedAt = null,
                 }));
         session.Revisions.TryPublish(participants: root.Snapshot.Participants, population: population).ShouldBeTrue();
     }

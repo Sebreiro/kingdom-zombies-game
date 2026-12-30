@@ -57,12 +57,13 @@ internal static class RunImpact
     /// <summary>
     /// Writes a hit into the record of a body. Of two hits at the same moment from the same side the record keeps the
     /// one with the stronger effect and the whole way of both pushes. From different sides it keeps the stronger one.
+    /// Each of them counts as a hit.
     /// </summary>
     internal static RunSurvivor Noted(RunSurvivor survivor, BodyHit hit)
     {
         if (survivor.LastHit is not { } last || last.At != hit.At)
         {
-            return survivor with { LastHit = hit };
+            return survivor with { LastHit = hit, Hits = survivor.Hits + 1 };
         }
 
         BodyHit stronger = last.Effect > hit.Effect ? last : hit;
@@ -70,6 +71,7 @@ internal static class RunImpact
         {
             LastHit = last.Side != hit.Side ? stronger : new BodyHit(at: hit.At, by: stronger.By, side: hit.Side,
                     effect: stronger.Effect, push: last.Push + hit.Push, heavy: stronger.Heavy),
+            Hits = survivor.Hits + 1,
         };
     }
 
@@ -100,6 +102,7 @@ internal static class RunImpact
         RunSurvivor shaken = thrown ? RunPosture.Rest(survivor: pushed, now: now) with
         {
             DownAt = now,
+            DownSide = side,
             ActsAt = now + rule.Down + rule.Rise,
         }
                 : pushed with { StaggerUntil = Math.Max(val1: target.StaggerUntil ?? end, val2: end) };

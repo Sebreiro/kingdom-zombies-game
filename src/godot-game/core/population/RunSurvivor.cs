@@ -93,6 +93,13 @@ internal sealed record RunSurvivor
     internal BodyHit? LastHit { get; init; }
 
     /// <summary>
+    /// Gets how many hits the body took since the run was started or loaded. Everybody sees it with the last hit, so a
+    /// machine that shows the hits knows a new one, also when two of them came at the same moment or one of them was
+    /// replaced before anybody saw it. A run on disk does not hold it.
+    /// </summary>
+    internal int Hits { get; init; }
+
+    /// <summary>
     /// Gets when the last stagger ends, or null. Until then the body starts no attack
     /// (<see cref="RunImpact.Refusal"/>).
     /// </summary>
@@ -100,6 +107,12 @@ internal sealed record RunSurvivor
 
     /// <summary>Gets when the body was last thrown down, or null.</summary>
     internal decimal? DownAt { get; init; }
+
+    /// <summary>
+    /// Gets the side from which the blow came that last threw the body down: -1 for the left and 1 for the right, and
+    /// 0 when none did. A later hit on the lying body does not change it, so the fall looks the same all the time.
+    /// </summary>
+    internal int DownSide { get; init; }
 
     /// <summary>Gets when the body acts again after it was last thrown down, or null.</summary>
     internal decimal? ActsAt { get; init; }
@@ -113,6 +126,13 @@ internal sealed record RunSurvivor
     /// in the air.
     /// </summary>
     internal decimal? LandsAt { get; init; }
+
+    /// <summary>
+    /// Gets the landing time of the last blow with a wind-up after it landed, on somebody or as a miss. It is null
+    /// while a blow is in the air and after a cancel, so everybody can tell a landed blow from a cancelled one. A run
+    /// on disk does not hold it.
+    /// </summary>
+    internal decimal? LandedAt { get; init; }
 
     /// <summary>
     /// Gets the hand of the last heavy blow, or null. The blow is in the air only while <see cref="LandsAt"/> is set. A

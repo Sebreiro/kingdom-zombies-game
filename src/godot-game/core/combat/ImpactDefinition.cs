@@ -32,6 +32,12 @@ internal sealed record ImpactDefinition
     /// <summary>Gets how long nothing moves a body after it stands again.</summary>
     internal required decimal Steady { get; init; }
 
+    /// <summary>
+    /// Gets the share of the highest health at and below which everybody sees that a body is hurt. It changes the
+    /// picture only.
+    /// </summary>
+    internal required decimal HurtHealth { get; init; }
+
     internal required HeavyBlowDefinition Heavy { get; init; }
     internal required ShoveDefinition Shove { get; init; }
 }

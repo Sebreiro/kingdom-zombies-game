@@ -39,6 +39,7 @@ public sealed class ImpactDefinitionTests
                 .ShouldBe(expected: (2m, 400m, 2000m, 150m, 750m));
         (rule.KnockdownMargin, rule.SpentStamina, rule.Down, rule.Rise, rule.Steady).ShouldBe(
                 expected: (3m, 10m, 800m, 600m, 1500m));
+        rule.HurtHealth.ShouldBe(expected: 0.35m);
         (rule.Heavy.ForceFactor, rule.Heavy.DamageFactor, rule.Heavy.StaminaFactor, rule.Heavy.IntervalFactor,
                 rule.Heavy.WindUp).ShouldBe(expected: (2m, 1.5m, 2.5m, 1.5m, 400m));
         (rule.Shove.Force, rule.Shove.Reach, rule.Shove.Stamina, rule.Shove.Interval, rule.Shove.Targets).ShouldBe(
@@ -80,6 +81,9 @@ public sealed class ImpactDefinitionTests
     [InlineData("\"downSeconds\": 0.8", "\"downSeconds\": 0")]
     [InlineData("\"riseSeconds\": 0.6", "\"riseSeconds\": -0.6")]
     [InlineData("\"steadySeconds\": 1.5", "\"steadySecond\": 1.5")]
+    [InlineData("\"hurtHealthFraction\": 0.35", "\"hurtHealth\": 0.35")]
+    [InlineData("\"hurtHealthFraction\": 0.35", "\"hurtHealthFraction\": -0.01")]
+    [InlineData("\"hurtHealthFraction\": 0.35", "\"hurtHealthFraction\": 1.01")]
     [InlineData("\"forceFactor\": 2", "\"forceFactor\": 0.5")]
     [InlineData("\"damageFactor\": 1.5", "\"damageFactor\": 101")]
     [InlineData("\"windUpSeconds\": 0.4", "\"windUpSeconds\": 0")]

@@ -51,6 +51,7 @@ internal static class RunWindUp
         RunSurvivor turned = RunLocomotion.Turn(survivor: paid with
         {
             StruckId = targetId,
+            LandedAt = null,
             LandsAt = current.ElapsedMilliseconds + ActorProfile.WindUpOf(definitions: current.Definitions,
                     survivor: attacker),
         }, side: Math.Sign(value: place - RunCombat.Contact(world: current.World, survivor: attacker).x));
@@ -66,7 +67,7 @@ internal static class RunWindUp
     internal static (CombatCandidate candidate, decimal structureDamage) Land(RunPublication current,
             RunSurvivor attacker)
     {
-        RunSurvivor done = attacker with { LandsAt = null };
+        RunSurvivor done = attacker with { LandsAt = null, LandedAt = attacker.LandsAt };
         RunPopulation population = current.Population.Replace(previous: attacker, current: done);
         RunInventory inventory = current.Inventory;
         string targetId = attacker.StruckId ?? string.Empty;

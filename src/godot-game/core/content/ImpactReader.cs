@@ -27,6 +27,7 @@ internal static class ImpactReader
             Down = Milliseconds(root: impact, name: "downSeconds", minimum: 0.001m),
             Rise = Milliseconds(root: impact, name: "riseSeconds"),
             Steady = Milliseconds(root: impact, name: "steadySeconds"),
+            HurtHealth = Number(parent: impact, field: "hurtHealthFraction", minimum: 0, maximum: 1),
             Heavy = CampaignFields.Section(parent: impact, field: "heavy", read: ReadHeavy),
             Shove = CampaignFields.Section(parent: impact, field: "shove", read: ReadShove),
         });

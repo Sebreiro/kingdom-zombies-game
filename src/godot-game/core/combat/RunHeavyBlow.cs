@@ -26,6 +26,7 @@ internal static class RunHeavyBlow
         RunPopulation population = current.Population.Replace(previous: original, current: attacker with
         {
             HeavyHand = hand,
+            LandedAt = null,
             LandsAt = current.ElapsedMilliseconds + current.Definitions.Combat.Impact.Heavy.WindUp,
         });
         return new CombatCandidate(world: current.World, population: population, inventory: current.Inventory,
@@ -44,7 +45,8 @@ internal static class RunHeavyBlow
                 .OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal).ToArray())
         {
             CombatCandidate landed = RunCombat.StrikeTargets(current: frame, original: survivor,
-                    attacker: survivor with { LandsAt = null }, strikes: Strikes(frame: frame, survivor: survivor));
+                    attacker: survivor with { LandsAt = null, LandedAt = survivor.LandsAt },
+                    strikes: Strikes(frame: frame, survivor: survivor));
             frame = RunCampPolicy.Frame(root: frame, bundle: new CampBundle(camp: frame.Camp,
                     population: landed.Population, inventory: landed.Inventory, world: landed.World,
                     combat: landed.Combat));
