@@ -30,11 +30,15 @@ internal sealed class RunExitRoom : IDisposable
                     Closed.Add(item: Room.Time);
                     Runtime.Retire(current: ref _current, closing: ref _closing);
                 }, closed: () => Runtime.Settled(closing: _closing) && !Saves.Service.Saving, arrive: Arrived.Add);
+        Turn = new RunTurn(runtime: Runtime, saves: Saves.Service, exit: Exit);
     }
 
     internal SurvivorsPublicationTests.Room Room { get; }
     internal SaveServiceBench Saves { get; }
     internal RunExit Exit { get; }
+
+    /// <summary>Gets the order of a frame, which the game uses too.</summary>
+    internal RunTurn Turn { get; }
     internal FoundationRuntimeState Runtime { get; } = new();
 
     /// <summary>Gets or sets the present run.</summary>
@@ -57,8 +61,9 @@ internal sealed class RunExitRoom : IDisposable
 
     /// <summary>
     /// Goes on by one frame of the host. <paramref name="works"/> lets the worker of the saves do one job before it.
+    /// With <paramref name="broken"/> the step of the world fails, because no clock can hold its time.
     /// </summary>
-    internal void Frame(long elapsed, bool works = false)
+    internal void Frame(long elapsed, bool works = false, bool broken = false)
     {
         if (works)
         {
@@ -66,11 +71,9 @@ internal sealed class RunExitRoom : IDisposable
         }
 
         Room.Time += elapsed;
-        _current?.Update(elapsedMilliseconds: elapsed);
-        _closing?.Update(elapsedMilliseconds: 0);
-        Runtime.TickRetired();
-        Saves.Service.Step(session: _current?.Session, run: _current is null ? null : Run);
-        Exit.Step();
+        Turn.Step(coordinator: _current, closing: _closing, run: _current is null ? null : Run,
+                elapsed: broken ? long.MaxValue : elapsed);
+        Turn.Raise();
     }
 
     private FoundationCoordinator? _current;

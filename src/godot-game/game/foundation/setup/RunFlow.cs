@@ -60,6 +60,7 @@ internal sealed class RunFlow
         _exit = new RunExit(save: RunExit.Through(saves: saves, session: () => _coordinator?.Session,
                 run: () => Current), close: Depart, closed: () => tools.Runtime.Settled(closing: _closing)
                         && (_exit?.Target is not ExitTarget.Quit || !saves.Saving), arrive: Arrive);
+        _turn = new RunTurn(runtime: tools.Runtime, saves: saves, exit: _exit);
     }
 
     /// <summary>Gets the present session, or null in the menus.</summary>
@@ -248,30 +249,21 @@ internal sealed class RunFlow
 
     /// <summary>
     /// Moves the run on by the time of one frame, shows it and names a hosted one to the network. A run that opens in
-    /// this frame takes its first step in it, because before that step no ground is known. The world goes on while the
-    /// exit save is written. A run that was lost in this frame ends the way out before the saves drop what
-    /// still waits, and a file that is complete in this frame closes the run in this frame.
+    /// this frame takes its first step in it, because before that step no ground is known. An error of the world comes
+    /// out of this call at its end, after the saves and the way out had their turn.
     /// </summary>
     internal void Step(long elapsed)
     {
         _tools.Gateway.RequireThread();
         Screens.Enter();
-        _coordinator?.Update(elapsedMilliseconds: elapsed);
-        if (_coordinator is { Finished: true } or { Session.Ended: true })
+        _turn.Step(coordinator: _coordinator, closing: _closing, run: Current, elapsed: elapsed, saved: () =>
         {
-            _exit.Defeat();
-        }
-
-        _saves.Step(session: _coordinator?.Session, run: Current);
-        if (Current is not null)
-        {
-            _notices.Follow(report: _saves.Report, ended: _saves.Ended, menu: _tools.Scene.MenuPage,
-                    now: _tools.Runtime.NowMilliseconds);
-        }
-
-        _closing?.Update(elapsedMilliseconds: 0);
-        _tools.Runtime.TickRetired();
-        _exit.Step();
+            if (Current is not null)
+            {
+                _notices.Follow(report: _saves.Report, ended: _saves.Ended, menu: _tools.Scene.MenuPage,
+                        now: _tools.Runtime.NowMilliseconds);
+            }
+        });
         _tools.Scene.Held = _saves.Saving;
         if (OutcomeChoice.Target(request: _tools.Scene.TakeRequest()) is { } target)
         {
@@ -292,6 +284,7 @@ internal sealed class RunFlow
         Home.Refresh();
         Advertise();
         _tools.Diagnostics.Persistence = Describe();
+        _turn.Raise();
     }
 
     /// <summary>Closes every session at the end of the game.</summary>
@@ -311,6 +304,7 @@ internal sealed class RunFlow
     private readonly SaveNotices _notices;
     private readonly RunStage _stage;
     private readonly RunExit _exit;
+    private readonly RunTurn _turn;
     private FoundationCoordinator? _coordinator;
     private FoundationCoordinator? _closing;
 
