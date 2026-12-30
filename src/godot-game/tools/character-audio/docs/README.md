@@ -65,6 +65,9 @@ The game relies on these moments inside the samples. Change them together with t
 | `zombie.step` | The foot lands about 0.23 s after the start | `SoundSteps` skips the first 0.15 s |
 | `step.*.back` | The toe drags about 0.12 s before the foot lands | `SoundSteps` skips the first 0.06 s |
 | `swing.*` | Loudest 0.08 to 0.16 s after the start | `SoundStrikes` meets the drawn contact with it |
+| `heavy.*` | Loudest after about 0.16 s (fist), 0.14 s (knife), 0.185 s (machete), 0.27 s (club), 0.235 s (bat) | No rule yet: the heavy blow must meet its landing with it |
+| `kick.swing` | Loudest about 0.13 s after the start; `kick.hit` begins with the contact | No rule yet: the shove |
+| `fall.body` | The body lands about 0.07 s after the start | No rule yet: the knockdown |
 | `death.fall` | The body lands about 0.2 s after the start | `SoundStrikes` meets the drawn fall with it |
 | `arrow.pass` | Loudest in the middle, at about 0.19 s | `SoundBows` starts it before the arrow is nearest |
 | `forage.dig` | The hand meets the soil about 0.045 s after the start, then it pulls until about 0.3 s | `RigMotion` starts it 0.05 s (`DigLeadSeconds`) before the drawn hand is lowest |
@@ -75,6 +78,9 @@ The game relies on these moments inside the samples. Change them together with t
 An effect is a small physical model, not a filtered noise burst. A footstep is a heel, a sole and the ground: soil and leaves crunch in hundreds of tiny ticks, boards and plates ring in their own modes. Each kind of ground of the map has its own step: trodden earth (`ground`), meadow grass (`grass`) that brushes the shoe, the dry leaves and twigs of the forest floor (`leaves`), gravel (`gravel`) whose pebbles knock and grind, wet mud (`mud`) that closes around the foot, and ash (`ash`) that gives a muffled puff. The [ground art generator](../../ground-art/docs/README.md) names the same surfaces in the `step` field of each kind. Breath and voices pass through a throat with moving resonances. Zombies have vocal folds that close unevenly and fluid in the airway.
 
 - **Left and right.** A swing of the right hand is short and bright, with its peak late. A swing of the left hand is longer and lower, peaks early and carries more cloth.
+- **Heavy blow.** `heavy.*` is the swing of the same weapon with the whole body: longer, lower and louder, with a dark breath just before the fastest moment. The game needs no `effort.strike` beside it.
+- **Shove and fall.** `kick.hit` is a sole on clothes: deep, without a crack. `fall.body` is a living body with its gear, shorter than `death.fall`, and holds no voice. `effort.rise` (a person) and `zombie.rise` end within the 0.6 s of getting up.
+- **Blood.** `blood.splat` plays with most blows, so it is about 15 dB below a hit and holds no hiss.
 - **Bow.** `bow.draw` reaches full draw after 0.8 s and may be stopped at any moment with a fade of about 30 ms.
 - **Timing.** Most sounds begin with the contact. These do not: a backward step (`step.*.back`) drags for about 0.12 s before the contact, a `zombie.step` for about 0.23 s; the hand closes in `equip.weapon` after about 0.17 s; `arrow.pass` is loudest in the middle.
 - **Loudness.** All variants of a cue have the same loudness, measured over their loudest tenth of a second. The level between cues comes from `gain`.

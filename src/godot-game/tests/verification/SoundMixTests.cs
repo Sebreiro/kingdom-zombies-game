@@ -127,6 +127,23 @@ public sealed class SoundMixTests
         }
     }
 
+    /// <summary>In a full fight a landed kick counts as much as a hit, a heavy swing as much as a swing, getting up
+    /// less, and blood least of all.</summary>
+    [Theory]
+    [InlineData("kick.hit", 4, 4)]
+    [InlineData("kick.swing", 3, 4)]
+    [InlineData("heavy.club.right", 3, 4)]
+    [InlineData("fall.body", 3, 4)]
+    [InlineData("effort.rise", 2, 4)]
+    [InlineData("zombie.rise", 2, 4)]
+    [InlineData("blood.splat", 0, 2)]
+    public void Rank_OfTheSoundsOfAFight_FollowsWhatMatters(string cue, int rank, int overlap)
+    {
+        SoundCues.All.Contains(value: cue, comparer: StringComparer.Ordinal).ShouldBeTrue();
+        SoundRank.Of(cue: cue).ShouldBe(expected: rank);
+        SoundRank.Overlap(cue: cue).ShouldBe(expected: overlap);
+    }
+
     /// <summary>A cross-fade keeps the power of the sum, so the music never dips or swells between two pieces.
     /// </summary>
     [Fact]
