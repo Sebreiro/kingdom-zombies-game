@@ -75,6 +75,19 @@ internal sealed class SaveService
     }
 
     /// <summary>
+    /// Runs once per frame before the run moves on. It keeps the day of a run that has just opened, so a dawn in the
+    /// very first step after a load has its autosave too.
+    /// </summary>
+    internal void Watch(FoundationSession? session, OpenRun? run)
+    {
+        if (!ReferenceEquals(objA: session, objB: _seen) && session is not null && run is not null
+                && RunPin.Look(session: session) is { } look)
+        {
+            (_seen, _day) = (session, look.day);
+        }
+    }
+
+    /// <summary>
     /// Runs once per frame after the run moved on. It saves a run that reached a new day, gives out the results of the
     /// worker and then starts the next save that waits.
     /// </summary>
@@ -186,7 +199,7 @@ internal sealed class SaveService
 
     /// <summary>
     /// Saves a run whose day is higher than at the last look, with the state after everything of that dawn. The first
-    /// look at a new or loaded run is only kept. A guest has no run of its own.
+    /// look at a new or loaded run is only kept, see <see cref="Watch"/>. A guest has no run of its own.
     /// </summary>
     private void SaveAtDawn(FoundationSession? session, OpenRun? run)
     {

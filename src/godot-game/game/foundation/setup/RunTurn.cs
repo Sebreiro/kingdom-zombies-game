@@ -29,6 +29,7 @@ internal sealed class RunTurn
     internal void Step(FoundationCoordinator? coordinator, FoundationCoordinator? closing, OpenRun? run, long elapsed,
             Action? saved = null)
     {
+        _saves.Watch(session: coordinator?.Session, run: run);
         try
         {
             coordinator?.Update(elapsedMilliseconds: elapsed);

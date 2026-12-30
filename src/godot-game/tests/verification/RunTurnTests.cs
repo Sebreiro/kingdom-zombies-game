@@ -109,6 +109,42 @@ public sealed class RunTurnTests
     }
 
     /// <summary>
+    /// A run was saved 5 ms before a dawn. The first frame after its load goes over this dawn and writes its autosave,
+    /// once. A run that was saved right at a dawn writes none before its next one.
+    /// </summary>
+    [Theory]
+    [InlineData(-5, 1)]
+    [InlineData(0, 0)]
+    public void Step_FirstFrameAfterALoad_SavesItsDawn(int fromDawn, int saves)
+    {
+        using var bench = new SaveServiceBench(session: SaveServiceBench.ShortDays());
+        bench.Session.Step(elapsedMilliseconds: SaveServiceBench.DayLength + fromDawn);
+        var host = new FoundationCoordinator(playerId: "host", label: "Host");
+        host.Resume(host: false, port: 0, saved: SaveStoreTests.Pinned(session: bench.Session));
+        var turn = new RunTurn(runtime: new FoundationRuntimeState(), saves: bench.Service, exit: new RunExit(
+                save: _ => SaveAnswer.Refused, close: () => { }, closed: () => true, arrive: _ => { }));
+        for (int frame = 0; frame < 20; frame++)
+        {
+            turn.Step(coordinator: host, closing: null, run: bench.Run, elapsed: 16);
+            turn.Raise();
+        }
+
+        bench.Work.Count.ShouldBe(expected: saves);
+        while (bench.Work.TryDequeue(result: out Action? job))
+        {
+            job();
+        }
+
+        turn.Step(coordinator: host, closing: null, run: bench.Run, elapsed: 16);
+        bench.Names().ShouldBe(expected: saves > 0 ? ["00000001-dawn.kzsave"] : []);
+        if (saves > 0)
+        {
+            SaveStoreTests.RunId.ShouldBe(expected: bench.Service.Report.Last?.RunId);
+            bench.Service.Report.Last?.Header?.Day.ShouldBe(expected: 2);
+        }
+    }
+
+    /// <summary>
     /// Goes on by some frames whose step of the world fails, and gives the kinds of the errors that came out. With
     /// <paramref name="works"/> the worker of the saves does a job in each of the first <paramref name="jobs"/> frames.
     /// </summary>
