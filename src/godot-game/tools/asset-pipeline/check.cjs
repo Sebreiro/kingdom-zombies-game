@@ -315,7 +315,7 @@ func inspect():
         actual_ids.append(list.get_item_text(index).split(" · ")[0])
     actual_ids.sort()
     expected_ids.sort()
-    var inspection_ids = ["world.assembled", "world.effects", "world.portals", "world.wildlife"]
+    var inspection_ids = ["world.assembled", "world.effects", "world.fights", "world.portals", "world.wildlife"]
     var membership = {"pid":OS.get_process_id(),"nonce":"${nonce}","runtime":runtime,"actualRegister":actual_ids,"independentExpected":expected_ids,"inspectionIds":inspection_ids,"inspectionAuthority":"WorldPreview.InspectorIds(Buildings/world); Register passes empty category and includes no authored world views","accepted":0}
     var membership_output = FileAccess.open("res://tracer-register.json",FileAccess.WRITE)
     membership_output.store_string(JSON.stringify(membership))
@@ -338,7 +338,7 @@ func inspect():
     if retained.id != "common.bow" or retained.path != "assets/common/bow.png" or retained.obligations != ["IT-07"] or retained.obligationStatus != "partial-master-only" or retained.source.objectId != 7008:
         reject("RETAINED_SOURCE_MAPPING")
         return
-    var receipt = {"pid":OS.get_process_id(),"nonce":"${nonce}","runtime":runtime,"actualRegister":actual_ids,"independentExpected":expected_ids,"retainedMappings":retained.obligations,"bowPixels":visible,"accepted":0,"packStatus":scene.get_node("Summary/PackStatus").text,"reachabilityScope":"Startup/current180Register/retainedbow only; exhaustive180+fourviews belongs content.census"}
+    var receipt = {"pid":OS.get_process_id(),"nonce":"${nonce}","runtime":runtime,"actualRegister":actual_ids,"independentExpected":expected_ids,"retainedMappings":retained.obligations,"bowPixels":visible,"accepted":0,"packStatus":scene.get_node("Summary/PackStatus").text,"reachabilityScope":"Startup/current180Register/retainedbow only; exhaustive180+inspectionviews belongs content.census"}
     var output = FileAccess.open("res://tracer-runtime.json",FileAccess.WRITE)
     output.store_string(JSON.stringify(receipt))
     output.close()

@@ -126,7 +126,7 @@ internal sealed class WorldPreview
                     + number.ToString(format: "00", provider: CultureInfo.InvariantCulture)),
                 .. Enumerable.Range(start: 1, count: 12).Select(selector: number => "FX-"
                         + number.ToString(format: "00", provider: CultureInfo.InvariantCulture)),
-                "world.assembled", "world.portals", "world.effects", "world.wildlife"],
+                "world.assembled", "world.portals", "world.effects", "world.wildlife", FightPreview.Id],
             _ => [],
         };
     }

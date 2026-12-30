@@ -393,6 +393,11 @@ public sealed partial class InspectionRoot : Node2D
                         category: _selected);
                 previewStatus = _previews.Audio.Status;
             }
+            else if (FightPreview.Handles(id: _selected))
+            {
+                _previews.Fight = FightPreview.Open(shell: _previews.Shell, gateway: _gateway, read: Read);
+                previewStatus = _previews.Fight.Status;
+            }
             else if (WorldPreview.InspectorHandles(id: _selected))
             {
                 var preview = new Node2D { Name = "WorldItems" };

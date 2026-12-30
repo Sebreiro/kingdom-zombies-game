@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core;
+using KingdomZombies.Inspection.Fight;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Inspection;
@@ -138,8 +139,8 @@ internal sealed class InspectionBrowser
             return "Authored world/item view · " + id;
         }
 
-        string name = found ? ResourceName(id: id) : _load.Pack.Expected.GetValueOrDefault(key: id,
-                defaultValue: DataTextPreview.Unknown);
+        string name = found || FightPreview.Handles(id: id) ? ResourceName(id: id)
+                : _load.Pack.Expected.GetValueOrDefault(key: id, defaultValue: DataTextPreview.Unknown);
         return id.Length == 0 ? "No resource selected" : name;
     }
 
@@ -163,12 +164,13 @@ internal sealed class InspectionBrowser
             return "Partial";
         }
 
-        if (id is "world.assembled" or "world.portals" or "world.effects" or "world.wildlife")
+        if (id is "world.assembled" or "world.portals" or "world.effects" or "world.wildlife" or FightPreview.Id)
         {
-            string[] paths = ["content/fixtures/world-states.json", "content/world/portal-assemblies.json",
-                "content/packs/world.json", "content/world/map.json", "content/packs/effects-portals.json",
-                "content/packs/common.json", "content/audio/events.json", "assets/world/environment.png",
-                "assets/effects/effects.png"];
+            string[] paths = id is FightPreview.Id ? [FightRules.CombatPath, FightRules.ZombiesPath]
+                    : ["content/fixtures/world-states.json", "content/world/portal-assemblies.json",
+                        "content/packs/world.json", "content/world/map.json", "content/packs/effects-portals.json",
+                        "content/packs/common.json", "content/audio/events.json", "assets/world/environment.png",
+                        "assets/effects/effects.png"];
             if (paths.Any(predicate: path => _load.Pack.Diagnostics.Any(predicate: error =>
                     error.Contains(value: ": res://" + path + ", field ",
                             comparisonType: StringComparison.Ordinal))))

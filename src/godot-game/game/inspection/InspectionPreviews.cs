@@ -20,6 +20,8 @@ internal sealed class InspectionPreviews : IDisposable
 
     internal WorldPreview? World { get; set; }
 
+    internal FightPreview? Fight { get; set; }
+
     internal AudioPreview? Audio { get; set; }
 
     internal DataTextPreview? Data { get; set; }
@@ -36,6 +38,7 @@ internal sealed class InspectionPreviews : IDisposable
     {
         Shell?.Tick(delta: delta);
         Character?.Tick(delta: delta);
+        Fight?.Tick(delta: delta);
         Audio?.Tick(delta: delta);
         Data?.Tick(delta: delta);
         Resource?.Tick(delta: delta);
@@ -52,6 +55,8 @@ internal sealed class InspectionPreviews : IDisposable
         Audio = null;
         World?.Close();
         World = null;
+        Fight?.Dispose();
+        Fight = null;
         Character?.Detach();
         Character = null;
     }
