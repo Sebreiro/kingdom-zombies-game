@@ -15,7 +15,8 @@ namespace KingdomZombies.Foundation.Automation;
 internal static class FoundationDrawFigures
 {
     /// <summary>
-    /// Gets one entry for each figure, and one for the outline of the selected target. A state without a run has none.
+    /// Gets one entry for each figure, one for the outline of the selected target, and one for the layer of what hits
+    /// leave in the picture, which is there from the first of them on. A state without a run has none.
     /// </summary>
     internal static List<object> Observe(Node2D world, JsonElement sample, MainThreadGateway gateway)
     {
@@ -43,6 +44,11 @@ internal static class FoundationDrawFigures
                 visible = selection.IsVisibleInTree(),
                 outlined = outline.IsVisibleInTree() && outline.Closed && outline.Points.Length >= 3
             });
+        }
+
+        if (world.GetNodeOrNull<Node2D>(path: "FightEffects") is { } effects)
+        {
+            entries.Add(item: new { id = "fight", kind = "FightEffects", visible = effects.IsVisibleInTree() });
         }
 
         foreach (string kind in new[] { "Actors", "Corpses", "Arrows" })

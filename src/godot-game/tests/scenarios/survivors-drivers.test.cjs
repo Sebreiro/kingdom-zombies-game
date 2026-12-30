@@ -272,7 +272,8 @@ test('SoloDriver_AllCases_ReferenceDefinedHelpers', async t => {
         return pure.has(name) ? run[name](...args) : Promise.reject(stop);
       }]));
     const solo = loadWith(soloFile, {'./survivors-rendered.cjs': stub});
-    assert.deepEqual(Object.keys(solo.cases).sort(), ['survivors.solo.combat', 'survivors.solo.inventory',
+    assert.deepEqual(Object.keys(solo.cases).sort(), ['survivors.solo.combat', 'survivors.solo.fight',
+      'survivors.solo.inventory',
       'survivors.solo.life', 'survivors.solo.movement', 'survivors.solo.stash', 'survivors.solo.world']);
     for (const [id, invoke] of Object.entries(solo.cases)) {
       calls.length = 0;

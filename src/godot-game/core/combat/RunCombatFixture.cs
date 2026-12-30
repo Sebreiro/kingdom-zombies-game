@@ -15,11 +15,11 @@ using KingdomZombies.Core.World;
 namespace KingdomZombies.Core.Combat;
 
 /// <summary>
-/// Builds independent stationary combat runs: the Phase 6 observation modes in this class and the Phase 7 camp family
-/// in <see cref="CampCombatFixture"/>. Fixture hostiles act only on a local DEBUG trigger, through production combat
-/// rules, so their results count for rule acceptance, while zombie behavior belongs to Phase 8. fixture-attack names
-/// the Phase 6 hostiles in every fixture mode and the camp stand-ins only in camp modes, where the ranged stand-in may
-/// aim at a named survivor.
+/// Builds independent stationary combat runs: the Phase 6 observation modes in this class, the Phase 7 camp family
+/// in <see cref="CampCombatFixture"/> and the fights with real zombies in <see cref="FightFixture"/>. The hostiles of
+/// the first two act only on a local DEBUG trigger, through production combat rules, so their results count for rule
+/// acceptance, while zombie behavior belongs to Phase 8. fixture-attack names the Phase 6 hostiles in every fixture
+/// mode and the camp stand-ins only in camp modes, where the ranged stand-in may aim at a named survivor.
 /// </summary>
 internal static class RunCombatFixture
 {
@@ -46,6 +46,12 @@ internal static class RunCombatFixture
         if (IsCamp(mode: mode))
         {
             return CampCombatFixture.CreateCamp(mode: mode, sessionId: sessionId, playerId: playerId, actorId: actorId,
+                    definitions: definitions);
+        }
+
+        if (FightFixture.IsFight(mode: mode))
+        {
+            return FightFixture.Create(mode: mode, sessionId: sessionId, playerId: playerId, actorId: actorId,
                     definitions: definitions);
         }
 

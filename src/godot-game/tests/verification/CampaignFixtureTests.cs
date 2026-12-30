@@ -733,8 +733,8 @@ public sealed class CampaignFixtureTests
     private static readonly string[] _testOnly =
     [
         "ReadCampaignAudit", "CampaignAudit", "fixture-portal-attack", "camp-last-portal", "camp-siege",
-        "RunCombatFixture", "CampCombatFixture", "CampaignAuditFile", "campaign-continue", "ContinueAfterVictory",
-        "DeliverCampaign", "WriteAudit", "StashFunds", "ClickControl", "click-control",
+        "RunCombatFixture", "CampCombatFixture", "FightFixture", "CampaignAuditFile", "campaign-continue",
+        "ContinueAfterVictory", "DeliverCampaign", "WriteAudit", "StashFunds", "ClickControl", "click-control",
     ];
 
     private static FoundationSession Start(string? mode)

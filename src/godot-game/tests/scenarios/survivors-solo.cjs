@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const run = require('./survivors-rendered.cjs');
 const {helpers: native} = require('./survivors-headless.cjs');
+const {zombie} = require('./survivors-fights.cjs');
 const {draws} = require('../../tools/lan-checks/rendered.cjs');
 const {named, within, title, key, actor, own, nearby, external, item} = run;
 
@@ -366,6 +367,47 @@ async function life(state) {
     [dead, gate, transferred, cleanup, distant.dead, distant.live]);
 }
 
+// Whether the figure of a zombie is drawn, and whether hits left something in the picture.
+const seen = (draw, id) => draw.appearance.some(entry => entry.id === id && entry.visible);
+const marked = draw => draw.appearance.some(entry => entry.kind === 'FightEffects' && entry.visible);
+
+// The fight of the fixture fight-group. Four shamblers stand at one place on the right, where the bat and the kick
+// reach them, and a lone one stands on the left.
+async function fight(state) {
+  const peer = at(state), start = state.input.records.length;
+  const [thrown, lone] = ['zombie-000001', 'zombie-000005'];
+  await run.enter(state, peer, 'fight-group');
+  await run.look(state, peer, key.right);
+  const ready = await shot(state, peer, 'fight-ready', (row, draw) => !!row.hud && draw.crosshair && seen(draw, thrown)
+    && seen(draw, lone));
+  let raised;
+  await run.press(state, peer, key.control, true);
+  try {
+    await run.click(state, peer, {x: 760, y: 454});
+    raised = await shot(state, peer, 'fight-heavy', row => actor(row)?.WindUp?.Hand === 'right'
+      && actor(row).StrikeHeavy && !zombie(row, thrown).Hit, ready.draw.drawFrame);
+  } finally { await run.press(state, peer, key.control, false); }
+  const down = await shot(state, peer, 'fight-down', (row, draw) => {
+    const {Hit, Fall} = zombie(row, thrown);
+    return Fall && Hit?.Heavy && Hit.Effect === 'down' && row.survivors.World.Elapsed - Fall.At >= 300
+      && seen(draw, thrown) && marked(draw);
+  }, raised.draw.drawFrame);
+  const beforeKick = run.last(peer).drawFrame;
+  await run.tap(state, peer, key.shove);
+  const kicked = await shot(state, peer, 'fight-shove', row => Number.isFinite(actor(row)?.ShoveAt)
+    && zombie(row, 'zombie-000002').Hit?.Kind === 'kick', beforeKick);
+  const winds = await loneBlow(state, peer, lone);
+  return saved(state, 'fight', peer, start, {hit: zombie(down.draw.input, thrown)}, [ready, raised, down, kicked, winds]);
+}
+
+// Walks to the lone shambler and shows its arm in the air.
+async function loneBlow(state, peer, id) {
+  const near = await run.moveUntil(state, peer, key.left, row => zombie(row, id).WindUp, 'reach of the lone shambler');
+  // The next blow shows it from its beginning.
+  const waited = await run.committed(peer, row => !zombie(row, id).WindUp, 'the first blow landed', near.drawFrame);
+  return shot(state, peer, 'fight-wind-up', (row, draw) => zombie(row, id).WindUp && seen(draw, id), waited.drawFrame);
+}
+
 // Every committed draw after a known draw, collected across reads without gaps (FRAME_SPAN_GAP otherwise). The
 // shared reader keeps only its latest 256 draws, so the span is read once before the Respawn click and then polled
 // by the picture that ends the handover.
@@ -405,5 +447,6 @@ module.exports = {open: context => run.open(context, ['solo']), reset: run.reset
   'survivors.solo.stash': stash,
   'survivors.solo.combat': combat,
   'survivors.solo.life': life,
+  'survivors.solo.fight': fight,
 }};
 
