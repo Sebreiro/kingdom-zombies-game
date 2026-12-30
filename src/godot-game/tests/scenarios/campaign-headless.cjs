@@ -1355,6 +1355,54 @@ const nearestTo = (places, x) => places.length
 const landingOf = ({WindUps}, index, since) => WindUps?.find(([own, begun]) => own === index && begun === since)?.[2]
   ?? null;
 
+// What is known about the melee blows of the zombies. A blow is named by its zombie and its beginning. `show` takes one
+// from a complete record with its planned landing, or null for a cancelled one and for a shot. `shaken` takes a hit that made a
+// zombie stagger or fall, and `gone` the end of a zombie. The audit tells the target, the interval and the landing, and
+// that a blow was cancelled. Its rows and the records come in any order, so `landing` weighs all facts when it is asked.
+// It gives the time at which the blow landed or will land, or null for a cancelled one. A blow in the air is cancelled
+// by a stagger, a fall and the death of its zombie, and no zombie begins a blow while another one is in the air.
+// The audit is read at most each 100 ms, so two cases stay in doubt, and then the planned landing counts. A zombie is
+// hit in the air and begins its next blow or shot after the planned landing, or it dies after it, before the audit is
+// read again, and no complete record shows that hit.
+function blowBook(peer) {
+  const blows = new Map();
+  const shakes = new Map();
+  const ends = new Map();
+  const known = new Map();
+  let read = 0;
+  const own = (map, Id, empty) => map.get(Id) ?? map.set(Id, empty).get(Id);
+  const show = (Id, Since, lands, fact = null) => {
+    const mine = own(blows, Id, new Map());
+    const blow = mine.get(Since) ?? {Lands: lands, Fact: null};
+    mine.set(Since, {Lands: blow.Lands === null ? null : lands, Fact: fact ?? blow.Fact});
+  };
+  return {
+    known, show,
+    learn: () => {
+      const rows = auditRows(peer);
+      for (; read < rows.length; read++) {
+        for (const zombie of rows[read].Zombies) {
+          known.set(zombie.Id, zombie);
+          const {Strike} = zombie;
+          if (Strike) show(zombie.Id, Strike.At, Strike.LandedAt ?? Strike.LandsAt, Strike);
+        }
+      }
+    },
+    shaken: ({Ids, Hits}) => {
+      for (const [index, at, look] of Hits ?? []) if (look >> 5 > 0) own(shakes, Ids[index], new Set()).add(at);
+    },
+    gone: (Id, at) => ends.set(Id, Math.min(at, ends.get(Id) ?? Infinity)),
+    fact: (Id, Since) => blows.get(Id)?.get(Since)?.Fact ?? null,
+    landing: (Id, Since) => {
+      const lands = blows.get(Id)?.get(Since)?.Lands ?? null;
+      if (lands === null || lands > (ends.get(Id) ?? Infinity)) return null;
+      // A zombie that staggers begins nothing, so a stagger of the same moment as the beginning came after it.
+      const shaken = [...shakes.get(Id) ?? []].some(at => at >= Since && at < lands);
+      return shaken || [...blows.get(Id).keys()].some(at => at > Since && at < lands) ? null : lands;
+    },
+  };
+}
+
 // What the complete records of a run tell: the camp events, the first moment at which each zombie stood beside a
 // person, the structures that lost health with the zombies that can have done it, the zombies that died, and the stock of
 // the plants each time it changed.
@@ -1367,14 +1415,14 @@ function chronicle(state, peer, before, content) {
   const contacts = new Map();
   const plants = [];
   // Only a blow that landed since the last record can have done a harm of this one. The record after the landing can
-  // come so late that it does not show the blow any more, so the blows in the air of the last record count too. One
-  // that this record shows without a landing was cancelled.
+  // come so late that it does not show the blow any more, so the blows in the air of the last record count too. Whether
+  // one of them was cancelled is asked at the end, because the audit can tell it later than the record of the harm.
+  const book = blowBook(peer);
   let last = -Infinity;
   let air = [];
   const strikers = (blows, id, now) => {
     const box = boxOf(content, id);
-    return [...new Set(blows.filter(({X, Lands}) => Lands > last && Lands <= now
-      && wayTo(box, X) <= AtTargetSubunits).map(({Id}) => Id))];
+    return blows.filter(({X, Lands}) => Lands > last && Lands <= now && wayTo(box, X) <= AtTargetSubunits);
   };
   const pull = stream(state, peer, before, row => {
     const {world, now} = reading.of(row);
@@ -1382,6 +1430,11 @@ function chronicle(state, peer, before, content) {
     const strikes = world.Hostiles.flatMap(chunk => chunk.Strikes.filter(([, , , aim]) => aim === null)
       .map(([index, Since]) => ({Id: chunk.Ids[index], Since, X: chunk.X[index] * 10,
         Lands: landingOf(chunk, index, Since)})));
+    for (const {Id, Since, Lands} of strikes) book.show(Id, Since, Lands);
+    for (const chunk of world.Hostiles) {
+      book.shaken(chunk);
+      for (const [index, since, , aim] of chunk.Strikes) if (aim !== null) book.show(chunk.Ids[index], since, null);
+    }
     const shown = strikes.filter(({Lands}) => Lands !== null);
     const blows = [...shown, ...air.filter(({Id, Since}) => !strikes.some(entry => entry.Id === Id
       && entry.Since === Since))];
@@ -1389,7 +1442,7 @@ function chronicle(state, peer, before, content) {
     for (const site of world.Sites) {
       if (site.Health === null) continue;
       if (site.Health < (health.get(site.Id) ?? site.Health)) {
-        harm.push({Subject: site.Id, At: now, By: strikers(blows, site.Id, now)});
+        harm.push({Subject: site.Id, At: now, blows: strikers(blows, site.Id, now)});
       }
       health.set(site.Id, site.Health);
     }
@@ -1397,6 +1450,7 @@ function chronicle(state, peer, before, content) {
       chunk.Ids.forEach((id, index) => {
         if (!dead.has(id)) harm.push({Subject: id, At: chunk.Died[index], By: [id]});
         dead.add(id);
+        book.gone(id, chunk.Died[index]);
       });
     }
     const places = world.Actors.filter(actor => !actor.Hostile).map(actor => actor.X);
@@ -1415,7 +1469,12 @@ function chronicle(state, peer, before, content) {
     return undefined;
   });
   return {events: () => { pull(); return [...events.values()]; }, dead: () => { pull(); return [...dead]; },
-    harm: () => { pull(); return harm; }, plants: () => { pull(); return plants; },
+    harm: () => {
+      pull();
+      book.learn();
+      return harm.map(({Subject, At, By, blows}) => ({Subject, At, By: By ?? [...new Set(blows
+        .filter(({Id, Since}) => book.landing(Id, Since) !== null).map(({Id}) => Id))]}));
+    }, plants: () => { pull(); return plants; },
     guards: () => { pull(); return guards; },
     contacts: () => { pull(); return contacts; }, stop: pull.stop};
 }
@@ -1478,7 +1537,8 @@ const splashReach = 3000;
 // know yet, everything in its reach counts as its target, until its public end.
 // The first record of a strike can come after the death of its victim or the fall of its wall. So a corpse with the
 // time of the strike and a structure that stood in the last record count as reached too. A strike that can have been at
-// somebody who is gone counts no more. `Lands` is the moment in which the strike hurts, or null when it was cancelled.
+// somebody who is gone counts no more. `Lands` is the moment in which the strike hurts, or null when it was cancelled:
+// `blowBook` tells it when the fight is read, from all that is known then.
 // The first record of a strike comes a little later than the strike. The slack is the way of both in that time.
 const ReachSlack = 300;
 function combatSpan(state, peer, before, content) {
@@ -1487,19 +1547,9 @@ function combatSpan(state, peer, before, content) {
   const fists = content.zombies.common.unarmedReachUnits;
   const told = {strikes: new Map(), unseen: [], contacts: [], spits: new Set(), fired: new Map(), lost: [],
     impacts: new Map(), effects: [], bursts: [], places: [], trips: [], count: 0};
-  const known = new Map();
-  const facts = new Map();
+  const book = blowBook(peer);
+  const {known} = book;
   const dead = new Set();
-  let read = 0;
-  const learn = () => {
-    const rows = auditRows(peer);
-    for (; read < rows.length; read++) {
-      for (const zombie of rows[read].Zombies) {
-        known.set(zombie.Id, zombie);
-        if (zombie.Strike) facts.set(zombie.Id + ' ' + zombie.Strike.At, zombie.Strike);
-      }
-    }
-  };
   const windUps = content.zombies.archetypes.map(entry => entry.windUpSeconds * 1000);
   const shaken = content.combat.impact.staggerMaximumSeconds * 1000;
   // Who staggers or lies cannot strike, so it does not wait for a place.
@@ -1507,7 +1557,7 @@ function combatSpan(state, peer, before, content) {
     || (Hits ?? []).some(([own, at, look]) => own === index && look >> 5 > 0 && now - at < shaken);
   // The first moment at which a zombie can begin its next strike.
   const readyAt = (Id, [, since, until, aim], lands) => {
-    const fact = aim === null ? facts.get(Id + ' ' + since) : null;
+    const fact = aim === null ? book.fact(Id, since) : null;
     return fact ? Math.max(fact.ReadyAt, lands ?? 0) : until;
   };
   const reachOf = id => Math.max(fists, ...blades.filter(blade => known.get(id)?.Items
@@ -1519,7 +1569,7 @@ function combatSpan(state, peer, before, content) {
   // The same for everybody and a strike with fists or a blade, with what it could reach from a place.
   let fighters = [];
   const pull = stream(state, peer, before, row => {
-    learn();
+    book.learn();
     const {world, now} = reading.of(row);
     told.count++;
     const people = world.Actors.filter(actor => !actor.Hostile);
@@ -1537,6 +1587,7 @@ function combatSpan(state, peer, before, content) {
     const spitters = new Map();
     for (const chunk of world.Hostiles) {
       const {Ids, X, Bits, Strikes} = chunk;
+      book.shaken(chunk);
       Ids.forEach((id, index) => {
         if (kinds[Bits[index] >> 3 & 7] === 'spitter') spitters.set(id, {X: X[index] * 10,
           From: Math.max(now, ...Strikes.filter(([own]) => own === index).map(([, , until]) => until))});
@@ -1546,6 +1597,7 @@ function combatSpan(state, peer, before, content) {
         const Id = Ids[index];
         const key = Id + ' ' + since;
         if (aim !== null) {
+          book.show(Id, since, null);
           // It can walk on while the strike still runs, so only the first record tells from where it spat.
           if (kinds[Bits[index] >> 3 & 7] === 'spitter' && !told.fired.has(key)) told.fired.set(key,
             {Since: since, X: X[index] * 10});
@@ -1558,11 +1610,13 @@ function combatSpan(state, peer, before, content) {
             ? [own, ...met.filter(target => target !== own)] : met});
         }
         const entry = told.strikes.get(key);
-        const fact = facts.get(key);
+        const fact = book.fact(Id, since);
         if (fact) entry.Targets = [fact.TargetId];
-        entry.Lands = landingOf(chunk, index, since);
         const {Targets} = entry;
-        if (now < readyAt(Id, strike, entry.Lands) && Targets.length && Targets.every(target => there.has(target))) active.push({Id, Targets});
+        // Whether it keeps its place now is a question of this record, so a later cancel does not count here.
+        const lands = landingOf(chunk, index, since);
+        book.show(Id, since, lands);
+        if (now < readyAt(Id, strike, lands) && Targets.length && Targets.every(target => there.has(target))) active.push({Id, Targets});
       }
     }
     for (const [id, last] of ready) if (!spitters.has(id) && last.From < now) told.lost.push({...last, Until: now});
@@ -1570,10 +1624,10 @@ function combatSpan(state, peer, before, content) {
     const alive = new Set(world.Hostiles.flatMap(({Ids}) => Ids));
     const fallen = new Map(world.Bodies.flatMap(({Ids, X, Died}) => Ids.map((id, index) => [id,
       {fell: X[index] * 10, Until: Died[index]}])));
-    for (const {Id, X, From, blow, reached} of fighters.filter(fighter => !alive.has(fighter.Id))) {
+    for (const {Id, X, From, reached} of fighters.filter(fighter => !alive.has(fighter.Id))) {
       const {fell, Until} = fallen.get(Id) ?? {fell: X, Until: now};
       // The blow in the air of a zombie that died before it landed hurts nobody.
-      if (blow && blow.Lands > Until) blow.Lands = null;
+      book.gone(Id, Until);
       // Its victims can have come to it in the gap as well, so the places of both records count.
       const met = [X, fell].flatMap(x => [...reached(x), ...inReach(x, reachOf(Id) + ReachSlack)]);
       if (From < Until) told.unseen.push({Id, From, Until, Targets: [...new Set(met)]});
@@ -1582,7 +1636,6 @@ function combatSpan(state, peer, before, content) {
     fighters = world.Hostiles.flatMap(chunk => chunk.Ids.map((Id, index) => ({Id, X: chunk.X[index] * 10,
       From: Math.max(now, ...chunk.Strikes.filter(([own]) => own === index).map(strike => readyAt(Id, strike,
         landingOf(chunk, index, strike[1])))) + windUps[chunk.Bits[index] >> 3 & 7],
-      blow: told.strikes.get(Id + ' ' + chunk.Strikes.find(([own]) => own === index)?.[1]),
       reached: x => inReach(x, reachOf(Id) + ReachSlack)})));
     // Everybody who strikes, and everybody whose fists or blade reach somebody: he could strike him, whether a place is
     // free or not. A zombie stops as soon as it has the reach, and its row gives that place rounded, so half a step is
@@ -1619,7 +1672,16 @@ function combatSpan(state, peer, before, content) {
       && TargetId !== 'foundation.stash').map(({Id}) => Id)});
     return undefined;
   });
-  return {read: () => { pull(); return told; }, stop: pull.stop};
+  return {read: () => {
+    pull();
+    book.learn();
+    for (const entry of told.strikes.values()) {
+      const fact = book.fact(entry.Id, entry.Since);
+      if (fact) entry.Targets = [fact.TargetId];
+      entry.Lands = book.landing(entry.Id, entry.Since);
+    }
+    return told;
+  }, stop: pull.stop};
 }
 
 // The spits that flew. One at a target close by starts and ends within one step, so no record shows it in the air. Then
@@ -4950,7 +5012,7 @@ module.exports = {
     passTo, watchTo, waitAudit, requireTime, clockEdges, campaignEdges, requireBodies, enterCampaign, surfaceOf, headlessIo,
     resetRun, closeCampaign, walk, portalHit, armed, moreDefenders, equip, orderSite, orderMain, waitWorks, shootAt,
     portalOf, waveOf, wavesOf, spawnsOf, endsOf, wentHome, standing, crossed, finishOff, fallenSpan, chronicle, remains,
-    livesOf, combatSpan, mostAttackers, flownSpits, speedsAt, healedBy, acidSample, siegeFacts, boxOf, clearWay,
+    livesOf, blowBook, combatSpan, mostAttackers, flownSpits, speedsAt, healedBy, hitsOn, acidSample, siegeFacts, boxOf, clearWay,
     postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, firstStage, nightOf, silence, calm, requireRule, lacks,
     campaignEvidence, reachWith, armySpan, marksOf, keptOf, threatRows, portalBox, nextRoles, readySide, purseOf,
     rallyCommand, readyPrompt, pressRally, depositMoney, atRally, strikeSite, fallbackRows, guardTrails, returnRows, settle,

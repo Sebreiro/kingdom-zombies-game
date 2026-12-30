@@ -2070,6 +2070,72 @@ test('CombatSpan_BlowThatOnlyStillShows_KeepsNoPlace', t => {
   assert.equal(waits({Falls: [[4, 68_000, 69_400, 1]]}), false, 'it lies');
 });
 
+// A brute with a knife begins at 1000 and lands at 1700, but the interval of the knife ends at 1500. So its row is gone
+// at the next record, whether the blow landed or was cancelled. Only the audit and the hits of the zombie tell it.
+const knifeBlow = {At: 1000, TargetId: 'right.wall.1', ReadyAt: 1500, LandsAt: 1700, LandedAt: null};
+const cancelledBlow = {...knifeBlow, LandsAt: null};
+const landedBlow = {...cancelledBlow, LandedAt: 1700};
+const bruteOf = (Elapsed, Strike, more = {}) => auditRow({Elapsed, Zombies: [{Id: 'zombie-1', Archetype: 'brute',
+  TargetId: 'right.wall.1', Items: [itemOf(1, 'IT-03', 50)], Hits: 0, Strike, ...more}]});
+
+// What the readers of a fight tell about this blow. `audits` are the audit rows that come after the first record of it,
+// `air` is what this record has beside the blow, and `later` is what the next record shows, at 1750.
+function blowFate(t, {audits, air = {}, later = {}, first = knifeBlow}) {
+  const content = headless.helpers.campaignContent(repository);
+  const wall = 'right.wall.1';
+  const near = headless.helpers.boxOf(content, wall).right + 500;
+  const peer = gamePeer(t);
+  peer.record(bruteOf(1010, first));
+  peer.write(spanRecord(900));
+  const spans = ['combatSpan', 'chronicle'].map(name => headless.helpers[name]({nonce: 'n'}, peer, {frame: 1}, content));
+  const world = (Health, hostile) => ({Sites: [{Id: wall, Health}], Defenses: [{Id: wall, Living: true}],
+    Hostiles: hostile ? [{...crowd([near])[0], Bits: [2 << 3], ...hostile}] : []});
+  peer.write(spanRecord(1400, world(250, {Strikes: [[0, 1000, 2100, null]], WindUps: [[0, 1000, 1700]], ...air})));
+  spans[0].read();
+  spans[1].harm();
+  peer.write(spanRecord(1750, {...world(240, later.dead ? null : later), ...later.dead && {Bodies: [{Ids: ['zombie-1'],
+    X: [near / 10], Bits: [2 << 3], Died: [later.dead]}]}}));
+  spans[0].read();
+  spans[1].harm();
+  peer.record(...audits);
+  const told = spans[0].read();
+  const zombies = new Map(bruteOf(0, null).Zombies.map(zombie => [zombie.Id, zombie]));
+  return {hurt: headless.helpers.hitsOn(content, told, zombies, wall, 1400, 1750) > 0,
+    lands: told.strikes.get('zombie-1 1000').Lands, named: spans[1].harm()[0].By};
+}
+const landed = {hurt: true, lands: 1700, named: ['zombie-1']};
+const cancelled = {hurt: false, lands: null, named: []};
+
+test('Blow_LivingZombieWasStaggered_ExplainsNothing', t => {
+  assert.deepEqual(blowFate(t, {audits: [bruteOf(1750, cancelledBlow, {Hits: 1})]}), cancelled);
+  assert.deepEqual(blowFate(t, {audits: [bruteOf(1750, landedBlow)]}), landed);
+  // The next blow began after the cancel. It began before the landing of the first one, so that one cannot have landed.
+  const next = {...knifeBlow, At: 1690, ReadyAt: 2190, LandsAt: 2390};
+  assert.deepEqual(blowFate(t, {audits: [bruteOf(1750, next, {Hits: 1})]}), cancelled);
+  assert.deepEqual(blowFate(t, {audits: [bruteOf(1750, {...next, At: 1700})]}), landed);
+  const shot = {Strikes: [[0, 1650, 2850, 30_000]]};
+  assert.deepEqual(blowFate(t, {audits: [bruteOf(1750, null)], later: shot}), cancelled, 'a shot before the landing');
+});
+
+test('Blow_AuditIsBehind_IsToldByTheRecordsUntilThen', t => {
+  assert.deepEqual(blowFate(t, {audits: []}), landed, 'the planned landing, until the audit tells more');
+  assert.deepEqual(blowFate(t, {audits: [], first: null}), landed, 'a blow that no audit row knows');
+  const shaken = (at, look) => ({Hits: [[0, at, look, 4, 1]]});
+  assert.deepEqual(blowFate(t, {audits: [], later: shaken(1600, 2 | 32)}), cancelled, 'it staggered in the air');
+  assert.deepEqual(blowFate(t, {audits: [], air: shaken(1000, 2 | 64)}), cancelled, 'it fell as the blow began');
+  assert.deepEqual(blowFate(t, {audits: [], later: shaken(1600, 2)}), landed, 'a hit that did not shake it');
+  for (const at of [990, 1710]) assert.deepEqual(blowFate(t, {audits: [], later: shaken(at, 2 | 32)}), landed, String(at));
+  // An older audit row that comes late cannot bring a cancelled blow back.
+  assert.deepEqual(blowFate(t, {audits: [bruteOf(1500, knifeBlow)], later: shaken(1600, 2 | 32)}), cancelled);
+});
+
+test('Blow_ZombieKilledInItsWindUp_ExplainsNothing', t => {
+  assert.deepEqual(blowFate(t, {audits: [auditRow({Elapsed: 1750})], later: {dead: 1690}}), cancelled);
+  assert.deepEqual(blowFate(t, {audits: [auditRow({Elapsed: 1750})], later: {dead: 1710}}), landed);
+  assert.deepEqual(blowFate(t, {audits: [bruteOf(1600, cancelledBlow, {Hits: 1})], later: {dead: 1710}}), cancelled,
+    'it staggered and died after the planned landing');
+});
+
 test('CombatSpan_StrikerThatDied_LandsOnlyBefore', t => {
   const content = headless.helpers.campaignContent(repository);
   const lands = Died => {
@@ -2248,6 +2314,7 @@ test('Chronicle_WallLosesHealth_NamesWhoCouldReachIt', t => {
   const content = headless.helpers.campaignContent(repository);
   const wall = content.map.walls.find(site => site.id === 'right.wall.1');
   const face = headless.helpers.boxOf(content, wall.id).right;
+  peer.record(auditRow());
   peer.write(spanRecord(100));
   const span = headless.helpers.chronicle({nonce: 'n'}, peer, {frame: 1}, content);
   const at = (time, Health, hostiles) => spanRecord(time, {Sites: [{Id: wall.id, Health}], Hostiles: hostiles});
