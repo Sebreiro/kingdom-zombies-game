@@ -170,6 +170,7 @@ internal sealed class RigLibrary : IDisposable
     private static RigFacts Read(Node2D rig)
     {
         float[] pack = rig.GetMeta(name: "bag_front").AsFloat32Array();
+        float[] held = rig.GetMeta(name: "windup_heavy").AsFloat32Array();
         return new RigFacts
         {
             Walk = Cycle(rig: rig, gait: "walk"),
@@ -179,6 +180,13 @@ internal sealed class RigLibrary : IDisposable
             Punch = Number(rig: rig, key: "contact_punch"),
             Thrust = Number(rig: rig, key: "contact_thrust"),
             Swing = Number(rig: rig, key: "contact_swing"),
+            DrawnPunch = Number(rig: rig, key: "windup_punch"),
+            DrawnThrust = Number(rig: rig, key: "windup_thrust"),
+            DrawnSwing = Number(rig: rig, key: "windup_swing"),
+            Held = (held[0], held[1]),
+            Heavy = Number(rig: rig, key: "contact_heavy"),
+            Chamber = Number(rig: rig, key: "windup_kick"),
+            Kick = Number(rig: rig, key: "contact_kick"),
             Second = Number(rig: rig, key: "contact_second"),
             PackFront = pack[0],
             PackBack = pack[1],

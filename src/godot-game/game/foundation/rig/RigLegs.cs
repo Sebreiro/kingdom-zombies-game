@@ -26,14 +26,15 @@ internal sealed class RigLegs
 
     /// <summary>
     /// Moves on by the time since the last frame. A steady frame follows its predecessor closely; only then the change
-    /// between the two is a motion that shows a skid and sounds.
+    /// between the two is a motion that shows a skid and sounds. The way that a push drives the body is not a motion of
+    /// its legs.
     /// </summary>
     internal void Advance(EquipmentProjectionSubject subject, int facing, long elapsed, double delta, bool steady,
             bool hurry, List<RigBeat> beats)
     {
         string movement = subject.Movement;
         double x = subject.At.x / 1000;
-        double moved = _movement is null ? 0 : x - _x;
+        double moved = _movement is null ? 0 : x - _x - (subject.Driven / 1000);
         int way = Math.Sign(value: Math.Round(value: moved, digits: 4));
         if (steady && Gait.Runs && !_skidAt.HasValue)
         {

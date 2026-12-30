@@ -110,6 +110,11 @@ internal sealed class EquipmentProjectionSubject
     /// </summary>
     internal bool Hurt { get; init; }
 
+    /// <summary>
+    /// Gets how far a push moved the drawn body since the frame before, in subunits. The body does not walk this way.
+    /// </summary>
+    internal double Driven { get; init; }
+
     /// <summary>Gets which player controls the character; none for everybody else and for a body.</summary>
     internal string? Binding { get; init; }
 
@@ -125,8 +130,8 @@ internal sealed class EquipmentProjectionSubject
     internal EquipmentProjectionLayer Left => Hand(slot: "left");
     internal EquipmentProjectionLayer Right => Hand(slot: "right");
 
-    /// <summary>Gets the same subject at another place.</summary>
-    internal EquipmentProjectionSubject Moved((double x, double y) at)
+    /// <summary>Gets the same subject at another place, to which a push drove it by a part of the way.</summary>
+    internal EquipmentProjectionSubject Moved((double x, double y) at, double driven = 0)
     {
         return new EquipmentProjectionSubject(id: Id, body: Body, at: at, facing: Facing, layers: Layers,
                 crowned: Crowned, hostile: Hostile, movement: Movement, strikeAt: StrikeAt, strikeUntil: StrikeUntil,
@@ -149,6 +154,7 @@ internal sealed class EquipmentProjectionSubject
             Hit = Hit,
             Fall = Fall,
             Hurt = Hurt,
+            Driven = driven,
             Survivor = Survivor,
             Stamina = Stamina,
         };

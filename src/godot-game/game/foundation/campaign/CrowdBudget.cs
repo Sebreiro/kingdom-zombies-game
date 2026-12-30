@@ -98,7 +98,7 @@ internal static class CrowdBudget
     {
         return subject.Binding is not null || StringComparer.Ordinal.Equals(x: subject.Id, y: own)
                 || subject.StrikeAt <= elapsed && elapsed < subject.StrikeUntil
-                || subject.FlinchAt <= elapsed && elapsed - subject.FlinchAt < RigMotion.FlinchMilliseconds
+                || subject.FlinchAt <= elapsed && elapsed - subject.FlinchAt < RigReaction.Milliseconds
                 || subject.Hit is not null || subject.Fall is not null || elapsed < subject.WindUp?.LandsAt;
     }
 

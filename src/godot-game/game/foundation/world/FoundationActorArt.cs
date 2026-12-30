@@ -55,6 +55,7 @@ internal sealed class FoundationActorArt : IDisposable
 
     /// <summary>
     /// Goes on as the body of its character under another node name, and falls out of the last pose of the living one.
+    /// One that already falls goes on turning, and one that lies is not tipped over again.
     /// </summary>
     internal void Die(string name, EquipmentProjectionSubject corpse, EquipmentProjectionFrame frame)
     {
@@ -64,6 +65,10 @@ internal sealed class FoundationActorArt : IDisposable
         Fallen = true;
         _push = TurnedAt is null || frame.Elapsed - corpse.DiedAt > SeenMilliseconds ? null
                 : DeathBlow.Push(body: corpse, frame: frame, way: _way, offset: _offset);
+        if (_push is { } push && _roll is { } roll)
+        {
+            _push = push with { Tip = roll };
+        }
     }
 
     /// <summary>
@@ -121,6 +126,7 @@ internal sealed class FoundationActorArt : IDisposable
             });
         }
 
+        _roll = frame.Roll;
         Move(subject: subject, elapsed: elapsed);
         (Beats, TurnedAt, Fallen) = (frame.Beats, elapsed, frame.Dead);
         _rig.Show(frame: frame, at: at, elapsed: elapsed);
@@ -145,6 +151,9 @@ internal sealed class FoundationActorArt : IDisposable
     private bool _crowned;
     private FallPush? _push;
     private bool _falls;
+
+    /// <summary>How fast the living body turned over in its last frame; none when it stood.</summary>
+    private double? _roll;
     private (double x, double y) _at;
     private (double x, double y) _way;
 
