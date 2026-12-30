@@ -12,6 +12,8 @@ const {ease, timeline} = require('./keys.cjs');
 
 // When the blow lands, as a fraction of the clip.
 const CONTACT = {punch: 0.18, thrust: 0.18, swing: 0.21};
+// When the arm is drawn back farthest, as a fraction of the clip. A zombie that winds up comes slowly to this moment.
+const DRAWN = {punch: 0.09, thrust: 0.08, swing: 0.09};
 // How much later the left hand follows in a strike with both hands.
 const FOLLOW = 0.35;
 
@@ -231,7 +233,7 @@ function clawing(guard) {
     },
     left: {
       punch_a: [20, 18, [
-        [0, g], [0.08, {hipsX: -8, hipsY: 9, spine: -2, chest: -3, twist: 6, head: -4, shB: 44, elB: 72, wrB: 16,
+        [0, g], [0.08, {hipsX: -8, hipsY: 9, spine: -2, chest: -3, twist: 6, head: -4, shB: 124, elB: 74, wrB: 16,
           shF: 44, elF: 60}],
         [0.18, {hipsX: 15, hipsY: 14, hips: 8, spine: 11, chest: 7, twist: -13, neck: 6, head: -12, shB: 96, elB: 4,
           wrB: -18, shF: 74, elF: 20}],
@@ -242,7 +244,7 @@ function clawing(guard) {
           wrB: -10, shF: 56, elF: 36}),
       ]],
       punch_b: [12, 24, [
-        [0, g], [0.09, {hipsX: -4, hipsY: 20, hips: 6, spine: 12, chest: 9, twist: 8, head: -14, shB: -30, elB: 20,
+        [0, g], [0.09, {hipsX: -4, hipsY: 20, hips: 6, spine: 12, chest: 9, twist: 8, head: -14, shB: -58, elB: 20,
           wrB: -10, shF: 40, elF: 44}],
         [0.18, {hipsX: 10, hipsY: 12, hips: 4, spine: 5, chest: 4, twist: -12, head: -8, shB: 76, elB: 26, wrB: 24,
           shF: 24, elF: 36}],
@@ -302,4 +304,4 @@ function strikes(spec, guard) {
   return built;
 }
 
-module.exports = {CONTACT, FOLLOW, strikes};
+module.exports = {CONTACT, DRAWN, FOLLOW, strikes};

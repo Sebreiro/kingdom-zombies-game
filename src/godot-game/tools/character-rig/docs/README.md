@@ -46,11 +46,15 @@ The output is deterministic: the same tool gives the same bytes. After `--write`
 | [lib/sheet.cjs](../lib/sheet.cjs), [lib/layers.cjs](../lib/layers.cjs) | Packing the parts into the sheet; the layer list and its draw order |
 | [lib/rig.cjs](../lib/rig.cjs) | Bones, meshes and bone weights |
 | [lib/flesh.cjs](../lib/flesh.cjs) | How thick each body is around its bones, for the fall of a dead body |
+| [lib/silhouette.cjs](../lib/silhouette.cjs) | The drawn outline of a body in any pose, so a falling, lying or striking body stays on the ground |
 | [lib/pose.cjs](../lib/pose.cjs), [lib/keys.cjs](../lib/keys.cjs) | The joint channels of a pose; key curves and easing |
 | [lib/solve.cjs](../lib/solve.cjs) | Turns an authored pose into joint angles of one body: feet on the ground, hands on a spot, head on the target |
 | [lib/gaits.cjs](../lib/gaits.cjs), [lib/stances.cjs](../lib/stances.cjs) | Walk, jog, run and walking backward; idles, fidgets, turn, skid, jump, landing |
 | [lib/strikes.cjs](../lib/strikes.cjs), [lib/actions.cjs](../lib/actions.cjs) | Strikes of each hand; the pack, pockets, eating, work, sitting |
 | [lib/bow.cjs](../lib/bow.cjs), [lib/falls.cjs](../lib/falls.cjs) | The draw of the bow at every elevation; dying and the additive layers |
+| [lib/heavies.cjs](../lib/heavies.cjs) | The heavy blows, the kick and the two stumbles |
+| [lib/tumbles.cjs](../lib/tumbles.cjs) | Thrown down and up again: the falls, the two lying poses and the rises, fitted to the ground |
+| [lib/wounds.cjs](../lib/wounds.cjs) | The additive reactions to a blow, the wind-up of a zombie, and the hand on a wound |
 | [lib/clips.cjs](../lib/clips.cjs) | The clip list of a body, its metadata and which tree input uses which clip |
 | [lib/tree.cjs](../lib/tree.cjs) | The animation tree |
 | [lib/tscn.cjs](../lib/tscn.cjs), [lib/build.cjs](../lib/build.cjs) | Scene text and the assembly of one body |
@@ -94,6 +98,7 @@ Every body has every clip. The length is in seconds; "loop" means the last pose 
 | `idle`, `idle_tired`, `idle_ready` | 6, loop | Standing: at rest, out of breath with the hands on the thighs, on guard after a fight |
 | `fidget_a`, `fidget_b`, `fidget_c` | 3.2 | Looks around, shifts the weight, rolls the shoulders. A zombie jerks and sniffs instead |
 | `walk`, `jog`, `run`, `back` | 1, loop | One cycle of two steps. Phase 0 is the touch-down of the near foot, 0.5 of the far foot, in every gait |
+| `limp` | 1, loop | The walk with a hurt near leg: a short step on it, the body sinks over it, then it drags behind. It has the stride and the phase 0 of `walk` |
 | `turn` | 1 | Progress of a turn on the spot. The game mirrors the rig at 0.5 |
 | `skid` | 0.3 | Braking from a run, then the push the other way |
 | `jump` | 0.8 | The time in the air: push, stretch, tuck, legs reaching for the ground |
@@ -108,7 +113,17 @@ Every body has every clip. The length is in seconds; "loop" means the last pose 
 | `forage` | 3, loop | Searching the ground on one knee: the near hand digs twice and drags the soil to the body, then it comes up and the head looks at what it holds |
 | `bow_<hold\|draw_1\|draw_2\|draw_3\|drawn>_<front\|back>` | 1 | Aiming from straight down to straight up. The tree blends the five stages of the draw. The arrow line runs through the host's release point, 1.6 u above the feet |
 | `guard_right`, `guard_left` | 0.1 | One still pose: the hand of that side holds a shield up in front of the chest |
+| `heavy_<right\|left>_<punch\|thrust\|swing>` | 1.2 | The heavy blow in seconds: wind-up, held wind-up (`windup_heavy`), the blow (`contact_heavy`), and the way back |
+| `kick` | 0.7 | The front kick of the shove, in seconds |
+| `stagger_a`, `stagger_b` | 0.75 | Two stumbles, in seconds. The first 0.2 seconds are the blow, so a short one can be cut off by its fade |
+| `fall_back_a`, `fall_back_b`, `fall_back_c` | 0.8 | Thrown on the back: felled like a tree, over one shoulder, down on the seat. The last picture is the lying pose |
+| `fall_front_a`, `fall_front_b` | 0.8 | Thrown on the face: over hands and knees, or flat |
+| `rise_back_a`, `rise_back_b`, `rise_front_a`, `rise_front_b` | 0.6 | Getting up. Every rise starts in the last picture of every fall of its side and ends on guard |
 | `flinch`, `tired`, `lean` | 0.1 | Additive poses |
+| `hit_head`, `hit_fold`, `hit_turn`, `hit_back` | 0.1 | Additive reactions: to a punch, a thrust, a swing and a blow from behind |
+| `windup` | 0.1 | Additive: a zombie rears up before its blow. It lies over the strike clip at its `windup_<style>` |
+| `hurt` | 0.1 | Additive: bent over a wound |
+| `press_right`, `press_left` | 0.1 | One still pose: the hand of that side is pressed on the wound |
 
 ### Metadata
 
@@ -118,6 +133,9 @@ Every body has every clip. The length is in seconds; "loop" means the last pose 
 | `stride_walk`, `stride_jog`, `stride_run`, `stride_back` | Rig pixels one cycle covers |
 | `steps_<gait>` | Phases of [near foot down, near foot up, far foot down, far foot up]; the footstep sounds use the first and the third |
 | `contact_punch`, `contact_thrust`, `contact_swing`, `contact_second` | The moment a blow lands, as a fraction of the strike clip |
+| `windup_punch`, `windup_thrust`, `windup_swing` | The moment the arm is drawn back farthest, as a fraction of the strike clip |
+| `windup_heavy` | [from, until]: the seconds of a heavy blow in which the wind-up is held |
+| `contact_heavy`, `contact_kick`, `windup_kick` | Seconds: the heavy blow lands, the kick lands, the knee of the kick is highest |
 | `contact_hammer`, `contact_chop` | The moment a work blow lands, in seconds |
 | `contact_forage` | The two seconds of `forage` in which the near hand is lowest, in the ground. The dig sound meets them |
 | `bag_front` | [seconds of `bag_open`, seconds of `bag_close`] when the pack changes between back and front |
@@ -132,13 +150,15 @@ Every body has every clip. The length is in seconds; "loop" means the last pose 
 | `IdleSeek`, `GaitSeek`, `JumpSeek`, `BackSeek`, `LandSeek`, `SkidSeek`, `TurnSeek`, `FidgetSeek` `/seek_request` | Position in the clip of that state, in seconds |
 | `Idle/blend_position` | -1 tired, 0 at rest, 1 on guard |
 | `Gait/blend_position` | 0 walk, 1 jog, 2 run |
+| `Limp/blend_amount` | 0 to 1: the hurt leg over the gaits. `GaitSeek` positions both |
 | `Fidget/transition_request` | `fidget_a`, `fidget_b`, `fidget_c` |
-| `Act/transition_request`, `ActSeek/seek_request`, `UpperMix/blend_amount` | Upper-body action over the legs: any strike, bag, pocket or work clip, `carry`, `reach`, `eat`, `spit`, `bow_front`, `bow_back` |
-| `Full/transition_request`, `FullSeek/seek_request`, `FullMix/blend_amount` | Whole-body action: the same clips except `carry`, and `sit`, `gather`, `forage`, `death` |
+| `Act/transition_request`, `ActSeek/seek_request`, `UpperMix/blend_amount` | Upper-body action over the legs: any strike, heavy blow, stagger, bag, pocket or work clip, `carry`, `reach`, `eat`, `spit`, `bow_front`, `bow_back` |
+| `Full/transition_request`, `FullSeek/seek_request`, `FullMix/blend_amount` | Whole-body action: the same clips except `carry`, and `sit`, `gather`, `forage`, `death`, `kick`, the falls and the rises |
 | `BowFront`, `BowBack`, `FullBowFront`, `FullBowBack` `/blend_position` | How far the bow is drawn, 0 to 1 |
 | `GuardLeft/blend_amount`, `GuardRight/blend_amount` | How far the shield of that hand is up, 0 to 1. The pose takes the joints of that arm only, over the actions; the legs, the body and the other arm go on |
+| `PressLeft/blend_amount`, `PressRight/blend_amount` | How far that hand is on the wound, 0 to 1. It takes the joints of that arm only, over the actions and under the shield |
 | `Lean/add_amount` | -1 braking to 1 speeding up |
-| `Tired/add_amount`, `Flinch/add_amount` | 0 to 1 |
+| `Tired`, `Hurt`, `Windup`, `Flinch`, `HitHead`, `HitFold`, `HitTurn`, `HitBack` `/add_amount` | 0 to 1 |
 
 A strike of a standing actor uses the `Full` input, so the legs step into the blow; a moving actor uses the `Act` input.
 

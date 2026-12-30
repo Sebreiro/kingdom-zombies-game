@@ -11,6 +11,7 @@ const {FULL, STRIKES, UPPER, facts, library} = require('./lib/clips.cjs');
 const {Painter} = require('./lib/draw.cjs');
 const {sole} = require('./lib/pose.cjs');
 const {skeleton} = require('./lib/rig.cjs');
+const {silhouette} = require('./lib/silhouette.cjs');
 const {GRIP} = require('./lib/solve.cjs');
 const {LOCO} = require('./lib/tree.cjs');
 const {heldArt} = require('./lib/wardrobe.cjs');
@@ -30,9 +31,11 @@ const HELD = [
 const CLIPS = [
   'RESET', 'idle', 'idle_tired', 'idle_ready', 'fidget_a', 'fidget_b', 'fidget_c', 'walk', 'jog', 'run', 'back', 'turn',
   'skid', 'jump', 'land', 'bag_open', 'bag_search', 'bag_close', 'pocket_open', 'pocket_search', 'pocket_close',
-    'hammer',
-  'chop', 'carry', 'reach', 'eat', 'spit', 'sit', 'gather', 'forage', 'death', 'flinch', 'tired', 'lean',
-  'guard_right', 'guard_left',
+  'hammer', 'chop', 'carry', 'reach', 'eat', 'spit', 'sit', 'gather', 'forage', 'death', 'flinch', 'tired', 'lean',
+  'guard_right', 'guard_left', 'limp', 'kick', 'stagger_a', 'stagger_b', 'fall_back_a', 'fall_back_b', 'fall_back_c',
+  'fall_front_a', 'fall_front_b', 'rise_back_a', 'rise_back_b', 'rise_front_a', 'rise_front_b', 'hit_head', 'hit_fold',
+  'hit_turn', 'hit_back', 'hurt', 'windup', 'press_right', 'press_left',
+  ...['right', 'left'].flatMap((hand) => ['punch', 'thrust', 'swing'].map((style) => 'heavy_' + hand + '_' + style)),
   ...['front', 'back'].flatMap((hand) => ['hold', 'draw_1', 'draw_2', 'draw_3', 'drawn'].map((stage) =>
     'bow_' + stage + '_' + hand)),
   ...['right', 'left'].flatMap((hand) => ['punch', 'thrust', 'swing'].flatMap((style) => ['a', 'b'].map((turn) =>
@@ -42,11 +45,15 @@ const CLIPS = [
 const TREE_NODES = [
   'Idle', 'IdleSeek', 'Gait', 'GaitSeek', 'JumpSeek', 'BackSeek', 'LandSeek', 'SkidSeek', 'TurnSeek', 'Fidget',
   'FidgetSeek', 'Loco', 'Act', 'ActSeek', 'BowFront', 'BowBack', 'UpperMix', 'Full', 'FullSeek', 'FullBowFront',
-  'FullBowBack', 'FullMix', 'GuardLeft', 'GuardRight', 'Lean', 'Tired', 'Flinch',
+  'FullBowBack', 'FullMix', 'Limp', 'PressLeft', 'PressRight', 'GuardLeft', 'GuardRight', 'Lean', 'Tired', 'Hurt',
+  'Windup',
+  'Flinch', 'HitHead', 'HitFold', 'HitTurn', 'HitBack',
 ];
 const GAITS = ['walk', 'jog', 'run', 'back'];
 // The drawing of a body has 8 pixels for one of the world, and the world has 16 for one u.
 const RIG_PIXELS = 128;
+// The content validators take a scene below one MiB, and a small later change must still fit.
+const SCENE_LIMIT = 1048576 - 15 * 1024;
 // The pack of the items whose only picture is their icon on the icon sheet.
 const ITEM_PACK = 'content/packs/items-25-31.json';
 
@@ -153,7 +160,7 @@ test('each body has a scene the content validators accept', () => {
     const scene = built.files.get(body + '.tscn');
     const lines = scene.split('\n');
     assert.match(lines[0], /^\[gd_scene load_steps=\d+ format=3\]$/);
-    assert.ok(Buffer.byteLength(scene) < 1048576, 'scene size ' + body);
+    assert.ok(Buffer.byteLength(scene) < SCENE_LIMIT, 'scene size ' + body);
     const sections = lines.filter((line) => line.startsWith('['));
     assert.ok(sections.length < 1024, 'section count ' + body);
     assert.ok(sections.every((line) => /^\[(gd_scene|ext_resource|sub_resource|node) /.test(line)), 'sections ' + body);
@@ -295,6 +302,128 @@ test('the two hands strike differently and a straight blow lands at the contact 
     }
   }
   assert.equal(new Set(STRIKES).size, 16);
+});
+
+test('a heavy blow is held far behind the body and lands far in front of it, and the kick meets its target', () => {
+  const rows = facts(motion[0]);
+  const near = (samples, time) => samples.reduce((best, entry) =>
+    Math.abs(entry.t - time) < Math.abs(best.t - time) ? entry : best).pose;
+  for (const body of motion) {
+    const place = (pose, bone) => body.solver.forward(pose).point(bone, [0, 0]);
+    for (const [hand, side] of [['right', 'Front'], ['left', 'Back']]) {
+      for (const style of ['punch', 'thrust', 'swing']) {
+        const {samples} = clipOf(body, 'heavy_' + hand + '_' + style);
+        const name = body.id + ' ' + hand + ' ' + style;
+        const [from, until] = rows.windup_heavy.map((time) => place(near(samples, time), 'Hand' + side));
+        const landed = place(near(samples, rows.contact_heavy), 'Hand' + side);
+        assert.ok(Math.hypot(from[0] - until[0], from[1] - until[1]) < 26 * body.spec.scale,
+          name + ' holds its wind-up');
+        assert.ok(landed[0] - until[0] > 75 * body.spec.scale, name + ' travels ' + (landed[0] - until[0]));
+        const hips = place(near(samples, rows.contact_heavy), 'Hips')[0] - place(near(samples, rows.windup_heavy[1]),
+          'Hips')[0];
+        assert.ok(hips > 25, name + ' has the body behind it');
+      }
+    }
+    const {samples} = clipOf(body, 'kick');
+    const reach = samples.map(({pose}) => place(pose, 'FootFront')[0]);
+    assert.ok(Math.max(...reach) - place(near(samples, rows.contact_kick), 'FootFront')[0] < 8, body.id + ' kick');
+    assert.ok(Math.max(...reach) > 95 * body.spec.scale, body.id + ' kicks ' + Math.max(...reach));
+  }
+});
+
+test('every fall ends in the pose its rises start from, on the ground and not in it', () => {
+  const turn = (a, b) => Math.abs(a - b - 360 * Math.round((a - b) / 360));
+  for (const body of motion) {
+    const outline = silhouette(body.spec, body.J, skeleton(body.J));
+    const lowest = (pose, names) => outline.depth(body.solver.forward(pose), ...names);
+    for (const [side, falls] of [['back', 'abc'], ['front', 'ab']]) {
+      const lying = clipOf(body, 'rise_' + side + '_a').samples[0].pose;
+      const others = [...[...falls].map((turnOf) => clipOf(body, 'fall_' + side + '_' + turnOf).samples.at(-1).pose),
+        clipOf(body, 'rise_' + side + '_b').samples[0].pose];
+      for (const pose of others) {
+        for (const [key, value] of Object.entries(lying)) {
+          if (typeof value !== 'number' || !(key in motion[0].clips[0].samples[0].pose)) continue;
+          const apart = /^(hipsX|hipsY|F|B)/.test(key) ? Math.abs(value - pose[key]) : turn(value, pose[key]);
+          assert.ok(apart < 0.05, body.id + ' ' + side + ' differs at ' + key + ' by ' + apart);
+        }
+      }
+      const trunk = lowest(lying, ['Hips', 'Spine', 'Chest']);
+      assert.ok(Math.abs(trunk) < 3, body.id + ' ' + side + ' lies ' + trunk + ' from the ground');
+    }
+    for (const {name, samples} of body.clips.filter((clip) => /^(fall|rise)_/.test(clip.name))) {
+      for (const {t, pose} of samples) {
+        // Soft ground takes the toes and an elbow, and never the trunk or the head.
+        for (const part of outline.parts) {
+          const deep = lowest(pose, [part]);
+          assert.ok(deep < (/^(Arm|Hand|Foot)/.test(part) ? 6 : 3),
+            body.id + ' ' + name + ' has ' + part + ' ' + deep + ' in the ground at ' + t);
+        }
+      }
+    }
+  }
+});
+
+test('a bat in either hand stays out of the ground in every heavy blow, stumble, kick, fall and rise', () => {
+  const [length, angle] = [90, 65 * Math.PI / 180];
+  for (const {id, spec, solver, clips} of motion) {
+    const tip = [2 + Math.sin(angle) * length, 12 + Math.cos(angle) * length].map((value) => value * spec.scale);
+    for (const {name, samples} of clips) {
+      if (!/^(heavy_\w+_swing|stagger_|kick|fall_|rise_)/.test(name)) continue;
+      for (const {t, pose} of samples) {
+        const world = solver.forward(pose);
+        for (const hand of ['HandFront', 'HandBack']) {
+          const deep = world.point(hand, tip)[1] + 4;
+          assert.ok(deep < 7, id + ' ' + name + ' has the bat of ' + hand + ' ' + deep + ' in the ground at ' + t);
+        }
+      }
+    }
+  }
+});
+
+test('a wind-up keeps both feet of a zombie on the ground over every strike', () => {
+  const rows = facts(motion[0]);
+  for (const body of motion.filter(({spec}) => spec.face !== 'human')) {
+    const outline = silhouette(body.spec, body.J, skeleton(body.J));
+    const layer = clipOf(body, 'windup').samples[0].pose;
+    for (const style of ['punch', 'thrust', 'swing']) {
+      for (const strike of ['right', 'left'].flatMap((hand) => ['a', 'b'].map((turn) =>
+        'strike_' + hand + '_' + style + '_' + turn))) {
+        const {pose} = clipOf(body, strike).samples.reduce((best, entry) =>
+          Math.abs(entry.t - rows['windup_' + style]) < Math.abs(best.t - rows['windup_' + style]) ? entry : best);
+        const world = body.solver.forward(Object.fromEntries(Object.entries(pose).map(([key, value]) =>
+          [key, typeof value === 'number' ? value + (layer[key] ?? 0) : value])));
+        for (const foot of ['FootFront', 'FootBack']) {
+          const deep = outline.depth(world, foot);
+          assert.ok(Math.abs(deep) < 6, body.id + ' ' + strike + ' has ' + foot + ' ' + deep + ' from the ground');
+        }
+      }
+    }
+  }
+});
+
+test('the layers of a fight leave the feet of a body on guard where they stand', () => {
+  for (const body of motion) {
+    const guard = clipOf(body, 'idle_ready').samples[0].pose;
+    const feet = (pose) => ['FootFront', 'FootBack'].map((bone) => body.solver.forward(pose).point(bone, [0, 0]));
+    const stand = feet(guard);
+    for (const name of ['hit_head', 'hit_fold', 'hit_turn', 'hit_back', 'windup']) {
+      const layer = clipOf(body, name).samples[0].pose;
+      const moved = feet(Object.fromEntries(Object.entries(guard).map(([key, value]) =>
+        [key, typeof value === 'number' ? value + (layer[key] ?? 0) : value])));
+      stand.forEach(([x, y], index) => assert.ok(Math.hypot(moved[index][0] - x, moved[index][1] - y) < 9,
+        body.id + ' ' + name + ' moves a foot'));
+    }
+  }
+});
+
+test('the hurt leg walks in the phase and over the distance of the walk', () => {
+  for (const {id, solver, clips} of motion) {
+    const [walk, limp] = ['walk', 'limp'].map((name) => clipOf({clips}, name).samples);
+    const height = (samples, at) => solver.forward(samples[Math.round(at * 40)].pose).point('Hips', [0, 0])[1];
+    assert.ok(height(limp, 0.2) - height(walk, 0.2) > 4, id + ' sinks over the hurt leg');
+    const step = (samples) => solver.forward(samples[0].pose).point('FootFront', [0, 0])[0];
+    assert.ok(step(walk) - step(limp) > 8, id + ' steps short on the hurt leg');
+  }
 });
 
 test('the axe of every body meets a tree at the distance that the host counts with', () => {

@@ -51,6 +51,22 @@
       "peak": 0.07,
       "until": 0.3
     },
+    "strikeDrawnFraction": {
+      "punch": 0.09,
+      "thrust": 0.08,
+      "swing": 0.09
+    },
+    "heavySeconds": {
+      "held": [
+        0.2,
+        0.32
+      ],
+      "contact": 0.4
+    },
+    "kickSeconds": {
+      "chamber": 0.07,
+      "contact": 0.14
+    },
     "gait": "the cycle turns with the distance covered; walk, jog and run blend by speed; phase 0: near foot down"
   },
   "clips": {
@@ -91,6 +107,10 @@
       "loop": true
     },
     "back": {
+      "seconds": 1,
+      "loop": true
+    },
+    "limp": {
       "seconds": 1,
       "loop": true
     },
@@ -238,6 +258,78 @@
       "seconds": 1,
       "loop": false
     },
+    "heavy_right_punch": {
+      "seconds": 1.2,
+      "loop": false
+    },
+    "heavy_right_thrust": {
+      "seconds": 1.2,
+      "loop": false
+    },
+    "heavy_right_swing": {
+      "seconds": 1.2,
+      "loop": false
+    },
+    "heavy_left_punch": {
+      "seconds": 1.2,
+      "loop": false
+    },
+    "heavy_left_thrust": {
+      "seconds": 1.2,
+      "loop": false
+    },
+    "heavy_left_swing": {
+      "seconds": 1.2,
+      "loop": false
+    },
+    "kick": {
+      "seconds": 0.7,
+      "loop": false
+    },
+    "stagger_a": {
+      "seconds": 0.75,
+      "loop": false
+    },
+    "stagger_b": {
+      "seconds": 0.75,
+      "loop": false
+    },
+    "fall_back_a": {
+      "seconds": 0.8,
+      "loop": false
+    },
+    "fall_back_b": {
+      "seconds": 0.8,
+      "loop": false
+    },
+    "fall_back_c": {
+      "seconds": 0.8,
+      "loop": false
+    },
+    "fall_front_a": {
+      "seconds": 0.8,
+      "loop": false
+    },
+    "fall_front_b": {
+      "seconds": 0.8,
+      "loop": false
+    },
+    "rise_back_a": {
+      "seconds": 0.6,
+      "loop": false
+    },
+    "rise_back_b": {
+      "seconds": 0.6,
+      "loop": false
+    },
+    "rise_front_a": {
+      "seconds": 0.6,
+      "loop": false
+    },
+    "rise_front_b": {
+      "seconds": 0.6,
+      "loop": false
+    },
     "flinch": {
       "seconds": 0.1,
       "loop": false
@@ -250,11 +342,43 @@
       "seconds": 0.1,
       "loop": false
     },
+    "hit_head": {
+      "seconds": 0.1,
+      "loop": false
+    },
+    "hit_fold": {
+      "seconds": 0.1,
+      "loop": false
+    },
+    "hit_turn": {
+      "seconds": 0.1,
+      "loop": false
+    },
+    "hit_back": {
+      "seconds": 0.1,
+      "loop": false
+    },
+    "hurt": {
+      "seconds": 0.1,
+      "loop": false
+    },
+    "windup": {
+      "seconds": 0.1,
+      "loop": false
+    },
     "guard_right": {
       "seconds": 0.1,
       "loop": false
     },
     "guard_left": {
+      "seconds": 0.1,
+      "loop": false
+    },
+    "press_right": {
+      "seconds": 0.1,
+      "loop": false
+    },
+    "press_left": {
       "seconds": 0.1,
       "loop": false
     }
@@ -288,6 +412,11 @@
           "jog": 1,
           "run": 2
         }
+      },
+      "limp": {
+        "clip": "limp",
+        "mix": "Limp",
+        "over": "Gait"
       },
       "fidgets": {
         "transition": "Fidget",
@@ -339,6 +468,14 @@
         "pocket_open",
         "pocket_search",
         "pocket_close",
+        "heavy_right_punch",
+        "heavy_right_thrust",
+        "heavy_right_swing",
+        "heavy_left_punch",
+        "heavy_left_thrust",
+        "heavy_left_swing",
+        "stagger_a",
+        "stagger_b",
         "bow_front",
         "bow_back"
       ],
@@ -379,6 +516,24 @@
         "pocket_open",
         "pocket_search",
         "pocket_close",
+        "heavy_right_punch",
+        "heavy_right_thrust",
+        "heavy_right_swing",
+        "heavy_left_punch",
+        "heavy_left_thrust",
+        "heavy_left_swing",
+        "kick",
+        "stagger_a",
+        "stagger_b",
+        "fall_back_a",
+        "fall_back_b",
+        "fall_back_c",
+        "fall_front_a",
+        "fall_front_b",
+        "rise_back_a",
+        "rise_back_b",
+        "rise_front_a",
+        "rise_front_b",
         "bow_front",
         "bow_back"
       ],
@@ -395,10 +550,26 @@
         "mix": "GuardRight"
       }
     },
+    "press": {
+      "left": {
+        "clip": "press_left",
+        "mix": "PressLeft"
+      },
+      "right": {
+        "clip": "press_right",
+        "mix": "PressRight"
+      }
+    },
     "additive": {
       "lean": "Lean",
       "tired": "Tired",
-      "flinch": "Flinch"
+      "hurt": "Hurt",
+      "windup": "Windup",
+      "flinch": "Flinch",
+      "hit_head": "HitHead",
+      "hit_fold": "HitFold",
+      "hit_turn": "HitTurn",
+      "hit_back": "HitBack"
     }
   },
   "strikeStyles": {
@@ -412,6 +583,39 @@
     "clip": "strike_<right|left>_<style>_<a|b>",
     "both": "strike_both_<right hand style>_<left hand style>",
     "alternate": "a and b take turns; the empty hand never joins an armed one"
+  },
+  "fight": {
+    "heavy": [
+      "heavy_right_punch",
+      "heavy_right_thrust",
+      "heavy_right_swing",
+      "heavy_left_punch",
+      "heavy_left_thrust",
+      "heavy_left_swing"
+    ],
+    "kick": "kick",
+    "stagger": [
+      "stagger_a",
+      "stagger_b"
+    ],
+    "fallBack": [
+      "fall_back_a",
+      "fall_back_b",
+      "fall_back_c"
+    ],
+    "fallFront": [
+      "fall_front_a",
+      "fall_front_b"
+    ],
+    "riseBack": [
+      "rise_back_a",
+      "rise_back_b"
+    ],
+    "riseFront": [
+      "rise_front_a",
+      "rise_front_b"
+    ],
+    "rule": "every fall ends in the pose from which every rise of the same side starts"
   },
   "inventory": {
     "clips": [
@@ -436,15 +640,15 @@
     },
     {
       "path": "src/godot-game/content/packs/bodies-a.json",
-      "sha256": "021b3c7c9998ba361083f84f5482bda8a3e84372f47c5cdd5cc1c684c8c8498b"
+      "sha256": "5d25711127a84285bbce987cf5637c8da893d03a9e4320490da64fe617c6b896"
     },
     {
       "path": "src/godot-game/content/packs/bodies-b.json",
-      "sha256": "17542462e343fabe114bd89de3d469d85e3c994ac1beb30dabba26bc7642a350"
+      "sha256": "ec6c668e9d5d6d66e018429d3d7fa25ec7db33271e58811607c162541ba64cb1"
     },
     {
       "path": "src/godot-game/content/packs/bodies-c.json",
-      "sha256": "598bcbf1db362499c2b9bfac0887e77b891cbce278d01159d81c3efb6c43b795"
+      "sha256": "8ce7c4cae9ecc93cb1dfe8394259313df3836aaceb4eeab222c5ab227e5ebc20"
     }
   ],
   "acceptance": {

@@ -78,16 +78,22 @@ function gaits(spec, J, solver) {
     };
   }
 
-  function gait(name) {
+  // With a `hurt` near leg the body steps short on it, sinks over it and drags it behind. The distance of the cycle
+  // and the phases stay near those of the gait, so the two blend.
+  function gait(name, hurt = false) {
     const g = numbers(name);
+    const bad = hurt ? 1 : 0;
     const roll = curve(g.roll);
     const limp = own.limp;
     // The far leg of a limping body lands late, reaches less far and drags.
     const legs = {
-      F: {start: 0, duty: g.duty, from: g.from, flex: 1},
-      B: {start: 0.5 + 0.05 * limp, duty: g.duty - 0.06 * limp, from: g.from * (1 - 0.45 * limp) + far,
-        flex: 1 - 0.45 * limp},
+      F: {start: 0, duty: g.duty - 0.14 * bad, from: g.from * (1 - 0.62 * bad), flex: 1 - 0.62 * bad},
+      B: {start: 0.5 + 0.05 * limp - 0.06 * bad, duty: g.duty - 0.06 * limp + 0.03 * bad,
+        from: g.from * (1 - 0.45 * limp + 0.12 * bad) + far, flex: 1 - 0.45 * limp},
     };
+    // How far the body gives way over the bad leg, and how it throws itself onto the good one.
+    const sag = (phase) => bad * Math.max(0, Math.sin(TAU * (phase + 0.03)));
+    const heave = (phase) => bad * Math.sin(TAU * (phase - 0.42));
     const bob = (phase) => lerp(g.low, g.high, 0.5 + 0.5 * Math.cos(TAU * 2 * (phase - g.top)));
 
     const trunk = (phase) => {
@@ -115,6 +121,16 @@ function gaits(spec, J, solver) {
       }
       pose.shB += own.reach;
       pose.shF += own.reach * 0.45;
+      pose.hipsY += 9 * sag(phase);
+      pose.hipsX += 3 * heave(phase);
+      pose.hips += 3 * sag(phase);
+      pose.spine += 5 * bad + 5 * sag(phase);
+      pose.chest += 4 * bad + 5 * sag(phase - 0.04);
+      pose.look += 6 * sag(phase - 0.08);
+      pose.shrug += 3 * sag(phase);
+      pose.shF -= 7 * sag(phase);
+      pose.shB += 12 * sag(phase);
+      pose.elB += 14 * bad;
       pose.packY = -g.bounce * twice(0);
       pose.pack = -g.bounce * 0.8 * twice(0.06);
       return pose;
