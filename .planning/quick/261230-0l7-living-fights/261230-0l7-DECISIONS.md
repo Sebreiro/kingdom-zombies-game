@@ -413,13 +413,13 @@ Rule: docs/workflow/unattended-decisions.md
   distinct draws show the same picture. The two other holds of the case, which no blow begins, may show no kick, as
   before. The reviewer also saw that no hold compared the picture at rest with the camera, so every hold now asks
   that it stands where the camera is. The size and the length come from `blood.cameraKick` of the content.
-  Twenty-three new self-tests hold the limits. 27 deliberate changes of the check were tried (a limit removed, a
+  Twenty-five new self-tests hold the limits. 32 deliberate changes of the check were tried (a limit removed, a
   wrong side, a wrong unit, a number that is one off), and each makes at least one self-test fail. The stored draws
   pass the new check from the draw with the body and from each of the next two, and fail it without the blow or
   with the blow from the other side.
-- **Follow-up:** The check copies two numbers of the code, 50 ms from the start of a drawn blow to its touch
-  (`RigStrike.LeadMilliseconds`) and 50 ms for a long frame (`CameraKick.FrameMilliseconds`). A change of one of
-  them needs the same change in `survivors-lan.cjs`.
+- **Follow-up:** none. The check copies three numbers of the code: 50 ms from the start of a drawn blow to its
+  touch (`SoundHands.LeadMilliseconds`), 50 ms for a long frame (`CameraKick.FrameMilliseconds`) and the zoom of
+  the world (2.5). A self-test compares them with the code, so a change there fails it.
 
 ## U-31: One timeout of the LAN browser case in the window run
 - **Step:** 12

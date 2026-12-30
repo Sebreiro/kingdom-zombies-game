@@ -1609,6 +1609,11 @@ test('Succession_CameraHold_AllowsOnlyTheKickOfTheKillingBlow', async t => {
   await t.test('a kick does not start before the frame before the touch', () => {
     assert.equal(hold(frames(now => kickedTo(15667, -1.94, now)), {...blow, contact: 900}), false);
   });
+  await t.test('a kick starts 1 ms after the frame before the touch at the earliest, and not in that frame', () => {
+    const times = [15650, 15651, 15667, 15683, 15699, 15715, 15731, 15747, 15763, 15779, 15795, 15811];
+    assert.equal(hold(times.map(now => clockDraw(now, kickedTo(15651, -1.94, now)))), true);
+    assert.equal(hold(times.map(now => clockDraw(now, kickedTo(15650, -1.94, now)))), false);
+  });
   await t.test('a hold that begins late in the kick is a hold', () => {
     assert.equal(hold(frames(now => kickedTo(15667, -1.94, now)).filter(draw => draw.drawFrame >= 15767)), true);
   });
@@ -1657,6 +1662,22 @@ test('Succession_CameraHold_AllowsOnlyTheKickOfTheKillingBlow', async t => {
     assert.equal(lan.cameraHold([...measured.slice(0, 2), clockDraw(16300, -128, -7400),
       clockDraw(16700, -128, -6850)], 'survivor-02', 1150, blow), true);
   });
+});
+
+// The check of the death hold copies three numbers of the game's code, and only that hold gets the blow.
+test('Succession_DeathHold_UsesTheNumbersOfTheGameAndTheKillingBlow', () => {
+  const source = fs.readFileSync(lanFile, 'utf8');
+  const number = (text, pattern) => Number(text.match(pattern)?.[1]);
+  assert.equal(number(source, /const strikeLeadMilliseconds = (\d+);/),
+    number(sourceFile('SoundHands.cs'), /const double LeadMilliseconds = (\d+);/));
+  assert.equal(number(source, /const kickFrameMilliseconds = (\d+);/),
+    number(sourceFile('CameraKick.cs'), /const double FrameMilliseconds = (\d+);/));
+  assert.equal(number(source, /const kickPixels = cameraKick\.pixels \/ ([\d.]+);/),
+    number(sourceFile('WorldCamera.cs'), /const double Zoom = ([\d.]+);/));
+  const calls = [...source.replace(/\s+/g, ' ').matchAll(/cameraHold\(([^{};]*?)\), '/g)].map(match => match[1]);
+  assert.deepEqual(calls, ['afterDeath(draw), identities[1].actor, 1150, killing',
+    'afterLoss(draw), identities[3].actor, 300', 'afterLoss(draw), null, 0']);
+  assert.match(source, /const killing = killingBlow\(death\.draw\.input, previous\.actor, 'fixture\.melee-a'\);/);
 });
 
 test('Succession_KillingBlow_TellsTheSideAndTheTouch', async t => {

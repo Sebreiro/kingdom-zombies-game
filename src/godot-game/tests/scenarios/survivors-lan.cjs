@@ -448,7 +448,7 @@ function choicesMatch(row, draw) {
 const {cameraKick} = require('../../game/content/config/presentation.json').blood;
 const kickPixels = cameraKick.pixels / 2.5;
 const kickMilliseconds = cameraKick.seconds * 1000;
-// RigStrike.LeadMilliseconds: the drawn blow of a person touches this long after the host counted its hit.
+// SoundHands.LeadMilliseconds: the drawn blow of a person touches this long after the host counted its hit.
 const strikeLeadMilliseconds = 50;
 // CameraKick.FrameMilliseconds: a kick starts at most this long after the frame before the one that shows the touch.
 const kickFrameMilliseconds = 50;
@@ -470,11 +470,11 @@ function kicked(held, rest, blow) {
     const left = 1 - (clock(draw) - start) / kickMilliseconds;
     return left > 0 && left <= 1 ? left * left : 0;
   };
-  // The kick starts after the last frame whose game time is before the touch, within one long frame. A hold that
-  // begins later has no such frame: its kick starts at most one long frame after its first draw.
+  // The kick starts after the last frame whose game time is before the touch, by 1 ms at least and by one long frame
+  // at most. A hold that begins later has no such frame: its kick starts at most one long frame after its first draw.
   const before = held.findLast(draw => draw.input.survivors.World.Elapsed < blow.contact);
   const latest = Math.min(clock(held[first]), clock(before ?? held[0]) + kickFrameMilliseconds);
-  const earliest = Math.max(clock(held[first]) - kickMilliseconds + 1, before ? clock(before) : -Infinity);
+  const earliest = Math.max(clock(held[first]) - kickMilliseconds + 1, before ? clock(before) + 1 : -Infinity);
   for (let start = latest; start >= earliest; start--) {
     const from = ways[first] / share(held[first], start);
     if (Math.abs(from) <= kickPixels + kickTolerance && Math.sign(from) === blow.way
@@ -483,9 +483,6 @@ function kicked(held, rest, blow) {
   return false;
 }
 
-// D-33/D-34: a held camera keeps one pose over at least two distinct committed draws while a teammate deliberately
-// moves at least `distance` subunits between the first and the last of them. A single draw or a moving camera fails.
-// A null teammate judges the pose alone, for a host whose only teammate has left (host and one guest, D-49).
 // The blow that killed a survivor, for the hold after it. Its kick moves the picture away from the one who struck, or
 // the way that one faces when both stand at one place (FightHits.Kill), and the drawn blow touches one lead after
 // the death.
@@ -496,6 +493,9 @@ function killingBlow(row, victim, striker) {
   return {way: Math.sign(fallen.X - struck.X) || struck.Facing, contact: fallen.At + strikeLeadMilliseconds};
 }
 
+// D-33/D-34: a held camera keeps one pose over at least two distinct committed draws while a teammate deliberately
+// moves at least `distance` subunits between the first and the last of them. A single draw or a moving camera fails.
+// A null teammate judges the pose alone, for a host whose only teammate has left (host and one guest, D-49).
 // The camera itself keeps its place in every draw, and the picture at rest stands where that camera is. Only the hold
 // after the blow that killed the player (`blow`) may show the kick of that blow first: its still draws are those
 // after the last draw that the kick moves.
