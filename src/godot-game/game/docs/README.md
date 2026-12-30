@@ -29,9 +29,9 @@ Two players share the `Effects` bus. [CampAudioPlayer](../foundation/camp/audio/
 
 The listener is the middle of the view. A sound fades with the distance and is silent one and a half screens away; [SoundSpace](../foundation/sound/characters/SoundSpace.cs) holds the curve. The local survivor's own sounds always play in the middle at full volume.
 
-[SoundHands](../foundation/sound/characters/SoundHands.cs) says which hand strikes and when the blow lands. It must agree with the drawn strike in [RigStrike](../foundation/rig/RigStrike.cs), also for [one hand](hands-and-items.md).
+[SoundHands](../foundation/sound/characters/SoundHands.cs) says which hand strikes and when the blow lands. It must agree with the drawn strike in [RigStrike](../foundation/rig/RigStrike.cs), also for [one hand](hands-and-items.md). A light strike of a survivor and a kick land 50 ms after their start. A heavy blow and a zombie's blow land at the published landing time. [SoundFalls](../foundation/sound/characters/SoundFalls.cs) plays the thud and the rise of a body that was thrown down.
 
-[SoundBuses](../foundation/sound/SoundBuses.cs) creates the buses `Effects`, `Ambience` and `Music` under `Master`, applies the volumes from the sound settings and puts a limiter at the end of `Master`. The in-run menu and the start menu open the same sound page, [RunMenuModel](../foundation/menu/RunMenuModel.cs). [SoundPreferenceFile](../foundation/sound/SoundPreferenceFile.cs) saves the volumes in `preferences.json` beside the profiles. When the player changes a volume and that file comes from a newer game, a copy stays as `preferences.schema-<version>.json`.
+[SoundBuses](../foundation/sound/SoundBuses.cs) creates the buses `Effects`, `Ambience` and `Music` under `Master`, applies the volumes from the sound settings and puts a limiter at the end of `Master`. The in-run menu and the start menu open the same sound page, [RunMenuModel](../foundation/menu/RunMenuModel.cs). [SoundPreferenceFile](../foundation/sound/SoundPreferenceFile.cs) saves the volumes in `preferences.json` beside the profiles. When the player changes a volume and that file comes from a newer game, a copy stays as `preferences.schema-<version>.json`. Beside the sound page both menus have the page Picture with the switches for blood and for the hit pause with the camera kick. [PictureSettings](../foundation/menu/PictureSettings.cs) uses them, and [PicturePreferenceFile](../foundation/menu/PicturePreferenceFile.cs) saves them in `picture.json` with the same guarantees.
 
 The diagnostics of a test run have a `sounds` record: the last 32 character sounds as `cue:actor`, how many started and how many play, the wanted and the sounding pieces of music with their gains, and the sounding outdoor beds. It works in a headless run too.
 
@@ -71,6 +71,7 @@ The diagnostics of a test run have a `sounds` record: the last 32 character soun
 | Sky, sun, moon and night light | [BackdropView](../foundation/campaign/surfaces/BackdropView.cs) | [SkyCycle](../foundation/campaign/SkyCycle.cs) |
 | Portals, their damage steps, destruction and ruin | [PortalView](../foundation/campaign/surfaces/PortalView.cs) | [PortalStage](../foundation/campaign/PortalStage.cs) |
 | Spit, splash, acid burst and stain | [SplashView](../foundation/campaign/surfaces/SplashView.cs) | [EffectLedger](../foundation/campaign/EffectLedger.cs) |
+| Blood, sparks, dust, stains, hit pause and camera kick | [FightEffects](../foundation/fight/drawing/FightEffects.cs) | [FightLedger](../foundation/fight/FightLedger.cs), numbers in the block `blood` of `presentation.json` |
 | Rally flag and prompt | [RallyBanner](../foundation/campaign/surfaces/RallyBanner.cs), [RallyPanel](../foundation/campaign/surfaces/RallyPanel.cs) | [RallyPrompt](../foundation/campaign/RallyPrompt.cs) |
 | Strip at the bottom and the map (action `Map`, shipped as M) | [MapStrip](../foundation/campaign/surfaces/MapStrip.cs), [MapWindow](../foundation/campaign/surfaces/MapWindow.cs) | [MapModel](../foundation/campaign/MapModel.cs) |
 | Victory card and defeat screen | [OutcomeCard](../foundation/campaign/surfaces/OutcomeCard.cs), [DefeatScreen](../foundation/campaign/surfaces/DefeatScreen.cs) | [OutcomeState](../foundation/campaign/OutcomeState.cs) |
@@ -95,7 +96,7 @@ The layouts are made for a view of 1280 by 720 px. [ViewPlaces](../foundation/ca
 
 Code that reads a gameplay button asks the bindings and never names a key. `FoundationInput` answers which actions are held, `FoundationWorldInput` gives a press its action in the world, and the inventory asks for the rotate, quick-move and split buttons. [ControlNames](../foundation/controls/ControlNames.cs) names the buttons for the controls page and for every hint, as the player's keyboard prints them.
 
-[Hands](hands-and-items.md) explains `RightHand`, `LeftHand` and `CancelShot`.
+[Hands](hands-and-items.md) explains `RightHand`, `LeftHand`, `HeavyBlow`, `Shove` and `CancelShot`.
 
 The in-run menu and the start menu open the same controls page. [ControlsPageModel](../foundation/menu/ControlsPageModel.cs) decides it without the engine, and [RunMenuControlsPane](../foundation/menu/RunMenuControlsPane.cs) draws it. [ControlSettings](../foundation/controls/ControlSettings.cs) uses and saves each change at once in `controls.json` beside the profiles, with the same guarantees as `preferences.json`: [LocalSettingsFile](../foundation/LocalSettingsFile.cs) reads and writes both. A test run starts with the default buttons, because its own profile folder has no such file.
 

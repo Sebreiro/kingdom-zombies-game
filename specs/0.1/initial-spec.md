@@ -57,7 +57,7 @@ KingdomZombies is a side-view 2D survival and camp-management game inspired by K
 - Homeless survivors, external recruitment camps, and recruitment encounters outside the main building.
 - Controller support, split-screen, online matchmaking, platform accounts, and host migration.
 - Firearms, crossbows, shields, parrying, combat rolls, and mounts.
-- Hunger, thirst, infection, detailed injuries, survivor aging, and reproduction.
+- Hunger, thirst, infection, detailed injuries, survivor aging, and reproduction. The blood, the limp and the bent body of section 17.15 are pictures only; bleeding as damage over time stays excluded.
 - Crafting, raw material harvesting, clothing-to-rag conversion, cooking, and equipment shops.
 - Equipment repair, recoverable fired arrows, and gameplay acid hazards.
 - Tutorial sequences, music, and additional translated language content.
@@ -229,6 +229,7 @@ Weight includes equipped items and every nested item exactly once. Weight never 
 - Melee attacks strike in the facing direction. Bows follow the mouse and fire manually.
 - Empty hands permit a fist attack. A single melee weapon produces one weapon attack. With two one-handed weapons, one input swings both together.
 - A survivor that a player leads uses each hand on its own: each hand has its own button, its own interval and its own stamina cost (section 17.14). The rule for two weapons in the line above, and the dual attack below, are for characters without a player.
+- Every melee attack has a force and every survivor and zombie has a weight. A blow with more force than the weight of its target pushes the target away and makes it stagger, and a much stronger one throws it down. A melee blow of a zombie does not hurt at its start: it winds up first, lands later and can miss. A survivor that a player leads can also strike a heavy blow and shove. Section 17.15 has these rules.
 - A bow occupies one hand; only an arrow stack may occupy the other hand.
 - Players manually refill the arrow-hand stack. Carried reserve arrows do not automatically feed a player's bow.
 - Ordinary NPCs and zombies also consume actual arrows. Their automatic handling may transfer reserve stacks into the arrow hand; it creates no ammunition.
@@ -243,21 +244,21 @@ Weight includes equipped items and every nested item exactly once. Weight never 
 
 ### 4.3 Attacks and protection — proposed baseline
 
-| Attack / item | Damage | Interval | Reach / projectile | Stamina | Durability |
-| --- | ---: | ---: | --- | ---: | --- |
-| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item |
-| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 |
-| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 |
-| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 |
-| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 |
-| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |
-| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |
-| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |
-| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |
+| Attack / item | Damage | Interval | Reach / projectile | Stamina | Durability | Force |
+| --- | ---: | ---: | --- | ---: | --- | ---: |
+| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item | 1 |
+| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 | 1 |
+| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 | 3 |
+| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 | 2 |
+| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 | 4 |
+| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |
+| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |
+| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 | 2 |
+| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 | 3 |
 
-The interval and the stamina in the table belong to the hand that attacks when a player leads the survivor (section 17.14).
+The interval and the stamina in the table belong to the hand that attacks when a player leads the survivor (section 17.14). The force decides whether a hit pushes, staggers or throws down its target (section 17.15). An arrow and a spit have no force.
 
-Melee weapons lose one durability per successful weapon strike; bows lose one per shot. A dual attack wears each weapon that successfully hits. No critical hits, headshots, penetration, or bleeding are required in 0.1.
+Melee weapons lose one durability per successful weapon strike; bows lose one per shot. A dual attack wears each weapon that successfully hits. No critical hits, headshots, penetration, or bleeding are required in 0.1. Blood is a picture and takes no health (section 17.15).
 
 | Armor | Damage reduction while usable | Maximum durability | Wear |
 | --- | ---: | ---: | --- |
@@ -599,15 +600,17 @@ One accepted fee covers the active repair order until full health, including fur
 
 Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse.
 
-| Archetype | Health | Walk speed | Unarmed damage / interval | Equipped-weapon damage multiplier | Defining behavior |
-| --- | ---: | ---: | --- | ---: | --- |
-| Shambler | 65 | 1.5 u/s | 8 / 1.2 s | 1.0 | Basic slow attacker |
-| Runner | 45 | 2.7 u/s | 6 / 0.65 s | 0.9 | Fast, fragile attacker |
-| Brute | 240 | 1.0 u/s | 22 / 1.6 s | 1.35 | Tough, strong attacker |
-| Armored | 120 | 1.3 u/s | 10 / 1.2 s | 1.0 | Guaranteed usable body armor |
-| Spitter | 80 | 1.2 u/s | 6 / 1.4 s | 0.85 | Natural direct-hit spit attack |
-| Zombie archer | 65 | 1.4 u/s | 6 / 1.1 s | 1.0 | Guaranteed usable bow and physical arrows |
-| Acid bloater | 180 | 1.0 u/s | 12 / 1.5 s | 1.0 | Fat silhouette; cosmetic acid splash on death |
+| Archetype | Health | Walk speed | Unarmed damage / interval | Equipped-weapon damage multiplier | Defining behavior | Weight | Wind-up | Unarmed force |
+| --- | ---: | ---: | --- | ---: | --- | ---: | ---: | ---: |
+| Shambler | 65 | 1.5 u/s | 8 / 1.2 s | 1.0 | Basic slow attacker | 2 | 0.45 s | 1 |
+| Runner | 45 | 2.7 u/s | 6 / 0.65 s | 0.9 | Fast, fragile attacker | 1 | 0.25 s | 1 |
+| Brute | 240 | 1.0 u/s | 22 / 1.6 s | 1.35 | Tough, strong attacker | 6 | 0.7 s | 5 |
+| Armored | 120 | 1.3 u/s | 10 / 1.2 s | 1.0 | Guaranteed usable body armor | 3 | 0.5 s | 2 |
+| Spitter | 80 | 1.2 u/s | 6 / 1.4 s | 0.85 | Natural direct-hit spit attack | 2 | 0.45 s | 1 |
+| Zombie archer | 65 | 1.4 u/s | 6 / 1.1 s | 1.0 | Guaranteed usable bow and physical arrows | 2 | 0.45 s | 1 |
+| Acid bloater | 180 | 1.0 u/s | 12 / 1.5 s | 1.0 | Fat silhouette; cosmetic acid splash on death | 4 | 0.6 s | 2 |
+
+Weight, wind-up and force belong to the rules of section 17.15. The multiplier for equipped weapons also applies to the force of the weapon.
 
 **Additional proposed defaults:** zombie stamina 100, regeneration 12 per second after the common 0.5-second action delay, unarmed stamina cost 3, unarmed reach 1.1 u, and no natural health recovery or food consumption. Weight penalties and actual item durability still apply. Bloater splash radius is 3 u and cosmetic stain lifetime 20 seconds.
 
@@ -878,6 +881,8 @@ All gameplay bindings must be remappable and saved locally. Rebinding cannot mak
 | Jump | Space |
 | Right hand: strike, or draw and fire the bow | Left mouse button |
 | Left hand: strike, or draw and fire the bow | Right mouse button |
+| Heavy blow of a hand | Hold Ctrl, then press the button of the hand |
+| Shove | F |
 | Cancel shot | Q |
 | Aim bow | Mouse position |
 | Interact with nearby target | E |
@@ -891,7 +896,7 @@ All gameplay bindings must be remappable and saved locally. Rebinding cannot mak
 
 When several targets overlap, show a short target selector rather than silently interacting with an unrelated NPC or structure. Dropping an item requires an explicit drop action/confirmed world-drop target; releasing a drag outside a grid is not destructive.
 
-**Proposed presentation settings:** windowed/fullscreen mode, display resolution, UI scale from 80–150%, independent master/effects/ambience volume, and remappable bindings. Support a readable layout at 1280×720 and at the 1920×1080 target. The default camera shows 80 u horizontally at 16:9, follows with 0.15-second smoothing, and stays inside map bounds; these are presentation configuration values. No graphics option may remove gameplay-relevant equipment information.
+**Proposed presentation settings:** windowed/fullscreen mode, display resolution, UI scale from 80–150%, independent master/effects/ambience volume, and remappable bindings. Two switches, for blood and for the hit pause with the camera kick, are on by default and saved locally (section 17.15). Support a readable layout at 1280×720 and at the 1920×1080 target. The default camera shows 80 u horizontally at 16:9, follows with 0.15-second smoothing, and stays inside map bounds; these are presentation configuration values. No graphics option may remove gameplay-relevant equipment information.
 
 ### 13.3 Art and animation completeness
 
@@ -905,7 +910,7 @@ Required finished content:
 - Portals with visible damage, defense/retaliation warning, destruction, and permanently destroyed states.
 - Visually distinct silhouettes for all seven zombie types, including the fat bloater.
 - Survivor and zombie equipment presentation for every applicable slot and all required items.
-- Character idle, walking, sprinting where used, jumping/landing where used, melee, bow firing, hit reaction, and death states.
+- Character idle, walking, sprinting where used, jumping/landing where used, melee, bow firing, hit reaction, and death states. Section 17.15 adds the wind-up, the heavy blow, the shove, the stumble, the fall, the rise and the signs of wounds.
 - NPC gathering, building/repairing, carrying, and relevant work feedback; tower firing; spitting and cosmetic bloater death effects.
 - Rabbit and deer idle/movement/flee/hit/death presentation.
 - A readable icon for every inventory definition, with stack, rotation, durability, and legacy-layout feedback.
@@ -1059,6 +1064,7 @@ The creator explicitly selected the major gameplay, inventory, recruitment, mult
 - Exact escalation boundary convention, stage/loot tables, portal health/defender profiles, warning/release durations, caps, and queue handling.
 - Simultaneous victory/defeat precedence, remembered roles, spectator order, and post-victory outcome recording.
 - Legacy-layout presentation/extraction details, save retention, compatibility handling, and treatment of already accepted commitments after balance edits.
+- Force, weight and wind-up times, the numbers of pushes, staggers, falls, heavy blows and shoves, and the strength of the fight effects (section 17.15).
 - Default controls, interface settings, sound limits, and the precise performance/endurance sampling procedure.
 
 These proposals do not add an engine requirement or a development deadline. They are explicit starting decisions for implementation and playtesting, not statements that the creator separately approved every number or that a playable balance has already been measured.
@@ -1323,3 +1329,56 @@ Requested by the creator. It gives each hand of a player its own button and its 
 - **Inside of the main building.** From tier 2 on, the game draws a dark inside behind the door, the windows and the holes that damage leaves in the main building. It does so in every damage state and at every time of day, so the hills and trees behind the camp do not show through. The crates of tier 1, construction frames, rubble and the upgrade scaffold stay open. The other buildings have painted insides or are open timber, and they do not change.
 - **Network.** The LAN protocol has version 9, and the search for games in the LAN asks with `KZ9?`. An attack request names the hand. The public state shows the hand that strikes. The private state of a player has the last attack and the interval of each hand and the number of items in a container. Computers with different protocol versions cannot play together.
 - **Unchanged.** Damage, reach, intervals and stamina costs of the attacks, the draw and the flight of an arrow, the rules for what the two hands can hold together, armor, the save format and the list of items.
+
+### 17.15 Living fights: force, wind-ups, heavy blows and a shove (2026-12-30, quick 261230-0l7)
+
+Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls.
+
+- **Force and weight.** Every melee attack has a force (table in section 4.3), and every body has a weight: 2 for a survivor, and the weight of its kind for a zombie (table in section 9.1). An unarmed zombie strikes with the unarmed force of its kind. A weapon in the hands of a zombie has the force of the weapon times the weapon multiplier of the kind. When a melee blow takes health, the force minus the weight of the target is the surplus of the blow. Without a surplus the blow only hurts. An arrow and a spit never push, stagger or throw down.
+- **Push.** A surplus moves the target away from the attacker at once, 0.4 u for each point and at most 2 u. When both stand at the same place, the target moves the way the attacker looks. The push stops where walking would stop: at the ends of the map, at a living portal for a survivor and at a finished wall for a zombie.
+- **Stagger.** A surplus also makes the target stagger, 0.15 seconds for each point and at most 0.75 seconds. A staggering body can walk, but it begins no strike, heavy blow, shove, shot or spit, and it loses a blow that it was winding up. When it is hit again, the later end counts.
+- **Knockdown.** A surplus of 3 or more throws the target down. A target with less than 10 stamina is thrown down by every melee blow that takes health. The body lies for 0.8 seconds and needs 0.6 seconds to stand up. In this time it does not move, jump, attack, eat or work; a drawn bow comes down and an open bag closes. Items can still be moved in an open inventory. Blows hurt a lying body as usual. While a body lies or stands up, and for 1.5 seconds after that, no blow and no shove pushes it, staggers it or throws it down again.
+- **Who is never pushed.** Structures, portals and the archers of the towers and of the main building take no push, no stagger and no knockdown. A blow that kills does not push either; the dead body falls as in section 17.12.
+- **Wind-up of a zombie.** Every melee blow of a zombie, against a survivor or a structure, begins with a wind-up. Its length is in the table of section 9.1. At its start the zombie turns to its target and pays the stamina. While it winds up it stands still and does not turn. The interval counts from the start of the wind-up, and the next blow begins only when the interval is over and the last blow has landed or was lost. Shots and spits have no wind-up.
+- **Landing and miss.** The blow lands at the end of the wind-up. It hits only the target that it was meant for, and only when that target still lives, is not inside a building, stands in front of the zombie, is within the reach of the blow and is not behind terrain. Otherwise the blow misses: it does no damage and wears nothing. A survivor can therefore step away from a blow, or stop it with a hit that staggers the zombie. A lost or missed blow keeps its stamina cost and its interval. This replaces the older rule that a melee attack of a zombie hurts in the moment in which it begins. Strikes of survivors still hurt at once, except the heavy blow.
+- **Heavy blow.** While the player holds "Heavy blow", a press of a hand button begins a heavy blow of that hand. It needs a usable melee weapon or an empty hand; a hand with a bow draws the bow as usual. The hand pays 2.5 times its stamina at once and waits 1.5 times its interval, counted from the press. The blow lands 0.4 seconds after the press on the nearest enemy in front of the survivor within the reach of that hand, or on a portal, or it misses. It does 1.5 times the damage and has 2 times the force. During the wind-up the survivor can walk, turn, jump, shove and strike with the other hand; the side in which it looks at the landing counts. A survivor has only one heavy blow in the air. The blow is lost when the survivor staggers, is thrown down, dies, goes inside a building or loses its player. A button that stays held does not repeat a heavy blow.
+- **Shove.** A press of "Shove" turns the survivor to the mouse pointer and kicks. It works with any items in the hands. It reaches the nearest living enemies in front within 1.2 u that terrain does not hide, at most 3. A shove has the force 5 and pushes and staggers by the same rule as a blow, but it takes no health, wears nothing and never throws down. It costs 8 stamina, more with a heavy load as for every action, also when it reaches nobody. The next shove is possible after 0.9 seconds; the hands do not wait for it. A shove lets a drawn bow down and closes an open bag. It does nothing to portals and structures. A staggering or lying survivor, or one inside a building, cannot shove.
+- **Characters without a player.** Camp survivors without a player and zombies use neither the heavy blow nor the shove. Force, weight, stagger and knockdown apply to them as to everybody.
+
+| Rule of a hit | Value |
+| --- | --- |
+| Weight of a survivor | 2 |
+| Push for each point of surplus | 0.4 u |
+| Longest push | 2 u |
+| Stagger for each point of surplus | 0.15 s |
+| Longest stagger | 0.75 s |
+| Surplus that throws down | 3 |
+| Stamina below which every blow throws down | 10 |
+| Time on the ground | 0.8 s |
+| Time to stand up | 0.6 s |
+| Steady time after standing up | 1.5 s |
+| Share of health at which wounds show | 35% |
+| Heavy blow: force | 2 times |
+| Heavy blow: damage | 1.5 times |
+| Heavy blow: stamina | 2.5 times |
+| Heavy blow: interval | 1.5 times |
+| Heavy blow: wind-up | 0.4 s |
+| Shove: force | 5 |
+| Shove: reach | 1.2 u |
+| Shove: stamina | 8 |
+| Shove: interval | 0.9 s |
+| Shove: most targets | 3 |
+
+- **Controls.** "Heavy blow" (Ctrl, held) and "Shove" (F) are actions of the controls page of section 17.10 and can be changed. Ctrl is also a part of the quick transfer; that one works in the inventory only, and the heavy blow in the world only. A stored file of controls without the two actions gets their defaults.
+- **HUD.** The action row has a tile for the shove beside the two hands. It shows the current button and the wait for the next shove. The tile of a hand shows "Heavy" with a bar that fills during the wind-up, and then the longer wait. All three tiles show "Staggered" or "Down" while the survivor is in that state. A refused press says why: "Attack cooling down.", "Not enough stamina to attack.", "Shove cooling down.", "Not enough stamina to shove.", "Staggered. Wait a moment." or "Knocked down. Wait until you stand."
+- **Two switches.** The start menu and the in-run menu have the page "Picture" with the switches "Blood" and "Hit pause and camera kick". Both are on at first. They act at once, belong to the player's computer and are saved there in their own file, apart from saves and from the host.
+- **Motion.** A zombie draws its arm back until just before the blow lands, so a player can see it coming. A heavy blow is held back and then released. A body that is hit moves with the blow: the head for a punch, the belly for a thrust, the whole trunk for a swing, and forward for a blow from behind. A staggering body stumbles. A blow from the front throws a body on its back and one from behind on its face, and it stands up from there; there are five falls and four ways to rise. Everybody sees the same fall.
+- **Wounds are only shown.** A character with at most 35% of its health left shows its wounds: a zombie drags a leg, and a survivor bends and presses an empty hand to its side. This changes neither speed nor any other value.
+- **Blood.** Every hit that takes health throws drops of blood away from the blow, dark ones from a zombie, red ones from a survivor and the acid color from a bloater. Worn armor lets less through. Drops that fall leave spots on the ground for 26 seconds, and the weapon and the body that was hit keep stains that fade within 80 seconds. At most 220 drops fly and 120 spots lie at the same time. A shove draws no blood. Blood is a picture: it takes no health, and no wound bleeds on. It never hides or deletes loot. Bodies are never cut apart.
+- **Sparks and dust.** A blow on plated armor or a helmet throws sparks, one on improvised armor dust, and one on clothes a few threads. Armor that has broken counts as clothes.
+- **Hit pause and camera kick.** When a hit staggers, throws down or kills, the pictures of both characters stand still for 0.07 seconds and then catch up. A hit within 9 u of the player's own survivor also moves the picture by at most 5 px for 0.15 seconds. Neither changes the time or a place in the game.
+- **Sounds.** Heavy blows, the kick and its hit, a body that falls to the ground, the effort of standing up and blood have their own sounds. The voice of a zombie sounds at the start of its wind-up, and the blow at its landing. A helmet sounds like metal. Without blood there is no sound of blood. The sound generator computes all of them; nothing comes from a recording.
+- **Only on this computer.** Each computer draws the effects of a fight for itself from the published hits. They are not sent and not saved, so single drops can differ between players.
+- **Nothing new is saved.** Stagger, knockdown, a blow in the air and the wait for a shove are kept only while the run is open, like a drawn bow. In a loaded run nobody is staggered, lies down or winds up.
+- **Network.** The LAN protocol has version 10, and the search for games in the LAN asks with `KZ10?`. This replaces version 9 and `KZ9?` in 17.14. An attack request can ask for a heavy blow of its hand, and there is a new request for the shove. The public state of a character has its last hit for one second (time, kind of blow, side, effect, push), a fall with its end, a blow that winds up with its landing, a heavy strike, the last shove, and whether the wounds show. The private state of a player has the ends of its stagger and its fall, the wait of the shove and the heavy blow in the air. Computers with different protocol versions cannot play together.
+- **Unchanged.** Damage, reach, intervals and stamina costs of the normal attacks, the draw and the flight of an arrow, armor and wear, the limits on how many zombies strike one target, the priorities of zombies, the rule that friends do each other no harm, the save format and the list of items.
