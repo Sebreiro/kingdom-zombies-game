@@ -257,19 +257,18 @@ internal sealed class SetupModel
 
     /// <summary>
     /// Gets what is wrong with a name, or null. Its characters are counted as a player sees them. The network and a
-    /// save take no more than <see cref="LongestWire"/> units.
+    /// save take no more than <see cref="SetupForm.LongestWire"/> units.
     /// </summary>
     internal static DefinitionFault? WrongName(string name)
     {
         string trimmed = name.Trim();
         DefinitionReason? reason = trimmed.Length == 0 ? DefinitionReason.NameEmpty
-                : trimmed.Length > LongestWire || SetupForm.Length(text: trimmed) > SetupForm.LongestName
+                : trimmed.Length > SetupForm.LongestWire || SetupForm.Length(text: trimmed) > SetupForm.LongestName
                         ? DefinitionReason.NameLong : null;
         return reason is { } known ? new DefinitionFault(file: "", field: FaultText.NameField, value: trimmed,
                 reason: known) : null;
     }
 
-    private const int LongestWire = 256;
     private static readonly SetupFocus[] _circle = Enum.GetValues<SetupFocus>();
     private readonly FoundationCampCopy _copy;
     private readonly string? _save;

@@ -17,6 +17,9 @@ internal sealed class SetupForm
     /// <summary>The most characters of a name, counted as a player sees them.</summary>
     internal const int LongestName = 40;
 
+    /// <summary>The most units of a name. One character can consist of many.</summary>
+    internal const int LongestWire = 256;
+
     internal SetupForm(string name, SetupFiles files)
     {
         Name = name;
@@ -44,17 +47,18 @@ internal sealed class SetupForm
             ? Compose(documents: documents, left: []) : null;
 
     /// <summary>
-    /// Gets the name that a new run has at first. The name of a profile is shortened when the whole would be too long.
+    /// Gets the name that a new run has at first. The name of a profile is shortened when the whole would be too long,
+    /// and never inside a character.
     /// </summary>
     internal static string DefaultName(FoundationCampCopy copy, string profile)
     {
         const string Id = "run-settings.name.default";
-        int room = LongestName - Length(text: copy.Format(id: Id, arguments:
-                [CampCopyArgument.Label(name: "name", value: "")]));
-        var name = new StringInfo(value: profile.Trim());
-        string part = name.LengthInTextElements <= room ? name.String
-                : name.SubstringByTextElements(startingTextElement: 0, lengthInTextElements: room);
-        return copy.Format(id: Id, arguments: [CampCopyArgument.Label(name: "name", value: part)]);
+        string rest = copy.Format(id: Id, arguments: [CampCopyArgument.Label(name: "name", value: "")]);
+        string name = profile.Trim();
+        int[] cuts = [.. StringInfo.ParseCombiningCharacters(str: name), name.Length];
+        int end = cuts.Take(count: LongestName - Length(text: rest) + 1).Last(predicate: cut =>
+                cut <= LongestWire - rest.Length);
+        return copy.Format(id: Id, arguments: [CampCopyArgument.Label(name: "name", value: name[..end])]);
     }
 
     /// <summary>Counts the characters of a text as a player sees them.</summary>

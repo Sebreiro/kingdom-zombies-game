@@ -114,6 +114,29 @@ public sealed class SetupModelTests
         New(profile: new string(c: 'n', count: 40)).CanStart.ShouldBeTrue();
     }
 
+    /// <summary>
+    /// A letter can consist of many units, like a family or a letter with many accents. The first name of a run keeps
+    /// both limits, so a new run never opens with an error that the player did not make.
+    /// </summary>
+    [Fact]
+    public void Name_DefaultOfLongLetters_FitsBothLimits()
+    {
+        const string Family = "\U0001F468\u200D\U0001F469\u200D\U0001F467\u200D\U0001F466";
+        string accents = "e" + new string(c: '\u0301', count: 300);
+        foreach ((string profile, int letters) in new[]
+        {
+            (string.Concat(values: Enumerable.Repeat(element: Family, count: 40)), 22 + 7),
+            (string.Concat(values: Enumerable.Repeat(element: Family, count: 22)), 22 + 7), (accents, 7),
+            ("a" + accents, 1 + 7),
+        })
+        {
+            SetupModel model = New(profile: profile);
+            model.Errors.ShouldBeEmpty();
+            (model.CanStart, SetupForm.Length(text: model.Form.Name)).ShouldBe(expected: (true, letters));
+            model.Form.Name.ShouldEndWith(expected: "'s camp");
+        }
+    }
+
     /// <summary>Minutes take a point or a comma. A file value keeps the digits that no field shows.</summary>
     [Fact]
     public void Typing_Minutes_TakesPointAndComma()
