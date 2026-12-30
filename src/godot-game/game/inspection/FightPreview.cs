@@ -104,8 +104,8 @@ internal sealed class FightPreview : IDisposable
         _root.AddChild(node: new Label
         {
             Name = "Status",
-            Position = new Vector2(x: 4, y: 0),
-            Size = new Vector2(x: FightPanel.Right - 4, y: FightPanel.Top),
+            Position = new Vector2(x: FightPanel.Frame + 4, y: FightPanel.Frame),
+            Size = new Vector2(x: FightPanel.Right - FightPanel.Frame - 4, y: FightPanel.Top - FightPanel.Frame),
             ClipText = true,
         });
         Start();

@@ -49,8 +49,8 @@ internal sealed class FightStage : IDisposable
         var frame = new Control
         {
             Name = "Stage",
-            Position = new Vector2(x: 0, y: FightPanel.Top),
-            Size = new Vector2(x: FightPanel.Left - 4, y: FightPanel.Bottom - FightPanel.Top),
+            Position = new Vector2(x: FightPanel.Frame, y: FightPanel.Top),
+            Size = new Vector2(x: StageWidth, y: FightPanel.Bottom - FightPanel.Frame - FightPanel.Top),
             ClipContents = true,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
@@ -102,7 +102,7 @@ internal sealed class FightStage : IDisposable
 
         effects.Settle();
         int side = run.Situation.Striker is null ? 0 : Math.Sign(value: run.Situation.Target.X);
-        _world.Position = new Vector2(x: ((FightPanel.Left - 4) / 2f) - (side * Shift),
+        _world.Position = new Vector2(x: (StageWidth / 2f) - (side * Shift),
                 y: GroundLine - (WorldCamera.GroundWorldPixels * Zoom));
         JsonElement world = FightWire.World(run: run, elapsed: (long)elapsed);
         _revision++;
@@ -137,8 +137,11 @@ internal sealed class FightStage : IDisposable
     /// <summary>How much the world is enlarged. A brute with its arm up still ends below the status line.</summary>
     private const float Zoom = 4;
 
+    /// <summary>The width between the frame and the column.</summary>
+    private const int StageWidth = FightPanel.Left - 4 - FightPanel.Frame;
+
     /// <summary>The ground line in the stage.</summary>
-    private const int GroundLine = 236;
+    private const int GroundLine = 232;
 
     /// <summary>How far the stage moves against the target, which gives room for its push and its fall.</summary>
     private const int Shift = 60;

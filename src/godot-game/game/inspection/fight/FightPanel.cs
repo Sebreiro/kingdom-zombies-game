@@ -19,13 +19,16 @@ internal sealed class FightPanel
     internal const string Speed = "Speed";
 
     /// <summary>The upper edge of the column; the status line of the page has the room above it.</summary>
-    internal const int Top = 26;
+    internal const int Top = 34;
 
     /// <summary>The left edge of the column.</summary>
     internal const int Left = 390;
 
     /// <summary>The right edge of the column and of the page.</summary>
     internal const int Right = Left + Width;
+
+    /// <summary>How wide the frame is that the hub draws around a page. The picture and its text stay inside.</summary>
+    internal const int Frame = 8;
 
     /// <summary>The lower edge of the page.</summary>
     internal const int Bottom = 290;
