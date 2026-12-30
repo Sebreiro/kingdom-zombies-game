@@ -52,8 +52,8 @@ internal sealed class SaveStore
 
         try
         {
-            long sequence = _folder.Names(runId: runId, all: true).Select(selector: name => name.sequence)
-                    .DefaultIfEmpty().Max() + 1;
+            long sequence = _folder.NextSequence(runId: runId)
+                    ?? throw Refusal(problem: BadPath, reason: SaveReason.Write);
             byte[] bytes = SaveContainer.Write(header: header with { Sequence = sequence }, run: run);
             string path = _folder.PathOf(runId: runId, sequence: sequence, kind: header.Kind)
                     ?? throw Refusal(problem: BadPath, reason: SaveReason.Write);
@@ -241,6 +241,7 @@ internal sealed class SaveStore
     /// <summary>
     /// Removes what a new save makes too much: the autosaves with the lowest numbers, or every exit save that the run
     /// has passed. No clock is looked at. A damaged file counts like any other autosave, and like an older exit save.
+    /// An autosave with a higher number than the new one is not from the game, so it stays and takes no place.
     /// </summary>
     private void Retain(SaveEntry written, int autosaves)
     {
@@ -253,7 +254,8 @@ internal sealed class SaveStore
         {
             string runId = written.RunId;
             IEnumerable<(long sequence, SaveKind kind)> same = _folder.Names(runId: runId).Where(
-                    predicate: name => name.kind == written.Kind);
+                    predicate: name => name.kind == written.Kind
+                            && (name.kind is not SaveKind.Dawn || name.sequence <= written.Sequence));
             string[] faults = Remove(runId: runId, names: written.Kind is SaveKind.Dawn ? same.OrderBy(
                     keySelector: name => name.sequence).SkipLast(count: autosaves) : same.Where(
                             predicate: name => name.sequence != written.Sequence && !Stays(old: name,

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.IO;
@@ -55,6 +56,18 @@ internal sealed class SaveFolder
         return folder.Exists && !IsLinked(runId: runId) ? [.. folder.EnumerateFileSystemInfos().Where(
                 predicate: place => all || (place is FileInfo && !IsLink(place: place))).Select(
                         selector: place => Parse(name: place.Name)).OfType<(long, SaveKind)>()] : [];
+    }
+
+    /// <summary>
+    /// Gets the number of the next save of a run: the one after the highest taken number that has a free one after it.
+    /// That is one more than the highest number, except when a person has put a file with the last number of all there.
+    /// Null means that every number is taken.
+    /// </summary>
+    internal long? NextSequence(string runId)
+    {
+        HashSet<long> taken = [0, .. Names(runId: runId, all: true).Select(selector: name => name.sequence)];
+        return taken.Select(selector: number => number + 1).Where(predicate: number => number <= MaximumSequence
+                && !taken.Contains(item: number)).Select(selector: number => (long?)number).Max();
     }
 
     /// <summary>

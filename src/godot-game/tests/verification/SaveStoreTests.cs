@@ -367,7 +367,9 @@ public sealed class SaveStoreTests : IDisposable
     }
 
     /// <summary>
-    /// A damaged file and a folder with the name of a save hold their numbers. After the last number there is no save.
+    /// A damaged file and a folder with the name of a save hold their numbers. A file with the last number of all does
+    /// not end the saves of the run: they go on behind the highest number that has a free one after it, and no file is
+    /// written over.
     /// </summary>
     [Fact]
     public void Sequence_DamagedFile_StillCounts()
@@ -377,10 +379,38 @@ public sealed class SaveStoreTests : IDisposable
         var store = new SaveStore(directory: _folder);
         store.Write(header: Facts(), run: Run).Sequence.ShouldBe(expected: 10);
         File.WriteAllText(path: Place(name: "99999999-exit.kzsave"), contents: "");
+        _ = Directory.CreateDirectory(path: Place(name: "00000012-exit.kzsave"));
         string[] before = Bytes();
-        Should.Throw<SaveException>(actual: () => store.Write(header: Facts(), run: Run)).Reason.ShouldBe(
-                expected: SaveReason.Write);
-        Bytes().ShouldBe(expected: before);
+        long[] numbers = [.. Enumerable.Range(start: 0, count: 3).Select(selector: _ => store.Write(header: Facts(),
+                run: Run).Sequence)];
+        numbers.ShouldBe(expected: [13, 14, 15]);
+        before.Except(second: Bytes(), comparer: StringComparer.Ordinal).ShouldBeEmpty();
+        Bytes().Length.ShouldBe(expected: before.Length + 3);
+    }
+
+    /// <summary>
+    /// Autosaves with the last numbers of all, put there by a person, take no place of the real ones. The new autosave
+    /// always stays, and the real ones go one after the other.
+    /// </summary>
+    [Fact]
+    public void Dawn_BelowTheLastNumbers_KeepsTheNewOnes()
+    {
+        var store = new SaveStore(directory: _folder);
+        string[] strange = Dawns(99_999_997, 99_999_998, 99_999_999);
+        _ = Directory.CreateDirectory(path: Path.GetDirectoryName(path: Place(name: strange[0])).ShouldNotBeNull());
+        foreach (string name in strange)
+        {
+            File.WriteAllText(path: Place(name: name), contents: "");
+        }
+
+        for (int number = 1; number <= 5; number++)
+        {
+            store.Write(header: Facts(kind: SaveKind.Dawn), run: Run).Sequence.ShouldBe(expected: number);
+            File.Exists(path: Place(name: Dawns(number)[0])).ShouldBeTrue();
+        }
+
+        Names().ShouldBe(expected: [.. Dawns(3, 4, 5), .. strange]);
+        store.RetentionFault.ShouldBeNull();
     }
 
     /// <summary>A run ID that is no ID never becomes a path.</summary>

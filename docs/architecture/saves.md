@@ -14,7 +14,7 @@ A save is one file. Its parts stand in this order:
 | Header check | SHA-256 of the header |
 | Body | Packed with gzip. JSON with `documents` (the 17 configuration files of the run), `settings` and `run` |
 
-The files lie in the folder `saves` of the user data. Each run has a folder with its ID, and each save is named by its number and kind, for example `00000001-manual.kzsave`.
+The files lie in the folder `saves` of the user data. Each run has a folder with its ID, and each save is named by its number and kind, for example `00000001-manual.kzsave`. The next save gets the number after the highest one. When somebody has put a file with the last number, 99999999, into the folder, the saves go on behind the highest number that has a free one after it. No save ever takes the name of a file that is there.
 
 A new exit save takes away every exit save of its run that is not further in the run. Day, night and `elapsed` of the header tell which one is further, never the number and never the clock of the computer. In normal play a run has one exit save. It has more after somebody left on day 12, loaded a save of day 4 and left again. The later one goes when the run has passed it. A damaged exit save counts as older.
 
