@@ -428,6 +428,26 @@ public sealed class RunMenuModelTests
         input.Direction.ShouldBe(expected: 1);
     }
 
+    /// <summary>The Sound and the Settings page name the profile that is chosen now, whatever its name is.</summary>
+    [Theory]
+    [InlineData("Nina")]
+    [InlineData("The \"old\" one")]
+    [InlineData("A name with exactly forty letters in it.")]
+    public void Note_Sound_NamesTheProfile(string profile)
+    {
+        RunMenuFacts facts = Facts(report: new SaveReport(), name: null) with { Profile = profile };
+        foreach (RunMenuRole role in Enum.GetValues<RunMenuRole>())
+        {
+            RunMenuCopy.Note(page: RunMenuPage.Sound, role: role, facts: facts).ShouldBe(
+                    expected: "The volumes belong to the profile \"" + profile + "\".");
+            RunMenuCopy.Note(page: RunMenuPage.Settings, role: role, facts: facts).ShouldBe(
+                    expected: "These settings belong to the profile \"" + profile + "\".");
+        }
+
+        RunMenuCopy.SaveFailed.ShouldBe(
+                expected: "These volumes could not be saved. They stay in use until you close the game.");
+    }
+
     /// <summary>Each confirmation says what its own role loses, and every page and entry has a text.</summary>
     [Fact]
     public void RunMenuCopy_EveryPageAndRole_SaysWhatIsLost()
@@ -437,6 +457,8 @@ public sealed class RunMenuModelTests
                 expected: "Settings");
         RunMenuCopy.Note(page: RunMenuPage.Settings, role: RunMenuRole.Guest, facts: facts).ShouldBe(
                 expected: "These settings belong to the profile \"Ada\".");
+        RunMenuCopy.Note(page: RunMenuPage.Sound, role: RunMenuRole.Guest, facts: facts).ShouldBe(
+                expected: "The volumes belong to the profile \"Ada\".");
         const string Guest = "Leave the session";
         (RunMenuRole role, string title, string note, string leave, string quit)[] rows =
         [

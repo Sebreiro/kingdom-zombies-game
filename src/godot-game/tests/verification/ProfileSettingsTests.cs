@@ -168,6 +168,78 @@ public sealed class ProfileSettingsTests : IDisposable
         LocalProfileService.Folder(directory: _root, playerId: id).ShouldBeNull();
     }
 
+    /// <summary>
+    /// A change that still waits for its half second goes to the profile of the player who made it. The next profile
+    /// gets its own values, once, and nothing is written into its file.
+    /// </summary>
+    [Fact]
+    public void Switch_ChangeStillWaits_GoesToTheOldProfile()
+    {
+        Choose(profile: B);
+        Change(master: 90, jump: 'J');
+        Choose(profile: A);
+        Change(master: 30, jump: 'K');
+        string other = File.ReadAllText(path: At(profile: B, name: "preferences.json"));
+        _sound.Change(volumes: _sound.Current.With(bus: SoundBus.Master, percent: 45), now: 1_000);
+        _sound.Tick(now: 1_100);
+        _applied.Clear();
+        Choose(profile: B);
+        _applied.ShouldBe(expected: [_shipped.With(bus: SoundBus.Master, percent: 90)]);
+        _sound.Tick(now: 1_600);
+        _sound.Save();
+        File.ReadAllText(path: At(profile: B, name: "preferences.json")).ShouldBe(expected: other);
+        Choose(profile: A);
+        Used().ShouldBe(expected: (45, 'K'));
+    }
+
+    /// <summary>
+    /// The file of the old profile cannot be written. That concerns only the old profile: the next one is right,
+    /// shows no error and is not written.
+    /// </summary>
+    [Fact]
+    public void Switch_OldFileRefuses_NewProfileIsRight()
+    {
+        const string Other = """{"schema":1,"sound":{"masterPercent":90}}""";
+        _ = Directory.CreateDirectory(path: Folder(profile: B));
+        File.WriteAllText(path: At(profile: B, name: "preferences.json"), contents: Other);
+        int tries = 0;
+        _sound.Restore(file: new SoundPreferenceFile(directory: Folder(profile: A), publish: (_, _) =>
+        {
+            tries++;
+            throw new UnauthorizedAccessException(message: "Injected");
+        }, shared: _root));
+        _sound.Change(volumes: _sound.Current.With(bus: SoundBus.Master, percent: 45), now: 1_000);
+        Choose(profile: B);
+        tries.ShouldBe(expected: 1);
+        (_sound.SaveFailed, Used().master).ShouldBe(expected: (false, 90));
+        _sound.Tick(now: 9_000);
+        _sound.Save();
+        _sound.SaveFailed.ShouldBeFalse();
+        File.ReadAllText(path: At(profile: B, name: "preferences.json")).ShouldBe(expected: Other);
+    }
+
+    /// <summary>
+    /// Only the main menu has the list of the profiles. During a run and after a join the player can still get another
+    /// name, and the book can be read again, and neither changes the folder.
+    /// </summary>
+    [Fact]
+    public void Switch_DuringARun_IsNotPossible()
+    {
+        var profiles = new LocalProfileService(directory: _root);
+        profiles.Load().ShouldBeTrue();
+        profiles.Create().ShouldBeTrue();
+        string first = profiles.Profiles[0].PlayerId;
+        profiles.Choose(playerId: first).ShouldBeTrue();
+        var recovery = new RunRecovery();
+        recovery.Select(folder: Folder(profile: first)).ShouldBeTrue();
+        profiles.Rename(displayName: "Nina").ShouldBeTrue();
+        profiles.Load().ShouldBeTrue();
+        profiles.Selected.ShouldNotBeNull().DisplayName.ShouldBe(expected: "Nina");
+        recovery.Select(folder: Folder(profile: profiles.Selected.ShouldNotBeNull().PlayerId)).ShouldBeFalse();
+        profiles.Choose(playerId: profiles.Profiles[1].PlayerId).ShouldBeTrue();
+        recovery.Select(folder: Folder(profile: profiles.Selected.ShouldNotBeNull().PlayerId)).ShouldBeTrue();
+    }
+
     /// <summary>The folder changes only with the profile, so a restore happens once for each choice.</summary>
     [Fact]
     public void Select_SameFolder_ChangesNothing()

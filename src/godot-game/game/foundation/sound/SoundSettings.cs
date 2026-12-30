@@ -3,7 +3,7 @@ using System;
 namespace KingdomZombies.Foundation.Sound;
 
 /// <summary>
-/// Owns the volumes in use on this computer. A change is applied at once and saved when the player has settled for
+/// Owns the volumes in use. A change is applied at once and saved when the player has settled for
 /// <see cref="SettleMilliseconds"/> or leaves the sound page, so a dragged slider does not write a file per step.
 /// </summary>
 internal sealed class SoundSettings
@@ -32,11 +32,17 @@ internal sealed class SoundSettings
     /// </summary>
     internal Action? EffectsChanged { get; set; }
 
-    /// <summary>Restores the saved volumes and keeps the file for later saves.</summary>
+    /// <summary>
+    /// Restores the saved volumes and keeps the file for later saves. A change that still waits is first written to the
+    /// file of the profile before. When that fails, the change is lost with the profile that the player left, and the
+    /// new one shows no error about it.
+    /// </summary>
     internal void Restore(SoundPreferenceFile file)
     {
+        Save();
         _file = file;
         _changedAt = null;
+        _unsaved = false;
         SaveFailed = false;
         Current = file.Read(defaults: Defaults);
         _apply(obj: Current);

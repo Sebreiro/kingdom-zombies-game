@@ -40,10 +40,10 @@ internal static class RunMenuCopy
     {
         return page switch
         {
-            RunMenuPage.Settings => facts.Copy.Format(id: "menu.settings.note", arguments:
+            RunMenuPage.Settings or RunMenuPage.Sound => facts.Copy.Format(id: page is RunMenuPage.Sound
+                    ? "menu.sound.note" : "menu.settings.note", arguments:
                     [CampCopyArgument.Label(name: "name", value: facts.Profile ?? "")]),
             RunMenuPage.Main => "The world keeps running while this menu is open.",
-            RunMenuPage.Sound => "The volumes are saved on this computer.",
             RunMenuPage.Controls => ControlCopy.Idle,
             RunMenuPage.Leave or RunMenuPage.Quit => facts.Copy.Text(id: role switch
             {
