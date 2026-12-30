@@ -658,21 +658,45 @@ const HarmWithinMs = 20_000;
 // The places of an audit row and its time are of one moment, so only rounding is left.
 const PlaceSlack = 100;
 
+// The step of a zombie between two points of its trail as text, when it is longer than its walk and the pushes of that
+// time explain. A push goes to one side, so it explains no way to the other side. A point without a push stands between
+// two that have one: it can lie before or after every push between them.
+function strayed(last, point, speed) {
+  const [least, most] = [point.Least - last.Most, point.Most - last.Least];
+  const [way, time] = [point.X - last.X, point.Elapsed - last.Elapsed];
+  return Math.max(least - way, 0, way - most) <= speed * time + PlaceSlack ? null : ' moved from ' + last.X + ' to '
+    + point.X + ' in ' + time + ' ms, pushed ' + (least === most ? least : least + ' to ' + most);
+}
+
+// The points of a trail with the least and the most that the pushes before them can have moved the zombie.
+function pushedTrail(trail) {
+  return trail.map((point, index) => {
+    const near = point.Pushed !== null ? [point.Pushed] : [trail.slice(0, index).findLast(({Pushed}) => Pushed !== null),
+      trail.slice(index).find(({Pushed}) => Pushed !== null)].filter(Boolean).map(({Pushed}) => Pushed);
+    return {...point, Least: Math.min(...near), Most: Math.max(...near)};
+  });
+}
+
 // The zombies of a wave come out of its portal, walk at their own speed at most, reach the wall or a defender, and then
-// one of them harms somebody or dies. `Guard` is the place of the nearest defender at that time. `By` names the zombies
-// whose blow can have done a harm, and the zombie itself for its death.
+// one of them harms somebody or dies. A blow can push a zombie faster than it walks (specification 17.15): `Pushed` is
+// the sum of all its pushes so far, to the right above zero, and exactly this way is taken off. It is null at a point
+// that is not from the audit. `Guard` is the place of the nearest defender at that time. `By` names the zombies whose
+// blow can have done a harm, and the zombie itself for its death.
 const waveWalks = judge({wave: 'text', spawnX: 'number', faceX: 'number', speeds: {}, zombies: [{Id: 'text',
-  Archetype: 'text', trail: [{Elapsed: 'number', X: 'number', Health: 'number', Guard: nullable('number')}]}],
+  Archetype: 'text', trail: [{Elapsed: 'number', X: 'number', Pushed: nullable('number'), Health: 'number',
+    Guard: nullable('number')}]}],
 harm: [{Subject: 'text', At: 'number', By: maybeEmpty('text')}]}, ({wave, spawnX, faceX, speeds, zombies, harm}) => {
   const moved = first(zombies, ({Id, Archetype, trail}) => {
     const speed = speeds[Archetype];
     if (!Number.isFinite(speed)) return Id + ' has no speed for ' + Archetype;
-    if (Math.abs(trail[0].X - spawnX) > speed * SeenWithinMs + PlaceSlack) return Id + ' began at ' + trail[0].X;
-    return first(trail.slice(1), (point, index) => {
-      const last = trail[index];
-      return Math.abs(point.X - last.X) > speed * (point.Elapsed - last.Elapsed) + PlaceSlack
-        ? Id + ' moved from ' + last.X + ' to ' + point.X + ' in ' + (point.Elapsed - last.Elapsed) + ' ms' : null;
-    });
+    if (trail[0].Pushed === null) return Id + ' has no push at its beginning';
+    if (Math.abs(trail[0].X - trail[0].Pushed - spawnX) > speed * SeenWithinMs + PlaceSlack) {
+      return Id + ' began at ' + trail[0].X;
+    }
+    const points = pushedTrail(trail);
+    const jump = steps => first(steps.slice(1), (point, index) => strayed(steps[index], point, speed));
+    const far = jump(points.filter(({Pushed}) => Pushed !== null)) ?? jump(points);
+    return far && Id + far;
   });
   if (moved) return moved;
   const there = point => Math.abs(point.X) <= Math.abs(faceX) + AtTargetSubunits
@@ -744,7 +768,7 @@ const judges = {
   waveWalks: {judge: waveWalks, mayBeEmpty: [],
     good: {wave: 'wave.a', spawnX: 102_000, faceX: 28_000, speeds: {shambler: 1.5}, zombies: [{Id: 'zombie-1',
       Archetype: 'shambler', trail: [[1000, 101_000], [26_000, 63_500], [50_000, 29_500]]
-        .map(([Elapsed, X]) => ({Elapsed, X, Health: 65, Guard: null}))}],
+        .map(([Elapsed, X]) => ({Elapsed, X, Pushed: 0, Health: 65, Guard: null}))}],
     harm: [{Subject: 'zombie-1', At: 55_000, By: ['zombie-1']}]}},
 };
 
@@ -1326,6 +1350,11 @@ function fallenSpan(state, peer, before) {
 const nearestTo = (places, x) => places.length
   ? places.reduce((best, place) => Math.abs(place - x) < Math.abs(best - x) ? place : best) : null;
 
+// The landing time of the blow of a zombie, or null for a shot, a spit and a cancelled blow. `since` is the beginning
+// of the strike. A blow hurts only in the moment in which it lands (specification 17.15).
+const landingOf = ({WindUps}, index, since) => WindUps?.find(([own, begun]) => own === index && begun === since)?.[2]
+  ?? null;
+
 // What the complete records of a run tell: the camp events, the first moment at which each zombie stood beside a
 // person, the structures that lost health with the zombies that can have done it, the zombies that died, and the stock of
 // the plants each time it changed.
@@ -1337,20 +1366,30 @@ function chronicle(state, peer, before, content) {
   const dead = new Set();
   const contacts = new Map();
   const plants = [];
-  // A blow lands when its strike begins, so only a strike since the last record can have done a harm of this one.
+  // Only a blow that landed since the last record can have done a harm of this one. The record after the landing can
+  // come so late that it does not show the blow any more, so the blows in the air of the last record count too. One
+  // that this record shows without a landing was cancelled.
   let last = -Infinity;
-  const strikers = (world, id) => {
+  let air = [];
+  const strikers = (blows, id, now) => {
     const box = boxOf(content, id);
-    return world.Hostiles.flatMap(({Ids, X, Strikes}) => Strikes.filter(([index, since, , aim]) => aim === null
-      && since > last && wayTo(box, X[index] * 10) <= AtTargetSubunits).map(([index]) => Ids[index]));
+    return [...new Set(blows.filter(({X, Lands}) => Lands > last && Lands <= now
+      && wayTo(box, X) <= AtTargetSubunits).map(({Id}) => Id))];
   };
   const pull = stream(state, peer, before, row => {
     const {world, now} = reading.of(row);
     for (const {Id, Kind, Subject, At} of world.CampEvents) events.set(Id, {Id, Kind, Subject, At});
+    const strikes = world.Hostiles.flatMap(chunk => chunk.Strikes.filter(([, , , aim]) => aim === null)
+      .map(([index, Since]) => ({Id: chunk.Ids[index], Since, X: chunk.X[index] * 10,
+        Lands: landingOf(chunk, index, Since)})));
+    const shown = strikes.filter(({Lands}) => Lands !== null);
+    const blows = [...shown, ...air.filter(({Id, Since}) => !strikes.some(entry => entry.Id === Id
+      && entry.Since === Since))];
+    air = shown.filter(({Lands}) => Lands > now);
     for (const site of world.Sites) {
       if (site.Health === null) continue;
       if (site.Health < (health.get(site.Id) ?? site.Health)) {
-        harm.push({Subject: site.Id, At: now, By: strikers(world, site.Id)});
+        harm.push({Subject: site.Id, At: now, By: strikers(blows, site.Id, now)});
       }
       health.set(site.Id, site.Health);
     }
@@ -1727,18 +1766,18 @@ function trailsOf(rows, wave, guards, contacts) {
   let index = 0;
   for (const row of rows) {
     while (index + 1 < guards.length && guards[index + 1].at <= row.Elapsed) index++;
-    for (const {Id, Archetype, WaveId, X, Health} of row.Zombies) {
+    for (const {Id, Archetype, WaveId, X, Pushed, Health} of row.Zombies) {
       if (WaveId !== wave) continue;
       const Guard = nearestTo(guards[index].places, X);
       if (!zombies.has(Id)) zombies.set(Id, {Id, Archetype, trail: []});
-      zombies.get(Id).trail.push({Elapsed: row.Elapsed, X, Health, Guard});
+      zombies.get(Id).trail.push({Elapsed: row.Elapsed, X, Pushed, Health, Guard});
     }
   }
   for (const [id, zombie] of zombies) {
     const met = contacts.get(id);
     if (!met) continue;
     const at = zombie.trail.findLastIndex(point => point.Elapsed <= met.Elapsed);
-    if (at >= 0) zombie.trail.splice(at + 1, 0, {...met, Health: zombie.trail[at].Health});
+    if (at >= 0) zombie.trail.splice(at + 1, 0, {...met, Pushed: null, Health: zombie.trail[at].Health});
   }
   return [...zombies.values()];
 }

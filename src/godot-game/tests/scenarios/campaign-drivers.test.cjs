@@ -954,8 +954,10 @@ test('WaveWalks_StandingJumpingOrHarmless_Violates', () => {
   const {judge} = judges.waveWalks;
   const trail = edit => sample => edit(sample.zombies[0].trail);
   refuses(judge, trail(points => points.splice(1)), /^wave\.a never arrived$/);
-  refuses(judge, trail(points => { points[1].X = 60_000; }), /^zombie-1 moved from 101000 to 60000 in 25000 ms$/);
+  refuses(judge, trail(points => { points[1].X = 60_000; }),
+    /^zombie-1 moved from 101000 to 60000 in 25000 ms, pushed 0$/);
   refuses(judge, trail(points => { points[0].X = 90_000; }), /^zombie-1 began at 90000$/);
+  refuses(judge, trail(points => { points[0].Pushed = null; }), /^zombie-1 has no push at its beginning$/);
   refuses(judge, sample => { sample.harm[0].At = 71_000; }, /^wave\.a arrived at 50000 and harmed nobody until 70000$/);
   refuses(judge, sample => { sample.harm[0].At = 49_000; }, /harmed nobody/, 'harm before the arrival proves nothing');
   refuses(judge, sample => { sample.harm[0].By = ['zombie-9']; }, /harmed nobody/, 'the harm of another wave');
@@ -965,6 +967,36 @@ test('WaveWalks_StandingJumpingOrHarmless_Violates', () => {
     sample.zombies[0].trail[1].Guard = 62_000;
     sample.harm[0].At = 30_000;
   }), null, 'a defender before the wall counts too');
+});
+
+// A blow pushes a zombie farther than it walks in that time. The numbers of the first push are those of a real run: a
+// club took a runner 0.8 u back in 241 ms.
+test('WaveWalks_PushOfABlow_ExplainsOnlyItsOwnWay', () => {
+  const {judge} = judges.waveWalks;
+  const pushed = (X, Pushed, more = []) => sample => {
+    sample.speeds = {runner: 2.7};
+    sample.spawnX = -38_300;
+    sample.faceX = -28_000;
+    sample.harm[0].At = 2000;
+    const from = {Elapsed: 1000, X: -38_350.2, Pushed: 0, Health: 45, Guard: -37_000};
+    Object.assign(sample.zombies[0], {Archetype: 'runner', trail: [from, ...more, {...from, Elapsed: 1241, X, Pushed}]});
+  };
+  assert.equal(judged(judge, pushed(-39_299.5, -800)), null, 'a push and a walk');
+  refuses(judge, pushed(-39_299.5, 0), /^zombie-1 moved from -38350.2 to -39299.5 in 241 ms, pushed 0$/, 'no push');
+  refuses(judge, pushed(-39_299.5, 800), /in 241 ms, pushed 800$/, 'a push to the other side');
+  refuses(judge, pushed(-40_000, -800), /to -40000 in 241 ms, pushed -800$/, 'far beyond the walk and the push');
+  refuses(judge, pushed(-38_350.2, -1200), /pushed -1200$/, 'a push that did not move it');
+  assert.equal(judged(judge, pushed(-38_350.2, 0)), null);
+  // A point of the public records tells no push. It lies before or after the push of its time, and nowhere else.
+  const met = X => [{Elapsed: 1100, X, Pushed: null, Health: 45, Guard: -37_000}];
+  for (const X of [-38_300, -39_200]) assert.equal(judged(judge, pushed(-39_299.5, -800, met(X))), null, String(X));
+  for (const X of [-37_500, -40_000]) refuses(judge, pushed(-39_299.5, -800, met(X)), /pushed -800 to 0$/, String(X));
+  refuses(judge, pushed(-39_999, -800, met(-39_200)), /to -39999 in 241 ms, pushed -800$/, 'one push counts once');
+  const early = Pushed => sample => {
+    for (const point of sample.zombies[0].trail) Object.assign(point, {X: point.X - 9000, Pushed});
+  };
+  assert.equal(judged(judge, early(-9000)), null, 'a push before the first row');
+  refuses(judge, early(0), /^zombie-1 began at 92000$/);
 });
 
 test('Difficulty_PlayersOrLivingZombies_Violates', () => {
@@ -2152,10 +2184,18 @@ test('Chronicle_WallLosesHealth_NamesWhoCouldReachIt', t => {
   peer.write(spanRecord(100));
   const span = headless.helpers.chronicle({nonce: 'n'}, peer, {frame: 1}, content);
   const at = (time, Health, hostiles) => spanRecord(time, {Sites: [{Id: wall.id, Health}], Hostiles: hostiles});
-  peer.write(at(120, 900, []), at(500, 890, crowd([face + 1000, face + 30_000, face + 1000], [[0, 300, 900, null],
-    [1, 300, 900, null], [2, 100, 900, null]])), at(900, 880, []));
-  assert.deepEqual(span.harm(), [{Subject: wall.id, At: 500, By: ['zombie-1']}, {Subject: wall.id, At: 900, By: []}],
-    'neither the one far away nor the one that struck before');
+  // The second one is far away, the third one landed before, the fourth one winds up, and the last one was cancelled.
+  const near = face + 1000;
+  const blows = [[0, 100, 300], [1, 100, 300], [2, 50, 110], [3, 400, 850], [4, 100, null]];
+  const Strikes = blows.map(([index, since]) => [index, since, 1300, null]);
+  const WindUps = blows.filter(([, , lands]) => lands !== null);
+  const [chunk] = crowd([near, face + 30_000, near, near, near], Strikes);
+  peer.write(at(120, 900, []), at(500, 890, [{...chunk, WindUps}]), at(900, 880, []), at(1000, 870, []));
+  assert.deepEqual(span.harm(), [{Subject: wall.id, At: 500, By: ['zombie-1']}, {Subject: wall.id, At: 900,
+    By: ['zombie-4']}, {Subject: wall.id, At: 1000, By: []}], 'only a blow that landed since the last record');
+  peer.write(at(1100, 870, [{...chunk, Strikes: [[0, 1050, 2000, null]], WindUps: [[0, 1050, 1200]]}]),
+    at(1300, 860, [{...chunk, Strikes: [[0, 1050, 2000, null]]}]));
+  assert.deepEqual(span.harm().at(-1), {Subject: wall.id, At: 1300, By: []}, 'a blow that was cancelled in the air');
 });
 
 test('Silence_ZombieNearOrNewValue_IsMarked', t => {

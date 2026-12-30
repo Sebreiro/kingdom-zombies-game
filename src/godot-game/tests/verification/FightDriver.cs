@@ -81,6 +81,7 @@ internal static class FightDriver
                 {
                     LastHit = null,
                     Hits = 0,
+                    PushedSubunits = 0,
                     StaggerUntil = null,
                     DownAt = null,
                     DownSide = 0,

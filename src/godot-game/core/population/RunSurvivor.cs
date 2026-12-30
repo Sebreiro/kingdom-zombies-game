@@ -77,6 +77,12 @@ internal sealed record RunSurvivor
     internal int Hits { get; init; }
 
     /// <summary>
+    /// Gets how far all hits together pushed the body since the run was started or loaded, in subunits: to the right
+    /// above zero and to the left below. It tells a push from a walk to a test driver. A run on disk does not hold it.
+    /// </summary>
+    internal decimal PushedSubunits { get; init; }
+
+    /// <summary>
     /// Gets when the last stagger ends, or null. Until then the body starts no attack
     /// (<see cref="RunImpact.Refusal"/>).
     /// </summary>

@@ -98,6 +98,8 @@ internal static class RunImpact
         RunSurvivor pushed = RunLocomotion.Push(survivor: target with { LandsAt = null },
                 definitions: current.Definitions, world: current.World, direction: -side,
                 distance: Math.Min(val1: margin * rule.PushPerPoint, val2: rule.PushMaximum));
+        decimal way = pushed.PositionSubunitsExact - target.PositionSubunitsExact;
+        pushed = pushed with { PushedSubunits = target.PushedSubunits + way };
         decimal end = now + Math.Min(val1: margin * rule.StaggerPerPoint, val2: rule.StaggerMaximum);
         RunSurvivor shaken = thrown ? RunPosture.Rest(survivor: pushed, now: now) with
         {
@@ -108,6 +110,6 @@ internal static class RunImpact
                 : pushed with { StaggerUntil = Math.Max(val1: target.StaggerUntil ?? end, val2: end) };
         return Noted(survivor: shaken, hit: new BodyHit(at: now, by: blow.By, side: side,
                 effect: thrown ? HitEffect.Down : HitEffect.Stagger,
-                push: Math.Abs(value: pushed.PositionSubunitsExact - target.PositionSubunitsExact), heavy: blow.Heavy));
+                push: Math.Abs(value: way), heavy: blow.Heavy));
     }
 }
