@@ -165,3 +165,75 @@ Rule: docs/workflow/unattended-decisions.md
   jolts it. Hurt zombies only limp, runners half as much. A body gets up into its guard. Arrows, spits and deaths
   also sound a blood splat. A heavy hit is 1.2 times as loud. Hits on one body at the same moment sound as one.
 - **Follow-up:** none
+
+## U-16: What the controls, the HUD and the settings decided inside their step
+- **Step:** 4
+- **Kind:** design
+- **Question or problem:** The design named the keys and the two switches, not where they live or how a refused
+  press behaves.
+- **Options:** as listed under Chosen, each against its opposite
+- **Chosen:** The two switches have a settings page of their own, "Picture", and a file of their own,
+  `picture.json`; the sound page is about volumes, and `preferences.json` is rewritten whole by the sound code. A
+  heavy press that the host refuses is not sent again; the player presses again. The host does not tell why it
+  refuses, so the HUD names the reason from the state of the own survivor (staggered, down, out of stamina). The
+  tile of the shove is as wide as a hand tile. A stored controls file from before gets the defaults of the two new
+  actions; when another action already uses F there, the shove stays without a key until the player sets one.
+- **Follow-up:** none
+
+## U-17: What the effects decided when they met real hits
+- **Step:** 7
+- **Kind:** design
+- **Question or problem:** The public state names a hit, not the lost health, the attacker or the place on the body.
+- **Options:** publish more state (a new wire field for each) or work it out from what is published; chosen: work it
+  out, so the protocol stays at version 10.
+- **Chosen:** The amount of blood comes from the damage that `combat.json` and `zombies.json` give for the blow,
+  not from the real lost health. The attacker is the nearest enemy whose blow was due at the hit; without one the
+  hit still shows and only the weapon stays clean. A shove gives no blood, stain or sparks, only dust on clothes. A
+  stained weapon in the bag stays remembered for its owner and goes on fading; on the ground or with another owner
+  it is clean. The strongest stain covers about half of the clothes (the pictures showed a zombie brown all over
+  after five blows). The sound of a hit asks the same place on the body as the picture, so the clank and the
+  sparks agree. The kick lands 50 ms after its start in sound and picture (was 140), because that is what the rig
+  draws. A hit first seen more than 250 ms late (a joining player) is silent and shows nothing.
+- **Follow-up:** none
+
+## U-18: The size limit of `presentation.json` and other choices of the documents step
+- **Step:** 9
+- **Kind:** problem
+- **Question or problem:** `presentation.json` carries its own field documentation and stood 2 KiB below the limit
+  of 1,048,576 bytes for a content document. The new numbers of the blood did not fit.
+- **Options:** (a) a larger limit for this one file; (b) a new small content file for the fight numbers; (c) cut
+  the documentation in the file.
+- **Chosen:** (a): `presentation.json` may have 2,097,152 bytes, as `assets/ui/InspectionTheme.tres` already may.
+  Every other document keeps 1,048,576. `ContentPack.DocumentLimit` and its twin in `data-foundation.cjs` hold the
+  bound, with tests at the bound. Two files of the inspection hub and the data reader got the matching small edit.
+  Smaller choices: two new authoring commands (`data-campaign.cjs --author-schemas`, `text-data.cjs
+  --author-support`) write the stored checksums, and [261230-0l7-NOTES-pins.md](261230-0l7-NOTES-pins.md) is the
+  recipe; the keyboard check of the menus counts the Picture button; the details of the game guide moved to
+  `hands-and-items.md`, because the guide has a limit of 16,384 bytes; `CampaignTableLimitsTests` accepts a
+  refusal that names only the field for force and impact, because that reader gives no limits.
+- **Follow-up:** none. When the file grows again, option (b) is the next step.
+
+## U-19: The fight page of the hub and the scenarios
+- **Step:** 9
+- **Kind:** design
+- **Question or problem:** The inspection hub cannot reach the rules of the core, and the 180 required assets are a
+  fixed list.
+- **Options:** (a) a new required asset; (b) a world view with an ID of its own beside the four others.
+- **Chosen:** (b): `world.fights` is a fifth world view and no obligation changes. The page gives a public world
+  made by hand to the real figures, effects and sounds; its numbers come from `combat.json` and `zombies.json`. It
+  opens paused and silent, and a picked situation starts at once. One fixture with a lone shambler beside a group
+  serves four scenarios. The driver of the packaged game compares the places on the clothing sheet in hundredths
+  of a pixel, because the rig generator now cuts clothing where the art is and the places can lie between pixels.
+  The five resources the page loads first are kept for the hub session (`HubResources.Keep`), as the engine defect
+  of reused wrappers asks.
+- **Follow-up:** none
+
+## U-20: One timeout of the LAN fight scenario without a known cause
+- **Step:** 9
+- **Kind:** problem
+- **Question or problem:** `survivors.headless.lan-fight` once stopped with `SUBJECT_TIMEOUT input ack host key`
+  about five seconds after its start. The frames show a normal start and then no answer of the host. The next run
+  of the same files passed.
+- **Options:** (a) raise the limit; (b) leave the test as it is and watch it in the full run.
+- **Chosen:** (b). A test is not weakened for a cause nobody knows.
+- **Follow-up:** see the result of the full test run in the summary.
